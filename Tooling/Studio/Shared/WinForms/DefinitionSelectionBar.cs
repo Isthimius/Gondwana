@@ -249,7 +249,10 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
         var all = new Button { Text = "Select all", AutoSize = true };
         var none = new Button { Text = "Select none", AutoSize = true };
         var accept = new Button { Text = "Import", DialogResult = DialogResult.OK, AutoSize = true };
+        ToolbarGlyphs.SetEditingGlyph(accept, ToolbarGlyphs.EditingCommand.Import);
         var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
+
+        ToolbarGlyphs.SetEditingGlyph(cancel, ToolbarGlyphs.EditingCommand.Cancel);
 
         all.Click += (_, _) =>
         {
@@ -403,6 +406,7 @@ public static class DefinitionRenameDialog
         layout.SetColumnSpan(label, 3);
         layout.Controls.Add(nameBox, 0, 1);
         layout.SetColumnSpan(nameBox, 3);
+        ToolbarGlyphs.SetEditingGlyph(cancel, ToolbarGlyphs.EditingCommand.Cancel);
         layout.Controls.Add(accept, 1, 2);
         layout.Controls.Add(cancel, 2, 2);
 

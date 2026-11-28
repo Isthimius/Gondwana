@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Gondwana.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
@@ -113,7 +114,8 @@ public sealed class DirectoryPanel : UserControl
             });
 
         foreach (var title in new[] { "Find References", "Show Dependencies", "Show Dependents" })
-            _fileMenu.Items.Add(
+        {
+            var item = _fileMenu.Items.Add(
                 title,
                 null,
                 (_, _) =>
@@ -127,6 +129,11 @@ public sealed class DirectoryPanel : UserControl
                             new(Gondwana.Tooling.Assets.AssetImportPlan.InferType(path), Path.GetFullPath(path)),
                             title != "Show Dependencies");
                 });
+
+            ToolbarGlyphs.SetEditingGlyph(item, title == "Find References"
+                ? ToolbarGlyphs.EditingCommand.Reference
+                : ToolbarGlyphs.EditingCommand.Dependencies);
+        }
 
         _categoryMenu.Items.Add(
             "Add New",
@@ -156,7 +163,8 @@ public sealed class DirectoryPanel : UserControl
             GripStyle = ToolStripGripStyle.Hidden
         };
 
-        tools.Items.Add("Directory…", null, (_, _) => ChooseDirectoryRequested?.Invoke());
+        var directoryButton = tools.Items.Add("Directory…", null, (_, _) => ChooseDirectoryRequested?.Invoke());
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(directoryButton, "folder");
         tools.Items.Add("Refresh", null, (_, _) => RefreshDirectory());
 
         Controls.Add(Tree);
@@ -685,8 +693,8 @@ public sealed class DirectoryPanel : UserControl
                 _ = images.Handle;
             }
 
-            AddEmbeddedIcon(images, "directory", "icons8-folder-96.png");
-            AddEmbeddedIcon(images, "directory-open", "icons8-opened-folder-96.png");
+            AddSharedIcon(images, "directory", "icons8-folder.png");
+            AddSharedIcon(images, "directory-open", "icons8-opened-folder.png");
 
             foreach (var category in Categories)
                 AddIcon(
@@ -704,9 +712,9 @@ public sealed class DirectoryPanel : UserControl
         }
     }
 
-    private static void AddEmbeddedIcon(ImageList images, string key, string fileName)
+    private static void AddSharedIcon(ImageList images, string key, string fileName)
     {
-        using var bitmap = ToolingIconResources.CreateBitmap(fileName, images.ImageSize.Width);
+        using var bitmap = ToolingIconResources.CreateBitmap(IconProvider.Icons8, fileName, images.ImageSize.Width);
         images.Images.Add(key, bitmap);
 
         // Materialize the native copy before disposing the source bitmap.

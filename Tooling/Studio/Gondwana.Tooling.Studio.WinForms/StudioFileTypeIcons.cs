@@ -68,20 +68,20 @@ internal static class StudioFileTypeIcons
         }
     }
 
-    /// <summary>Maps Studio formats to shared assembly-embedded artwork.</summary>
+    /// <summary>Maps Studio formats to shared Icons8 artwork.</summary>
     internal static string? ResourceFileFor(string key) => key.ToLowerInvariant() switch
     {
-        "gaf" => "icons8-unpack-luggage-96.png",
-        "gts" => "icons8-small-icons-96.png",
-        "gani" => "icons8-video-96.png",
-        "gscn" => "icons8-nature-96.png",
-        "gspr" => "icons8-frodo-96.png",
-        "gsnd" => "icons8-sound-96.png",
-        "misc" => "icons8-deployment-96.png",
+        "gaf" => ToolingIconResources.GafFileName,
+        "gts" => "icons8-small-icons.png",
+        "gani" => "icons8-video.png",
+        "gscn" => "icons8-nature.png",
+        "gspr" => "icons8-frodo.png",
+        "gsnd" => "icons8-sound.png",
+        "misc" => "icons8-deployment.png",
         _ => null
     };
 
-    /// <summary>Uses embedded artwork for known formats, retaining glyphs as a fallback.</summary>
+    /// <summary>Uses shared artwork for known formats, retaining glyphs as a fallback.</summary>
     internal static Bitmap CreateFileTypeBitmap(
         int pixels,
         string key,
@@ -92,7 +92,7 @@ internal static class StudioFileTypeIcons
 
         return fileName is null
             ? CreateBitmap(pixels, glyph, color)
-            : ToolingIconResources.CreateBitmap(fileName, pixels);
+            : ToolingIconResources.CreateBitmap(IconProvider.Icons8, fileName, pixels);
     }
 
     /// <summary>Creates an independent 16-pixel icon for a Studio document.</summary>

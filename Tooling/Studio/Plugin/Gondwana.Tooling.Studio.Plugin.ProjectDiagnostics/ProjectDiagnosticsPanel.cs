@@ -1,3 +1,5 @@
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+
 namespace Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics;
 
 /// <summary>Read-only, host-themed presentation. Owns its UI timer; never scans files itself.</summary>
@@ -18,6 +20,7 @@ internal sealed class ProjectDiagnosticsPanel : UserControl
     public ProjectDiagnosticsPanel(Action rescan, Action poll)
     {
         var button = new Button { Text = "Rescan", Dock = DockStyle.Top, Height = 30 };
+        ToolbarGlyphs.SetEditingGlyph(button, ToolbarGlyphs.EditingCommand.Analyze);
         button.Click += (_, _) => rescan();
         var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
         split.Panel1.Controls.Add(_definitions);

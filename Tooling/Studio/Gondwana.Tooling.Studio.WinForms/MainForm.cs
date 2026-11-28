@@ -3,6 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Assets.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Session;
@@ -315,6 +316,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         var file = new ToolStripMenuItem("&File");
         var create = new ToolStripMenuItem("&New");
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetNewDocumentMenuGlyph(create);
 
         foreach (var (format, label) in NewFileFormats)
             Add(
@@ -325,17 +327,19 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         file.DropDownItems.Add(create);
 
-        Add(
+        var openDocumentItem = Add(
             file,
             "&Open…",
             Keys.Control | Keys.O,
             OpenFiles);
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(openDocumentItem, "open");
 
-        Add(
+        var openDirectoryItem = Add(
             file,
             "Open working &directory…",
             Keys.None,
             ChooseDirectory);
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(openDirectoryItem, "folder");
 
         Add(
             file,
@@ -351,7 +355,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         file.DropDownItems.Add(new ToolStripSeparator());
 
-        Add(
+        var saveDocumentItem = Add(
             file,
             "&Save",
             Keys.Control | Keys.S,
@@ -360,14 +364,16 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 if (ActiveDocument is { } doc)
                     await SaveDocument(doc);
             });
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(saveDocumentItem, "save");
 
         _saveAllMenuItem = Add(
             file,
             "Save A&ll",
             Keys.Control | Keys.Alt | Keys.S,
             async () => await SaveAllDocuments());
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(_saveAllMenuItem, "save-all");
 
-        Add(
+        var saveAsDocumentItem = Add(
             file,
             "Save &As…",
             Keys.Control | Keys.Shift | Keys.S,
@@ -376,6 +382,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 if (ActiveDocument is { } doc)
                     await SaveDocument(doc, saveAs: true);
             });
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(saveAsDocumentItem, "save-as");
 
         file.DropDownItems.Add(new ToolStripSeparator());
 
@@ -434,6 +441,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         _session.AddMenu(file);
 
         var plugins = new ToolStripMenuItem("&Plugins") { Name = "PluginsMenu" };
+        ToolbarGlyphs.SetEditingGlyph(plugins, ToolbarGlyphs.EditingCommand.Plugin);
 
         Add(
             plugins,
@@ -447,7 +455,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             }).Name = "ManagePlugins";
 
         plugins.DropDownItems.Add(new ToolStripSeparator());
-        menu.Items.AddRange([file, _view, _undoRedo.Menu, plugins]);
+        menu.Items.AddRange([file, _view, _undoRedo.Menu, plugins, ToolingAbout.CreateHelpMenu(this)]);
 
         return menu;
     }
@@ -606,6 +614,19 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     {
         var item = new ToolStripMenuItem(label) { ShortcutKeys = shortcut };
         item.Click += (_, _) => action();
+        ToolbarGlyphs.EditingCommand? artwork = label switch
+        {
+            "Find References" => ToolbarGlyphs.EditingCommand.Reference,
+            "Show Dependencies" or "Show Dependents" => ToolbarGlyphs.EditingCommand.Dependencies,
+            "Manage Plugins…" => ToolbarGlyphs.EditingCommand.Plugin,
+            "Move / rename content…" => ToolbarGlyphs.EditingCommand.Move,
+            "Reload dependency previews" => ToolbarGlyphs.EditingCommand.Reload,
+            _ => null
+        };
+
+        if (artwork is { } command)
+            ToolbarGlyphs.SetEditingGlyph(item, command);
+
         menu.DropDownItems.Add(item);
         return item;
     }
@@ -850,12 +871,16 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
             foreach (var title in new[] { "Find References", "Show Dependencies", "Show Dependents" })
             {
-                referencesMenu.Items.Add(
+                var item = referencesMenu.Items.Add(
                     title,
                     null,
                     (_, _) => ShowDependencies(
                         model.Location is { } endpoint ? new ResourceAddress(endpoint, model.SelectedMember) : null,
                         dependents: title != "Show Dependencies"));
+
+                ToolbarGlyphs.SetEditingGlyph(item, title == "Find References"
+                    ? ToolbarGlyphs.EditingCommand.Reference
+                    : ToolbarGlyphs.EditingCommand.Dependencies);
             }
 
             referencesMenu.Items.Add(new ToolStripSeparator());

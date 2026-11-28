@@ -64,6 +64,9 @@ public sealed class ExternalImportPanel : UserControl
     public ExternalImportPanel(IReadOnlyList<IExternalAssetImporter> providers)
     {
         this.providers = providers;
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetEditingGlyph(
+            cancel,
+            Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Cancel);
         Dock = DockStyle.Fill;
         format.Items.Add("Auto-detect");
 
@@ -148,6 +151,12 @@ public sealed class ExternalImportPanel : UserControl
         Controls.Add(inputs);
 
         analyze.Click += (_, _) => Analyze();
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetEditingGlyph(
+            import,
+            Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Import);
+        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetEditingGlyph(
+            analyze,
+            Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Analyze);
         import.Click += (_, _) => Import();
         cancel.Click += (_, _) => Cancel();
         source.TextChanged += (_, _) => Cancel();

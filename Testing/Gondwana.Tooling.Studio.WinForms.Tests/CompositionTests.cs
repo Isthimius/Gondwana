@@ -152,7 +152,7 @@ public sealed partial class CompositionTests
         // ZIP packages continue to use the asset icon at the document-tab size.
         var archive = studio.NewDocument("gaf", Path.Combine(directory, "package.zip"));
         Assert.Equal(new Size(16, 16), archive.Icon.Size);
-        Assert.Equal("icons8-unpack-luggage-96.png", StudioFileTypeIcons.ResourceFileFor("gaf"));
+        Assert.Equal("icons8-unpack-luggage.png", StudioFileTypeIcons.ResourceFileFor("gaf"));
     });
 
     /// <summary>

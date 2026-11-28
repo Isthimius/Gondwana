@@ -8,6 +8,7 @@ using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
@@ -288,6 +289,25 @@ public sealed partial class SceneEditorControl : UserControl
             if (e.Node.Tag is FrameTag frame)
                 AssignFrame(frame);
         };
+
+        int layerIconPixels = ToolbarSizing.Pixels(16, _structure.DeviceDpi);
+
+        if (ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Layers, layerIconPixels) is { } layerIcon)
+        {
+            var layerImages = new ImageList
+            {
+                ColorDepth = ColorDepth.Depth32Bit,
+                ImageSize = new Size(layerIconPixels, layerIconPixels)
+            };
+
+            layerImages.Images.Add(layerIcon);
+            _structure.ImageList = layerImages;
+            _structure.Disposed += (_, _) =>
+            {
+                layerImages.Dispose();
+                layerIcon.Dispose();
+            };
+        }
 
         _structure.AfterSelect += (_, _) => StructureSelectionChanged();
         _structure.AfterCheck += StructureLayerCheckChanged;
@@ -673,6 +693,20 @@ public sealed partial class SceneEditorControl : UserControl
                     item.Checked = mode == tool;
             };
 
+            ToolbarGlyphs.EditingCommand? artwork = tool switch
+            {
+                SceneEditorTool.Select => ToolbarGlyphs.EditingCommand.Select,
+                SceneEditorTool.Paint => ToolbarGlyphs.EditingCommand.Paint,
+                SceneEditorTool.Erase => ToolbarGlyphs.EditingCommand.Erase,
+                SceneEditorTool.Fill => ToolbarGlyphs.EditingCommand.Fill,
+                SceneEditorTool.RectangleErase => ToolbarGlyphs.EditingCommand.RectangleErase,
+                SceneEditorTool.RectanglePaint => ToolbarGlyphs.EditingCommand.RectanglePaint,
+                _ => null
+            };
+
+            if (artwork is { } command)
+                ToolbarGlyphs.SetEditingGlyph(button, command, bar.ImageScalingSize.Width);
+
             _toolButtons.Add(tool, button);
             bar.Items.Add(button);
         }
@@ -719,6 +753,7 @@ public sealed partial class SceneEditorControl : UserControl
             _preview.Invalidate();
         };
 
+        ToolbarGlyphs.SetEditingGlyph(grid, ToolbarGlyphs.EditingCommand.Grid, bar.ImageScalingSize.Width);
         bar.Items.Add(grid);
         AddSpritePreviewButtons(bar);
         bar.Items.Add(new ToolStripSeparator());
@@ -806,9 +841,10 @@ public sealed partial class SceneEditorControl : UserControl
     {
         var bar = NewToolbar();
 
-        bar.Items.Add(
+        ToolbarGlyphs.AddEditingButton(
+            bar,
             "+ Layer",
-            null,
+            ToolbarGlyphs.EditingCommand.Add,
             (_, _) =>
             {
                 var layer = Document.AddLayer();
@@ -819,9 +855,10 @@ public sealed partial class SceneEditorControl : UserControl
                 UpdateValidation();
             });
 
-        bar.Items.Add(
+        ToolbarGlyphs.AddEditingButton(
+            bar,
             "− Layer",
-            null,
+            ToolbarGlyphs.EditingCommand.Remove,
             (_, _) =>
             {
                 if (_structure.SelectedNode?.Tag is not SceneLayerDefinition layer)
@@ -838,10 +875,10 @@ public sealed partial class SceneEditorControl : UserControl
 
         bar.Items.Add(new ToolStripSeparator());
 
-        bar.Items.Add("Show all", null, (_, _) => SetAllPreviewLayersVisible(true))
+        ToolbarGlyphs.AddEditingButton(bar, "Show all", ToolbarGlyphs.EditingCommand.Show, (_, _) => SetAllPreviewLayersVisible(true))
             .ToolTipText = "Show every layer in the editor preview";
 
-        bar.Items.Add("Hide all", null, (_, _) => SetAllPreviewLayersVisible(false))
+        ToolbarGlyphs.AddEditingButton(bar, "Hide all", ToolbarGlyphs.EditingCommand.Hide, (_, _) => SetAllPreviewLayersVisible(false))
             .ToolTipText = "Hide every layer in the editor preview";
 
         return bar;
@@ -851,11 +888,12 @@ public sealed partial class SceneEditorControl : UserControl
     {
         var bar = NewToolbar();
         bar.Items.Add("Reload sources", null, (_, _) => ReloadSources());
-        bar.Items.Add("Add GTS…", null, (_, _) => ChooseTilesheetSources());
+        ToolbarGlyphs.AddEditingButton(bar, "Add GTS…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseTilesheetSources());
 
-        bar.Items.Add(
+        ToolbarGlyphs.AddEditingButton(
+            bar,
             "Add from GAF…",
-            null,
+            ToolbarGlyphs.EditingCommand.Add,
             (_, _) => PackedResourcePicker.PickAndApply(
                 this,
                 _packages,
@@ -863,7 +901,7 @@ public sealed partial class SceneEditorControl : UserControl
                 AssetTypes.TilesheetDefinition,
                 AddPackedTilesheetSource));
 
-        bar.Items.Add("Remove", null, (_, _) => RemoveSelectedTilesheetSource());
+        ToolbarGlyphs.AddEditingButton(bar, "Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedTilesheetSource());
         bar.Items.Add(new ToolStripSeparator());
 
         bar.Items.Add(
@@ -882,11 +920,12 @@ public sealed partial class SceneEditorControl : UserControl
     private ToolStrip BuildAnimationToolbar()
     {
         var bar = NewToolbar();
-        bar.Items.Add("Add GANI…", null, (_, _) => ChooseAnimationSources());
+        ToolbarGlyphs.AddEditingButton(bar, "Add GANI…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseAnimationSources());
 
-        bar.Items.Add(
+        ToolbarGlyphs.AddEditingButton(
+            bar,
             "Add from GAF…",
-            null,
+            ToolbarGlyphs.EditingCommand.Add,
             (_, _) => PackedResourcePicker.PickAndApply(
                 this,
                 _packages,
@@ -894,7 +933,7 @@ public sealed partial class SceneEditorControl : UserControl
                 AssetTypes.AnimationDefinition,
                 AddPackedAnimationSource));
 
-        bar.Items.Add("Remove", null, (_, _) => RemoveSelectedAnimationSource());
+        ToolbarGlyphs.AddEditingButton(bar, "Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSource());
         bar.Items.Add(new ToolStripSeparator());
         bar.Items.Add("Assign", null, (_, _) => AssignSelectedAnimation());
         bar.Items.Add("Clear", null, (_, _) => ClearAnimation());
@@ -910,12 +949,12 @@ public sealed partial class SceneEditorControl : UserControl
         bar.Items.Add(new ToolStripControlHost(_tileY));
         bar.Items.Add(new ToolStripSeparator());
 
-        foreach (var (label, operation) in new[]
+        foreach (var (label, operation, artwork) in new[]
                  {
-                     ("Rotate left 90°", TileTransform.Rotate270),
-                     ("Rotate right 90°", TileTransform.Rotate90),
-                     ("Flip horizontal", TileTransform.FlipHorizontal),
-                     ("Flip vertical", TileTransform.FlipVertical)
+                     ("Rotate left 90°", TileTransform.Rotate270, ToolbarGlyphs.EditingCommand.RotateLeft),
+                     ("Rotate right 90°", TileTransform.Rotate90, ToolbarGlyphs.EditingCommand.RotateRight),
+                     ("Flip horizontal", TileTransform.FlipHorizontal, ToolbarGlyphs.EditingCommand.FlipHorizontal),
+                     ("Flip vertical", TileTransform.FlipVertical, ToolbarGlyphs.EditingCommand.FlipVertical)
                  })
         {
             var button = bar.Items.Add(
@@ -927,18 +966,19 @@ public sealed partial class SceneEditorControl : UserControl
                         adapter.ApplyTransform(operation);
                 });
 
+            ToolbarGlyphs.SetEditingGlyph(button, artwork, bar.ImageScalingSize.Width);
             button.ToolTipText = label;
         }
 
         bar.Items.Add("Clear tile", null, (_, _) => ClearSelectedTile());
         bar.Items.Add(new ToolStripSeparator());
 
-        bar.Items.Add("Apply to selection", null, (_, _) => EditSelectedCells(erase: false))
+        ToolbarGlyphs.AddEditingButton(bar, "Apply to selection", ToolbarGlyphs.EditingCommand.Apply, (_, _) => EditSelectedCells(erase: false))
             .ToolTipText = "Assign the selected source to all selected cells as one undo operation";
 
-        bar.Items.Add("Edit selected properties", null, (_, _) => EditSelectedProperties());
+        ToolbarGlyphs.AddEditingButton(bar, "Edit selected properties", ToolbarGlyphs.EditingCommand.Properties, (_, _) => EditSelectedProperties());
 
-        bar.Items.Add("Erase selection", null, (_, _) => EditSelectedCells(erase: true))
+        ToolbarGlyphs.AddEditingButton(bar, "Erase selection", ToolbarGlyphs.EditingCommand.Erase, (_, _) => EditSelectedCells(erase: true))
             .ToolTipText = "Remove explicit tiles in the selection as one undo operation";
 
         bar.Items.Add(_selectionLabel);
