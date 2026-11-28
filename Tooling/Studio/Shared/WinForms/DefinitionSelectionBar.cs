@@ -249,6 +249,7 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
         var all = new Button { Text = "Select all", AutoSize = true };
         var none = new Button { Text = "Select none", AutoSize = true };
         var accept = new Button { Text = "Import", DialogResult = DialogResult.OK, AutoSize = true };
+        ToolbarGlyphs.SetEditingGlyph(accept, ToolbarGlyphs.EditingCommand.Import);
         var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
 
         ToolbarGlyphs.SetEditingGlyph(cancel, ToolbarGlyphs.EditingCommand.Cancel);

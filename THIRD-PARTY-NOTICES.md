@@ -44,7 +44,7 @@ and license terms of the particular native binaries and plugins distributed.
 
 The shared WinForms theming artwork also includes other `icons8-*.png` files
 in [the Icons8 collection](Tooling/Studio/Shared/WinForms/Theming/assets/icons/icons8/README.md).
-Credit Icons8 for that artwork as well.
+Credit Icons8 for that artwork as well. The Import and Move to Folder PNGs were supplied by the repository owner, who confirmed authorization for their use; their source links and sizes are recorded in the artwork inventory. This does not establish the license terms of the older assets.
 
 - Existing attribution: [attribution.txt](Tooling/Studio/Shared/WinForms/Theming/assets/icons/icons8/attribution.txt).
 - Licensing: [Icons8 license information](https://icons8.com/license).

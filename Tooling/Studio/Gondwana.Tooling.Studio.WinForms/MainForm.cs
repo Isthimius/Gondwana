@@ -619,6 +619,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             "Find References" => ToolbarGlyphs.EditingCommand.Reference,
             "Show Dependencies" or "Show Dependents" => ToolbarGlyphs.EditingCommand.Dependencies,
             "Manage Plugins…" => ToolbarGlyphs.EditingCommand.Plugin,
+            "Move / rename content…" => ToolbarGlyphs.EditingCommand.Move,
             "Reload dependency previews" => ToolbarGlyphs.EditingCommand.Reload,
             _ => null
         };

@@ -140,9 +140,9 @@ public sealed class AssetEditorControl : UserControl
         _renameButton = AddButton(fileTools, "Rename / Move…", (_, _) => RenameSelectedAsset());
         _exportButton = AddButton(fileTools, "Export", (_, _) => ExportSelectedAsset());
         _deleteButton = AddButton(fileTools, "Delete", (_, _) => DeleteSelectedAsset());
-        ToolbarGlyphs.SetEditingGlyph(_addButton, ToolbarGlyphs.EditingCommand.Add);
+        ToolbarGlyphs.SetEditingGlyph(_addButton, ToolbarGlyphs.EditingCommand.Import);
         ToolbarGlyphs.SetEditingGlyph(_replaceButton, ToolbarGlyphs.EditingCommand.Replace);
-        ToolbarGlyphs.SetEditingGlyph(_renameButton, ToolbarGlyphs.EditingCommand.Rename);
+        ToolbarGlyphs.SetEditingGlyph(_renameButton, ToolbarGlyphs.EditingCommand.Move);
         ToolbarGlyphs.SetEditingGlyph(_deleteButton, ToolbarGlyphs.EditingCommand.Delete);
         ToolbarGlyphs.SetEditingGlyph(_exportButton, ToolbarGlyphs.EditingCommand.Export);
 

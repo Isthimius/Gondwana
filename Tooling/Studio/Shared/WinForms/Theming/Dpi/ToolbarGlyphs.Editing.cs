@@ -5,13 +5,14 @@ namespace Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 public static partial class ToolbarGlyphs
 {
     /// <summary>Shared semantic artwork assignments for editing commands.</summary>
-    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties, Image, GafImage, Reload, ZoomOut, ZoomIn, Up, Down, Play, Pause, Restart, Step, Animation, RectangleErase, Stop, RotateLeft, RotateRight, FlipHorizontal, FlipVertical, Show, Hide, Drag, Color, Validate, Analyze, Dependencies, Reference, Warning, Plugin, RectanglePaint, Layers, Export, Install, Uninstall }
+    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties, Image, GafImage, Reload, ZoomOut, ZoomIn, Up, Down, Play, Pause, Restart, Step, Animation, RectangleErase, Stop, RotateLeft, RotateRight, FlipHorizontal, FlipVertical, Show, Hide, Drag, Color, Validate, Analyze, Dependencies, Reference, Warning, Plugin, RectanglePaint, Layers, Export, Install, Uninstall, Import, Move }
 
     /// <summary>Loads the assigned editing artwork for the active theme and device-pixel size.</summary>
     public static Bitmap? CreateEditingBitmap(EditingCommand command, int pixels)
     {
         if (command is EditingCommand.GafImage or EditingCommand.ZoomOut or EditingCommand.ZoomIn or EditingCommand.Animation or EditingCommand.RectangleErase
-            or EditingCommand.RectanglePaint or EditingCommand.Layers or EditingCommand.Export)
+            or EditingCommand.RectanglePaint or EditingCommand.Layers or EditingCommand.Export
+            or EditingCommand.Import or EditingCommand.Move)
         {
             string icons8File = command switch
             {
@@ -23,6 +24,8 @@ public static partial class ToolbarGlyphs
                 EditingCommand.RectanglePaint => "icons8-rectangle.png",
                 EditingCommand.Layers => "icons8-layers.png",
                 EditingCommand.Export => "icons8-export.png",
+                EditingCommand.Import => "icons8-import.png",
+                EditingCommand.Move => "icons8-move-to-folder.png",
                 _ => throw new ArgumentOutOfRangeException(nameof(command))
             };
 

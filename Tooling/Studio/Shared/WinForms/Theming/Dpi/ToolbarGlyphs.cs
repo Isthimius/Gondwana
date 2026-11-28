@@ -189,6 +189,7 @@ public static partial class ToolbarGlyphs
         EditingCommand? editing = command switch
         {
             DefinitionCommand.Add => EditingCommand.Add,
+            DefinitionCommand.Import => EditingCommand.Import,
             DefinitionCommand.Duplicate => EditingCommand.Duplicate,
             DefinitionCommand.Remove => EditingCommand.Remove,
             DefinitionCommand.Rename => EditingCommand.Rename,
