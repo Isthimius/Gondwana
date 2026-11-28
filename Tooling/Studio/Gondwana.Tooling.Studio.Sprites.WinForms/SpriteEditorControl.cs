@@ -156,8 +156,14 @@ public sealed partial class SpriteEditorControl : UserControl
                 AddPackedAnimationSource),
             ToolbarGlyphs.EditingCommand.Add);
 
-        toolbar.Items.Add(new ToolStripLabel("Animation:"));
-        toolbar.Items.Add(new ToolStripControlHost(_animationPicker) { AutoSize = false, Width = _animationPicker.Width });
+        // Keep the interactive animation selector on the toolbar when command buttons overflow.
+        toolbar.Items.Add(new ToolStripLabel("Animation:") { Overflow = ToolStripItemOverflow.Never });
+        toolbar.Items.Add(new ToolStripControlHost(_animationPicker)
+        {
+            AutoSize = false,
+            Width = _animationPicker.Width,
+            Overflow = ToolStripItemOverflow.Never
+        });
 
         _animationPicker.SelectedIndexChanged += (_, _) =>
         {

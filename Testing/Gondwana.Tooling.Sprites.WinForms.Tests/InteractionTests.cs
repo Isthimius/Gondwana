@@ -228,6 +228,12 @@ public sealed partial class InteractionTests
                 "idle",
                 StringComparison.OrdinalIgnoreCase)));
 
+        var pickerHost = Descendants(editor).OfType<ToolStrip>()
+            .SelectMany(strip => strip.Items.OfType<ToolStripControlHost>())
+            .Single(item => ReferenceEquals(item.Control, picker));
+
+        Assert.Equal(ToolStripItemOverflow.Never, pickerHost.Overflow);
+        Assert.Equal(ToolStripItemPlacement.Main, pickerHost.Placement);
         Assert.Equal("idle", picker.SelectedItem?.ToString());
 
         Assert.Single(
