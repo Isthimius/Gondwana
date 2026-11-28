@@ -1,3 +1,4 @@
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Gondwana.Assets;
@@ -113,7 +114,8 @@ public sealed class DirectoryPanel : UserControl
             });
 
         foreach (var title in new[] { "Find References", "Show Dependencies", "Show Dependents" })
-            _fileMenu.Items.Add(
+        {
+            var item = _fileMenu.Items.Add(
                 title,
                 null,
                 (_, _) =>
@@ -127,6 +129,11 @@ public sealed class DirectoryPanel : UserControl
                             new(Gondwana.Tooling.Assets.AssetImportPlan.InferType(path), Path.GetFullPath(path)),
                             title != "Show Dependencies");
                 });
+
+            ToolbarGlyphs.SetEditingGlyph(item, title == "Find References"
+                ? ToolbarGlyphs.EditingCommand.Reference
+                : ToolbarGlyphs.EditingCommand.Dependencies);
+        }
 
         _categoryMenu.Items.Add(
             "Add New",

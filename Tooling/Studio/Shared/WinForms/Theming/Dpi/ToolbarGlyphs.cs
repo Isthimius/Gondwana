@@ -31,6 +31,8 @@ public static partial class ToolbarGlyphs
             "save-all" => "document-save-all.png",
             "save-as" => "document-save-as.png",
             "folder" => "folder-activities.png",
+            "refresh" => "view-refresh.png",
+            "validate" => "preflight-verifier.png",
             _ => null
         };
 

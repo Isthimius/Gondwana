@@ -3,6 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Assets.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Session;
@@ -440,6 +441,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         _session.AddMenu(file);
 
         var plugins = new ToolStripMenuItem("&Plugins") { Name = "PluginsMenu" };
+        ToolbarGlyphs.SetEditingGlyph(plugins, ToolbarGlyphs.EditingCommand.Plugin);
 
         Add(
             plugins,
@@ -612,6 +614,18 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     {
         var item = new ToolStripMenuItem(label) { ShortcutKeys = shortcut };
         item.Click += (_, _) => action();
+        ToolbarGlyphs.EditingCommand? artwork = label switch
+        {
+            "Find References" => ToolbarGlyphs.EditingCommand.Reference,
+            "Show Dependencies" or "Show Dependents" => ToolbarGlyphs.EditingCommand.Dependencies,
+            "Manage Plugins…" => ToolbarGlyphs.EditingCommand.Plugin,
+            "Reload dependency previews" => ToolbarGlyphs.EditingCommand.Reload,
+            _ => null
+        };
+
+        if (artwork is { } command)
+            ToolbarGlyphs.SetEditingGlyph(item, command);
+
         menu.DropDownItems.Add(item);
         return item;
     }
@@ -856,12 +870,16 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
             foreach (var title in new[] { "Find References", "Show Dependencies", "Show Dependents" })
             {
-                referencesMenu.Items.Add(
+                var item = referencesMenu.Items.Add(
                     title,
                     null,
                     (_, _) => ShowDependencies(
                         model.Location is { } endpoint ? new ResourceAddress(endpoint, model.SelectedMember) : null,
                         dependents: title != "Show Dependencies"));
+
+                ToolbarGlyphs.SetEditingGlyph(item, title == "Find References"
+                    ? ToolbarGlyphs.EditingCommand.Reference
+                    : ToolbarGlyphs.EditingCommand.Dependencies);
             }
 
             referencesMenu.Items.Add(new ToolStripSeparator());

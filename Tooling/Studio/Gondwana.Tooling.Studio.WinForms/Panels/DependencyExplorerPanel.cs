@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
@@ -37,7 +38,7 @@ internal sealed class DependencyExplorerPanel : UserControl
     internal DependencyExplorerPanel()
     {
         var bar = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
-        bar.Items.Add("Refresh / Rescan", null, (_, _) => RefreshRequested?.Invoke());
+        ToolbarGlyphs.AddEditingButton(bar, "Refresh / Rescan", ToolbarGlyphs.EditingCommand.Analyze, (_, _) => RefreshRequested?.Invoke());
         bar.Items.Add(new ToolStripSeparator());
         bar.Items.Add(new ToolStripLabel("Query:"));
         bar.Items.Add(_memberScope);
@@ -45,10 +46,11 @@ internal sealed class DependencyExplorerPanel : UserControl
         _memberScope.Click += (_, _) => ScopeRequested?.Invoke(false);
         _documentScope.Click += (_, _) => ScopeRequested?.Invoke(true);
         SetScope(wholeDocument: true, memberAvailable: false, hasTarget: false);
-        _menu.Items.Add("Open Referenced Definition", null, (_, _) => OpenSelection());
+        ToolbarGlyphs.SetEditingGlyph(_menu.Items.Add("Open Referenced Definition", null, (_, _) => OpenSelection()), ToolbarGlyphs.EditingCommand.Reference);
 
         foreach (var title in new[] { "Find References", "Show Dependencies", "Show Dependents" })
-            _menu.Items.Add(
+        {
+            var item = _menu.Items.Add(
                 title,
                 null,
                 (_, _) =>
@@ -56,6 +58,11 @@ internal sealed class DependencyExplorerPanel : UserControl
                     if (_tree.SelectedNode?.Tag is ResourceAddress address)
                         InspectRequested?.Invoke(address with { FieldPath = null }, title != "Show Dependencies");
                 });
+
+            ToolbarGlyphs.SetEditingGlyph(item, title == "Find References"
+                ? ToolbarGlyphs.EditingCommand.Reference
+                : ToolbarGlyphs.EditingCommand.Dependencies);
+        }
 
         _menu.Opening += (_, e) => e.Cancel = _tree.SelectedNode?.Tag is not ResourceAddress;
         _tree.ContextMenuStrip = _menu;

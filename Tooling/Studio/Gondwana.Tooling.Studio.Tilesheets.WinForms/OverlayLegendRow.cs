@@ -1,3 +1,4 @@
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 
@@ -75,6 +76,7 @@ internal sealed class OverlayLegendRow : UserControl
             AccessibleName = $"Choose {label} color"
         };
 
+        ToolbarGlyphs.SetEditingGlyph(button, ToolbarGlyphs.EditingCommand.Color);
         button.Click += (_, _) => chooseColor();
 
         layout.Controls.Add(toggle, 0, 0);

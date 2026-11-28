@@ -680,6 +680,7 @@ public sealed partial class SceneEditorControl : UserControl
                 SceneEditorTool.Paint => ToolbarGlyphs.EditingCommand.Paint,
                 SceneEditorTool.Erase => ToolbarGlyphs.EditingCommand.Erase,
                 SceneEditorTool.Fill => ToolbarGlyphs.EditingCommand.Fill,
+                SceneEditorTool.RectangleErase => ToolbarGlyphs.EditingCommand.RectangleErase,
                 _ => null
             };
 
@@ -854,10 +855,10 @@ public sealed partial class SceneEditorControl : UserControl
 
         bar.Items.Add(new ToolStripSeparator());
 
-        bar.Items.Add("Show all", null, (_, _) => SetAllPreviewLayersVisible(true))
+        ToolbarGlyphs.AddEditingButton(bar, "Show all", ToolbarGlyphs.EditingCommand.Show, (_, _) => SetAllPreviewLayersVisible(true))
             .ToolTipText = "Show every layer in the editor preview";
 
-        bar.Items.Add("Hide all", null, (_, _) => SetAllPreviewLayersVisible(false))
+        ToolbarGlyphs.AddEditingButton(bar, "Hide all", ToolbarGlyphs.EditingCommand.Hide, (_, _) => SetAllPreviewLayersVisible(false))
             .ToolTipText = "Hide every layer in the editor preview";
 
         return bar;
@@ -928,12 +929,12 @@ public sealed partial class SceneEditorControl : UserControl
         bar.Items.Add(new ToolStripControlHost(_tileY));
         bar.Items.Add(new ToolStripSeparator());
 
-        foreach (var (label, operation) in new[]
+        foreach (var (label, operation, artwork) in new[]
                  {
-                     ("Rotate left 90°", TileTransform.Rotate270),
-                     ("Rotate right 90°", TileTransform.Rotate90),
-                     ("Flip horizontal", TileTransform.FlipHorizontal),
-                     ("Flip vertical", TileTransform.FlipVertical)
+                     ("Rotate left 90°", TileTransform.Rotate270, ToolbarGlyphs.EditingCommand.RotateLeft),
+                     ("Rotate right 90°", TileTransform.Rotate90, ToolbarGlyphs.EditingCommand.RotateRight),
+                     ("Flip horizontal", TileTransform.FlipHorizontal, ToolbarGlyphs.EditingCommand.FlipHorizontal),
+                     ("Flip vertical", TileTransform.FlipVertical, ToolbarGlyphs.EditingCommand.FlipVertical)
                  })
         {
             var button = bar.Items.Add(
@@ -945,6 +946,7 @@ public sealed partial class SceneEditorControl : UserControl
                         adapter.ApplyTransform(operation);
                 });
 
+            ToolbarGlyphs.SetEditingGlyph(button, artwork, bar.ImageScalingSize.Width);
             button.ToolTipText = label;
         }
 

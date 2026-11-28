@@ -97,7 +97,9 @@ public static class ThemedMessageBox
         {
             var picture = new PictureBox
             {
-                Image = symbol.ToBitmap(),
+                Image = icon == MessageBoxIcon.Warning
+                    ? ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Warning, 32) ?? symbol.ToBitmap()
+                    : symbol.ToBitmap(),
                 Dock = DockStyle.Left,
                 Width = 48,
                 SizeMode = PictureBoxSizeMode.Normal

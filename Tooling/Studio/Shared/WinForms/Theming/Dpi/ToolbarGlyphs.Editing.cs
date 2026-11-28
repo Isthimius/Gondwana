@@ -5,12 +5,12 @@ namespace Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 public static partial class ToolbarGlyphs
 {
     /// <summary>Shared semantic artwork assignments for editing commands.</summary>
-    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties, Image, GafImage, Reload, ZoomOut, ZoomIn, Up, Down, Play, Pause, Restart, Step, Animation }
+    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties, Image, GafImage, Reload, ZoomOut, ZoomIn, Up, Down, Play, Pause, Restart, Step, Animation, RectangleErase, Stop, RotateLeft, RotateRight, FlipHorizontal, FlipVertical, Show, Hide, Drag, Color, Validate, Analyze, Dependencies, Reference, Warning, Plugin }
 
     /// <summary>Loads the assigned editing artwork for the active theme and device-pixel size.</summary>
     public static Bitmap? CreateEditingBitmap(EditingCommand command, int pixels)
     {
-        if (command is EditingCommand.GafImage or EditingCommand.ZoomOut or EditingCommand.ZoomIn or EditingCommand.Animation)
+        if (command is EditingCommand.GafImage or EditingCommand.ZoomOut or EditingCommand.ZoomIn or EditingCommand.Animation or EditingCommand.RectangleErase)
         {
             string icons8File = command switch
             {
@@ -18,6 +18,7 @@ public static partial class ToolbarGlyphs
                 EditingCommand.ZoomOut => "icons8-zoom.png",
                 EditingCommand.ZoomIn => "icons8-zoom_1.png",
                 EditingCommand.Animation => "icons8-video.png",
+                EditingCommand.RectangleErase => "icons8-no-filling.png",
                 _ => throw new ArgumentOutOfRangeException(nameof(command))
             };
 
@@ -49,6 +50,21 @@ public static partial class ToolbarGlyphs
             EditingCommand.Pause => "media-playback-pause.png",
             EditingCommand.Restart => "media-skip-backward.png",
             EditingCommand.Step => "media-skip-forward.png",
+            EditingCommand.Stop => "media-playback-stop.png",
+            EditingCommand.RotateLeft => "object-rotate-left.png",
+            EditingCommand.RotateRight => "object-rotate-right.png",
+            EditingCommand.FlipHorizontal => "object-flip-horizontal.png",
+            EditingCommand.FlipVertical => "object-flip-vertical.png",
+            EditingCommand.Show => "layer-visible-on.png",
+            EditingCommand.Hide => "layer-visible-off.png",
+            EditingCommand.Drag => "transform-move.png",
+            EditingCommand.Color => "preferences-desktop-color.png",
+            EditingCommand.Validate => "preflight-verifier.png",
+            EditingCommand.Analyze => "edit-find.png",
+            EditingCommand.Dependencies => "view-list-tree.png",
+            EditingCommand.Reference => "emblem-symbolic-link.png",
+            EditingCommand.Warning => "dialog-warning.png",
+            EditingCommand.Plugin => "preferences-plugin.png",
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
 
