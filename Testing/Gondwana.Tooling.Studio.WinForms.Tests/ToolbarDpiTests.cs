@@ -158,18 +158,17 @@ public sealed partial class CompositionTests
             int studioPixels = ToolbarSizing.Pixels(24, dpi);
 
             // Imported full-color artwork is not a monochrome palette glyph.
-            foreach (var command in new[] { "new", "open", "folder", "save", "save-all", "save-as" })
+            foreach (var command in new[] { "new", "open", "folder", "save", "save-all", "save-as", "refresh", "validate" })
             {
                 using var image = ToolbarGlyphs.Studio(command, studioPixels, palette);
                 Assert.Equal(new Size(studioPixels, studioPixels), image.Size);
                 AssertRasterArtwork(image);
             }
 
-            foreach (var command in new[] { "refresh", "preview", "validate" })
+            using (var preview = ToolbarGlyphs.Studio("preview", studioPixels, palette))
             {
-                using var image = ToolbarGlyphs.Studio(command, studioPixels, palette);
-                Assert.Equal(new Size(studioPixels, studioPixels), image.Size);
-                AssertGlyph(image, palette.Foreground);
+                Assert.Equal(new Size(studioPixels, studioPixels), preview.Size);
+                AssertGlyph(preview, palette.Foreground);
             }
 
             foreach (var command in Enum.GetValues<ToolbarGlyphs.DefinitionCommand>())
@@ -178,10 +177,7 @@ public sealed partial class CompositionTests
                 using var image = ToolbarGlyphs.Definition(command, pixels, palette);
                 Assert.Equal(new Size(pixels, pixels), image.Size);
 
-                if (command == ToolbarGlyphs.DefinitionCommand.Import)
-                    AssertGlyph(image, palette.Foreground);
-                else
-                    AssertRasterArtwork(image);
+                AssertRasterArtwork(image);
             }
         }
     }
