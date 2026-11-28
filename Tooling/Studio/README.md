@@ -94,7 +94,10 @@ third-party artwork credits. Published tooling directories include
 retain those files and any included artwork's corresponding source.
 
 See [Third-Party Notices](../../THIRD-PARTY-NOTICES.md) and the
-[Oxygen artwork inventory](Shared/WinForms/Theming/assets/icons/oxygen/README.md).
+[Oxygen artwork inventory](Shared/WinForms/Theming/assets/icons/oxygen/README.md)
+and [Icons8 artwork inventory](Shared/WinForms/Theming/assets/icons/icons8/README.md).
+Both collections use the same theme- and resolution-aware icon resolver; Icons8
+PNGs remain embedded and only their attribution and inventory are published loose.
 Selected Oxygen artwork is imported individually; see the inventory for
 current assignments.
 

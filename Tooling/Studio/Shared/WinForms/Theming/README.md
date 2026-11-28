@@ -51,8 +51,12 @@ folders and corresponding artwork source. See the repository's
 [Third-Party Notices](../../../../../THIRD-PARTY-NOTICES.md).
 
 The project copies this directory and the root notices into build and publish
-output as loose files. Existing Icons8 embedded resources remain unchanged. Assigned file-operation and editing glyphs load loose Oxygen PNGs through the shared
-resolver; additional command assignments are made individually. Optional
+output as loose files. Existing [Icons8 artwork](assets/icons/icons8/README.md) is
+organized by native resolution and remains embedded in the assembly; only its
+attribution and inventory are published loose. Both providers use
+`ToolingIconResources.TryCreateBitmap(IconProvider, fileName, pixels)` and the
+same theme and resolution selection. Additional command assignments are made
+individually. Optional
 `themes/Dark`, `themes/DarkBlue`, and `themes/Light` subdirectories override
 individual icon filenames for the active theme. Resolution selection prefers
 exact or next-larger native artwork, then the largest smaller artwork within

@@ -43,16 +43,19 @@ and license terms of the particular native binaries and plugins distributed.
 [Nature](https://icons8.com/icon/25449/nature) icon by [Icons8](https://icons8.com/).
 
 The shared WinForms theming artwork also includes other `icons8-*.png` files
-in [the theming assets directory](Tooling/Studio/Shared/WinForms/Theming/assets/).
+in [the Icons8 collection](Tooling/Studio/Shared/WinForms/Theming/assets/icons/icons8/README.md).
 Credit Icons8 for that artwork as well.
 
-- Existing attribution: [attribution.txt](Tooling/Studio/Shared/WinForms/Theming/assets/attribution.txt).
+- Existing attribution: [attribution.txt](Tooling/Studio/Shared/WinForms/Theming/assets/icons/icons8/attribution.txt).
 - Licensing: [Icons8 license information](https://icons8.com/license).
 
 The repository's existing attribution does not identify the acquired license
 or subscription for these assets. Confirm the applicable terms, including
 redistribution of source artwork and required attribution, before distribution.
-Do not treat these icons as MIT-licensed.
+Do not treat these icons as MIT-licensed. Existing artwork remains embedded in
+the shared theming assembly; it is not copied as loose PNGs to build or
+publish output. The Icons8 inventory and attribution are published alongside
+the Oxygen notices. Embedding does not establish redistribution permission.
 
 ### KDE Oxygen Icons
 

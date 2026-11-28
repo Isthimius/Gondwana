@@ -25,6 +25,10 @@ foreach ($app in $apps) {
                             "$($app.Exe).deps.json", "$($app.Exe).runtimeconfig.json",
                             'hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll',
                             'LICENSE', 'THIRD-PARTY-NOTICES.md',
+                            'assets/icons/icons8/README.md',
+                            'assets/icons/icons8/attribution.txt',
+                            'assets/icons/oxygen/16x16/insert-image.png',
+                            'assets/icons/oxygen/16x16/view-refresh.png',
                             'assets/icons/oxygen/README.md',
                             'assets/icons/oxygen/AUTHORS',
                             'assets/icons/oxygen/COPYING',
@@ -34,6 +38,11 @@ foreach ($app in $apps) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             throw "Missing executable or self-contained runtime file: $path"
         }
+    }
+
+    $looseIcons8 = Get-ChildItem -LiteralPath (Join-Path $appFolder 'assets/icons/icons8') -Filter '*.png' -File -Recurse
+    if ($looseIcons8) {
+        throw "Unexpected loose Icons8 artwork: $appFolder"
     }
 }
 

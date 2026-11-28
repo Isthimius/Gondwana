@@ -34,7 +34,7 @@ public static partial class ToolbarGlyphs
             _ => null
         };
 
-        if (fileName is not null && ToolingIconResources.TryCreateOxygenBitmap(fileName, pixels) is { } oxygen)
+        if (fileName is not null && ToolingIconResources.TryCreateBitmap(IconProvider.Oxygen, fileName, pixels) is { } oxygen)
             return oxygen;
 
         var bitmap = new Bitmap(pixels, pixels);

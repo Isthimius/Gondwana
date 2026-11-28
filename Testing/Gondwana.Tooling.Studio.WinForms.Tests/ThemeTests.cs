@@ -272,6 +272,8 @@ public sealed class ThemeTests
     [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Fill, "fill-color.png")]
     [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Grid, "view-grid.png")]
     [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Properties, "document-properties.png")]
+    [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Image, "insert-image.png")]
+    [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Reload, "view-refresh.png")]
     public void EditingGlyphUsesAssignedArtwork(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand command, string fileName)
     {
         using var actual = Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.CreateEditingBitmap(command, 32);
@@ -284,6 +286,52 @@ public sealed class ThemeTests
         {
             for (int x = 0; x < actual.Width; x++)
                 Assert.Equal(expected.GetPixel(x, y), actual.GetPixel(x, y));
+        }
+    }
+
+    [Theory]
+    [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.GafImage, "icons8-unpack-luggage.png")]
+    [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.ZoomOut, "icons8-zoom.png")]
+    [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.ZoomIn, "icons8-zoom_1.png")]
+    public void EditingGlyphUsesSharedIcons8Artwork(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand command, string fileName)
+    {
+        using var actual = Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.CreateEditingBitmap(command, 32);
+        using var expected = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, fileName, 32);
+        Assert.NotNull(actual);
+        Assert.NotNull(expected);
+        Assert.Equal(expected.Size, actual.Size);
+
+        for (int y = 0; y < actual.Height; y++)
+        {
+            for (int x = 0; x < actual.Width; x++)
+                Assert.Equal(expected.GetPixel(x, y), actual.GetPixel(x, y));
+        }
+    }
+
+    [Fact]
+    public void SharedResolverSupportsIcons8NativeSizesAndThemeFallback()
+    {
+        const string file = "icons8-unpack-luggage.png";
+        var paths = new HashSet<string>
+        {
+            $"48x48/{file}",
+            $"96x96/{file}",
+            $"themes/Dark/64x64/{file}"
+        };
+
+        Assert.Equal($"48x48/{file}", ToolingIconResources.FindArtwork(file, 32, ToolingTheme.Light, paths.Contains));
+        Assert.Equal($"96x96/{file}", ToolingIconResources.FindArtwork(file, 64, ToolingTheme.Light, paths.Contains));
+        Assert.Equal($"96x96/{file}", ToolingIconResources.FindArtwork(file, 128, ToolingTheme.DarkBlue, paths.Contains));
+        Assert.Equal($"themes/Dark/64x64/{file}", ToolingIconResources.FindArtwork(file, 32, ToolingTheme.Dark, paths.Contains));
+        Assert.Null(ToolingIconResources.FindArtwork("missing.png", 32, ToolingTheme.Dark, paths.Contains));
+
+        using var legacy = ToolingIconResources.CreateBitmap("icons8-unpack-luggage-96.png", 32);
+        using var current = ToolingIconResources.CreateBitmap(IconProvider.Icons8, file, 32);
+
+        for (int y = 0; y < current.Height; y++)
+        {
+            for (int x = 0; x < current.Width; x++)
+                Assert.Equal(current.GetPixel(x, y), legacy.GetPixel(x, y));
         }
     }
 

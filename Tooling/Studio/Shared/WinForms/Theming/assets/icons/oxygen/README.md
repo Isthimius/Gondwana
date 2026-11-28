@@ -34,7 +34,7 @@ When importing an icon:
 5. Verify contrast on Dark, Dark Blue and Light and check the supported DPI
    sizes before replacing existing button artwork.
 
-The project keeps these assets separate from the legacy embedded icons.
+The project keeps these assets separate from the embedded Icons8 collection.
 Build and publish copy this directory as loose content, excluding empty-folder
 markers. The assigned file-operation and editing commands load loose Oxygen artwork through
 the shared icon resolver, preferring exact or next-larger native sizes and using
@@ -94,3 +94,5 @@ layout settings.
 | Level Design — Fill | [actions/fill-color.png](https://github.com/KDE/oxygen-icons/blob/6d2838930cea3aa757ea811d7c2b838f206ed64c/32x32/actions/fill-color.png) | `16x16/`, `22x22/`, `32x32/`, `48x48/` — `fill-color.png` | `source/scalable/actions/` — base SVGZ variants for `fill-color`; unchanged upstream bytes |
 | Level Design — Grid | [actions/view-grid.png](https://github.com/KDE/oxygen-icons/blob/6d2838930cea3aa757ea811d7c2b838f206ed64c/32x32/actions/view-grid.png) | `16x16/`, `22x22/`, `32x32/`, `48x48/` — `view-grid.png` | `source/scalable/actions/` — small 16, 22, 32, 48 SVGZ variants for `view-grid`; unchanged upstream bytes |
 | Level Design — Properties | [actions/document-properties.png](https://github.com/KDE/oxygen-icons/blob/6d2838930cea3aa757ea811d7c2b838f206ed64c/32x32/actions/document-properties.png) | `16x16/`, `22x22/`, `32x32/`, `48x48/` — `document-properties.png` | `source/scalable/actions/` — base; small 16, 22 SVGZ variants for `document-properties`; unchanged upstream bytes |
+| Tilesheets — Image | [actions/insert-image.png](https://github.com/KDE/oxygen-icons/blob/6d2838930cea3aa757ea811d7c2b838f206ed64c/32x32/actions/insert-image.png) | `16x16/`, `22x22/`, `32x32/`, `48x48/` — `insert-image.png` | `source/scalable/actions/insert-image.svgz` and small 16, 22 variants; unchanged upstream bytes |
+| Tilesheets — Reload image | [actions/view-refresh.png](https://github.com/KDE/oxygen-icons/blob/6d2838930cea3aa757ea811d7c2b838f206ed64c/32x32/actions/view-refresh.png) | `16x16/`, `22x22/`, `32x32/`, `48x48/`, `64x64/`, `128x128/`, `256x256/` — `view-refresh.png` | `source/scalable/actions/view-refresh.svgz` and small 16, 22 variants; unchanged upstream bytes |

@@ -437,22 +437,24 @@ public sealed partial class CompositionTests
     });
 
     [Theory]
-    [InlineData("icons8-folder-96.png")]
-    [InlineData("icons8-pack-luggage-96.png")]
-    [InlineData("icons8-opened-folder-96.png")]
-    [InlineData("icons8-unpack-luggage-96.png")]
-    [InlineData("icons8-nature-96.png")]
-    [InlineData("icons8-small-icons-96.png")]
-    [InlineData("icons8-video-96.png")]
-    [InlineData("icons8-frodo-96.png")]
-    [InlineData("icons8-deployment-96.png")]
-    [InlineData("icons8-sound-96.png")]
+    [InlineData("icons8-folder.png")]
+    [InlineData("icons8-pack-luggage.png")]
+    [InlineData("icons8-opened-folder.png")]
+    [InlineData("icons8-unpack-luggage.png")]
+    [InlineData("icons8-nature.png")]
+    [InlineData("icons8-small-icons.png")]
+    [InlineData("icons8-video.png")]
+    [InlineData("icons8-frodo.png")]
+    [InlineData("icons8-deployment.png")]
+    [InlineData("icons8-sound.png")]
     public void SharedIconsAreCompiledIntoThemingAssembly(string fileName)
     {
-        string resourceName = "Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets." + fileName;
-        using var stream = typeof(ToolingIconResources).Assembly.GetManifestResourceStream(resourceName);
-        Assert.NotNull(stream);
-        Assert.True(stream!.Length > 0);
+        using var image = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, fileName, 96);
+        Assert.NotNull(image);
+        Assert.Equal(new Size(96, 96), image.Size);
+
+        var resources = typeof(ToolingIconResources).Assembly.GetManifestResourceNames();
+        Assert.Contains(resources, name => name.Replace('\\', '/').EndsWith("/96x96/" + fileName, StringComparison.Ordinal));
     }
 
     [Fact]

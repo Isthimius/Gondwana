@@ -686,8 +686,8 @@ public sealed class DirectoryPanel : UserControl
                 _ = images.Handle;
             }
 
-            AddEmbeddedIcon(images, "directory", "icons8-folder-96.png");
-            AddEmbeddedIcon(images, "directory-open", "icons8-opened-folder-96.png");
+            AddSharedIcon(images, "directory", "icons8-folder.png");
+            AddSharedIcon(images, "directory-open", "icons8-opened-folder.png");
 
             foreach (var category in Categories)
                 AddIcon(
@@ -705,9 +705,9 @@ public sealed class DirectoryPanel : UserControl
         }
     }
 
-    private static void AddEmbeddedIcon(ImageList images, string key, string fileName)
+    private static void AddSharedIcon(ImageList images, string key, string fileName)
     {
-        using var bitmap = ToolingIconResources.CreateBitmap(fileName, images.ImageSize.Width);
+        using var bitmap = ToolingIconResources.CreateBitmap(IconProvider.Icons8, fileName, images.ImageSize.Width);
         images.Images.Add(key, bitmap);
 
         // Materialize the native copy before disposing the source bitmap.

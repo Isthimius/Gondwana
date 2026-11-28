@@ -5,11 +5,24 @@ namespace Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 public static partial class ToolbarGlyphs
 {
     /// <summary>Shared semantic artwork assignments for editing commands.</summary>
-    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties }
+    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties, Image, GafImage, Reload, ZoomOut, ZoomIn }
 
     /// <summary>Loads the assigned editing artwork for the active theme and device-pixel size.</summary>
     public static Bitmap? CreateEditingBitmap(EditingCommand command, int pixels)
     {
+        if (command is EditingCommand.GafImage or EditingCommand.ZoomOut or EditingCommand.ZoomIn)
+        {
+            string icons8File = command switch
+            {
+                EditingCommand.GafImage => ToolingIconResources.GafFileName,
+                EditingCommand.ZoomOut => "icons8-zoom.png",
+                EditingCommand.ZoomIn => "icons8-zoom_1.png",
+                _ => throw new ArgumentOutOfRangeException(nameof(command))
+            };
+
+            return ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, icons8File, pixels);
+        }
+
         string fileName = command switch
         {
             EditingCommand.Add => "list-add.png",
@@ -27,10 +40,12 @@ public static partial class ToolbarGlyphs
             EditingCommand.Fill => "fill-color.png",
             EditingCommand.Grid => "view-grid.png",
             EditingCommand.Properties => "document-properties.png",
+            EditingCommand.Image => "insert-image.png",
+            EditingCommand.Reload => "view-refresh.png",
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
 
-        return ToolingIconResources.TryCreateOxygenBitmap(fileName, pixels);
+        return ToolingIconResources.TryCreateBitmap(IconProvider.Oxygen, fileName, pixels);
     }
 
     /// <summary>Adds an editing command to a text toolbar, retaining the command label and action.</summary>

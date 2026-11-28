@@ -300,10 +300,10 @@ public sealed class TilesheetEditorControl : UserControl
     private ToolStrip BuildPreviewToolbar()
     {
         var bar = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
-        bar.Items.Add("Image…", null, (_, _) => ChooseImage());
-        bar.Items.Add("GAF image…", null, (_, _) => ChoosePackedImage());
-        bar.Items.Add("Reload image", null, (_, _) => ReloadImage());
-        bar.Items.Add("−", null, (_, _) => _viewport.ZoomOut());
+        ToolbarGlyphs.AddEditingButton(bar, "Image…", ToolbarGlyphs.EditingCommand.Image, (_, _) => ChooseImage());
+        ToolbarGlyphs.AddEditingButton(bar, "GAF image…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) => ChoosePackedImage());
+        ToolbarGlyphs.AddEditingButton(bar, "Reload image", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadImage());
+        ToolbarGlyphs.AddEditingButton(bar, "−", ToolbarGlyphs.EditingCommand.ZoomOut, (_, _) => _viewport.ZoomOut());
 
         var zoom = new ToolStripComboBox
         {
@@ -326,9 +326,10 @@ public sealed class TilesheetEditorControl : UserControl
 
         _viewport.ZoomChanged += () => zoomSelector.Show(_viewport.Zoom, _viewport.IsFit);
         bar.Items.Add(zoom);
-        bar.Items.Add("+", null, (_, _) => _viewport.ZoomIn());
+        ToolbarGlyphs.AddEditingButton(bar, "+", ToolbarGlyphs.EditingCommand.ZoomIn, (_, _) => _viewport.ZoomIn());
 
         var overlays = new ToolStripDropDownButton("Overlays / legend");
+        ToolbarGlyphs.SetEditingGlyph(overlays, ToolbarGlyphs.EditingCommand.Grid, bar.ImageScalingSize.Width);
 
         foreach (var (kind, description) in new[]
                  {
