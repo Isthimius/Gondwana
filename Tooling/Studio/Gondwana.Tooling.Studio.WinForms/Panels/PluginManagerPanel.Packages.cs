@@ -38,6 +38,8 @@ internal sealed partial class PluginManagerPanel
     private Control CreatePackageActions()
     {
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true };
+        ToolbarGlyphs.SetEditingGlyph(InstallButton, ToolbarGlyphs.EditingCommand.Install);
+        ToolbarGlyphs.SetEditingGlyph(RemoveButton, ToolbarGlyphs.EditingCommand.Uninstall);
         ToolbarGlyphs.SetEditingGlyph(CancelButton, ToolbarGlyphs.EditingCommand.Cancel);
         actions.Controls.AddRange([InstallButton, UpdateButton, RemoveButton, CancelButton]);
 

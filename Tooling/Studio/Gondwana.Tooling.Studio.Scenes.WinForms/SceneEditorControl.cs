@@ -290,6 +290,25 @@ public sealed partial class SceneEditorControl : UserControl
                 AssignFrame(frame);
         };
 
+        int layerIconPixels = ToolbarSizing.Pixels(16, _structure.DeviceDpi);
+
+        if (ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Layers, layerIconPixels) is { } layerIcon)
+        {
+            var layerImages = new ImageList
+            {
+                ColorDepth = ColorDepth.Depth32Bit,
+                ImageSize = new Size(layerIconPixels, layerIconPixels)
+            };
+
+            layerImages.Images.Add(layerIcon);
+            _structure.ImageList = layerImages;
+            _structure.Disposed += (_, _) =>
+            {
+                layerImages.Dispose();
+                layerIcon.Dispose();
+            };
+        }
+
         _structure.AfterSelect += (_, _) => StructureSelectionChanged();
         _structure.AfterCheck += StructureLayerCheckChanged;
 
@@ -681,6 +700,7 @@ public sealed partial class SceneEditorControl : UserControl
                 SceneEditorTool.Erase => ToolbarGlyphs.EditingCommand.Erase,
                 SceneEditorTool.Fill => ToolbarGlyphs.EditingCommand.Fill,
                 SceneEditorTool.RectangleErase => ToolbarGlyphs.EditingCommand.RectangleErase,
+                SceneEditorTool.RectanglePaint => ToolbarGlyphs.EditingCommand.RectanglePaint,
                 _ => null
             };
 

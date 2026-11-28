@@ -5,12 +5,13 @@ namespace Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 public static partial class ToolbarGlyphs
 {
     /// <summary>Shared semantic artwork assignments for editing commands.</summary>
-    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties, Image, GafImage, Reload, ZoomOut, ZoomIn, Up, Down, Play, Pause, Restart, Step, Animation, RectangleErase, Stop, RotateLeft, RotateRight, FlipHorizontal, FlipVertical, Show, Hide, Drag, Color, Validate, Analyze, Dependencies, Reference, Warning, Plugin }
+    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties, Image, GafImage, Reload, ZoomOut, ZoomIn, Up, Down, Play, Pause, Restart, Step, Animation, RectangleErase, Stop, RotateLeft, RotateRight, FlipHorizontal, FlipVertical, Show, Hide, Drag, Color, Validate, Analyze, Dependencies, Reference, Warning, Plugin, RectanglePaint, Layers, Export, Install, Uninstall }
 
     /// <summary>Loads the assigned editing artwork for the active theme and device-pixel size.</summary>
     public static Bitmap? CreateEditingBitmap(EditingCommand command, int pixels)
     {
-        if (command is EditingCommand.GafImage or EditingCommand.ZoomOut or EditingCommand.ZoomIn or EditingCommand.Animation or EditingCommand.RectangleErase)
+        if (command is EditingCommand.GafImage or EditingCommand.ZoomOut or EditingCommand.ZoomIn or EditingCommand.Animation or EditingCommand.RectangleErase
+            or EditingCommand.RectanglePaint or EditingCommand.Layers or EditingCommand.Export)
         {
             string icons8File = command switch
             {
@@ -19,6 +20,9 @@ public static partial class ToolbarGlyphs
                 EditingCommand.ZoomIn => "icons8-zoom_1.png",
                 EditingCommand.Animation => "icons8-video.png",
                 EditingCommand.RectangleErase => "icons8-no-filling.png",
+                EditingCommand.RectanglePaint => "icons8-rectangle.png",
+                EditingCommand.Layers => "icons8-layers.png",
+                EditingCommand.Export => "icons8-export.png",
                 _ => throw new ArgumentOutOfRangeException(nameof(command))
             };
 
@@ -65,6 +69,8 @@ public static partial class ToolbarGlyphs
             EditingCommand.Reference => "emblem-symbolic-link.png",
             EditingCommand.Warning => "dialog-warning.png",
             EditingCommand.Plugin => "preferences-plugin.png",
+            EditingCommand.Install => "archive-insert.png",
+            EditingCommand.Uninstall => "archive-remove.png",
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
 

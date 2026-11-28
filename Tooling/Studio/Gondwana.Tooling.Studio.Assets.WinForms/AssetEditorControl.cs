@@ -144,6 +144,7 @@ public sealed class AssetEditorControl : UserControl
         ToolbarGlyphs.SetEditingGlyph(_replaceButton, ToolbarGlyphs.EditingCommand.Replace);
         ToolbarGlyphs.SetEditingGlyph(_renameButton, ToolbarGlyphs.EditingCommand.Rename);
         ToolbarGlyphs.SetEditingGlyph(_deleteButton, ToolbarGlyphs.EditingCommand.Delete);
+        ToolbarGlyphs.SetEditingGlyph(_exportButton, ToolbarGlyphs.EditingCommand.Export);
 
         var filterTools = new ToolStrip
         {

@@ -50,6 +50,8 @@ foreach ($app in $apps) {
                             'assets/icons/oxygen/16x16/emblem-symbolic-link.png',
                             'assets/icons/oxygen/16x16/dialog-warning.png',
                             'assets/icons/oxygen/16x16/preferences-plugin.png',
+                            'assets/icons/oxygen/16x16/archive-insert.png',
+                            'assets/icons/oxygen/16x16/archive-remove.png',
                             'assets/icons/oxygen/README.md',
                             'assets/icons/oxygen/AUTHORS',
                             'assets/icons/oxygen/COPYING',

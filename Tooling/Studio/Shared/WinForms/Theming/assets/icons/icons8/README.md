@@ -19,6 +19,8 @@ GAF file-type and GAF image selection share `icons8-unpack-luggage.png`.
 The Tilesheet zoom controls reuse `icons8-zoom.png` (out) and
 `icons8-zoom_1.png` (in).
 
+Rectangle Paint uses `icons8-rectangle.png`, Layers uses `icons8-layers.png`, and Export uses `icons8-export.png`. Import and Move to Folder have been selected but new PNG acquisition and redistribution terms must be confirmed before adding them.
+
 ## Existing artwork inventory
 
 | Original filename | Relocated path |
