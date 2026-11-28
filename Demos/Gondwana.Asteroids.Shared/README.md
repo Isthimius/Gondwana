@@ -25,6 +25,6 @@ Inertial flight, toroidal collisions and edge rendering, splitting rocks, enemy 
 
 ## Audio
 
-Original synthesized PCM WAV effects are generated once at load time in the shared project: player and saucer fire, size-dependent rock explosions, ship and saucer explosions, hyperspace, bonus life, looping thrust and saucer tones, and an alternating beat that accelerates as the field clears. M toggles sound; pausing, resetting, and disposal stop active audio. No original arcade recordings or external audio assets are used.
+Original synthesized PCM WAV effects are generated once at load time in the shared project: player and saucer fire, size-dependent rock explosions, ship and saucer explosions, hyperspace, bonus life, looping thrust and saucer tones, and an alternating beat that accelerates as the field clears. M toggles sound; pausing, resetting, restarting after game over, and disposal stop active audio. No original arcade recordings or external audio assets are used.
 
-WinForms uses the built-in NAudio backend, Avalonia uses NAudio on Windows, and Blazor uses the browser backend (click the canvas first to permit playback). Avalonia on macOS and Linux remains playable without audio until a compatible backend is available.
+WinForms uses the built-in NAudio backend, Avalonia uses NAudio on Windows, and Blazor uses the browser backend (click the canvas first to permit playback). Avalonia on macOS and Linux remains playable without audio until a compatible backend is available. If a configured backend cannot load audio (for example, when no usable audio device is connected), the game logs the failure and continues silently.

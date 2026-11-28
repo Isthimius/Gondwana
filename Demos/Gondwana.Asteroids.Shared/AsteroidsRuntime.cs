@@ -34,7 +34,7 @@ internal sealed class AsteroidsRuntime(RenderSurfaceHostBase surface)
 
     internal void LoadAssets()
     {
-        _audio.Load();
+        _audio.Load(Engine.Managers.AudioResources);
         _game.SoundRequested += _audio.Play;
     }
 
@@ -112,6 +112,9 @@ internal sealed class AsteroidsRuntime(RenderSurfaceHostBase surface)
         switch (key)
         {
             case "space":
+                if (_game.State == AsteroidsGame.Phase.GameOver)
+                    _audio.StopAll();
+
                 _game.Start();
                 break;
             case "p":

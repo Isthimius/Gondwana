@@ -1,4 +1,5 @@
 using System.Numerics;
+using Gondwana.Audio;
 using Gondwana.Demos.Asteroids;
 
 namespace Asteroids.Tests;
@@ -79,6 +80,7 @@ public sealed class AsteroidsGameTests
         game.Start();
         var sounds = new List<AsteroidsGame.Sound>();
         game.SoundRequested += sounds.Add;
+        double initialBeatInterval = AsteroidsAudio.GetBeatInterval(game);
         var rock = game.Bodies.First(b => b.Type == AsteroidsGame.Kind.Rock);
         rock.Position = game.Ship.Position + new Vector2(0, -45);
         rock.Velocity = Vector2.Zero;
@@ -86,6 +88,7 @@ public sealed class AsteroidsGameTests
         Assert.Equal(20, game.Score);
         Assert.Equal(new[] { AsteroidsGame.Sound.PlayerShot, AsteroidsGame.Sound.LargeExplosion }, sounds);
         Assert.Equal(2, game.Bodies.Count(b => b.Type == AsteroidsGame.Kind.Rock && b.Size == 2));
+        Assert.Equal(initialBeatInterval - 0.005d, AsteroidsAudio.GetBeatInterval(game), 10);
     }
 
     [Fact]
@@ -129,5 +132,90 @@ public sealed class AsteroidsGameTests
             Assert.Contains(samples, sample => sample != 0);
             Assert.True(unique.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(samples))));
         }
+    }
+
+    [Fact]
+    public void PartialAudioLoadFailureDisposesLoadedResourcesAndAllowsSilentPlay()
+    {
+        // Isolated manager avoids replacing the engine's singleton audio backend.
+        using var manager = (AudioResourceManager)Activator.CreateInstance(typeof(AudioResourceManager), nonPublic: true)!;
+        var backend = new FailingAudioBackend();
+        manager.ConfigureBackend(backend);
+        using var audio = new AsteroidsAudio();
+        audio.Load(manager);
+
+        Assert.False(audio.Available);
+        Assert.True(backend.Handle.Disposed);
+        Assert.False(manager.Contains("asteroids-PlayerShot"));
+
+        var game = new AsteroidsGame(42);
+        game.SoundRequested += audio.Play;
+        game.Start();
+        game.Update(0.05f, 0f, false, true);
+        audio.Update(game, 0.05d);
+
+        Assert.Equal(AsteroidsGame.Phase.Playing, game.State);
+    }
+
+    private sealed class FailingAudioBackend : IAudioBackend
+    {
+        private int _loads;
+
+        public string Name => "Asteroids test";
+        public TestAudioHandle Handle { get; } = new();
+
+        public IAudioPlaybackHandle CreateFromBytes(
+            string key, byte[] data, string fileNameOrExtension, float volume, float pan, float playbackSpeed)
+        {
+            if (++_loads > 1)
+                throw new InvalidOperationException("Simulated unavailable audio output.");
+
+            return Handle;
+        }
+
+        public IAudioPlaybackHandle CreateFromUri(
+            string key, string uri, float volume, float pan, float playbackSpeed)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class TestAudioHandle : IAudioPlaybackHandle
+    {
+        public event EventHandler? PlaybackCompleted
+        {
+            add { }
+            remove { }
+        }
+
+        public AudioPlaybackState State => AudioPlaybackState.Stopped;
+        public TimeSpan CurrentTime => TimeSpan.Zero;
+        public TimeSpan Duration => TimeSpan.Zero;
+        public bool IsLooping { get; set; }
+        public float Volume { get; set; }
+        public float Pan { get; set; }
+        public float PlaybackSpeed { get; set; }
+        public string? TemporaryFilePath => null;
+        public bool Disposed { get; private set; }
+
+        public void Play(bool fromStart = true)
+        {
+        }
+
+        public void Pause()
+        {
+        }
+
+        public void Resume()
+        {
+        }
+
+        public void Stop()
+        {
+        }
+
+        public void Seek(TimeSpan position)
+        {
+        }
+
+        public void Dispose() => Disposed = true;
     }
 }

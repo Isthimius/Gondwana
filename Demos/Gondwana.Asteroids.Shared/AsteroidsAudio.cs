@@ -1,4 +1,5 @@
 using Gondwana.Audio;
+using Microsoft.Extensions.Logging;
 
 namespace Gondwana.Demos.Asteroids;
 
@@ -14,19 +15,26 @@ internal sealed class AsteroidsAudio : IDisposable
     internal bool Available => _sounds.Count > 0;
     internal bool Muted { get; private set; }
 
-    internal void Load()
+    internal void Load(AudioResourceManager manager)
     {
-        var manager = Engine.Instance.Managers.AudioResources;
-
         if (!manager.IsBackendConfigured)
             return;
 
-        foreach (var sound in Enum.GetValues<AsteroidsGame.Sound>())
+        try
         {
-            using var wave = CreateWave(sound);
-            var resource = manager.LoadFromStream($"asteroids-{sound}", wave, ".wav", 0.35f);
-            _sounds.Add(sound, resource);
-            resource.IsLooping = sound is AsteroidsGame.Sound.Thrust or AsteroidsGame.Sound.Saucer;
+            foreach (var sound in Enum.GetValues<AsteroidsGame.Sound>())
+            {
+                using var wave = CreateWave(sound);
+                var resource = manager.LoadFromStream($"asteroids-{sound}", wave, ".wav", 0.35f);
+                _sounds.Add(sound, resource);
+                resource.IsLooping = sound is AsteroidsGame.Sound.Thrust or AsteroidsGame.Sound.Saucer;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Audio is optional; an unavailable output device must not prevent gameplay.
+            Engine.Logger.LogWarning(ex, "Asteroids audio could not be loaded; continuing without sound.");
+            Dispose();
         }
     }
 
@@ -68,8 +76,30 @@ internal sealed class AsteroidsAudio : IDisposable
 
         Play(_highBeat ? AsteroidsGame.Sound.BeatHigh : AsteroidsGame.Sound.BeatLow);
         _highBeat = !_highBeat;
-        int rocks = game.Bodies.Count(body => body.Type == AsteroidsGame.Kind.Rock);
-        _beatDelay = Math.Clamp(0.20d + rocks * 0.035d - (game.Wave - 1) * 0.025d, 0.16d, 0.72d);
+        _beatDelay = GetBeatInterval(game);
+    }
+
+    internal static double GetBeatInterval(AsteroidsGame game)
+    {
+        // Each large rock requires seven hits including its descendants;
+        // medium requires three and small requires one. Every hit reduces work.
+        int remainingHits = 0;
+
+        foreach (var body in game.Bodies)
+        {
+            if (body.Type == AsteroidsGame.Kind.Rock && body.Lifetime > 0f)
+            {
+                remainingHits += body.Size switch
+                {
+                    3 => 7,
+                    2 => 3,
+                    _ => 1
+                };
+            }
+        }
+
+        double equivalentLargeRocks = remainingHits / 7d;
+        return Math.Clamp(0.20d + equivalentLargeRocks * 0.035d - (game.Wave - 1) * 0.025d, 0.16d, 0.72d);
     }
 
     private void SetLoop(AsteroidsGame.Sound sound, bool desired, ref bool active)
@@ -170,8 +200,21 @@ internal sealed class AsteroidsAudio : IDisposable
     public void Dispose()
     {
         foreach (var resource in _sounds.Values)
-            resource.Dispose();
+        {
+            try
+            {
+                resource.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Engine.Logger.LogWarning(ex, "Could not release Asteroids audio resource {Key}.", resource.Key);
+            }
+        }
 
         _sounds.Clear();
+        _thrustPlaying = false;
+        _saucerPlaying = false;
+        _highBeat = false;
+        _beatDelay = 0d;
     }
 }
