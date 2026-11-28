@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Session;
@@ -214,9 +215,10 @@ internal sealed partial class MainForm : Form
             (_, _) => ChooseDirectory());
         Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(directoryButton, "folder");
 
-        workspaceTools.Items.Add(
+        ToolbarGlyphs.AddEditingButton(
+            workspaceTools,
             "Refresh",
-            null,
+            ToolbarGlyphs.EditingCommand.Reload,
             (_, _) => RefreshDirectory());
 
         _workspace.Controls.Add(_tree);
@@ -255,7 +257,7 @@ internal sealed partial class MainForm : Form
 
         var context = new ContextMenuStrip();
 
-        context.Items.Add(
+        var openGani = context.Items.Add(
             "Open GANI",
             null,
             (_, _) =>
@@ -269,7 +271,9 @@ internal sealed partial class MainForm : Form
                 }
             });
 
-        context.Items.Add(
+        ToolbarGlyphs.SetFileOperationGlyph(openGani, "open");
+
+        var addGts = context.Items.Add(
             "Add GTS to active animation",
             null,
             (_, _) =>
@@ -282,6 +286,8 @@ internal sealed partial class MainForm : Form
                     EnsureEditor().AddTilesheetSources([path]);
                 }
             });
+
+        ToolbarGlyphs.SetEditingGlyph(addGts, ToolbarGlyphs.EditingCommand.Add);
 
         _tree.NodeMouseClick += (_, e) =>
         {

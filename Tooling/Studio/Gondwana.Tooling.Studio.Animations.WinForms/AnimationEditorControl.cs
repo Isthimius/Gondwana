@@ -738,13 +738,13 @@ public sealed partial class AnimationEditorControl : UserControl
             GripStyle = ToolStripGripStyle.Hidden
         };
 
-        bar.Items.Add("Reload sources", null, (_, _) => ReloadSources());
+        ToolbarGlyphs.AddEditingButton(bar, "Reload sources", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadSources());
         ToolbarGlyphs.AddEditingButton(bar, "Add GTS…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseTilesheetSources());
 
         ToolbarGlyphs.AddEditingButton(
             bar,
             "Add from GAF…",
-            ToolbarGlyphs.EditingCommand.Add,
+            ToolbarGlyphs.EditingCommand.GafImage,
             (_, _) => PackedResourcePicker.PickAndApply(
                 this,
                 _packages,
@@ -766,8 +766,8 @@ public sealed partial class AnimationEditorControl : UserControl
 
         ToolbarGlyphs.AddEditingButton(bar, "Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddSelectedSourceFrame());
         ToolbarGlyphs.AddEditingButton(bar, "Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedFrame());
-        bar.Items.Add("Up", null, (_, _) => MoveSelectedFrame(-1));
-        bar.Items.Add("Down", null, (_, _) => MoveSelectedFrame(1));
+        ToolbarGlyphs.AddEditingButton(bar, "Up", ToolbarGlyphs.EditingCommand.Up, (_, _) => MoveSelectedFrame(-1));
+        ToolbarGlyphs.AddEditingButton(bar, "Down", ToolbarGlyphs.EditingCommand.Down, (_, _) => MoveSelectedFrame(1));
         return bar;
     }
 
@@ -779,38 +779,43 @@ public sealed partial class AnimationEditorControl : UserControl
             GripStyle = ToolStripGripStyle.Hidden
         };
 
-        _playButton.Click += (_, _) =>
-        {
-            _preview.TogglePlay();
+        var playImage = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Play, bar.ImageScalingSize.Width);
+        var pauseImage = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Pause, bar.ImageScalingSize.Width);
 
-            _playButton.Text = _preview.IsPlaying
-                ? "Pause"
-                : "Play";
+        void UpdatePlaybackGlyph()
+        {
+            _playButton.Text = _preview.IsPlaying ? "Pause" : "Play";
+            _playButton.Image = _preview.IsPlaying ? pauseImage : playImage;
+        }
+
+        EventHandler playbackChanged = (_, _) => UpdatePlaybackGlyph();
+        _preview.PlaybackChanged += playbackChanged;
+        _playButton.Disposed += (_, _) =>
+        {
+            _preview.PlaybackChanged -= playbackChanged;
+            playImage?.Dispose();
+            pauseImage?.Dispose();
         };
 
+        _playButton.Click += (_, _) => _preview.TogglePlay();
+        UpdatePlaybackGlyph();
         bar.Items.Add(_playButton);
 
-        bar.Items.Add(
+        ToolbarGlyphs.AddEditingButton(
+            bar,
             "Restart",
-            null,
+            ToolbarGlyphs.EditingCommand.Restart,
             (_, _) =>
             {
                 _preview.Restart();
                 _preview.Play();
-
-                _playButton.Text = _preview.IsPlaying
-                    ? "Pause"
-                    : "Play";
             });
 
-        bar.Items.Add(
+        ToolbarGlyphs.AddEditingButton(
+            bar,
             "Step",
-            null,
-            (_, _) =>
-            {
-                _preview.Step();
-                _playButton.Text = "Play";
-            });
+            ToolbarGlyphs.EditingCommand.Step,
+            (_, _) => _preview.Step());
 
         var zoom = new ToolStripComboBox
         {
@@ -1103,7 +1108,6 @@ public sealed partial class AnimationEditorControl : UserControl
             return;
 
         _preview.Pause();
-        _playButton.Text = "Play";
 
         var sourceNode = FindSourceFrameNode(frame);
 
@@ -1208,7 +1212,6 @@ public sealed partial class AnimationEditorControl : UserControl
     private void ShowSourceFrame(FrameTag frame)
     {
         _preview.Pause();
-        _playButton.Text = "Play";
 
         var definition = frame.Source.CreateFrame(
             frame.Region,
@@ -1455,7 +1458,6 @@ public sealed partial class AnimationEditorControl : UserControl
                 if (Definition.Frames.Count == 0)
                 {
                     _preview.Pause();
-                    _playButton.Text = "Play";
                 }
 
                 UpdateValidation();

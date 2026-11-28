@@ -3,6 +3,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
@@ -29,11 +30,30 @@ public sealed partial class AnimationEditorControl
     {
         var label = new Label { Text = "Drag animation", AutoSize = true, Cursor = Cursors.Hand };
 
+        var image = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Animation, ToolbarSizing.Pixels(16, label.DeviceDpi));
+
+        if (image is not null)
+        {
+            Size textSize = label.GetPreferredSize(Size.Empty);
+            label.AutoSize = false;
+            label.Size = new Size(textSize.Width + image.Width + 6, Math.Max(textSize.Height, image.Height));
+            label.Image = image;
+            label.ImageAlign = ContentAlignment.MiddleLeft;
+            label.TextAlign = ContentAlignment.MiddleRight;
+            label.Disposed += (_, _) => image.Dispose();
+        }
+
         var handle = new ToolStripControlHost(label)
         {
             Name = "DragAnimation",
             ToolTipText = "Save the GANI, then drag its selected animation to a scene cell or sprite."
         };
+
+        if (image is not null)
+        {
+            handle.AutoSize = false;
+            handle.Size = label.Size;
+        }
 
         Rectangle threshold = Rectangle.Empty;
         AnimationDrag? pending = null;

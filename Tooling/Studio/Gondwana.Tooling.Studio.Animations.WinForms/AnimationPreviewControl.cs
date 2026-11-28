@@ -43,6 +43,9 @@ internal sealed class AnimationPreviewControl : Control
     /// </summary>
     public event EventHandler? CurrentFrameChanged;
 
+    /// <summary>Occurs when playback starts or stops, including automatic stops.</summary>
+    public event EventHandler? PlaybackChanged;
+
     /// <summary>Creates a double-buffered animation preview with playback initially paused.</summary>
     public AnimationPreviewControl()
     {
@@ -130,8 +133,12 @@ internal sealed class AnimationPreviewControl : Control
         _hiddenAtEnd = false;
         _clock.Restart();
         _lastAdvanceSeconds = 0;
+        bool wasPlaying = IsPlaying;
         _timer.Start();
         Invalidate();
+
+        if (!wasPlaying)
+            PlaybackChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -139,9 +146,13 @@ internal sealed class AnimationPreviewControl : Control
     /// </summary>
     public void Pause()
     {
+        bool wasPlaying = IsPlaying;
         _timer.Stop();
         _clock.Stop();
         Invalidate();
+
+        if (wasPlaying)
+            PlaybackChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Resets to the first frame and forward traversal while preserving whether playback is running or paused.</summary>
