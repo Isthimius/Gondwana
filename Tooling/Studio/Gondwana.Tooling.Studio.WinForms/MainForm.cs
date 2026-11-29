@@ -62,7 +62,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     private readonly DockContent _pluginManagerTool;
     internal PluginManagerPanel PluginManager { get; }
     internal StudioPluginHost PluginHost => _plugins;
-    private readonly ThemeBase _theme = ToolingAppearance.CreateDockTheme();
+    private readonly ThemeBase _theme = ToolingAppearance.CreateDocumentHostTheme();
     private readonly AssetPackageCatalog _packages = new();
     private readonly Dictionary<AssetLocation, StudioDockDocument> _paths = new(DocumentLocationComparer.Instance);
     private readonly List<StudioDockDocument> _documents = [];
