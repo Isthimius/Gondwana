@@ -94,6 +94,14 @@ the shared rounding policy; font points remain unscaled. The native renderer
 currently uses the font setting only; the remaining metrics are available for a
 custom document tab renderer and do not yet change the layout.
 
+`DocumentTabStrip` and `DocumentTabStripFactory` implement the outer workspace
+renderer using DockPanel Suite's public `DockPaneStripBase` contract.
+`DocumentTabLayout` supplies shared paint/hit-test geometry and active-tab
+visibility during overflow. The factory is currently exercised by tests only;
+the production hosts continue to use the stock renderer. The custom strip
+handles both document and compact tool-window appearances because a pane can
+change docking state and DockPanel Suite caches tab objects across pane moves.
+
 ## Validation
 
 `ThemeTests` in the Studio test project cover palettes and contrast, preference
