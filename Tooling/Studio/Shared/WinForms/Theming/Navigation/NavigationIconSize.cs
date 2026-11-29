@@ -9,6 +9,6 @@ public enum NavigationIconSize
     /// <summary>32-pixel icons and an 11-point font.</summary>
     Medium = 32,
 
-    /// <summary>64-pixel icons and a 13-point font.</summary>
-    Large = 64
+    /// <summary>48-pixel icons and a 13-point font.</summary>
+    Large = 48
 }
