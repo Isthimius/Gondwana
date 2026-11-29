@@ -96,7 +96,7 @@ These preferences affect only UI layout. They do not alter native definitions or
 
 All six standalone editors and Studio provide **View → Icon Size → Small / Medium / Large**.
 Small uses 16-pixel icons and 9-point text; Medium uses 32-pixel icons and 11-point
-text; Large uses 64-pixel icons and 13-point text. Icon dimensions and navigation
+text; Large uses 48-pixel icons and 13-point text. Icon dimensions and navigation
 row heights adapt to display DPI.
 
 The choice applies immediately to working-directory and editor navigation trees.
