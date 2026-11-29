@@ -105,6 +105,13 @@ var hierarchy =
         [ "Gondwana.Drawing.Direct.DirectDrawingMovableBase", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html", [
           [ "Gondwana.Drawing.Direct.DirectImage", "classGondwana_1_1Drawing_1_1Direct_1_1DirectImage.html", null ],
           [ "Gondwana.Drawing.Direct.DirectRectangle", "classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html", null ],
+          [ "Gondwana.Drawing.Direct.DirectShapeBase< TShape >", "classGondwana_1_1Drawing_1_1Direct_1_1DirectShapeBase-1-g.html", [
+            [ "Gondwana.Drawing.Direct.DirectEllipse", "classGondwana_1_1Drawing_1_1Direct_1_1DirectEllipse.html", null ],
+            [ "Gondwana.Drawing.Direct.DirectLine", "classGondwana_1_1Drawing_1_1Direct_1_1DirectLine.html", null ],
+            [ "Gondwana.Drawing.Direct.DirectPath", "classGondwana_1_1Drawing_1_1Direct_1_1DirectPath.html", null ],
+            [ "Gondwana.Drawing.Direct.DirectPolygon", "classGondwana_1_1Drawing_1_1Direct_1_1DirectPolygon.html", null ],
+            [ "Gondwana.Drawing.Direct.DirectPolyline", "classGondwana_1_1Drawing_1_1Direct_1_1DirectPolyline.html", null ]
+          ] ],
           [ "Gondwana.Drawing.Direct.DirectSvg", "classGondwana_1_1Drawing_1_1Direct_1_1DirectSvg.html", null ],
           [ "Gondwana.Drawing.Direct.DirectVideo", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html", null ],
           [ "Gondwana.Drawing.Direct.ImageLayer.ImageInstanceLayer", "classGondwana_1_1Drawing_1_1Direct_1_1ImageLayer_1_1ImageInstanceLayer.html", null ],

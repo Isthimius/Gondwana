@@ -74,9 +74,11 @@ var searchData=
   ['status_71',['Status',['../classGondwana_1_1Effects_1_1DisplayEffect.html#a8b9a13b9cef8b3123e49726770b1b02e',1,'Gondwana::Effects::DisplayEffect']]],
   ['stretch_72',['Stretch',['../classGondwana_1_1Video_1_1Widgets_1_1VideoWidget.html#a97ed4bfbece0d13bb5ca20d6948a88af',1,'Gondwana.Video.Widgets.VideoWidget.Stretch'],['../classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#af3cc70ded3f6c4bf4169be8d8c44fde2',1,'Gondwana.Drawing.Direct.DirectVideo.Stretch']]],
   ['stride_73',['Stride',['../classGondwana_1_1Video_1_1VideoFrameReadyEventArgs.html#aff0389632fd4b356ff1fe9352cc391cc',1,'Gondwana::Video::VideoFrameReadyEventArgs']]],
-  ['submenu_74',['SubMenu',['../classGondwana_1_1Widgets_1_1Menus_1_1MenuItemWidget.html#ace3df1201c6990713f7a9f8d58f2ac8f',1,'Gondwana::Widgets::Menus::MenuItemWidget']]],
-  ['submitkey_75',['SubmitKey',['../classGondwana_1_1Widgets_1_1Controls_1_1TextBoxWidget.html#adf887443d126918fb398f156a6f59672',1,'Gondwana::Widgets::Controls::TextBoxWidget']]],
-  ['svgresources_76',['SvgResources',['../classGondwana_1_1EngineManagers.html#a2e0289b5d68de18132f152f0b666cdc8',1,'Gondwana::EngineManagers']]],
-  ['swipe_77',['Swipe',['../classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1GestureEventArgs.html#a11da7136852c4d264f610077ed8b94cf',1,'Gondwana::Input::Touch::Gestures::GestureEventArgs']]],
-  ['swiperecognizer_78',['SwipeRecognizer',['../classGondwana_1_1Input_1_1Touch_1_1TouchEventPoller.html#af34255dddbb529c9fc5428f9bb8555bf',1,'Gondwana::Input::Touch::TouchEventPoller']]]
+  ['strokecolor_74',['StrokeColor',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectShapeBase-1-g.html#a83d1f32c62ca1251bdfd17ce9ee5c9f8',1,'Gondwana::Drawing::Direct::DirectShapeBase-1-g']]],
+  ['strokewidth_75',['StrokeWidth',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectShapeBase-1-g.html#a222a90ceaff96c6b465586caf46539d4',1,'Gondwana::Drawing::Direct::DirectShapeBase-1-g']]],
+  ['submenu_76',['SubMenu',['../classGondwana_1_1Widgets_1_1Menus_1_1MenuItemWidget.html#ace3df1201c6990713f7a9f8d58f2ac8f',1,'Gondwana::Widgets::Menus::MenuItemWidget']]],
+  ['submitkey_77',['SubmitKey',['../classGondwana_1_1Widgets_1_1Controls_1_1TextBoxWidget.html#adf887443d126918fb398f156a6f59672',1,'Gondwana::Widgets::Controls::TextBoxWidget']]],
+  ['svgresources_78',['SvgResources',['../classGondwana_1_1EngineManagers.html#a2e0289b5d68de18132f152f0b666cdc8',1,'Gondwana::EngineManagers']]],
+  ['swipe_79',['Swipe',['../classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1GestureEventArgs.html#a11da7136852c4d264f610077ed8b94cf',1,'Gondwana::Input::Touch::Gestures::GestureEventArgs']]],
+  ['swiperecognizer_80',['SwipeRecognizer',['../classGondwana_1_1Input_1_1Touch_1_1TouchEventPoller.html#af34255dddbb529c9fc5428f9bb8555bf',1,'Gondwana::Input::Touch::TouchEventPoller']]]
 ];
