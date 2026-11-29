@@ -51,6 +51,40 @@ public sealed class DocumentTabLayoutTests
         Assert.All(bounds, bound => Assert.Equal(Rectangle.Empty, bound));
     }
 
+    [Theory]
+    [InlineData(96)]
+    [InlineData(120)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void EveryActiveTabFitsAcrossOverflowAndResize(int dpi)
+    {
+        var metrics = DocumentTabSizing.ForDpi(dpi);
+        var widths = new[] { 70, 300, 120, 90, 250, 180 }
+            .Select(width => ToolbarSizing.Pixels(width, dpi))
+            .ToArray();
+        int first = 0;
+
+        foreach (int available in new[] { 45, 130, 320, 700, 1400, 130 })
+        {
+            int width = ToolbarSizing.Pixels(available, dpi);
+
+            foreach (int active in Enumerable.Range(0, widths.Length).Concat(Enumerable.Range(0, widths.Length).Reverse()))
+            {
+                var bounds = DocumentTabLayout.ArrangeDocuments(widths, width, metrics.TabHeight, active, ref first);
+                Assert.True(bounds[active].Width > 0);
+                int right = 0;
+
+                foreach (var tab in bounds.Where(tab => !tab.IsEmpty))
+                {
+                    Assert.Equal(right, tab.Left);
+                    Assert.Equal(metrics.TabHeight, tab.Height);
+                    Assert.InRange(tab.Right, 1, width);
+                    right = tab.Right;
+                }
+            }
+        }
+    }
+
     [Fact]
     public void ToolWindowTabsRetainPreferredWidthsAndShareRemainingSpace()
     {
