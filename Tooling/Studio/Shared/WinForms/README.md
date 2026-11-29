@@ -74,7 +74,7 @@ workspace browsers, standalone working-directory trees, GANI/GSCN frame-source t
 GSCN scene structure, and GSPR scene/frame trees use the same binding. Editor canvases,
 property grids, editing grids/lists, toolbars, and document tabs keep their sizing.
 
-Each shell provides **View → Icon Size → Small / Medium / Large**, using 16/32/64
+Each shell provides **View → Icon Size → Small / Medium / Large**, using 16/32/48
 logical pixels and 9/11/13 point Segoe UI fonts. Icon dimensions and row padding scale
 from the tree's current DPI, while font points are not multiplied a second time.
 DPI changes rebuild only presentation resources. Text-only trees stay text-only.
