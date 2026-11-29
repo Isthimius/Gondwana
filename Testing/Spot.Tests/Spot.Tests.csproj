@@ -17,6 +17,9 @@
     <ProjectReference Include="../../Gondwana.Hosting/Gondwana.Hosting.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
+  </ItemGroup>
 
   <Import Project="../../Demos/Spot.Shared/Spot.Assets.targets" />
 </Project>

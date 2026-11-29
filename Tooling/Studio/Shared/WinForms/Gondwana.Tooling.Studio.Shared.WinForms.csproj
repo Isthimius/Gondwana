@@ -30,11 +30,10 @@
 
     <ItemGroup>
         <!-- ToolingBranding loads this icon from its own Shared.WinForms assembly. -->
-        <EmbeddedResource Include="..\..\..\..\assets\gondwana-logo.ico"
-                          LogicalName="Gondwana.Tooling.BrandingIcon" />
+        <EmbeddedResource Include="..\..\..\..\assets\gondwana-logo.ico" LogicalName="Gondwana.Tooling.BrandingIcon" />
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Update="Nerdbank.GitVersioning" Version="3.9.50" />
+      <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
     </ItemGroup>
 </Project>

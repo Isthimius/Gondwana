@@ -11,4 +11,7 @@
     <EmbeddedResource Include="Fonts/ArchitectsDaughter-Regular.ttf" LogicalName="Gondwana.Demos.Asteroids.Fonts.ArchitectsDaughter-Regular.ttf" />
     <EmbeddedResource Include="Fonts/OFL.txt" LogicalName="Gondwana.Demos.Asteroids.Fonts.OFL.txt" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
+  </ItemGroup>
 </Project>

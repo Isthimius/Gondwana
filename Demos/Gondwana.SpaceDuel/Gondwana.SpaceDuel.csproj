@@ -28,4 +28,8 @@
         </Content>
     </ItemGroup>
 
+    <ItemGroup>
+      <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
+    </ItemGroup>
+
 </Project>

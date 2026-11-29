@@ -14,4 +14,7 @@
     <ProjectReference Include="..\..\Gondwana.Avalonia\Gondwana.Avalonia.csproj" />
     <ProjectReference Include="..\..\Gondwana.Avalonia.Hosting\Gondwana.Avalonia.Hosting.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
+  </ItemGroup>
 </Project>
