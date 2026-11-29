@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 
@@ -76,6 +77,20 @@ public class DpiToolStrip : ToolStrip
             throw new ArgumentException("The item already has a glyph.", nameof(item));
 
         _glyphs.Add(item, new Glyph(create));
+        ApplyMetrics();
+    }
+
+    /// <summary>Regenerates a registered glyph when its command state changes.</summary>
+    public void RefreshGlyph(ToolStripItem item)
+    {
+        if (_disposing || item.IsDisposed || !_glyphs.TryGetValue(item, out var glyph))
+            return;
+
+        var next = glyph.Create(ToolbarSizing.Pixels(_imageSize, EffectiveDpi));
+        var previous = glyph.Image;
+        item.Image = next;
+        glyph.Image = next;
+        previous?.Dispose();
         ApplyMetrics();
     }
 
@@ -217,5 +232,46 @@ public class DpiToolStrip : ToolStrip
         }
 
         base.Dispose(disposing);
+    }
+}
+
+/// <summary>Shared compact pane command toolbar, using 28px buttons and 16px artwork at 96 DPI.</summary>
+public sealed class PaneToolStrip : DpiToolStrip
+{
+    public PaneToolStrip(string name) : base(28, 16, textHorizontalPadding: 3)
+    {
+        Name = name;
+        Dock = DockStyle.Top;
+        GripStyle = ToolStripGripStyle.Hidden;
+        ShowItemToolTips = false;
+    }
+
+    public ToolStripButton AddCommand(
+        string text,
+        ToolbarGlyphs.EditingCommand command,
+        EventHandler click,
+        bool showText = false)
+    {
+        var button = new ToolStripButton(text);
+        button.Click += click;
+        Items.Add(button);
+        SetCommandGlyph(button, command, showText);
+        return button;
+    }
+
+    public void SetCommandGlyph(ToolStripItem item, ToolbarGlyphs.EditingCommand command, bool showText = false) =>
+        SetCommandGlyph(item, pixels => ToolbarGlyphs.CreateEditingBitmap(command, pixels) ?? new Bitmap(pixels, pixels), showText);
+
+    public void SetCommandGlyph(ToolStripItem item, Func<int, Bitmap> create, bool showText = false)
+    {
+        item.AutoToolTip = false;
+        item.DisplayStyle = showText ? ToolStripItemDisplayStyle.ImageAndText : ToolStripItemDisplayStyle.Image;
+        item.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+        if (string.IsNullOrWhiteSpace(item.ToolTipText))
+            item.ToolTipText = item.Text;
+
+        item.AccessibleName = item.Text;
+        SetGlyph(item, create);
     }
 }
