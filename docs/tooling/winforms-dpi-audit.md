@@ -66,10 +66,10 @@ bounds is unsafe, especially after reparenting or a native scaling pass.
 
 | Effective DPI | Studio button / glyph | Definition button / glyph |
 | --- | --- | --- |
-| 96 | 48 / 24 | 32 / 32 |
-| 120 | 60 / 30 | 40 / 40 |
-| 144 | 72 / 36 | 48 / 48 |
-| 192 | 96 / 48 | 64 / 64 |
+| 96 | 48 / 24 | 32 / 24 |
+| 120 | 60 / 30 | 40 / 30 |
+| 144 | 72 / 36 | 48 / 36 |
+| 192 | 96 / 48 | 64 / 48 |
 
 All measurements are device pixels. Logical UX defaults remain Studio 48 and editor
 32. Native ToolStrip overflow remains available when the window cannot fit all
