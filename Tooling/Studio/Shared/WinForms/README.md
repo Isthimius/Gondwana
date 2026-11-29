@@ -74,6 +74,12 @@ workspace browsers, standalone working-directory trees, GANI/GSCN frame-source t
 GSCN scene structure, and GSPR scene/frame trees use the same binding. Editor canvases,
 property grids, editing grids/lists, toolbars, and document tabs keep their sizing.
 
+Editor pane command bars use a shared DPI-aware 28-pixel command height and
+16-pixel artwork. Routine commands are icon-only with descriptive tooltips;
+source pickers and ambiguous operations retain labels and content-sized widths.
+Navigation selectors, the main Studio toolbar, and definition bars keep their
+own dimensions.
+
 Each shell provides **View → Icon Size → Small / Medium / Large**, using 16/32/48
 logical pixels and 9/11/13 point Segoe UI fonts. Icon dimensions and row padding scale
 from the tree's current DPI, while font points are not multiplied a second time.
