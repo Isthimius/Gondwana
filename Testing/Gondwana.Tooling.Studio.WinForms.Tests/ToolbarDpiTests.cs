@@ -9,23 +9,23 @@ public sealed partial class CompositionTests
     [Theory]
     [InlineData(
         96,
-        48,
-        24,
+        40,
+        32,
         32)]
     [InlineData(
         120,
-        60,
-        30,
+        50,
+        40,
         40)]
     [InlineData(
         144,
-        72,
-        36,
+        60,
+        48,
         48)]
     [InlineData(
         192,
-        96,
-        48,
+        80,
+        64,
         64)]
     public void ToolbarMetricsUseLogicalSizes(
         int dpi,
@@ -33,15 +33,15 @@ public sealed partial class CompositionTests
         int studioImage,
         int editorButton)
     {
-        Assert.Equal(studioButton, ToolbarSizing.Pixels(48, dpi));
-        Assert.Equal(studioImage, ToolbarSizing.Pixels(24, dpi));
+        Assert.Equal(studioButton, ToolbarSizing.Pixels(40, dpi));
+        Assert.Equal(studioImage, ToolbarSizing.Pixels(32, dpi));
         Assert.Equal(editorButton, ToolbarSizing.Pixels(32, dpi));
         Assert.Throws<ArgumentOutOfRangeException>(() => ToolbarSizing.Pixels(32, 0));
     }
 
     [Theory]
-    [InlineData(48, 24, false)]
-    [InlineData(48, 24, true)]
+    [InlineData(40, 32, false)]
+    [InlineData(40, 32, true)]
     [InlineData(32, 24, false)]
     public void ToolbarTransitionsRestoreAbsoluteMetricsAndReleaseImages(int logicalButton, int logicalImage, bool showText) =>
         RunSta(_ =>
@@ -165,7 +165,7 @@ public sealed partial class CompositionTests
         {
             var palette = ToolingPalette.For(theme);
 
-            int studioPixels = ToolbarSizing.Pixels(24, dpi);
+            int studioPixels = ToolbarSizing.Pixels(32, dpi);
 
             // Imported full-color artwork is not a monochrome palette glyph.
             foreach (var command in new[] { "new", "open", "folder", "save", "save-all", "save-as", "refresh", "validate" })
