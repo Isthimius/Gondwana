@@ -36,8 +36,6 @@ public static class ToolingAppearance
     /// <summary>Opt out rendering canvases whose colors represent assets rather than UI.</summary>
     public static void PreserveColors(Control control) => Preserved.GetValue(control, _ => new());
 
-    public const float DocumentTabFontPoints = 11f;
-
     /// <summary>Creates the outer document host theme with more prominent file tabs.</summary>
     public static ThemeBase CreateDocumentHostTheme() => CreateDocumentHostTheme(Current);
 
@@ -45,7 +43,7 @@ public static class ToolingAppearance
     public static ThemeBase CreateDocumentHostTheme(ToolingTheme theme)
     {
         var result = CreateDockTheme(theme);
-        var font = new Font("Segoe UI", DocumentTabFontPoints, FontStyle.Regular, GraphicsUnit.Point);
+        var font = new Font(DocumentTabSizing.FontFamilyName, DocumentTabSizing.FontPoints, FontStyle.Regular, GraphicsUnit.Point);
         result.Skin.DockPaneStripSkin.TextFont = font;
         result.Disposed += (_, _) => font.Dispose();
         return result;
