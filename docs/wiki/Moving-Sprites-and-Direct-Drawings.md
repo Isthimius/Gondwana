@@ -321,6 +321,7 @@ Common examples include:
 - `DirectImage`;
 - `DirectSvg`;
 - `DirectRectangle`;
+- `DirectLine`, `DirectPolyline`, `DirectPolygon`, `DirectEllipse`, and `DirectPath`;
 - `TextBlock`;
 - `ParticleSurface`;
 - other movable direct-drawing types.

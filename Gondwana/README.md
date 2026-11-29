@@ -17,6 +17,7 @@ into .NET applications.
 -   Particle effects
 -   SkiaSharp-based rendering
 -   SVG asset support (`SvgResource` + `DirectSvg`) for scalable UI/icon rendering
+-   Retained geometric drawings (`DirectRectangle`, `DirectLine`, `DirectPolyline`, `DirectPolygon`, `DirectEllipse`, `DirectPath`)
 -   Backend-neutral audio resource and playback contracts
 -   Cross-platform architecture
 

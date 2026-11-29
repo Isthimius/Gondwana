@@ -95,6 +95,11 @@ Typical child types include:
 
 ```text
 DirectRectangle
+DirectLine
+DirectPolyline
+DirectPolygon
+DirectEllipse
+DirectPath
 TextBlock
 DirectImage
 DirectComposite
