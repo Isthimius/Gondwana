@@ -215,29 +215,64 @@ $(function(){initNavTree('TileTransform_8cs_source.html','',''); });
 <div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>        <span class="keywordflow">throw</span> <span class="keyword">new</span> InvalidOperationException(<span class="stringliteral">&quot;Orthogonal transforms must be closed under composition.&quot;</span>);</div>
 <div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>    }</div>
 <div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span></div>
-<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>    <span class="keyword">public</span> <span class="keyword">static</span> <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Rectangle</a> GetVisualBounds(Rectangle cell, <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a> sourceOverhang, <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing.html#a4c6a827afdd472b12f7919074c621447">TileTransform</a> transform)</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>    <span class="keyword">public</span> <span class="keyword">static</span> <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a> ScaleOverhang(Size sourceSize, Size cellSize, <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a> sourceOverhang)</div>
 <div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>    {</div>
-<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>        var size = TransformSize(cell.Size, transform);</div>
-<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>        <span class="keywordtype">int</span> x = cell.X + (int)Math.Floor((cell.Width - size.Width) / 2d);</div>
-<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>        <span class="keywordtype">int</span> y = cell.Y + (int)Math.Floor((cell.Height - size.Height) / 2d);</div>
-<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>        var edges = TransformSpacing(sourceOverhang, transform);</div>
-<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span> </div>
-<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>        <span class="keywordflow">return</span> <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Rectangle</a>.FromLTRB(</div>
-<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>            x - edges.Left,</div>
-<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>            y - edges.Top,</div>
-<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>            x + size.Width + edges.Right,</div>
-<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>            y + size.Height + edges.Bottom);</div>
-<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>    }</div>
-<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span></div>
-<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>    <span class="keyword">public</span> <span class="keyword">static</span> PointF MapToDestination(PointF normalizedPoint, RectangleF destination, <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing.html#a4c6a827afdd472b12f7919074c621447">TileTransform</a> transform)</div>
-<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>    {</div>
-<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>        var point = TransformPoint(<span class="keyword">new</span>(normalizedPoint.X - .5f, normalizedPoint.Y - .5f), transform);</div>
-<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span> </div>
-<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>        <span class="keywordflow">return</span> <span class="keyword">new</span>(</div>
-<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span>            destination.X + (point.X + .5f) * destination.Width,</div>
-<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span>            destination.Y + (point.Y + .5f) * destination.Height);</div>
-<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span>    }</div>
-<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span>}</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>        <span class="keywordflow">if</span> (sourceOverhang.IsEmpty)</div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>            <span class="keywordflow">return</span> sourceOverhang;</div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span> </div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>        <span class="keywordtype">double</span> footprintWidth = (double)sourceSize.Width - sourceOverhang.Left - sourceOverhang.Right;</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>        <span class="keywordtype">double</span> footprintHeight = (double)sourceSize.Height - sourceOverhang.Top - sourceOverhang.Bottom;</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span> </div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>        <span class="comment">// Legacy definitions may not describe a positive source footprint.</span></div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>        <span class="comment">// Preserve their absolute overhang on the affected axis.</span></div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>        <span class="keywordtype">double</span> scaleX = sourceSize.Width &gt; 0 &amp;&amp; footprintWidth &gt; 0</div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>            ? cellSize.Width / footprintWidth</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>            : 1d;</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span> </div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>        <span class="keywordtype">double</span> scaleY = sourceSize.Height &gt; 0 &amp;&amp; footprintHeight &gt; 0</div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>            ? cellSize.Height / footprintHeight</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>            : 1d;</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span> </div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>        <span class="keywordflow">return</span> <span class="keyword">new</span> <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a>(</div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>            ScaleEdge(sourceOverhang.Left, scaleX),</div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>            ScaleEdge(sourceOverhang.Top, scaleY),</div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>            ScaleEdge(sourceOverhang.Right, scaleX),</div>
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>            ScaleEdge(sourceOverhang.Bottom, scaleY));</div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>    }</div>
+<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span> </div>
+<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span>    <span class="keyword">private</span> <span class="keyword">static</span> <span class="keywordtype">int</span> ScaleEdge(<span class="keywordtype">int</span> edge, <span class="keywordtype">double</span> scale) =&gt;</div>
+<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span>        (int)Math.Round(edge * scale, MidpointRounding.AwayFromZero);</div>
+<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span></div>
+<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span>    <span class="keyword">public</span> <span class="keyword">static</span> <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Rectangle</a> GetVisualBounds(</div>
+<div class="line"><a id="l00186" name="l00186"></a><span class="lineno">  186</span>        Rectangle cell,</div>
+<div class="line"><a id="l00187" name="l00187"></a><span class="lineno">  187</span>        Size sourceSize,</div>
+<div class="line"><a id="l00188" name="l00188"></a><span class="lineno">  188</span>        <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a> sourceOverhang,</div>
+<div class="line"><a id="l00189" name="l00189"></a><span class="lineno">  189</span>        <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing.html#a4c6a827afdd472b12f7919074c621447">TileTransform</a> transform) =&gt;</div>
+<div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span>        GetVisualBounds(cell, ScaleOverhang(sourceSize, cell.Size, sourceOverhang), transform);</div>
+<div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span></div>
+<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span>    <span class="keyword">public</span> <span class="keyword">static</span> <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Rectangle</a> GetVisualBounds(Rectangle cell, <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a> sourceOverhang, <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing.html#a4c6a827afdd472b12f7919074c621447">TileTransform</a> transform)</div>
+<div class="line"><a id="l00198" name="l00198"></a><span class="lineno">  198</span>    {</div>
+<div class="line"><a id="l00199" name="l00199"></a><span class="lineno">  199</span>        var size = TransformSize(cell.Size, transform);</div>
+<div class="line"><a id="l00200" name="l00200"></a><span class="lineno">  200</span>        <span class="keywordtype">int</span> x = cell.X + (int)Math.Floor((cell.Width - size.Width) / 2d);</div>
+<div class="line"><a id="l00201" name="l00201"></a><span class="lineno">  201</span>        <span class="keywordtype">int</span> y = cell.Y + (int)Math.Floor((cell.Height - size.Height) / 2d);</div>
+<div class="line"><a id="l00202" name="l00202"></a><span class="lineno">  202</span>        var edges = TransformSpacing(sourceOverhang, transform);</div>
+<div class="line"><a id="l00203" name="l00203"></a><span class="lineno">  203</span> </div>
+<div class="line"><a id="l00204" name="l00204"></a><span class="lineno">  204</span>        <span class="keywordflow">return</span> <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Rectangle</a>.FromLTRB(</div>
+<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span>            x - edges.Left,</div>
+<div class="line"><a id="l00206" name="l00206"></a><span class="lineno">  206</span>            y - edges.Top,</div>
+<div class="line"><a id="l00207" name="l00207"></a><span class="lineno">  207</span>            x + size.Width + edges.Right,</div>
+<div class="line"><a id="l00208" name="l00208"></a><span class="lineno">  208</span>            y + size.Height + edges.Bottom);</div>
+<div class="line"><a id="l00209" name="l00209"></a><span class="lineno">  209</span>    }</div>
+<div class="line"><a id="l00210" name="l00210"></a><span class="lineno">  210</span></div>
+<div class="line"><a id="l00216" name="l00216"></a><span class="lineno">  216</span>    <span class="keyword">public</span> <span class="keyword">static</span> PointF MapToDestination(PointF normalizedPoint, RectangleF destination, <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing.html#a4c6a827afdd472b12f7919074c621447">TileTransform</a> transform)</div>
+<div class="line"><a id="l00217" name="l00217"></a><span class="lineno">  217</span>    {</div>
+<div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span>        var point = TransformPoint(<span class="keyword">new</span>(normalizedPoint.X - .5f, normalizedPoint.Y - .5f), transform);</div>
+<div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span> </div>
+<div class="line"><a id="l00220" name="l00220"></a><span class="lineno">  220</span>        <span class="keywordflow">return</span> <span class="keyword">new</span>(</div>
+<div class="line"><a id="l00221" name="l00221"></a><span class="lineno">  221</span>            destination.X + (point.X + .5f) * destination.Width,</div>
+<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span>            destination.Y + (point.Y + .5f) * destination.Height);</div>
+<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>    }</div>
+<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span>}</div>
 <div class="ttc" id="anamespaceGondwana_1_1Drawing_1_1Direct_1_1Particles_html_af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e"><div class="ttname"><a href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Gondwana.Drawing.Direct.Particles.ParticleSpawnDistribution.Rectangle</a></div><div class="ttdeci">@ Rectangle</div><div class="ttdoc">Particles are spawned uniformly within a rectangular area. This is the default distribution.</div><div class="ttdef"><b>Definition</b> <a href="ParticleSpawnDistribution_8cs_source.html#l00011">ParticleSpawnDistribution.cs:11</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1Drawing_html"><div class="ttname"><a href="namespaceGondwana_1_1Drawing.html">Gondwana.Drawing</a></div><div class="ttdef"><b>Definition</b> <a href="DirectVideo_8cs_source.html#l00009">DirectVideo.cs:9</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1Drawing_html_a4c6a827afdd472b12f7919074c621447"><div class="ttname"><a href="namespaceGondwana_1_1Drawing.html#a4c6a827afdd472b12f7919074c621447">Gondwana.Drawing.TileTransform</a></div><div class="ttdeci">TileTransform</div><div class="ttdoc">The eight orthogonal orientations of artwork placed in a fixed scene cell.</div><div class="ttdef"><b>Definition</b> <a href="#l00007">TileTransform.cs:8</a></div></div>
