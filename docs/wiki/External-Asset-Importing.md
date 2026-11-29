@@ -1,6 +1,6 @@
 # External Asset Importing
 
-Gondwana Studio can import supported Godot 3.x and Godot 4.x TileSets, Godot 4 tile scenes, Tiled TMX/TSX
+Gondwana Studio and the Gondwana CLI can import supported Godot 3.x and Godot 4.x TileSets, Godot 4 tile scenes, Tiled TMX/TSX
 content, and Aseprite sprites into native Gondwana authoring formats.
 Import is a one-time conversion, not live foreign-format runtime support.
 Games load ordinary GTS, GANI and GSCN files through existing serializers.
@@ -27,6 +27,23 @@ This is not a transaction against external applications editing the same files.
 Successful import refreshes the working-directory browser, logs generated paths,
 and opens the primary GSCN or GTS document. Existing open documents retain Studio's
 normal activation behavior; import does not discard unsaved editor changes.
+
+## Command-line workflow
+
+The CLI uses the same import providers and conversion transaction as Studio.
+
+```sh
+gondwana import formats
+gondwana import analyze ./Tiled/world.tmx -o ./Assets
+gondwana import convert ./Tiled/world.tmx -o ./Assets
+```
+
+Both analyze and convert require an explicit output directory. Use
+`--format <id>` to select a provider listed by `import formats`, or omit it for
+automatic extension detection. Use `--overwrite` to explicitly allow replacement
+of generated outputs. Analysis never writes files; conversion revalidates source
+data and conflicts before committing. Diagnostics include severity and code;
+errors return exit code 1.
 
 ## Support matrix
 
