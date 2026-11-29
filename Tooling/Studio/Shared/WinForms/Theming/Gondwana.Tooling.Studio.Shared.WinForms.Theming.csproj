@@ -22,38 +22,17 @@
         <!-- Oxygen is loose artwork; Icons8 PNGs remain embedded pending license verification. -->
         <None Remove="assets/**/*" />
 
-        <EmbeddedResource Include="assets/**/*"
-                          Exclude="assets/icons/**/*"
-                          LogicalName="Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets.%(Filename)%(Extension)" />
+        <EmbeddedResource Include="assets/**/*" Exclude="assets/icons/**/*" LogicalName="Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets.%(Filename)%(Extension)" />
 
-        <EmbeddedResource Include="assets/icons/icons8/**/*.png"
-                          LogicalName="Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets.icons8/%(RecursiveDir)%(Filename)%(Extension)" />
+        <EmbeddedResource Include="assets/icons/icons8/**/*.png" LogicalName="Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets.icons8/%(RecursiveDir)%(Filename)%(Extension)" />
 
         <!-- Explicit project items retain the empty resolution folders in Solution Explorer. -->
         <None Include="assets/icons/**/.gitkeep" />
-        <Content Include="assets/icons/icons8/README.md;assets/icons/icons8/attribution.txt"
-                 CopyToOutputDirectory="PreserveNewest"
-                 CopyToPublishDirectory="PreserveNewest"
-                 ExcludeFromSingleFile="true" />
+        <Content Include="assets/icons/icons8/README.md;assets/icons/icons8/attribution.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
 
-        <Content Include="assets/icons/oxygen/**/*"
-                 Exclude="assets/icons/oxygen/**/.gitkeep"
-                 CopyToOutputDirectory="PreserveNewest"
-                 CopyToPublishDirectory="PreserveNewest"
-                 ExcludeFromSingleFile="true" />
-        <Content Include="../../../../../LICENSE"
-                 Link="LICENSE"
-                 CopyToOutputDirectory="PreserveNewest"
-                 CopyToPublishDirectory="PreserveNewest"
-                 ExcludeFromSingleFile="true" />
-        <Content Include="../../../../../THIRD-PARTY-NOTICES.md"
-                 Link="THIRD-PARTY-NOTICES.md"
-                 CopyToOutputDirectory="PreserveNewest"
-                 CopyToPublishDirectory="PreserveNewest"
-                 ExcludeFromSingleFile="true" />
+        <Content Include="assets/icons/oxygen/**/*" Exclude="assets/icons/oxygen/**/.gitkeep" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+        <Content Include="../../../../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+        <Content Include="../../../../../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     </ItemGroup>
 
-    <ItemGroup>
-      <PackageReference Update="Nerdbank.GitVersioning" Version="3.9.50" />
-    </ItemGroup>
 </Project>

@@ -23,16 +23,13 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Install NBGV
-        run: dotnet tool install -g nbgv
-
-      - name: Add .NET tools to PATH
-        run: echo "$HOME/.dotnet/tools" >> $GITHUB_PATH
+      - name: Restore .NET tools
+        run: dotnet tool restore
 
       - name: Get version from NBGV
         id: version
         run: |
-          version="$(nbgv get-version -v NuGetPackageVersion)"
+          version="$(dotnet nbgv get-version -v NuGetPackageVersion)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "VERSION=$version" >> "$GITHUB_ENV"
 

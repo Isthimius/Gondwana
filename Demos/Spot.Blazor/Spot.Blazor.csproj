@@ -37,13 +37,12 @@
         <Content Include="wwwroot\assets\spot_ico.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 
+
     <!-- Match the generated-GAF approach: copy the canonical shared icon to a
          physical wwwroot path before the SDK resolves static web assets. -->
     <Target Name="StageSpotStartupIcon" BeforeTargets="PrepareForBuild">
         <MakeDir Directories="$(MSBuildProjectDirectory)\wwwroot\assets" />
-        <Copy SourceFiles="$(MSBuildProjectDirectory)\..\Spot.Shared\assets\spot_ico.png"
-              DestinationFiles="$(MSBuildProjectDirectory)\wwwroot\assets\spot_ico.png"
-              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="$(MSBuildProjectDirectory)\..\Spot.Shared\assets\spot_ico.png" DestinationFiles="$(MSBuildProjectDirectory)\wwwroot\assets\spot_ico.png" SkipUnchangedFiles="true" />
     </Target>
 
     <Import Project="..\Spot.Shared\Spot.Assets.targets" />
