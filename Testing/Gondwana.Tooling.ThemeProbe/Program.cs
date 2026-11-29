@@ -82,11 +82,25 @@ internal static class Program
                 .SequenceEqual(new[] { "Dark", "Dark Blue", "Light" }) ||
                 themeMenu.DropDownItems.Cast<ToolStripMenuItem>().Single(item => item.Checked).Text != ToolingPalette.Name(theme))
                 throw new InvalidOperationException($"{app}: incorrect theme menu");
+            var outerDock = Descendants(form).OfType<DockPanel>().First();
+
             foreach (var dock in Descendants(form).OfType<DockPanel>().ToArray())
             {
-                using var expectedTheme = ToolingAppearance.CreateDockTheme(theme);
+                using var expectedTheme = ReferenceEquals(dock, outerDock)
+                    ? ToolingAppearance.CreateDocumentHostTheme(theme)
+                    : ToolingAppearance.CreateDockTheme(theme);
+
                 if (dock.Theme.GetType() != expectedTheme.GetType())
-                    throw new InvalidOperationException($"{app}: mismatched nested docking theme");
+                    throw new InvalidOperationException($"{app}: mismatched docking theme");
+
+                if (!dock.Theme.Skin.DockPaneStripSkin.TextFont.Equals(expectedTheme.Skin.DockPaneStripSkin.TextFont))
+                    throw new InvalidOperationException($"{app}: incorrect outer or nested docking tab font");
+
+                Console.WriteLine($"Tabs {app}: outer={ReferenceEquals(dock, outerDock)}, font={dock.Theme.Skin.DockPaneStripSkin.TextFont.SizeInPoints}pt");
+
+                foreach (var pane in dock.Panes.Cast<DockPane>().Where(pane => pane.Appearance == DockPane.AppearanceStyle.Document))
+                    Console.WriteLine($"Document strip {app}: outer={ReferenceEquals(dock, outerDock)}, height={pane.TabStripControl.Height}px");
+
                 foreach (var content in dock.Contents.OfType<DockContent>().ToArray()) content.Activate();
             }
             foreach (var grid in Descendants(form).OfType<PropertyGrid>())
