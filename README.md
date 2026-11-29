@@ -125,7 +125,7 @@ Gondwana is an engine and framework rather than an all-encompassing visual game-
 - **Host-owned display effects** for view- and layer-level effects, including fades, slides, directional fills and erases, view shake, and zoom
 - **Modular lighting and fog-of-war primitives**, including radial lights, flicker, darkness overlays, and tracked world-space reveal areas
 - **Multiple coordinate systems**: orthogonal, rhombic isometric, axial isometric, flat-top hex, pointy-top hex, left oblique, and right oblique
-- **Sprites and DirectDrawing** for reusable images, shapes, text, particles, overlays, effects, composites, and high-volume bitmap instances
+- **Sprites and DirectDrawing** for reusable images, rectangles, lines, polylines, polygons, ellipses, paths, text, particles, overlays, effects, composites, and high-volume bitmap instances
 - **Reusable game UI widgets** with lifecycle events, automatic input registration, focus, keyboard and pointer routing, dragging, hit testing, and components such as `SplashScreen`
 - **Sprite and camera movement** with easing, target following, interpolation, scripted paths, and reusable visual effects
 - **Collision detection and kinematic resolution**, including per-frame and per-tile collision adjustments for more precise collision geometry

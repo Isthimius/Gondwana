@@ -94,6 +94,12 @@ IDirectDrawable
     |       +-- DirectDrawingMovableBase
     |               |
     |               +-- DirectRectangle
+    |               +-- DirectShapeBase<TShape>
+    |               |       +-- DirectLine
+    |               |       +-- DirectPolyline
+    |               |       +-- DirectPolygon
+    |               |       +-- DirectEllipse
+    |               |       +-- DirectPath
     |               +-- DirectImage
     |               +-- DirectSvg
     |               +-- TextBlock
@@ -238,6 +244,29 @@ A general-purpose rectangle primitive supporting features such as:
 - color pulsing
 
 Useful for panels, selection boxes, debug bounds, indicators, backgrounds, and other geometric visuals.
+
+### Geometric primitives
+
+- `DirectLine`: a single line, initially diagonal; use `SetEndpoints` to change its direction.
+- `DirectPolyline`: an open sequence of connected points.
+- `DirectPolygon`: a closed point sequence, optionally filled.
+- `DirectEllipse`: an ellipse, or a circle with square bounds.
+- `DirectPath`: SVG path-data geometry, including curves and multiple contours, fitted to its bounds.
+
+These are retained, movable drawings, not one-frame canvas operations. Construct them with a host, view or scene layer, and bounds, just like a rectangle. They participate in the existing movement, visibility, opacity, ordering, clipping, composite, and disposal lifecycle. Use `SetColor` and `SetStrokeWidth` (screen pixels) to configure the outline; a zero stroke width disables it. Polygon, ellipse, and path support `SetFillColor` (null clears the fill). Geometry and strokes stay within the registered drawing bounds. Line, polyline, and polygon points use normalized local coordinates, where (0, 0) is the upper-left and (1, 1) is the lower-right. Path data is fitted to its bounds independently along each axis.
+
+```csharp
+using var polygon = new DirectPolygon(
+    Color.White,
+    renderSurfaceHost,
+    view,
+    new Rectangle(20, 20, 100, 80),
+    [new PointF(0.5f, 0), new PointF(1, 1), new PointF(0, 1)])
+    .SetFillColor(Color.SteelBlue)
+    .SetStrokeWidth(2f);
+```
+
+Use `DirectDrawingBase.OnDraw` and the backbuffer canvas for advanced custom rendering.
 
 ### `DirectImage`
 
@@ -505,6 +534,12 @@ Core infrastructure:
 Built-in drawings:
 
 - [`Gondwana/Drawing/Direct/DirectRectangle.cs`](https://isthimius.github.io/Gondwana/api/latest/DirectRectangle_8cs_source.html)
+- [`Gondwana/Drawing/Direct/DirectShapeBase.cs`](https://isthimius.github.io/Gondwana/api/latest/DirectShapeBase_8cs_source.html)
+- [`Gondwana/Drawing/Direct/DirectLine.cs`](https://isthimius.github.io/Gondwana/api/latest/DirectLine_8cs_source.html)
+- [`Gondwana/Drawing/Direct/DirectPolyline.cs`](https://isthimius.github.io/Gondwana/api/latest/DirectPolyline_8cs_source.html)
+- [`Gondwana/Drawing/Direct/DirectPolygon.cs`](https://isthimius.github.io/Gondwana/api/latest/DirectPolygon_8cs_source.html)
+- [`Gondwana/Drawing/Direct/DirectEllipse.cs`](https://isthimius.github.io/Gondwana/api/latest/DirectEllipse_8cs_source.html)
+- [`Gondwana/Drawing/Direct/DirectPath.cs`](https://isthimius.github.io/Gondwana/api/latest/DirectPath_8cs_source.html)
 - [`Gondwana/Drawing/Direct/DirectImage.cs`](https://isthimius.github.io/Gondwana/api/latest/DirectImage_8cs_source.html)
 - [`Gondwana/Drawing/Direct/DirectSvg.cs`](https://isthimius.github.io/Gondwana/api/latest/DirectSvg_8cs_source.html)
 - [`Gondwana/Drawing/Direct/TextBlock.cs`](https://isthimius.github.io/Gondwana/api/latest/TextBlock_8cs_source.html)

@@ -114,6 +114,7 @@ The platform adapter projects handle render-surface creation, presentation, nati
 - DirectDrawing primitives such as:
   - `DirectImage`
   - `DirectRectangle`
+  - `DirectLine`, `DirectPolyline`, `DirectPolygon`, `DirectEllipse`, `DirectPath`
   - `TextBlock`
   - `DirectParticles`
 - `DirectComposite` support for grouping related drawable elements
