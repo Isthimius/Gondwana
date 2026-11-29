@@ -390,18 +390,17 @@ public sealed class ThemeTests
     [InlineData(ToolingTheme.Dark)]
     [InlineData(ToolingTheme.DarkBlue)]
     [InlineData(ToolingTheme.Light)]
-    public void OuterDocumentHostUsesLargerTabFontWithoutChangingNestedTheme(ToolingTheme theme) => Sta(() =>
+    public void OuterDocumentHostUsesCustomStripWithoutChangingNativeThemeFonts(ToolingTheme theme) => Sta(() =>
     {
         using var baseline = ToolingAppearance.CreateDockTheme(theme);
         using var outer = ToolingAppearance.CreateDocumentHostTheme(theme);
         using var nested = ToolingAppearance.CreateDockTheme(theme);
-        var font = outer.Skin.DockPaneStripSkin.TextFont;
-        Assert.Equal("Segoe UI", font.FontFamily.Name);
-        Assert.Equal(11f, font.SizeInPoints);
+        Assert.Equal(baseline.Skin.DockPaneStripSkin.TextFont, outer.Skin.DockPaneStripSkin.TextFont);
         Assert.Equal(baseline.Skin.DockPaneStripSkin.TextFont, nested.Skin.DockPaneStripSkin.TextFont);
         Assert.Equal(baseline.Skin.AutoHideStripSkin.TextFont, outer.Skin.AutoHideStripSkin.TextFont);
         Assert.Equal(baseline.GetType(), outer.GetType());
-        Assert.Equal(baseline.Extender.DockPaneStripFactory.GetType(), outer.Extender.DockPaneStripFactory.GetType());
+        Assert.IsType<DocumentTabStripFactory>(outer.Extender.DockPaneStripFactory);
+        Assert.Equal(baseline.Extender.DockPaneStripFactory.GetType(), nested.Extender.DockPaneStripFactory.GetType());
         Assert.Equal(baseline.Extender.DockPaneCaptionFactory.GetType(), outer.Extender.DockPaneCaptionFactory.GetType());
     });
 
@@ -433,8 +432,7 @@ public sealed class ThemeTests
     [InlineData(ToolingTheme.Light)]
     public void CustomTabStripSupportsDocumentAndToolWindowAppearances(ToolingTheme theme) => Sta(() =>
     {
-        using var dockTheme = ToolingAppearance.CreateDockTheme(theme);
-        dockTheme.Extender.DockPaneStripFactory = new DocumentTabStripFactory();
+        using var dockTheme = ToolingAppearance.CreateDocumentHostTheme(theme);
         using var form = new Form { Size = new Size(1000, 700), ShowInTaskbar = false, Opacity = 0 };
         using var dock = new DockPanel { Theme = dockTheme, Dock = DockStyle.Fill, DocumentStyle = DocumentStyle.DockingWindow };
         form.Controls.Add(dock);
