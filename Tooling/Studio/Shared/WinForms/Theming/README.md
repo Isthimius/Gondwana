@@ -79,6 +79,28 @@ rejects replacement while panes, float windows or contents exist. All theme chan
 therefore require restart, even with no visible document, rather than detaching or
 rebuilding editor instances. The same policy applies to inner `EditorDockWorkspace`s.
 
+Outer document hosts (Studio and all six standalone shells) install the custom
+tab-strip factory through `CreateDocumentHostTheme` before any docking panes
+are created. The custom document strip owns its 11-point Segoe UI font; the
+native theme fonts used by tool-window captions, compact utility tabs, and
+auto-hide strips retain their defaults. Nested editor workspaces continue to
+use the stock DockPanel Suite renderer.
+
+`DocumentTabSizing` centralizes the logical metrics for outer document tabs:
+32-pixel height, 300-pixel maximum width, 16-pixel file icon, 6-pixel icon/text
+spacing, 8-pixel horizontal padding per side, 12-pixel close icon, and 11-point
+Segoe UI. `ForDpi` converts each pixel dimension from its 96-DPI baseline using
+the shared rounding policy; font points remain unscaled. These dimensions
+apply to outer document tabs, not nested editor pane tabs.
+
+`DocumentTabStrip` and `DocumentTabStripFactory` implement the outer workspace
+renderer using DockPanel Suite's public `DockPaneStripBase` contract.
+`DocumentTabLayout` supplies shared paint/hit-test geometry and active-tab
+visibility during overflow. The custom strip handles both document and compact
+tool-window appearances in the outer host because a pane can change docking
+state and DockPanel Suite caches tab objects across pane moves. The docking
+base class and other DockPanel Suite factories remain in use.
+
 ## Validation
 
 `ThemeTests` in the Studio test project cover palettes and contrast, preference

@@ -36,6 +36,18 @@ public static class ToolingAppearance
     /// <summary>Opt out rendering canvases whose colors represent assets rather than UI.</summary>
     public static void PreserveColors(Control control) => Preserved.GetValue(control, _ => new());
 
+    /// <summary>Creates the outer document host theme with more prominent file tabs.</summary>
+    public static ThemeBase CreateDocumentHostTheme() => CreateDocumentHostTheme(Current);
+
+    /// <summary>Installs the outer workspace tab renderer before creating any docking panes.</summary>
+    /// <remarks>The renderer owns the document font; tool-window captions and nested workspaces keep their native font.</remarks>
+    public static ThemeBase CreateDocumentHostTheme(ToolingTheme theme)
+    {
+        var result = CreateDockTheme(theme);
+        result.Extender.DockPaneStripFactory = new DocumentTabStripFactory();
+        return result;
+    }
+
     public static ThemeBase CreateDockTheme() => CreateDockTheme(Current);
 
     public static ThemeBase CreateDockTheme(ToolingTheme theme)

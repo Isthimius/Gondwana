@@ -16,7 +16,7 @@ public sealed partial class CompositionTests
         using var studio = Host(directory);
         var bar = studio.StudioToolbar;
         Assert.Equal(DockStyle.Top, bar.Dock);
-        int imagePixels = ToolbarSizing.Pixels(24, bar.DeviceDpi);
+        int imagePixels = ToolbarSizing.Pixels(32, bar.DeviceDpi);
         int buttonPixels = ToolbarSizing.Pixels(48, bar.DeviceDpi);
         Assert.Equal(new Size(imagePixels, imagePixels), bar.ImageScalingSize);
         // Theme application must not replace Studio's native hover tooltips.
@@ -27,7 +27,22 @@ public sealed partial class CompositionTests
             item =>
             {
                 Assert.False(item.AutoSize);
-                Assert.Equal(new Size(buttonPixels, buttonPixels), item.Size);
+                Assert.Equal(buttonPixels, item.Height);
+
+                if (item.Name is "Preview" or "Validate")
+                {
+                    Assert.Equal(ToolStripItemDisplayStyle.ImageAndText, item.DisplayStyle);
+                    Assert.Equal(item.Name, item.Text);
+                    Assert.Equal(TextImageRelation.ImageBeforeText, item.TextImageRelation);
+                    Assert.True(item.Width > buttonPixels);
+                    Assert.Equal(Math.Max(buttonPixels, item.GetPreferredSize(Size.Empty).Width), item.Width);
+                }
+                else
+                {
+                    Assert.Equal(ToolStripItemDisplayStyle.Image, item.DisplayStyle);
+                    Assert.Equal(buttonPixels, item.Width);
+                }
+
                 Assert.Equal(bar.ImageScalingSize, item.Image!.Size);
                 Assert.False(item.AutoToolTip);
                 Assert.False(string.IsNullOrWhiteSpace(item.ToolTipText));

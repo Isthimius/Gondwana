@@ -82,11 +82,35 @@ internal static class Program
                 .SequenceEqual(new[] { "Dark", "Dark Blue", "Light" }) ||
                 themeMenu.DropDownItems.Cast<ToolStripMenuItem>().Single(item => item.Checked).Text != ToolingPalette.Name(theme))
                 throw new InvalidOperationException($"{app}: incorrect theme menu");
+            var outerDock = Descendants(form).OfType<DockPanel>().First();
+
             foreach (var dock in Descendants(form).OfType<DockPanel>().ToArray())
             {
-                using var expectedTheme = ToolingAppearance.CreateDockTheme(theme);
+                using var expectedTheme = ReferenceEquals(dock, outerDock)
+                    ? ToolingAppearance.CreateDocumentHostTheme(theme)
+                    : ToolingAppearance.CreateDockTheme(theme);
+
                 if (dock.Theme.GetType() != expectedTheme.GetType())
-                    throw new InvalidOperationException($"{app}: mismatched nested docking theme");
+                    throw new InvalidOperationException($"{app}: mismatched docking theme");
+
+                if (!dock.Theme.Skin.DockPaneStripSkin.TextFont.Equals(expectedTheme.Skin.DockPaneStripSkin.TextFont))
+                    throw new InvalidOperationException($"{app}: incorrect native docking tab font");
+
+                if (dock.Theme.Extender.DockPaneStripFactory.GetType() != expectedTheme.Extender.DockPaneStripFactory.GetType())
+                    throw new InvalidOperationException($"{app}: incorrect outer or nested docking tab factory");
+
+                bool isOuter = ReferenceEquals(dock, outerDock);
+                Console.WriteLine($"Tabs {app}: outer={isOuter}, factory={dock.Theme.Extender.DockPaneStripFactory.GetType().Name}");
+
+                foreach (var pane in dock.Panes.Cast<DockPane>().Where(pane => pane.Appearance == DockPane.AppearanceStyle.Document))
+                {
+                    var tabs = pane.TabStripControl;
+                    Console.WriteLine($"Document strip {app}: outer={isOuter}, height={tabs.Height}px");
+
+                    if (isOuter && pane.Visible && tabs.Visible && tabs.Height != DocumentTabSizing.ForDpi(tabs.DeviceDpi).TabHeight)
+                        throw new InvalidOperationException($"{app}: incorrect outer document tab height");
+                }
+
                 foreach (var content in dock.Contents.OfType<DockContent>().ToArray()) content.Activate();
             }
             foreach (var grid in Descendants(form).OfType<PropertyGrid>())
@@ -105,16 +129,23 @@ internal static class Program
             Application.DoEvents();
             foreach (var strip in Descendants(form).OfType<DpiToolStrip>())
             {
-                int buttonLogical = app == "Studio" && strip.Name == "StudioToolbar" ? 48 : 32;
-                int imageLogical = buttonLogical == 48 ? 24 : 32;
+                bool isStudioToolbar = app == "Studio" && strip.Name == "StudioToolbar";
+                bool isPaneToolbar = strip is PaneToolStrip || strip.Name is "GtsImageToolbar" or "GtsRegionToolbar";
+                int buttonLogical = isStudioToolbar ? 48 : isPaneToolbar ? 28 : 32;
+                int imageLogical = isStudioToolbar ? 32 : isPaneToolbar ? 16 : 24;
                 int buttonPixels = ToolbarSizing.Pixels(buttonLogical, strip.DeviceDpi);
                 int imagePixels = ToolbarSizing.Pixels(imageLogical, strip.DeviceDpi);
                 if (strip.ImageScalingSize != new Size(imagePixels, imagePixels))
                     throw new InvalidOperationException("Incorrect image scaling size.");
                 foreach (var item in strip.Items.Cast<ToolStripItem>().Where(item => item.Image is not null))
                 {
-                    if (item.Size != new Size(buttonPixels, buttonPixels) || item.Image!.Size != new Size(imagePixels, imagePixels))
+                    int width = item.DisplayStyle == ToolStripItemDisplayStyle.ImageAndText
+                        ? Math.Max(buttonPixels, item.GetPreferredSize(Size.Empty).Width)
+                        : buttonPixels;
+
+                    if (item.Size != new Size(width, buttonPixels) || item.Image!.Size != new Size(imagePixels, imagePixels))
                         throw new InvalidOperationException($"{app}/{item.Name}: incorrect DPI metrics.");
+
                     Console.WriteLine($"DPI {app}/{item.Name}: awareness={Application.HighDpiMode}, DeviceDpi={strip.DeviceDpi}, bounds={item.Bounds}, image={item.Image.Size}");
                 }
             }

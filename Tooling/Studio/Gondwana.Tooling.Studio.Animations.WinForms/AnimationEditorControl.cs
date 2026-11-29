@@ -732,17 +732,12 @@ public sealed partial class AnimationEditorControl : UserControl
 
     private ToolStrip BuildSourceToolbar()
     {
-        var bar = new ToolStrip
-        {
-            Dock = DockStyle.Top,
-            GripStyle = ToolStripGripStyle.Hidden
-        };
+        var bar = new PaneToolStrip("GaniSourcesToolbar");
 
-        ToolbarGlyphs.AddEditingButton(bar, "Reload sources", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadSources());
-        ToolbarGlyphs.AddEditingButton(bar, "Add GTS…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseTilesheetSources());
+        bar.AddCommand("Reload sources", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadSources());
+        bar.AddCommand("Add GTS…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseTilesheetSources(), showText: true);
 
-        ToolbarGlyphs.AddEditingButton(
-            bar,
+        bar.AddCommand(
             "Add from GAF…",
             ToolbarGlyphs.EditingCommand.GafImage,
             (_, _) => PackedResourcePicker.PickAndApply(
@@ -750,42 +745,34 @@ public sealed partial class AnimationEditorControl : UserControl
                 _packages,
                 Document.BaseDirectory,
                 AssetTypes.TilesheetDefinition,
-                AddPackedTilesheetSource));
+                AddPackedTilesheetSource),
+            showText: true);
 
-        ToolbarGlyphs.AddEditingButton(bar, "Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedSource());
+        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedSource());
         return bar;
     }
 
     private ToolStrip BuildSequenceToolbar()
     {
-        var bar = new ToolStrip
-        {
-            Dock = DockStyle.Top,
-            GripStyle = ToolStripGripStyle.Hidden
-        };
+        var bar = new PaneToolStrip("GaniSequenceToolbar");
 
-        ToolbarGlyphs.AddEditingButton(bar, "Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddSelectedSourceFrame());
-        ToolbarGlyphs.AddEditingButton(bar, "Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedFrame());
-        ToolbarGlyphs.AddEditingButton(bar, "Up", ToolbarGlyphs.EditingCommand.Up, (_, _) => MoveSelectedFrame(-1));
-        ToolbarGlyphs.AddEditingButton(bar, "Down", ToolbarGlyphs.EditingCommand.Down, (_, _) => MoveSelectedFrame(1));
+        bar.AddCommand("Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddSelectedSourceFrame());
+        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedFrame());
+        bar.AddCommand("Up", ToolbarGlyphs.EditingCommand.Up, (_, _) => MoveSelectedFrame(-1));
+        bar.AddCommand("Down", ToolbarGlyphs.EditingCommand.Down, (_, _) => MoveSelectedFrame(1));
         return bar;
     }
 
     private ToolStrip BuildPreviewToolbar()
     {
-        var bar = new ToolStrip
-        {
-            Dock = DockStyle.Top,
-            GripStyle = ToolStripGripStyle.Hidden
-        };
-
-        var playImage = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Play, bar.ImageScalingSize.Width);
-        var pauseImage = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Pause, bar.ImageScalingSize.Width);
+        var bar = new PaneToolStrip("GaniPreviewToolbar");
 
         void UpdatePlaybackGlyph()
         {
             _playButton.Text = _preview.IsPlaying ? "Pause" : "Play";
-            _playButton.Image = _preview.IsPlaying ? pauseImage : playImage;
+            _playButton.ToolTipText = _playButton.Text;
+            _playButton.AccessibleName = _playButton.Text;
+            bar.RefreshGlyph(_playButton);
         }
 
         EventHandler playbackChanged = (_, _) => UpdatePlaybackGlyph();
@@ -793,16 +780,15 @@ public sealed partial class AnimationEditorControl : UserControl
         _playButton.Disposed += (_, _) =>
         {
             _preview.PlaybackChanged -= playbackChanged;
-            playImage?.Dispose();
-            pauseImage?.Dispose();
         };
 
         _playButton.Click += (_, _) => _preview.TogglePlay();
-        UpdatePlaybackGlyph();
         bar.Items.Add(_playButton);
+        bar.SetCommandGlyph(_playButton, pixels => ToolbarGlyphs.CreateEditingBitmap(
+            _preview.IsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels));
+        UpdatePlaybackGlyph();
 
-        ToolbarGlyphs.AddEditingButton(
-            bar,
+        bar.AddCommand(
             "Restart",
             ToolbarGlyphs.EditingCommand.Restart,
             (_, _) =>
@@ -811,8 +797,7 @@ public sealed partial class AnimationEditorControl : UserControl
                 _preview.Play();
             });
 
-        ToolbarGlyphs.AddEditingButton(
-            bar,
+        bar.AddCommand(
             "Step",
             ToolbarGlyphs.EditingCommand.Step,
             (_, _) => _preview.Step());
@@ -844,6 +829,7 @@ public sealed partial class AnimationEditorControl : UserControl
         bar.Items.Add(new ToolStripSeparator());
         bar.Items.Add(new ToolStripLabel("Zoom"));
         bar.Items.Add(zoom);
+        bar.SetLogicalWidth(zoom, 80);
 
         bar.Items.Add(new ToolStripSeparator());
         bar.Items.Add(CreateAnimationDragHandle());

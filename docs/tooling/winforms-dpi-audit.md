@@ -45,8 +45,8 @@ the new sizing class and prints its post-show bounds, autoscale dimensions, and
 image scaling size. This distinguishes automatic strip/font/margin handling from
 scaling the explicitly assigned 48px buttons and 24px images. On this Windows host
 at 144 DPI, both SystemAware and PerMonitorV2 baseline probes retained 48x48
-buttons and ImageScalingSize=24x24 after showing the form. The corrected toolbar
-reports 72x72 buttons and 36x36 images. Multiplying current
+buttons and ImageScalingSize=24x24 after showing the form. The original corrected toolbar
+reported 72x72 buttons and 36x36 images before the subsequent sizing refinements. Multiplying current
 bounds is unsafe, especially after reparenting or a native scaling pass.
 
 `Tooling/Shared/WinForms/Dpi` supplies one shared-assembly implementation:
@@ -66,13 +66,14 @@ bounds is unsafe, especially after reparenting or a native scaling pass.
 
 | Effective DPI | Studio button / glyph | Definition button / glyph |
 | --- | --- | --- |
-| 96 | 48 / 24 | 32 / 32 |
-| 120 | 60 / 30 | 40 / 40 |
-| 144 | 72 / 36 | 48 / 48 |
-| 192 | 96 / 48 | 64 / 64 |
+| 96 | 48 / 32 | 32 / 24 |
+| 120 | 60 / 40 | 40 / 30 |
+| 144 | 72 / 48 | 48 / 36 |
+| 192 | 96 / 64 | 64 / 48 |
 
-All measurements are device pixels. Logical UX defaults remain Studio 48 and editor
-32. Native ToolStrip overflow remains available when the window cannot fit all
+All measurements are device pixels. Current logical button/glyph sizes are Studio
+48/32 and definition editor 32/24. Studio Preview and Validate use their preferred
+width at the same button height. Native ToolStrip overflow remains available when the window cannot fit all
 commands. Existing text-only bars, menu fonts, commands, keyboard handling,
 tooltips, property grids, preview zoom, asset thumbnails, and engine rendering are
 unchanged. `TreeNavigationSizing` already uses effective DeviceDpi and handle/DPI

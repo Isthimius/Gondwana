@@ -191,28 +191,24 @@ public sealed class AudioEditorControl : UserControl
 
     private ToolStrip BuildResourceToolbar()
     {
-        var bar = new ToolStrip
-        {
-            Dock = DockStyle.Top,
-            GripStyle = ToolStripGripStyle.Hidden
-        };
+        var bar = new PaneToolStrip("GsndResourcesToolbar");
 
-        ToolbarGlyphs.AddEditingButton(bar, "Add file…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseLooseFiles());
+        bar.AddCommand("Add file…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseLooseFiles(), showText: true);
 
-        ToolbarGlyphs.AddEditingButton(
-            bar,
+        bar.AddCommand(
             "Add from GAF…",
-            ToolbarGlyphs.EditingCommand.Add,
+            ToolbarGlyphs.EditingCommand.GafImage,
             (_, _) => PackedResourcePicker.PickAndApply(
                 this,
                 _packages,
                 Document.BaseDirectory,
                 AssetTypes.Audio,
-                AddPackedAudio));
+                AddPackedAudio),
+            showText: true);
 
-        ToolbarGlyphs.AddEditingButton(bar, "Add URI…", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddUri());
+        bar.AddCommand("Add URI…", ToolbarGlyphs.EditingCommand.AddUri, (_, _) => AddUri(), showText: true);
         bar.Items.Add(new ToolStripSeparator());
-        ToolbarGlyphs.AddEditingButton(bar, "Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelected());
+        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelected());
         return bar;
     }
 

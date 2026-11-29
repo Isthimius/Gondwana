@@ -17,7 +17,8 @@ The returned bitmap is resized to the requested device-pixel dimensions.
 
 GAF file-type and GAF image selection share `icons8-unpack-luggage.png`.
 The Tilesheet zoom controls reuse `icons8-zoom.png` (out) and
-`icons8-zoom_1.png` (in).
+`icons8-zoom_1.png` (in). The Audio editor's Add URI command reuses the existing
+`icons8-add-link.png` artwork.
 
 Rectangle Paint uses `icons8-rectangle.png`, Layers uses `icons8-layers.png`, and Export uses `icons8-export.png`. Import uses `icons8-import.png` and Move uses `icons8-move-to-folder.png`. Both were supplied by the repository owner, who confirmed authorization for their use; the 48×48 and 96×96 PNGs are stored unchanged. This confirmation applies to these two additions and does not establish the acquisition terms of the older collection.
 

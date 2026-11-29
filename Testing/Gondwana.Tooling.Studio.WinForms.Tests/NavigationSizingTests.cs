@@ -1,4 +1,5 @@
 using System.Reflection;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -84,27 +85,27 @@ public sealed partial class CompositionTests
         96,
         16,
         32,
-        64)]
+        48)]
     [InlineData(
         120,
         20,
         40,
-        80)]
+        60)]
     [InlineData(
         144,
         24,
         48,
-        96)]
+        72)]
     [InlineData(
         192,
         32,
         64,
-        128)]
+        96)]
     [InlineData(
         384,
         64,
         128,
-        256)]
+        192)]
     [InlineData(
         768,
         128,
@@ -351,6 +352,32 @@ public sealed partial class CompositionTests
             Application.DoEvents();
             var trees = Descendants(shell).OfType<TreeView>().ToArray();
             Assert.NotEmpty(trees);
+
+            var paneBars = Descendants(shell).OfType<DpiToolStrip>()
+                .Where(strip => strip is PaneToolStrip || strip.Name is "GtsImageToolbar" or "GtsRegionToolbar")
+                .ToArray();
+            Assert.NotEmpty(paneBars);
+
+            foreach (var strip in paneBars)
+            {
+                int button = ToolbarSizing.Pixels(28, strip.DeviceDpi);
+                int image = ToolbarSizing.Pixels(16, strip.DeviceDpi);
+                Assert.Equal(new Size(image, image), strip.ImageScalingSize);
+                Assert.True(strip.ShowItemToolTips);
+
+                foreach (var item in strip.Items.Cast<ToolStripItem>().Where(item => item.Image is not null))
+                {
+                    Assert.Equal(new Size(image, image), item.Image!.Size);
+                    Assert.Equal(button, item.Height);
+                    Assert.False(string.IsNullOrWhiteSpace(item.ToolTipText));
+                    Assert.False(string.IsNullOrWhiteSpace(item.AccessibleName));
+
+                    if (item.DisplayStyle == ToolStripItemDisplayStyle.Image)
+                        Assert.Equal(button, item.Width);
+                    else
+                        Assert.Equal(Math.Max(button, item.GetPreferredSize(Size.Empty).Width), item.Width);
+                }
+            }
 
             var untouched = Descendants(shell).Where(c => c is PropertyGrid or ToolStrip ||
                                                           c.GetType().Name.Contains("PreviewControl") ||

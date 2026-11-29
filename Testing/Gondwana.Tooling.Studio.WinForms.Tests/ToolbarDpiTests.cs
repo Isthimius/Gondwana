@@ -10,22 +10,22 @@ public sealed partial class CompositionTests
     [InlineData(
         96,
         48,
-        24,
+        32,
         32)]
     [InlineData(
         120,
         60,
-        30,
+        40,
         40)]
     [InlineData(
         144,
         72,
-        36,
+        48,
         48)]
     [InlineData(
         192,
         96,
-        48,
+        64,
         64)]
     public void ToolbarMetricsUseLogicalSizes(
         int dpi,
@@ -34,22 +34,29 @@ public sealed partial class CompositionTests
         int editorButton)
     {
         Assert.Equal(studioButton, ToolbarSizing.Pixels(48, dpi));
-        Assert.Equal(studioImage, ToolbarSizing.Pixels(24, dpi));
+        Assert.Equal(studioImage, ToolbarSizing.Pixels(32, dpi));
         Assert.Equal(editorButton, ToolbarSizing.Pixels(32, dpi));
         Assert.Throws<ArgumentOutOfRangeException>(() => ToolbarSizing.Pixels(32, 0));
     }
 
     [Theory]
-    [InlineData(48, 24)]
-    [InlineData(32, 32)]
-    public void ToolbarTransitionsRestoreAbsoluteMetricsAndReleaseImages(int logicalButton, int logicalImage) =>
+    [InlineData(48, 32, false)]
+    [InlineData(48, 32, true)]
+    [InlineData(32, 24, false)]
+    [InlineData(28, 16, false)]
+    [InlineData(28, 16, true)]
+    public void ToolbarTransitionsRestoreAbsoluteMetricsAndReleaseImages(int logicalButton, int logicalImage, bool showText) =>
         RunSta(_ =>
         {
             using var host = new Form { Width = 1200, Opacity = 0, ShowInTaskbar = false };
             using var strip = new TestDpiToolStrip(logicalButton, logicalImage) { Dock = DockStyle.Top };
 
             var button = new ToolStripButton
-            { DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "Keep command" };
+            {
+                DisplayStyle = showText ? ToolStripItemDisplayStyle.ImageAndText : ToolStripItemDisplayStyle.Image,
+                Text = showText ? "Validate active document" : string.Empty,
+                ToolTipText = "Keep command"
+            };
 
             var selector = new ToolStripComboBox { Width = 230 };
             strip.Items.AddRange([button, selector]);
@@ -91,7 +98,12 @@ public sealed partial class CompositionTests
 
                 int expectedButton = ToolbarSizing.Pixels(logicalButton, dpi);
                 int expectedImage = ToolbarSizing.Pixels(logicalImage, dpi);
-                Assert.Equal(new Size(expectedButton, expectedButton), button.Size);
+                int expectedWidth = showText ? Math.Max(expectedButton, button.GetPreferredSize(Size.Empty).Width) : expectedButton;
+                Assert.Equal(new Size(expectedWidth, expectedButton), button.Size);
+
+                if (showText)
+                    Assert.True(expectedWidth > expectedButton);
+
                 Assert.Equal(new Size(expectedImage, expectedImage), button.Image!.Size);
                 Assert.Equal(button.Image.Size, strip.ImageScalingSize);
                 Assert.Equal(ToolbarSizing.Pixels(230, dpi), selector.Width);
@@ -103,7 +115,7 @@ public sealed partial class CompositionTests
                 strip.Scale(new SizeF(1.5f, 1.5f));
                 strip.Recreate();
                 strip.PerformLayout();
-                Assert.Equal(new Size(expectedButton, expectedButton), button.Size);
+                Assert.Equal(new Size(expectedWidth, expectedButton), button.Size);
                 Assert.Equal(ToolbarSizing.Pixels(230, dpi), selector.Width);
                 Assert.Same(current, button.Image);
                 Assert.Equal(before, draws);
@@ -115,6 +127,34 @@ public sealed partial class CompositionTests
             strip.Dispose();
             Assert.Throws<ArgumentException>(() => last.Width);
         });
+
+    [Fact]
+    public void PaneCommandGlyphCanRefreshWithoutChangingOtherCommands() => RunSta(_ =>
+    {
+        using var bar = new PaneToolStrip("TestPaneToolbar");
+        bool playing = false;
+        var play = new ToolStripButton("Play");
+        bar.Items.Add(play);
+        bar.SetCommandGlyph(play, pixels =>
+        {
+            var image = new Bitmap(pixels, pixels);
+            image.SetPixel(0, 0, playing ? Color.Red : Color.Blue);
+            return image;
+        });
+
+        var other = bar.AddCommand("Add GTS…", ToolbarGlyphs.EditingCommand.Add, (_, _) => { }, showText: true);
+        var previous = play.Image!;
+        var unchanged = other.Image;
+        playing = true;
+        bar.RefreshGlyph(play);
+        Assert.Equal(Color.Red.ToArgb(), Assert.IsType<Bitmap>(play.Image).GetPixel(0, 0).ToArgb());
+        Assert.Same(unchanged, other.Image);
+        Assert.Throws<ArgumentException>(() => previous.Width);
+        Assert.Equal(ToolStripItemDisplayStyle.Image, play.DisplayStyle);
+        Assert.Equal(ToolStripItemDisplayStyle.ImageAndText, other.DisplayStyle);
+        Assert.Equal("Play", play.ToolTipText);
+        Assert.Equal("Add GTS…", other.ToolTipText);
+    });
 
     [Theory]
     [InlineData(ToolingTheme.Light)]
@@ -155,7 +195,7 @@ public sealed partial class CompositionTests
         {
             var palette = ToolingPalette.For(theme);
 
-            int studioPixels = ToolbarSizing.Pixels(24, dpi);
+            int studioPixels = ToolbarSizing.Pixels(32, dpi);
 
             // Imported full-color artwork is not a monochrome palette glyph.
             foreach (var command in new[] { "new", "open", "folder", "save", "save-all", "save-as", "refresh", "validate" })
@@ -173,7 +213,7 @@ public sealed partial class CompositionTests
 
             foreach (var command in Enum.GetValues<ToolbarGlyphs.DefinitionCommand>())
             {
-                int pixels = ToolbarSizing.Pixels(32, dpi);
+                int pixels = ToolbarSizing.Pixels(24, dpi);
                 using var image = ToolbarGlyphs.Definition(command, pixels, palette);
                 Assert.Equal(new Size(pixels, pixels), image.Size);
 

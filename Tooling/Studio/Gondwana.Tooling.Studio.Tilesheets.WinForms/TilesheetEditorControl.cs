@@ -118,11 +118,13 @@ public sealed class TilesheetEditorControl : UserControl
         Size = new Size(1000, 650);
         Dock = DockStyle.Fill;
 
-        var regionTools = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
-        ToolbarGlyphs.AddEditingButton(regionTools, "+ Region", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddRegion());
-        ToolbarGlyphs.AddEditingButton(regionTools, "− Region", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveRegion());
-        ToolbarGlyphs.AddEditingButton(regionTools, "Prune invalid frames…", ToolbarGlyphs.EditingCommand.Prune, (_, _) => PruneFrames());
-        regionTools.Items.Add(new ToolStripControlHost(_regions) { AutoSize = false, Width = 185 });
+        var regionTools = CreatePaneToolbar("GtsRegionToolbar");
+        AddPaneCommand(regionTools, "Add region", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddRegion(), showText: false);
+        AddPaneCommand(regionTools, "Remove region", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveRegion(), showText: false);
+        AddPaneCommand(regionTools, "Prune invalid frames…", ToolbarGlyphs.EditingCommand.Prune, (_, _) => PruneFrames(), showText: true);
+        var regionSelector = new ToolStripControlHost(_regions) { AutoSize = false };
+        regionTools.Items.Add(regionSelector);
+        regionTools.SetLogicalWidth(regionSelector, 185);
 
         var navigator = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true };
 
@@ -164,11 +166,12 @@ public sealed class TilesheetEditorControl : UserControl
 
         var dock = _workspace.DockPanel;
 
+        var previewTools = BuildPreviewToolbar();
         var image = _workspace.AddPane(
             "image",
             "Image",
             _viewport,
-            BuildPreviewToolbar());
+            previewTools);
 
         var definitionTools = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
         definitionTools.Items.Add(new ToolStripLabel("Definition"));
@@ -245,6 +248,8 @@ public sealed class TilesheetEditorControl : UserControl
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
 
         ToolingAppearance.Apply(this);
+        regionTools.ShowItemToolTips = true;
+        previewTools.ShowItemToolTips = true;
 
         _viewport.FrameSelected += (region, p) =>
         {
@@ -297,13 +302,46 @@ public sealed class TilesheetEditorControl : UserControl
         RefreshView();
     }
 
-    private ToolStrip BuildPreviewToolbar()
+    private static DpiToolStrip CreatePaneToolbar(string name) => new(28, 16, textHorizontalPadding: 3)
     {
-        var bar = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
-        ToolbarGlyphs.AddEditingButton(bar, "Image…", ToolbarGlyphs.EditingCommand.Image, (_, _) => ChooseImage());
-        ToolbarGlyphs.AddEditingButton(bar, "GAF image…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) => ChoosePackedImage());
-        ToolbarGlyphs.AddEditingButton(bar, "Reload image", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadImage());
-        ToolbarGlyphs.AddEditingButton(bar, "−", ToolbarGlyphs.EditingCommand.ZoomOut, (_, _) => _viewport.ZoomOut());
+        Name = name,
+        Dock = DockStyle.Top,
+        GripStyle = ToolStripGripStyle.Hidden,
+        ShowItemToolTips = false
+    };
+
+    private static void AddPaneCommand(
+        DpiToolStrip bar,
+        string text,
+        ToolbarGlyphs.EditingCommand command,
+        EventHandler click,
+        bool showText)
+    {
+        var button = new ToolStripButton(text)
+        {
+            Name = command.ToString(),
+            DisplayStyle = showText ? ToolStripItemDisplayStyle.ImageAndText : ToolStripItemDisplayStyle.Image,
+            TextImageRelation = TextImageRelation.ImageBeforeText,
+            ToolTipText = text,
+            AccessibleName = text,
+            AutoToolTip = false
+        };
+
+        button.Click += click;
+        bar.Items.Add(button);
+        SetPaneGlyph(bar, button, command);
+    }
+
+    private static void SetPaneGlyph(DpiToolStrip bar, ToolStripItem item, ToolbarGlyphs.EditingCommand command) =>
+        bar.SetGlyph(item, pixels => ToolbarGlyphs.CreateEditingBitmap(command, pixels) ?? new Bitmap(pixels, pixels));
+
+    private DpiToolStrip BuildPreviewToolbar()
+    {
+        var bar = CreatePaneToolbar("GtsImageToolbar");
+        AddPaneCommand(bar, "Image…", ToolbarGlyphs.EditingCommand.Image, (_, _) => ChooseImage(), showText: true);
+        AddPaneCommand(bar, "GAF image…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) => ChoosePackedImage(), showText: true);
+        AddPaneCommand(bar, "Reload image", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadImage(), showText: false);
+        AddPaneCommand(bar, "Zoom out", ToolbarGlyphs.EditingCommand.ZoomOut, (_, _) => _viewport.ZoomOut(), showText: false);
 
         var zoom = new ToolStripComboBox
         {
@@ -326,10 +364,18 @@ public sealed class TilesheetEditorControl : UserControl
 
         _viewport.ZoomChanged += () => zoomSelector.Show(_viewport.Zoom, _viewport.IsFit);
         bar.Items.Add(zoom);
-        ToolbarGlyphs.AddEditingButton(bar, "+", ToolbarGlyphs.EditingCommand.ZoomIn, (_, _) => _viewport.ZoomIn());
+        bar.SetLogicalWidth(zoom, 75);
+        AddPaneCommand(bar, "Zoom in", ToolbarGlyphs.EditingCommand.ZoomIn, (_, _) => _viewport.ZoomIn(), showText: false);
 
-        var overlays = new ToolStripDropDownButton("Overlays / legend");
-        ToolbarGlyphs.SetEditingGlyph(overlays, ToolbarGlyphs.EditingCommand.Grid, bar.ImageScalingSize.Width);
+        var overlays = new ToolStripDropDownButton("Overlays")
+        {
+            Name = "Overlays",
+            DisplayStyle = ToolStripItemDisplayStyle.ImageAndText,
+            TextImageRelation = TextImageRelation.ImageBeforeText,
+            ToolTipText = "Overlays / legend",
+            AccessibleName = "Overlays / legend",
+            AutoToolTip = false
+        };
 
         foreach (var (kind, description) in new[]
                  {
@@ -390,6 +436,7 @@ public sealed class TilesheetEditorControl : UserControl
         }
 
         bar.Items.Add(overlays);
+        SetPaneGlyph(bar, overlays, ToolbarGlyphs.EditingCommand.Grid);
         return bar;
     }
 

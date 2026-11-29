@@ -27,7 +27,7 @@ public static partial class ToolbarGlyphs
     }
 }
 
-/// <summary>Owns logical image-button metrics and generated images; native text items remain autosized.</summary>
+/// <summary>Owns logical glyph-button metrics and generated images; labeled glyph buttons use their preferred width.</summary>
 public class DpiToolStrip : ToolStrip
 {
     private sealed class Glyph(Func<int, Bitmap> create)
@@ -40,12 +40,13 @@ public class DpiToolStrip : ToolStrip
     private readonly Dictionary<ToolStripItem, int> _widths = [];
     private readonly int _buttonSize;
     private readonly int _imageSize;
+    private readonly int _textHorizontalPadding;
     private int _imageDpi;
     private Color _imageColor;
     private bool _applying;
     private bool _disposing;
 
-    public DpiToolStrip(int buttonSize, int imageSize)
+    public DpiToolStrip(int buttonSize, int imageSize, int textHorizontalPadding = 0)
     {
         if (buttonSize <= 0)
             throw new ArgumentOutOfRangeException(nameof(buttonSize));
@@ -53,8 +54,12 @@ public class DpiToolStrip : ToolStrip
         if (imageSize <= 0)
             throw new ArgumentOutOfRangeException(nameof(imageSize));
 
+        if (textHorizontalPadding < 0)
+            throw new ArgumentOutOfRangeException(nameof(textHorizontalPadding));
+
         _buttonSize = buttonSize;
         _imageSize = imageSize;
+        _textHorizontalPadding = textHorizontalPadding;
 
         ApplyMetrics();
     }
@@ -71,6 +76,20 @@ public class DpiToolStrip : ToolStrip
             throw new ArgumentException("The item already has a glyph.", nameof(item));
 
         _glyphs.Add(item, new Glyph(create));
+        ApplyMetrics();
+    }
+
+    /// <summary>Regenerates a registered glyph when its command state changes.</summary>
+    public void RefreshGlyph(ToolStripItem item)
+    {
+        if (_disposing || item.IsDisposed || !_glyphs.TryGetValue(item, out var glyph))
+            return;
+
+        var next = glyph.Create(ToolbarSizing.Pixels(_imageSize, EffectiveDpi));
+        var previous = glyph.Image;
+        item.Image = next;
+        glyph.Image = next;
+        previous?.Dispose();
         ApplyMetrics();
     }
 
@@ -140,7 +159,6 @@ public class DpiToolStrip : ToolStrip
                     continue;
 
                 item.AutoSize = false;
-                item.Size = new Size(button, button);
 
                 item.Margin = new Padding(
                     0,
@@ -156,6 +174,18 @@ public class DpiToolStrip : ToolStrip
                     glyph.Image = next;
                     previous?.Dispose();
                 }
+
+                if (_textHorizontalPadding > 0 && item.DisplayStyle == ToolStripItemDisplayStyle.ImageAndText)
+                {
+                    int padding = ToolbarSizing.Pixels(_textHorizontalPadding, dpi);
+                    item.Padding = new Padding(padding, 0, padding, 0);
+                }
+
+                int width = item.DisplayStyle == ToolStripItemDisplayStyle.ImageAndText
+                    ? Math.Max(button, item.GetPreferredSize(Size.Empty).Width)
+                    : button;
+
+                item.Size = new Size(width, button);
             }
 
             foreach (var (item, width) in _widths)
@@ -201,5 +231,46 @@ public class DpiToolStrip : ToolStrip
         }
 
         base.Dispose(disposing);
+    }
+}
+
+/// <summary>Shared compact pane command toolbar, using 28px buttons and 16px artwork at 96 DPI.</summary>
+public sealed class PaneToolStrip : DpiToolStrip
+{
+    public PaneToolStrip(string name) : base(28, 16, textHorizontalPadding: 3)
+    {
+        Name = name;
+        Dock = DockStyle.Top;
+        GripStyle = ToolStripGripStyle.Hidden;
+        ShowItemToolTips = false;
+    }
+
+    public ToolStripButton AddCommand(
+        string text,
+        ToolbarGlyphs.EditingCommand command,
+        EventHandler click,
+        bool showText = false)
+    {
+        var button = new ToolStripButton(text);
+        button.Click += click;
+        Items.Add(button);
+        SetCommandGlyph(button, command, showText);
+        return button;
+    }
+
+    public void SetCommandGlyph(ToolStripItem item, ToolbarGlyphs.EditingCommand command, bool showText = false) =>
+        SetCommandGlyph(item, pixels => ToolbarGlyphs.CreateEditingBitmap(command, pixels) ?? new Bitmap(pixels, pixels), showText);
+
+    public void SetCommandGlyph(ToolStripItem item, Func<int, Bitmap> create, bool showText = false)
+    {
+        item.AutoToolTip = false;
+        item.DisplayStyle = showText ? ToolStripItemDisplayStyle.ImageAndText : ToolStripItemDisplayStyle.Image;
+        item.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+        if (string.IsNullOrWhiteSpace(item.ToolTipText))
+            item.ToolTipText = item.Text;
+
+        item.AccessibleName = item.Text;
+        SetGlyph(item, create);
     }
 }

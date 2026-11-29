@@ -5,6 +5,7 @@ using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
@@ -13,13 +14,13 @@ namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 internal sealed class SpritePreviewControl : UserControl
 {
     private readonly PreviewCanvas _canvas = new();
-    private readonly Label _dropTarget = new() { AutoSize = true, Visible = false };
+    private readonly ToolStripLabel _dropTarget = new() { Available = false };
     internal Control DropSurface => _canvas;
 
     internal void ShowDropTarget(string? name)
     {
         _dropTarget.Text = name is null ? "" : $"Assign to {name}";
-        _dropTarget.Visible = name is not null;
+        _dropTarget.Available = name is not null;
     }
 
     internal float Zoom => _canvas.Zoom;
@@ -28,13 +29,11 @@ internal sealed class SpritePreviewControl : UserControl
     public SpritePreviewControl()
     {
         Dock = DockStyle.Fill;
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 32 };
-        var minus = new Button { Text = "−", Width = 32 };
-        var plus = new Button { Text = "+", Width = 32 };
-        var zoom = new ComboBox { Width = 80, DropDownStyle = ComboBoxStyle.DropDownList };
+        var bar = new PaneToolStrip("GsprPreviewToolbar");
+        var zoom = new ToolStripComboBox { Width = 80, DropDownStyle = ComboBoxStyle.DropDownList };
 
         var zoomSelector = new ZoomSelector(
-            zoom,
+            zoom.ComboBox,
             requested =>
             {
                 if (requested is { } value)
@@ -44,11 +43,15 @@ internal sealed class SpritePreviewControl : UserControl
             });
 
         _canvas.ZoomChanged += () => zoomSelector.Show(_canvas.Zoom, _canvas.IsFit);
-        minus.Click += (_, _) => _canvas.SetZoom(_canvas.Zoom / 1.25f);
-        plus.Click += (_, _) => _canvas.SetZoom(_canvas.Zoom * 1.25f);
-        bar.Controls.AddRange([minus, plus, zoom, _dropTarget]);
+        bar.AddCommand("Zoom out", ToolbarGlyphs.EditingCommand.ZoomOut, (_, _) => _canvas.SetZoom(_canvas.Zoom / 1.25f));
+        bar.Items.Add(zoom);
+        bar.SetLogicalWidth(zoom, 80);
+        bar.AddCommand("Zoom in", ToolbarGlyphs.EditingCommand.ZoomIn, (_, _) => _canvas.SetZoom(_canvas.Zoom * 1.25f));
+        bar.Items.Add(_dropTarget);
         Controls.Add(_canvas);
         Controls.Add(bar);
+        ToolingAppearance.Apply(bar);
+        bar.ShowItemToolTips = true;
     }
 
     /// <summary>Updates the sprite preview and its projection without modifying the sprite definition.</summary>

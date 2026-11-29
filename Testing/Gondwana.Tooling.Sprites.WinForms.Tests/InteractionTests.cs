@@ -157,12 +157,12 @@ public sealed partial class InteractionTests
         canvas.DrawToBitmap(moved, canvas.ClientRectangle);
         Assert.NotNull(FirstRedPixel(moved));
         Assert.NotEqual(FirstRedPixel(before), FirstRedPixel(moved));
-        var zoom = Descendants(preview).OfType<ComboBox>().Single();
+        var zoom = Descendants(preview).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripComboBox>()).Single();
         zoom.SelectedIndex = 0;
         Assert.Equal(.25f, preview.Zoom);
-        Descendants(preview).OfType<Button>().Single(button => button.Text == "+").PerformClick();
+        Descendants(preview).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>()).Single(button => button.Text == "Zoom in").PerformClick();
         Assert.Equal(.3125f, preview.Zoom);
-        Descendants(preview).OfType<Button>().Single(button => button.Text == "−").PerformClick();
+        Descendants(preview).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>()).Single(button => button.Text == "Zoom out").PerformClick();
         Assert.Equal(.25f, preview.Zoom);
         zoom.SelectedIndex = 5;
         Assert.True(preview.Zoom > 0);
@@ -179,7 +179,7 @@ public sealed partial class InteractionTests
         host.Show();
         Application.DoEvents();
 
-        var zoom = Descendants(preview).OfType<ComboBox>().Single();
+        var zoom = Descendants(preview).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripComboBox>()).Single();
         var canvas = preview.Controls.OfType<UserControl>().Single();
         var setZoom = canvas.GetType().GetMethod("SetZoom", BindingFlags.Instance | BindingFlags.Public)!;
 
@@ -187,7 +187,7 @@ public sealed partial class InteractionTests
         setZoom.Invoke(canvas, [1.25f]); // Ctrl+wheel and toolbar use this same path.
         Assert.Equal("125%", zoom.Text);
         Assert.Equal(1.25f, preview.Zoom, 3);
-        Descendants(preview).OfType<Button>().Single(button => button.Text == "−").PerformClick();
+        Descendants(preview).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>()).Single(button => button.Text == "Zoom out").PerformClick();
         Assert.Equal("100%", zoom.Text);
         zoom.SelectedItem = "Fit";
         Assert.Equal("Fit", zoom.Text);
