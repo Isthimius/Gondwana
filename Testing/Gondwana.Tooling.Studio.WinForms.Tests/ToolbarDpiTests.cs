@@ -9,22 +9,22 @@ public sealed partial class CompositionTests
     [Theory]
     [InlineData(
         96,
-        40,
+        48,
         32,
         32)]
     [InlineData(
         120,
-        50,
+        60,
         40,
         40)]
     [InlineData(
         144,
-        60,
+        72,
         48,
         48)]
     [InlineData(
         192,
-        80,
+        96,
         64,
         64)]
     public void ToolbarMetricsUseLogicalSizes(
@@ -33,15 +33,15 @@ public sealed partial class CompositionTests
         int studioImage,
         int editorButton)
     {
-        Assert.Equal(studioButton, ToolbarSizing.Pixels(40, dpi));
+        Assert.Equal(studioButton, ToolbarSizing.Pixels(48, dpi));
         Assert.Equal(studioImage, ToolbarSizing.Pixels(32, dpi));
         Assert.Equal(editorButton, ToolbarSizing.Pixels(32, dpi));
         Assert.Throws<ArgumentOutOfRangeException>(() => ToolbarSizing.Pixels(32, 0));
     }
 
     [Theory]
-    [InlineData(40, 32, false)]
-    [InlineData(40, 32, true)]
+    [InlineData(48, 32, false)]
+    [InlineData(48, 32, true)]
     [InlineData(32, 24, false)]
     public void ToolbarTransitionsRestoreAbsoluteMetricsAndReleaseImages(int logicalButton, int logicalImage, bool showText) =>
         RunSta(_ =>
