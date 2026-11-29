@@ -115,6 +115,32 @@ symbolic links/junctions, ambiguous destination names, and existing files unless
 bundle (the engine writes lowercase names). A failed preflight writes no files;
 an I/O failure during extraction can leave already-extracted files.
 
+### External asset importing
+
+The CLI uses the same headless import providers as Studio's External Asset Importer.
+Godot, Tiled, and Aseprite do not need to be installed.
+
+```bash
+gondwana import formats
+gondwana import analyze ./Tiled/world.tmx -o ./Assets
+gondwana import convert ./Tiled/world.tmx -o ./Assets
+gondwana import convert ./Tiled/world.tmx -o ./Assets --format tiled.tmx --overwrite
+```
+
+Both analysis and conversion require a source file and an explicit
+`-o|--output` directory. The provider is selected by source extension unless
+`--format` specifies an ID listed by `import formats`. Supported sources are
+Tiled TSX/TMX, Godot 3/4 text TileSets and Godot 4 tile scenes, and Aseprite.
+See [External Asset Importing](../../docs/wiki/External-Asset-Importing.md)
+for conversion limitations.
+
+Analysis prints dependencies, planned files, logical member names and diagnostic
+codes without writing anything. Conversion revalidates and uses the shared
+transactional import pipeline. Existing outputs are protected unless
+`--overwrite` is specified; source dependencies remain protected even then.
+Warnings do not block conversion; errors, invalid arguments and cancellation
+return exit code 1. Successful analysis or conversion returns 0.
+
 ### Tilesheet inspection and validation
 
 ```bash
@@ -797,7 +823,6 @@ Assets:
 -   `Gondwana.Templates` --- Project templates for quickly starting new Gondwana games
 
 ## License
-
 MIT
 
 ## Reference-aware moves
