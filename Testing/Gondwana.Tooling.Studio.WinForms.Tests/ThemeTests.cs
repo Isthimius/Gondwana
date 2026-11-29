@@ -609,7 +609,12 @@ public sealed class ThemeTests
             form.Show();
             second.Activate();
             Application.DoEvents();
-            Assert.Equal(new IDockContent[] { first, second }, first.Pane.DisplayingContents.Cast<IDockContent>().ToArray());
+            // DockContentCollection hides Count and the indexer for displaying contents;
+            // its inherited enumerator still reads the empty backing list.
+            var displaying = first.Pane.DisplayingContents;
+            Assert.Equal(2, displaying.Count);
+            Assert.Same(first, displaying[0]);
+            Assert.Same(second, displaying[1]);
             dock.SaveAsXml(stream, Encoding.UTF8);
             saved = stream.ToArray();
         }
@@ -636,7 +641,10 @@ public sealed class ThemeTests
         Assert.Equal(DockState.Document, restoredSecond.DockState);
         Assert.Equal(DockState.DockLeft, restoredUtility.DockState);
         Assert.Same(restoredFirst.Pane, restoredSecond.Pane);
-        Assert.Equal(new IDockContent[] { restoredFirst, restoredSecond }, restoredFirst.Pane.DisplayingContents.Cast<IDockContent>().ToArray());
+        var restoredDisplaying = restoredFirst.Pane.DisplayingContents;
+        Assert.Equal(2, restoredDisplaying.Count);
+        Assert.Same(restoredFirst, restoredDisplaying[0]);
+        Assert.Same(restoredSecond, restoredDisplaying[1]);
         Assert.IsType<DocumentTabStrip>(restoredFirst.Pane.TabStripControl);
     });
 
