@@ -1,3 +1,4 @@
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Assets;
 using Gondwana.Drawing.Coordinates;
 using Gondwana.Drawing.Sprites.GSPR;
@@ -139,15 +140,16 @@ public sealed partial class SceneEditorControl
         };
     }
 
-    private void AddSpritePreviewButtons(ToolStrip bar)
+    private void AddSpritePreviewButtons(PaneToolStrip bar)
     {
         var show = new ToolStripButton("Show Sprites") { CheckOnClick = true, Checked = true };
         show.CheckedChanged += (_, _) => _preview.ShowSprites(show.Checked);
         bar.Items.Add(show);
+        bar.SetCommandGlyph(show, ToolbarGlyphs.EditingCommand.Show, showText: true);
 
-        bar.Items.Add(
+        bar.AddCommand(
             "Sprite Sources…",
-            null,
+            ToolbarGlyphs.EditingCommand.Import,
             (_, _) =>
             {
                 using var dialog = new OpenFileDialog
@@ -166,7 +168,8 @@ public sealed partial class SceneEditorControl
 
                 _spriteSourcesScanned = false;
                 RefreshSpriteVisuals();
-            });
+            },
+            showText: true);
     }
 
     private ResourceAddress? SceneAddress()
