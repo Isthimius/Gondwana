@@ -924,7 +924,8 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
                                     layer,
                                     tile.X,
                                     tile.Y)),
-                            region!.Overhang,
+                            region!.TileSize,
+                            region.Overhang,
                             tile.Transform));
             }
 
@@ -1092,7 +1093,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
                     tile.X,
                     tile.Y));
 
-            var world = TileTransformGeometry.GetVisualBounds(cell, region!.Overhang, tile.Transform);
+            var world = TileTransformGeometry.GetVisualBounds(cell, region!.TileSize, region.Overhang, tile.Transform);
             var screen = ToScreen(world);
 
             graphics.DrawImage(
