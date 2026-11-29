@@ -110,14 +110,16 @@ public sealed partial class MainForm
             {
                 if (ActiveDocument?.Document.Editor is SceneEditorControl scene)
                     await scene.ViewSceneAsync();
-            });
+            },
+            showText: true);
 
         _validateButton = AddButton(
             bar,
             "Validate",
             "Validate active document",
             "validate",
-            () => ValidateActiveDocument());
+            () => ValidateActiveDocument(),
+            showText: true);
 
         _saveButton.Enabled = false;
         _saveAllButton.Enabled = false;
@@ -132,14 +134,17 @@ public sealed partial class MainForm
         string name,
         string tooltip,
         string glyph,
-        Action action)
+        Action action,
+        bool showText = false)
     {
         var button = new ToolStripButton
         {
             Name = name,
+            Text = showText ? name : string.Empty,
             AutoToolTip = false,
             AutoSize = false,
-            DisplayStyle = ToolStripItemDisplayStyle.Image,
+            DisplayStyle = showText ? ToolStripItemDisplayStyle.ImageAndText : ToolStripItemDisplayStyle.Image,
+            TextImageRelation = TextImageRelation.ImageBeforeText,
             ToolTipText = tooltip,
             AccessibleName = tooltip
         };
