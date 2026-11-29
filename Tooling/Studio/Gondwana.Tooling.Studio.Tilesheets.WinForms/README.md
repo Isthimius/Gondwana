@@ -75,7 +75,7 @@ frame-metadata pruning. Undo restores existing instances and sparse-frame absenc
 - Choose 25%, 50%, 100%, 200%, 400%, or Fit; +/- also change zoom. Scrollbars preserve
   image coordinates. Hold **Ctrl** and scroll the mouse wheel over the image viewport
   to zoom in/out using the same steps as +/−. Without Ctrl, the wheel scrolls normally.
-  **Overlays / legend** toggles the individual overlays.
+  **Overlays** toggles the individual overlays.
   Each row has a color swatch and **...** button that opens a color picker.
   Colors apply immediately to all open documents and persist in
   `Gondwana.Tooling.Studio.Tilesheets.WinForms.settings.json` beside the executable.
