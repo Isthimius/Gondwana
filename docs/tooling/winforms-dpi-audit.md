@@ -66,13 +66,13 @@ bounds is unsafe, especially after reparenting or a native scaling pass.
 
 | Effective DPI | Studio button / glyph | Definition button / glyph |
 | --- | --- | --- |
-| 96 | 40 / 32 | 32 / 24 |
-| 120 | 50 / 40 | 40 / 30 |
-| 144 | 60 / 48 | 48 / 36 |
-| 192 | 80 / 64 | 64 / 48 |
+| 96 | 48 / 32 | 32 / 24 |
+| 120 | 60 / 40 | 40 / 30 |
+| 144 | 72 / 48 | 48 / 36 |
+| 192 | 96 / 64 | 64 / 48 |
 
 All measurements are device pixels. Current logical button/glyph sizes are Studio
-40/32 and definition editor 32/24. Studio Preview and Validate use their preferred
+48/32 and definition editor 32/24. Studio Preview and Validate use their preferred
 width at the same button height. Native ToolStrip overflow remains available when the window cannot fit all
 commands. Existing text-only bars, menu fonts, commands, keyboard handling,
 tooltips, property grids, preview zoom, asset thumbnails, and engine rendering are
