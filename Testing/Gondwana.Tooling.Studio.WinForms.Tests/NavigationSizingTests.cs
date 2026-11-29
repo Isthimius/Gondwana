@@ -84,27 +84,27 @@ public sealed partial class CompositionTests
         96,
         16,
         32,
-        64)]
+        48)]
     [InlineData(
         120,
         20,
         40,
-        80)]
+        60)]
     [InlineData(
         144,
         24,
         48,
-        96)]
+        72)]
     [InlineData(
         192,
         32,
         64,
-        128)]
+        96)]
     [InlineData(
         384,
         64,
         128,
-        256)]
+        192)]
     [InlineData(
         768,
         128,
