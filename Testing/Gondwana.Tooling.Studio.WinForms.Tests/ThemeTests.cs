@@ -1,4 +1,5 @@
 using System.Runtime.ExceptionServices;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using WeifenLuo.WinFormsUI.Docking;
 
@@ -423,6 +424,41 @@ public sealed class ThemeTests
         pane.DockState = DockState.Document;
         Assert.Same(first, dock.Theme);
         pane.Close();
+        Assert.Empty(dock.Contents);
+    });
+
+    [Theory]
+    [InlineData(ToolingTheme.Dark)]
+    [InlineData(ToolingTheme.DarkBlue)]
+    [InlineData(ToolingTheme.Light)]
+    public void CustomTabStripSupportsDocumentAndToolWindowAppearances(ToolingTheme theme) => Sta(() =>
+    {
+        using var dockTheme = ToolingAppearance.CreateDockTheme(theme);
+        dockTheme.Extender.DockPaneStripFactory = new DocumentTabStripFactory();
+        using var form = new Form { Size = new Size(1000, 700), ShowInTaskbar = false, Opacity = 0 };
+        using var dock = new DockPanel { Theme = dockTheme, Dock = DockStyle.Fill, DocumentStyle = DocumentStyle.DockingWindow };
+        form.Controls.Add(dock);
+        using var first = new DockContent { Text = "forest.gts" };
+        using var second = new DockContent { Text = "beach_tileset.gts" };
+        first.Show(dock, DockState.Document);
+        second.Show(first.Pane, null);
+        form.Show();
+        Application.DoEvents();
+
+        var strip = Assert.IsType<DocumentTabStrip>(first.Pane.TabStripControl);
+        Assert.Equal(DocumentTabSizing.ForDpi(strip.DeviceDpi).TabHeight, strip.Height);
+        Assert.Equal(2, strip.AccessibilityObject.GetChildCount());
+        using (var outline = strip.GetOutline(0))
+            Assert.True(outline.PointCount > 0);
+
+        second.DockState = DockState.Float;
+        Application.DoEvents();
+        Assert.IsType<DocumentTabStrip>(second.Pane.TabStripControl);
+        second.DockState = DockState.Document;
+        Application.DoEvents();
+        Assert.IsType<DocumentTabStrip>(second.Pane.TabStripControl);
+        second.Close();
+        first.Close();
         Assert.Empty(dock.Contents);
     });
 
