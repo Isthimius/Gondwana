@@ -83,7 +83,7 @@ The left side describes how Gondwana locates frames inside the source bitmap. Th
 | `RegionMargin` | Source image | Reserves pixels once, around the outside of the region's frame grid. |
 | `TilePadding` | Source image | Reserves pixels around every frame and increases the distance from one frame to the next. It does not enlarge the extracted frame. |
 | `TileSize` | Source image | Sets the fixed width and height of each extracted frame. |
-| `Overhang` | World/rendering | Extends the rendered frame outward beyond its logical tile cell on the named side. |
+| `Overhang` | Source-image metadata / rendering | Describes the portion of the extracted artwork extending beyond its logical footprint. Fixed scene tiles scale these edges to the layer's cell size. |
 | `CollisionAdjust` | Collision | Moves the named collision edge inward, toward the center. Negative values move it outward. |
 
 `RegionMargin` and `TilePadding` cannot be negative. `Overhang` and `CollisionAdjust` are signed because they intentionally describe outward/inward geometry.
@@ -179,6 +179,10 @@ Rectangle collisionArea = frame.CollisionArea;
 - `CollisionAdjust` changes the **collision rectangle** derived from that frame's tile size.
 
 A positive overhang grows outward. A positive collision adjustment moves inward.
+
+For a fixed scene tile, the source footprint is the extracted `TileSize` minus the left/right and top/bottom overhang totals. Gondwana scales the horizontal and vertical overhang independently by the ratio of the layer cell size to that footprint, rounds to the nearest world pixel (midpoint ties away from zero), then applies the tile orientation and camera zoom. An invalid or nonpositive source footprint retains the original absolute overhang on that axis for compatibility.
+
+For example, 32 × 42 artwork with 10 pixels of top overhang has a 32 × 32 source footprint. A 24 × 24 layer draws it with 8 pixels of top overhang (24 × 32 total); a 48 × 48 layer draws it with 15 pixels of top overhang (48 × 63 total). The GTS source rectangle and serialized values remain unchanged. This scaling applies to fixed scene tiles, not independently sized sprites.
 
 For a 32 × 32 frame:
 
