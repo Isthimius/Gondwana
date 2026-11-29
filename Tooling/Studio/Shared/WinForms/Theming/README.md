@@ -86,6 +86,14 @@ dock-pane font with outer tool-window captions and tool-window tabs; it also
 calculates tab height and padding internally. The native renderer and its
 docking, close, and overflow behavior remain in use.
 
+`DocumentTabSizing` centralizes the logical metrics for outer document tabs:
+32-pixel height, 300-pixel maximum width, 16-pixel file icon, 6-pixel icon/text
+spacing, 8-pixel horizontal padding per side, 12-pixel close icon, and 11-point
+Segoe UI. `ForDpi` converts each pixel dimension from its 96-DPI baseline using
+the shared rounding policy; font points remain unscaled. The native renderer
+currently uses the font setting only; the remaining metrics are available for a
+custom document tab renderer and do not yet change the layout.
+
 ## Validation
 
 `ThemeTests` in the Studio test project cover palettes and contrast, preference
