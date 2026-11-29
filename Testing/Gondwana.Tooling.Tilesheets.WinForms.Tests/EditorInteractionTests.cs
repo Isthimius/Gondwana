@@ -4,6 +4,7 @@ using System.Runtime.ExceptionServices;
 using Gondwana.Assets;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Physics.Collisions;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
 
@@ -44,6 +45,49 @@ public sealed partial class EditorInteractionTests
         Assert.Equal(16f, viewport.Zoom);
     });
 
+    [Fact]
+    public void PaneToolbarsUseCompactDpiScaledCommandsAndDescriptiveTooltips() => RunSta(() =>
+    {
+        using var editor = Show(TilesheetDocument.Create(Path.GetTempPath()));
+        var strips = Descendants(editor).OfType<DpiToolStrip>()
+            .Where(strip => strip.Name is "GtsImageToolbar" or "GtsRegionToolbar").ToArray();
+        Assert.Equal(2, strips.Length);
+
+        foreach (var strip in strips)
+        {
+            int button = ToolbarSizing.Pixels(28, strip.DeviceDpi);
+            int image = ToolbarSizing.Pixels(16, strip.DeviceDpi);
+            int padding = ToolbarSizing.Pixels(3, strip.DeviceDpi);
+            Assert.Equal(new Size(image, image), strip.ImageScalingSize);
+            Assert.True(strip.ShowItemToolTips);
+            var expected = strip.Name == "GtsImageToolbar"
+                ? new[] { "Image", "GafImage", "Overlays" }
+                : new[] { "Prune" };
+            var commands = strip.Items.Cast<ToolStripItem>()
+                .Where(item => item is ToolStripButton or ToolStripDropDownButton).ToArray();
+            Assert.Equal(strip.Name == "GtsImageToolbar" ? 6 : 3, commands.Length);
+
+            foreach (var command in commands)
+            {
+                Assert.Equal(new Size(image, image), Assert.IsType<Bitmap>(command.Image).Size);
+                Assert.Equal(button, command.Height);
+                Assert.False(command.AutoToolTip);
+                Assert.False(string.IsNullOrWhiteSpace(command.ToolTipText));
+                Assert.False(string.IsNullOrWhiteSpace(command.AccessibleName));
+                bool labeled = expected.Contains(command.Name);
+                Assert.Equal(labeled ? ToolStripItemDisplayStyle.ImageAndText : ToolStripItemDisplayStyle.Image, command.DisplayStyle);
+
+                if (labeled)
+                {
+                    Assert.Equal(new Padding(padding, 0, padding, 0), command.Padding);
+                    Assert.Equal(Math.Max(button, command.GetPreferredSize(Size.Empty).Width), command.Width);
+                }
+                else
+                    Assert.Equal(button, command.Width);
+            }
+        }
+    });
+
     /// <summary>
     /// Verifies toolbar zoom buttons use one point two five zoom steps.
     /// </summary>
@@ -57,8 +101,8 @@ public sealed partial class EditorInteractionTests
         var buttons = Descendants(editor).OfType<ToolStrip>().SelectMany(strip => strip.Items.Cast<ToolStripItem>())
             .ToArray();
 
-        var zoomOut = buttons.Single(item => item.Text == "−");
-        var zoomIn = buttons.Single(item => item.Text == "+");
+        var zoomOut = buttons.Single(item => item.Name == "ZoomOut");
+        var zoomIn = buttons.Single(item => item.Name == "ZoomIn");
 
         Assert.Equal(1f, viewport.Zoom);
         zoomIn.PerformClick();
@@ -95,7 +139,7 @@ public sealed partial class EditorInteractionTests
         Assert.Equal(1.25f, viewport.Zoom, 3);
         Assert.True(viewport.ZoomWithMouseWheel(point, -120, true));
         Assert.Equal("100%", zoom.Text);
-        buttons.Single(item => item.Text == "−").PerformClick();
+        buttons.Single(item => item.Name == "ZoomOut").PerformClick();
         Assert.Equal("80%", zoom.Text);
         Assert.Equal(.8f, viewport.Zoom, 3);
         Assert.False(viewport.ZoomWithMouseWheel(point, 120, false));
@@ -160,7 +204,7 @@ public sealed partial class EditorInteractionTests
         Assert.Equal("RenameRegion", definitionBar.Items[5].Name);
 
         var regionTools = Descendants(editor).OfType<ToolStrip>()
-            .Single(strip => strip.Items.Cast<ToolStripItem>().Any(item => item.Text == "+ Region"));
+            .Single(strip => strip.Items.Cast<ToolStripItem>().Any(item => item.Name == "Add"));
 
         Assert.Contains(regionTools.Items.OfType<ToolStripControlHost>(), host => ReferenceEquals(host.Control, pane));
         Assert.Same(pane.SelectedItem, toolbar.SelectedItem);
@@ -726,7 +770,7 @@ public sealed partial class EditorInteractionTests
             using var second = Show(TilesheetDocument.Open(source), settings);
 
             var menu = Descendants(first).OfType<ToolStrip>().SelectMany(strip => strip.Items.Cast<ToolStripItem>())
-                .OfType<ToolStripDropDownButton>().Single(item => item.Text == "Overlays / legend");
+                .OfType<ToolStripDropDownButton>().Single(item => item.Name == "Overlays");
 
             Assert.Equal(Enum.GetValues<OverlayKind>().Length, menu.DropDownItems.Count);
 
