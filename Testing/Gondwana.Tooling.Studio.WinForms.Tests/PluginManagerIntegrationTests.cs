@@ -132,7 +132,9 @@ public sealed partial class PluginPackageTests
         studio.PluginHost.NotifyProjectClosed();
         Assert.All(studio.PluginHost.Discovery, row => Assert.Equal(PluginLoadStatus.UserDisabled, row.Status));
         var menu = (ToolStripMenuItem)studio.MainMenuStrip!.Items["PluginsMenu"]!;
+        Assert.Null(menu.Image);
         Assert.Single(menu.DropDownItems.OfType<ToolStripMenuItem>());
+        Assert.NotNull(menu.DropDownItems["ManagePlugins"]!.Image);
         menu.DropDownItems["ManagePlugins"]!.PerformClick();
         var pane = studio.Workspace.Contents.OfType<DockContent>().Single(tool => tool.Text == "Plugin Manager");
         Assert.False(pane.IsHidden);
