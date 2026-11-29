@@ -43,6 +43,8 @@ public sealed partial class CompositionTests
     [InlineData(48, 32, false)]
     [InlineData(48, 32, true)]
     [InlineData(32, 24, false)]
+    [InlineData(28, 16, false)]
+    [InlineData(28, 16, true)]
     public void ToolbarTransitionsRestoreAbsoluteMetricsAndReleaseImages(int logicalButton, int logicalImage, bool showText) =>
         RunSta(_ =>
         {
@@ -125,6 +127,34 @@ public sealed partial class CompositionTests
             strip.Dispose();
             Assert.Throws<ArgumentException>(() => last.Width);
         });
+
+    [Fact]
+    public void PaneCommandGlyphCanRefreshWithoutChangingOtherCommands() => RunSta(_ =>
+    {
+        using var bar = new PaneToolStrip("TestPaneToolbar");
+        bool playing = false;
+        var play = new ToolStripButton("Play");
+        bar.Items.Add(play);
+        bar.SetCommandGlyph(play, pixels =>
+        {
+            var image = new Bitmap(pixels, pixels);
+            image.SetPixel(0, 0, playing ? Color.Red : Color.Blue);
+            return image;
+        });
+
+        var other = bar.AddCommand("Add GTS…", ToolbarGlyphs.EditingCommand.Add, (_, _) => { }, showText: true);
+        var previous = play.Image!;
+        var unchanged = other.Image;
+        playing = true;
+        bar.RefreshGlyph(play);
+        Assert.Equal(Color.Red.ToArgb(), Assert.IsType<Bitmap>(play.Image).GetPixel(0, 0).ToArgb());
+        Assert.Same(unchanged, other.Image);
+        Assert.Throws<ArgumentException>(() => previous.Width);
+        Assert.Equal(ToolStripItemDisplayStyle.Image, play.DisplayStyle);
+        Assert.Equal(ToolStripItemDisplayStyle.ImageAndText, other.DisplayStyle);
+        Assert.Equal("Play", play.ToolTipText);
+        Assert.Equal("Add GTS…", other.ToolTipText);
+    });
 
     [Theory]
     [InlineData(ToolingTheme.Light)]
