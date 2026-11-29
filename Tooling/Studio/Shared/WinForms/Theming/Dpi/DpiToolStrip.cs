@@ -27,7 +27,7 @@ public static partial class ToolbarGlyphs
     }
 }
 
-/// <summary>Owns logical image-button metrics and generated images; native text items remain autosized.</summary>
+/// <summary>Owns logical glyph-button metrics and generated images; labeled glyph buttons use their preferred width.</summary>
 public class DpiToolStrip : ToolStrip
 {
     private sealed class Glyph(Func<int, Bitmap> create)
@@ -140,7 +140,6 @@ public class DpiToolStrip : ToolStrip
                     continue;
 
                 item.AutoSize = false;
-                item.Size = new Size(button, button);
 
                 item.Margin = new Padding(
                     0,
@@ -156,6 +155,12 @@ public class DpiToolStrip : ToolStrip
                     glyph.Image = next;
                     previous?.Dispose();
                 }
+
+                int width = item.DisplayStyle == ToolStripItemDisplayStyle.ImageAndText
+                    ? Math.Max(button, item.GetPreferredSize(Size.Empty).Width)
+                    : button;
+
+                item.Size = new Size(width, button);
             }
 
             foreach (var (item, width) in _widths)
