@@ -79,6 +79,13 @@ rejects replacement while panes, float windows or contents exist. All theme chan
 therefore require restart, even with no visible document, rather than detaching or
 rebuilding editor instances. The same policy applies to inner `EditorDockWorkspace`s.
 
+Outer document hosts (Studio and all six standalone shells) use a separate theme
+instance with an 11-point Segoe UI tab font. Nested editor pane themes and
+auto-hide strip fonts retain their defaults. DockPanel Suite 3.1.1 shares the
+dock-pane font with outer tool-window captions and tool-window tabs; it also
+calculates tab height and padding internally. The native renderer and its
+docking, close, and overflow behavior remain in use.
+
 ## Validation
 
 `ThemeTests` in the Studio test project cover palettes and contrast, preference
