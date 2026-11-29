@@ -106,8 +106,9 @@ internal static class Program
             foreach (var strip in Descendants(form).OfType<DpiToolStrip>())
             {
                 bool isStudioToolbar = app == "Studio" && strip.Name == "StudioToolbar";
-                int buttonLogical = isStudioToolbar ? 48 : 32;
-                int imageLogical = isStudioToolbar ? 32 : 24;
+                bool isGtsPaneToolbar = strip.Name is "GtsImageToolbar" or "GtsRegionToolbar";
+                int buttonLogical = isStudioToolbar ? 48 : isGtsPaneToolbar ? 28 : 32;
+                int imageLogical = isStudioToolbar ? 32 : isGtsPaneToolbar ? 16 : 24;
                 int buttonPixels = ToolbarSizing.Pixels(buttonLogical, strip.DeviceDpi);
                 int imagePixels = ToolbarSizing.Pixels(imageLogical, strip.DeviceDpi);
                 if (strip.ImageScalingSize != new Size(imagePixels, imagePixels))
