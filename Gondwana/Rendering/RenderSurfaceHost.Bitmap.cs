@@ -4,6 +4,7 @@ using Gondwana.Drawing.Direct;
 using Gondwana.Rendering.Backbuffers;
 using Gondwana.Rendering.Views;
 using Gondwana.Scenes;
+using Gondwana.SkiaSharp;
 
 namespace Gondwana.Rendering;
 
