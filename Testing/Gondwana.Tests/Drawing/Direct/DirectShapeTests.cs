@@ -73,6 +73,7 @@ public sealed class DirectShapeTests
         using SKBitmap pixels = SKBitmap.FromImage(snapshot);
         Assert.Equal(SKColors.Red, pixels.GetPixel(20, 20));
     }
+
     [Fact]
     public void BitmapRendering_RepaintsChangedShapeAndClearsOldBounds()
     {
@@ -124,5 +125,67 @@ public sealed class DirectShapeTests
         {
             Engine.Instance.Configuration.RenderScale = originalScale;
         }
+    }
+
+    [Fact]
+    public void Path_RedrawsAndUpdatesAfterReplacementOrBoundsChange()
+    {
+        using var host = new TestRenderSurfaceHost();
+        var bounds = new Rectangle(0, 0, 40, 40);
+        host.ViewManager.AddView(bounds, zOrder: 0);
+        View view = host.ViewManager.Views.Single(v => v.Viewport.TargetRectPx == bounds);
+        using var backbuffer = new BitmapBackbuffer(40, 40);
+        using var path = new DirectPath(Color.Red, host, view, bounds,
+            "M 0 0 L 10 0 L 10 10 L 0 10 Z").SetFillColor(Color.Blue).SetStrokeWidth(2);
+
+        Assert.Equal(SKColors.Blue, DrawPathPixel(path, backbuffer, bounds, 5, 20));
+        Assert.Equal(SKColors.Blue, DrawPathPixel(path, backbuffer, bounds, 5, 20));
+
+        path.SetFillColor(Color.Green);
+        Assert.Equal(SKColors.Green, DrawPathPixel(path, backbuffer, bounds, 5, 20));
+
+        path.SetStrokeWidth(16);
+        Assert.Equal(SKColors.Red, DrawPathPixel(path, backbuffer, bounds, 5, 20));
+        Assert.Equal(SKColors.Green, DrawPathPixel(path, backbuffer, bounds, 20, 20));
+
+        path.SetStrokeWidth(0);
+        Assert.Equal(SKColors.Green, DrawPathPixel(path, backbuffer, bounds, 32, 32));
+
+        path.SetPathData("M 0 0 L 10 0 L 0 10 Z");
+        Assert.Equal(SKColors.Green, DrawPathPixel(path, backbuffer, bounds, 5, 5));
+        Assert.Equal(SKColors.Black, DrawPathPixel(path, backbuffer, bounds, 32, 32));
+
+        Assert.Throws<ArgumentException>(() => path.SetPathData(""));
+        Assert.Equal(SKColors.Green, DrawPathPixel(path, backbuffer, bounds, 5, 5));
+
+        var moved = new Rectangle(10, 10, 20, 20);
+        path.ScreenBounds = moved;
+        Assert.Equal(SKColors.Green, DrawPathPixel(path, backbuffer, moved, 13, 13));
+        Assert.Equal(SKColors.Black, DrawPathPixel(path, backbuffer, moved, 5, 5));
+    }
+
+    [Fact]
+    public void Path_DisposeIsIdempotentAndPreventsReplacingOwnedGeometry()
+    {
+        using var host = new TestRenderSurfaceHost();
+        var bounds = new Rectangle(0, 0, 40, 40);
+        host.ViewManager.AddView(bounds, zOrder: 0);
+        View view = host.ViewManager.Views.Single(v => v.Viewport.TargetRectPx == bounds);
+        using var backbuffer = new BitmapBackbuffer(40, 40);
+        using var path = new DirectPath(Color.Red, host, view, bounds, "M 0 0 L 10 10").SetStrokeWidth(4);
+        Assert.Equal(SKColors.Red, DrawPathPixel(path, backbuffer, bounds, 20, 20));
+
+        path.Dispose();
+        path.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => path.SetPathData("M 0 0 L 10 10"));
+    }
+
+    private static SKColor DrawPathPixel(DirectPath path, BitmapBackbuffer backbuffer, Rectangle bounds, int x, int y)
+    {
+        backbuffer.Canvas.Clear(SKColors.Black);
+        path.Draw(backbuffer, bounds);
+        using SKImage snapshot = backbuffer.Snapshot();
+        using SKBitmap pixels = SKBitmap.FromImage(snapshot);
+        return pixels.GetPixel(x, y);
     }
 }
