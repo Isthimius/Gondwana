@@ -7,5 +7,7 @@ var searchData=
   ['defaultstoragekey_4',['DefaultStorageKey',['../classGondwana_1_1Blazor_1_1Configuration_1_1BrowserLocalStorageEngineConfigurationStore.html#a5a6f431461050f892424712d861da70f',1,'Gondwana::Blazor::Configuration::BrowserLocalStorageEngineConfigurationStore']]],
   ['defaulttitlebarcolor_5',['DefaultTitleBarColor',['../classGondwana_1_1Widgets_1_1Dialogs_1_1DialogBox.html#a349ac66ea795cfd1f728c48392ac0f67',1,'Gondwana::Widgets::Dialogs::DialogBox']]],
   ['defaulttitlebarheight_6',['DefaultTitleBarHeight',['../classGondwana_1_1Widgets_1_1Dialogs_1_1DialogBox.html#a0810fa7dad7939b29e623ab7f73982dc',1,'Gondwana::Widgets::Dialogs::DialogBox']]],
-  ['durationsec_7',['DurationSec',['../structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html#a0ce4ed89ce4cde66ad002bb14c8d2afd',1,'Gondwana::Physics::Movement::Scripted::ScriptedMovement']]]
+  ['drawablecount_7',['DrawableCount',['../classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#a679dd55f59651d548994e9e1e11505cb',1,'Gondwana::Rendering::RenderSurfaceHost-1-g']]],
+  ['drawticks_8',['DrawTicks',['../classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#a68c5fddbb5e6e3c2d8c6ee0f62d3c71c',1,'Gondwana::Rendering::RenderSurfaceHost-1-g']]],
+  ['durationsec_9',['DurationSec',['../structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html#a0ce4ed89ce4cde66ad002bb14c8d2afd',1,'Gondwana::Physics::Movement::Scripted::ScriptedMovement']]]
 ];
