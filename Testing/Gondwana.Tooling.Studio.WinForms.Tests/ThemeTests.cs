@@ -324,6 +324,7 @@ public sealed class ThemeTests
     [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.RectanglePaint, "icons8-rectangle.png")]
     [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Layers, "icons8-layers.png")]
     [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Export, "icons8-export.png")]
+    [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.AddUri, "icons8-add-link.png")]
     [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Import, "icons8-import.png")]
     [InlineData(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand.Move, "icons8-move-to-folder.png")]
     public void EditingGlyphUsesSharedIcons8Artwork(Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.EditingCommand command, string fileName)
@@ -594,22 +595,29 @@ public sealed class ThemeTests
         byte[] saved;
 
         using (var nativeTheme = ToolingAppearance.CreateDockTheme(theme))
-        using (var dock = new DockPanel { Theme = nativeTheme, DocumentStyle = DocumentStyle.DockingWindow })
+        using (var form = new Form { Size = new Size(1000, 700), ShowInTaskbar = false, Opacity = 0 })
+        using (var dock = new DockPanel { Theme = nativeTheme, Dock = DockStyle.Fill, DocumentStyle = DocumentStyle.DockingWindow })
         using (var first = new TabLayoutDocument("first"))
         using (var second = new TabLayoutDocument("second"))
         using (var utility = new TabLayoutDocument("utility"))
         using (var stream = new MemoryStream())
         {
+            form.Controls.Add(dock);
             first.Show(dock, DockState.Document);
             second.Show(first.Pane, null);
             utility.Show(dock, DockState.DockLeft);
+            form.Show();
             second.Activate();
+            Application.DoEvents();
+            Assert.Equal(new IDockContent[] { first, second }, first.Pane.DisplayingContents.Cast<IDockContent>().ToArray());
             dock.SaveAsXml(stream, Encoding.UTF8);
             saved = stream.ToArray();
         }
 
         using var customTheme = ToolingAppearance.CreateDocumentHostTheme(theme);
-        using var restored = new DockPanel { Theme = customTheme, DocumentStyle = DocumentStyle.DockingWindow };
+        using var restoredForm = new Form { Size = new Size(1000, 700), ShowInTaskbar = false, Opacity = 0 };
+        using var restored = new DockPanel { Theme = customTheme, Dock = DockStyle.Fill, DocumentStyle = DocumentStyle.DockingWindow };
+        restoredForm.Controls.Add(restored);
         using var restoredFirst = new TabLayoutDocument("first");
         using var restoredSecond = new TabLayoutDocument("second");
         using var restoredUtility = new TabLayoutDocument("utility");
@@ -622,6 +630,8 @@ public sealed class ThemeTests
             _ => throw new InvalidOperationException(key)
         });
 
+        restoredForm.Show();
+        Application.DoEvents();
         Assert.Equal(DockState.Document, restoredFirst.DockState);
         Assert.Equal(DockState.Document, restoredSecond.DockState);
         Assert.Equal(DockState.DockLeft, restoredUtility.DockState);
