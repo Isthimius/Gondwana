@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Runtime.ExceptionServices;
+using System.Text;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using WeifenLuo.WinFormsUI.Docking;
@@ -459,6 +461,179 @@ public sealed class ThemeTests
         first.Close();
         Assert.Empty(dock.Contents);
     });
+
+    [Theory]
+    [InlineData(ToolingTheme.Dark)]
+    [InlineData(ToolingTheme.DarkBlue)]
+    [InlineData(ToolingTheme.Light)]
+    public void DocumentTabsMeasureHitTestReorderAndRevealOverflow(ToolingTheme theme) => Sta(() =>
+    {
+        using var dockTheme = ToolingAppearance.CreateDocumentHostTheme(theme);
+        using var form = new Form { Size = new Size(700, 500), ShowInTaskbar = false, Opacity = 0 };
+        using var dock = new DockPanel { Theme = dockTheme, Dock = DockStyle.Fill, DocumentStyle = DocumentStyle.DockingWindow, ShowDocumentIcon = true };
+        form.Controls.Add(dock);
+        var documents = Enumerable.Range(0, 8)
+            .Select(index => new DockContent { Text = $"Long document {index} — {new string('x', 70)}.gts" })
+            .ToArray();
+
+        try
+        {
+            documents[0].Show(dock, DockState.Document);
+
+            foreach (var document in documents.Skip(1))
+                document.Show(documents[0].Pane, null);
+
+            form.Show();
+            Application.DoEvents();
+            var pane = documents[0].Pane;
+            var strip = Assert.IsType<DocumentTabStrip>(pane.TabStripControl);
+            var metrics = DocumentTabSizing.ForDpi(strip.DeviceDpi);
+            var accessible = strip.AccessibilityObject;
+            Assert.Equal(documents.Length, accessible.GetChildCount());
+            Assert.Equal(metrics.TabHeight, strip.Height);
+            documents[0].Activate();
+            Application.DoEvents();
+            var first = accessible.GetChild(0)!;
+            Assert.Equal(documents[0].Text, first.Name);
+            Assert.Equal(metrics.MaximumTabWidth, first.Bounds.Width);
+            Assert.Equal(metrics.TabHeight, first.Bounds.Height);
+            Assert.Equal(first.Name, accessible.HitTest(first.Bounds.Left + 1, first.Bounds.Top + 1)!.Name);
+            Assert.Contains(Enumerable.Range(0, documents.Length), index => accessible.GetChild(index)!.Bounds.Width == 0);
+
+            // The actual overflow menu must expose every document, including off-screen tabs.
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(DocumentTabStrip).GetMethod("ShowWindowList", flags)!.Invoke(strip, null);
+            var menu = Assert.IsType<ContextMenuStrip>(typeof(DocumentTabStrip).GetField("_windowList", flags)!.GetValue(strip));
+            Assert.Equal(documents.Length, menu.Items.Count);
+            var target = documents[^1];
+            var targetItem = Assert.Single(menu.Items.OfType<ToolStripMenuItem>(), item => item.Text == target.Text);
+            targetItem.PerformClick();
+            menu.Close();
+            Application.DoEvents();
+            Assert.Same(target, pane.ActiveContent);
+            int targetIndex = pane.DisplayingContents.IndexOf(target);
+            Assert.True(accessible.GetChild(targetIndex)!.Bounds.Width > 0);
+
+            // Reordering uses DockPanel Suite's own operation, not a renderer-owned list.
+            pane.SetContentIndex(target, 0);
+            target.Activate();
+            Application.DoEvents();
+            Assert.Equal(target.Text, accessible.GetChild(0)!.Name);
+            Assert.True(accessible.GetChild(0)!.Bounds.Width > 0);
+
+            target.Text = "Renamed.gts *";
+            target.TabText = target.Text;
+            Application.DoEvents();
+            Assert.Equal("Renamed.gts *", accessible.GetChild(0)!.Name);
+            Assert.InRange(accessible.GetChild(0)!.Bounds.Width, 1, metrics.MaximumTabWidth - 1);
+        }
+        finally
+        {
+            foreach (var document in documents)
+                document.Dispose();
+        }
+    });
+
+    [Fact]
+    public void DocumentTabCloseUsesDockContentCancellationAndHideOnClose() => Sta(() =>
+    {
+        using var theme = ToolingAppearance.CreateDocumentHostTheme(ToolingTheme.Dark);
+        using var form = new Form { Size = new Size(800, 500), ShowInTaskbar = false, Opacity = 0 };
+        using var dock = new DockPanel { Theme = theme, Dock = DockStyle.Fill, DocumentStyle = DocumentStyle.DockingWindow };
+        form.Controls.Add(dock);
+        using var first = new DockContent { Text = "First.gts" };
+        using var second = new DockContent { Text = "Second.gts *", HideOnClose = true };
+        first.Show(dock, DockState.Document);
+        second.Show(first.Pane, null);
+        form.Show();
+        second.Activate();
+        Application.DoEvents();
+        var strip = Assert.IsType<DocumentTabStrip>(second.Pane.TabStripControl);
+
+        // Call the strip's guarded mouse handlers with coordinates from its own tab geometry.
+        // This avoids moving the shared system cursor during an automated test.
+        void ClickClose()
+        {
+            int index = second.Pane.DisplayingContents.IndexOf(second);
+            var screen = strip.AccessibilityObject.GetChild(index)!.Bounds;
+            var bounds = strip.RectangleToClient(screen);
+            var metrics = DocumentTabSizing.ForDpi(strip.DeviceDpi);
+            var mouse = new MouseEventArgs(MouseButtons.Left, 1,
+                bounds.Right - metrics.HorizontalPadding - metrics.CloseIconSize / 2,
+                bounds.Top + bounds.Height / 2, 0);
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(DocumentTabStrip).GetMethod("OnMouseDown", flags)!.Invoke(strip, [mouse]);
+            typeof(DocumentTabStrip).GetMethod("OnMouseUp", flags)!.Invoke(strip, [mouse]);
+            Application.DoEvents();
+        }
+
+        ClickClose();
+        Assert.True(second.IsHidden);
+        Assert.False(second.IsDisposed);
+        second.Show(dock, DockState.Document);
+        second.Activate();
+        Application.DoEvents();
+        second.HideOnClose = false;
+        bool cancel = true;
+        second.FormClosing += (_, args) => args.Cancel = cancel;
+        ClickClose();
+        Assert.False(second.IsDisposed);
+        Assert.False(second.IsHidden);
+        cancel = false;
+        ClickClose();
+        Assert.True(second.IsDisposed);
+        Assert.Same(first, first.Pane.ActiveContent);
+    });
+
+    [Theory]
+    [InlineData(ToolingTheme.Dark)]
+    [InlineData(ToolingTheme.DarkBlue)]
+    [InlineData(ToolingTheme.Light)]
+    public void NativeSavedDockLayoutRestoresIntoCustomDocumentHost(ToolingTheme theme) => Sta(() =>
+    {
+        byte[] saved;
+
+        using (var nativeTheme = ToolingAppearance.CreateDockTheme(theme))
+        using (var dock = new DockPanel { Theme = nativeTheme, DocumentStyle = DocumentStyle.DockingWindow })
+        using (var first = new TabLayoutDocument("first"))
+        using (var second = new TabLayoutDocument("second"))
+        using (var utility = new TabLayoutDocument("utility"))
+        using (var stream = new MemoryStream())
+        {
+            first.Show(dock, DockState.Document);
+            second.Show(first.Pane, null);
+            utility.Show(dock, DockState.DockLeft);
+            second.Activate();
+            dock.SaveAsXml(stream, Encoding.UTF8);
+            saved = stream.ToArray();
+        }
+
+        using var customTheme = ToolingAppearance.CreateDocumentHostTheme(theme);
+        using var restored = new DockPanel { Theme = customTheme, DocumentStyle = DocumentStyle.DockingWindow };
+        using var restoredFirst = new TabLayoutDocument("first");
+        using var restoredSecond = new TabLayoutDocument("second");
+        using var restoredUtility = new TabLayoutDocument("utility");
+        using var input = new MemoryStream(saved);
+        restored.LoadFromXml(input, key => key switch
+        {
+            "first" => restoredFirst,
+            "second" => restoredSecond,
+            "utility" => restoredUtility,
+            _ => throw new InvalidOperationException(key)
+        });
+
+        Assert.Equal(DockState.Document, restoredFirst.DockState);
+        Assert.Equal(DockState.Document, restoredSecond.DockState);
+        Assert.Equal(DockState.DockLeft, restoredUtility.DockState);
+        Assert.Same(restoredFirst.Pane, restoredSecond.Pane);
+        Assert.Equal(new IDockContent[] { restoredFirst, restoredSecond }, restoredFirst.Pane.DisplayingContents.Cast<IDockContent>().ToArray());
+        Assert.IsType<DocumentTabStrip>(restoredFirst.Pane.TabStripControl);
+    });
+
+    private sealed class TabLayoutDocument(string key) : DockContent
+    {
+        protected override string GetPersistString() => key;
+    }
 
     private static double Contrast(Color a, Color b)
     {
