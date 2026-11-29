@@ -40,12 +40,13 @@ public class DpiToolStrip : ToolStrip
     private readonly Dictionary<ToolStripItem, int> _widths = [];
     private readonly int _buttonSize;
     private readonly int _imageSize;
+    private readonly int _textHorizontalPadding;
     private int _imageDpi;
     private Color _imageColor;
     private bool _applying;
     private bool _disposing;
 
-    public DpiToolStrip(int buttonSize, int imageSize)
+    public DpiToolStrip(int buttonSize, int imageSize, int textHorizontalPadding = 0)
     {
         if (buttonSize <= 0)
             throw new ArgumentOutOfRangeException(nameof(buttonSize));
@@ -53,8 +54,12 @@ public class DpiToolStrip : ToolStrip
         if (imageSize <= 0)
             throw new ArgumentOutOfRangeException(nameof(imageSize));
 
+        if (textHorizontalPadding < 0)
+            throw new ArgumentOutOfRangeException(nameof(textHorizontalPadding));
+
         _buttonSize = buttonSize;
         _imageSize = imageSize;
+        _textHorizontalPadding = textHorizontalPadding;
 
         ApplyMetrics();
     }
@@ -154,6 +159,12 @@ public class DpiToolStrip : ToolStrip
                     item.Image = next;
                     glyph.Image = next;
                     previous?.Dispose();
+                }
+
+                if (_textHorizontalPadding > 0 && item.DisplayStyle == ToolStripItemDisplayStyle.ImageAndText)
+                {
+                    int padding = ToolbarSizing.Pixels(_textHorizontalPadding, dpi);
+                    item.Padding = new Padding(padding, 0, padding, 0);
                 }
 
                 int width = item.DisplayStyle == ToolStripItemDisplayStyle.ImageAndText
