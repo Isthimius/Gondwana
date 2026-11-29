@@ -1,6 +1,7 @@
 using Gondwana.Cli.Commands;
 using Gondwana.Cli.Commands.Assets;
 using Gondwana.Cli.Commands.Deploy;
+using Gondwana.Cli.Commands.Import;
 using Gondwana.Cli.Commands.New;
 using Gondwana.Cli.Commands.Publish;
 using Gondwana.Cli.Commands.Run;
@@ -69,6 +70,16 @@ app.Configure(config =>
 
             branch.AddCommand<AssetsGenerateKeysCommand>("generate-keys")
                 .WithDescription("Generate C# asset key constants.");
+        });
+
+    config.AddBranch(
+        "import",
+        branch =>
+        {
+            branch.SetDescription("Analyze and convert external assets into native Gondwana definitions.");
+            branch.AddCommand<ImportFormatsCommand>("formats").WithDescription("List supported external formats.");
+            branch.AddCommand<ImportAnalyzeCommand>("analyze").WithDescription("Preview dependencies, outputs, and diagnostics without writing.");
+            branch.AddCommand<ImportConvertCommand>("convert").WithDescription("Convert external assets after validating outputs.");
         });
 
     config.AddBranch(
