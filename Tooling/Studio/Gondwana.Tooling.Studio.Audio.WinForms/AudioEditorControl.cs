@@ -206,7 +206,7 @@ public sealed class AudioEditorControl : UserControl
                 AddPackedAudio),
             showText: true);
 
-        bar.AddCommand("Add URI…", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddUri(), showText: true);
+        bar.AddCommand("Add URI…", ToolbarGlyphs.EditingCommand.AddUri, (_, _) => AddUri(), showText: true);
         bar.Items.Add(new ToolStripSeparator());
         bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelected());
         return bar;
