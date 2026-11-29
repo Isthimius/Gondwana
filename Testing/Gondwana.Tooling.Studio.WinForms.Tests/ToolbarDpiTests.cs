@@ -41,7 +41,7 @@ public sealed partial class CompositionTests
 
     [Theory]
     [InlineData(48, 24)]
-    [InlineData(32, 32)]
+    [InlineData(32, 24)]
     public void ToolbarTransitionsRestoreAbsoluteMetricsAndReleaseImages(int logicalButton, int logicalImage) =>
         RunSta(_ =>
         {
@@ -173,7 +173,7 @@ public sealed partial class CompositionTests
 
             foreach (var command in Enum.GetValues<ToolbarGlyphs.DefinitionCommand>())
             {
-                int pixels = ToolbarSizing.Pixels(32, dpi);
+                int pixels = ToolbarSizing.Pixels(24, dpi);
                 using var image = ToolbarGlyphs.Definition(command, pixels, palette);
                 Assert.Equal(new Size(pixels, pixels), image.Size);
 
