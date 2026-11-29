@@ -16,8 +16,8 @@ public sealed partial class CompositionTests
         using var studio = Host(directory);
         var bar = studio.StudioToolbar;
         Assert.Equal(DockStyle.Top, bar.Dock);
-        int imagePixels = ToolbarSizing.Pixels(24, bar.DeviceDpi);
-        int buttonPixels = ToolbarSizing.Pixels(48, bar.DeviceDpi);
+        int imagePixels = ToolbarSizing.Pixels(32, bar.DeviceDpi);
+        int buttonPixels = ToolbarSizing.Pixels(40, bar.DeviceDpi);
         Assert.Equal(new Size(imagePixels, imagePixels), bar.ImageScalingSize);
         // Theme application must not replace Studio's native hover tooltips.
         Assert.True(bar.ShowItemToolTips);
