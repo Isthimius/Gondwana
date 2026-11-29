@@ -441,7 +441,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         _session.AddMenu(file);
 
         var plugins = new ToolStripMenuItem("&Plugins") { Name = "PluginsMenu" };
-        ToolbarGlyphs.SetEditingGlyph(plugins, ToolbarGlyphs.EditingCommand.Plugin);
 
         Add(
             plugins,
