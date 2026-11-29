@@ -52,7 +52,7 @@ public sealed partial class CompositionTests
             var button = new ToolStripButton
             {
                 DisplayStyle = showText ? ToolStripItemDisplayStyle.ImageAndText : ToolStripItemDisplayStyle.Image,
-                Text = showText ? "Validate" : string.Empty,
+                Text = showText ? "Validate active document" : string.Empty,
                 ToolTipText = "Keep command"
             };
 
