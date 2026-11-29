@@ -13,7 +13,7 @@ internal sealed partial class MainForm : Form
 {
     private readonly UndoRedoMenu _undoRedo;
 
-    private readonly ThemeBase _theme = ToolingAppearance.CreateDockTheme();
+    private readonly ThemeBase _theme = ToolingAppearance.CreateDocumentHostTheme();
     private readonly DockPanel _dock;
     private readonly DockLayoutPersistence _layout;
     private readonly WorkspaceSessionController _session = new();
