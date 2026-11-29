@@ -44,7 +44,7 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
             return 0;
 
         // Keep the standard compact tool-window tab height rather than the larger document height.
-        return Math.Max(TabFont.Height, 20);
+        return Math.Max(TabFont.Height + (PatchController.EnableHighDpi == true ? 2 : 0), 20);
     }
 
     protected override void OnRefreshChanges()
@@ -56,6 +56,7 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
     protected override void OnDpiChangedAfterParent(EventArgs e)
     {
         base.OnDpiChangedAfterParent(e);
+        Parent?.PerformLayout();
         Invalidate();
     }
 
@@ -77,7 +78,7 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
                 widths[i] = Math.Min(metrics.MaximumTabWidth, text + metrics.HorizontalPadding * 2 + icon + close);
             }
             else
-                widths[i] = text + 5;
+                widths[i] = TextRenderer.MeasureText(handler.TabText, TabFont).Width + 5;
         }
 
         _listBounds = Rectangle.Empty;
@@ -226,7 +227,12 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
             if (!IsDocument)
             {
                 var textBounds = Rectangle.FromLTRB(bounds.Left + 2, bounds.Top, Math.Max(bounds.Left + 2, bounds.Right - 3), bounds.Bottom);
-                TextRenderer.DrawText(graphics, content.DockHandler.TabText, TabFont, textBounds, foreground, TabTextFlags);
+                var flags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis;
+
+                if (RightToLeft == RightToLeft.Yes)
+                    flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
+
+                TextRenderer.DrawText(graphics, content.DockHandler.TabText, TabFont, textBounds, foreground, flags);
                 using var border = new Pen(palette.ToolWindowBorder);
                 graphics.DrawLine(border, bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top);
 
@@ -390,6 +396,25 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
         Invalidate();
     }
 
+    protected override void WndProc(ref Message m)
+    {
+        const int leftButtonDoubleClick = 0x0203;
+
+        if (m.Msg == leftButtonDoubleClick)
+        {
+            long coordinates = m.LParam.ToInt64();
+            var point = new Point(unchecked((short)coordinates), unchecked((short)(coordinates >> 16)));
+            int index = HitTest(point);
+            _mouse = point;
+
+            // Do not pass chrome double-clicks to the base class's float/redock handler.
+            if (_listBounds.Contains(point) || CloseHit(index, point))
+                return;
+        }
+
+        base.WndProc(ref m);
+    }
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
         _mouse = e.Location;
@@ -435,7 +460,9 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
                     TryCloseTab(index);
             }
 
-            Invalidate();
+            if (!IsDisposed)
+                Invalidate();
+
             return;
         }
 
