@@ -68,7 +68,7 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
         for (int i = 0; i < widths.Length; i++)
         {
             var handler = Tabs[i].Content.DockHandler;
-            int text = TextRenderer.MeasureText(handler.TabText, TabFont, Size.Empty, TabTextFlags).Width;
+            int text = TextRenderer.MeasureText(handler.TabText, TabFont, new Size(int.MaxValue, int.MaxValue), TabTextFlags).Width;
 
             if (IsDocument)
             {
@@ -170,7 +170,8 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
             int x = _listBounds.Left + _listBounds.Width / 2;
             int y = _listBounds.Top + _listBounds.Height / 2;
             using var pen = new Pen(color, Math.Max(1, ToolbarSizing.Pixels(1, DeviceDpi)));
-            e.Graphics.DrawLines(pen, [new Point(x - half, y - 2), new Point(x, y + 2), new Point(x + half, y - 2)]);
+            int rise = ToolbarSizing.Pixels(2, DeviceDpi);
+            e.Graphics.DrawLines(pen, new Point[] { new(x - half, y - rise), new(x, y + rise), new(x + half, y - rise) });
         }
     }
 
@@ -341,19 +342,23 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
 
         if (bottom)
         {
-            path.AddPolygon([
+            path.AddPolygon(new Point[]
+            {
                 new Point(pane.Left, pane.Top), new Point(pane.Right, pane.Top),
                 new Point(pane.Right, tab.Top), new Point(tab.Right, tab.Top),
                 new Point(tab.Right, tab.Bottom), new Point(tab.Left, tab.Bottom),
-                new Point(tab.Left, tab.Top), new Point(pane.Left, tab.Top)]);
+                new Point(tab.Left, tab.Top), new Point(pane.Left, tab.Top)
+            });
         }
         else
         {
-            path.AddPolygon([
+            path.AddPolygon(new Point[]
+            {
                 new Point(tab.Left, tab.Top), new Point(tab.Right, tab.Top),
                 new Point(tab.Right, tab.Bottom), new Point(pane.Right, tab.Bottom),
                 new Point(pane.Right, pane.Bottom), new Point(pane.Left, pane.Bottom),
-                new Point(pane.Left, tab.Bottom), new Point(tab.Left, tab.Bottom)]);
+                new Point(pane.Left, tab.Bottom), new Point(tab.Left, tab.Bottom)
+            });
         }
 
         return path;
