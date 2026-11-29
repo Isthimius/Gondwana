@@ -120,6 +120,29 @@ public sealed class TileTransformGeometryTests
         }
     }
 
+    /// <summary>Verifies source axes scale before a quarter turn swaps the destination axes.</summary>
+    [Fact]
+    public void ScaledOverhangUsesSourceAxesBeforeOrientation()
+    {
+        var cell = new Rectangle(100, 100, 48, 24);
+        var source = new Size(42, 42);
+        var edges = new Spacing(4, 10, 6, 0);
+
+        Assert.Equal(new Spacing(6, 8, 9, 0), TileTransformGeometry.ScaleOverhang(source, cell.Size, edges));
+        Assert.Equal(
+            new Rectangle(112, 82, 32, 63),
+            TileTransformGeometry.GetVisualBounds(cell, source, edges, TileTransform.Rotate90));
+    }
+
+    /// <summary>Verifies signed overhang and legacy invalid footprint handling.</summary>
+    [Fact]
+    public void ScaledOverhangPreservesSignedEdgesAndInvalidAxisFallback()
+    {
+        Assert.Equal(
+            new Spacing(-3, 40, 3, 40),
+            TileTransformGeometry.ScaleOverhang(new Size(32, 32), new Size(48, 48), new Spacing(-2, 40, 2, 40)));
+    }
+
     /// <summary>
     /// Verifies non square cell rotates around its center with oriented overhang.
     /// </summary>
