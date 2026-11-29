@@ -47,6 +47,16 @@ internal sealed class HelpCommand : Command
             "[cyan]gondwana assets unpack <file> <output>[/]",
             "Extract safely; existing files require --overwrite.");
 
+        table.AddRow("[cyan]gondwana import formats[/]", "List supported external format providers.");
+
+        table.AddRow(
+            "[cyan]gondwana import analyze <source> --output <directory>[/]",
+            "Preview conversion dependencies, artifacts and diagnostics.");
+
+        table.AddRow(
+            "[cyan]gondwana import convert <source> --output <directory>[/]",
+            "Convert external assets; existing output files require --overwrite.");
+
         table.AddRow("[cyan]gondwana new winforms <name>[/]", "Scaffold a new WinForms Gondwana project.");
 
         table.AddRow(
