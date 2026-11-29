@@ -43,7 +43,7 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
         string extension,
         Func<string, Func<IReadOnlyList<T>, IReadOnlyList<int>?>, int> import)
 #pragma warning restore S107
-        : base(32, 32)
+        : base(32, 24)
     {
         _definitions = definitions;
         _selected = selected;
