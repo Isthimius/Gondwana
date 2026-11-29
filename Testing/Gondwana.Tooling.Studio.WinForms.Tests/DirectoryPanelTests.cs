@@ -535,7 +535,7 @@ public sealed partial class CompositionTests
     [Theory]
     [InlineData(16)]
     [InlineData(32)]
-    [InlineData(64)]
+    [InlineData(48)]
     public void StudioIconMenuPersistsImmediatelyAndSurvivesLayoutReset(int pixels) => RunSta(directory =>
     {
         var size = (NavigationIconSize)pixels;
