@@ -56,6 +56,9 @@ public sealed class EditorDockWorkspace : UserControl
         pane.Controls.AddRange(controls);
         ToolingAppearance.Apply(pane);
 
+        foreach (var toolbar in controls.OfType<Dpi.PaneToolStrip>())
+            toolbar.ShowItemToolTips = true;
+
         _contents.Add(pane);
         _contentsByTitle.Add(title, pane);
 
