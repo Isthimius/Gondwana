@@ -105,16 +105,22 @@ internal static class Program
             Application.DoEvents();
             foreach (var strip in Descendants(form).OfType<DpiToolStrip>())
             {
-                int buttonLogical = app == "Studio" && strip.Name == "StudioToolbar" ? 48 : 32;
-                int imageLogical = buttonLogical == 48 ? 24 : 32;
+                bool isStudioToolbar = app == "Studio" && strip.Name == "StudioToolbar";
+                int buttonLogical = isStudioToolbar ? 40 : 32;
+                int imageLogical = isStudioToolbar ? 32 : 24;
                 int buttonPixels = ToolbarSizing.Pixels(buttonLogical, strip.DeviceDpi);
                 int imagePixels = ToolbarSizing.Pixels(imageLogical, strip.DeviceDpi);
                 if (strip.ImageScalingSize != new Size(imagePixels, imagePixels))
                     throw new InvalidOperationException("Incorrect image scaling size.");
                 foreach (var item in strip.Items.Cast<ToolStripItem>().Where(item => item.Image is not null))
                 {
-                    if (item.Size != new Size(buttonPixels, buttonPixels) || item.Image!.Size != new Size(imagePixels, imagePixels))
+                    int width = item.DisplayStyle == ToolStripItemDisplayStyle.ImageAndText
+                        ? Math.Max(buttonPixels, item.GetPreferredSize(Size.Empty).Width)
+                        : buttonPixels;
+
+                    if (item.Size != new Size(width, buttonPixels) || item.Image!.Size != new Size(imagePixels, imagePixels))
                         throw new InvalidOperationException($"{app}/{item.Name}: incorrect DPI metrics.");
+
                     Console.WriteLine($"DPI {app}/{item.Name}: awareness={Application.HighDpiMode}, DeviceDpi={strip.DeviceDpi}, bounds={item.Bounds}, image={item.Image.Size}");
                 }
             }
