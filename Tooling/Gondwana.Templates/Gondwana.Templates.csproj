@@ -34,17 +34,19 @@
 
 	<ItemGroup>
 		<!-- Pack all template files into content/ in the nupkg -->
-		<Content Include="templates/**" Exclude="&#xD;&#xA;			templates/**/obj/**;&#xD;&#xA;			templates/**/bin/**;&#xD;&#xA;			templates/**/.vs/**;&#xD;&#xA;			templates/**/*.user;&#xD;&#xA;			templates/**/*.suo" />
+		<Content Include="templates/**"
+		 Exclude="
+			templates/**/obj/**;
+			templates/**/bin/**;
+			templates/**/.vs/**;
+			templates/**/*.user;
+			templates/**/*.suo" />
 	</ItemGroup>
 
     <ItemGroup>
         <None Include="README.md" Pack="true" PackagePath="" />
 		<None Include="CHANGELOG.md" Pack="true" PackagePath="" />
         <None Include="..\..\gondwana-logo.png" Pack="true" PackagePath="" Link="gondwana-logo.png" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
     </ItemGroup>
 
 </Project>

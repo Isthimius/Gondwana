@@ -42,9 +42,5 @@
         <EmbeddedResource Remove="Properties\**" />
         <None Remove="Properties\**" />
     </ItemGroup>
-
-    <ItemGroup>
-      <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
-    </ItemGroup>
     <Import Project="..\Spot.Shared\Spot.Assets.targets" />
 </Project>

@@ -37,9 +37,6 @@
         <Content Include="wwwroot\assets\spot_ico.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 
-    <ItemGroup>
-      <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
-    </ItemGroup>
 
     <!-- Match the generated-GAF approach: copy the canonical shared icon to a
          physical wwwroot path before the SDK resolves static web assets. -->

@@ -20,7 +20,4 @@
     <Content Include="../../Demos/Gondwana.ZeldaPrototype/assets/*.gts;../../Demos/Gondwana.ZeldaPrototype/assets/*.png" Link="assets/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
-  </ItemGroup>
 </Project>

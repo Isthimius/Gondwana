@@ -24,9 +24,6 @@
     <ProjectReference Include="..\..\Tooling\Studio\Gondwana.Tooling.Studio.Core\Gondwana.Tooling.Studio.Core.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
-  </ItemGroup>
   <Target Name="DeployPluginForIntegrationTests" AfterTargets="Build">
     <Copy SourceFiles="$(TargetDir)Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics.dll;../../Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics/plugin.json" DestinationFolder="$(TargetDir)plugins/ProjectDiagnostics" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(TargetDir)Gondwana.Tooling.Studio.Plugin.ExternalImport.dll;$(TargetDir)Gondwana.Tooling.Importers.dll;../../Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.ExternalImport/plugin.json" DestinationFolder="$(TargetDir)plugins/ExternalImport" SkipUnchangedFiles="true" />

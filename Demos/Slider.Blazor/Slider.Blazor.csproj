@@ -31,9 +31,6 @@
     <Content Remove="wwwroot/assets/slider.gaf" />
     <Content Include="wwwroot/assets/slider.gaf" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Update="Nerdbank.GitVersioning" Version="3.10.94" />
-  </ItemGroup>
 
   <!-- Like Spot's GenerateSpotGaf, stage the web asset before the SDK resolves
        static web assets. The source remains the canonical Spot.Shared PNG. -->
