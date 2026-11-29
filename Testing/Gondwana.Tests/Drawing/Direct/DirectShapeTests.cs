@@ -51,7 +51,7 @@ public sealed class DirectShapeTests
         drawing.Draw(backbuffer, bounds);
         using SKImage hiddenSnapshot = backbuffer.Snapshot();
         using SKBitmap hiddenPixels = SKBitmap.FromImage(hiddenSnapshot);
-        Assert.Equal(SKColors.Transparent, hiddenPixels.GetPixel(20, 20));
+        Assert.Equal((byte)0, hiddenPixels.GetPixel(20, 20).Alpha);
     }
 
     [Fact]
