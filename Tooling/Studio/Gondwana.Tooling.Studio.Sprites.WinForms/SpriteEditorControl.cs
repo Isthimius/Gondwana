@@ -95,20 +95,12 @@ public sealed partial class SpriteEditorControl : UserControl
         Controls.Add(_workspace);
         // Keep the sprite drop list usable in narrow dock panes: overflow
         // commands horizontally instead of consuming the list with wrapped rows.
-        var toolbar = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden, CanOverflow = true };
+        var toolbar = new PaneToolStrip("GsprSpritesToolbar") { CanOverflow = true };
 
-        void Button(string title, Action action, ToolbarGlyphs.EditingCommand? command = null)
-        {
-            var button = new ToolStripButton(title) { DisplayStyle = ToolStripItemDisplayStyle.ImageAndText };
+        void Button(string title, Action action, ToolbarGlyphs.EditingCommand command, bool showText = false) =>
+            toolbar.AddCommand(title, command, (_, _) => action(), showText);
 
-            if (command is { } selected)
-                ToolbarGlyphs.SetEditingGlyph(button, selected, toolbar.ImageScalingSize.Width);
-
-            button.Click += (_, _) => action();
-            toolbar.Items.Add(button);
-        }
-
-        Button("Reload sources", ReloadSources);
+        Button("Reload sources", ReloadSources, ToolbarGlyphs.EditingCommand.Reload);
         Button("Add", () => SelectSprite(Document.AddSprite()), ToolbarGlyphs.EditingCommand.Add);
 
         Button(
@@ -144,7 +136,8 @@ public sealed partial class SpriteEditorControl : UserControl
                     UpdateValidation();
                 }
             },
-            ToolbarGlyphs.EditingCommand.Add);
+            ToolbarGlyphs.EditingCommand.Add,
+            showText: true);
 
         Button(
             "GANI from GAF…",
@@ -154,16 +147,18 @@ public sealed partial class SpriteEditorControl : UserControl
                 Document.BaseDirectory,
                 AssetTypes.AnimationDefinition,
                 AddPackedAnimationSource),
-            ToolbarGlyphs.EditingCommand.Add);
+            ToolbarGlyphs.EditingCommand.GafImage,
+            showText: true);
 
         // Keep the interactive animation selector on the toolbar when command buttons overflow.
         toolbar.Items.Add(new ToolStripLabel("Animation:") { Overflow = ToolStripItemOverflow.Never });
-        toolbar.Items.Add(new ToolStripControlHost(_animationPicker)
+        var animationHost = new ToolStripControlHost(_animationPicker)
         {
             AutoSize = false,
-            Width = _animationPicker.Width,
             Overflow = ToolStripItemOverflow.Never
-        });
+        };
+        toolbar.Items.Add(animationHost);
+        toolbar.SetLogicalWidth(animationHost, 165);
 
         _animationPicker.SelectedIndexChanged += (_, _) =>
         {
@@ -274,10 +269,8 @@ public sealed partial class SpriteEditorControl : UserControl
         AssetTypes type,
         Action<PackedResourceSelection> addPacked)
     {
-        var button = new Button { Text = title, Dock = DockStyle.Top, Height = 30 };
-        ToolbarGlyphs.SetEditingGlyph(button, ToolbarGlyphs.EditingCommand.Add);
-
-        button.Click += (_, _) =>
+        var bar = new PaneToolStrip(type == AssetTypes.SceneDefinition ? "GsprSceneSourcesToolbar" : "GsprGtsSourcesToolbar");
+        bar.AddCommand(title, ToolbarGlyphs.EditingCommand.Add, (_, _) =>
         {
             using var dialog = new OpenFileDialog { Filter = filter, Multiselect = true };
 
@@ -286,22 +279,15 @@ public sealed partial class SpriteEditorControl : UserControl
                 TryLoad(() => add(dialog.FileNames));
                 UpdateValidation();
             }
-        };
+        }, showText: true);
 
-        var packed = new Button { Text = "Add from GAF…", AutoSize = true };
-        ToolbarGlyphs.SetEditingGlyph(packed, ToolbarGlyphs.EditingCommand.Add);
-
-        packed.Click += (_, _) => PackedResourcePicker.PickAndApply(
+        bar.AddCommand("Add from GAF…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) => PackedResourcePicker.PickAndApply(
             this,
             _packages,
             Document.BaseDirectory,
             type,
-            addPacked);
+            addPacked), showText: true);
 
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true };
-        button.Dock = DockStyle.None;
-        button.AutoSize = true;
-        bar.Controls.AddRange([button, packed]);
         return bar;
     }
 
