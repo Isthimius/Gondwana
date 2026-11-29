@@ -94,12 +94,22 @@ internal static class Program
                     throw new InvalidOperationException($"{app}: mismatched docking theme");
 
                 if (!dock.Theme.Skin.DockPaneStripSkin.TextFont.Equals(expectedTheme.Skin.DockPaneStripSkin.TextFont))
-                    throw new InvalidOperationException($"{app}: incorrect outer or nested docking tab font");
+                    throw new InvalidOperationException($"{app}: incorrect native docking tab font");
 
-                Console.WriteLine($"Tabs {app}: outer={ReferenceEquals(dock, outerDock)}, font={dock.Theme.Skin.DockPaneStripSkin.TextFont.SizeInPoints}pt");
+                if (dock.Theme.Extender.DockPaneStripFactory.GetType() != expectedTheme.Extender.DockPaneStripFactory.GetType())
+                    throw new InvalidOperationException($"{app}: incorrect outer or nested docking tab factory");
+
+                bool isOuter = ReferenceEquals(dock, outerDock);
+                Console.WriteLine($"Tabs {app}: outer={isOuter}, factory={dock.Theme.Extender.DockPaneStripFactory.GetType().Name}");
 
                 foreach (var pane in dock.Panes.Cast<DockPane>().Where(pane => pane.Appearance == DockPane.AppearanceStyle.Document))
-                    Console.WriteLine($"Document strip {app}: outer={ReferenceEquals(dock, outerDock)}, height={pane.TabStripControl.Height}px");
+                {
+                    var tabs = pane.TabStripControl;
+                    Console.WriteLine($"Document strip {app}: outer={isOuter}, height={tabs.Height}px");
+
+                    if (isOuter && pane.Visible && tabs.Visible && tabs.Height != DocumentTabSizing.ForDpi(tabs.DeviceDpi).TabHeight)
+                        throw new InvalidOperationException($"{app}: incorrect outer document tab height");
+                }
 
                 foreach (var content in dock.Contents.OfType<DockContent>().ToArray()) content.Activate();
             }
