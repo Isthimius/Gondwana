@@ -19,7 +19,7 @@ public sealed partial class MainForm
 
     private ToolStrip BuildToolbar()
     {
-        var bar = new DpiToolStrip(48, 24)
+        var bar = new DpiToolStrip(40, 32)
         {
             Name = "StudioToolbar",
             Dock = DockStyle.Top,
