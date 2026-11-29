@@ -40,16 +40,21 @@ public sealed partial class CompositionTests
     }
 
     [Theory]
-    [InlineData(48, 24)]
-    [InlineData(32, 24)]
-    public void ToolbarTransitionsRestoreAbsoluteMetricsAndReleaseImages(int logicalButton, int logicalImage) =>
+    [InlineData(48, 24, false)]
+    [InlineData(48, 24, true)]
+    [InlineData(32, 24, false)]
+    public void ToolbarTransitionsRestoreAbsoluteMetricsAndReleaseImages(int logicalButton, int logicalImage, bool showText) =>
         RunSta(_ =>
         {
             using var host = new Form { Width = 1200, Opacity = 0, ShowInTaskbar = false };
             using var strip = new TestDpiToolStrip(logicalButton, logicalImage) { Dock = DockStyle.Top };
 
             var button = new ToolStripButton
-            { DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "Keep command" };
+            {
+                DisplayStyle = showText ? ToolStripItemDisplayStyle.ImageAndText : ToolStripItemDisplayStyle.Image,
+                Text = showText ? "Validate" : string.Empty,
+                ToolTipText = "Keep command"
+            };
 
             var selector = new ToolStripComboBox { Width = 230 };
             strip.Items.AddRange([button, selector]);
@@ -91,7 +96,12 @@ public sealed partial class CompositionTests
 
                 int expectedButton = ToolbarSizing.Pixels(logicalButton, dpi);
                 int expectedImage = ToolbarSizing.Pixels(logicalImage, dpi);
-                Assert.Equal(new Size(expectedButton, expectedButton), button.Size);
+                int expectedWidth = showText ? Math.Max(expectedButton, button.GetPreferredSize(Size.Empty).Width) : expectedButton;
+                Assert.Equal(new Size(expectedWidth, expectedButton), button.Size);
+
+                if (showText)
+                    Assert.True(expectedWidth > expectedButton);
+
                 Assert.Equal(new Size(expectedImage, expectedImage), button.Image!.Size);
                 Assert.Equal(button.Image.Size, strip.ImageScalingSize);
                 Assert.Equal(ToolbarSizing.Pixels(230, dpi), selector.Width);
@@ -103,7 +113,7 @@ public sealed partial class CompositionTests
                 strip.Scale(new SizeF(1.5f, 1.5f));
                 strip.Recreate();
                 strip.PerformLayout();
-                Assert.Equal(new Size(expectedButton, expectedButton), button.Size);
+                Assert.Equal(new Size(expectedWidth, expectedButton), button.Size);
                 Assert.Equal(ToolbarSizing.Pixels(230, dpi), selector.Width);
                 Assert.Same(current, button.Image);
                 Assert.Equal(before, draws);
