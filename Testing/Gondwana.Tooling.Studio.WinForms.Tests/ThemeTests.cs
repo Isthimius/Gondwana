@@ -389,6 +389,25 @@ public sealed class ThemeTests
     [InlineData(ToolingTheme.Dark)]
     [InlineData(ToolingTheme.DarkBlue)]
     [InlineData(ToolingTheme.Light)]
+    public void OuterDocumentHostUsesLargerTabFontWithoutChangingNestedTheme(ToolingTheme theme) => Sta(() =>
+    {
+        using var baseline = ToolingAppearance.CreateDockTheme(theme);
+        using var outer = ToolingAppearance.CreateDocumentHostTheme(theme);
+        using var nested = ToolingAppearance.CreateDockTheme(theme);
+        var font = outer.Skin.DockPaneStripSkin.TextFont;
+        Assert.Equal("Segoe UI", font.FontFamily.Name);
+        Assert.Equal(11f, font.SizeInPoints);
+        Assert.Equal(baseline.Skin.DockPaneStripSkin.TextFont, nested.Skin.DockPaneStripSkin.TextFont);
+        Assert.Equal(baseline.Skin.AutoHideStripSkin.TextFont, outer.Skin.AutoHideStripSkin.TextFont);
+        Assert.Equal(baseline.GetType(), outer.GetType());
+        Assert.Equal(baseline.Extender.DockPaneStripFactory.GetType(), outer.Extender.DockPaneStripFactory.GetType());
+        Assert.Equal(baseline.Extender.DockPaneCaptionFactory.GetType(), outer.Extender.DockPaneCaptionFactory.GetType());
+    });
+
+    [Theory]
+    [InlineData(ToolingTheme.Dark)]
+    [InlineData(ToolingTheme.DarkBlue)]
+    [InlineData(ToolingTheme.Light)]
     public void DockThemesAreIndependentlyOwnedAndSupportFloatingAndDisposal(ToolingTheme theme) => Sta(() =>
     {
         using var first = ToolingAppearance.CreateDockTheme(theme);
