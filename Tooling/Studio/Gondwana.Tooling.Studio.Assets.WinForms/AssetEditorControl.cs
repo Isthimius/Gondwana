@@ -122,16 +122,12 @@ public sealed class AssetEditorControl : UserControl
         Size = new Size(1000, 650);
         Dock = DockStyle.Fill;
 
-        var fileTools = new ToolStrip
-        {
-            Dock = DockStyle.Top,
-            GripStyle = ToolStripGripStyle.Hidden
-        };
+        var fileTools = new PaneToolStrip("GafAssetsToolbar");
 
         _saveButton = AddButton(fileTools, "Save", (_, _) => Save());
         _saveAsButton = AddButton(fileTools, "Save As…", (_, _) => SaveAs());
-        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(_saveButton, "save");
-        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(_saveAsButton, "save-as");
+        fileTools.SetCommandGlyph(_saveButton, pixels => ToolbarGlyphs.Studio("save", pixels, ToolingAppearance.Palette));
+        fileTools.SetCommandGlyph(_saveAsButton, pixels => ToolbarGlyphs.Studio("save-as", pixels, ToolingAppearance.Palette));
         fileTools.Items.Add(new ToolStripSeparator());
         _refreshButton = AddButton(fileTools, "Refresh", (_, _) => RefreshEntries());
         fileTools.Items.Add(new ToolStripSeparator());
@@ -140,11 +136,12 @@ public sealed class AssetEditorControl : UserControl
         _renameButton = AddButton(fileTools, "Rename / Move…", (_, _) => RenameSelectedAsset());
         _exportButton = AddButton(fileTools, "Export", (_, _) => ExportSelectedAsset());
         _deleteButton = AddButton(fileTools, "Delete", (_, _) => DeleteSelectedAsset());
-        ToolbarGlyphs.SetEditingGlyph(_addButton, ToolbarGlyphs.EditingCommand.Import);
-        ToolbarGlyphs.SetEditingGlyph(_replaceButton, ToolbarGlyphs.EditingCommand.Replace);
-        ToolbarGlyphs.SetEditingGlyph(_renameButton, ToolbarGlyphs.EditingCommand.Move);
-        ToolbarGlyphs.SetEditingGlyph(_deleteButton, ToolbarGlyphs.EditingCommand.Delete);
-        ToolbarGlyphs.SetEditingGlyph(_exportButton, ToolbarGlyphs.EditingCommand.Export);
+        fileTools.SetCommandGlyph(_refreshButton, ToolbarGlyphs.EditingCommand.Reload);
+        fileTools.SetCommandGlyph(_addButton, ToolbarGlyphs.EditingCommand.Import, showText: true);
+        fileTools.SetCommandGlyph(_replaceButton, ToolbarGlyphs.EditingCommand.Replace, showText: true);
+        fileTools.SetCommandGlyph(_renameButton, ToolbarGlyphs.EditingCommand.Move, showText: true);
+        fileTools.SetCommandGlyph(_deleteButton, ToolbarGlyphs.EditingCommand.Delete);
+        fileTools.SetCommandGlyph(_exportButton, ToolbarGlyphs.EditingCommand.Export, showText: true);
 
         var filterTools = new ToolStrip
         {
