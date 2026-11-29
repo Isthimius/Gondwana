@@ -143,9 +143,55 @@ public static class TileTransformGeometry
         throw new InvalidOperationException("Orthogonal transforms must be closed under composition.");
     }
 
-    /// <summary>Gets visual bounds around the fixed cell center, with oriented overhang. Half-pixel anchors round down.</summary>
+    /// <summary>Scales source-image overhang into the untransformed destination cell's world pixels.</summary>
+    /// <param name="sourceSize">The full extracted artwork size, including its overhang.</param>
+    /// <param name="cellSize">The destination cell size before orientation.</param>
+    /// <param name="sourceOverhang">The signed source-image edge extensions.</param>
+    /// <returns>The world-space edge extensions, rounded to the nearest pixel, with midpoint ties away from zero.</returns>
+    public static Spacing ScaleOverhang(Size sourceSize, Size cellSize, Spacing sourceOverhang)
+    {
+        if (sourceOverhang.IsEmpty)
+            return sourceOverhang;
+
+        double footprintWidth = (double)sourceSize.Width - sourceOverhang.Left - sourceOverhang.Right;
+        double footprintHeight = (double)sourceSize.Height - sourceOverhang.Top - sourceOverhang.Bottom;
+
+        // Legacy definitions may not describe a positive source footprint.
+        // Preserve their absolute overhang on the affected axis.
+        double scaleX = sourceSize.Width > 0 && footprintWidth > 0
+            ? cellSize.Width / footprintWidth
+            : 1d;
+
+        double scaleY = sourceSize.Height > 0 && footprintHeight > 0
+            ? cellSize.Height / footprintHeight
+            : 1d;
+
+        return new Spacing(
+            ScaleEdge(sourceOverhang.Left, scaleX),
+            ScaleEdge(sourceOverhang.Top, scaleY),
+            ScaleEdge(sourceOverhang.Right, scaleX),
+            ScaleEdge(sourceOverhang.Bottom, scaleY));
+    }
+
+    private static int ScaleEdge(int edge, double scale) =>
+        (int)Math.Round(edge * scale, MidpointRounding.AwayFromZero);
+
+    /// <summary>Gets scaled and oriented artwork bounds around the fixed cell center.</summary>
+    /// <param name="cell">The untransformed fixed cell rectangle in world pixels.</param>
+    /// <param name="sourceSize">The full extracted artwork size.</param>
+    /// <param name="sourceOverhang">The source-image edge extensions.</param>
+    /// <param name="transform">The rotation or reflection applied to the artwork.</param>
+    /// <returns>The world-space visual rectangle including scaled overhang.</returns>
+    public static Rectangle GetVisualBounds(
+        Rectangle cell,
+        Size sourceSize,
+        Spacing sourceOverhang,
+        TileTransform transform) =>
+        GetVisualBounds(cell, ScaleOverhang(sourceSize, cell.Size, sourceOverhang), transform);
+
+    /// <summary>Gets visual bounds around the fixed cell center, with oriented world-pixel overhang. Half-pixel anchors round down.</summary>
     /// <param name="cell">The fixed cell rectangle in pixels.</param>
-    /// <param name="sourceOverhang">The untransformed artwork overhang in pixels.</param>
+    /// <param name="sourceOverhang">The untransformed artwork overhang in world pixels.</param>
     /// <param name="transform">The rotation or reflection applied to the artwork.</param>
     /// <returns>The visual rectangle around the fixed cell center, including transformed overhang.</returns>
     public static Rectangle GetVisualBounds(Rectangle cell, Spacing sourceOverhang, TileTransform transform)

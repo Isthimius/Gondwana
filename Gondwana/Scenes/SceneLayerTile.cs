@@ -126,9 +126,15 @@ public class SceneLayerTile : Tile
     [JsonIgnore]
     public Size EffectiveTileSize => TileTransformGeometry.TransformSize(CurrentFrame.TileSize, Transform);
 
-    /// <summary>Gets oriented overhang. The source value remains on CurrentFrame.</summary>
+    /// <summary>Gets scaled, oriented world-pixel overhang. The source value remains on CurrentFrame.</summary>
     [JsonIgnore]
-    public override Spacing Overhang => TileTransformGeometry.TransformSpacing(CurrentFrame.Overhang, Transform);
+    public override Spacing Overhang =>
+        TileTransformGeometry.TransformSpacing(
+            TileTransformGeometry.ScaleOverhang(
+                CurrentFrame.TileSize,
+                new Size(SceneLayer.TileWidth, SceneLayer.TileHeight),
+                CurrentFrame.Overhang),
+            Transform);
 
     /// <summary>Gets oriented atlas padding for inspection, never for source slicing.</summary>
     [JsonIgnore]

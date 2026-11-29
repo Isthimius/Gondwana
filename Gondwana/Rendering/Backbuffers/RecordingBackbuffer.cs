@@ -430,16 +430,7 @@ internal sealed class RecordingBackbuffer : BackbufferBase
         if (tile.Transform == TileTransform.Identity &&
             TryGetFrameAtlasInfo(tile.CurrentFrame, out var frame))
         {
-            Rectangle world = RenderTileQuery.GetFixedTileCellBounds(layer, tile);
-
-            if (!frame.Overhang.IsEmpty)
-            {
-                world = Rectangle.FromLTRB(
-                    world.Left - frame.Overhang.Left,
-                    world.Top - frame.Overhang.Top,
-                    world.Right + frame.Overhang.Right,
-                    world.Bottom + frame.Overhang.Bottom);
-            }
+            Rectangle world = GetScaledFixedTileBounds(layer, tile, frame);
 
             RectangleF destination = screen.MapPixelSnapped(world);
 
@@ -473,16 +464,7 @@ internal sealed class RecordingBackbuffer : BackbufferBase
         if (!TryGetFrameAtlasInfo(tile.CurrentFrame, out var frame))
             return;
 
-        Rectangle world = RenderTileQuery.GetFixedTileCellBounds(layer, tile);
-
-        if (!frame.Overhang.IsEmpty)
-        {
-            world = Rectangle.FromLTRB(
-                world.Left - frame.Overhang.Left,
-                world.Top - frame.Overhang.Top,
-                world.Right + frame.Overhang.Right,
-                world.Bottom + frame.Overhang.Bottom);
-        }
+        Rectangle world = GetScaledFixedTileBounds(layer, tile, frame);
 
         // Record atlas entries in integer world coordinates. A single canvas transform
         // scales/translates the complete fixed-grid layer to screen space, so adjacent
@@ -520,16 +502,7 @@ internal sealed class RecordingBackbuffer : BackbufferBase
             return;
         }
 
-        Rectangle world = RenderTileQuery.GetFixedTileCellBounds(layer, tile);
-
-        if (!frame.Overhang.IsEmpty)
-        {
-            world = Rectangle.FromLTRB(
-                world.Left - frame.Overhang.Left,
-                world.Top - frame.Overhang.Top,
-                world.Right + frame.Overhang.Right,
-                world.Bottom + frame.Overhang.Bottom);
-        }
+        Rectangle world = GetScaledFixedTileBounds(layer, tile, frame);
 
         RectangleF destination = screen.Map(world);
 
@@ -538,6 +511,20 @@ internal sealed class RecordingBackbuffer : BackbufferBase
             FlushTileBatch();
             tile.Draw(this, destination);
         }
+    }
+
+    private static Rectangle GetScaledFixedTileBounds(
+        SceneLayer layer,
+        SceneLayerTile tile,
+        FrameAtlasInfo frame)
+    {
+        Rectangle cell = RenderTileQuery.GetFixedTileCellBounds(layer, tile);
+        Spacing overhang = TileTransformGeometry.ScaleOverhang(
+            new Size((int)frame.Source.Width, (int)frame.Source.Height),
+            cell.Size,
+            frame.Overhang);
+
+        return TileBounds.ApplyOverhang(cell, overhang, true);
     }
 
     private void QueueSnappedVertexAtlas(

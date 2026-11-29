@@ -75,8 +75,8 @@ public sealed class SceneTileTransformTests
         var layer = scene.AddLayer(
             2,
             2,
-            40,
-            20,
+            36,
+            14,
             coordinateSystem: CoordinateSystemTypes.Orthogonal);
 
         var tile = layer[0, 0]!;
@@ -115,8 +115,8 @@ public sealed class SceneTileTransformTests
             new Rectangle(
                 0,
                 0,
-                40,
-                20),
+                36,
+                14),
             layer.CoordinateSystem.GetPixelRangeForTile(tile, false));
 
         tile.AdjustCollisionAreaByFrame = true;
@@ -176,6 +176,47 @@ public sealed class SceneTileTransformTests
         Assert.Equal(
             transform,
             SceneDefinitionSerializer.FromScene(restored).Layers[0].Tiles.Single(t => t.X == 0 && t.Y == 0).Transform);
+    }
+
+    /// <summary>Verifies scaled artwork bounds and overhang-only queries across grid sizes.</summary>
+    /// <param name="cellSize">The square destination cell size.</param>
+    /// <param name="top">The expected rounded world overhang.</param>
+    [Theory]
+    [InlineData(16, 5)]
+    [InlineData(24, 8)]
+    [InlineData(32, 10)]
+    [InlineData(48, 15)]
+    [InlineData(64, 20)]
+    public void OverhangScalesWithLogicalSourceFootprint(int cellSize, int top)
+    {
+        using var sheet = TilesheetRegistry.Instance.LoadFromBitmap(
+            $"scaled-overhang-{Guid.NewGuid():N}",
+            new SKBitmap(32, 42));
+
+        sheet.DefaultRegion.TileSize = new Size(32, 42);
+        sheet.DefaultRegion.Overhang = new Spacing(0, 10, 0, 0);
+
+        using var scene = new Scene();
+        var layer = scene.AddLayer(4, 4, cellSize, cellSize);
+        var tile = layer[2, 2]!;
+        tile.CurrentFrame = sheet.GetFrame(0, 0);
+
+        var cell = layer.CoordinateSystem.GetPixelRangeForTile(tile, false);
+        var expected = new Rectangle(cell.X, cell.Y - top, cellSize, cellSize + top);
+
+        Assert.Equal(new Spacing(0, top, 0, 0), tile.Overhang);
+        Assert.Equal(expected, tile.DrawLocationWorld);
+        Assert.Equal(new Size(32, 42), tile.CurrentFrame.TileSize);
+        Assert.Equal(new Spacing(0, 10, 0, 0), tile.CurrentFrame.Overhang);
+
+        var query = new Rectangle(cell.X, cell.Y - top, 1, 1);
+        Assert.Contains(tile, layer.CoordinateSystem.GetSceneLayerTilesInPixelRange(layer, query, true));
+        Assert.DoesNotContain(tile, layer.CoordinateSystem.GetSceneLayerTilesInPixelRange(layer, query, false));
+        Assert.Contains(tile, RenderTileQuery.GetCandidates(layer.CoordinateSystem, layer, query, true).Tiles);
+
+        tile.Transform = TileTransform.Rotate90;
+        Assert.Equal(new Spacing(0, 0, top, 0), tile.Overhang);
+        Assert.Equal(new Rectangle(cell.X, cell.Y, cellSize + top, cellSize), tile.DrawLocationWorld);
     }
 
     /// <summary>

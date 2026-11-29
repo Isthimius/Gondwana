@@ -381,8 +381,12 @@ public sealed class RenderFrameSnapshotIntegrationTests
     /// <summary>
     /// Verifies bulk grid recording matches legacy drawing with zoom camera and overhang.
     /// </summary>
-    [Fact]
-    public void BulkGridRecording_MatchesLegacyDrawing_WithZoomCameraAndOverhang()
+    /// <param name="cellSize">The destination grid size.</param>
+    [Theory]
+    [InlineData(12)]
+    [InlineData(18)]
+    [InlineData(24)]
+    public void BulkGridRecording_MatchesLegacyDrawing_WithZoomCameraAndOverhang(int cellSize)
     {
         var bitmap = new SKBitmap(16, 16);
         bitmap.Erase(SKColors.CornflowerBlue);
@@ -401,8 +405,8 @@ public sealed class RenderFrameSnapshotIntegrationTests
         var layer = scene.AddLayer(
             6,
             4,
-            16,
-            16);
+            cellSize,
+            cellSize);
 
         for (int y = 0; y < 4; y++)
             for (int x = 0; x < 6; x++)
