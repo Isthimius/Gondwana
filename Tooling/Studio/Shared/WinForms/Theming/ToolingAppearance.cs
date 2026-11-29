@@ -39,13 +39,12 @@ public static class ToolingAppearance
     /// <summary>Creates the outer document host theme with more prominent file tabs.</summary>
     public static ThemeBase CreateDocumentHostTheme() => CreateDocumentHostTheme(Current);
 
-    /// <summary>Uses the native DockPanel Suite renderer; nested editor themes retain their default font.</summary>
+    /// <summary>Installs the outer workspace tab renderer before creating any docking panes.</summary>
+    /// <remarks>The renderer owns the document font; tool-window captions and nested workspaces keep their native font.</remarks>
     public static ThemeBase CreateDocumentHostTheme(ToolingTheme theme)
     {
         var result = CreateDockTheme(theme);
-        var font = new Font(DocumentTabSizing.FontFamilyName, DocumentTabSizing.FontPoints, FontStyle.Regular, GraphicsUnit.Point);
-        result.Skin.DockPaneStripSkin.TextFont = font;
-        result.Disposed += (_, _) => font.Dispose();
+        result.Extender.DockPaneStripFactory = new DocumentTabStripFactory();
         return result;
     }
 
