@@ -75,8 +75,8 @@ public sealed class SceneTileTransformTests
         var layer = scene.AddLayer(
             2,
             2,
-            40,
-            20,
+            36,
+            14,
             coordinateSystem: CoordinateSystemTypes.Orthogonal);
 
         var tile = layer[0, 0]!;
@@ -115,8 +115,8 @@ public sealed class SceneTileTransformTests
             new Rectangle(
                 0,
                 0,
-                40,
-                20),
+                36,
+                14),
             layer.CoordinateSystem.GetPixelRangeForTile(tile, false));
 
         tile.AdjustCollisionAreaByFrame = true;
