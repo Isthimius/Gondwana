@@ -496,6 +496,22 @@ public sealed partial class SceneDocument
     /// <summary>Gets all logical definitions owned by this physical document.</summary>
     public IReadOnlyList<SceneDefinition> Definitions => _definitions.AsReadOnly();
 
+    // Only authoring source declarations affect physical dependency discovery.
+    // Include every member and the reference origin, not layer or tile content.
+    /// <summary>Gets a signature of the physical authoring references, independent of tile edits.</summary>
+    public string SourceReferenceSignature() =>
+        Newtonsoft.Json.JsonConvert.SerializeObject(new
+        {
+            BaseDirectory,
+            FilePath,
+            PackedLocation,
+            Sources = _definitions.Select(definition => new
+            {
+                definition.TilesheetSources,
+                definition.AnimationSources
+            })
+        });
+
     /// <summary>Gets the current logical definition without reconstructing its metadata.</summary>
     public SceneDefinition SelectedDefinition => Definition;
 
