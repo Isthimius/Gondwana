@@ -23,6 +23,7 @@ internal sealed partial class MainForm
             {
                 Location = () => model.FilePath is null ? null : Owner(),
                 ReferenceOwner = Owner,
+                SourceReferenceSignature = model.SourceReferenceSignature,
                 Accepted = () => model.SourceVersion,
                 Dirty = () => model.IsDirty,
                 Commit = tab.CommitEdits,
