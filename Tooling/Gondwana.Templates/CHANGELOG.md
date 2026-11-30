@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 
 
+## Added
+- Add SimulationUpdating event with simulation delta ([#602](https://github.com/Isthimius/Gondwana/pull/602))
+
+
+
 ## Fixed
 - Align browser assets and startup flow and update "First Game" article ([#575](https://github.com/Isthimius/Gondwana/pull/575))
 
@@ -18,6 +23,11 @@ All notable changes to this project will be documented in this file.
 
 ## Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+## Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 
 # v2.6.2 - November 03, 2026
 

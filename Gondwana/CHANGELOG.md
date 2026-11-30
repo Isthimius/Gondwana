@@ -16,11 +16,30 @@ All notable changes to this project will be documented in this file.
 
 ## Added
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
+- Add SimulationUpdating event with simulation delta ([#602](https://github.com/Isthimius/Gondwana/pull/602))
+- Add retained-mode geometric direct drawings ([#607](https://github.com/Isthimius/Gondwana/pull/607))
+
+
+
+## Fixed
+- Preserve DirectDrawing bounds until rendering ([#600](https://github.com/Isthimius/Gondwana/pull/600))
+- Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))
+
+
+
+## Refactoring
+- Organize RenderSurfaceHost into partial classes ([#606](https://github.com/Isthimius/Gondwana/pull/606))
 
 
 
 ## Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+## Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
 
 # v2.6.2 - November 03, 2026
 

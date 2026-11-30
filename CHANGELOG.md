@@ -8,26 +8,61 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
+- Add SimulationUpdating event with simulation delta ([#602](https://github.com/Isthimius/Gondwana/pull/602))
+- Add retained-mode geometric direct drawings ([#607](https://github.com/Isthimius/Gondwana/pull/607))
+
+
+
+### Fixed
+- Preserve DirectDrawing bounds until rendering ([#600](https://github.com/Isthimius/Gondwana/pull/600))
+- Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))
+
+
+
+### Refactoring
+- Organize RenderSurfaceHost into partial classes ([#606](https://github.com/Isthimius/Gondwana/pull/606))
 
 
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
 
 ## Gondwana.Audio.Browser
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
 ## Gondwana.Audio.Midi
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
 ## Gondwana.Audio.NAudio
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
 
 ## Gondwana.Avalonia
 
@@ -44,6 +79,11 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
 ## Gondwana.Avalonia.Hosting
 
 ### Documentation
@@ -53,6 +93,11 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 
 ## Gondwana.Blazor
 
@@ -64,6 +109,11 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
 ## Gondwana.Blazor.Hosting
 
 ### Documentation
@@ -73,6 +123,11 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 
 ## Gondwana.Hosting
 
@@ -84,30 +139,63 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
 ## Gondwana.Input.SDL2
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 
 ## Gondwana.Video
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
 ## Gondwana.Video.Widgets
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 
 ## Gondwana.Widgets
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
 ## Gondwana.WinForms
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
 
 ## Gondwana.WinForms.Hosting
 
@@ -119,6 +207,12 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
 ## Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics
 
 ### Added
@@ -128,6 +222,17 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 ## Tooling / Gondwana.Tooling.Studio.Plugin.ExternalImport
 
@@ -139,6 +244,17 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 ## Tooling / Gondwana.Tooling.Assets
 
@@ -152,6 +268,12 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
 
 ## Tooling / Gondwana.Tooling.Importers
 
@@ -167,6 +289,12 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
 ## Tooling / Gondwana.Cli
 
 ### Documentation
@@ -177,12 +305,27 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
 ## Tooling / Gondwana.Mcp
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
 ## Tooling / Gondwana.Templates
+
+### Added
+- Add SimulationUpdating event with simulation delta ([#602](https://github.com/Isthimius/Gondwana/pull/602))
+
+
 
 ### Fixed
 - Align browser assets and startup flow and update "First Game" article ([#575](https://github.com/Isthimius/Gondwana/pull/575))
@@ -197,10 +340,31 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
 ## Tooling / Gondwana.Tooling.Studio.Assets.WinForms
+
+### Fixed
+- Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 ## Tooling / Gondwana.Tooling.Studio.Animations.WinForms
 
@@ -211,6 +375,11 @@ All notable changes to this project will be documented in this file.
 
 
 
+### Fixed
+- Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
 ### Documentation
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
 
@@ -218,9 +387,25 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 ## Tooling / Gondwana.Tooling.Studio.Audio.WinForms
 
+### Fixed
+- Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
 ### Documentation
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
 
@@ -228,6 +413,17 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 ## Tooling / Gondwana.Tooling.Studio.Core
 
@@ -242,6 +438,12 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
 ## Tooling / Gondwana.Tooling.Studio.WinForms
 
 ### Added
@@ -255,6 +457,11 @@ All notable changes to this project will be documented in this file.
 
 
 
+### Fixed
+- Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
 ### Documentation
 - Streamline the Studio WinForms README ([#567](https://github.com/Isthimius/Gondwana/pull/567))
 
@@ -262,6 +469,17 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 ## Tooling / Gondwana.Tooling.Studio.Scenes.WinForms
 
@@ -272,6 +490,12 @@ All notable changes to this project will be documented in this file.
 
 
 
+### Fixed
+- Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+- Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))
+
+
+
 ### Documentation
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
 
@@ -279,6 +503,17 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 ## Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms
 
@@ -290,11 +525,21 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
 ## Tooling / Gondwana.Tooling.Studio.Sprites.WinForms
 
 ### Added
 - Complete cross-editor drag-and-drop for authoring resources ([#563](https://github.com/Isthimius/Gondwana/pull/563))
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
+
+
+
+### Fixed
+- Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
 
 
 
@@ -305,6 +550,17 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 ## Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms
 
@@ -315,6 +571,11 @@ All notable changes to this project will be documented in this file.
 
 
 
+### Fixed
+- Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
 ### Documentation
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
 
@@ -322,6 +583,17 @@ All notable changes to this project will be documented in this file.
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
+
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 ## Tooling / Studio Shared
 
@@ -333,6 +605,11 @@ All notable changes to this project will be documented in this file.
 
 
 
+### Fixed
+- Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
 ### Documentation
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
 
@@ -341,12 +618,25 @@ All notable changes to this project will be documented in this file.
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Other Changes
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+
 ## Build / Repository
 
 ### Added
 - Add shared breakout demos for desktop and web ([#554](https://github.com/Isthimius/Gondwana/pull/554))
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
 - Add manifest-based plugin packaging and discovery (#471, phase 1) ([#568](https://github.com/Isthimius/Gondwana/pull/568))
+- Add cross-platform Asteroids arcade game ([#599](https://github.com/Isthimius/Gondwana/pull/599))
+- Add retained-mode geometric direct drawings ([#607](https://github.com/Isthimius/Gondwana/pull/607))
 
 
 
@@ -360,6 +650,7 @@ All notable changes to this project will be documented in this file.
 ### Documentation
 - Clarify blazor publishing and itch.io deployment ([#547](https://github.com/Isthimius/Gondwana/pull/547))
 - Refresh PlantUML architecture and rendering diagrams ([#555](https://github.com/Isthimius/Gondwana/pull/555))
+- Consolidate third-party notices and asset attributions ([#598](https://github.com/Isthimius/Gondwana/pull/598))
 
 
 
@@ -375,8 +666,15 @@ All notable changes to this project will be documented in this file.
 
 
 
+### Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
 ### Other Changes
 - Update .NET version in README to 10.0
+- Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
 # [v2.6.2] - 2026-11-03
 

@@ -10,6 +10,12 @@ All notable changes to this project will be documented in this file.
 ## Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
+
+
+## Maintenance
+- Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+- Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
 # v2.6.2 - November 03, 2026
 
 # v2.6.1 - October 08, 2026
