@@ -10,13 +10,15 @@
 
 <img alt="Gondwana logo" src="https://github.com/user-attachments/assets/cefd03d0-de2b-474e-8f72-e4ab672cede3" align="left" width="40%" />
 
-**Gondwana** is a code-first, cross-platform 2D and 2.5D game and rendering engine for C# and .NET 10. It gives developers fine-grained control over rendering, timing, movement, input, collision detection, scene composition, and game architecture without requiring an editor to own the project.
+**Gondwana** is a code-first, cross-platform 2D and 2.5D game and rendering engine for C# and .NET 10. It combines fine-grained control over game architecture, rendering, timing, movement, input, collision detection, and scene composition with optional visual authoring tools, first-class programmatic content management, and AI-assisted development capabilities.
 
-Gondwana targets Windows, Linux, macOS, and WebAssembly through SkiaSharp-based rendering, with integrations for WinForms, Avalonia, and Blazor. It supports CPU bitmap and GPU-backed rendering, including OpenGL on desktop and a dedicated WebGL path for Blazor/WebAssembly. Layered worlds support multiple views, parallax, stable z-ordering, particles, multiple grid projections, game UI widgets, audio, video, gamepad input, and reusable content definitions.
+Gondwana targets Windows, Linux, macOS, and WebAssembly through SkiaSharp-based rendering, with integrations for WinForms, Avalonia, and Blazor. It supports CPU bitmap and GPU-backed rendering, including OpenGL on desktop and a dedicated WebGL rendering path for Blazor/WebAssembly.
 
-Game behavior remains ordinary C#. **Gondwana Studio** and the standalone authoring tools provide optional visual workflows for assets, tilesheets, animations, sounds, scenes, and sprites without requiring those tools to own the application or runtime architecture.
+The engine supports layered worlds, multiple views and cameras, parallax, stable z-ordering, multiple grid projections, particles, game UI widgets, audio, video, keyboard, mouse, gamepad and touch input, and reusable content definitions.
 
-The engine carries forward the predictability of classic rendering systems—explicit composition, stable ordering, understandable timing, and direct access to the pipeline—inside a modern, modular .NET architecture.
+Game behavior remains ordinary C#. **Gondwana Studio** and the standalone authoring tools provide optional visual workflows for assets, tilesheets, animations, sounds, scenes, and sprites without requiring an editor to own the project or dictate its runtime architecture.
+
+The engine carries forward the predictability of classic rendering systems - explicit composition, stable ordering, understandable timing, and direct access to the pipeline - within a modern, modular .NET architecture.
 
 <br clear="left" />
 
