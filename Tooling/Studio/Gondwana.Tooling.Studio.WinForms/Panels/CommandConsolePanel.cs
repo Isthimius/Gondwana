@@ -60,14 +60,18 @@ internal sealed partial class CommandConsolePanel : UserControl
             Dock = DockStyle.Fill,
             Font = _consoleFont,
             AccessibleName = "Gondwana command",
-            PlaceholderText = "commands"
+            PlaceholderText = "commands",
+            MaxLength = 8192
         };
         _input.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
-                Start();
+                if (_searchHistory)
+                    AcceptSuggestion();
+                else
+                    Start();
             }
         };
 
