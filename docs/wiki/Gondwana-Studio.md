@@ -4,6 +4,22 @@ Gondwana Studio is the integrated Windows authoring shell for Gondwana's native 
 
 Studio is optional development tooling. It does not replace Gondwana's code-first runtime model, and games do not depend on Studio.
 
+## Command Console
+
+**View > Command Console** opens the dockable CLI transcript and command input.
+Enter `commands`, `help`, or `assets diagnostics --scope .` in the current
+Working Directory. The `gondwana` prefix is optional; use double quotes around
+paths containing spaces. Run or Enter starts a command, Stop cancels, Copy copies
+selected output or the transcript, and Clear discards the transcript. Output
+shows ANSI styles, tables, exit status and elapsed time. The pane uses the active
+Studio theme and persists its docking layout, but not command input or output.
+
+The initial console permits read-only commands and help; file-changing or
+external commands and protected credential options are not available in this
+pane. Commands inspect saved content, not unsaved editor state. Use the standalone
+CLI for operations not yet supported by the console. Studio verifies the bundled
+CLI version and catalog schema before execution. This is not a system shell.
+
 ## External changes and document conflicts
 
 Studio watches the physical sources of open documents and their explicit local
