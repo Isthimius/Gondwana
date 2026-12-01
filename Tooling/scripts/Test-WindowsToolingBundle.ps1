@@ -100,6 +100,39 @@ foreach ($package in @('ProjectDiagnostics', 'ExternalImport')) {
     }
 }
 
+# Validate the Studio-owned CLI as an independent Windows application.
+$studioFolder = Join-Path $ToolingRoot 'Gondwana.Tooling.Studio.WinForms'
+$cliFolder = Join-Path $studioFolder 'cli'
+foreach ($file in @('Gondwana.Cli.exe', 'Gondwana.Cli.dll',
+                    'Gondwana.Cli.deps.json', 'Gondwana.Cli.runtimeconfig.json',
+                    'Gondwana.Tooling.Assets.dll', 'Gondwana.Tooling.Importers.dll',
+                    'Spectre.Console.dll', 'Spectre.Console.Cli.dll',
+                    'hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll',
+                    'gondwana-asset-types.json', 'LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+    $path = Join-Path $cliFolder $file
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Missing Studio CLI component: $path"
+    }
+}
+$studioVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo(
+    (Join-Path $studioFolder 'Gondwana.Tooling.Studio.WinForms.dll')).ProductVersion
+$cliVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo(
+    (Join-Path $cliFolder 'Gondwana.Cli.dll')).ProductVersion
+if ([string]::IsNullOrWhiteSpace($cliVersion) -or $studioVersion -cne $cliVersion) {
+    throw "Studio and bundled CLI versions do not match: Studio=$studioVersion CLI=$cliVersion"
+}
+
+# On Windows also exercise the packaged apphost; the Linux packaging job
+# verifies the same PE files and version metadata without executing them.
+if ([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Runtime.InteropServices.OSPlatform]::Windows)) {
+    $json = & (Join-Path $cliFolder 'Gondwana.Cli.exe') commands --json
+    if ($LASTEXITCODE -ne 0) { throw 'Bundled CLI catalog discovery failed' }
+    $catalog = ($json -join [Environment]::NewLine) | ConvertFrom-Json
+    if ($catalog.schemaVersion -ne 1 -or $catalog.cliVersion -cne $studioVersion -or $catalog.commands.Count -eq 0) {
+        throw 'Bundled CLI returned an incompatible catalog'
+    }
+}
+
 # Validate the sibling layout recognized by SceneViewerLauncher.Locate.
 $viewer = Join-Path $ToolingRoot 'Gondwana.Tooling.Studio.SceneViewer.WinForms/Gondwana.Tooling.Studio.SceneViewer.WinForms.exe'
 foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.Studio.Scenes.WinForms')) {
@@ -109,4 +142,4 @@ foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.
     }
 }
 
-Write-Host "Validated all eight self-contained Windows apps, Studio plugins, and Scene Viewer layout."
+Write-Host "Validated all eight self-contained Windows apps, Studio CLI and plugins, and Scene Viewer layout."
