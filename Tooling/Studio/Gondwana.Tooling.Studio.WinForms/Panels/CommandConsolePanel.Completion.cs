@@ -156,6 +156,10 @@ internal sealed partial class CommandConsolePanel
                 return;
 
             Catalog = catalog;
+
+            if (_status.Text == "CLI not checked")
+                _status.Text = "CLI " + catalog.CliVersion;
+
             _completedInput = input;
             _completedCaret = caret;
             _completion = result;
@@ -261,7 +265,7 @@ internal sealed partial class CommandConsolePanel
 
     private void AcceptSuggestion()
     {
-        if (_suggestions.SelectedItem is not ConsoleSuggestion suggestion || _cancellation is not null)
+        if (!_suggestions.Visible || _suggestions.SelectedItem is not ConsoleSuggestion suggestion || _cancellation is not null)
             return;
 
         if (_searchHistory)
@@ -289,7 +293,7 @@ internal sealed partial class CommandConsolePanel
         RequestCompletion();
     }
 
-    private void RecordHistory(IReadOnlyList<string> arguments)
+    internal void RecordHistory(IReadOnlyList<string> arguments)
     {
         // Only successful commands that passed the independent read-only/sensitive-option gate
         // are recorded. Never persist command history to disk.
@@ -304,7 +308,7 @@ internal sealed partial class CommandConsolePanel
         _historyDraft = "";
     }
 
-    private void BrowseHistory(int direction)
+    internal void BrowseHistory(int direction)
     {
         if (_history.Count == 0)
             return;
@@ -315,6 +319,9 @@ internal sealed partial class CommandConsolePanel
         _historyIndex = Math.Clamp(_historyIndex + direction, -1, _history.Count - 1);
         SetInput(_historyIndex < 0 ? _historyDraft : _history[_historyIndex]);
         HideSuggestions();
+
+        if (_historyIndex < 0)
+            _historyDraft = "";
     }
 
     private void BeginHistorySearch()
