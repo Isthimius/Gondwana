@@ -197,9 +197,9 @@ internal sealed partial class CommandBuilderForm : Form
             if (_commands.SelectedItem is not BuilderCommand command)
                 return;
 
-            _description.Text = command.Description + (command.Effect == "readOnly"
-                ? " — Read-only"
-                : " — Content changes require confirmation; external operations use the standalone CLI.");
+            _description.Text = command.Description + (!command.StudioAllowed
+                ? " — Standalone CLI or help only"
+                : command.Effect == "readOnly" ? " — Read-only" : " — Content changes require confirmation.");
 
             foreach (var parameter in command.Parameters)
                 AddField(command, parameter);
