@@ -306,6 +306,9 @@ public sealed partial class MainForm
 
     internal bool ReloadDocument(StudioDockDocument document)
     {
+        if (_cliMutation)
+            return false;
+
         if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
             return false;
 

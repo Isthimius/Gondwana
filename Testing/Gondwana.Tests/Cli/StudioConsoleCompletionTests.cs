@@ -226,6 +226,35 @@ public sealed class StudioConsoleCompletionTests
     }
 
     [Theory]
+    [InlineData("assets import source.png game.gaf", false)]
+    [InlineData("assets import source.png game.gaf --commit", true)]
+    [InlineData("assets delete source.png --scope .", false)]
+    [InlineData("assets delete source.png --scope . --commit=false", true)]
+    [InlineData("assets generate-keys game.gaf", false)]
+    [InlineData("assets generate-keys game.gaf --output Keys.cs", true)]
+    [InlineData("assets unpack game.gaf output", true)]
+    [InlineData("pack Assets game.gaf", true)]
+    [InlineData("scene info world.gscn", false)]
+    [InlineData("templates install --help", false)]
+    public void StudioPolicyDistinguishesContentPreviewsFromMutations(string input, bool changes)
+    {
+        var plan = ConsoleExecutionPolicy.Plan(Catalog(), ConsoleCommandInput.Parse(input));
+        Assert.Equal(changes, plan.ChangesFiles);
+    }
+
+    [Theory]
+    [InlineData("serve")]
+    [InlineData("templates install")]
+    [InlineData("upgrade --dry-run")]
+    [InlineData("doctor --fix")]
+    [InlineData("assets list game.gaf --password secret")]
+    [InlineData("assets diagnostics --scope . --credentials=secret.json")]
+    [InlineData("assets delete source.png --scope . --comm")]
+    public void StudioPolicyRejectsExternalUnknownAndPlaintextCredentials(string input) =>
+        Assert.Throws<InvalidOperationException>(() =>
+            ConsoleExecutionPolicy.Plan(Catalog(), ConsoleCommandInput.Parse(input)));
+
+    [Theory]
     [InlineData("")]
     [InlineData("My Game\\")]
     [InlineData("value \"quoted\"")]

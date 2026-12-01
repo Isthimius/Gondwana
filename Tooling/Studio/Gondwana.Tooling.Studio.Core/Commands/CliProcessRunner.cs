@@ -43,7 +43,7 @@ public sealed class CliProcessRunner
         string workingDirectory,
         Action<CliOutputChunk> output,
         CancellationToken cancellationToken = default)
-        => RunCoreAsync(arguments, workingDirectory, output, null, cancellationToken);
+        => RunCoreAsync(arguments, workingDirectory, output, null, null, cancellationToken);
 
     /// <summary>Runs a command with opt-in ANSI presentation at the requested column width.</summary>
     public Task<CliProcessResult> RunDisplayAsync(
@@ -52,19 +52,33 @@ public sealed class CliProcessRunner
         Action<CliOutputChunk> output,
         int columns,
         CancellationToken cancellationToken = default) =>
-        RunCoreAsync(arguments, workingDirectory, output, Math.Clamp(columns, 40, 240), cancellationToken);
+        RunCoreAsync(arguments, workingDirectory, output, Math.Clamp(columns, 40, 240), null, cancellationToken);
+
+    internal Task<CliProcessResult> RunProtectedAsync(
+        IReadOnlyList<string> arguments,
+        string workingDirectory,
+        string credentialInput,
+        int columns,
+        CancellationToken cancellationToken) =>
+        // Do not expose protected-process output to the transcript or logs.
+        RunCoreAsync(arguments, workingDirectory, _ => { }, Math.Clamp(columns, 40, 240),
+            credentialInput, cancellationToken);
 
     private async Task<CliProcessResult> RunCoreAsync(
         IReadOnlyList<string> arguments,
         string workingDirectory,
         Action<CliOutputChunk> output,
         int? columns,
+        string? credentialInput,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
         var start = CreateStartInfo(Executable, workingDirectory, arguments, columns);
+        if (credentialInput is not null)
+            start.Environment["GONDWANA_CLI_STDIN_CREDENTIALS"] = "1";
+
         var stopwatch = Stopwatch.StartNew();
 
         using var process = Process.Start(start)
@@ -107,6 +121,9 @@ public sealed class CliProcessRunner
 
         try
         {
+            if (credentialInput is not null)
+                await process.StandardInput.WriteAsync(credentialInput.AsMemory(), stop.Token).ConfigureAwait(false);
+
             process.StandardInput.Close();
             await completion.WaitAsync(stop.Token).ConfigureAwait(false);
             return new(process.ExitCode, stopwatch.Elapsed);
@@ -169,12 +186,14 @@ public sealed class CliProcessRunner
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(false),
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
 
         // Machine-readable invocations must not inherit display mode.
         start.Environment.Remove("GONDWANA_CLI_DISPLAY_WIDTH");
+        start.Environment.Remove("GONDWANA_CLI_STDIN_CREDENTIALS");
 
         if (columns.HasValue)
             start.Environment["GONDWANA_CLI_DISPLAY_WIDTH"] = columns.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);

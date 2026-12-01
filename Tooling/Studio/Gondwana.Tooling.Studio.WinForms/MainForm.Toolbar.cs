@@ -179,7 +179,7 @@ public sealed partial class MainForm
     /// <returns>True only when every modified document was saved.</returns>
     internal async Task<bool> SaveAllDocuments()
     {
-        if (_savingAll)
+        if (_savingAll || _cliMutation)
             return false;
 
         _savingAll = true;

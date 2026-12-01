@@ -192,12 +192,13 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             DockState.DockBottom);
 
         _commandConsole = new CommandConsolePanel(() => _documents.Any(document => document.Document.Dirty()));
-        AddTool(
+        _consoleTool = AddTool(
             "shell.command-console",
             "Command Console",
             _commandConsole,
             DockState.DockBottom);
 
+        InitializeCommandConsole();
         InitializeDependencies();
 
         _pluginManagerTool = AddTool(
@@ -689,6 +690,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     internal void SetWorkingDirectory(string path)
     {
+        if (_cliMutation)
+            return;
+
         InvalidateDependencies();
         path = Path.GetFullPath(path);
 
@@ -759,6 +763,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     internal StudioDockDocument OpenDocument(AssetLocation location, string? password = null)
     {
+        if (_cliMutation)
+            throw new InvalidOperationException("Wait for the CLI content operation to finish before opening a document.");
+
         if (_paths.TryGetValue(location, out var existing))
         {
             existing.Activate();
@@ -841,6 +848,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             return existing;
         }
 
+        if (_cliMutation)
+            throw new InvalidOperationException("Wait for the CLI content operation to finish before creating a document.");
+
         var model = StudioDocument.Create(
             format,
             directory ?? Browser.WorkingDirectory,
@@ -891,6 +901,20 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     : ToolbarGlyphs.EditingCommand.Dependencies);
             }
 
+            var cliMenu = new ToolStripMenuItem("CLI");
+            foreach (string action in new[] { "Inspect", "Validate", "References", "Diagnostics", "Delete preview" })
+            {
+                cliMenu.DropDownItems.Add(action, null, (_, _) =>
+                {
+                    if (model.Location is { } location)
+                        ShowResourceCommand(new AssetLocation(
+                            location.AssetEntryName is null ? AssetImportPlan.InferType(location.Path) : location.AssetType,
+                            location.Path, location.AssetEntryName), action);
+                });
+            }
+
+            referencesMenu.Items.Add(cliMenu);
+            referencesMenu.Opening += (_, _) => cliMenu.Enabled = !_cliMutation && model.Location is not null;
             referencesMenu.Items.Add(new ToolStripSeparator());
             referencesMenu.Items.Add("Reload from Disk", null, (_, _) => ReloadDocument(document));
             referencesMenu.Items.Add("Keep My Edits", null, (_, _) => document.UpdateCaption());
@@ -992,6 +1016,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     internal Task<bool> SaveDocument(StudioDockDocument document, bool saveAs = false, string? destination = null)
     {
+        if (_cliMutation)
+            return Task.FromResult(false);
+
         if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
             return pending;
 
@@ -1153,6 +1180,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     internal async Task<bool> ConfirmClose(StudioDockDocument document)
     {
+        if (_cliMutation)
+            return false;
+
         if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
             return await pending;
 

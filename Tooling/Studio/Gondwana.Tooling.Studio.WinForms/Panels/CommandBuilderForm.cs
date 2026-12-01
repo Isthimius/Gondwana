@@ -173,7 +173,7 @@ internal sealed partial class CommandBuilderForm : Form
 
             _description.Text = command.Description + (command.Effect == "readOnly"
                 ? " — Read-only"
-                : " — Draft only: execution is unavailable until document-safety integration.");
+                : " — Content changes require confirmation; external operations use the standalone CLI.");
 
             foreach (var parameter in command.Parameters)
                 AddField(command, parameter);
@@ -234,7 +234,7 @@ internal sealed partial class CommandBuilderForm : Form
 
             try
             {
-                ConsoleCommandInput.ValidateReadOnly(_catalog, arguments);
+                ConsoleExecutionPolicy.Plan(_catalog, arguments);
                 _execute.Enabled = true;
             }
             catch (InvalidOperationException ex)
