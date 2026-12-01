@@ -24,6 +24,8 @@ public sealed class DirectoryPanel : UserControl
     private PackedAssetNodeIdentity? _menuPacked;
     private AssetLocation? _activeDocumentLocation;
     internal event Action<PackedAssetNodeIdentity>? PackedFileActivated;
+    internal event Action<AssetLocation, string>? CliRequested;
+    internal event Action? CliDiagnosticsRequested;
     private CancellationTokenSource _archiveRefresh = new();
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SemaphoreSlim _archiveGate = new(1, 1);
@@ -135,6 +137,20 @@ public sealed class DirectoryPanel : UserControl
                 : ToolbarGlyphs.EditingCommand.Dependencies);
         }
 
+        var cliMenu = new ToolStripMenuItem("CLI");
+        foreach (string action in new[] { "Inspect", "Validate", "References", "Diagnostics", "Delete preview" })
+        {
+            cliMenu.DropDownItems.Add(action, null, (_, _) =>
+            {
+                if (_menuPacked is { } packed)
+                    CliRequested?.Invoke(new(packed.AssetType, packed.ArchivePath, packed.EntryName), action);
+                else if (_menuPath is { } path)
+                    CliRequested?.Invoke(new(Gondwana.Tooling.Assets.AssetImportPlan.InferType(path), path), action);
+            });
+        }
+
+        _fileMenu.Items.Add(cliMenu);
+
         _categoryMenu.Items.Add(
             "Add New",
             null,
@@ -166,6 +182,7 @@ public sealed class DirectoryPanel : UserControl
         var directoryButton = tools.Items.Add("Directory…", null, (_, _) => ChooseDirectoryRequested?.Invoke());
         Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(directoryButton, "folder");
         tools.Items.Add("Refresh", null, (_, _) => RefreshDirectory());
+        tools.Items.Add("CLI Diagnostics", null, (_, _) => CliDiagnosticsRequested?.Invoke());
 
         Controls.Add(Tree);
         Controls.Add(tools);
@@ -578,6 +595,24 @@ public sealed class DirectoryPanel : UserControl
                     }
                 },
                 cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _archiveGate.Release();
+        }
+    }
+
+    // Hold the existing archive reader gate across the complete child process.
+    internal async Task<T> RunWithoutArchiveReadsAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken)
+    {
+        _archiveRefresh.Cancel();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        await _archiveGate.WaitAsync(linked.Token);
+
+        try
+        {
+            linked.Token.ThrowIfCancellationRequested();
+            return await action();
         }
         finally
         {
