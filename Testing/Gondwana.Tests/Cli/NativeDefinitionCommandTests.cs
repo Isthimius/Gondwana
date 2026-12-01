@@ -88,6 +88,28 @@ public sealed partial class SemanticAssetPackTests
         Assert.Equal(1, RunDefinition("scene-info", scene));
     }
 
+    /// <summary>Recognized native documents cannot be read as incompatible loose media dependencies.</summary>
+    [Fact]
+    public void NativeDefinitionInspectionRejectsMismatchedLooseDependency()
+    {
+        Content(true, false);
+        var audio = Path.Combine(Source, "sounds.gsnd");
+        var document = new AudioDefinitionDocument
+        {
+            Definitions =
+            [
+                new()
+                {
+                    Key = "sounds",
+                    Resources = [new() { Key = "wrong-type", FilePath = "cycles.gani" }]
+                }
+            ]
+        };
+        File.WriteAllText(audio, AudioDefinitionSerializer.ToDocumentJson(document));
+        Assert.Equal(1, RunDefinition("audio-validate", audio));
+        Assert.Equal(1, RunDefinition("audio-info", audio));
+    }
+
     /// <summary>Authored square brackets render literally rather than being interpreted as markup.</summary>
     [Fact]
     public void NativeInspectionTablesEscapeAuthoredText()
