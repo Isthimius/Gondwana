@@ -20,6 +20,15 @@ pane. Commands inspect saved content, not unsaved editor state. Use the standalo
 CLI for operations not yet supported by the console. Studio verifies the bundled
 CLI version and catalog schema before execution. This is not a system shell.
 
+Start typing for catalog-driven suggestions, descriptions, required-parameter
+hints and format-aware path completion. Tab accepts, Up/Down selects, Ctrl+Space
+requests completion, Esc dismisses and F1 shows contextual help. Unprotected
+archive entry suggestions use the selected definition or asset type. Dismiss the
+suggestion list to recall successful commands with Up/Down, or use **History** /
+Ctrl+R to search the session history. History is not saved across restarts;
+protected credential options and rejected/unsuccessful commands are not recorded.
+The standalone CLI remains authoritative for argument validation.
+
 ## External changes and document conflicts
 
 Studio watches the physical sources of open documents and their explicit local
