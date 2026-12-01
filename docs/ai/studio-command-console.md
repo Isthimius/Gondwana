@@ -151,9 +151,11 @@ quoting, required fields, defaults, sensitive options and the WinForms preview.
 ## Phases 6 and 7 implementation notes
 
 `ConsoleExecutionPolicy` is the execution boundary shared by the prompt and
-builder. The catalog's conditional effects are evaluated conservatively; only
-known content mutations are allowed, and project-management/external-process
-commands remain standalone. `ValidateDraft` still rejects plaintext sensitive
+builder. Every registration declares `studioAllowed` explicitly alongside its
+effect. Studio denies absent/false eligibility and unsupported effects; no
+parallel command-name allowlist is maintained. Conditional effects are evaluated
+conservatively; project-management/external-process commands remain standalone.
+The builder and completion descriptions consume the same eligibility policy. `ValidateDraft` still rejects plaintext sensitive
 options. Context actions and typed resource drags compose drafts, not automatic
 writes. Whole archive references use archive scope; supported native
 inspection uses the working-directory root when the document lies inside it.
