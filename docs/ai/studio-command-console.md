@@ -148,6 +148,62 @@ excluded from generated commands. Phase 6 should extend the shared execution
 policy, not create a builder-only path. Tests cover catalog-based generation,
 quoting, required fields, defaults, sensitive options and the WinForms preview.
 
+## Phases 6 and 7 implementation notes
+
+`ConsoleExecutionPolicy` is the execution boundary shared by the prompt and
+builder. The catalog's conditional effects are evaluated conservatively; only
+known content mutations are allowed, and project-management/external-process
+commands remain standalone. `ValidateDraft` still rejects plaintext sensitive
+options. Context actions and typed resource drags compose drafts, not automatic
+writes. Whole archive references use archive scope; supported native
+inspection uses the working-directory root when the document lies inside it.
+
+`MainForm.CommandConsole.cs` coordinates review, Save All, the existing
+move/delete open-document restrictions, a mutation lease, and the directory
+panel's archive-reader gate. On lease release the existing source monitor
+verifies against accepted baselines, dependency/package caches are invalidated,
+and the browser refreshes. Do not refresh accepted source registrations merely
+to acknowledge a CLI write. Mutations are not undoable in Studio; cancellation
+does not undo them. Regression tests cover review/save cancellation and
+external content changes during a lease. Additional packed-document and UI
+failure-path testing remains valuable.
+
+The console's opt-in credential prompts serialize bounded JSON to redirected
+stdin; the child receives only a sentinel option and transport flag, not
+passwords in its OS argument list or on disk. Protected output is intentionally
+suppressed, rather than relying on incomplete secret-pattern redaction. Each
+invocation prompts again to permit retry. Tests exercise actual protected pack,
+list and scoped diagnostics commands. History excludes mutations, failures,
+and protected invocations. Builder import is conservative and all-or-nothing;
+aliases, quoting and supported fields round-trip, while ambiguous syntax or
+sensitive values are not imported. The original prompt remains untouched until
+the builder returns an accepted command.
+
+Phase 7 reuses the existing icon assignments, adds accessible completion labels
+and scopes inspection menus to supported resource types. The inline completion
+list remains intentional (no separate floating popup). The README/wiki now
+describe the actual workflow and limitations. The remaining release checks are
+the normal CI/build/package checks and hands-on Windows smoke testing in all
+three themes, at ordinary and high DPI, with docked and floating panes. Verify
+the manual checklist below before declaring the release validated.
+
+### Windows release smoke checklist
+
+- Open/close/float/redock the console, restart Studio, and verify saved layout.
+- Test keyboard focus, Tab, Ctrl+Space, Ctrl+R, F1, Esc, Ctrl+L, Ctrl+C and
+  native textbox editing versus editor Undo/Redo.
+- Exercise builder import, flag and choice fields, browse dialogs and Insert/
+  Execute; verify unsupported drafts do not silently change the original prompt.
+- Inspect loose and packed definitions, archive references and diagnostics;
+  drag typed resources and check quoting and entry identity.
+- Test preview, cancelled review, cancelled Save All, confirmed content mutation,
+  failed/cancelled process and stale document reload/conflict behavior.
+- Test protected archives, wrong password then retry, and inspect copied output
+  and history for secrets.
+- Test long ANSI output/scrollback, missing/mismatched CLI, and Stop.
+- Launch the Windows distribution without a global CLI and verify the catalog
+  handshake and a real content command.
+
 ## Continuation workflow
 
 Read AGENTS.md and docs/ai/README.md, then current CLI Program.cs, catalog source/tests,
