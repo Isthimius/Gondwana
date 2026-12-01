@@ -1,0 +1,74 @@
+# Studio Command Console — implementation handoff
+
+This is a forward-looking engineering plan, not user-facing documentation of shipped behavior.
+Verify the current master branch, open PRs and tests before continuing. The four CLI parity
+phases (importers, asset management, native definition inspection, project diagnostics) are merged.
+The command console is intended for 2.7.0. Implement each phase in a separate branch and PR;
+the maintainer reviews CI/Copilot, tests Studio locally and merges. Do not merge on their behalf.
+
+## Seven phases
+
+1. **Machine-readable CLI command catalog.** One source of truth: CLI registrations and Spectre
+   settings attributes. Expose `gondwana commands --json` with versioned schema, hierarchy,
+   default branch commands, aliases, descriptions, examples, positional arguments and options
+   (including inherited settings), type/required/default metadata, completion hints, sensitive
+   parameters and conservative command effects. Do not maintain a parallel Studio command list.
+   Runtime CLI validation remains authoritative; conditional requirements are not guessed.
+2. **CLI process runner and distribution packaging.** Ship matching CLI with Studio (no global
+   tool prerequisite). Discover/version-check executable, invoke directly via structured
+   arguments, no shell, explicit working directory, asynchronous stdout/stderr, cancellation
+   and process-tree cleanup; test packaging and failure modes.
+3. **Dockable console, command input and ANSI output rendering.** First-class Studio tool,
+   default bottom dock alongside Output and Dependency Explorer; reuse DockPanelSuite,
+   existing three themes, icons, workspace persistence. Monospace selectable output, clipboard,
+   clear, run/stop, CLI version, elapsed time, exit status. Test redirected Spectre output,
+   UTF-8, ANSI capability/width, resize, bounded transcript. No general terminal emulator.
+4. **Context-aware autocomplete and parameter assistance.** Catalog-driven hierarchical
+   commands/options, inline signatures/help/descriptions, required argument feedback, file/
+   directory and format-aware path suggestions, packed typed entries, proper quoting.
+   Tab / Ctrl+Space completion, arrows navigate popup or history, Ctrl+R searchable history,
+   Enter execute, Esc dismiss, F1 contextual help, Ctrl+L clear, Ctrl+C copy/cancel as appropriate.
+   Redact secrets from echoes/history; do not persist sensitive argument values.
+5. **Metadata-driven Command Builder.** Optional graphical command/argument/option selection,
+   browse dialogs, choices/booleans, required indicators, generated editable command, Insert
+   Command and Execute. One generic renderer, no per-command graphical duplicate implementation.
+6. **Studio integration.** Context-menu inspect/validate/references/diagnostics, drag/drop loose
+   and typed archive resources, populate arguments safely; read-only executes against saved
+   content, warn about dirty edits; previews permitted; mutating commands require review and
+   Save All or Cancel when dirty. Conservative handling of unknown effects; use existing
+   archive/version conflict workflow, source monitoring, dependency invalidation and refresh.
+   Mutations outside document undo history; cancellation is not rollback. Secure archive
+   credential handling; no passwords in history, echoes, persisted preferences or logs.
+7. **Polish, regression tests and documentation.** All themes, keyboard/accessibility,
+   docking/session restore, large output, cross-process failures/cancellation, packaging,
+   protected archives, dirty documents, manual Windows verification and normal CI. Update
+   existing README/wiki usage documentation only for implemented features.
+
+## UX and architecture
+
+A command-aware text input like Visual Studio Command Window + IntelliSense; the prompt shows
+`gondwana>` (prefix optional in typed input). Main pane header/toolbar: working directory,
+CLI version, Run, Stop, History, Builder, Copy, Clear. Bottom input, completion popup and
+signature help, scrollback of colored output and exit codes. Command builder is optional,
+keyboard-first workflow is primary. Context-menu read-only commands may execute directly;
+mutating shortcuts populate for review. No arbitrary PowerShell/cmd, multiple sessions,
+interactive terminal apps, favorites/sequences or scripting in initial scope.
+
+Studio hosts a matching CLI child process, not an in-process engine/CLI host. CLI owns execution,
+metadata and validation, shared Tooling.Assets/Importers own actual operations. Working Directory
+supplies process context; no global current-directory changes. Commands operate on saved files.
+Reuse MainForm.SourceMonitoring.cs / DocumentSourceMonitor, existing document version
+guards, Dependency Explorer invalidation and Working Directory refresh. New files require
+refresh; dirty documents must never be silently overwritten/reloaded. Do not implement
+duplicate semantic validation or a second project-wide diagnostic engine.
+
+## Continuation workflow
+
+Read AGENTS.md and docs/ai/README.md, then current CLI Program.cs, catalog source/tests,
+Studio MainForm partials, Panels/OutputPanel.cs, Studio README and packaging scripts.
+One executable statement per physical line; Allman blocks; blank line after control flow.
+Run normal .NET 10 build/test path where available, otherwise disclose CI verification pending.
+Preserve existing command behavior and exit codes. Do not edit generated changelogs by hand.
+Wiki is general usage documentation, not a development log. In a new chat or Codex session,
+refer to this file and the latest master/PR status; resume the next unmerged phase rather
+than guessing from historical chat context.
