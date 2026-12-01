@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Gondwana.Tooling.Studio.Core.Commands;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -8,28 +9,37 @@ internal sealed partial class CommandConsolePanel
     internal const int TranscriptLimit = 250_000;
     private const int PendingLimit = 128_000;
     private readonly object _outputGate = new();
-    private readonly Queue<CliOutputChunk> _pending = new();
+    private readonly Queue<(AnsiTextRun Run, CliOutputStream Stream)> _pending = new();
     private int _pendingCharacters;
     private bool _outputDropped;
     private AnsiOutputParser _stdout = new();
     private AnsiOutputParser _stderr = new();
     private readonly Dictionary<FontStyle, Font> _styleFonts = new();
 
-    private void QueueOutput(CliOutputChunk chunk)
+    internal void QueueOutput(CliOutputChunk chunk)
     {
         lock (_outputGate)
         {
-            if (_pendingCharacters + chunk.Text.Length > PendingLimit)
-            {
-                _pending.Clear();
-                _pendingCharacters = 0;
-                _outputDropped = true;
-            }
+            // Decode every byte before applying the backlog limit. Discarding a
+            // decoded run must never discard the parser's partial escape/style state.
+            var parser = chunk.Stream == CliOutputStream.StandardOutput ? _stdout : _stderr;
 
-            if (chunk.Text.Length <= PendingLimit)
+            foreach (var run in parser.Parse(chunk.Text))
             {
-                _pending.Enqueue(chunk);
-                _pendingCharacters += chunk.Text.Length;
+                if (_pendingCharacters + run.Text.Length > PendingLimit)
+                {
+                    _pending.Clear();
+                    _pendingCharacters = 0;
+                    _outputDropped = true;
+                }
+
+                if (run.Text.Length <= PendingLimit)
+                {
+                    _pending.Enqueue((run, chunk.Stream));
+                    _pendingCharacters += run.Text.Length;
+                }
+                else
+                    _outputDropped = true;
             }
         }
     }
@@ -41,26 +51,32 @@ internal sealed partial class CommandConsolePanel
             _pending.Clear();
             _pendingCharacters = 0;
             _outputDropped = false;
+            _stdout = new();
+            _stderr = new();
         }
-
-        _stdout = new();
-        _stderr = new();
     }
 
-    private void ClearTranscript()
+    internal void ClearTranscript()
     {
-        ResetOutputState();
+        // Clear the visible and queued text, not an in-flight parser's state.
+        lock (_outputGate)
+        {
+            _pending.Clear();
+            _pendingCharacters = 0;
+            _outputDropped = false;
+        }
+
         _transcript.Clear();
     }
 
-    private void DrainOutput()
+    internal void DrainOutput()
     {
-        CliOutputChunk[] chunks;
+        (AnsiTextRun Run, CliOutputStream Stream)[] runs;
         bool dropped;
 
         lock (_outputGate)
         {
-            chunks = _pending.ToArray();
+            runs = _pending.ToArray();
             dropped = _outputDropped;
             _pending.Clear();
             _pendingCharacters = 0;
@@ -68,41 +84,28 @@ internal sealed partial class CommandConsolePanel
         }
 
         if (dropped)
-        {
-            _stdout = new();
-            _stderr = new();
             AppendNotice("Output backlog exceeded its limit; some output was discarded.", OutputSeverity.Warning);
-        }
 
-        if (chunks.Length == 0)
+        if (runs.Length == 0)
             return;
 
-        int start = _transcript.SelectionStart;
-        int length = _transcript.SelectionLength;
-        bool follow = length == 0 && start == _transcript.TextLength;
+        var viewport = CaptureViewport();
 
-        foreach (var chunk in chunks)
-        {
-            var parser = chunk.Stream == CliOutputStream.StandardOutput ? _stdout : _stderr;
+        foreach (var (run, stream) in runs)
+            AppendRun(run, stream);
 
-            foreach (var run in parser.Parse(chunk.Text))
-                AppendRun(run, chunk.Stream);
-        }
-
-        TrimAndRestoreSelection(start, length, follow);
+        TrimAndRestoreSelection(viewport);
     }
 
     internal void AppendNotice(string message, OutputSeverity severity = OutputSeverity.Normal)
     {
-        int start = _transcript.SelectionStart;
-        int length = _transcript.SelectionLength;
-        bool follow = length == 0 && start == _transcript.TextLength;
+        var viewport = CaptureViewport();
         _transcript.Select(_transcript.TextLength, 0);
         _transcript.SelectionFont = _consoleFont;
         _transcript.SelectionColor = OutputPanel.ColorFor(severity, ToolingAppearance.Current);
         _transcript.SelectionBackColor = _transcript.BackColor;
         _transcript.SelectedText = message + "\n";
-        TrimAndRestoreSelection(start, length, follow);
+        TrimAndRestoreSelection(viewport);
     }
 
     private void AppendRun(AnsiTextRun run, CliOutputStream stream)
@@ -148,26 +151,80 @@ internal sealed partial class CommandConsolePanel
         _transcript.SelectedText = run.Text;
     }
 
-    private void TrimAndRestoreSelection(int start, int length, bool follow)
+    private const int EmGetScrollPos = 0x04DD;
+    private const int EmSetScrollPos = 0x04DE;
+    private const int SbVert = 1;
+    private const uint SifAll = 0x17;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ScrollInfo
+    {
+        public uint Size;
+        public uint Mask;
+        public int Min;
+        public int Max;
+        public uint Page;
+        public int Position;
+        public int TrackPosition;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetScrollInfo(nint window, int bar, ref ScrollInfo info);
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendScrollMessage(nint window, int message, nint unused, ref Point point);
+
+    private readonly record struct TranscriptViewport(int Start, int Length, bool Follow, Point Scroll);
+
+    private TranscriptViewport CaptureViewport()
+    {
+        int start = _transcript.SelectionStart;
+        int length = _transcript.SelectionLength;
+        var scroll = Point.Empty;
+        bool atBottom = true;
+
+        if (_transcript.IsHandleCreated)
+        {
+            var info = new ScrollInfo { Size = (uint)Marshal.SizeOf<ScrollInfo>(), Mask = SifAll };
+
+            if (GetScrollInfo(_transcript.Handle, SbVert, ref info))
+                atBottom = info.Position >= Math.Max(info.Min, info.Max - Math.Max(0, (long)info.Page - 1));
+
+            SendScrollMessage(_transcript.Handle, EmGetScrollPos, 0, ref scroll);
+        }
+
+        return new(start, length, atBottom && length == 0, scroll);
+    }
+
+    private void TrimAndRestoreSelection(TranscriptViewport viewport)
     {
         int removed = Math.Max(0, _transcript.TextLength - TranscriptLimit);
+        var scroll = viewport.Scroll;
 
         if (removed > 0)
         {
+            // Keep the same surviving line in view after the oldest text is removed.
+            int offset = _transcript.GetPositionFromCharIndex(removed).Y -
+                         _transcript.GetPositionFromCharIndex(0).Y;
+            scroll.Y = Math.Max(0, scroll.Y - Math.Max(0, offset));
             _transcript.Select(0, removed);
             _transcript.SelectedText = "";
         }
 
-        if (follow)
+        if (viewport.Follow)
         {
             _transcript.Select(_transcript.TextLength, 0);
             _transcript.ScrollToCaret();
         }
         else
         {
-            int first = Math.Clamp(start - removed, 0, _transcript.TextLength);
-            int last = Math.Clamp(start + length - removed, first, _transcript.TextLength);
+            int first = Math.Clamp(viewport.Start - removed, 0, _transcript.TextLength);
+            int last = Math.Clamp(viewport.Start + viewport.Length - removed, first, _transcript.TextLength);
             _transcript.Select(first, last - first);
+
+            if (_transcript.IsHandleCreated)
+                SendScrollMessage(_transcript.Handle, EmSetScrollPos, 0, ref scroll);
         }
     }
 
