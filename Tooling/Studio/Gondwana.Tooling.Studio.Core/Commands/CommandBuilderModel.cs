@@ -27,7 +27,7 @@ internal sealed record BuilderParameter(
         item.GetProperty(name).EnumerateArray().Select(value => value.GetString()!).ToArray();
 }
 
-internal sealed record BuilderCommand(string Name, string Description, string Effect, BuilderParameter[] Parameters)
+internal sealed record BuilderCommand(string Name, string Description, string Effect, bool StudioAllowed, BuilderParameter[] Parameters)
 {
     public override string ToString() => Name;
 
@@ -37,6 +37,7 @@ internal sealed record BuilderCommand(string Name, string Description, string Ef
                 item.GetProperty("name").GetString()!,
                 item.GetProperty("description").GetString()!,
                 item.GetProperty("effect").GetString()!,
+                ConsoleExecutionPolicy.IsStudioAllowed(item),
                 item.GetProperty("arguments").EnumerateArray().Concat(item.GetProperty("options").EnumerateArray())
                     .Select(BuilderParameter.Read).ToArray()))
             .OrderBy(command => command.Name, StringComparer.Ordinal).ToArray();
