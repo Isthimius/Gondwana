@@ -132,7 +132,7 @@ public sealed class AnsiOutputParser
 
             if (code is 38 or 48)
             {
-                AnsiColor? color = null;
+                AnsiColor color;
 
                 if (i + 2 < codes.Length && codes[i + 1] == 5)
                 {
