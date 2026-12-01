@@ -8,12 +8,17 @@ using Gondwana.Cli.Commands.Publish;
 using Gondwana.Cli.Commands.Run;
 using Gondwana.Cli.Commands.Templates;
 using Gondwana.Cli.Commands.Tilesheets;
+using Gondwana.Extensibility;
 using Gondwana.Logging;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Spectre.Console.Cli;
 
-// Suppress engine info/debug logs so they don't pollute CLI output.
-EngineLogger.SetLogLevel(LogLevel.Warning);
+// Keep stdout available for command reports, including machine-readable JSON.
+using var loggerFactory = LoggerFactory.Create(builder => builder
+    .SetMinimumLevel(LogLevel.Warning)
+    .AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace));
+new ServiceCollection().AddSingleton<ILoggerFactory>(loggerFactory).AddEngineLogging();
 EngineLogger.Mode = EngineLoggingMode.Synchronous;
 
 var app = new CommandApp();
