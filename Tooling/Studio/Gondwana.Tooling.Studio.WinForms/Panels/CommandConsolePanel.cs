@@ -129,6 +129,12 @@ internal sealed partial class CommandConsolePanel : UserControl
 
     internal void Start()
     {
+        if (_searchHistory)
+        {
+            AcceptSuggestion();
+            return;
+        }
+
         if (_cancellation is not null || IsDisposed || Disposing || !Directory.Exists(_workingDirectory))
             return;
 
