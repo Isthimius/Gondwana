@@ -41,6 +41,10 @@ blazor:
 # engine/runtime/build changes are covered by the full nightly/manual/release run.
 winforms:
   - 'Tooling/Studio/**'
+  - 'Tooling/Gondwana.Cli/**'
+  - 'Tooling/scripts/Publish-WindowsTooling.ps1'
+  - 'Tooling/scripts/Test-WindowsToolingBundle.ps1'
+  - 'Testing/Gondwana.Tests/Cli/StudioCliProcessRunnerTests.cs'
   # Tooling dependencies maintained alongside Studio.
   - 'Tooling/Gondwana.Tooling.Assets/**'
   - 'Tooling/Gondwana.Tooling.Importers/**'
@@ -89,10 +93,26 @@ winforms_scene_viewer:
 # Studio references all standalone editors plus the plugin/asset/importer layers.
 winforms_studio:
   - 'Tooling/Studio/**'
+  - 'Tooling/Gondwana.Cli/**'
+  - 'Tooling/scripts/Publish-WindowsTooling.ps1'
+  - 'Tooling/scripts/Test-WindowsToolingBundle.ps1'
+  - 'Testing/Gondwana.Tests/Cli/StudioCliProcessRunnerTests.cs'
   - 'Tooling/Gondwana.Tooling.Assets/**'
   - 'Tooling/Gondwana.Tooling.Importers/**'
   - 'Testing/Gondwana.Tooling.Studio.WinForms.Tests/**'
   - 'Testing/Gondwana.Tooling.Importers.Tests/Fixtures/**'
+
+# Publish and execute the actual Windows bundle only for CLI/bundle inputs.
+studio_cli:
+  - 'Tooling/Studio/Gondwana.Tooling.Studio.Core/Commands/**'
+  - 'Tooling/Studio/Gondwana.Tooling.Studio.Core/Gondwana.Tooling.Studio.Core.csproj'
+  - 'Tooling/Gondwana.Tooling.Assets/**'
+  - 'Tooling/Gondwana.Tooling.Importers/**'
+  - 'Testing/Gondwana.Tooling.Studio.WinForms.Tests/Gondwana.Tooling.Studio.WinForms.Tests.csproj'
+  - 'Tooling/Gondwana.Cli/**'
+  - 'Tooling/scripts/Publish-WindowsTooling.ps1'
+  - 'Tooling/scripts/Test-WindowsToolingBundle.ps1'
+  - 'Testing/Gondwana.Tests/Cli/StudioCliProcessRunnerTests.cs'
 
 winforms_importers:
   - 'Tooling/Gondwana.Tooling.Importers/**'
