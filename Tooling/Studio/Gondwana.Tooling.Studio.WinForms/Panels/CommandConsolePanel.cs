@@ -15,6 +15,7 @@ internal sealed partial class CommandConsolePanel : UserControl
     private readonly TextBox _input;
     private readonly ToolStripItem _run;
     private readonly ToolStripItem _stop;
+    private readonly ToolStripButton _builder;
     private readonly ToolStripLabel _status = new("CLI not checked");
     private readonly Label _directory = new() { AutoSize = true, Dock = DockStyle.Fill, AutoEllipsis = true };
     private readonly System.Windows.Forms.Timer _drainTimer = new() { Interval = 50 };
@@ -36,6 +37,11 @@ internal sealed partial class CommandConsolePanel : UserControl
         _stop = ToolbarGlyphs.AddEditingButton(toolbar, "Stop", ToolbarGlyphs.EditingCommand.Stop, (_, _) => Cancel());
         ToolbarGlyphs.AddEditingButton(toolbar, "Copy", ToolbarGlyphs.EditingCommand.Duplicate, (_, _) => CopyTranscript());
         ToolbarGlyphs.AddEditingButton(toolbar, "Clear", ToolbarGlyphs.EditingCommand.Prune, (_, _) => ClearTranscript());
+        _builder = new ToolStripButton("Builder", null, (_, _) => ShowBuilder())
+        {
+            ToolTipText = "Open the catalog-driven Command Builder"
+        };
+        toolbar.Items.Insert(2, _builder);
         toolbar.Items.Add(new ToolStripSeparator());
         toolbar.Items.Add(_status);
 
@@ -261,9 +267,41 @@ internal sealed partial class CommandConsolePanel : UserControl
         bool running = _cancellation is not null;
         _run.Enabled = !running && Directory.Exists(_workingDirectory);
         _stop.Enabled = running;
+        _builder.Enabled = _run.Enabled;
         // Keep the focused prompt enabled while execution is in progress. Disabling
         // it would transfer keyboard focus to another pane and interrupt command entry.
         _input.ReadOnly = running;
+    }
+
+    private void ShowBuilder()
+    {
+        if (_cancellation is not null || IsDisposed || Disposing)
+            return;
+
+        DismissCompletion();
+        string directory = _workingDirectory;
+        using var dialog = new CommandBuilderForm(directory, _input.Text, async token =>
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
+            return await Task.Run(() =>
+            {
+                var runner = new CliProcessRunner(CliInstallation.Locate(AppContext.BaseDirectory));
+                return new CliCatalogClient(runner).ReadAsync(directory, _expectedVersion, timeout.Token);
+            }, timeout.Token).ConfigureAwait(false);
+        });
+
+        if (dialog.ShowDialog(this) != DialogResult.OK || IsDisposed || Disposing)
+            return;
+
+        // Insert and Execute share the normal prompt path; the fresh execution
+        // handshake and safety gate remain authoritative.
+        SetInput(dialog.CommandText);
+        _historyIndex = -1;
+        _input.Focus();
+
+        if (dialog.ExecuteRequested)
+            Start();
     }
 
     private void Cancel()
