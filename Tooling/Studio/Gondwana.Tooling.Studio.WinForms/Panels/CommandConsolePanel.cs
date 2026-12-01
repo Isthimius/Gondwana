@@ -110,12 +110,13 @@ internal sealed partial class CommandConsolePanel : UserControl
         var transcriptHost = new Panel { Dock = DockStyle.Fill };
         transcriptHost.Controls.Add(_transcript);
         InitializeCompletion(transcriptHost, toolbar);
+        InitializeIntegration(toolbar);
         layout.Controls.Add(transcriptHost, 0, 2);
         layout.Controls.Add(entry, 0, 3);
         Controls.Add(layout);
         _drainTimer.Tick += (_, _) => DrainOutput();
         AppendNotice("Gondwana Command Console. Enter 'commands' or 'help' to get started.");
-        AppendNotice("Read-only commands only; commands use saved content, not unsaved editor changes.");
+        AppendNotice("Commands use saved content. File changes require review and document-safety approval.");
         UpdateControls();
     }
 
@@ -176,16 +177,19 @@ internal sealed partial class CommandConsolePanel : UserControl
         _historyIndex = -1;
         _runningDirectory = _workingDirectory;
         _cancellation = new CancellationTokenSource();
-        _execution = ExecuteAsync(arguments, _runningDirectory, _cancellation, recordHistory: !preserveInput);
+        bool useCredentials = _credentials.Checked && !preserveInput;
+        _credentials.Checked = false;
+        _execution = ExecuteAsync(arguments, _runningDirectory, _cancellation, recordHistory: !preserveInput, useCredentials);
     }
 
-    private async Task ExecuteAsync(string[] arguments, string directory, CancellationTokenSource cancellation, bool recordHistory)
+    private async Task ExecuteAsync(string[] arguments, string directory, CancellationTokenSource cancellation, bool recordHistory, bool useCredentials)
     {
         UpdateControls();
         _directory.Text = "Running in: " + directory;
         _status.Text = "Checking CLI…";
         ResetOutputState();
         _drainTimer.Start();
+        IDisposable? mutation = null;
 
         try
         {
@@ -203,8 +207,25 @@ internal sealed partial class CommandConsolePanel : UserControl
                 return;
 
             cancellation.Token.ThrowIfCancellationRequested();
-            var label = ConsoleCommandInput.ValidateReadOnly(Catalog, arguments);
-            AppendNotice("gondwana> " + label, OutputSeverity.Important);
+            var plan = ConsoleExecutionPolicy.Plan(Catalog, arguments);
+            var prepared = PrepareCredentials(Catalog, plan, arguments, directory, useCredentials);
+            cancellation.Token.ThrowIfCancellationRequested();
+
+            if (plan.ChangesFiles)
+            {
+                if (PrepareMutation is null || RunMutation is null)
+                    throw new InvalidOperationException("Studio document-safety integration is unavailable.");
+
+                mutation = await PrepareMutation(string.Join(' ', arguments.Select(ConsoleCompletion.Quote)), directory, cancellation.Token);
+
+                if (mutation is null)
+                    throw new OperationCanceledException();
+            }
+
+            AppendNotice("gondwana> " + plan.Label, OutputSeverity.Important);
+
+            if (prepared.Input is not null)
+                AppendNotice("Protected invocation: raw output is withheld to prevent credential disclosure.", OutputSeverity.Warning);
 
             if (_hasDirtyDocuments())
                 AppendNotice("Unsaved editor changes are not included.", OutputSeverity.Warning);
@@ -213,16 +234,21 @@ internal sealed partial class CommandConsolePanel : UserControl
             int columns = Math.Clamp(
                 _transcript.ClientSize.Width / Math.Max(1, TextRenderer.MeasureText("M", _consoleFont, Size.Empty, TextFormatFlags.NoPadding).Width),
                 40, 240);
-            var result = await Task.Run(
-                () => runner.RunDisplayAsync(arguments, directory, QueueOutput, columns, cancellation.Token),
+            Task<CliProcessResult> Run() => Task.Run(() => prepared.Input is { } input
+                ? runner.RunProtectedAsync(prepared.Arguments, directory, input, columns, cancellation.Token)
+                : runner.RunDisplayAsync(prepared.Arguments, directory, QueueOutput, columns, cancellation.Token),
                 cancellation.Token);
+
+            var result = plan.ChangesFiles
+                ? await RunMutation!(Run, cancellation.Token)
+                : await Run();
 
             if (IsDisposed || Disposing)
                 return;
 
             DrainOutput();
 
-            if (recordHistory && result.ExitCode == 0)
+            if (recordHistory && prepared.Input is null && result.ExitCode == 0)
                 RecordHistory(arguments);
 
             string elapsed = result.Elapsed.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
@@ -230,7 +256,7 @@ internal sealed partial class CommandConsolePanel : UserControl
                 result.ExitCode == 0 ? OutputSeverity.Normal : OutputSeverity.Error);
             _status.Text = $"Exit {result.ExitCode} — {Catalog.CliVersion}";
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
             if (!IsDisposed && !Disposing)
             {
@@ -244,12 +270,13 @@ internal sealed partial class CommandConsolePanel : UserControl
             if (!IsDisposed && !Disposing)
             {
                 DrainOutput();
-                AppendNotice(ex is OperationCanceledException ? "CLI discovery timed out." : ex.Message, OutputSeverity.Error);
+                AppendNotice(useCredentials ? "Protected invocation failed." : ex.Message, OutputSeverity.Error);
                 _status.Text = "Failed";
             }
         }
         finally
         {
+            mutation?.Dispose();
             cancellation.Dispose();
             _cancellation = null;
 
@@ -268,6 +295,7 @@ internal sealed partial class CommandConsolePanel : UserControl
         _run.Enabled = !running && Directory.Exists(_workingDirectory);
         _stop.Enabled = running;
         _builder.Enabled = _run.Enabled;
+        _credentials.Enabled = _run.Enabled;
         // Keep the focused prompt enabled while execution is in progress. Disabling
         // it would transfer keyboard focus to another pane and interrupt command entry.
         _input.ReadOnly = running;
