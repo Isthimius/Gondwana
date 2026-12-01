@@ -29,6 +29,9 @@ internal static class ConsoleResourceCommands
             if (location.AssetEntryName is { } entry)
                 arguments.AddRange(["--source-entry", entry, "--type", location.AssetType.ToString()]);
 
+            else if (AssetArchiveFormat.IsArchive(file))
+                arguments.Add("--archive");
+
             return arguments.ToArray();
         }
 
