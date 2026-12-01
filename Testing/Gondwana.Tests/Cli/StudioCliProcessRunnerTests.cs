@@ -35,16 +35,24 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
 
         var bundle = Path.Combine(studio, CliInstallation.FolderName);
         Directory.CreateDirectory(bundle);
+        Assert.False(CliInstallation.TryLocate(studio, out string missing, out string? error));
+        Assert.Equal(Path.Combine(bundle, CliInstallation.ExecutableName), missing);
+        Assert.Contains("incomplete", error!);
         Assert.Throws<FileNotFoundException>(() => CliInstallation.Locate(studio));
         var bundled = Path.Combine(bundle, CliInstallation.ExecutableName);
         File.WriteAllText(bundled, "");
         Assert.Equal(bundled, CliInstallation.Locate(studio));
+        Assert.True(CliInstallation.TryLocate(studio, out string found, out string? successError));
+        Assert.Equal(bundled, found);
+        Assert.Null(successError);
     }
 
     [Fact]
     public void MissingInstallationDoesNotSearchWorkingDirectoryOrPath()
     {
         File.WriteAllText(Path.Combine(_root, CliInstallation.ExecutableName), "");
+        Assert.False(CliInstallation.TryLocate(_root, out _, out string? error));
+        Assert.Contains("not found", error!);
         Assert.Throws<FileNotFoundException>(() => CliInstallation.Locate(_root));
     }
 
