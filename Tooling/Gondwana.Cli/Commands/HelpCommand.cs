@@ -101,6 +101,12 @@ internal sealed class HelpCommand : Command
         table.AddRow("[cyan]gondwana templates list[/]", "List installed Gondwana templates.");
         table.AddRow("[cyan]gondwana pack[/]", "Pack a directory of files into an asset bundle (shorthand).");
         table.AddRow("[cyan]gondwana assets pack[/]", "Pack a directory of files into an asset bundle.");
+        table.AddRow("[cyan]gondwana assets import <source> <archive>[/]", "Preview or commit a semantic import.");
+
+        table.AddRow("[cyan]gondwana assets replace <source> <archive>[/]", "Preview or commit raw replacement of a typed entry.");
+
+        table.AddRow("[cyan]gondwana assets references --scope <path>[/]", "Inspect scoped asset references.");
+
         table.AddRow("[cyan]gondwana assets list[/]", "List all assets in a bundle.");
         table.AddRow("[cyan]gondwana assets extract[/]", "Extract all assets from a bundle to a directory.");
 
