@@ -82,6 +82,27 @@ runner tests are in `Testing/Gondwana.Tests/Cli/StudioCliProcessRunnerTests.cs`.
 The package validator checks executable/runtime files and versions on Linux and
 can execute the catalog handshake on Windows. The Studio UI remains unchanged.
 
+## Phase 3 implementation notes
+
+The pane is `Panels/CommandConsolePanel.cs` and `.Output.cs` in the WinForms shell;
+registered as `shell.command-console` by `MainForm.AddTool`, default bottom dock.
+`MainForm.SetWorkingDirectory` updates its context and shutdown awaits
+`StopAndWaitAsync`. The panel checks catalog schema/version before executing,
+uses `CliProcessRunner.RunDisplayAsync` (width measured at launch), and consumes
+bounded queued output on a UI timer. CLI opts into noninteractive UTF-8 ANSI
+output via `GONDWANA_CLI_DISPLAY_WIDTH`; machine-readable runs remove that variable.
+`AnsiOutputParser` retains split SGR sequences and per-stream styles, discards
+terminal controls, and preserves text. Transcript max 250,000 chars; pending
+queue max 128,000 chars; no persisted transcript. `ConsoleCommandInput.Parse`
+uses double quotes with doubled quotes inside an argument, literal backslashes,
+and optional gondwana prefix. `ValidateReadOnly` deliberately allows only
+catalog read-only commands and help, rejects sensitive/unknown options, and
+returns a command-name-only echo. Do not bypass this boundary before Phase 6;
+refine safe execution, credential redaction, and mutation safeguards together.
+The panel exposes the validated catalog snapshot for Phase 4; do not duplicate
+catalog metadata. Autocomplete and history remain unimplemented. Tests cover
+parsing, ANSI rendering primitives, redirected actual CLI output and docking.
+
 ## Continuation workflow
 
 Read AGENTS.md and docs/ai/README.md, then current CLI Program.cs, catalog source/tests,

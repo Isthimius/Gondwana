@@ -274,6 +274,9 @@ public sealed class DockLayoutTests
         {
             var working = Tool(studio, "Working directory");
             var output = Tool(studio, "Output");
+            var console = Tool(studio, "Command Console");
+            Assert.Equal(DockState.DockBottom, console.DockState);
+            console.Hide();
             working.Show(studio.Workspace, DockState.DockRight);
             studio.Workspace.DockRightPortion = .35;
             output.Show(studio.Workspace, DockState.DockLeft);
@@ -288,8 +291,9 @@ public sealed class DockLayoutTests
         using (var studio = Studio())
         {
             Assert.Empty(studio.Documents);
-            Assert.Equal(4, studio.Workspace.Contents.Count);
+            Assert.Equal(5, studio.Workspace.Contents.Count);
             Assert.NotNull(Tool(studio, "Dependency Explorer"));
+            Assert.True(Tool(studio, "Command Console").IsHidden);
             var working = Tool(studio, "Working directory");
             Assert.True(working.IsHidden);
             Assert.Equal(DockState.DockRight, working.Pane.DockState);
@@ -310,6 +314,7 @@ public sealed class DockLayoutTests
             Assert.True(document.Document.Dirty());
             Assert.Equal(DockState.DockLeft, working.DockState);
             Assert.Equal(DockState.DockBottom, Tool(studio, "Output").DockState);
+            Assert.Equal(DockState.DockBottom, Tool(studio, "Command Console").DockState);
         }
 
         using (var studio = Studio())
@@ -340,7 +345,7 @@ public sealed class DockLayoutTests
                 File.ReadAllText(Layout("shell")).Replace("shell.working-directory", "plugin.uninstalled"));
 
         using var restored = Studio();
-        Assert.Equal(4, restored.Workspace.Contents.Count);
+        Assert.Equal(5, restored.Workspace.Contents.Count);
         Assert.False(Tool(restored, "Working directory").IsHidden);
         Assert.Equal(!corrupt, Tool(restored, "Output").IsHidden);
     });
@@ -397,7 +402,6 @@ public sealed class DockLayoutTests
                 yield return nested;
         }
     }
-
     private static void PumpUntil(Func<bool> done)
     {
         var elapsed = Stopwatch.StartNew();

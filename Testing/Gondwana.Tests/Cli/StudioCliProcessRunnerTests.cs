@@ -77,6 +77,11 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
         Assert.Equal(CliCatalogClient.SupportedSchemaVersion, catalog.SchemaVersion);
         Assert.Contains(catalog.Catalog.GetProperty("commands").EnumerateArray(),
             command => command.GetProperty("name").GetString() == "assets diagnostics");
+        Assert.Equal("external", catalog.Catalog.GetProperty("commands").EnumerateArray()
+            .Single(command => command.GetProperty("name").GetString() == "templates list")
+            .GetProperty("effect").GetString());
+        Assert.Throws<InvalidOperationException>(() => ConsoleCommandInput.ValidateReadOnly(catalog, ["templates", "list"]));
+        Assert.Equal("templates list --help", ConsoleCommandInput.ValidateReadOnly(catalog, ["templates", "list", "--help"]));
     }
 
     [Fact]
@@ -278,6 +283,43 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
         {
             return false;
         }
+    }
+
+    [Fact]
+    public async Task DisplayModeProducesAnsiAndLeavesJsonMachineReadable()
+    {
+        var runner = DevelopmentRunner();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var text = new StringBuilder();
+        var result = await runner.RunDisplayAsync(
+            ["help"], _root,
+            chunk =>
+            {
+                if (chunk.Stream == CliOutputStream.StandardOutput)
+                    text.Append(chunk.Text);
+            },
+            80, timeout.Token);
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains("\u001b[", text.ToString());
+        var parser = new AnsiOutputParser();
+        var runs = parser.Parse(text.ToString());
+        Assert.Contains(runs, run => run.Style.Foreground is not null || run.Style.Bold);
+        Assert.DoesNotContain('\u001b', string.Concat(runs.Select(run => run.Text)));
+
+        text.Clear();
+        result = await runner.RunAsync(
+            ["commands", "--json"], _root,
+            chunk =>
+            {
+                if (chunk.Stream == CliOutputStream.StandardOutput)
+                    text.Append(chunk.Text);
+            },
+            timeout.Token);
+
+        Assert.Equal(0, result.ExitCode);
+        using var document = JsonDocument.Parse(text.ToString());
+        Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
     }
 
     private static CliProcessRunner DevelopmentRunner()

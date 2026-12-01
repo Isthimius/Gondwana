@@ -46,6 +46,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         "Gondwana authoring files|*.gaf;*.zip;*.gts;*.gani;*.gsnd;*.gscn;*.gspr|All files|*.*";
 
     private readonly OutputViewModel _output = new();
+    private readonly CommandConsolePanel _commandConsole;
 
     internal static readonly (string Format, string Label)[] NewFileFormats =
     [
@@ -188,6 +189,13 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             "shell.output",
             "Output",
             new OutputPanel(_output),
+            DockState.DockBottom);
+
+        _commandConsole = new CommandConsolePanel(() => _documents.Any(document => document.Document.Dirty()));
+        AddTool(
+            "shell.command-console",
+            "Command Console",
+            _commandConsole,
             DockState.DockBottom);
 
         InitializeDependencies();
@@ -688,6 +696,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             _plugins.NotifyProjectClosed();
 
         Browser.SetDirectory(path);
+        _commandConsole.SetWorkingDirectory(path);
 
         foreach (var document in _documents.ToArray())
             RefreshSourceRegistrations(document);
@@ -1163,6 +1172,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     internal async Task<bool> ApproveShutdown()
     {
+        await _commandConsole.StopAndWaitAsync();
+
         foreach (var document in _documents.ToArray())
             if (!await ConfirmClose(document))
                 return false;

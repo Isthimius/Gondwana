@@ -308,7 +308,7 @@ internal static class CliApplication
 
                 branch.AddCommand<TemplatesListCommand>("list")
                     .WithDescription("List installed Gondwana templates.")
-                    .WithEffect("readOnly");
+                    .WithEffect("external");
             });
 
         root.AddCommand<AssetsPackCommand>("pack")

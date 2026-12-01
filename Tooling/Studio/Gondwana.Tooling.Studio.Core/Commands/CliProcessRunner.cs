@@ -38,16 +38,33 @@ public sealed class CliProcessRunner
     public string Executable { get; }
 
     /// <summary>Runs structured arguments using a specific existing working directory.</summary>
-    public async Task<CliProcessResult> RunAsync(
+    public Task<CliProcessResult> RunAsync(
         IReadOnlyList<string> arguments,
         string workingDirectory,
         Action<CliOutputChunk> output,
         CancellationToken cancellationToken = default)
+        => RunCoreAsync(arguments, workingDirectory, output, null, cancellationToken);
+
+    /// <summary>Runs a command with opt-in ANSI presentation at the requested column width.</summary>
+    public Task<CliProcessResult> RunDisplayAsync(
+        IReadOnlyList<string> arguments,
+        string workingDirectory,
+        Action<CliOutputChunk> output,
+        int columns,
+        CancellationToken cancellationToken = default) =>
+        RunCoreAsync(arguments, workingDirectory, output, Math.Clamp(columns, 40, 240), cancellationToken);
+
+    private async Task<CliProcessResult> RunCoreAsync(
+        IReadOnlyList<string> arguments,
+        string workingDirectory,
+        Action<CliOutputChunk> output,
+        int? columns,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
-        var start = CreateStartInfo(Executable, workingDirectory, arguments);
+        var start = CreateStartInfo(Executable, workingDirectory, arguments, columns);
         var stopwatch = Stopwatch.StartNew();
 
         using var process = Process.Start(start)
@@ -133,7 +150,8 @@ public sealed class CliProcessRunner
     internal static ProcessStartInfo CreateStartInfo(
         string executable,
         string workingDirectory,
-        IReadOnlyList<string> arguments)
+        IReadOnlyList<string> arguments,
+        int? columns = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workingDirectory);
 
@@ -154,6 +172,12 @@ public sealed class CliProcessRunner
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
+
+        // Machine-readable invocations must not inherit display mode.
+        start.Environment.Remove("GONDWANA_CLI_DISPLAY_WIDTH");
+
+        if (columns.HasValue)
+            start.Environment["GONDWANA_CLI_DISPLAY_WIDTH"] = columns.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         foreach (var argument in arguments)
             start.ArgumentList.Add(argument);
