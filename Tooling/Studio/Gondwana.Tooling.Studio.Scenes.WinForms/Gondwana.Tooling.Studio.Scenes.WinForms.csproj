@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <RootNamespace>$(MSBuildProjectName)</RootNamespace>
         <AssemblyName>$(MSBuildProjectName)</AssemblyName>
@@ -12,7 +12,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <IsPackable>false</IsPackable>
     </PropertyGroup>
-    
+
     <ItemGroup>
         <InternalsVisibleTo Include="Gondwana.Tooling.Scenes.WinForms.Tests" />
         <PackageReference Include="DockPanelSuite" Version="3.1.1" />
@@ -24,6 +24,8 @@
         <ProjectReference Include="..\Shared\WinForms\Theming\Gondwana.Tooling.Studio.Shared.WinForms.Theming.csproj" />
         <ProjectReference Include="..\..\..\Gondwana\Gondwana.csproj" />
         <ProjectReference Include="..\..\Gondwana.Tooling.Assets\Gondwana.Tooling.Assets.csproj" />
-    </ItemGroup>
 
+        <ProjectReference Include="..\Gondwana.Tooling.Studio.SceneViewer.WinForms\Gondwana.Tooling.Studio.SceneViewer.WinForms.csproj"
+                          ReferenceOutputAssembly="false" />
+    </ItemGroup>
 </Project>

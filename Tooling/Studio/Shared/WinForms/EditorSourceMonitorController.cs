@@ -106,6 +106,7 @@ public sealed class EditorSourceMonitorController : IDisposable
         public required Func<bool> Commit { get; init; }
         public required Func<IEnumerable<(AssetLocation Location, byte[] Bytes)>> Roots { get; init; }
         public required Func<AssetLocation> ReferenceOwner { get; init; }
+        public Func<string>? SourceReferenceSignature { get; init; }
         public required Action Reload { get; init; }
         public required Action SaveAs { get; init; }
         public required Func<bool> RefreshPreviews { get; init; }
@@ -160,6 +161,7 @@ public sealed class EditorSourceMonitorController : IDisposable
         private long _generation;
         private bool _disposed, _queued, _caption;
         private DocumentSourceVersion? _prompted;
+        private string? _registeredSourceSignature;
         public bool ContentStale { get; private set; }
         public bool PreviewStale { get; private set; }
         public string? Problem { get; private set; }
@@ -209,7 +211,15 @@ public sealed class EditorSourceMonitorController : IDisposable
                     _queued = false;
 
                     if (!_disposed)
+                    {
+                        var signature = _adapter.SourceReferenceSignature?.Invoke();
+
+                        if (signature is not null && signature == _registeredSourceSignature &&
+                            !ContentStale && !PreviewStale)
+                            return;
+
                         Reconcile();
+                    }
                 },
                 null);
         }
@@ -267,6 +277,8 @@ public sealed class EditorSourceMonitorController : IDisposable
             if (_disposed)
                 return;
 
+            _registeredSourceSignature = null;
+            bool complete = true;
             var found = new HashSet<AssetLocation>(DocumentSourceDependencies.Comparer);
             var versions = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentSourceDependencies.Comparer);
 
@@ -284,6 +296,7 @@ public sealed class EditorSourceMonitorController : IDisposable
                                            or InvalidOperationException or
                                            NullReferenceException or Newtonsoft.Json.JsonException)
             {
+                complete = false;
                 found.UnionWith(_dependencies.Keys);
             }
 
@@ -313,6 +326,10 @@ public sealed class EditorSourceMonitorController : IDisposable
             foreach (var (location, version) in _dependencies)
                 if (!_sources.ContainsKey(location))
                     Register(location, version, DocumentSourceRole.Dependency);
+
+            if (complete && _dependencies.Keys.All(_sources.ContainsKey) &&
+                (_adapter.Location() is not { } owner || _sources.ContainsKey(owner)))
+                _registeredSourceSignature = _adapter.SourceReferenceSignature?.Invoke();
 
             if (ContentStale && _adapter.Location() is { } currentLocation && _adapter.Accepted() is { } baseline &&
                 DocumentSourceVersion.Read(currentLocation, Password(currentLocation.Path)) == baseline)

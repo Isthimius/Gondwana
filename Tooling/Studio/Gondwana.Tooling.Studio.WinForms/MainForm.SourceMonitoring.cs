@@ -30,10 +30,23 @@ public sealed partial class MainForm
                 var tab = _documents.FirstOrDefault(d => d.Document == model);
 
                 if (tab is not null && !tab.IsDisposed)
+                {
+                    var signature = SceneSourceSignature(model);
+
+                    if (signature is not null && signature == model.RegisteredSourceSignature &&
+                        !model.ContentStale && !model.PreviewStale)
+                        return;
+
                     RefreshSourceRegistrations(tab);
+                }
             },
             null);
     }
+
+    private static string? SceneSourceSignature(StudioDocument model) =>
+        model.Editor is Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl scene
+            ? scene.Document.SourceReferenceSignature()
+            : null;
 
     // Reuse the existing format/reference walker, including every logical member. This is a
     // subscription inventory, not a second graph or workspace scan. Remote URIs are omitted by References.
@@ -69,6 +82,8 @@ public sealed partial class MainForm
             return;
 
         var model = tab.Document;
+        model.RegisteredSourceSignature = null;
+        bool complete = true;
         var previous = model.Sources.ToDictionary(p => p.Key, p => p.Value.Accepted, DocumentLocationComparer.Instance);
         var discovered = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentLocationComparer.Instance);
         var observed = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
@@ -84,6 +99,7 @@ public sealed partial class MainForm
         {
             // Preserve both previously monitored dependencies and valid references yielded
             // before an invalid member interrupted the walk (including on the first open).
+            complete = false;
             observed.UnionWith(
                 model.Sources.Where(p => p.Value.Role == DocumentSourceRole.Dependency).Select(p => p.Key));
 
@@ -118,6 +134,10 @@ public sealed partial class MainForm
 
             Register(dependency, version, DocumentSourceRole.Dependency);
         }
+
+        if (complete && dependencies.All(model.Sources.ContainsKey) &&
+            (primary is null || model.Sources.ContainsKey(primary)))
+            model.RegisteredSourceSignature = SceneSourceSignature(model);
 
         // A registration recreated after a file reverted starts at the accepted bytes;
         // no change notification will fire for that recovery. Clear an obsolete conflict

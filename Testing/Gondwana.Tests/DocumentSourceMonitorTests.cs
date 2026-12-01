@@ -41,6 +41,81 @@ public sealed class DocumentSourceMonitorTests : IDisposable
         Assert.NotEqual(captured, DocumentSourceVersion.Read(location));
     }
 
+    [Fact]
+    public void DependencyDiscoveryReadsEachPhysicalArchiveOncePerPass()
+    {
+        var path = Path.Combine(_root, "assets.gaf");
+
+        void Save(string secondKey)
+        {
+            using var archive = AssetsFile.LoadOrCreate(
+                path,
+                null,
+                false,
+                register: false);
+
+            foreach (var (entryName, key) in new[] { ("first.gani", "first"), ("second.gani", secondKey) })
+            {
+                var definitionPath = Path.Combine(_root, entryName);
+                AnimationDefinitionSerializer.SaveAll(definitionPath, [new() { Key = key }]);
+                using var bytes = new MemoryStream(File.ReadAllBytes(definitionPath));
+                archive.Add(AssetTypes.AnimationDefinition, entryName, bytes);
+            }
+
+            archive.Save();
+        }
+
+        Save("second");
+        var owner = Loose("scene.gscn", AssetTypes.SceneDefinition);
+        SceneDefinitionSerializer.SaveAll(
+            owner.Path,
+            [
+                new()
+                {
+                    ID = "scene",
+                    AnimationSources =
+                    [
+                        SceneAnimationSourceDefinition.Packed("first", path, "first.gani"),
+                        SceneAnimationSourceDefinition.Packed("second", path, "second.gani")
+                    ]
+                }
+            ]);
+
+        var first = new AssetLocation(AssetTypes.AnimationDefinition, path, "first.gani");
+        var second = new AssetLocation(AssetTypes.AnimationDefinition, path, "second.gani");
+
+        Dictionary<AssetLocation, DocumentSourceVersion> Discover()
+        {
+            int reads = 0;
+            var versions = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentSourceDependencies.Comparer);
+            var observed = new HashSet<AssetLocation>(DocumentSourceDependencies.Comparer);
+            var found = DocumentSourceDependencies.Discover(
+                owner,
+                [(owner, File.ReadAllBytes(owner.Path))],
+                false,
+                _ =>
+                {
+                    reads++;
+                    return null;
+                },
+                versions,
+                observed).ToArray();
+
+            Assert.Equal(2, found.Length);
+            Assert.Equal(1, reads);
+            Assert.Equal(DocumentSourceVersion.Read(first), versions[first]);
+            Assert.Equal(DocumentSourceVersion.Read(second), versions[second]);
+            return versions;
+        }
+
+        var before = Discover();
+        Save("changed");
+        var after = Discover();
+        Assert.Equal(before[first].ContentHash, after[first].ContentHash);
+        Assert.NotEqual(before[second].ContentHash, after[second].ContentHash);
+        Assert.NotEqual(before[first].PhysicalHash, after[first].PhysicalHash);
+    }
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), "SourceMonitor-" + Guid.NewGuid());
     public DocumentSourceMonitorTests() => Directory.CreateDirectory(_root);
     public void Dispose() => Directory.Delete(_root, true);

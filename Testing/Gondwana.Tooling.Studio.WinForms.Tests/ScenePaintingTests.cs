@@ -42,6 +42,17 @@ public sealed partial class CompositionTests
         editor.AddTilesheetSources([gts]);
         Application.DoEvents();
 
+        var registrations = child.Document.Sources.ToArray();
+        Assert.NotEmpty(registrations);
+
+        void AssertSourcesUnchanged()
+        {
+            Assert.Equal(registrations.Length, child.Document.Sources.Count);
+
+            foreach (var (location, registration) in registrations)
+                Assert.Same(registration, child.Document.Sources[location]);
+        }
+
         var source = Descendants(editor).OfType<TreeView>().Single(tree =>
             tree.Nodes.Count > 0 && tree.Nodes[0].Text.StartsWith("terrain", StringComparison.Ordinal));
 
@@ -81,6 +92,7 @@ public sealed partial class CompositionTests
 
         Click();
         Application.DoEvents();
+        AssertSourcesUnchanged();
         var tile = Assert.Single(layer.Tiles);
         Assert.Equal("terrain", tile.Frame!.Tilesheet);
         Assert.Equal("default", tile.Frame.RegionName);
@@ -90,14 +102,18 @@ public sealed partial class CompositionTests
         Click();
         Application.DoEvents();
         Assert.Empty(layer.Tiles);
+        AssertSourcesUnchanged();
         Assert.EndsWith(" *", child.Text);
         var edit = studio.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "&Edit");
         edit.DropDownItems[0].PerformClick();
         Application.DoEvents();
         Assert.Equal("original", Assert.Single(layer.Tiles).Nickname);
+        AssertSourcesUnchanged();
         edit.DropDownItems[1].PerformClick();
         Application.DoEvents();
         Assert.Empty(layer.Tiles);
+
+        AssertSourcesUnchanged();
 
         // The same shared canvas supports rectangle commands and grouped drag strokes in Studio.
         Point Cell(int x, int y) => new(

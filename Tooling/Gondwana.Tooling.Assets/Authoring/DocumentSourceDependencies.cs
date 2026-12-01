@@ -33,6 +33,7 @@ public static class DocumentSourceDependencies
         var pending = new Queue<(AssetLocation Location, byte[] Bytes)>(roots);
         var visited = new HashSet<AssetLocation>(pending.Select(p => p.Location), Comparer) { owner };
         Exception? incomplete = null;
+        using var archives = new DiscoveryArchives();
 
         while (pending.TryDequeue(out var item))
         {
@@ -72,32 +73,15 @@ public static class DocumentSourceDependencies
 
                 try
                 {
-                    var physical = File.ReadAllBytes(reference.Path);
-                    var hash = DocumentSourceVersion.Hash(physical);
+                    string hash;
 
                     if (reference.AssetEntryName is null)
-                        bytes = physical;
-                    else
                     {
-                        using var stream = new MemoryStream(physical, writable: false);
-
-                        using var archive = AssetsFile.Load(
-                            stream,
-                            password(reference.Path),
-                            register: false,
-                            sourcePath: reference.Path);
-
-                        if (!archive.GetAllEntries().Any(e => e.AssetType == reference.AssetType &&
-                                                              StringComparer.OrdinalIgnoreCase.Equals(
-                                                                  e.AssetName,
-                                                                  reference.AssetEntryName)))
-                            throw new FileNotFoundException($"Referenced typed entry is missing: {reference}");
-
-                        using var entry = archive.Get(reference.AssetType, reference.AssetEntryName)!;
-                        using var content = new MemoryStream();
-                        entry.CopyTo(content);
-                        bytes = content.ToArray();
+                        bytes = File.ReadAllBytes(reference.Path);
+                        hash = DocumentSourceVersion.Hash(bytes);
                     }
+                    else
+                        (bytes, hash) = archives.Read(reference, password);
 
                     versions[reference] = new(DocumentSourceStatus.Available, hash, DocumentSourceVersion.Hash(bytes));
                 }
@@ -119,6 +103,58 @@ public static class DocumentSourceDependencies
             throw new IOException(
                 "Some dependency references could not be read; retain the previous inventory.",
                 incomplete);
+    }
+
+    // The traversal owns a fresh snapshot of each physical archive. Never retain
+    // these across discovery passes: a subsequent pass must see external writes.
+    private sealed class DiscoveryArchives : IDisposable
+    {
+        private readonly Dictionary<string, (AssetsFile Archive, string Hash, HashSet<AssetsFileEntry> Entries)> _archives =
+            new(Paths);
+
+        internal (byte[] Bytes, string Hash) Read(AssetLocation reference, Func<string, string?> password)
+        {
+            if (!_archives.TryGetValue(reference.Path, out var snapshot))
+            {
+                var physical = File.ReadAllBytes(reference.Path);
+                var hash = DocumentSourceVersion.Hash(physical);
+                using var stream = new MemoryStream(physical, writable: false);
+                var archive = AssetsFile.Load(
+                    stream,
+                    password(reference.Path),
+                    register: false,
+                    sourcePath: reference.Path);
+
+                try
+                {
+                    snapshot = (archive, hash, archive.GetAllEntries().ToHashSet());
+                    _archives.Add(reference.Path, snapshot);
+                }
+                catch
+                {
+                    archive.Dispose();
+                    throw;
+                }
+            }
+
+            var key = new AssetsFileEntry { AssetType = reference.AssetType, AssetName = reference.AssetEntryName! };
+
+            if (!snapshot.Entries.Contains(key))
+                throw new FileNotFoundException($"Referenced typed entry is missing: {reference}");
+
+            using var entry = snapshot.Archive.Get(reference.AssetType, reference.AssetEntryName!)!;
+            using var content = new MemoryStream();
+            entry.CopyTo(content);
+            return (content.ToArray(), snapshot.Hash);
+        }
+
+        public void Dispose()
+        {
+            foreach (var snapshot in _archives.Values)
+                snapshot.Archive.Dispose();
+
+            _archives.Clear();
+        }
     }
 
     private static bool PathEquals(string left, string right) => Paths.Equals(left, right);

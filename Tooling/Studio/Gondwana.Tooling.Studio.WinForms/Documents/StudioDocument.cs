@@ -36,6 +36,7 @@ internal sealed class StudioDocument : IDisposable
     internal DocumentSourceVersion? PromptedConflict { get; set; }
     internal long SourceGeneration { get; set; }
     internal bool SourcesQueued { get; set; }
+    internal string? RegisteredSourceSignature { get; set; }
 
     internal Dictionary<AssetLocation, DocumentSourceMonitor.Registration> Sources { get; } =
         new(DocumentLocationComparer.Instance);
