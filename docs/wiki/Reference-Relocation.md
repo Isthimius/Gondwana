@@ -110,3 +110,15 @@ Copy/export uses staged output and backups for ordinary rollback; it does not cl
 Physical operations treat a complete document as one unit. They do not rename/delete individual logical members, rewrite arbitrary C#, infer application-specific relationships, cascade deletion, remove orphaned assets, or garbage-collect unused content. Editor root renaming is not a project-wide reference-aware logical rename. Coordinating several dirty editor models and automatic crash recovery remain separate future work. Recovery is manual as described above; concurrent external writers must be stopped.
 
 Useful follow-ups are automated recovery review, coordinated dirty-document operations, and richer cross-archive credential UX. They are not prerequisites for the supported scoped workflows and are not implemented here.
+
+
+### Read-only CLI reference inspection
+
+Use `gondwana assets references --scope ./Assets` to inspect resolved physical
+references, logical selectors, remote URIs and scan diagnostics. Add
+`--target ./Assets/terrain.png` to show inbound references only. For a packed
+target specify the archive path plus `--entry <name> --type <AssetTypes>`.
+Protected archives can be supplied with `--credentials <json-file>` (absolute
+archive paths mapped to passwords). The scan is read-only; an incomplete scan
+returns exit code 1 and may omit references. Results never establish references
+outside the explicitly declared scope.

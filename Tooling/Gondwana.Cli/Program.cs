@@ -46,7 +46,11 @@ app.Configure(config =>
         "assets",
         branch =>
         {
-            branch.SetDescription("Pack, inspect, validate, and unpack asset bundles.");
+            branch.SetDescription("Pack, inspect, validate, unpack, and edit asset bundles.");
+
+            branch.AddCommand<AssetsImportCommand>("import").WithDescription("Preview or commit a semantic asset import into an existing archive.");
+            branch.AddCommand<AssetsReplaceCommand>("replace").WithDescription("Preview or commit replacement of an exact typed archive entry.");
+            branch.AddCommand<AssetsReferencesCommand>("references").WithDescription("Inspect scoped local and external asset references.");
 
             branch.AddCommand<AssetsMoveCommand>("move").WithDescription(
                 "Preview or commit a scoped reference-aware move/rename; use --scope and --commit.");
