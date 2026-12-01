@@ -17,6 +17,7 @@ internal static class ConsoleExecutionPolicy
         var command = catalog.Catalog.GetProperty("commands").EnumerateArray()
             .Single(item => item.GetProperty("name").GetString() == label);
         string effect = command.GetProperty("effect").GetString()!;
+
         if (!IsStudioAllowed(command))
             throw new InvalidOperationException("This command must run in the standalone CLI; Studio only enables explicitly supported commands.");
 
