@@ -5,7 +5,6 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
-using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Gondwana.Cli.Commands.Definitions;
@@ -54,11 +53,16 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
 
             if (ShowInfo)
             {
-                AnsiConsole.WriteLine($"Document: {location}");
+                DefinitionConsole.Heading($"Document: {location}");
 
                 foreach (var (identity, member) in members)
                     PrintMember(identity, member);
             }
+
+            var references = DefinitionConsole.Table("Member", "Type", "Path / Entry", "Selector");
+            var external = DefinitionConsole.Table("Member", "Field", "URI (not fetched)");
+            int referenceCount = 0;
+            int externalCount = 0;
 
             SemanticPackPlan.Discover(
                 location,
@@ -67,27 +71,51 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
                 reference =>
                 {
                     if (ShowInfo)
-                        AnsiConsole.WriteLine($"Reference: {reference.Member} -> {reference.Target} ({reference.Selector ?? "physical resource"})");
+                    {
+                        DefinitionConsole.Row(
+                            references,
+                            reference.Member,
+                            reference.Target.AssetType,
+                            reference.Target.AssetEntryName is null
+                                ? reference.Target.Path
+                                : $"{reference.Target.Path} :: {reference.Target.AssetEntryName}",
+                            reference.Selector);
+                        referenceCount++;
+                    }
                 },
                 cancellationToken,
                 (_, error) => errors.Add(error.Message),
                 (member, uri, field) =>
                 {
                     if (ShowInfo)
-                        AnsiConsole.WriteLine($"External URI: {member} {field} -> {uri} (not fetched)");
+                    {
+                        DefinitionConsole.Row(external, member, field, uri);
+                        externalCount++;
+                    }
                 });
 
-            foreach (var error in errors)
-                AnsiConsole.WriteLine($"Fail: {error}");
+            if (referenceCount > 0)
+            {
+                DefinitionConsole.Heading("Resolved dependencies");
+                DefinitionConsole.Write(references);
+            }
 
-            if (errors.Count == 0)
-                AnsiConsole.WriteLine($"OK: {members.Length} definition(s) validated.");
+            if (externalCount > 0)
+            {
+                DefinitionConsole.Heading("External URIs");
+                DefinitionConsole.Write(external);
+            }
+
+            foreach (var error in errors)
+                DefinitionConsole.Error(error);
+
+            DefinitionConsole.Result(errors.Count == 0, members.Length);
 
             return errors.Count == 0 ? 0 : 1;
         }
         catch (Exception ex)
         {
-            AnsiConsole.WriteLine($"Fail: {ex.Message}");
+            DefinitionConsole.Error(ex.Message);
             return 1;
         }
     }
@@ -97,41 +125,124 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
         switch (member)
         {
             case AnimationDefinition animation:
-                AnsiConsole.WriteLine(
-                    $"Animation: {identity}; cycle {animation.CycleType}; throttle {animation.ThrottleTime}s; frames {animation.Frames.Count}; tilesheet sources {animation.TilesheetSources.Count}");
-                AnsiConsole.WriteLine($"  Next cycle: {animation.NextCycleKey ?? "(none)"}; hide on end: {animation.HideTileOnCycleEnd}");
-
-                foreach (var frame in animation.Frames)
-                    AnsiConsole.WriteLine($"  Frame: {frame.Tilesheet}/{frame.RegionName} ({frame.XTile}, {frame.YTile}); duration {frame.DurationSeconds?.ToString() ?? "default"}");
-
+                PrintAnimation(identity, animation);
                 break;
             case SceneDefinition scene:
-                AnsiConsole.WriteLine(
-                    $"Scene: {identity}; layers {scene.Layers.Count}; tilesheet sources {scene.TilesheetSources.Count}; animation sources {scene.AnimationSources.Count}; collision groups {scene.CollisionGroups.Count}; profiles {scene.CollisionProfiles.Count}");
-
-                foreach (var layer in scene.Layers)
-                    AnsiConsole.WriteLine(
-                        $"  Layer: {layer.ID}; {layer.CoordinateSystemType}; grid {layer.Columns} x {layer.Rows}; tile {layer.TileWidth} x {layer.TileHeight}; placements {layer.Tiles.Count}; z-order {layer.ZOrder}; parallax {layer.Parallax}; visible {layer.Visible}");
-
+                PrintScene(identity, scene);
                 break;
             case SpriteDefinition sprites:
-                AnsiConsole.WriteLine(
-                    $"Sprite definition: {identity}; sprites {sprites.Sprites.Count}; scene sources {sprites.SceneSources.Count}; tilesheet sources {sprites.TilesheetSources.Count}; animation sources {sprites.AnimationSources.Count}");
-
-                foreach (var sprite in sprites.Sprites)
-                    AnsiConsole.WriteLine(
-                        $"  Sprite: {sprite.Nickname ?? sprite.Id.ToString()}; scene {sprite.SceneId}/{sprite.SceneLayerId}; position {sprite.Position}; animation {sprite.AnimationKey ?? "(none)"}");
-
+                PrintSprites(identity, sprites);
                 break;
             case AudioDefinition audio:
-                AnsiConsole.WriteLine($"Audio definition: {identity}; resources {audio.Resources.Count}");
-
-                foreach (var resource in audio.Resources)
-                    AnsiConsole.WriteLine(
-                        $"  Resource: {resource.Key}; {resource.SourceKind}; volume {resource.Volume}; pan {resource.Pan}; speed {resource.PlaybackSpeed}; loop {resource.IsLooping}");
-
+                PrintAudio(identity, audio);
                 break;
         }
+    }
+
+    private static void PrintAnimation(string identity, AnimationDefinition animation)
+    {
+        DefinitionConsole.Heading($"Animation: {identity}");
+        DefinitionConsole.Summary(
+            ("Cycle", animation.CycleType),
+            ("Throttle (s)", animation.ThrottleTime),
+            ("Frames", animation.Frames.Count),
+            ("Tilesheet sources", animation.TilesheetSources.Count),
+            ("Next cycle", animation.NextCycleKey),
+            ("Hide on end", animation.HideTileOnCycleEnd));
+        var table = DefinitionConsole.Table("#", "Tilesheet", "Region", "Frame (X, Y)", "Duration (s)");
+
+        for (int i = 0; i < animation.Frames.Count; i++)
+        {
+            var frame = animation.Frames[i];
+            DefinitionConsole.Row(
+                table,
+                i,
+                frame.Tilesheet,
+                frame.RegionName,
+                $"({frame.XTile}, {frame.YTile})",
+                frame.DurationSeconds?.ToString() ?? "Default");
+        }
+
+        DefinitionConsole.Heading("Frames");
+        DefinitionConsole.Write(table);
+    }
+
+    private static void PrintScene(string identity, SceneDefinition scene)
+    {
+        DefinitionConsole.Heading($"Scene: {identity}");
+        DefinitionConsole.Summary(
+            ("Layers", scene.Layers.Count),
+            ("Tile placements", scene.Layers.Sum(layer => (long)layer.Tiles.Count)),
+            ("Tilesheet sources", scene.TilesheetSources.Count),
+            ("Animation sources", scene.AnimationSources.Count),
+            ("Collision groups", scene.CollisionGroups.Count),
+            ("Collision profiles", scene.CollisionProfiles.Count));
+        var table = DefinitionConsole.Table(
+            "Layer", "Coordinates", "Grid", "Tile size", "Placements", "Z", "Parallax", "Visible");
+
+        foreach (var layer in scene.Layers)
+        {
+            DefinitionConsole.Row(
+                table,
+                layer.ID,
+                layer.CoordinateSystemType,
+                $"{layer.Columns} x {layer.Rows}",
+                $"{layer.TileWidth} x {layer.TileHeight}",
+                layer.Tiles.Count,
+                layer.ZOrder,
+                layer.Parallax,
+                layer.Visible ? "Yes" : "No");
+        }
+
+        DefinitionConsole.Heading("Scene layers");
+        DefinitionConsole.Write(table);
+    }
+
+    private static void PrintSprites(string identity, SpriteDefinition sprites)
+    {
+        DefinitionConsole.Heading($"Sprite definition: {identity}");
+        DefinitionConsole.Summary(
+            ("Sprites", sprites.Sprites.Count),
+            ("Scene sources", sprites.SceneSources.Count),
+            ("Tilesheet sources", sprites.TilesheetSources.Count),
+            ("Animation sources", sprites.AnimationSources.Count));
+        var table = DefinitionConsole.Table("Sprite", "Scene", "Layer", "Position", "Animation");
+
+        foreach (var sprite in sprites.Sprites)
+        {
+            DefinitionConsole.Row(
+                table,
+                sprite.Nickname ?? sprite.Id.ToString(),
+                sprite.SceneId,
+                sprite.SceneLayerId,
+                sprite.Position,
+                sprite.AnimationKey);
+        }
+
+        DefinitionConsole.Heading("Sprites");
+        DefinitionConsole.Write(table);
+    }
+
+    private static void PrintAudio(string identity, AudioDefinition audio)
+    {
+        DefinitionConsole.Heading($"Audio definition: {identity}");
+        DefinitionConsole.Summary(("Resources", audio.Resources.Count));
+        var table = DefinitionConsole.Table("Resource", "Source", "Volume", "Pan", "Speed", "Loop");
+
+        foreach (var resource in audio.Resources)
+        {
+            DefinitionConsole.Row(
+                table,
+                resource.Key,
+                resource.SourceKind,
+                resource.Volume,
+                resource.Pan,
+                resource.PlaybackSpeed,
+                resource.IsLooping ? "Yes" : "No");
+        }
+
+        DefinitionConsole.Heading("Audio resources");
+        DefinitionConsole.Write(table);
     }
 }
 
