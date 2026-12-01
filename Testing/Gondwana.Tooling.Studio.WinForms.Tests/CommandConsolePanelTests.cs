@@ -197,7 +197,7 @@ public sealed class CommandConsolePanelTests
         string directory = Path.GetTempPath();
         string archive = Path.Combine(directory, "my game.gaf");
         var location = new AssetLocation(AssetTypes.SceneDefinition, archive, "world one");
-        Assert.Equal(new[] { "scene", "info", archive, "--entry", "world one" },
+        Assert.Equal(new[] { "scene", "info", archive, "--entry", "world one", "--root", directory },
             ConsoleResourceCommands.Create(location, directory, "Inspect"));
         Assert.Equal(new[] { "assets", "references", "--scope", directory, "--target", archive,
             "--entry", "world one", "--type", "SceneDefinition" },
@@ -208,6 +208,31 @@ public sealed class CommandConsolePanelTests
         Assert.DoesNotContain("--commit", deletion);
         var loose = new AssetLocation(AssetTypes.Misc, Path.Combine(directory, "image.png"));
         Assert.Equal("delete", ConsoleResourceCommands.Create(loose, directory, "Delete preview")[1]);
+    }
+
+    [Fact]
+    public void WholeArchiveReferencesUseArchiveScope()
+    {
+        string directory = Path.GetTempPath();
+        string archive = Path.Combine(directory, "my game.gaf");
+        var location = new AssetLocation(AssetTypes.Misc, archive);
+        Assert.Equal(new[] { "assets", "references", "--scope", archive },
+            ConsoleResourceCommands.Create(location, directory, "References"));
+    }
+
+    [Fact]
+    public void NativeDraftsUseWorkingRootOnlyForContainedSupportedDocuments()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "project");
+        string nested = Path.Combine(directory, "audio", "music.gsnd");
+        string outside = Path.Combine(Path.GetTempPath(), "project-other", "music.gsnd");
+        string tilesheet = Path.Combine(directory, "tiles.gts");
+        Assert.Equal(new[] { "audio", "validate", nested, "--root", directory },
+            ConsoleResourceCommands.Create(new AssetLocation(AssetTypes.AudioDefinition, nested), directory, "Validate"));
+        Assert.Equal(new[] { "audio", "info", outside },
+            ConsoleResourceCommands.Create(new AssetLocation(AssetTypes.AudioDefinition, outside), directory, "Inspect"));
+        Assert.Equal(new[] { "tilesheet", "validate", tilesheet },
+            ConsoleResourceCommands.Create(new AssetLocation(AssetTypes.TilesheetDefinition, tilesheet), directory, "Validate"));
     }
 
     private static RichTextBox Transcript(Control control) =>
