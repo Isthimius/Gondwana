@@ -15,8 +15,10 @@ internal static class ConsoleExecutionPolicy
         var command = catalog.Catalog.GetProperty("commands").EnumerateArray()
             .Single(item => item.GetProperty("name").GetString() == label);
         string effect = command.GetProperty("effect").GetString()!;
-        bool content = label.StartsWith("assets ", StringComparison.Ordinal) ||
-                       label.StartsWith("import ", StringComparison.Ordinal) || label == "pack";
+        bool content = label is "assets import" or "assets replace" or "assets move" or "assets delete"
+            or "assets pack" or "pack" or "assets unpack" or "assets extract" or "assets generate-keys"
+            or "import convert" or "import analyze" or "import formats" or "assets references" or "assets diagnostics"
+            or "assets list" or "assets inspect" or "assets validate";
         bool native = label.Split(' ')[0] is "animation" or "scene" or "sprite" or "audio" or "tilesheet";
 
         if (effect == "readOnly")
