@@ -29,6 +29,17 @@ Ctrl+R to search the session history. History is not saved across restarts;
 protected credential options and rejected/unsuccessful commands are not recorded.
 The standalone CLI remains authoritative for argument validation.
 
+Choose **Builder** in the console toolbar to compose a command visually. The
+version-checked catalog supplies command descriptions, required parameters,
+flags, choices, defaults and path/entry selectors. Select a command, fill its
+fields and review the generated command line. **Edit generated command** lets
+you revise the draft directly; uncheck it to regenerate from the fields.
+**Insert Command** places the draft in the prompt without running it; **Execute**
+uses the normal console execution path. Commands outside the current read-only
+execution policy may be drafted but not executed. Protected credential options
+cannot be inserted or executed. Relative paths use the Working Directory, and
+archive entry browsing is limited to saved, unprotected archive metadata.
+
 ## External changes and document conflicts
 
 Studio watches the physical sources of open documents and their explicit local
