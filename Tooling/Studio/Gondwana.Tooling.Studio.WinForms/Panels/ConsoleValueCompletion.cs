@@ -1,5 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Tooling.Studio.Core.Commands;
+using ICSharpCode.SharpZipLib;
 using ICSharpCode.SharpZipLib.Zip;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
