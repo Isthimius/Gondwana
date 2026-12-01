@@ -21,6 +21,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.WinForms.Tests" />
+        <!-- Build the matching development apphost; Studio launches it as a separate process. -->
+        <ProjectReference Include="..\..\Gondwana.Cli\Gondwana.Cli.csproj" ReferenceOutputAssembly="false" Private="false" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishSingleFile;PublishTrimmed" />
         <ProjectReference Include="..\Gondwana.Tooling.Studio.Audio.WinForms\Gondwana.Tooling.Studio.Audio.WinForms.csproj" />
         <ProjectReference Include="..\Gondwana.Tooling.Studio.Core\Gondwana.Tooling.Studio.Core.csproj" />
         <ProjectReference Include="..\Gondwana.Tooling.Studio.Assets.WinForms\Gondwana.Tooling.Studio.Assets.WinForms.csproj" />
