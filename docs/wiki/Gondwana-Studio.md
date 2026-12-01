@@ -8,8 +8,7 @@ Studio is optional development tooling. It does not replace Gondwana's code-firs
 
 **View > Command Console** opens a dockable, themed CLI transcript and prompt.
 It runs the matching bundled CLI using the current Working Directory, not a
-shell or globally installed tool. Source builds require the CLI built in the
-same configuration as Studio. Studio checks the catalog schema and exact
+shell or globally installed tool. Building the Studio startup project also builds the CLI in the matching configuration. Studio checks the catalog schema and exact
 informational version before execution. Paths containing spaces use double
 quotes; backslashes are literal and the `gondwana` prefix is optional.
 
@@ -397,7 +396,6 @@ The outer shell owns global tools and documents. Each editor owns its own panes.
 For example, the Scene editor owns panes such as Scene structure, Scene preview, source browsers, Properties, Tile properties, and Validation. Those panes stay inside the Scene document instead of becoming global Studio windows.
 
 The **View** menu can restore global tools and hidden panes belonging to the active editor.
-
 ## Layout persistence
 
 DockPanelSuite layouts are stored per user under:
