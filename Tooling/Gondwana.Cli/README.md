@@ -24,7 +24,7 @@ to stderr. The schema version is `1`, independent of the CLI version.
 The catalog contains `cliVersion`, `groups` (name and description), and `commands`.
 Each command includes its full path (`name`), description, default-branch marker,
 optional `aliasOf`, argument and option metadata, examples as arrays of argument
-tokens, and a conservative effect classification. Argument/option descriptors
+tokens, an explicit boolean `studioAllowed`, and a conservative effect classification. Studio requires `studioAllowed: true` for execution (except contextual help/version); `external` and `unknown` effects remain blocked. Eligibility is declared alongside the effect in the CLI registration, not inferred from the command name. Argument/option descriptors
 include the original Spectre template, aliases, positional index, required flag,
 value type, value/flag behavior, declared default, completion kind, extension or
 choice hints, and a sensitive-value marker. Packed-entry options also expose
@@ -980,3 +980,12 @@ Pack and unpack write on invocation; they do not use move/delete's preview/commi
 Move/delete use per-archive `--credentials` maps. Pack/unpack use `--password`; it is also used for external archives they inspect. Move returns 0 on success and 1 on failure. Delete additionally returns 2 when surviving references block a safe preview/commit. Force does not bypass incomplete discovery, invalid paths, missing credentials, or stale plans.
 
 See [Reference Relocation](https://github.com/Isthimius/Gondwana/wiki/Reference-Relocation#shared-tooling-and-safety) for scope, manual crash recovery, open-document restrictions, and deliberate limitations.
+
+## Studio Command Console
+
+The matching Windows Studio distribution includes the CLI. Studio invokes it
+with structured arguments and a version-checked catalog, not a system shell.
+See the [Studio command console documentation](https://github.com/Isthimius/Gondwana/wiki/Gondwana-Studio#command-console)
+for supported content operations, previews, document-safety checks and the
+separate protected-archive credential workflow. External process and project
+management commands continue to use the standalone CLI.

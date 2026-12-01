@@ -14,7 +14,7 @@ internal sealed partial class CommandBuilderForm
 
         if (parameter.Sensitive)
         {
-            _fields.Controls.Add(new Label { Text = "Protected option — unavailable", AutoSize = true }, 1, row);
+            _fields.Controls.Add(new Label { Text = "Use console credential prompt", AutoSize = true }, 1, row);
             AddFullWidthLabel(parameter.Description);
             return;
         }
@@ -24,6 +24,7 @@ internal sealed partial class CommandBuilderForm
             var flag = new CheckBox { Name = parameter.Name, Text = "Include", AutoSize = true, AccessibleName = label };
             flag.CheckedChanged += (_, _) => RefreshDraft();
             _readers.Add(parameter.Name, () => new(flag.Checked, []));
+            _writers.Add(parameter.Name, value => flag.Checked = value.Included);
             _fields.Controls.Add(flag, 1, row);
         }
         else
@@ -62,6 +63,13 @@ internal sealed partial class CommandBuilderForm
             }
 
             _fields.Controls.Add(actions, 2, row);
+            _writers.Add(parameter.Name, value =>
+            {
+                if (include is not null)
+                    include.Checked = value.Included;
+
+                editor.Text = string.Join(parameter.Repeatable ? Environment.NewLine : "", value.Values);
+            });
             _readers.Add(parameter.Name, () =>
             {
                 var values = ReadValues(editor, parameter.Repeatable);

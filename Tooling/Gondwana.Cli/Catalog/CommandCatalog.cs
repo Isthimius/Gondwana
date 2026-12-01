@@ -19,6 +19,7 @@ internal sealed class CatalogEntry
     public bool IsDefault { get; init; }
     public string? AliasOf { get; set; }
     public string Effect { get; set; } = "unknown";
+    public bool StudioAllowed { get; set; }
     public string? EffectOption { get; set; }
     public bool? EffectWhenPresent { get; set; }
     public List<string[]> Examples { get; } = [];

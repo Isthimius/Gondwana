@@ -145,7 +145,7 @@ public sealed class CommandConsolePanelTests
               "groups": [],
               "commands": [
                 {
-                  "name": "inspect", "description": "Inspect files", "effect": "readOnly",
+                  "name": "inspect", "description": "Inspect files", "effect": "readOnly", "studioAllowed": true,
                   "arguments": [
                     {"name":"file","template":"<file>","description":"File","position":0,"required":true,
                      "takesValue":true,"valueOptional":false,"repeatable":false,"sensitive":false,
@@ -157,7 +157,7 @@ public sealed class CommandConsolePanelTests
                      "kind":"secret","valueType":"string","aliases":["--password"],"choices":[],"extensions":[],"defaultValue":null}
                   ]
                 },
-                {"name":"modify","description":"Modify files","effect":"mutating","arguments":[],"options":[]}
+                {"name":"modify","description":"Modify files","effect":"mutating","studioAllowed":false,"arguments":[],"options":[]}
               ]
             }
             """);

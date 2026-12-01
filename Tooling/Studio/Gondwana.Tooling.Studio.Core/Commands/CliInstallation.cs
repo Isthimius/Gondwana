@@ -14,17 +14,28 @@ public static class CliInstallation
     /// <returns>The absolute executable path.</returns>
     public static string Locate(string studioDirectory)
     {
+        if (TryLocate(studioDirectory, out string executable, out string? error))
+            return executable;
+
+        throw new FileNotFoundException(error, executable);
+    }
+
+    /// <summary>Checks for the matching CLI without throwing when installation files are absent.</summary>
+    internal static bool TryLocate(string studioDirectory, out string executable, out string? error)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(studioDirectory);
+        error = null;
         var root = Path.GetFullPath(studioDirectory);
         var bundled = Path.Combine(root, FolderName);
-        var executable = Path.Combine(bundled, ExecutableName);
+        executable = Path.Combine(bundled, ExecutableName);
 
         if (Directory.Exists(bundled))
         {
             if (File.Exists(executable))
-                return executable;
+                return true;
 
-            throw new FileNotFoundException("The bundled Gondwana CLI installation is incomplete. Extract the entire Studio distribution.", executable);
+            error = "The bundled Gondwana CLI installation is incomplete. Extract the entire Studio distribution.";
+            return false;
         }
 
         // Only recognize the known Studio project/build layout. Never search
@@ -55,13 +66,12 @@ public static class CliInstallation
             executable = Path.Combine(tooling.FullName, "Gondwana.Cli", "bin", parts[0], "net10.0", ExecutableName);
 
             if (File.Exists(executable))
-                return executable;
+                return true;
 
             break;
         }
 
-        throw new FileNotFoundException(
-            "Gondwana CLI was not found. Extract the complete Studio distribution or build Tooling/Gondwana.Cli in the same configuration as Studio.",
-            executable);
+        error = "Gondwana CLI was not found. Extract the complete Studio distribution or build Tooling/Gondwana.Cli in the same configuration as Studio.";
+        return false;
     }
 }

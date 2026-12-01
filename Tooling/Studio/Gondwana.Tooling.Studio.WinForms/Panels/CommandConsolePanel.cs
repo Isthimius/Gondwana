@@ -41,6 +41,7 @@ internal sealed partial class CommandConsolePanel : UserControl
         {
             ToolTipText = "Open the catalog-driven Command Builder"
         };
+        ToolbarGlyphs.SetEditingGlyph(_builder, ToolbarGlyphs.EditingCommand.Properties, toolbar.ImageScalingSize.Width);
         toolbar.Items.Insert(2, _builder);
         toolbar.Items.Add(new ToolStripSeparator());
         toolbar.Items.Add(_status);
@@ -63,7 +64,9 @@ internal sealed partial class CommandConsolePanel : UserControl
         _input = new TextBox
         {
             Name = "CommandInput",
-            Dock = DockStyle.Fill,
+            Anchor = AnchorStyles.Left | AnchorStyles.Right,
+            AutoSize = true,
+            BorderStyle = BorderStyle.FixedSingle,
             Font = _consoleFont,
             AccessibleName = "Gondwana command",
             PlaceholderText = "commands",
@@ -85,13 +88,20 @@ internal sealed partial class CommandConsolePanel : UserControl
         {
             Dock = DockStyle.Fill,
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
             RowCount = 1
         };
+        entry.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         entry.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         entry.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         entry.Controls.Add(new Label { Text = "gondwana>", AutoSize = true, Anchor = AnchorStyles.Left, Font = _consoleFont }, 0, 0);
         entry.Controls.Add(_input, 1, 0);
+        void SizePrompt() => entry.MinimumSize = new Size(0, _input.PreferredHeight + _input.Margin.Vertical);
+
+        _input.FontChanged += (_, _) => SizePrompt();
+        _input.DpiChangedAfterParent += (_, _) => SizePrompt();
+        SizePrompt();
 
         var layout = new TableLayoutPanel
         {
@@ -178,7 +188,9 @@ internal sealed partial class CommandConsolePanel : UserControl
         _runningDirectory = _workingDirectory;
         _cancellation = new CancellationTokenSource();
         bool useCredentials = _credentials.Checked && !preserveInput;
-        _credentials.Checked = false;
+        if (!preserveInput)
+            _credentials.Checked = false;
+
         _execution = ExecuteAsync(arguments, _runningDirectory, _cancellation, recordHistory: !preserveInput, useCredentials);
     }
 
@@ -193,7 +205,14 @@ internal sealed partial class CommandConsolePanel : UserControl
 
         try
         {
-            var runner = new CliProcessRunner(CliInstallation.Locate(AppContext.BaseDirectory));
+            if (!CliInstallation.TryLocate(AppContext.BaseDirectory, out string executable, out string? error))
+            {
+                AppendNotice(error!, OutputSeverity.Error);
+                _status.Text = "CLI unavailable";
+                return;
+            }
+
+            var runner = new CliProcessRunner(executable);
 
             using (var handshake = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token))
             {
@@ -248,7 +267,7 @@ internal sealed partial class CommandConsolePanel : UserControl
 
             DrainOutput();
 
-            if (recordHistory && prepared.Input is null && result.ExitCode == 0)
+            if (recordHistory && !plan.ChangesFiles && prepared.Input is null && result.ExitCode == 0)
                 RecordHistory(arguments);
 
             string elapsed = result.Elapsed.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
@@ -256,7 +275,7 @@ internal sealed partial class CommandConsolePanel : UserControl
                 result.ExitCode == 0 ? OutputSeverity.Normal : OutputSeverity.Error);
             _status.Text = $"Exit {result.ExitCode} — {Catalog.CliVersion}";
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
             if (!IsDisposed && !Disposing)
             {
@@ -270,7 +289,8 @@ internal sealed partial class CommandConsolePanel : UserControl
             if (!IsDisposed && !Disposing)
             {
                 DrainOutput();
-                AppendNotice(useCredentials ? "Protected invocation failed." : ex.Message, OutputSeverity.Error);
+                AppendNotice(useCredentials ? "Protected invocation failed or was cancelled." :
+                    ex is OperationCanceledException ? "Command cancelled or CLI discovery timed out." : ex.Message, OutputSeverity.Error);
                 _status.Text = "Failed";
             }
         }
@@ -307,6 +327,14 @@ internal sealed partial class CommandConsolePanel : UserControl
             return;
 
         DismissCompletion();
+
+        if (!CliInstallation.TryLocate(AppContext.BaseDirectory, out string executable, out string? error))
+        {
+            AppendNotice(error!, OutputSeverity.Error);
+            _status.Text = "CLI unavailable";
+            return;
+        }
+
         string directory = _workingDirectory;
         using var dialog = new CommandBuilderForm(directory, _input.Text, async token =>
         {
@@ -314,7 +342,7 @@ internal sealed partial class CommandConsolePanel : UserControl
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             return await Task.Run(() =>
             {
-                var runner = new CliProcessRunner(CliInstallation.Locate(AppContext.BaseDirectory));
+                var runner = new CliProcessRunner(executable);
                 return new CliCatalogClient(runner).ReadAsync(directory, _expectedVersion, timeout.Token);
             }, timeout.Token).ConfigureAwait(false);
         });

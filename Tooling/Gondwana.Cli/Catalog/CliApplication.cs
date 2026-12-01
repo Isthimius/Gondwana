@@ -25,38 +25,38 @@ internal static class CliApplication
 
         root.AddCommand<CommandsCommand>("commands")
             .WithDescription("List commands and their metadata; use --json for machine-readable output.")
-            .WithEffect("readOnly")
+            .WithEffect("readOnly", studioAllowed: true)
             .WithData(catalog);
 
         root.AddCommand<HelpCommand>("help")
             .WithDescription("Show a summary of all available commands.")
-            .WithEffect("readOnly");
+            .WithEffect("readOnly", studioAllowed: true);
 
         root.AddCommand<DoctorCommand>("doctor")
             .WithDescription("Validate your local Gondwana development environment.")
-            .WithEffect("conditional", "--fix", true);
+            .WithEffect("conditional", studioAllowed: false, "--fix", true);
 
         root.AddCommand<InfoCommand>("info")
             .WithDescription("Show information about the Gondwana project in the current directory.")
-            .WithEffect("readOnly");
+            .WithEffect("readOnly", studioAllowed: true);
 
         root.AddCommand<CheckCommand>("check")
             .WithDescription("Validate a Gondwana project's packages, resources, and configuration.")
-            .WithEffect("conditional", "--fix", true)
+            .WithEffect("conditional", studioAllowed: false, "--fix", true)
             .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
         root.AddCommand<UpgradeCommand>("upgrade")
             .WithDescription("Upgrade the referenced Gondwana package family together.")
-            .WithEffect("conditional", "--dry-run", false)
+            .WithEffect("conditional", studioAllowed: false, "--dry-run", false)
             .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
         root.AddCommand<AddCommand>("add").WithDescription("Add a Gondwana feature at the project's existing version.")
-            .WithEffect("mutating")
+            .WithEffect("mutating", studioAllowed: false)
             .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
         root.AddCommand<ServeCommand>("serve").WithDescription(
             "Serve an existing published browser build locally with WASM isolation headers.")
-            .WithEffect("external")
+            .WithEffect("external", studioAllowed: false)
             .WithHint("--project", "file-or-directory", extensions: [".csproj"])
             .WithHint("--root", "directory");
 
@@ -67,32 +67,32 @@ internal static class CliApplication
                 branch.SetDescription("Pack, inspect, validate, unpack, and edit asset bundles.");
 
                 branch.AddCommand<AssetsImportCommand>("import").WithDescription("Preview or commit a semantic asset import into an existing archive.")
-                    .WithEffect("conditional", "--commit", true)
+                    .WithEffect("conditional", studioAllowed: true, "--commit", true)
                     .WithHint("source", "file")
                     .WithHint("archive", "file", extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "archive", entryTypeParameter: "--type")
                     .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>());
                 branch.AddCommand<AssetsReplaceCommand>("replace").WithDescription("Preview or commit replacement of an exact typed archive entry.")
-                    .WithEffect("conditional", "--commit", true)
+                    .WithEffect("conditional", studioAllowed: true, "--commit", true)
                     .WithHint("source", "file")
                     .WithHint("archive", "file", extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", required: true, archiveParameter: "archive", entryTypeParameter: "--type")
                     .WithHint("--type", "choice", required: true, choices: Enum.GetNames<AssetTypes>());
                 branch.AddCommand<AssetsReferencesCommand>("references").WithDescription("Inspect scoped local and external asset references.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("--scope", "directory-or-archive", required: true, extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true)
                     .WithHint("--target", "file")
                     .WithHint("--entry", "packed-entry", archiveParameter: "--target", entryTypeParameter: "--type")
                     .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>());
                 branch.AddCommand<AssetsDiagnosticsCommand>("diagnostics").WithDescription("Validate project content and report cross-document diagnostics.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("--scope", "directory-or-archive", required: true, extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
 
                 branch.AddCommand<AssetsMoveCommand>("move").WithDescription(
                     "Preview or commit a scoped reference-aware move/rename; use --scope and --commit.")
-                    .WithEffect("conditional", "--commit", true)
+                    .WithEffect("conditional", studioAllowed: true, "--commit", true)
                     .WithHint("--scope", "directory-or-archive", required: true, extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true)
                     .WithHint("source", "file")
@@ -103,7 +103,7 @@ internal static class CliApplication
 
                 branch.AddCommand<AssetsDeleteCommand>("delete").WithDescription(
                     "Preview scoped deletion; --commit executes and --force explicitly permits known broken references.")
-                    .WithEffect("conditional", "--commit", true)
+                    .WithEffect("conditional", studioAllowed: true, "--commit", true)
                     .WithHint("--scope", "directory-or-archive", required: true, extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true)
                     .WithHint("source", "file")
@@ -112,37 +112,37 @@ internal static class CliApplication
 
                 branch.AddCommand<AssetsPackCommand>("pack")
                     .WithDescription("Pack a directory into a bundle (also available as gondwana pack).")
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: true)
                     .WithHint("source", "directory")
                     .WithHint("output", "file", extensions: [".gaf", ".zip", ".assets"]);
 
                 branch.AddCommand<AssetsListCommand>("list").WithDescription("List bundle entries and byte sizes.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
                 branch.AddCommand<AssetsInspectCommand>("inspect").WithDescription("Show bundle summary and entries.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
 
                 branch.AddCommand<AssetsExtractCommand>("unpack")
                     .WithDescription("Safely extract bundle entries; use --overwrite to replace files.")
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("output", "directory");
 
                 branch.AddCommand<AssetsExtractCommand>("extract").WithDescription("Alias for assets unpack.")
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("output", "directory")
                     .WithAliasOf("assets unpack");
 
                 branch.AddCommand<AssetsValidateCommand>("validate")
                     .WithDescription("Validate bundle integrity and tilesheet contents.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
 
                 branch.AddCommand<AssetsGenerateKeysCommand>("generate-keys")
                     .WithDescription("Generate C# asset key constants.")
-                    .WithEffect("conditional", "--output", true)
+                    .WithEffect("conditional", studioAllowed: true, "--output", true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--output", "file", extensions: [".cs"]);
             });
@@ -153,15 +153,15 @@ internal static class CliApplication
             {
                 branch.SetDescription("Analyze and convert external assets into native Gondwana definitions.");
                 branch.AddCommand<ImportFormatsCommand>("formats").WithDescription("List supported external formats.")
-                    .WithEffect("readOnly");
+                    .WithEffect("readOnly", studioAllowed: true);
                 branch.AddCommand<ImportAnalyzeCommand>("analyze").WithDescription("Preview dependencies, outputs, and diagnostics without writing.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("source", "file", extensions: ExternalImporterRegistry.CreateProviders()
                         .SelectMany(provider => provider.SupportedExtensions).Distinct(StringComparer.OrdinalIgnoreCase).ToArray())
                     .WithHint("--output", "directory", required: true)
                     .WithHint("--format", "importer", choices: ExternalImporterRegistry.CreateProviders().Select(provider => provider.Id).ToArray());
                 branch.AddCommand<ImportConvertCommand>("convert").WithDescription("Convert external assets after validating outputs.")
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: true)
                     .WithHint("source", "file", extensions: ExternalImporterRegistry.CreateProviders()
                         .SelectMany(provider => provider.SupportedExtensions).Distinct(StringComparer.OrdinalIgnoreCase).ToArray())
                     .WithHint("--output", "directory", required: true)
@@ -176,12 +176,12 @@ internal static class CliApplication
 
                 branch.AddCommand<TilesheetInfoCommand>("info")
                     .WithDescription("Show image, region, frame, and collision metadata.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file.gts", "file", extensions: [".gts"]);
 
                 branch.AddCommand<TilesheetValidateCommand>("validate")
                     .WithDescription("Validate image references, layouts, and frame metadata.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file.gts", "file", extensions: [".gts"]);
             });
 
@@ -191,13 +191,13 @@ internal static class CliApplication
             {
                 branch.SetDescription("Inspect and validate Gondwana .gani files.");
                 branch.AddCommand<AnimationInfoCommand>("info").WithDescription("Show GANI members and resolved references.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gani", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.AnimationDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
                 branch.AddCommand<AnimationValidateCommand>("validate").WithDescription("Validate GANI structure and direct references.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gani", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.AnimationDefinition))
                     .WithHint("--root", "directory")
@@ -210,13 +210,13 @@ internal static class CliApplication
             {
                 branch.SetDescription("Inspect and validate Gondwana .gscn files.");
                 branch.AddCommand<SceneInfoCommand>("info").WithDescription("Show GSCN members and resolved references.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gscn", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SceneDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
                 branch.AddCommand<SceneValidateCommand>("validate").WithDescription("Validate GSCN structure and direct references.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gscn", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SceneDefinition))
                     .WithHint("--root", "directory")
@@ -229,13 +229,13 @@ internal static class CliApplication
             {
                 branch.SetDescription("Inspect and validate Gondwana .gspr files.");
                 branch.AddCommand<SpriteInfoCommand>("info").WithDescription("Show GSPR members and resolved references.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gspr", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SpriteDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
                 branch.AddCommand<SpriteValidateCommand>("validate").WithDescription("Validate GSPR structure and direct references.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gspr", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SpriteDefinition))
                     .WithHint("--root", "directory")
@@ -248,13 +248,13 @@ internal static class CliApplication
             {
                 branch.SetDescription("Inspect and validate Gondwana .gsnd files.");
                 branch.AddCommand<AudioInfoCommand>("info").WithDescription("Show GSND members and resolved references.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gsnd", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.AudioDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
                 branch.AddCommand<AudioValidateCommand>("validate").WithDescription("Validate GSND structure and direct references.")
-                    .WithEffect("readOnly")
+                    .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gsnd", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.AudioDefinition))
                     .WithHint("--root", "directory")
@@ -270,19 +270,19 @@ internal static class CliApplication
                 branch.AddCommand<NewWinFormsCommand>("winforms")
                     .WithDescription("Create a new WinForms Gondwana project (Windows only).")
                     .WithExample("new", "winforms", "MyGame")
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: false)
                     .WithHint("--output", "directory");
 
                 branch.AddCommand<NewAvaloniaCommand>("avalonia")
                     .WithDescription("Create a new Avalonia Gondwana project (Windows, macOS, Linux).")
                     .WithExample("new", "avalonia", "MyGame")
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: false)
                     .WithHint("--output", "directory");
 
                 branch.AddCommand<NewBlazorCommand>("blazor")
                     .WithDescription("Create a new Blazor WebAssembly Gondwana project using the GPU-backed WebGL path.")
                     .WithExample("new", "blazor", "MyGame")
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: false)
                     .WithHint("--output", "directory");
             });
 
@@ -302,22 +302,22 @@ internal static class CliApplication
                         "install",
                         "--version",
                         "2.6.2-beta.1")
-                    .WithEffect("mutating");
+                    .WithEffect("mutating", studioAllowed: false);
 
                 branch.AddCommand<TemplatesUpdateCommand>("update")
                     .WithDescription(
                         "Check installed Gondwana templates for updates without downgrading newer local versions.")
-                    .WithEffect("mutating");
+                    .WithEffect("mutating", studioAllowed: false);
 
                 branch.AddCommand<TemplatesListCommand>("list")
                     .WithDescription("List installed Gondwana templates.")
-                    .WithEffect("external");
+                    .WithEffect("external", studioAllowed: false);
             });
 
         root.AddCommand<AssetsPackCommand>("pack")
             .WithDescription("Pack a directory of files into an asset bundle.")
             .WithExample("pack", "./Assets", "./game.assets")
-            .WithEffect("mutating")
+            .WithEffect("mutating", studioAllowed: true)
             .WithHint("source", "directory")
             .WithHint("output", "file", extensions: [".gaf", ".zip", ".assets"])
             .WithAliasOf("assets pack");
@@ -329,7 +329,7 @@ internal static class CliApplication
                 branch.SetDescription("Publish a Gondwana project for distribution.");
 
                 branch.SetDefaultCommand<PublishDesktopCommand>()
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: false)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
                 branch.AddCommand<PublishItchCommand>("itch")
@@ -341,7 +341,7 @@ internal static class CliApplication
                         "--project",
                         "./src/MyGame",
                         "--skip-build")
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: false)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
                 branch.AddCommand<PublishBlazorCommand>("blazor")
@@ -354,7 +354,7 @@ internal static class CliApplication
                         "./src/MyGame",
                         "--base-href",
                         "/games/mygame/")
-                    .WithEffect("mutating")
+                    .WithEffect("mutating", studioAllowed: false)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
             });
 
@@ -365,7 +365,7 @@ internal static class CliApplication
                 branch.SetDescription("Run a Gondwana project.");
 
                 branch.SetDefaultCommand<RunDesktopCommand>()
-                    .WithEffect("external")
+                    .WithEffect("external", studioAllowed: false)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
                 branch.AddCommand<RunBlazorCommand>("blazor")
@@ -376,7 +376,7 @@ internal static class CliApplication
                         "blazor",
                         "--framework",
                         "net10.0-browser")
-                    .WithEffect("external")
+                    .WithEffect("external", studioAllowed: false)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
             });
 
@@ -387,7 +387,7 @@ internal static class CliApplication
                 branch.SetDescription("Deploy a Gondwana project to a distribution target.");
 
                 branch.SetDefaultCommand<DeployBlazorCommand>()
-                    .WithEffect("external")
+                    .WithEffect("external", studioAllowed: false)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj"])
                     .WithAliasOf("deploy blazor");
 
@@ -407,7 +407,7 @@ internal static class CliApplication
                         "/var/www/game",
                         "--base-href",
                         "/game/")
-                    .WithEffect("external")
+                    .WithEffect("external", studioAllowed: false)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
                 branch.AddCommand<DeployItchCommand>("itch")
@@ -417,7 +417,7 @@ internal static class CliApplication
                         "itch",
                         "--itch-game",
                         "myuser/mygame")
-                    .WithEffect("external")
+                    .WithEffect("external", studioAllowed: false)
                     .WithHint("--itch-game", "value", required: true)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
             });

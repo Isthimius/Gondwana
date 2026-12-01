@@ -914,7 +914,16 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             }
 
             referencesMenu.Items.Add(cliMenu);
-            referencesMenu.Opening += (_, _) => cliMenu.Enabled = !_cliMutation && model.Location is not null;
+            referencesMenu.Opening += (_, _) =>
+            {
+                cliMenu.Enabled = !_cliMutation && model.Location is not null;
+                bool canInspect = model.Location is { } location &&
+                    ConsoleResourceCommands.SupportsInspection(new(
+                        location.AssetEntryName is null ? AssetImportPlan.InferType(location.Path) : location.AssetType,
+                        location.Path, location.AssetEntryName));
+                cliMenu.DropDownItems[0].Visible = canInspect;
+                cliMenu.DropDownItems[1].Visible = canInspect;
+            };
             referencesMenu.Items.Add(new ToolStripSeparator());
             referencesMenu.Items.Add("Reload from Disk", null, (_, _) => ReloadDocument(document));
             referencesMenu.Items.Add("Keep My Edits", null, (_, _) => document.UpdateCaption());
@@ -1355,9 +1364,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
-        UndoRedoMenu.TryShortcut(
+        (!_cliMutation && !_commandConsole.ContainsFocus && UndoRedoMenu.TryShortcut(
             this,
             keyData,
             ActiveHistory,
-            CommitActiveHistoryEdits) || base.ProcessCmdKey(ref msg, keyData);
+            CommitActiveHistoryEdits)) || base.ProcessCmdKey(ref msg, keyData);
 }

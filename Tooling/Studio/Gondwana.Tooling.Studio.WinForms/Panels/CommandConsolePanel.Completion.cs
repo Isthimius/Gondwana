@@ -1,4 +1,5 @@
 using Gondwana.Tooling.Studio.Core.Commands;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
@@ -10,17 +11,16 @@ internal sealed partial class CommandConsolePanel
         Name = "CommandSuggestions",
         Dock = DockStyle.Bottom,
         Visible = false,
-        IntegralHeight = false,
+        IntegralHeight = true,
         HorizontalScrollbar = true,
-        TabStop = false,
-        Height = 100
+        TabStop = false
     };
     private readonly Label _assistance = new()
     {
         Name = "CommandAssistance",
         Dock = DockStyle.Bottom,
         AutoEllipsis = true,
-        Height = 20,
+        TextAlign = ContentAlignment.MiddleLeft,
         Visible = false
     };
     private readonly ToolTip _assistanceTip = new();
@@ -43,11 +43,15 @@ internal sealed partial class CommandConsolePanel
         _assistance.BringToFront();
         _suggestions.BringToFront();
         _suggestions.Font = _consoleFont;
+        _suggestions.AccessibleName = "Command suggestions";
+        _assistance.AccessibleName = "Command parameter assistance";
         _suggestions.DisplayMember = nameof(ConsoleSuggestion.DisplayText);
-        toolbar.Items.Insert(2, new ToolStripButton("History", null, (_, _) => BeginHistorySearch())
+        var history = new ToolStripButton("History", null, (_, _) => BeginHistorySearch())
         {
             ToolTipText = "Search session command history (Ctrl+R)"
-        });
+        };
+        ToolbarGlyphs.SetEditingGlyph(history, ToolbarGlyphs.EditingCommand.Analyze, toolbar.ImageScalingSize.Width);
+        toolbar.Items.Insert(2, history);
         _completionTimer.Tick += async (_, _) => await RefreshCompletionAsync();
         _input.TextChanged += (_, _) =>
         {
@@ -139,11 +143,30 @@ internal sealed partial class CommandConsolePanel
 
             if (catalog is null)
             {
+                var installation = await Task.Run(() =>
+                {
+                    bool found = CliInstallation.TryLocate(AppContext.BaseDirectory, out string executable, out string? error);
+                    return (Found: found, Executable: executable, Error: error);
+                }, cancellation.Token);
+
+                cancellation.Token.ThrowIfCancellationRequested();
+
+                if (!installation.Found)
+                {
+                    if (!IsDisposed && !Disposing && _cancellation is null && _input.Focused)
+                    {
+                        _status.Text = "CLI unavailable";
+                        ShowAssistance(installation.Error!);
+                    }
+
+                    return;
+                }
+
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
                 timeout.CancelAfter(TimeSpan.FromSeconds(15));
                 catalog = await Task.Run(() =>
                 {
-                    var runner = new CliProcessRunner(CliInstallation.Locate(AppContext.BaseDirectory));
+                    var runner = new CliProcessRunner(installation.Executable);
                     return new CliCatalogClient(runner).ReadAsync(directory, _expectedVersion, timeout.Token);
                 }, timeout.Token);
             }
@@ -159,7 +182,7 @@ internal sealed partial class CommandConsolePanel
 
             Catalog = catalog;
 
-            if (_status.Text == "CLI not checked")
+            if (_status.Text is "CLI not checked" or "CLI unavailable")
                 _status.Text = "CLI " + catalog.CliVersion;
 
             _completedInput = input;
@@ -201,8 +224,11 @@ internal sealed partial class CommandConsolePanel
 
             if (items.Count > 0)
             {
-                _suggestions.Height = Math.Min(100, Math.Max(_suggestions.ItemHeight * 2,
-                    Height / 3));
+                int itemHeight = Math.Max(1, _suggestions.ItemHeight);
+                int maximumHeight = ToolbarSizing.Pixels(100, _suggestions.DeviceDpi);
+                int rows = Math.Clamp(Height / 3 / itemHeight, 2, Math.Max(2, maximumHeight / itemHeight));
+                int chrome = 2 * SystemInformation.Border3DSize.Height;
+                _suggestions.Height = Math.Min(rows, items.Count) * itemHeight + chrome + SystemInformation.HorizontalScrollBarHeight;
                 _suggestions.SelectedIndex = 0;
             }
         }
@@ -217,6 +243,8 @@ internal sealed partial class CommandConsolePanel
     private void ShowAssistance(string message)
     {
         _assistance.Text = message;
+        _assistance.Height = TextRenderer.MeasureText("Mg", _assistance.Font).Height +
+                             ToolbarSizing.Pixels(4, _assistance.DeviceDpi);
         _assistance.Visible = message.Length > 0;
         _assistanceTip.SetToolTip(_assistance, message);
     }

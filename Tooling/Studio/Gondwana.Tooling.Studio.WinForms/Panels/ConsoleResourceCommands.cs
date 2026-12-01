@@ -5,6 +5,12 @@ namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
 internal static class ConsoleResourceCommands
 {
+    internal static bool SupportsInspection(AssetLocation location) =>
+        location.AssetEntryName is null && AssetArchiveFormat.IsArchive(location.Path) ||
+        location.AssetType is AssetTypes.SceneDefinition or AssetTypes.AnimationDefinition
+            or AssetTypes.SpriteDefinition or AssetTypes.AudioDefinition ||
+        location.AssetType == AssetTypes.TilesheetDefinition && location.AssetEntryName is null;
+
     internal static string[] Create(AssetLocation location, string directory, string action)
     {
         string file = location.Path;

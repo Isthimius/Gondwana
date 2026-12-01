@@ -149,6 +149,15 @@ public sealed class DirectoryPanel : UserControl
             });
         }
 
+        cliMenu.DropDownOpening += (_, _) =>
+        {
+            AssetLocation? location = _menuPacked is { } packed
+                ? new(packed.AssetType, packed.ArchivePath, packed.EntryName)
+                : _menuPath is { } path ? new(Gondwana.Tooling.Assets.AssetImportPlan.InferType(path), path) : null;
+            bool canInspect = location is not null && ConsoleResourceCommands.SupportsInspection(location);
+            cliMenu.DropDownItems[0].Visible = canInspect;
+            cliMenu.DropDownItems[1].Visible = canInspect;
+        };
         _fileMenu.Items.Add(cliMenu);
 
         _categoryMenu.Items.Add(

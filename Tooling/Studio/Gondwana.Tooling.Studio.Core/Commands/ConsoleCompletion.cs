@@ -65,7 +65,10 @@ internal static class ConsoleCompletion
             string name = String(group, "name");
 
             if (name.StartsWith(parent, StringComparison.Ordinal) && !name[parent.Length..].Contains(' '))
-                Add(name[parent.Length..], String(group, "description"));
+                Add(name[parent.Length..], String(group, "description") +
+                    (commands.Any(command => (String(command, "name") == name ||
+                        String(command, "name").StartsWith(name + " ", StringComparison.Ordinal)) &&
+                        ConsoleExecutionPolicy.IsStudioAllowed(command)) ? "" : " (standalone CLI or help only)"));
         }
 
         foreach (var command in commands)
@@ -131,7 +134,7 @@ internal static class ConsoleCompletion
 
         // Do not use sensitive values for completion, or offer sensitive options.
         if (local.HasSensitiveOption || full.HasSensitiveOption)
-            return Result("Protected credential options are unavailable in this console.");
+            return Result("Protected credential options must use the console credential prompt.");
 
         string inlineOption = "";
         int separator = prefix.StartsWith('-') ? prefix.IndexOfAny(['=', ':']) : -1;
@@ -166,7 +169,7 @@ internal static class ConsoleCompletion
         if (parameterAtCaret.ValueKind != JsonValueKind.Undefined)
         {
             if (Flag(parameterAtCaret, "sensitive"))
-                return Result("Protected credential options are unavailable in this console.");
+                return Result("Protected credential options must use the console credential prompt.");
 
             help += " | " + ParameterDescription(parameterAtCaret);
 
@@ -308,7 +311,13 @@ internal static class ConsoleCompletion
     private static bool Flag(JsonElement element, string property) => element.GetProperty(property).GetBoolean();
 
     private static string Description(JsonElement command) =>
-        String(command, "description") + (String(command, "effect") == "readOnly" ? "" : " (help only in Studio)");
+        String(command, "description") + (!ConsoleExecutionPolicy.IsStudioAllowed(command) ? " (standalone CLI or help only)" : String(command, "effect") switch
+        {
+            "readOnly" => "",
+            "conditional" => " (conditional effect; execution policy applies)",
+            "mutating" => " (writes content; execution policy applies)",
+            _ => " (standalone CLI or help only)"
+        });
 
     private static string ParameterDescription(JsonElement parameter) =>
         String(parameter, "template") + " — " + String(parameter, "description") +

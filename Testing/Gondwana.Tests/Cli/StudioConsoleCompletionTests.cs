@@ -255,6 +255,65 @@ public sealed class StudioConsoleCompletionTests
             ConsoleExecutionPolicy.Plan(Catalog(), ConsoleCommandInput.Parse(input)));
 
     [Theory]
+    [InlineData("readOnly", "true", true, false)]
+    [InlineData("mutating", "true", true, true)]
+    [InlineData("readOnly", "false", false, false)]
+    [InlineData("mutating", "false", false, false)]
+    [InlineData("readOnly", "null", false, false)]
+    [InlineData("readOnly", null, false, false)]
+    [InlineData("external", "true", false, false)]
+    [InlineData("unknown", "true", false, false)]
+    public void StudioPolicyUsesExplicitMetadataForNewCommand(
+        string effect, string? eligibility, bool allowed, bool changes)
+    {
+        string property = eligibility is null ? "" : ",\"studioAllowed\":" + eligibility;
+        using var document = JsonDocument.Parse(
+            "{\"groups\":[],\"commands\":[{\"name\":\"future-command\",\"description\":\"Future command\",\"effect\":\"" +
+            effect + "\"" + property + ",\"arguments\":[],\"options\":[]}]}");
+        var catalog = new CliCatalogSnapshot("test", 1, document.RootElement.Clone());
+        var builder = Assert.Single(BuilderCommand.Read(catalog));
+        Assert.Equal(allowed, builder.StudioAllowed);
+        var suggestion = Assert.Single(ConsoleCompletion.Complete(catalog, "future", 6, (_, _) => []).Suggestions);
+        Assert.Equal(!allowed, suggestion.Description.Contains("standalone CLI", StringComparison.Ordinal));
+
+        if (allowed)
+            Assert.Equal(changes, ConsoleExecutionPolicy.Plan(catalog, ["future-command"]).ChangesFiles);
+        else
+            Assert.Throws<InvalidOperationException>(() => ConsoleExecutionPolicy.Plan(catalog, ["future-command"]));
+
+        Assert.False(ConsoleExecutionPolicy.Plan(catalog, ["future-command", "--help"]).ChangesFiles);
+    }
+
+    [Fact]
+    public void BuilderImportsQuotedPathsAliasesAndOptionsWithoutChangingEffects()
+    {
+        var catalog = Catalog();
+        var command = Assert.Single(BuilderCommand.Read(catalog), item => item.Name == "assets replace");
+        var fields = CommandBuilderModel.Import(command,
+            "gondwana assets replace \"source image.png\" \"game data.gaf\" -t Image --entry=\"world image\" --commit");
+        Assert.NotNull(fields);
+        Assert.Equal("source image.png", Assert.Single(fields["source"].Values));
+        Assert.Equal("Image", Assert.Single(fields["--type"].Values));
+        Assert.Equal("world image", Assert.Single(fields["--entry"].Values));
+        Assert.True(fields["--commit"].Included);
+        var draft = CommandBuilderModel.Build(command, fields);
+        Assert.Empty(draft.Problems);
+        Assert.True(ConsoleExecutionPolicy.Plan(catalog, ConsoleCommandInput.Parse(draft.Text)).ChangesFiles);
+    }
+
+    [Theory]
+    [InlineData("assets replace source.png game.gaf --password secret")]
+    [InlineData("assets replace source.png game.gaf --commit=false")]
+    [InlineData("assets replace source.png game.gaf --entry first --entry second")]
+    [InlineData("assets replace source.png game.gaf --unknown")]
+    [InlineData("assets replace source.png \"unfinished")]
+    public void BuilderDoesNotImportAmbiguousOrSensitiveDrafts(string input)
+    {
+        var command = Assert.Single(BuilderCommand.Read(Catalog()), item => item.Name == "assets replace");
+        Assert.Null(CommandBuilderModel.Import(command, input));
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("My Game\\")]
     [InlineData("value \"quoted\"")]

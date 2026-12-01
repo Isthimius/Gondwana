@@ -35,16 +35,24 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
 
         var bundle = Path.Combine(studio, CliInstallation.FolderName);
         Directory.CreateDirectory(bundle);
+        Assert.False(CliInstallation.TryLocate(studio, out string missing, out string? error));
+        Assert.Equal(Path.Combine(bundle, CliInstallation.ExecutableName), missing);
+        Assert.Contains("incomplete", error!);
         Assert.Throws<FileNotFoundException>(() => CliInstallation.Locate(studio));
         var bundled = Path.Combine(bundle, CliInstallation.ExecutableName);
         File.WriteAllText(bundled, "");
         Assert.Equal(bundled, CliInstallation.Locate(studio));
+        Assert.True(CliInstallation.TryLocate(studio, out string found, out string? successError));
+        Assert.Equal(bundled, found);
+        Assert.Null(successError);
     }
 
     [Fact]
     public void MissingInstallationDoesNotSearchWorkingDirectoryOrPath()
     {
         File.WriteAllText(Path.Combine(_root, CliInstallation.ExecutableName), "");
+        Assert.False(CliInstallation.TryLocate(_root, out _, out string? error));
+        Assert.Contains("not found", error!);
         Assert.Throws<FileNotFoundException>(() => CliInstallation.Locate(_root));
     }
 
@@ -320,6 +328,44 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
         Assert.Equal(0, result.ExitCode);
         using var document = JsonDocument.Parse(text.ToString());
         Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
+    }
+
+    [Fact]
+    public async Task ProtectedStdinSupportsSinglePasswordAndScopedCredentials()
+    {
+        var runner = DevelopmentRunner();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        string source = Directory.CreateDirectory(Path.Combine(_root, "source")).FullName;
+        File.WriteAllText(Path.Combine(source, "readme.txt"), "hello");
+        string archive = Path.Combine(_root, "protected.gaf");
+        const string password = "test password & unicode café";
+        string payload = JsonSerializer.Serialize(new { password });
+        var packed = await runner.RunProtectedAsync(
+            ["assets", "pack", source, archive, "--encrypt", "--password=@studio-stdin"],
+            _root, payload, 80, timeout.Token);
+        Assert.Equal(0, packed.ExitCode);
+        Assert.True(File.Exists(archive));
+
+        var wrong = await runner.RunProtectedAsync(
+            ["assets", "list", archive, "--password=@studio-stdin"], _root,
+            JsonSerializer.Serialize(new { password = "wrong" }), 80, timeout.Token);
+        Assert.NotEqual(0, wrong.ExitCode);
+
+        var listed = await runner.RunProtectedAsync(
+            ["assets", "list", archive, "--password=@studio-stdin"], _root, payload, 80, timeout.Token);
+        Assert.Equal(0, listed.ExitCode);
+
+        string map = JsonSerializer.Serialize(new
+        {
+            credentials = new Dictionary<string, string> { [archive] = password }
+        });
+        var scanned = await runner.RunProtectedAsync(
+            ["assets", "diagnostics", "--scope", archive, "--credentials=@studio-stdin"],
+            _root, map, 80, timeout.Token);
+        Assert.Equal(0, scanned.ExitCode);
+
+        var unprotected = await runner.RunAsync(["assets", "list", archive], _root, _ => { }, timeout.Token);
+        Assert.NotEqual(0, unprotected.ExitCode);
     }
 
     private static CliProcessRunner DevelopmentRunner()

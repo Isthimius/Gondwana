@@ -67,9 +67,10 @@ internal sealed class CatalogRegistration(ICommandConfigurator? configurator, Ca
         return this;
     }
 
-    internal CatalogRegistration WithEffect(string effect, string? option = null, bool? whenPresent = null)
+    internal CatalogRegistration WithEffect(string effect, bool studioAllowed, string? option = null, bool? whenPresent = null)
     {
         entry.Effect = effect;
+        entry.StudioAllowed = studioAllowed;
         entry.EffectOption = option;
         entry.EffectWhenPresent = whenPresent;
         return this;

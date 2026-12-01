@@ -28,6 +28,7 @@ internal sealed partial class CommandBuilderForm : Form
     private readonly Button _insert = new() { Name = "CommandBuilderInsert", Text = "Insert Command", AutoSize = true, Enabled = false };
     private readonly Button _execute = new() { Name = "CommandBuilderExecute", Text = "Execute", AutoSize = true, Enabled = false };
     private readonly Dictionary<string, Func<BuilderValue>> _readers = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Action<BuilderValue>> _writers = new(StringComparer.Ordinal);
     private CliCatalogSnapshot? _catalog;
     private bool _rebuilding;
     private bool _loadingEntries;
@@ -148,6 +149,30 @@ internal sealed partial class CommandBuilderForm : Form
         _commands.SelectedItem = selected ?? commands.FirstOrDefault();
         _commands.Enabled = commands.Length > 0;
         _edit.Enabled = commands.Length > 0;
+
+        if (selected is null)
+            return;
+
+        var imported = CommandBuilderModel.Import(selected, initialCommand);
+
+        if (imported is null)
+        {
+            _feedback.Text = "Existing arguments could not be represented safely. The original prompt is unchanged until you insert or execute.";
+            return;
+        }
+
+        _rebuilding = true;
+
+        try
+        {
+            foreach (var (parameter, value) in imported)
+                _writers[parameter](value);
+        }
+        finally
+        {
+            _rebuilding = false;
+            RefreshDraft();
+        }
     }
 
     private void RebuildFields()
@@ -160,6 +185,7 @@ internal sealed partial class CommandBuilderForm : Form
             _edit.Checked = false;
             _fields.Enabled = true;
             _readers.Clear();
+            _writers.Clear();
 
             foreach (Control child in _fields.Controls.Cast<Control>().ToArray())
                 child.Dispose();
@@ -171,9 +197,9 @@ internal sealed partial class CommandBuilderForm : Form
             if (_commands.SelectedItem is not BuilderCommand command)
                 return;
 
-            _description.Text = command.Description + (command.Effect == "readOnly"
-                ? " — Read-only"
-                : " — Content changes require confirmation; external operations use the standalone CLI.");
+            _description.Text = command.Description + (!command.StudioAllowed
+                ? " — Standalone CLI or help only"
+                : command.Effect == "readOnly" ? " — Read-only" : " — Content changes require confirmation.");
 
             foreach (var parameter in command.Parameters)
                 AddField(command, parameter);
@@ -234,8 +260,11 @@ internal sealed partial class CommandBuilderForm : Form
 
             try
             {
-                ConsoleExecutionPolicy.Plan(_catalog, arguments);
+                var plan = ConsoleExecutionPolicy.Plan(_catalog, arguments);
                 _execute.Enabled = true;
+
+                if (plan.ChangesFiles)
+                    _feedback.Text = "File-changing command. Execution requires review and document-safety approval.";
             }
             catch (InvalidOperationException ex)
             {

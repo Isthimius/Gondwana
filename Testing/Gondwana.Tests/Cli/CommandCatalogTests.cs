@@ -38,6 +38,24 @@ public sealed class CommandCatalogTests
         Assert.NotEmpty(document.Commands.Single(c => c.Name == "new winforms").Examples);
     }
 
+    [Fact]
+    public void StudioEligibilityIsExplicitAndAliasesAgree()
+    {
+        var commands = ReadCatalog().Commands;
+        string[] allowed = ["commands", "help", "info", "pack",
+            "assets import", "assets replace", "assets references", "assets diagnostics",
+            "assets move", "assets delete", "assets pack", "assets list", "assets inspect",
+            "assets unpack", "assets extract", "assets validate", "assets generate-keys",
+            "import formats", "import analyze", "import convert",
+            "tilesheet info", "tilesheet validate", "animation info", "animation validate",
+            "scene info", "scene validate", "sprite info", "sprite validate",
+            "audio info", "audio validate"];
+        Assert.Equal(allowed.Order(StringComparer.Ordinal), commands.Where(c => c.StudioAllowed).Select(c => c.Name));
+
+        foreach (var alias in commands.Where(c => c.AliasOf is not null))
+            Assert.Equal(commands.Single(c => c.Name == alias.AliasOf).StudioAllowed, alias.StudioAllowed);
+    }
+
     /// <summary>Uses actual inherited settings, declared defaults, required hints and option aliases.</summary>
     [Fact]
     public void CatalogDescribesNativeAndInheritedParameters()
@@ -126,7 +144,9 @@ public sealed class CommandCatalogTests
         Assert.True(process.ExitCode == 0, error);
         using var json = JsonDocument.Parse(await stdout);
         Assert.Equal(1, json.RootElement.GetProperty("schemaVersion").GetInt32());
-        Assert.Equal(49, json.RootElement.GetProperty("commands").GetArrayLength());
+        var commands = json.RootElement.GetProperty("commands");
+        Assert.Equal(49, commands.GetArrayLength());
+        Assert.All(commands.EnumerateArray(), command => Assert.True(command.GetProperty("studioAllowed").ValueKind is JsonValueKind.True or JsonValueKind.False));
         Assert.Equal(12, json.RootElement.GetProperty("groups").GetArrayLength());
     }
 }
