@@ -229,7 +229,9 @@ internal sealed partial class CommandConsolePanel : UserControl
         bool running = _cancellation is not null;
         _run.Enabled = !running && Directory.Exists(_workingDirectory);
         _stop.Enabled = running;
-        _input.Enabled = !running;
+        // Keep the focused prompt enabled while execution is in progress. Disabling
+        // it would transfer keyboard focus to another pane and interrupt command entry.
+        _input.ReadOnly = running;
     }
 
     private void Cancel()
