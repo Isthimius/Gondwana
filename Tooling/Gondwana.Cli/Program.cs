@@ -1,5 +1,6 @@
 using Gondwana.Cli.Commands;
 using Gondwana.Cli.Commands.Assets;
+using Gondwana.Cli.Commands.Definitions;
 using Gondwana.Cli.Commands.Deploy;
 using Gondwana.Cli.Commands.Import;
 using Gondwana.Cli.Commands.New;
@@ -97,6 +98,42 @@ app.Configure(config =>
 
             branch.AddCommand<TilesheetValidateCommand>("validate")
                 .WithDescription("Validate image references, layouts, and frame metadata.");
+        });
+
+    config.AddBranch(
+        "animation",
+        branch =>
+        {
+            branch.SetDescription("Inspect and validate Gondwana .gani files.");
+            branch.AddCommand<AnimationInfoCommand>("info").WithDescription("Show GANI members and resolved references.");
+            branch.AddCommand<AnimationValidateCommand>("validate").WithDescription("Validate GANI structure and direct references.");
+        });
+
+    config.AddBranch(
+        "scene",
+        branch =>
+        {
+            branch.SetDescription("Inspect and validate Gondwana .gscn files.");
+            branch.AddCommand<SceneInfoCommand>("info").WithDescription("Show GSCN members and resolved references.");
+            branch.AddCommand<SceneValidateCommand>("validate").WithDescription("Validate GSCN structure and direct references.");
+        });
+
+    config.AddBranch(
+        "sprite",
+        branch =>
+        {
+            branch.SetDescription("Inspect and validate Gondwana .gspr files.");
+            branch.AddCommand<SpriteInfoCommand>("info").WithDescription("Show GSPR members and resolved references.");
+            branch.AddCommand<SpriteValidateCommand>("validate").WithDescription("Validate GSPR structure and direct references.");
+        });
+
+    config.AddBranch(
+        "audio",
+        branch =>
+        {
+            branch.SetDescription("Inspect and validate Gondwana .gsnd files.");
+            branch.AddCommand<AudioInfoCommand>("info").WithDescription("Show GSND members and resolved references.");
+            branch.AddCommand<AudioValidateCommand>("validate").WithDescription("Validate GSND structure and direct references.");
         });
 
     config.AddBranch(

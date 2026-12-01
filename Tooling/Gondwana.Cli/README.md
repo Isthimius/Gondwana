@@ -199,6 +199,41 @@ bundle context: validate the packed bundle instead. An externally referenced
 protected image bundle cannot currently receive a separate password. Failures
 return 1 and produce actionable diagnostics; successful validation returns 0.
 
+### Animation, scene, sprite, and audio inspection
+
+```bash
+gondwana animation info ./Assets/cycles.gani
+gondwana scene validate ./Assets/worlds.gscn
+gondwana sprite info ./Assets/actors.gspr
+gondwana audio validate ./Assets/sounds.gsnd
+gondwana animation validate ./game.gaf --entry cycles.gani --password secret
+```
+
+Each of `animation` (GANI), `scene` (GSCN), `sprite` (GSPR), and `audio`
+(GSND) supports `info` and `validate`. Both inspect every logical member,
+including legacy singleton files, using Core document validators and the shared
+semantic reference resolver. `info` also reports format-specific metadata and
+resolved physical dependencies in Spectre.Console summary and detail tables. The
+GTS info command uses the same table styling. Packed input requires an exact `--entry` name
+of the command's type; use `--password` for a protected input archive and
+`--credentials <json-file>` for a map of absolute dependency archive paths to
+passwords.
+
+Local reads are restricted to the input's containing directory and its
+descendants by default. Use `--root <directory>` to explicitly authorize a
+wider local dependency root that also contains the input. Links, unsafe paths,
+and exact typed entry mismatches are rejected. Loose definitions must declare
+their dependency sources; implicit logical references can be resolved within
+the containing archive for packed definitions. For project-scoped logical
+reference discovery, use `assets references --scope <path>`.
+
+These commands validate document structure, direct dependencies and selected
+logical members, including sprite scene/layer references. URI-backed audio
+sources are not fetched. They do not recursively validate every dependency,
+verify artwork frame bounds against decoded media, resolve animation
+next-cycle links across documents, or materialize runtime objects. Exit code 0
+means these checks passed; 1 indicates a failure. No files are modified.
+
 ### Serve an existing published browser build
 
 ```bash

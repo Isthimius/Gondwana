@@ -37,6 +37,18 @@ internal sealed class HelpCommand : Command
             "Show GTS image, region, frame, and collision metadata.");
 
         table.AddRow("[cyan]gondwana tilesheet validate <file>[/]", "Check GTS image references and geometry.");
+        table.AddRow("[cyan]gondwana animation info <file>[/]", "Inspect GANI members and references.");
+        table.AddRow("[cyan]gondwana animation validate <file>[/]", "Validate GANI structure and direct references.");
+
+        table.AddRow("[cyan]gondwana scene info <file>[/]", "Inspect GSCN members and references.");
+        table.AddRow("[cyan]gondwana scene validate <file>[/]", "Validate GSCN structure and direct references.");
+
+        table.AddRow("[cyan]gondwana sprite info <file>[/]", "Inspect GSPR members and references.");
+        table.AddRow("[cyan]gondwana sprite validate <file>[/]", "Validate GSPR structure and direct references.");
+
+        table.AddRow("[cyan]gondwana audio info <file>[/]", "Inspect GSND members and references.");
+        table.AddRow("[cyan]gondwana audio validate <file>[/]", "Validate GSND structure and direct references.");
+
         table.AddRow("[cyan]gondwana assets inspect <file>[/]", "Show bundle summary and entry sizes.");
 
         table.AddRow(

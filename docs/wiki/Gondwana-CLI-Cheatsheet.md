@@ -38,6 +38,10 @@ After installation the `gondwana` command is available in any terminal.
 | [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
 | [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, validate, unpack, and generate keys for asset bundles. |
 | [`gondwana import <subcommand>`](#-gondwana-import) | Analyze and convert external assets using shared import providers. |
+| `gondwana animation <info\|validate>` | Inspect GANI documents and direct references. |
+| `gondwana scene <info\|validate>` | Inspect GSCN documents and direct references. |
+| `gondwana sprite <info\|validate>` | Inspect GSPR documents and direct references. |
+| `gondwana audio <info\|validate>` | Inspect GSND documents and direct references. |
 | [`gondwana tilesheet <subcommand>`](#-gondwana-tilesheet) | Inspect and validate Gondwana `.gts` tilesheet definitions. |
 | [`gondwana pack <source> <output>`](#-gondwana-pack) | Pack a directory into an asset bundle (shorthand for `gondwana assets pack`). |
 | [`gondwana new <winforms\|avalonia\|blazor> <name>`](#-gondwana-new) | Scaffold a WinForms, Avalonia, or Blazor WebAssembly/WebGL Gondwana project. |
@@ -431,6 +435,30 @@ gondwana import convert ./Tiled/world.tmx -o ./Assets
 
 See [External Asset Importing](External-Asset-Importing) for supported formats
 and limitations.
+
+---
+
+## Native definition inspection
+
+```sh
+gondwana animation info cycles.gani
+gondwana scene validate worlds.gscn
+gondwana sprite info actors.gspr
+gondwana audio validate sounds.gsnd
+gondwana animation validate game.gaf --entry cycles.gani --password secret
+```
+
+All four branches support `info` and `validate`, checking all logical
+members and direct references without materializing runtime objects. The
+optional `--entry` selects an exact typed archive entry, `--password` unlocks
+the input archive, and `--credentials` supplies a JSON map of absolute
+dependency archive paths to passwords. By default, reads are confined to the
+input directory and descendants; `--root` authorizes a wider containing
+directory. Loose references require explicit sources; packed implicit
+references are resolved only within the input archive. Remote URIs are not
+fetched. These are structural and direct-reference checks, not recursive
+dependency, media playback, frame bounds or runtime validation. Failures
+return 1; no files are written.
 
 ---
 
