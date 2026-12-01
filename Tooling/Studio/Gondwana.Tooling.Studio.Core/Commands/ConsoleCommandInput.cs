@@ -63,7 +63,13 @@ public static class ConsoleCommandInput
 
     /// <summary>Validates the initial console's read-only execution boundary against the live catalog.</summary>
     /// <returns>A safe command label that does not echo user-supplied values.</returns>
-    public static string ValidateReadOnly(CliCatalogSnapshot snapshot, IReadOnlyList<string> arguments)
+    public static string ValidateReadOnly(CliCatalogSnapshot snapshot, IReadOnlyList<string> arguments) =>
+        ValidateDraft(snapshot, arguments, requireReadOnly: true);
+
+    // Draft validation permits non-read-only command text for review, never execution.
+    // All actual execution must continue through ValidateReadOnly.
+    internal static string ValidateDraft(
+        CliCatalogSnapshot snapshot, IReadOnlyList<string> arguments, bool requireReadOnly)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(arguments);
@@ -107,7 +113,7 @@ public static class ConsoleCommandInput
         if (arguments.Count == depth + 1 && arguments[depth] is "--help" or "-h")
             return label + " --help";
 
-        if (selected.GetProperty("effect").GetString() != "readOnly")
+        if (requireReadOnly && selected.GetProperty("effect").GetString() != "readOnly")
             throw new InvalidOperationException("This command is not classified as read-only. File-changing and external commands will be enabled with Studio's document-safety integration.");
 
         // Reject abbreviated, combined and unknown options in this initial console.
