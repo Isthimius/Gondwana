@@ -27,7 +27,7 @@ internal sealed partial class CommandConsolePanel
     private readonly List<string> _history = [];
     private CancellationTokenSource? _completionCancellation;
     private bool _completionBusy;
-    private bool _completionRequested;
+    internal bool CompletionRequested { get; private set; }
     private bool _suppressCompletion;
     private bool _searchHistory;
     private int _historyIndex = -1;
@@ -99,7 +99,7 @@ internal sealed partial class CommandConsolePanel
         _completionCancellation?.Cancel();
         _completion = null;
         _suggestions.Visible = false;
-        _completionRequested = true;
+        CompletionRequested = true;
         _completionTimer.Stop();
         _completionTimer.Start();
     }
@@ -108,10 +108,10 @@ internal sealed partial class CommandConsolePanel
     {
         _completionTimer.Stop();
 
-        if (!_completionRequested || _completionBusy || _cancellation is not null || IsDisposed || Disposing)
+        if (!CompletionRequested || _completionBusy || _cancellation is not null || IsDisposed || Disposing)
             return;
 
-        _completionRequested = false;
+        CompletionRequested = false;
 
         if (!_input.Focused && !_suggestions.Focused)
             return;
@@ -181,7 +181,7 @@ internal sealed partial class CommandConsolePanel
             _completionCancellation = null;
             _completionBusy = false;
 
-            if (_completionRequested && !IsDisposed && !Disposing && _cancellation is null)
+            if (CompletionRequested && !IsDisposed && !Disposing && _cancellation is null)
                 _completionTimer.Start();
         }
     }
@@ -236,12 +236,12 @@ internal sealed partial class CommandConsolePanel
 
     private void CancelCompletionRequest()
     {
-        _completionRequested = false;
+        CompletionRequested = false;
         _completionTimer.Stop();
         _completionCancellation?.Cancel();
     }
 
-    private void DismissCompletion()
+    internal void DismissCompletion()
     {
         CancelCompletionRequest();
 
@@ -333,7 +333,7 @@ internal sealed partial class CommandConsolePanel
             _historyDraft = "";
     }
 
-    private void BeginHistorySearch()
+    internal void BeginHistorySearch()
     {
         if (_cancellation is not null)
             return;
@@ -403,7 +403,7 @@ internal sealed partial class CommandConsolePanel
 
     private void DisposeCompletion()
     {
-        _completionRequested = false;
+        CompletionRequested = false;
         _completionCancellation?.Cancel();
         _completionTimer.Dispose();
         _assistanceTip.Dispose();
