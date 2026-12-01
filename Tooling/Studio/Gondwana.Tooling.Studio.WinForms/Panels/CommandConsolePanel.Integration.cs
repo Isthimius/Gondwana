@@ -4,6 +4,7 @@ using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Core.Commands;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
@@ -25,6 +26,7 @@ internal sealed partial class CommandConsolePanel
 
     private void InitializeIntegration(ToolStrip toolbar)
     {
+        ToolbarGlyphs.SetEditingGlyph(_credentials, ToolbarGlyphs.EditingCommand.Warning, toolbar.ImageScalingSize.Width);
         toolbar.Items.Insert(3, _credentials);
 
         foreach (Control target in new Control[] { this, _input, _transcript })
@@ -99,7 +101,7 @@ internal sealed partial class CommandConsolePanel
 
             foreach (string path in dialog.FileNames)
             {
-                string? password = KnownPassword?.Invoke(path) ?? RequestPassword?.Invoke(path);
+                string? password = RequestPassword?.Invoke(path);
 
                 if (password is null)
                     throw new OperationCanceledException();
