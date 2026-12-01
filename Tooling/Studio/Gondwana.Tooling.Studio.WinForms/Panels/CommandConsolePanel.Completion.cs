@@ -11,6 +11,7 @@ internal sealed partial class CommandConsolePanel
         Dock = DockStyle.Bottom,
         Visible = false,
         IntegralHeight = false,
+        HorizontalScrollbar = true,
         TabStop = false,
         Height = 100
     };
@@ -42,7 +43,7 @@ internal sealed partial class CommandConsolePanel
         _assistance.BringToFront();
         _suggestions.BringToFront();
         _suggestions.Font = _consoleFont;
-        _suggestions.DisplayMember = nameof(ConsoleSuggestion.Text);
+        _suggestions.DisplayMember = nameof(ConsoleSuggestion.DisplayText);
         toolbar.Items.Insert(2, new ToolStripButton("History", null, (_, _) => BeginHistorySearch())
         {
             ToolTipText = "Search session command history (Ctrl+R)"
