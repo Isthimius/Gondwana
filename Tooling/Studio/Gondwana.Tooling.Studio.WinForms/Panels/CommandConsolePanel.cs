@@ -41,6 +41,7 @@ internal sealed partial class CommandConsolePanel : UserControl
         {
             ToolTipText = "Open the catalog-driven Command Builder"
         };
+        ToolbarGlyphs.SetEditingGlyph(_builder, ToolbarGlyphs.EditingCommand.Properties, toolbar.ImageScalingSize.Width);
         toolbar.Items.Insert(2, _builder);
         toolbar.Items.Add(new ToolStripSeparator());
         toolbar.Items.Add(_status);
@@ -178,7 +179,9 @@ internal sealed partial class CommandConsolePanel : UserControl
         _runningDirectory = _workingDirectory;
         _cancellation = new CancellationTokenSource();
         bool useCredentials = _credentials.Checked && !preserveInput;
-        _credentials.Checked = false;
+        if (!preserveInput)
+            _credentials.Checked = false;
+
         _execution = ExecuteAsync(arguments, _runningDirectory, _cancellation, recordHistory: !preserveInput, useCredentials);
     }
 
@@ -248,7 +251,7 @@ internal sealed partial class CommandConsolePanel : UserControl
 
             DrainOutput();
 
-            if (recordHistory && prepared.Input is null && result.ExitCode == 0)
+            if (recordHistory && !plan.ChangesFiles && prepared.Input is null && result.ExitCode == 0)
                 RecordHistory(arguments);
 
             string elapsed = result.Elapsed.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
@@ -256,7 +259,7 @@ internal sealed partial class CommandConsolePanel : UserControl
                 result.ExitCode == 0 ? OutputSeverity.Normal : OutputSeverity.Error);
             _status.Text = $"Exit {result.ExitCode} — {Catalog.CliVersion}";
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
             if (!IsDisposed && !Disposing)
             {
@@ -270,7 +273,8 @@ internal sealed partial class CommandConsolePanel : UserControl
             if (!IsDisposed && !Disposing)
             {
                 DrainOutput();
-                AppendNotice(useCredentials ? "Protected invocation failed." : ex.Message, OutputSeverity.Error);
+                AppendNotice(useCredentials ? "Protected invocation failed or was cancelled." :
+                    ex is OperationCanceledException ? "Command cancelled or CLI discovery timed out." : ex.Message, OutputSeverity.Error);
                 _status.Text = "Failed";
             }
         }
