@@ -99,59 +99,29 @@ internal static class ConsoleCompletion
         int depth = commandName.Split(' ').Length;
         var options = selected.GetProperty("options").EnumerateArray().ToArray();
         var positionals = selected.GetProperty("arguments").EnumerateArray().ToArray();
-        var used = new HashSet<string>(StringComparer.Ordinal);
-        var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        int positional = 0;
-        JsonElement pending = default;
+        var local = ReadParameters(before.Skip(depth).ToArray(), options, positionals);
+        var pending = local.Pending;
+        int positional = local.Positional;
+
+        if (local.UnknownOption)
+            return Result("Unknown option. F1 shows command help.");
 
         JsonElement FindOption(string name) => options.FirstOrDefault(p =>
             p.GetProperty("aliases").EnumerateArray().Any(a => a.GetString() == name));
 
-        for (int i = depth; i < before.Count; i++)
-        {
-            string token = before[i];
-
-            if (pending.ValueKind != JsonValueKind.Undefined)
-            {
-                if (!token.StartsWith('-'))
-                {
-                    values[String(pending, "name")] = token;
-                    pending = default;
-                    continue;
-                }
-
-                pending = default;
-            }
-
-            if (token.StartsWith('-'))
-            {
-                int split = token.IndexOfAny(['=', ':']);
-                var option = FindOption(split < 0 ? token : token[..split]);
-
-                if (option.ValueKind == JsonValueKind.Undefined)
-                    return Result("Unknown option. F1 shows command help.");
-
-                string name = String(option, "name");
-                used.Add(name);
-
-                if (split >= 0)
-                    values[name] = token[(split + 1)..];
-                else if (Flag(option, "takesValue"))
-                    pending = option;
-            }
-            else if (positional < positionals.Length)
-            {
-                var parameter = positionals[positional];
-                values[String(parameter, "name")] = token;
-
-                if (!Flag(parameter, "repeatable"))
-                    positional++;
-            }
-        }
+        // Use the full draft for relationships and used-option checks, while
+        // the prefix alone determines which parameter is being edited.
+        var fullTokens = tokens.Select(t => t.Value).ToArray();
+        int offset = fullTokens.Length > 0 && fullTokens[0].Equals("gondwana", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        int parameterOffset = depth + offset;
+        var full = ReadParameters(fullTokens.Skip(parameterOffset).ToArray(), options, positionals,
+            active < 0 ? -1 : active - parameterOffset);
+        var used = full.Used;
+        var values = full.Values;
 
         string signature = commandName + " " + string.Join(' ', positionals.Select(p => String(p, "template")))
             + (options.Length > 0 ? " [options]" : "");
-        var missing = positionals.Skip(positional).Where(p => Flag(p, "required")).Select(p => String(p, "name"))
+        var missing = positionals.Where(p => Flag(p, "required") && !values.ContainsKey(String(p, "name"))).Select(p => String(p, "name"))
             .Concat(options.Where(p => Flag(p, "required") && !used.Contains(String(p, "name"))).Select(p => String(p, "name")));
         string help = signature.TrimEnd() + " — " + Description(selected);
         string required = string.Join(", ", missing);
@@ -160,7 +130,7 @@ internal static class ConsoleCompletion
             help += " | Required: " + required;
 
         // Do not use sensitive values for completion, or offer sensitive options.
-        if (options.Any(p => Flag(p, "sensitive") && used.Contains(String(p, "name"))))
+        if (local.HasSensitiveOption || full.HasSensitiveOption)
             return Result("Protected credential options are unavailable in this console.");
 
         string inlineOption = "";
@@ -232,6 +202,92 @@ internal static class ConsoleCompletion
         }
 
         return Result(help);
+    }
+
+    private sealed class ParameterState
+    {
+        internal HashSet<string> Used { get; } = new(StringComparer.Ordinal);
+        internal Dictionary<string, string> Values { get; } = new(StringComparer.Ordinal);
+        internal int Positional { get; set; }
+        internal JsonElement Pending { get; set; }
+        internal bool UnknownOption { get; set; }
+        internal bool HasSensitiveOption { get; set; }
+    }
+
+    private static ParameterState ReadParameters(
+        IReadOnlyList<string> tokens, JsonElement[] options, JsonElement[] positionals, int active = -1)
+    {
+        var state = new ParameterState();
+        bool omitPendingValue = false;
+
+        for (int i = 0; i < tokens.Count; i++)
+        {
+            string token = tokens[i];
+            bool editing = i == active;
+
+            if (state.Pending.ValueKind != JsonValueKind.Undefined)
+            {
+                var parameter = state.Pending;
+                state.Pending = default;
+
+                if (!token.StartsWith('-'))
+                {
+                    if (!editing && !omitPendingValue && !Flag(parameter, "sensitive"))
+                        state.Values[String(parameter, "name")] = token;
+
+                    omitPendingValue = false;
+                    continue;
+                }
+
+                omitPendingValue = false;
+            }
+
+            if (token.StartsWith('-'))
+            {
+                int split = token.IndexOfAny(['=', ':']);
+                string alias = split < 0 ? token : token[..split];
+                var option = options.FirstOrDefault(p =>
+                    p.GetProperty("aliases").EnumerateArray().Any(a => a.GetString() == alias));
+
+                if (option.ValueKind == JsonValueKind.Undefined)
+                {
+                    if (!editing)
+                        state.UnknownOption = true;
+
+                    continue;
+                }
+
+                string name = String(option, "name");
+                bool sensitive = Flag(option, "sensitive");
+                state.HasSensitiveOption |= sensitive;
+
+                if (!editing)
+                    state.Used.Add(name);
+
+                if (split >= 0)
+                {
+                    if (!editing && !sensitive)
+                        state.Values[name] = token[(split + 1)..];
+                }
+                else if (Flag(option, "takesValue"))
+                {
+                    state.Pending = option;
+                    omitPendingValue = editing;
+                }
+            }
+            else if (state.Positional < positionals.Length)
+            {
+                var parameter = positionals[state.Positional];
+
+                if (!editing && !Flag(parameter, "sensitive"))
+                    state.Values[String(parameter, "name")] = token;
+
+                if (!Flag(parameter, "repeatable"))
+                    state.Positional++;
+            }
+        }
+
+        return state;
     }
 
     internal static string HelpCommand(CliCatalogSnapshot catalog, string input)
