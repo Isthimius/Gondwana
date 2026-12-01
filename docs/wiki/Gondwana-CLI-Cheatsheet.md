@@ -391,6 +391,25 @@ gondwana assets generate-keys ./game.assets --include-loader -o ./Generated/Asse
 
 ---
 
+## Individual asset edits and reference inspection
+
+```sh
+gondwana assets import terrain.gts game.gaf --dependencies --commit
+gondwana assets replace new.png game.gaf --type Image --entry terrain.png --commit
+gondwana assets references --scope ./Assets
+gondwana assets references --scope ./Assets --target ./Assets/terrain.png
+```
+
+Import and replace preview by default; use `--commit` to write to an existing
+archive. Import accepts optional `--type`, `--entry` and `--dependencies`;
+replacement requires exact type and entry selectors. Native replacement
+requires `--raw` and does not rewrite or validate definition references.
+Both accept `--password` for protected archives. Reference inspection accepts
+`--credentials <json-file>` (absolute archive paths mapped to passwords);
+packed targets also require `--entry` and `--type`. Incomplete scans return 1.
+
+---
+
 ## 📜 `gondwana import`
 
 | Subcommand | Description |
