@@ -65,7 +65,10 @@ internal static class ConsoleCompletion
             string name = String(group, "name");
 
             if (name.StartsWith(parent, StringComparison.Ordinal) && !name[parent.Length..].Contains(' '))
-                Add(name[parent.Length..], String(group, "description"));
+                Add(name[parent.Length..], String(group, "description") +
+                    (commands.Any(command => (String(command, "name") == name ||
+                        String(command, "name").StartsWith(name + " ", StringComparison.Ordinal)) &&
+                        ConsoleExecutionPolicy.IsStudioAllowed(command)) ? "" : " (standalone CLI or help only)"));
         }
 
         foreach (var command in commands)
@@ -308,7 +311,7 @@ internal static class ConsoleCompletion
     private static bool Flag(JsonElement element, string property) => element.GetProperty(property).GetBoolean();
 
     private static string Description(JsonElement command) =>
-        String(command, "description") + (String(command, "effect") switch
+        String(command, "description") + (!ConsoleExecutionPolicy.IsStudioAllowed(command) ? " (standalone CLI or help only)" : String(command, "effect") switch
         {
             "readOnly" => "",
             "conditional" => " (conditional effect; execution policy applies)",
