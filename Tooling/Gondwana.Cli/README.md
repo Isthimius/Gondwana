@@ -980,3 +980,12 @@ Pack and unpack write on invocation; they do not use move/delete's preview/commi
 Move/delete use per-archive `--credentials` maps. Pack/unpack use `--password`; it is also used for external archives they inspect. Move returns 0 on success and 1 on failure. Delete additionally returns 2 when surviving references block a safe preview/commit. Force does not bypass incomplete discovery, invalid paths, missing credentials, or stale plans.
 
 See [Reference Relocation](https://github.com/Isthimius/Gondwana/wiki/Reference-Relocation#shared-tooling-and-safety) for scope, manual crash recovery, open-document restrictions, and deliberate limitations.
+
+## Studio Command Console
+
+The matching Windows Studio distribution includes the CLI. Studio invokes it
+with structured arguments and a version-checked catalog, not a system shell.
+See the [Studio command console documentation](https://github.com/Isthimius/Gondwana/wiki/Gondwana-Studio#command-console)
+for supported content operations, previews, document-safety checks and the
+separate protected-archive credential workflow. External process and project
+management commands continue to use the standalone CLI.
