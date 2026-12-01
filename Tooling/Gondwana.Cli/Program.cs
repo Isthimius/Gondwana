@@ -1,7 +1,7 @@
 using Gondwana.Cli.Commands;
 using Gondwana.Cli.Commands.Assets;
-using Gondwana.Cli.Commands.Deploy;
 using Gondwana.Cli.Commands.Definitions;
+using Gondwana.Cli.Commands.Deploy;
 using Gondwana.Cli.Commands.Import;
 using Gondwana.Cli.Commands.New;
 using Gondwana.Cli.Commands.Publish;
