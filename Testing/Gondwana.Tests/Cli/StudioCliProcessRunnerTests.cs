@@ -1,0 +1,300 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using Gondwana.Tooling.Studio.Core.Commands;
+
+namespace Gondwana.Tests.Cli;
+
+/// <summary>Exercises Studio's UI-independent CLI process boundary on each build host.</summary>
+public sealed class StudioCliProcessRunnerTests : IDisposable
+{
+    private readonly string _root = Path.Combine(
+        Path.GetTempPath(),
+        "Gondwana CLI & test " + Guid.NewGuid().ToString("N"));
+
+    public StudioCliProcessRunnerTests() => Directory.CreateDirectory(_root);
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    [Fact]
+    public void BundledCliTakesPrecedenceAndIncompleteBundleFails()
+    {
+        var tooling = Path.Combine(_root, "Tooling");
+        var studio = Path.Combine(tooling, "Studio", "Gondwana.Tooling.Studio.WinForms", "bin", "Debug", "net10.0-windows");
+        var development = Path.Combine(tooling, "Gondwana.Cli", "bin", "Debug", "net10.0", CliInstallation.ExecutableName);
+        Directory.CreateDirectory(studio);
+        Directory.CreateDirectory(Path.GetDirectoryName(development)!);
+        File.WriteAllText(Path.Combine(_root, "Gondwana.sln"), "");
+        File.WriteAllText(development, "");
+        Assert.Equal(development, CliInstallation.Locate(studio));
+
+        var bundle = Path.Combine(studio, CliInstallation.FolderName);
+        Directory.CreateDirectory(bundle);
+        Assert.Throws<FileNotFoundException>(() => CliInstallation.Locate(studio));
+        var bundled = Path.Combine(bundle, CliInstallation.ExecutableName);
+        File.WriteAllText(bundled, "");
+        Assert.Equal(bundled, CliInstallation.Locate(studio));
+    }
+
+    [Fact]
+    public void MissingInstallationDoesNotSearchWorkingDirectoryOrPath()
+    {
+        File.WriteAllText(Path.Combine(_root, CliInstallation.ExecutableName), "");
+        Assert.Throws<FileNotFoundException>(() => CliInstallation.Locate(_root));
+    }
+
+    [Fact]
+    public void ProcessUsesSeparateArgumentsAndExplicitWorkingDirectory()
+    {
+        string[] arguments = ["assets", "diagnostics", "--scope", "a folder & another"];
+        var start = CliProcessRunner.CreateStartInfo("gondwana", _root, arguments);
+        Assert.Equal(_root, start.WorkingDirectory);
+        Assert.False(start.UseShellExecute);
+        Assert.True(start.CreateNoWindow);
+        Assert.True(start.RedirectStandardInput);
+        Assert.True(start.RedirectStandardOutput);
+        Assert.True(start.RedirectStandardError);
+        Assert.Equal(arguments, start.ArgumentList);
+        Assert.Throws<ArgumentException>(() => CliProcessRunner.CreateStartInfo("gondwana", ".", arguments));
+        Assert.Throws<DirectoryNotFoundException>(() =>
+            CliProcessRunner.CreateStartInfo("gondwana", Path.Combine(_root, "missing"), arguments));
+    }
+
+    [Fact]
+    public async Task ReadsRealVersionedCatalogWithoutGlobalTool()
+    {
+        var runner = DevelopmentRunner();
+        var version = typeof(CliProcessRunner).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var catalog = await new CliCatalogClient(runner).ReadAsync(_root, version, timeout.Token);
+        Assert.Equal(version, catalog.CliVersion);
+        Assert.Equal(CliCatalogClient.SupportedSchemaVersion, catalog.SchemaVersion);
+        Assert.Contains(catalog.Catalog.GetProperty("commands").EnumerateArray(),
+            command => command.GetProperty("name").GetString() == "assets diagnostics");
+    }
+
+    [Fact]
+    public void RejectsVersionSchemaAndMalformedCatalog()
+    {
+        const string valid = """{"schemaVersion":1,"cliVersion":"test","groups":[],"commands":[{"name":"help"}]}""";
+        Assert.Equal("test", CliCatalogClient.Parse(valid, "test").CliVersion);
+        Assert.Throws<InvalidDataException>(() => CliCatalogClient.Parse(valid, "other"));
+        Assert.Throws<InvalidDataException>(() => CliCatalogClient.Parse(valid.Replace(":1", ":2"), "test"));
+        Assert.Throws<InvalidDataException>(() => CliCatalogClient.Parse("{}", "test"));
+        Assert.ThrowsAny<JsonException>(() => CliCatalogClient.Parse("{", "test"));
+    }
+
+    [Fact]
+    public async Task StreamsStdoutAndStderrAndPreservesNonzeroExitCode()
+    {
+        var path = Path.Combine(_root, "bad & archive.gaf");
+
+        using (var archive = ZipFile.Open(path, ZipArchiveMode.Create))
+        {
+            using var stream = archive.CreateEntry("bad").Open();
+            stream.WriteByte(1);
+        }
+
+        var stdout = new StringBuilder();
+        var stderr = new StringBuilder();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var result = await DevelopmentRunner().RunAsync(
+            ["assets", "diagnostics", "--scope", Path.GetFileName(path), "--json"],
+            _root,
+            chunk => (chunk.Stream == CliOutputStream.StandardOutput ? stdout : stderr).Append(chunk.Text),
+            timeout.Token);
+
+        Assert.Equal(1, result.ExitCode);
+        using var json = JsonDocument.Parse(stdout.ToString());
+        Assert.False(json.RootElement.GetProperty("isValid").GetBoolean());
+        Assert.Contains("Invalid entry format", stderr.ToString());
+    }
+
+    [Fact]
+    public async Task CancelsRunningCliAfterReceivingOutput()
+    {
+        File.WriteAllText(Path.Combine(_root, "index.html"), "<html><body>test</body></html>");
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+        var output = new StringBuilder();
+        bool ready = false;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DevelopmentRunner().RunAsync(
+            ["serve", "--root", _root, "--port", port.ToString(CultureInfo.InvariantCulture), "--no-open"],
+            _root,
+            chunk =>
+            {
+                output.Append(chunk.Text);
+
+                if (output.ToString().Contains("Serving ", StringComparison.Ordinal))
+                {
+                    ready = true;
+                    stop.Cancel();
+                }
+            },
+            stop.Token));
+
+        Assert.True(ready, output.ToString());
+    }
+
+    [Fact]
+    public async Task PreCancelledInvocationDoesNotStartProcess()
+    {
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            DevelopmentRunner().RunAsync(["commands"], _root, _ => throw new InvalidOperationException(), new CancellationToken(true)));
+    }
+
+    [Fact]
+    public async Task CancellationTerminatesParentAndDescendant()
+    {
+        // The shell is only a portable test fixture; production always launches the CLI apphost.
+        string executable;
+        string[] arguments;
+
+        if (OperatingSystem.IsWindows())
+        {
+            executable = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+            var script = Path.Combine(_root, "process-tree.ps1");
+            File.WriteAllText(script, """
+                $ErrorActionPreference = 'Stop'
+                $child = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList '-NoProfile -NonInteractive -Command Start-Sleep -Seconds 120' -NoNewWindow -PassThru
+                Set-Content -LiteralPath 'process-ids.txt' -Value "$PID $($child.Id)"
+                Write-Output 'tree-ready'
+                $child.WaitForExit()
+                """);
+            arguments = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script];
+        }
+        else
+        {
+            executable = "/bin/sh";
+            arguments = ["-c", "sleep 120 & child=$!; printf '%s %s\\n' \"$(ps -o ppid= -p \"$child\")\" \"$child\" > process-ids.txt; echo tree-ready; wait \"$child\""];
+        }
+
+        var idsPath = Path.Combine(_root, "process-ids.txt");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+        var output = new StringBuilder();
+
+        try
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new CliProcessRunner(executable).RunAsync(
+                arguments,
+                _root,
+                chunk =>
+                {
+                    output.Append(chunk.Text);
+
+                    if (output.ToString().Contains("tree-ready", StringComparison.Ordinal))
+                        stop.Cancel();
+                },
+                stop.Token));
+
+            Assert.Contains("tree-ready", output.ToString());
+            var ids = ReadProcessIds(idsPath);
+            Assert.Equal(2, ids.Length);
+
+            using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+            while (ids.Any(IsRunning) && !exitTimeout.IsCancellationRequested)
+                await Task.Delay(100, CancellationToken.None);
+
+            Assert.All(ids, id => Assert.False(IsRunning(id), $"Process {id} survived cancellation."));
+        }
+        finally
+        {
+            // Clean up even when the assertion or the bounded wait fails.
+            foreach (int id in ReadProcessIds(idsPath).Reverse())
+            {
+                try
+                {
+                    using var process = Process.GetProcessById(id);
+
+                    if (IsRunning(id))
+                        process.Kill(entireProcessTree: true);
+                }
+                catch (ArgumentException)
+                {
+                    // Already exited.
+                }
+                catch (InvalidOperationException)
+                {
+                    // Already exited.
+                }
+            }
+        }
+    }
+
+    private static int[] ReadProcessIds(string path) =>
+        File.Exists(path)
+            ? File.ReadAllText(path).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                .Select(value => int.Parse(value, CultureInfo.InvariantCulture)).ToArray()
+            : [];
+
+    private static bool IsRunning(int id)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(id);
+
+            if (process.HasExited)
+                return false;
+
+            // A terminated Linux child may briefly remain as an unreaped zombie.
+            if (OperatingSystem.IsLinux())
+            {
+                var stat = File.ReadAllText($"/proc/{id}/stat");
+                int end = stat.LastIndexOf(')');
+
+                if (end >= 0 && stat.Length > end + 2 && stat[end + 2] == 'Z')
+                    return false;
+            }
+
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    private static CliProcessRunner DevelopmentRunner()
+    {
+        var output = new DirectoryInfo(AppContext.BaseDirectory);
+        var configuration = output.Parent?.Name ?? throw new InvalidOperationException("Test build configuration not found.");
+
+        for (DirectoryInfo? directory = output; directory is not null; directory = directory.Parent)
+        {
+            if (!File.Exists(Path.Combine(directory.FullName, "Gondwana.sln")))
+                continue;
+
+            var studio = Path.Combine(directory.FullName, "Tooling", "Studio", "Gondwana.Tooling.Studio.WinForms",
+                "bin", configuration, "net10.0-windows");
+            return new(CliInstallation.Locate(studio));
+        }
+
+        throw new DirectoryNotFoundException("Gondwana repository not found.");
+    }
+}

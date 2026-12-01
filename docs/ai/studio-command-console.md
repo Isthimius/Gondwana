@@ -62,6 +62,26 @@ guards, Dependency Explorer invalidation and Working Directory refresh. New file
 refresh; dirty documents must never be silently overwritten/reloaded. Do not implement
 duplicate semantic validation or a second project-wide diagnostic engine.
 
+## Phase 2 implementation notes
+
+The process boundary lives in `Gondwana.Tooling.Studio.Core/Commands/`:
+`CliInstallation.Locate(AppContext.BaseDirectory)` selects the bundled apphost
+or known same-configuration source build; `CliProcessRunner.RunAsync` takes
+structured arguments, an absolute working directory, a serialized output
+callback and cancellation token. Output arrives as UTF-8 chunks tagged stdout
+or stderr, not necessarily lines; marshal to the UI, preserve per-stream order,
+and bound the UI transcript. The runner closes stdin and does not provide an
+interactive terminal. Cancellation kills the running process tree best-effort,
+not a transaction rollback; a detached child whose parent already exited may
+survive. `CliCatalogClient.ReadAsync` obtains and verifies schema 1 and the exact
+Studio informational version, returning an independent JSON snapshot; later UI
+phases should perform that handshake before command execution. No global tool or
+shell fallback. Windows release packaging publishes a self-contained CLI to
+`Studio/cli/`; source builds require the matching CLI project build. Cross-platform
+runner tests are in `Testing/Gondwana.Tests/Cli/StudioCliProcessRunnerTests.cs`.
+The package validator checks executable/runtime files and versions on Linux and
+can execute the catalog handshake on Windows. The Studio UI remains unchanged.
+
 ## Continuation workflow
 
 Read AGENTS.md and docs/ai/README.md, then current CLI Program.cs, catalog source/tests,

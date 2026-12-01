@@ -101,6 +101,7 @@ jobs:
       winforms_scene_viewer: ${{ steps.filter.outputs.winforms_scene_viewer }}
       winforms_studio: ${{ steps.filter.outputs.winforms_studio }}
       winforms_importers: ${{ steps.filter.outputs.winforms_importers }}
+      studio_cli: ${{ steps.filter.outputs.studio_cli }}
       demo: ${{ steps.filter.outputs.demo }}
       demo_spot: ${{ steps.filter.outputs.demo_spot }}
       demo_platformer: ${{ steps.filter.outputs.demo_platformer }}
@@ -232,6 +233,18 @@ jobs:
       - name: Studio WinForms composition tests
         if: ${{ steps.select.outputs.studio == 'true' }}
         run: dotnet test Testing/Gondwana.Tooling.Studio.WinForms.Tests/Gondwana.Tooling.Studio.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo
+
+      - name: Validate bundled Studio CLI on Windows
+        if: >-
+          github.event_name == 'schedule' ||
+          github.event_name == 'workflow_dispatch' ||
+          github.ref_type == 'tag' ||
+          needs.changes.outputs.studio_cli == 'true'
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP 'studio-tooling-bundle'
+          ./Tooling/scripts/Publish-WindowsTooling.ps1 -OutputRoot $output
+          ./Tooling/scripts/Test-WindowsToolingBundle.ps1 -ToolingRoot $output
 
       - name: Tooling importer tests
         if: ${{ steps.select.outputs.importers == 'true' }}

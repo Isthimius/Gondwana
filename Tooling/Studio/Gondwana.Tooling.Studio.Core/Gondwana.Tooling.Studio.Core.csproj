@@ -13,6 +13,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.WinForms.Tests" />
+        <InternalsVisibleTo Include="Gondwana.Tests" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     </ItemGroup>
 
