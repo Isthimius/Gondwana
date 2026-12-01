@@ -33,7 +33,7 @@ internal static class CliApplication
 
         root.AddCommand<DoctorCommand>("doctor")
             .WithDescription("Validate your local Gondwana development environment.")
-            .WithEffect("readOnly");
+            .WithEffect("conditional", "--fix", true);
 
         root.AddCommand<InfoCommand>("info")
             .WithDescription("Show information about the Gondwana project in the current directory.")
@@ -55,7 +55,9 @@ internal static class CliApplication
 
         root.AddCommand<ServeCommand>("serve").WithDescription(
             "Serve an existing published browser build locally with WASM isolation headers.")
-            .WithEffect("external");
+            .WithEffect("external")
+            .WithHint("--project", "file-or-directory", extensions: [".csproj"])
+            .WithHint("--root", "directory");
 
         root.AddBranch(
             "assets",
@@ -139,8 +141,9 @@ internal static class CliApplication
 
                 branch.AddCommand<AssetsGenerateKeysCommand>("generate-keys")
                     .WithDescription("Generate C# asset key constants.")
-                    .WithEffect("mutating")
-                    .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
+                    .WithEffect("conditional", "--output", true)
+                    .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"])
+                    .WithHint("--output", "file", extensions: [".cs"]);
             });
 
         root.AddBranch(
