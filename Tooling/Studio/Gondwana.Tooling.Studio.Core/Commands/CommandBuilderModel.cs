@@ -6,7 +6,7 @@ internal sealed record BuilderParameter(
     string Name, string Template, string Description, int? Position, bool Required,
     bool TakesValue, bool ValueOptional, bool Repeatable, bool Sensitive, string Kind,
     string ValueType, string[] Choices, string[] Extensions, string? DefaultValue,
-    string? ArchiveParameter, string? EntryType, string? EntryTypeParameter)
+    string? ArchiveParameter, string? EntryType, string? EntryTypeParameter, string[] Aliases)
 {
     internal static BuilderParameter Read(JsonElement item) => new(
         Text(item, "name")!, Text(item, "template")!, Text(item, "description")!,
@@ -15,7 +15,8 @@ internal sealed record BuilderParameter(
         Flag(item, "repeatable"), Flag(item, "sensitive"), Text(item, "kind")!,
         Text(item, "valueType")!, Strings(item, "choices"), Strings(item, "extensions"),
         Flag(item, "sensitive") ? null : Text(item, "defaultValue"),
-        Text(item, "archiveParameter"), Text(item, "entryType"), Text(item, "entryTypeParameter"));
+        Text(item, "archiveParameter"), Text(item, "entryType"), Text(item, "entryTypeParameter"),
+        item.TryGetProperty("aliases", out _) ? Strings(item, "aliases") : []);
 
     private static string? Text(JsonElement item, string name) =>
         item.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : null;
@@ -48,6 +49,93 @@ internal sealed record BuilderDraft(string Text, string[] Problems);
 /// <summary>Generates argument tokens without duplicating CLI semantic validation.</summary>
 internal static class CommandBuilderModel
 {
+    // All-or-nothing import. Unsupported syntax must never be silently converted
+    // into a different command, particularly one with different write effects.
+    internal static Dictionary<string, BuilderValue>? Import(BuilderCommand command, string input)
+    {
+        string[] arguments;
+
+        try
+        {
+            arguments = ConsoleCommandInput.Parse(input);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+
+        var prefix = command.Name.Split(' ');
+
+        if (!arguments.Take(prefix.Length).SequenceEqual(prefix))
+            return null;
+
+        var fields = new Dictionary<string, BuilderValue>(StringComparer.Ordinal);
+        var positional = command.Parameters.Where(parameter => parameter.Position.HasValue)
+            .OrderBy(parameter => parameter.Position).ToArray();
+        int position = 0;
+
+        for (int i = prefix.Length; i < arguments.Length; i++)
+        {
+            string token = arguments[i];
+            BuilderParameter? parameter;
+            string[] values;
+
+            if (token.StartsWith('-'))
+            {
+                int split = token.IndexOfAny(['=', ':']);
+                string alias = split < 0 ? token : token[..split];
+                parameter = command.Parameters.FirstOrDefault(item =>
+                    !item.Position.HasValue && item.Aliases.Contains(alias, StringComparer.Ordinal));
+
+                if (parameter is null || parameter.Sensitive)
+                    return null;
+
+                if (!parameter.TakesValue)
+                {
+                    if (split >= 0)
+                        return null;
+
+                    values = [];
+                }
+                else if (split >= 0)
+                    values = [token[(split + 1)..]];
+                else if (i + 1 < arguments.Length && !arguments[i + 1].StartsWith('-'))
+                    values = [arguments[++i]];
+                else if (parameter.ValueOptional)
+                    values = [];
+                else
+                    return null;
+            }
+            else
+            {
+                if (position >= positional.Length)
+                    return null;
+
+                parameter = positional[position];
+                values = [token];
+
+                if (!parameter.Repeatable)
+                    position++;
+            }
+
+            if (parameter.Sensitive || values.Any(value => string.IsNullOrWhiteSpace(value) || value.Any(char.IsControl)) ||
+                (parameter.Choices.Length > 0 && values.Any(value => !parameter.Choices.Contains(value, StringComparer.Ordinal))))
+                return null;
+
+            if (fields.TryGetValue(parameter.Name, out var existing))
+            {
+                if (!parameter.Repeatable || existing.Values.Length == 0 || values.Length == 0)
+                    return null;
+
+                values = [.. existing.Values, .. values];
+            }
+
+            fields[parameter.Name] = new(true, values);
+        }
+
+        return fields;
+    }
+
     internal static BuilderDraft Build(BuilderCommand command, IReadOnlyDictionary<string, BuilderValue> fields)
     {
         var tokens = command.Name.Split(' ').ToList();
