@@ -196,7 +196,14 @@ internal sealed partial class CommandConsolePanel : UserControl
 
         try
         {
-            var runner = new CliProcessRunner(CliInstallation.Locate(AppContext.BaseDirectory));
+            if (!CliInstallation.TryLocate(AppContext.BaseDirectory, out string executable, out string? error))
+            {
+                AppendNotice(error!, OutputSeverity.Error);
+                _status.Text = "CLI unavailable";
+                return;
+            }
+
+            var runner = new CliProcessRunner(executable);
 
             using (var handshake = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token))
             {
@@ -311,6 +318,14 @@ internal sealed partial class CommandConsolePanel : UserControl
             return;
 
         DismissCompletion();
+
+        if (!CliInstallation.TryLocate(AppContext.BaseDirectory, out string executable, out string? error))
+        {
+            AppendNotice(error!, OutputSeverity.Error);
+            _status.Text = "CLI unavailable";
+            return;
+        }
+
         string directory = _workingDirectory;
         using var dialog = new CommandBuilderForm(directory, _input.Text, async token =>
         {
@@ -318,7 +333,7 @@ internal sealed partial class CommandConsolePanel : UserControl
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             return await Task.Run(() =>
             {
-                var runner = new CliProcessRunner(CliInstallation.Locate(AppContext.BaseDirectory));
+                var runner = new CliProcessRunner(executable);
                 return new CliCatalogClient(runner).ReadAsync(directory, _expectedVersion, timeout.Token);
             }, timeout.Token).ConfigureAwait(false);
         });
