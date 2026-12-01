@@ -90,6 +90,10 @@ internal sealed class CatalogRegistration(ICommandConfigurator? configurator, Ca
         parameter.Extensions = extensions ?? parameter.Extensions;
         parameter.Choices = choices ?? parameter.Choices;
         parameter.Sensitive |= sensitive;
+
+        if (parameter.Sensitive)
+            parameter.DefaultValue = null;
+
         return this;
     }
 }
