@@ -36,6 +36,7 @@
 		<ProjectReference Include="..\..\Gondwana.Avalonia\Gondwana.Avalonia.csproj" />
 		<ProjectReference Include="..\..\Tooling\Gondwana.Cli\Gondwana.Cli.csproj" />
 		<ProjectReference Include="..\..\Tooling\Gondwana.Mcp\Gondwana.Mcp.csproj" />
+		<ProjectReference Include="../../Tooling/Studio/Gondwana.Tooling.Studio.Core/Gondwana.Tooling.Studio.Core.csproj" />
 	</ItemGroup>
 
     <ItemGroup>
