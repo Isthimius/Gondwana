@@ -14,7 +14,7 @@ internal sealed partial class CommandBuilderForm : Form
     private readonly Label _description = new() { Dock = DockStyle.Fill, AutoSize = true };
     private readonly Panel _scroll = new() { Dock = DockStyle.Fill, AutoScroll = true };
     private readonly TableLayoutPanel _fields = new() { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3 };
-    private readonly CheckBox _edit = new() { Text = "Edit generated command", AutoSize = true };
+    private readonly CheckBox _edit = new() { Name = "CommandBuilderEdit", Text = "Edit generated command", AutoSize = true };
     private readonly TextBox _preview = new()
     {
         Name = "CommandBuilderPreview",
@@ -25,8 +25,8 @@ internal sealed partial class CommandBuilderForm : Form
         MaxLength = 8192
     };
     private readonly Label _feedback = new() { Dock = DockStyle.Fill, AutoSize = true, Text = "Loading CLI catalog…" };
-    private readonly Button _insert = new() { Text = "Insert Command", AutoSize = true, Enabled = false };
-    private readonly Button _execute = new() { Text = "Execute", AutoSize = true, Enabled = false };
+    private readonly Button _insert = new() { Name = "CommandBuilderInsert", Text = "Insert Command", AutoSize = true, Enabled = false };
+    private readonly Button _execute = new() { Name = "CommandBuilderExecute", Text = "Execute", AutoSize = true, Enabled = false };
     private readonly Dictionary<string, Func<BuilderValue>> _readers = new(StringComparer.Ordinal);
     private CliCatalogSnapshot? _catalog;
     private bool _rebuilding;
@@ -262,7 +262,7 @@ internal sealed partial class CommandBuilderForm : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_lifetime.IsCancellationRequested)
         {
             _lifetime.Cancel();
             _lifetime.Dispose();
