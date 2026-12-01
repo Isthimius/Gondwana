@@ -15,6 +15,7 @@ internal sealed class HelpCommand : Command
         table.AddColumn("[bold]Description[/]");
 
         table.AddRow("[cyan]gondwana help[/]", "Show this help summary.");
+        table.AddRow("[cyan]gondwana commands [[--json]][/]", "List registered commands and machine-readable metadata.");
         table.AddRow("[cyan]gondwana doctor[/]", "Validate your local Gondwana development environment.");
         table.AddRow("[cyan]gondwana info[/]", "Show information about the Gondwana project in the current directory.");
 
