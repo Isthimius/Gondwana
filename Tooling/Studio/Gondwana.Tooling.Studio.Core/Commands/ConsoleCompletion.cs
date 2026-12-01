@@ -3,7 +3,10 @@ using System.Text.Json;
 
 namespace Gondwana.Tooling.Studio.Core.Commands;
 
-internal sealed record ConsoleSuggestion(string Text, string Description, string Insertion, bool AppendSpace = true);
+internal sealed record ConsoleSuggestion(string Text, string Description, string Insertion, bool AppendSpace = true)
+{
+    public string DisplayText => Description.Length == 0 ? Text : $"{Text}  —  {Description}";
+}
 
 internal sealed record ConsoleCompletionResult(
     int Start, int Length, string Assistance, IReadOnlyList<ConsoleSuggestion> Suggestions);
@@ -81,7 +84,8 @@ internal static class ConsoleCompletion
         else if (groups.Any(group => String(group, "name") == path))
             Add("--help", "Show group help");
 
-        if (suggestions.Count > 0 || before.Count == 0)
+        if (before.Count == 0 || (suggestions.Count > 0 &&
+            !commands.Any(command => String(command, "name") == path && Flag(command, "isDefault"))))
             return Result("Choose a command or group. Tab accepts a suggestion; F1 opens help.");
 
         var selected = commands.Where(c =>
