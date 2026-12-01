@@ -10,7 +10,8 @@ internal sealed record ConsoleCompletionResult(
 
 internal sealed record ConsoleValueContext(
     string Command, string Parameter, string Kind, string Prefix, string[] Extensions,
-    IReadOnlyDictionary<string, string> Values);
+    IReadOnlyDictionary<string, string> Values, string? ArchiveParameter,
+    string? EntryType, string? EntryTypeParameter);
 
 /// <summary>Catalog-driven assistance; execution remains subject to the independent console gate.</summary>
 internal static class ConsoleCompletion
@@ -71,6 +72,14 @@ internal static class ConsoleCompletion
             if (name.StartsWith(parent, StringComparison.Ordinal) && !name[parent.Length..].Contains(' '))
                 Add(name[parent.Length..], Description(command));
         }
+
+        if (before.Count == 0)
+        {
+            Add("--help", "Show CLI help");
+            Add("--version", "Show CLI version");
+        }
+        else if (groups.Any(group => String(group, "name") == path))
+            Add("--help", "Show group help");
 
         if (suggestions.Count > 0 || before.Count == 0)
             return Result("Choose a command or group. Tab accepts a suggestion; F1 opens help.");
@@ -193,7 +202,8 @@ internal static class ConsoleCompletion
             var context = new ConsoleValueContext(commandName, String(parameterAtCaret, "name"),
                 String(parameterAtCaret, "kind"), prefix,
                 parameterAtCaret.GetProperty("extensions").EnumerateArray().Select(e => e.GetString()!).ToArray(),
-                values);
+                values, OptionalString(parameterAtCaret, "archiveParameter"),
+                OptionalString(parameterAtCaret, "entryType"), OptionalString(parameterAtCaret, "entryTypeParameter"));
 
             foreach (var suggestion in completeValue(context, cancellationToken))
             {
@@ -238,6 +248,9 @@ internal static class ConsoleCompletion
 
     private static string String(JsonElement element, string property) =>
         element.GetProperty(property).GetString() ?? "";
+
+    private static string? OptionalString(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value) ? value.GetString() : null;
 
     private static bool Flag(JsonElement element, string property) => element.GetProperty(property).GetBoolean();
 
