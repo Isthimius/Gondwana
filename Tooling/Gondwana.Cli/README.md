@@ -27,7 +27,10 @@ optional `aliasOf`, argument and option metadata, examples as arrays of argument
 tokens, and a conservative effect classification. Argument/option descriptors
 include the original Spectre template, aliases, positional index, required flag,
 value type, value/flag behavior, declared default, completion kind, extension or
-choice hints, and a sensitive-value marker. Defaults come from explicit
+choice hints, and a sensitive-value marker. Packed-entry options also expose
+optional `archiveParameter`, `entryType` and `entryTypeParameter` hints identifying
+the related archive and fixed or selected asset type. Importer IDs and source
+extensions are derived from the registered importer providers. Defaults come from explicit
 `DefaultValue` attributes, not live settings instances. Sensitive defaults are
 omitted (null). Framework-provided help/version flags are not command paths.
 
@@ -797,7 +800,6 @@ gondwana assets generate-keys ./game.assets --include-loader -o AssetKeys.cs -n 
 ```
 
 The `generate-keys` command produces a file like:
-
 ```csharp
 public static class AssetKeys
 {
