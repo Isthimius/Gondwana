@@ -1,3 +1,4 @@
+using Gondwana.Cli.Commands.Definitions;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -41,37 +42,55 @@ internal sealed class TilesheetInfoCommand : Command<TilesheetSettings>
     {
         var results = TilesheetInspection.AllFromFile(settings.File);
 
+        DefinitionConsole.Heading($"Document: {settings.File}");
+
         foreach (var result in results)
         {
             if (result.Definition is { } definition)
             {
-                AnsiConsole.WriteLine($"Tilesheet: {definition.Name}");
+                DefinitionConsole.Heading($"Tilesheet: {definition.Name}");
+                DefinitionConsole.Summary(
+                    ("Image", definition.Image?.FilePath ?? definition.Image?.AssetsFilePath),
+                    ("Packed entry", definition.Image?.AssetEntryName),
+                    ("Dimensions", $"{result.Width?.ToString() ?? "unknown"} x {result.Height?.ToString() ?? "unknown"}"),
+                    ("Regions", definition.Regions.Count),
+                    ("Mask", definition.Mask is not null),
+                    ("Premultiply alpha", definition.PremultiplyAlpha));
 
-                AnsiConsole.WriteLine(
-                    $"Image: {definition.Image?.FilePath ?? definition.Image?.AssetsFilePath} {definition.Image?.AssetEntryName}");
-
-                AnsiConsole.WriteLine(
-                    $"Dimensions: {result.Width?.ToString() ?? "unknown"} x {result.Height?.ToString() ?? "unknown"}");
-
-                AnsiConsole.WriteLine(
-                    $"Regions: {definition.Regions.Count}; mask: {definition.Mask is not null}; premultiply alpha: {definition.PremultiplyAlpha}");
+                var regions = DefinitionConsole.Table("Region", "Area", "Tile size", "Grid", "Frame metadata");
+                var collisions = DefinitionConsole.Table("Region", "Collision", "Insets L/T/R/B", "Overhang");
 
                 foreach (var region in definition.Regions.Where(r => r is not null))
                 {
                     var grid = TilesheetDefinitionValidator.GridSize(region);
+                    DefinitionConsole.Row(
+                        regions,
+                        region.Name,
+                        region.Area,
+                        region.TileSize,
+                        $"{grid.Columns} x {grid.Rows}",
+                        region.Frames.Count);
 
-                    AnsiConsole.WriteLine(
-                        $"  {region.Name}: area {region.Area}; tile {region.TileSize}; grid {grid.Columns} x {grid.Rows}; frame metadata {region.Frames.Count}");
-
-                    AnsiConsole.WriteLine(
-                        $"    collision {region.CollisionType}; insets L/T/R/B {region.CollisionAdjust.Left}/{region.CollisionAdjust.Top}/{region.CollisionAdjust.Right}/{region.CollisionAdjust.Bottom}; overhang {region.Overhang}");
+                    DefinitionConsole.Row(
+                        collisions,
+                        region.Name,
+                        region.CollisionType,
+                        $"{region.CollisionAdjust.Left}/{region.CollisionAdjust.Top}/{region.CollisionAdjust.Right}/{region.CollisionAdjust.Bottom}",
+                        region.Overhang);
                 }
+
+                DefinitionConsole.Heading("Regions");
+                DefinitionConsole.Write(regions);
+                DefinitionConsole.Heading("Collision and overhang");
+                DefinitionConsole.Write(collisions);
             }
 
             foreach (var error in result.Errors)
-                AnsiConsole.MarkupLine($"[red]Fail:[/] {Markup.Escape(error)}");
+                DefinitionConsole.Error(error);
         }
 
-        return results.All(result => result.Errors.Count == 0) ? 0 : 1;
+        bool valid = results.All(result => result.Errors.Count == 0);
+        DefinitionConsole.Result(valid, results.Count);
+        return valid ? 0 : 1;
     }
 }
