@@ -81,6 +81,27 @@ public sealed class CommandConsolePanelTests
         Assert.Equal(first, transcript.GetCharIndexFromPosition(new Point(4, 4)));
     });
 
+    [Fact]
+    public void HistoryRecallsUniqueCommandsAndRestoresDraft() => Sta(() =>
+    {
+        using var panel = new CommandConsolePanel(() => false);
+        var input = panel.Controls.Find("CommandInput", true).OfType<TextBox>().Single();
+        panel.RecordHistory(["scene", "info", "My Game.gscn"]);
+        panel.RecordHistory(["help"]);
+        panel.RecordHistory(["scene", "info", "My Game.gscn"]);
+        input.Text = "draft";
+        panel.BrowseHistory(1);
+        Assert.Equal("scene info \"My Game.gscn\"", input.Text);
+        panel.BrowseHistory(1);
+        Assert.Equal("help", input.Text);
+        panel.BrowseHistory(1);
+        Assert.Equal("help", input.Text);
+        panel.BrowseHistory(-1);
+        Assert.Equal("scene info \"My Game.gscn\"", input.Text);
+        panel.BrowseHistory(-1);
+        Assert.Equal("draft", input.Text);
+    });
+
     private static RichTextBox Transcript(Control control) =>
         control.Controls.Find("CommandTranscript", true).OfType<RichTextBox>().Single();
 
