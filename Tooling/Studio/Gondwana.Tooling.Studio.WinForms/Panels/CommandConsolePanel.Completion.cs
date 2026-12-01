@@ -122,9 +122,6 @@ internal sealed partial class CommandConsolePanel
             return;
         }
 
-        if (!Directory.Exists(_workingDirectory))
-            return;
-
         string input = _input.Text;
         int caret = _input.SelectionStart;
         string directory = _workingDirectory;
@@ -134,6 +131,10 @@ internal sealed partial class CommandConsolePanel
 
         try
         {
+            if (!await Task.Run(() => Directory.Exists(directory), cancellation.Token))
+                return;
+
+            cancellation.Token.ThrowIfCancellationRequested();
             var catalog = Catalog;
 
             if (catalog is null)
@@ -233,11 +234,16 @@ internal sealed partial class CommandConsolePanel
         _completion = null;
     }
 
-    private void DismissCompletion()
+    private void CancelCompletionRequest()
     {
         _completionRequested = false;
         _completionTimer.Stop();
         _completionCancellation?.Cancel();
+    }
+
+    private void DismissCompletion()
+    {
+        CancelCompletionRequest();
 
         if (_searchHistory)
         {
@@ -311,8 +317,10 @@ internal sealed partial class CommandConsolePanel
 
     internal void BrowseHistory(int direction)
     {
-        if (_history.Count == 0)
+        if (_searchHistory || _history.Count == 0)
             return;
+
+        CancelCompletionRequest();
 
         if (_historyIndex == -1)
             _historyDraft = _input.Text;
@@ -378,7 +386,7 @@ internal sealed partial class CommandConsolePanel
 
                 if (_suggestions.Visible && _suggestions.Items.Count > 0)
                     _suggestions.SelectedIndex = Math.Clamp(_suggestions.SelectedIndex + direction, 0, _suggestions.Items.Count - 1);
-                else
+                else if (!_searchHistory)
                     BrowseHistory(-direction);
 
                 return true;
