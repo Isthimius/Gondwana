@@ -67,11 +67,9 @@ internal static class ConsoleValueCompletion
     private static ConsoleSuggestion[] Entries(
         ConsoleValueContext context, string directory, CancellationToken cancellationToken)
     {
-        string[] keys = context.Parameter == "--destination-entry"
-            ? ["destination"]
-            : ["file", "archive", "source", "--target"];
-        var source = keys.Select(key => context.Values.GetValueOrDefault(key))
-            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+        var source = context.ArchiveParameter is { } parameter
+            ? context.Values.GetValueOrDefault(parameter)
+            : null;
 
         if (source is null)
             return [];
@@ -82,16 +80,13 @@ internal static class ConsoleValueCompletion
             !File.Exists(path))
             return [];
 
-        AssetTypes? expected = context.Command.Split(' ')[0] switch
-        {
-            "scene" => AssetTypes.SceneDefinition,
-            "animation" => AssetTypes.AnimationDefinition,
-            "sprite" => AssetTypes.SpriteDefinition,
-            "audio" => AssetTypes.AudioDefinition,
-            _ => null
-        };
+        AssetTypes? expected = Enum.TryParse<AssetTypes>(context.EntryType, true, out var fixedType)
+            ? fixedType
+            : null;
 
-        if (context.Values.TryGetValue("--type", out var type) && Enum.TryParse<AssetTypes>(type, true, out var parsed))
+        if (context.EntryTypeParameter is { } typeParameter &&
+            context.Values.TryGetValue(typeParameter, out var type) &&
+            Enum.TryParse<AssetTypes>(type, true, out var parsed))
             expected = parsed;
 
         // Central-directory metadata only. Never decompress payloads or prompt for credentials.
