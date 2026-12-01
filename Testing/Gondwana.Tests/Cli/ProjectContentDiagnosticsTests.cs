@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Text.Json;
 using Gondwana.Cli.Commands.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Assets;
@@ -77,6 +80,76 @@ public sealed partial class SemanticAssetPackTests
         var report = ProjectContentDiagnostics.Scan(Source);
         Assert.False(report.IsValid);
         Assert.Contains(report.Problems, p => p.Message.Contains("Source image is unreadable"));
+    }
+
+    /// <summary>Runs the actual CLI startup path and verifies stdout is JSON even when archive parsing logs a warning.</summary>
+    [Fact]
+    public async Task ProjectDiagnosticsJsonKeepsEngineWarningsOffStdout()
+    {
+        var malformed = Path.Combine(Source, "bad.gaf");
+
+        using (var zip = ZipFile.Open(malformed, ZipArchiveMode.Create))
+        {
+            using var stream = zip.CreateEntry("bad").Open();
+            stream.WriteByte(1);
+        }
+
+        var cliAssembly = typeof(AssetsDiagnosticsCommand).Assembly.Location;
+        var testAssembly = typeof(SemanticAssetPackTests).Assembly.Location;
+        var start = new ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        string[] args =
+        [
+            "exec",
+            "--runtimeconfig", Path.ChangeExtension(testAssembly, ".runtimeconfig.json"),
+            "--depsfile", Path.ChangeExtension(testAssembly, ".deps.json"),
+            cliAssembly, "assets", "diagnostics", "--scope", Source, "--json"
+        ];
+
+        foreach (var arg in args)
+            start.ArgumentList.Add(arg);
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not launch the CLI.");
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw;
+        }
+
+        var error = await stderr;
+        Assert.Equal(1, process.ExitCode);
+        using var json = JsonDocument.Parse(await stdout);
+        Assert.False(json.RootElement.GetProperty("isValid").GetBoolean());
+        Assert.NotEmpty(json.RootElement.GetProperty("problems").EnumerateArray());
+        Assert.Contains("Invalid entry format", error);
+    }
+
+    /// <summary>Indexes case-insensitive cycle identities while preserving missing and ambiguous link diagnostics.</summary>
+    [Fact]
+    public void ProjectDiagnosticsReportsAmbiguousNextCycle()
+    {
+        Content(true, false);
+        var path = Path.Combine(Source, "cycles.gani");
+        var document = AnimationDefinitionSerializer.LoadDocument(path);
+        document.Definitions[0].NextCycleKey = "WALK1";
+        File.WriteAllText(path, AnimationDefinitionSerializer.ToDocumentJson(document));
+        var duplicate = Path.Combine(Source, "duplicate.gani");
+        File.WriteAllText(duplicate, AnimationDefinitionSerializer.ToJson(document.Definitions[1]));
+        var report = ProjectContentDiagnostics.Scan(Source);
+        Assert.Contains(report.Problems, p => p.Kind == ReferenceProblemKind.Ambiguous && p.Message.Contains("WALK1"));
     }
 
     /// <summary>Missing scope and cancellation cannot produce successful diagnostics.</summary>
