@@ -10,6 +10,37 @@ dotnet tool install --global Gondwana.Cli
 
 ## Commands
 
+### Command catalog
+
+```bash
+gondwana commands
+gondwana commands --json
+```
+
+`commands` lists the executable command paths. `--json` writes one versioned JSON
+catalog to stdout for completion engines, tooling and automation; engine logs go
+to stderr. The schema version is `1`, independent of the CLI version.
+
+The catalog contains `cliVersion`, `groups` (name and description), and `commands`.
+Each command includes its full path (`name`), description, default-branch marker,
+optional `aliasOf`, argument and option metadata, examples as arrays of argument
+tokens, and a conservative effect classification. Argument/option descriptors
+include the original Spectre template, aliases, positional index, required flag,
+value type, value/flag behavior, declared default, completion kind, extension or
+choice hints, and a sensitive-value marker. Defaults come from explicit
+`DefaultValue` attributes, not live settings instances. Sensitive defaults are
+omitted (null). Framework-provided help/version flags are not command paths.
+
+Effect values are `readOnly`, `mutating`, `conditional`, `external`, and `unknown`.
+For `conditional`, `effectOption` and `effectWhenPresent` indicate whether supplying
+(or omitting) that option enables changes. Treat external or unknown effects
+conservatively. Hints are advisory, not a security boundary or a replacement for
+CLI parsing and validation; conditional requirements and filesystem-dependent
+checks remain with the executable. New commands should be added through the
+catalog-aware registration in `Catalog/CliApplication.cs`, without a separate
+inventory. Consumers should tolerate additional fields and reject unsupported
+schema versions.
+
 ### Project health and package management
 
 `doctor` checks the machine and toolchain. `check` checks an existing project.
@@ -797,7 +828,6 @@ This lets you load the bundle and retrieve assets entirely through the generated
 ```csharp
 using var assets = AssetKeys.Load();
 var sprite = assets[AssetTypes.Image, AssetKeys.PlayerSprite];
-
 // Or, for a password-protected bundle:
 using var assets = AssetKeys.Load("mypassword");
 ```
