@@ -1,5 +1,4 @@
 using Gondwana.Tooling.Studio.Core.Commands;
-using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
@@ -60,13 +59,21 @@ internal sealed partial class CommandConsolePanel
         _input.GotFocus += (_, _) => RequestCompletion();
         _input.LostFocus += (_, _) =>
         {
-            // Mouse selection in the list remains valid until focus leaves the pane.
-            if (!_suggestions.Focused)
-                HideSuggestions();
+            // Defer until WinForms has finished transferring focus to the list.
+            if (IsHandleCreated && !IsDisposed && !Disposing)
+                BeginInvoke(() =>
+                {
+                    if (!IsDisposed && !Disposing && !_input.Focused && !_suggestions.Focused)
+                        DismissCompletion();
+                });
         };
         _input.MouseUp += (_, _) => RequestCompletion();
         _suggestions.SelectedIndexChanged += (_, _) => ShowSelectedDescription();
-        _suggestions.MouseUp += (_, _) => AcceptSuggestion();
+        _suggestions.MouseUp += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && _suggestions.IndexFromPoint(e.Location) >= 0)
+                AcceptSuggestion();
+        };
         _suggestions.KeyDown += (_, e) =>
         {
             if (e.KeyCode is Keys.Enter or Keys.Tab)
@@ -89,6 +96,8 @@ internal sealed partial class CommandConsolePanel
             return;
 
         _completionCancellation?.Cancel();
+        _completion = null;
+        _suggestions.Visible = false;
         _completionRequested = true;
         _completionTimer.Stop();
         _completionTimer.Start();
@@ -229,6 +238,7 @@ internal sealed partial class CommandConsolePanel
         {
             _searchHistory = false;
             SetInput(_historyDraft);
+            _historyDraft = "";
         }
 
         HideSuggestions();
@@ -258,6 +268,7 @@ internal sealed partial class CommandConsolePanel
         {
             _searchHistory = false;
             SetInput(suggestion.Insertion);
+            _historyDraft = "";
         }
         else if (_completion is { } result && _completedInput == _input.Text &&
                  _completedCaret == _input.SelectionStart)
@@ -290,6 +301,7 @@ internal sealed partial class CommandConsolePanel
             _history.RemoveAt(_history.Count - 1);
 
         _historyIndex = -1;
+        _historyDraft = "";
     }
 
     private void BrowseHistory(int direction)
