@@ -77,6 +77,9 @@ internal sealed partial class CommandBuilderForm
         if (parameter.Repeatable)
             description += " Enter one value per line.";
 
+        if (parameter.Kind == "packed-entry")
+            description += " Type an entry name prefix before selecting Entries… to narrow the first 100 matches.";
+
         if (description.Length > 0)
             AddFullWidthLabel(description);
     }
@@ -191,7 +194,8 @@ internal sealed partial class CommandBuilderForm
 
         var values = ReadFields().Where(pair => pair.Value.Included && pair.Value.Values.Length > 0)
             .ToDictionary(pair => pair.Key, pair => pair.Value.Values[0], StringComparer.Ordinal);
-        var context = new ConsoleValueContext(command.Name, parameter.Name, parameter.Kind, "",
+        string prefix = parameter.Repeatable && editor is TextBox text ? text.Lines.LastOrDefault() ?? "" : editor.Text;
+        var context = new ConsoleValueContext(command.Name, parameter.Name, parameter.Kind, prefix,
             parameter.Extensions, values, parameter.ArchiveParameter, parameter.EntryType, parameter.EntryTypeParameter);
         _loadingEntries = true;
         _fields.Enabled = false;
@@ -210,14 +214,14 @@ internal sealed partial class CommandBuilderForm
 
             if (entries.Length == 0)
             {
-                ThemedMessageBox.Show(this, "No matching unprotected entries found. Choose the archive and asset type first, or type the entry name.",
+                ThemedMessageBox.Show(this, "No matching unprotected entries found. Check the archive and asset type, and shorten or clear the entry name prefix.",
                     "Archive entries", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             using var picker = new Form
             {
-                Text = "Choose archive entry",
+                Text = entries.Length == 100 ? "Choose archive entry — first 100 matches" : "Choose archive entry",
                 Size = new Size(560, 360),
                 StartPosition = FormStartPosition.CenterParent,
                 ShowInTaskbar = false,
@@ -242,7 +246,17 @@ internal sealed partial class CommandBuilderForm
             ToolingAppearance.Apply(picker);
 
             if (picker.ShowDialog(this) == DialogResult.OK && list.SelectedItem is ConsoleSuggestion selected)
-                SetEditorValue(editor, selected.Text, parameter.Repeatable);
+            {
+                // For repeatable fields, complete the last (possibly empty) line
+                // instead of appending a second copy of the partially typed value.
+                if (parameter.Repeatable && editor is TextBox repeated)
+                {
+                    var lines = repeated.Lines;
+                    repeated.Lines = lines.Length == 0 ? [selected.Text] : [.. lines[..^1], selected.Text];
+                }
+                else
+                    SetEditorValue(editor, selected.Text, false);
+            }
         }
         catch (OperationCanceledException)
         {
