@@ -9,7 +9,7 @@ internal static class ConsoleResourceCommands
     {
         string file = location.Path;
         string scope = directory;
-        var branch = location.AssetType switch
+        var branch = location.AssetEntryName is null && AssetArchiveFormat.IsArchive(file) ? null : location.AssetType switch
         {
             AssetTypes.SceneDefinition => "scene",
             AssetTypes.AnimationDefinition => "animation",
@@ -28,12 +28,14 @@ internal static class ConsoleResourceCommands
 
             if (location.AssetEntryName is { } entry)
                 arguments.AddRange(["--source-entry", entry, "--type", location.AssetType.ToString()]);
-
             else if (AssetArchiveFormat.IsArchive(file))
                 arguments.Add("--archive");
 
             return arguments.ToArray();
         }
+
+        if (action == "References" && location.AssetEntryName is null && AssetArchiveFormat.IsArchive(file))
+            return ["assets", "references", "--scope", file];
 
         if (action == "References" || (branch is null && (location.AssetEntryName is not null || !AssetArchiveFormat.IsArchive(file))))
         {
@@ -53,6 +55,17 @@ internal static class ConsoleResourceCommands
         if (location.AssetEntryName is { } packed)
             native.AddRange(["--entry", packed]);
 
+        if (branch != "tilesheet" && IsWithinDirectory(file, directory))
+            native.AddRange(["--root", directory]);
+
         return native.ToArray();
+    }
+
+    private static bool IsWithinDirectory(string file, string directory)
+    {
+        string relative = Path.GetRelativePath(Path.GetFullPath(directory), Path.GetFullPath(file));
+        return !Path.IsPathRooted(relative) && relative != ".." &&
+               !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
+               !relative.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal);
     }
 }
