@@ -115,6 +115,36 @@ symbolic links/junctions, ambiguous destination names, and existing files unless
 bundle (the engine writes lowercase names). A failed preflight writes no files;
 an I/O failure during extraction can leave already-extracted files.
 
+### Individual asset management and reference discovery
+
+```bash
+gondwana assets import ./Assets/terrain.gts ./game.gaf --dependencies
+gondwana assets import ./Assets/terrain.gts ./game.gaf --dependencies --commit
+gondwana assets replace ./art/new.png ./game.gaf --type Image --entry terrain.png --commit
+gondwana assets references --scope ./Assets
+gondwana assets references --scope ./Assets --target ./Assets/game.gaf --type Image --entry terrain.png
+```
+
+Import and replace target an existing archive, preview by default, and require
+`--commit` to persist. Import infers the asset type and entry filename unless
+`--type` or `--entry` is specified. Use `--dependencies` to import resolvable
+dependencies; otherwise the shared semantic planner retains/rebases external
+references. Identical leaf entries can be reused; conflicting entries are not
+overwritten. Replacement requires an exact `--type` and `--entry` and never adds
+a new entry. Native definition replacement is raw and requires explicit `--raw`:
+it does not validate logical members or update references. Source files are not
+removed. Use `--password` for protected archives; the existing archive protection
+mode is retained. Changed archives are installed through version-checked sibling
+staging, not an in-place save. No-op edits do not rewrite the archive.
+
+Reference inspection requires `--scope` (a directory or single archive).
+Without `--target`, it lists resolved local references and authored remote URIs;
+with a target, it lists inbound references to the exact typed physical location.
+Use `--entry` and `--type` for packed targets and `--credentials <json-file>`
+for a JSON map of absolute archive paths to passwords. Scans never modify files;
+partial results are reported with diagnostics and exit code 1. A successful scan
+describes only the declared scope, not all possible project references.
+
 ### External asset importing
 
 The CLI uses the same headless import providers as Studio's External Asset Importer.
@@ -797,7 +827,6 @@ Assets:
 ---
 
 ## Documentation
-
 -   **[Source Code](https://github.com/isthimius/Gondwana)**
 -   **[Architecture & Guides](https://github.com/isthimius/Gondwana/wiki)**
 -   **[API Reference (Doxygen)](https://isthimius.github.io/Gondwana/api/)**
