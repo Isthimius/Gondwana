@@ -97,7 +97,10 @@ internal sealed partial class CommandConsolePanel : UserControl
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.Controls.Add(toolbar, 0, 0);
         layout.Controls.Add(_directory, 0, 1);
-        layout.Controls.Add(_transcript, 0, 2);
+        var transcriptHost = new Panel { Dock = DockStyle.Fill };
+        transcriptHost.Controls.Add(_transcript);
+        InitializeCompletion(transcriptHost, toolbar);
+        layout.Controls.Add(transcriptHost, 0, 2);
         layout.Controls.Add(entry, 0, 3);
         Controls.Add(layout);
         _drainTimer.Tick += (_, _) => DrainOutput();
@@ -109,6 +112,8 @@ internal sealed partial class CommandConsolePanel : UserControl
     internal void SetWorkingDirectory(string directory)
     {
         _workingDirectory = directory;
+        DismissCompletion();
+        RequestCompletion();
         _directory.Text = _cancellation is null ? directory : "Running in: " + _runningDirectory;
         UpdateControls();
     }
@@ -138,14 +143,27 @@ internal sealed partial class CommandConsolePanel : UserControl
             return;
         }
 
-        // Do not echo or retain command input; it may contain an inadvertently pasted password.
-        _input.Clear();
-        _runningDirectory = _workingDirectory;
-        _cancellation = new CancellationTokenSource();
-        _execution = ExecuteAsync(arguments, _runningDirectory, _cancellation);
+        Start(arguments, preserveInput: false);
     }
 
-    private async Task ExecuteAsync(string[] arguments, string directory, CancellationTokenSource cancellation)
+    private void Start(string[] arguments, bool preserveInput)
+    {
+        if (_cancellation is not null || IsDisposed || Disposing || !Directory.Exists(_workingDirectory))
+            return;
+
+        DismissCompletion();
+
+        // Do not echo raw command input; only retain successful non-sensitive commands.
+        if (!preserveInput)
+            SetInput("");
+
+        _historyIndex = -1;
+        _runningDirectory = _workingDirectory;
+        _cancellation = new CancellationTokenSource();
+        _execution = ExecuteAsync(arguments, _runningDirectory, _cancellation, recordHistory: !preserveInput);
+    }
+
+    private async Task ExecuteAsync(string[] arguments, string directory, CancellationTokenSource cancellation, bool recordHistory)
     {
         UpdateControls();
         _directory.Text = "Running in: " + directory;
@@ -187,6 +205,10 @@ internal sealed partial class CommandConsolePanel : UserControl
                 return;
 
             DrainOutput();
+
+            if (recordHistory && result.ExitCode == 0)
+                RecordHistory(arguments);
+
             string elapsed = result.Elapsed.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
             AppendNotice($"Process exited with code {result.ExitCode} ({elapsed}s).",
                 result.ExitCode == 0 ? OutputSeverity.Normal : OutputSeverity.Error);
@@ -241,12 +263,16 @@ internal sealed partial class CommandConsolePanel : UserControl
 
     internal async Task StopAndWaitAsync()
     {
+        DismissCompletion();
         Cancel();
         await _execution;
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (HandleCompletionKey(keyData))
+            return true;
+
         if (keyData == (Keys.Control | Keys.L))
         {
             ClearTranscript();
@@ -286,6 +312,7 @@ internal sealed partial class CommandConsolePanel : UserControl
         {
             Cancel();
             _drainTimer.Dispose();
+            DisposeCompletion();
 
             foreach (var font in _styleFonts.Values)
                 font.Dispose();
