@@ -69,8 +69,7 @@ schema and exact informational version. The console pane uses this distribution.
 
 **View > Command Console** opens a dockable, themed CLI transcript and prompt.
 It runs the matching bundled CLI using the current Working Directory, not a
-shell or globally installed tool. Source builds require the CLI built in the
-same configuration as Studio. Studio checks the catalog schema and exact
+shell or globally installed tool. Building the Studio startup project also builds the CLI in the matching configuration. Studio checks the catalog schema and exact
 informational version before execution. Paths containing spaces use double
 quotes; backslashes are literal and the `gondwana` prefix is optional.
 
