@@ -1,4 +1,5 @@
 using Gondwana.Tooling.Studio.Core.Commands;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
@@ -43,11 +44,15 @@ internal sealed partial class CommandConsolePanel
         _assistance.BringToFront();
         _suggestions.BringToFront();
         _suggestions.Font = _consoleFont;
+        _suggestions.AccessibleName = "Command suggestions";
+        _assistance.AccessibleName = "Command parameter assistance";
         _suggestions.DisplayMember = nameof(ConsoleSuggestion.DisplayText);
-        toolbar.Items.Insert(2, new ToolStripButton("History", null, (_, _) => BeginHistorySearch())
+        var history = new ToolStripButton("History", null, (_, _) => BeginHistorySearch())
         {
             ToolTipText = "Search session command history (Ctrl+R)"
-        });
+        };
+        ToolbarGlyphs.SetEditingGlyph(history, ToolbarGlyphs.EditingCommand.Analyze, toolbar.ImageScalingSize.Width);
+        toolbar.Items.Insert(2, history);
         _completionTimer.Tick += async (_, _) => await RefreshCompletionAsync();
         _input.TextChanged += (_, _) =>
         {
