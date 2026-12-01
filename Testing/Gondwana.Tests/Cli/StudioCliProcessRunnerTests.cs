@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
@@ -129,7 +131,7 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
         bool ready = false;
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DevelopmentRunner().RunAsync(
-            ["serve", "--root", _root, "--port", port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--no-open"],
+            ["serve", "--root", _root, "--port", port.ToString(CultureInfo.InvariantCulture), "--no-open"],
             _root,
             chunk =>
             {
@@ -151,6 +153,131 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
     {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             DevelopmentRunner().RunAsync(["commands"], _root, _ => throw new InvalidOperationException(), new CancellationToken(true)));
+    }
+
+    [Fact]
+    public async Task CancellationTerminatesParentAndDescendant()
+    {
+        // The shell is only a portable test fixture; production always launches the CLI apphost.
+        string executable;
+        string[] arguments;
+
+        if (OperatingSystem.IsWindows())
+        {
+            executable = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+            var script = Path.Combine(_root, "process-tree.ps1");
+            File.WriteAllText(script, """
+                $ErrorActionPreference = 'Stop'
+                $child = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList '-NoProfile -NonInteractive -Command Start-Sleep -Seconds 120' -NoNewWindow -PassThru
+                Set-Content -LiteralPath 'process-ids.txt' -Value "$PID $($child.Id)"
+                Write-Output 'tree-ready'
+                $child.WaitForExit()
+                """);
+            arguments = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script];
+        }
+        else
+        {
+            executable = "/bin/sh";
+            arguments = ["-c", "sleep 120 & child=$!; printf '%s %s\\n' \"$\" \"$child\" > process-ids.txt; echo tree-ready; wait \"$child\""];
+        }
+
+        var idsPath = Path.Combine(_root, "process-ids.txt");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+        var output = new StringBuilder();
+
+        try
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new CliProcessRunner(executable).RunAsync(
+                arguments,
+                _root,
+                chunk =>
+                {
+                    output.Append(chunk.Text);
+
+                    if (output.ToString().Contains("tree-ready", StringComparison.Ordinal))
+                        stop.Cancel();
+                },
+                stop.Token));
+
+            Assert.Contains("tree-ready", output.ToString());
+            var ids = ReadProcessIds(idsPath);
+            Assert.Equal(2, ids.Length);
+
+            using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+            while (ids.Any(IsRunning) && !exitTimeout.IsCancellationRequested)
+                await Task.Delay(100, CancellationToken.None);
+
+            Assert.All(ids, id => Assert.False(IsRunning(id), $"Process {id} survived cancellation."));
+        }
+        finally
+        {
+            // Clean up even when the assertion or the bounded wait fails.
+            foreach (int id in ReadProcessIds(idsPath).Reverse())
+            {
+                try
+                {
+                    using var process = Process.GetProcessById(id);
+
+                    if (IsRunning(id))
+                        process.Kill(entireProcessTree: true);
+                }
+                catch (ArgumentException)
+                {
+                    // Already exited.
+                }
+                catch (InvalidOperationException)
+                {
+                    // Already exited.
+                }
+            }
+        }
+    }
+
+    private static int[] ReadProcessIds(string path) =>
+        File.Exists(path)
+            ? File.ReadAllText(path).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                .Select(value => int.Parse(value, CultureInfo.InvariantCulture)).ToArray()
+            : [];
+
+    private static bool IsRunning(int id)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(id);
+
+            if (process.HasExited)
+                return false;
+
+            // A terminated Linux child may briefly remain as an unreaped zombie.
+            if (OperatingSystem.IsLinux())
+            {
+                var stat = File.ReadAllText($"/proc/{id}/stat");
+                int end = stat.LastIndexOf(')');
+
+                if (end >= 0 && stat.Length > end + 2 && stat[end + 2] == 'Z')
+                    return false;
+            }
+
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return false;
+        }
     }
 
     private static CliProcessRunner DevelopmentRunner()
