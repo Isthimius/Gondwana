@@ -84,7 +84,7 @@ The initial console only allows catalog-classified read-only commands and help.
 It runs against saved content and warns about dirty editors. Mutations, external
 commands, and sensitive options remain unavailable until the document-safety
 and credential workflows are implemented. The standalone CLI retains its full
-capabilities. The Command Builder is a later phase.
+capabilities.
 
 The prompt loads the version-checked CLI catalog on demand. Start typing to see
 command and option suggestions with descriptions; Tab accepts the selected
@@ -104,6 +104,20 @@ the draft. History is session-only; rejected commands, unsuccessful invocations,
 and protected credential options are not recorded. Command names, not raw
 argument values, are echoed. CLI validation and the execution safety gate remain
 authoritative; assistance does not enable commands marked help-only.
+
+### Command Builder
+
+Choose **Builder** in the console toolbar to compose a command visually. Select
+a catalog command and fill its generated fields; required values are marked,
+flags and choices use dedicated controls, and defaults are shown without adding
+unspecified options. Browse files, folders and saved unprotected archive entries.
+The current prompt selects the initial command; its arguments are not imported.
+Review the generated command line or select **Edit generated command** to revise
+it manually. Unchecking that option regenerates the draft from the fields.
+**Insert Command** places the draft in the prompt without running it; **Execute**
+uses the same version-checked execution path as Run. Non-read-only commands can
+be drafted but cannot yet execute. Protected credential options are unavailable.
+CLI validation remains authoritative; the builder does not write assets itself.
 
 ## Working with files
 

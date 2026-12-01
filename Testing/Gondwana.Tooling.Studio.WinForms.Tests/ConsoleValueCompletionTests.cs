@@ -46,4 +46,30 @@ public sealed class ConsoleValueCompletionTests : IDisposable
         Assert.Equal("SceneDefinition", suggestion.Description);
         Assert.Equal("\"world one\"", suggestion.Insertion);
     }
+
+    [Fact]
+    public void PrefixCanFindEntryBeyondFirstHundredMatches()
+    {
+        var path = Path.Combine(_root, "large.gaf");
+
+        using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+        {
+            for (int i = 0; i < 100; i++)
+                zip.CreateEntry($"SceneDefinition_level {i:D3}");
+
+            zip.CreateEntry("SceneDefinition_level special");
+            zip.CreateEntry("SpriteDefinition_level special");
+        }
+
+        var context = new ConsoleValueContext("scene info", "--entry", "packed-entry", "",
+            [], new Dictionary<string, string> { ["file"] = "large.gaf" }, "file", "SceneDefinition", null);
+        var initial = ConsoleValueCompletion.Complete(context, _root, CancellationToken.None).ToArray();
+        Assert.Equal(100, initial.Length);
+        Assert.DoesNotContain(initial, suggestion => suggestion.Text == "level special");
+
+        var match = Assert.Single(ConsoleValueCompletion.Complete(
+            context with { Prefix = "level sp" }, _root, CancellationToken.None));
+        Assert.Equal("level special", match.Text);
+        Assert.Equal("SceneDefinition", match.Description);
+    }
 }

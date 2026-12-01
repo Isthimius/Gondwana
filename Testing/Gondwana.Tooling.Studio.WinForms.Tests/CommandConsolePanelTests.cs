@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using Gondwana.Tooling.Studio.Core.Commands;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 
@@ -133,6 +134,60 @@ public sealed class CommandConsolePanelTests
         panel.DismissCompletion();
         Assert.Equal("original draft", input.Text);
         Assert.False(panel.CompletionRequested);
+    });
+
+    [Fact]
+    public void BuilderUpdatesPreviewAndEnforcesDraftAndExecutionGates() => Sta(() =>
+    {
+        using var json = JsonDocument.Parse("""
+            {
+              "groups": [],
+              "commands": [
+                {
+                  "name": "inspect", "description": "Inspect files", "effect": "readOnly",
+                  "arguments": [
+                    {"name":"file","template":"<file>","description":"File","position":0,"required":true,
+                     "takesValue":true,"valueOptional":false,"repeatable":false,"sensitive":false,
+                     "kind":"file","valueType":"string","choices":[],"extensions":[".gaf"],"defaultValue":null}
+                  ],
+                  "options": [
+                    {"name":"--password","template":"--password","description":"Password","position":null,
+                     "required":false,"takesValue":true,"valueOptional":false,"repeatable":false,"sensitive":true,
+                     "kind":"secret","valueType":"string","aliases":["--password"],"choices":[],"extensions":[],"defaultValue":null}
+                  ]
+                },
+                {"name":"modify","description":"Modify files","effect":"mutating","arguments":[],"options":[]}
+              ]
+            }
+            """);
+        var catalog = new CliCatalogSnapshot("test", 1, json.RootElement.Clone());
+        using var builder = new CommandBuilderForm(Path.GetTempPath(), "inspect", _ => Task.FromResult(catalog));
+        builder.SetCatalog(catalog, "inspect");
+        var preview = builder.Controls.Find("CommandBuilderPreview", true).OfType<TextBox>().Single();
+        var command = builder.Controls.Find("CommandBuilderCommand", true).OfType<ComboBox>().Single();
+        var insert = builder.Controls.Find("CommandBuilderInsert", true).OfType<Button>().Single();
+        var execute = builder.Controls.Find("CommandBuilderExecute", true).OfType<Button>().Single();
+        var edit = builder.Controls.Find("CommandBuilderEdit", true).OfType<CheckBox>().Single();
+        Assert.False(insert.Enabled);
+        Assert.False(execute.Enabled);
+        Assert.Empty(builder.Controls.Find("--password", true));
+        var file = builder.Controls.Find("file", true).OfType<TextBox>().Single();
+        file.Text = "My Game.gaf";
+        Assert.Equal("inspect \"My Game.gaf\"", preview.Text);
+        Assert.True(insert.Enabled);
+        Assert.True(execute.Enabled);
+        edit.Checked = true;
+        preview.Text = "inspect file.gaf --password secret";
+        Assert.False(insert.Enabled);
+        Assert.False(execute.Enabled);
+        preview.Text = "modify";
+        Assert.True(insert.Enabled);
+        Assert.False(execute.Enabled);
+        command.SelectedIndex = 1;
+        Assert.Equal("modify", preview.Text);
+        Assert.True(preview.ReadOnly);
+        Assert.True(insert.Enabled);
+        Assert.False(execute.Enabled);
     });
 
     private static RichTextBox Transcript(Control control) =>
