@@ -21,9 +21,6 @@ internal sealed partial class CommandConsolePanel
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<string, string?>? RequestPassword { get; set; }
 
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    internal Func<string, string?>? KnownPassword { get; set; }
-
     private void InitializeIntegration(ToolStrip toolbar)
     {
         ToolbarGlyphs.SetEditingGlyph(_credentials, ToolbarGlyphs.EditingCommand.Warning, toolbar.ImageScalingSize.Width);
