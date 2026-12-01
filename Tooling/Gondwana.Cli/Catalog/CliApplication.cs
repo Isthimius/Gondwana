@@ -9,6 +9,7 @@ using Gondwana.Cli.Commands.Publish;
 using Gondwana.Cli.Commands.Run;
 using Gondwana.Cli.Commands.Templates;
 using Gondwana.Cli.Commands.Tilesheets;
+using Gondwana.Tooling.Importers;
 using Spectre.Console.Cli;
 
 namespace Gondwana.Cli.Catalog;
@@ -69,20 +70,20 @@ internal static class CliApplication
                     .WithEffect("conditional", "--commit", true)
                     .WithHint("source", "file")
                     .WithHint("archive", "file", extensions: [".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "archive", entryTypeParameter: "--type")
                     .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>());
                 branch.AddCommand<AssetsReplaceCommand>("replace").WithDescription("Preview or commit replacement of an exact typed archive entry.")
                     .WithEffect("conditional", "--commit", true)
                     .WithHint("source", "file")
                     .WithHint("archive", "file", extensions: [".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry", required: true)
+                    .WithHint("--entry", "packed-entry", required: true, archiveParameter: "archive", entryTypeParameter: "--type")
                     .WithHint("--type", "choice", required: true, choices: Enum.GetNames<AssetTypes>());
                 branch.AddCommand<AssetsReferencesCommand>("references").WithDescription("Inspect scoped local and external asset references.")
                     .WithEffect("readOnly")
                     .WithHint("--scope", "directory-or-archive", required: true, extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true)
                     .WithHint("--target", "file")
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "--target", entryTypeParameter: "--type")
                     .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>());
                 branch.AddCommand<AssetsDiagnosticsCommand>("diagnostics").WithDescription("Validate project content and report cross-document diagnostics.")
                     .WithEffect("readOnly")
@@ -95,10 +96,10 @@ internal static class CliApplication
                     .WithHint("--scope", "directory-or-archive", required: true, extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true)
                     .WithHint("source", "file")
-                    .WithHint("--source-entry", "packed-entry")
+                    .WithHint("--source-entry", "packed-entry", archiveParameter: "source", entryTypeParameter: "--type")
                     .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>())
                     .WithHint("destination", "file")
-                    .WithHint("--destination-entry", "packed-entry");
+                    .WithHint("--destination-entry", "packed-entry", archiveParameter: "destination", entryTypeParameter: "--type");
 
                 branch.AddCommand<AssetsDeleteCommand>("delete").WithDescription(
                     "Preview scoped deletion; --commit executes and --force explicitly permits known broken references.")
@@ -106,7 +107,7 @@ internal static class CliApplication
                     .WithHint("--scope", "directory-or-archive", required: true, extensions: [".gaf", ".zip", ".assets"])
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true)
                     .WithHint("source", "file")
-                    .WithHint("--source-entry", "packed-entry")
+                    .WithHint("--source-entry", "packed-entry", archiveParameter: "source", entryTypeParameter: "--type")
                     .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>());
 
                 branch.AddCommand<AssetsPackCommand>("pack")
@@ -155,14 +156,16 @@ internal static class CliApplication
                     .WithEffect("readOnly");
                 branch.AddCommand<ImportAnalyzeCommand>("analyze").WithDescription("Preview dependencies, outputs, and diagnostics without writing.")
                     .WithEffect("readOnly")
-                    .WithHint("source", "file")
+                    .WithHint("source", "file", extensions: ExternalImporterRegistry.CreateProviders()
+                        .SelectMany(provider => provider.SupportedExtensions).Distinct(StringComparer.OrdinalIgnoreCase).ToArray())
                     .WithHint("--output", "directory", required: true)
-                    .WithHint("--format", "importer");
+                    .WithHint("--format", "importer", choices: ExternalImporterRegistry.CreateProviders().Select(provider => provider.Id).ToArray());
                 branch.AddCommand<ImportConvertCommand>("convert").WithDescription("Convert external assets after validating outputs.")
                     .WithEffect("mutating")
-                    .WithHint("source", "file")
+                    .WithHint("source", "file", extensions: ExternalImporterRegistry.CreateProviders()
+                        .SelectMany(provider => provider.SupportedExtensions).Distinct(StringComparer.OrdinalIgnoreCase).ToArray())
                     .WithHint("--output", "directory", required: true)
-                    .WithHint("--format", "importer");
+                    .WithHint("--format", "importer", choices: ExternalImporterRegistry.CreateProviders().Select(provider => provider.Id).ToArray());
             });
 
         root.AddBranch(
@@ -190,13 +193,13 @@ internal static class CliApplication
                 branch.AddCommand<AnimationInfoCommand>("info").WithDescription("Show GANI members and resolved references.")
                     .WithEffect("readOnly")
                     .WithHint("file", "file", extensions: [".gani", ".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.AnimationDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
                 branch.AddCommand<AnimationValidateCommand>("validate").WithDescription("Validate GANI structure and direct references.")
                     .WithEffect("readOnly")
                     .WithHint("file", "file", extensions: [".gani", ".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.AnimationDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
             });
@@ -209,13 +212,13 @@ internal static class CliApplication
                 branch.AddCommand<SceneInfoCommand>("info").WithDescription("Show GSCN members and resolved references.")
                     .WithEffect("readOnly")
                     .WithHint("file", "file", extensions: [".gscn", ".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SceneDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
                 branch.AddCommand<SceneValidateCommand>("validate").WithDescription("Validate GSCN structure and direct references.")
                     .WithEffect("readOnly")
                     .WithHint("file", "file", extensions: [".gscn", ".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SceneDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
             });
@@ -228,13 +231,13 @@ internal static class CliApplication
                 branch.AddCommand<SpriteInfoCommand>("info").WithDescription("Show GSPR members and resolved references.")
                     .WithEffect("readOnly")
                     .WithHint("file", "file", extensions: [".gspr", ".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SpriteDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
                 branch.AddCommand<SpriteValidateCommand>("validate").WithDescription("Validate GSPR structure and direct references.")
                     .WithEffect("readOnly")
                     .WithHint("file", "file", extensions: [".gspr", ".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SpriteDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
             });
@@ -247,13 +250,13 @@ internal static class CliApplication
                 branch.AddCommand<AudioInfoCommand>("info").WithDescription("Show GSND members and resolved references.")
                     .WithEffect("readOnly")
                     .WithHint("file", "file", extensions: [".gsnd", ".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.AudioDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
                 branch.AddCommand<AudioValidateCommand>("validate").WithDescription("Validate GSND structure and direct references.")
                     .WithEffect("readOnly")
                     .WithHint("file", "file", extensions: [".gsnd", ".gaf", ".zip", ".assets"])
-                    .WithHint("--entry", "packed-entry")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.AudioDefinition))
                     .WithHint("--root", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
             });

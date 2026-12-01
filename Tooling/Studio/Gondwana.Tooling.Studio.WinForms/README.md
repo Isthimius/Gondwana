@@ -84,7 +84,26 @@ The initial console only allows catalog-classified read-only commands and help.
 It runs against saved content and warns about dirty editors. Mutations, external
 commands, and sensitive options remain unavailable until the document-safety
 and credential workflows are implemented. The standalone CLI retains its full
-capabilities. Autocomplete, history, and the Command Builder are later phases.
+capabilities. The Command Builder is a later phase.
+
+The prompt loads the version-checked CLI catalog on demand. Start typing to see
+command and option suggestions with descriptions; Tab accepts the selected
+suggestion, Up/Down navigates the list, Ctrl+Space requests completion, and Esc
+dismisses it. The assistance line identifies required parameters and the current
+parameter description. F1 executes contextual help without discarding the draft.
+Paths are relative to the Working Directory unless absolute; compatible files,
+directories, importer IDs, catalog choices and unprotected typed archive
+entries are suggested. Archive completion reads ZIP directory metadata only,
+never payloads or credentials. File/entry suggestions are bounded and refreshed
+asynchronously. Drag the bottom dock taller if more suggestion rows are desired.
+
+With the suggestion list dismissed, Up/Down recalls successful commands. The
+History toolbar action or Ctrl+R searches the most recent 100 unique successful
+commands; type a substring, then Tab or Enter recalls the selection. Esc restores
+the draft. History is session-only; rejected commands, unsuccessful invocations,
+and protected credential options are not recorded. Command names, not raw
+argument values, are echoed. CLI validation and the execution safety gate remain
+authoritative; assistance does not enable commands marked help-only.
 
 ## Working with files
 

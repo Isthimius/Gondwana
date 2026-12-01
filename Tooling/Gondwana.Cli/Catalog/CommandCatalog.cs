@@ -43,6 +43,9 @@ internal sealed class CatalogParameter
     public string[] Extensions { get; set; } = [];
     public string[] Choices { get; set; } = [];
     public bool Sensitive { get; set; }
+    public string? ArchiveParameter { get; set; }
+    public string? EntryType { get; set; }
+    public string? EntryTypeParameter { get; set; }
 }
 
 /// <summary>Metadata captured at the same registration sites as executable commands.</summary>

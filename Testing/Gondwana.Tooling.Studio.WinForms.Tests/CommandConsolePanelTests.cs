@@ -81,6 +81,60 @@ public sealed class CommandConsolePanelTests
         Assert.Equal(first, transcript.GetCharIndexFromPosition(new Point(4, 4)));
     });
 
+    [Fact]
+    public void HistoryRecallsUniqueCommandsAndRestoresDraft() => Sta(() =>
+    {
+        using var panel = new CommandConsolePanel(() => false);
+        var input = panel.Controls.Find("CommandInput", true).OfType<TextBox>().Single();
+        panel.RecordHistory(["scene", "info", "My Game.gscn"]);
+        panel.RecordHistory(["help"]);
+        panel.RecordHistory(["scene", "info", "My Game.gscn"]);
+        input.Text = "draft";
+        panel.BrowseHistory(1);
+        Assert.Equal("scene info \"My Game.gscn\"", input.Text);
+        panel.BrowseHistory(1);
+        Assert.Equal("help", input.Text);
+        panel.BrowseHistory(1);
+        Assert.Equal("help", input.Text);
+        panel.BrowseHistory(-1);
+        Assert.Equal("scene info \"My Game.gscn\"", input.Text);
+        panel.BrowseHistory(-1);
+        Assert.Equal("draft", input.Text);
+    });
+
+    [Fact]
+    public void HistoryRecallCancelsPendingCompletion() => Sta(() =>
+    {
+        using var panel = new CommandConsolePanel(() => false);
+        var input = panel.Controls.Find("CommandInput", true).OfType<TextBox>().Single();
+        panel.RecordHistory(["help"]);
+        input.Text = "draft";
+        Assert.True(panel.CompletionRequested);
+        panel.BrowseHistory(1);
+        Assert.Equal("help", input.Text);
+        Assert.False(panel.CompletionRequested);
+        panel.BrowseHistory(-1);
+        Assert.Equal("draft", input.Text);
+        Assert.False(panel.CompletionRequested);
+    });
+
+    [Fact]
+    public void UnmatchedHistorySearchCannotOverwriteDraft() => Sta(() =>
+    {
+        using var panel = new CommandConsolePanel(() => false);
+        var input = panel.Controls.Find("CommandInput", true).OfType<TextBox>().Single();
+        panel.RecordHistory(["help"]);
+        input.Text = "original draft";
+        panel.BeginHistorySearch();
+        input.Text = "no matching history";
+        panel.BrowseHistory(1);
+        panel.BrowseHistory(-1);
+        Assert.Equal("no matching history", input.Text);
+        panel.DismissCompletion();
+        Assert.Equal("original draft", input.Text);
+        Assert.False(panel.CompletionRequested);
+    });
+
     private static RichTextBox Transcript(Control control) =>
         control.Controls.Find("CommandTranscript", true).OfType<RichTextBox>().Single();
 
