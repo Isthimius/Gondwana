@@ -86,7 +86,7 @@ public sealed class CliProcessRunner
         // Closed stdin prevents commands that ask for input from hanging on Studio's console.
         var stdout = PumpAsync(process.StandardOutput, CliOutputStream.StandardOutput);
         var stderr = PumpAsync(process.StandardError, CliOutputStream.StandardError);
-        var completion = Task.WhenAll(process.WaitForExitAsync(), stdout, stderr);
+        var completion = Task.WhenAll(process.WaitForExitAsync(CancellationToken.None), stdout, stderr);
 
         try
         {
@@ -115,7 +115,7 @@ public sealed class CliProcessRunner
 
             try
             {
-                await completion.WaitAsync(CleanupTimeout).ConfigureAwait(false);
+                await completion.WaitAsync(CleanupTimeout, CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception) when (completion.IsCompleted)
             {
