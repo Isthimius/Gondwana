@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Tooling.Studio.WinForms.Panels;
@@ -115,7 +116,7 @@ public sealed partial class MainForm : IResourceNavigator
             if (DirectoryDragAddress(node) is { } address)
                 StartResourceDrag(Browser.Tree, address);
             else if (node.Tag is string path)
-                StartResourceDrag(Browser.Tree, new(new(Gondwana.Tooling.Assets.AssetImportPlan.InferType(path), path)));
+                StartResourceDrag(Browser.Tree, new ResourceAddress(new AssetLocation(AssetImportPlan.InferType(path), path)));
         };
 
         _dependencies.ResourceDragRequested += StartResourceDrag;
