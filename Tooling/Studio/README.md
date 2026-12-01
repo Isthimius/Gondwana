@@ -62,6 +62,9 @@ directories beneath `Tooling/` in the release bundle:
 Tooling/
   Gondwana.Tooling.Studio.WinForms/
     Gondwana.Tooling.Studio.WinForms.exe
+    cli/
+      Gondwana.Cli.exe
+      ...runtime and CLI dependencies...
     plugins/
       ProjectDiagnostics/
       ExternalImport/
@@ -79,7 +82,13 @@ The Windows x64 builds are **self-contained** and portable: a separate .NET
 Desktop Runtime is not required, and these are folder distributions rather than
 single-file executables or installers. Keep each directory intact. In particular,
 the Scene Viewer must remain a sibling of Studio and the Scenes editor for
-**View Scene** to locate it.
+**View Scene** to locate it. Studio also ships a matching self-contained CLI
+under its own `cli/` directory. This is an independent executable, not a
+Studio plugin or shared assembly. It needs neither a global Gondwana tool
+installation nor a separately installed runtime for content commands.
+Commands that build or deploy a game can still require their normal SDK and
+external tools. The source-build CLI is located in the matching configuration
+under `Tooling/Gondwana.Cli/bin/<configuration>/net10.0/`.
 
 The authoritative publishing and bundle-validation scripts are
 [Publish-WindowsTooling.ps1](../scripts/Publish-WindowsTooling.ps1) and
