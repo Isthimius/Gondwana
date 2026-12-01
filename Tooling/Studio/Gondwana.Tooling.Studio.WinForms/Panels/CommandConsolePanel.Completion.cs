@@ -144,11 +144,30 @@ internal sealed partial class CommandConsolePanel
 
             if (catalog is null)
             {
+                var installation = await Task.Run(() =>
+                {
+                    bool found = CliInstallation.TryLocate(AppContext.BaseDirectory, out string executable, out string? error);
+                    return (Found: found, Executable: executable, Error: error);
+                }, cancellation.Token);
+
+                cancellation.Token.ThrowIfCancellationRequested();
+
+                if (!installation.Found)
+                {
+                    if (!IsDisposed && !Disposing && _cancellation is null && _input.Focused)
+                    {
+                        _status.Text = "CLI unavailable";
+                        ShowAssistance(installation.Error!);
+                    }
+
+                    return;
+                }
+
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
                 timeout.CancelAfter(TimeSpan.FromSeconds(15));
                 catalog = await Task.Run(() =>
                 {
-                    var runner = new CliProcessRunner(CliInstallation.Locate(AppContext.BaseDirectory));
+                    var runner = new CliProcessRunner(installation.Executable);
                     return new CliCatalogClient(runner).ReadAsync(directory, _expectedVersion, timeout.Token);
                 }, timeout.Token);
             }
@@ -164,7 +183,7 @@ internal sealed partial class CommandConsolePanel
 
             Catalog = catalog;
 
-            if (_status.Text == "CLI not checked")
+            if (_status.Text is "CLI not checked" or "CLI unavailable")
                 _status.Text = "CLI " + catalog.CliVersion;
 
             _completedInput = input;
