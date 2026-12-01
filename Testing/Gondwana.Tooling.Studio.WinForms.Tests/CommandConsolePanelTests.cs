@@ -100,7 +100,8 @@ public sealed class CommandConsolePanelTests
             {
                 error = ex;
             }
-        }) { IsBackground = true };
+        })
+        { IsBackground = true };
 
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
