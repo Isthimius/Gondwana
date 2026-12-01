@@ -142,7 +142,7 @@ public static class ConsoleCommandInput
                 throw new InvalidOperationException("Unsupported option. Use the full option name shown in command help.");
 
             if (sensitive)
-                throw new InvalidOperationException("Use the console credential prompt instead of typing protected options.");
+                throw new InvalidOperationException("Protected credential options must use the console credential prompt.");
         }
 
         return label;
