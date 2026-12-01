@@ -10,7 +10,7 @@ public sealed class StudioConsoleInputTests
     {
         Assert.Equal(
             new[] { "scene", "info", @"C:\My Game\scene.gscn", "a & b", "", "literal \"quote\"" },
-            ConsoleCommandInput.Parse("""gondwana scene info "C:\My Game\scene.gscn" "a & b" "" "literal ""quote"""""));
+            ConsoleCommandInput.Parse("gondwana scene info \"C:\\My Game\\scene.gscn\" \"a & b\" \"\" \"literal \"\"quote\"\"\""));
         Assert.Equal(new[] { "help", "|", "$HOME" }, ConsoleCommandInput.Parse("help | $HOME"));
         Assert.Throws<FormatException>(() => ConsoleCommandInput.Parse("scene info \"unfinished"));
     }
