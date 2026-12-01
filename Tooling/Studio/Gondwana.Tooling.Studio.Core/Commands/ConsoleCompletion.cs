@@ -131,7 +131,7 @@ internal static class ConsoleCompletion
 
         // Do not use sensitive values for completion, or offer sensitive options.
         if (local.HasSensitiveOption || full.HasSensitiveOption)
-            return Result("Use the console credential prompt instead of typing protected options.");
+            return Result("Protected credential options must use the console credential prompt.");
 
         string inlineOption = "";
         int separator = prefix.StartsWith('-') ? prefix.IndexOfAny(['=', ':']) : -1;
@@ -166,7 +166,7 @@ internal static class ConsoleCompletion
         if (parameterAtCaret.ValueKind != JsonValueKind.Undefined)
         {
             if (Flag(parameterAtCaret, "sensitive"))
-                return Result("Use the console credential prompt instead of typing protected options.");
+                return Result("Protected credential options must use the console credential prompt.");
 
             help += " | " + ParameterDescription(parameterAtCaret);
 
