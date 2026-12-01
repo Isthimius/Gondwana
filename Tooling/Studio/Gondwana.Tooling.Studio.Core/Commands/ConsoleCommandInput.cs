@@ -61,13 +61,13 @@ public static class ConsoleCommandInput
         return tokens.ToArray();
     }
 
-    /// <summary>Validates the initial console's read-only execution boundary against the live catalog.</summary>
+    /// <summary>Validates a read-only command against the live catalog.</summary>
     /// <returns>A safe command label that does not echo user-supplied values.</returns>
     public static string ValidateReadOnly(CliCatalogSnapshot snapshot, IReadOnlyList<string> arguments) =>
         ValidateDraft(snapshot, arguments, requireReadOnly: true);
 
-    // Draft validation permits non-read-only command text for review, never execution.
-    // All actual execution must continue through ValidateReadOnly.
+    // Draft validation permits non-read-only command text for review, not authorization.
+    // ConsoleExecutionPolicy must independently authorize actual execution.
     internal static string ValidateDraft(
         CliCatalogSnapshot snapshot, IReadOnlyList<string> arguments, bool requireReadOnly)
     {
@@ -114,9 +114,9 @@ public static class ConsoleCommandInput
             return label + " --help";
 
         if (requireReadOnly && selected.GetProperty("effect").GetString() != "readOnly")
-            throw new InvalidOperationException("This command is not classified as read-only. File-changing and external commands will be enabled with Studio's document-safety integration.");
+            throw new InvalidOperationException("This command is not classified as read-only.");
 
-        // Reject abbreviated, combined and unknown options in this initial console.
+        // Reject abbreviated, combined and unknown options.
         // CLI validation remains authoritative for the recognized option values.
         var options = new Dictionary<string, bool>(StringComparer.Ordinal);
 
@@ -142,7 +142,7 @@ public static class ConsoleCommandInput
                 throw new InvalidOperationException("Unsupported option. Use the full option name shown in command help.");
 
             if (sensitive)
-                throw new InvalidOperationException("Protected credentials are not accepted by the initial console. Use the existing Studio editor or the standalone CLI.");
+                throw new InvalidOperationException("Use the console credential prompt instead of typing protected options.");
         }
 
         return label;
