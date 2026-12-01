@@ -131,7 +131,7 @@ internal static class ConsoleCompletion
 
         // Do not use sensitive values for completion, or offer sensitive options.
         if (local.HasSensitiveOption || full.HasSensitiveOption)
-            return Result("Protected credential options are unavailable in this console.");
+            return Result("Use the console credential prompt instead of typing protected options.");
 
         string inlineOption = "";
         int separator = prefix.StartsWith('-') ? prefix.IndexOfAny(['=', ':']) : -1;
@@ -166,7 +166,7 @@ internal static class ConsoleCompletion
         if (parameterAtCaret.ValueKind != JsonValueKind.Undefined)
         {
             if (Flag(parameterAtCaret, "sensitive"))
-                return Result("Protected credential options are unavailable in this console.");
+                return Result("Use the console credential prompt instead of typing protected options.");
 
             help += " | " + ParameterDescription(parameterAtCaret);
 
@@ -308,7 +308,13 @@ internal static class ConsoleCompletion
     private static bool Flag(JsonElement element, string property) => element.GetProperty(property).GetBoolean();
 
     private static string Description(JsonElement command) =>
-        String(command, "description") + (String(command, "effect") == "readOnly" ? "" : " (help only in Studio)");
+        String(command, "description") + (String(command, "effect") switch
+        {
+            "readOnly" => "",
+            "conditional" => " (conditional effect; execution policy applies)",
+            "mutating" => " (writes content; execution policy applies)",
+            _ => " (standalone CLI or help only)"
+        });
 
     private static string ParameterDescription(JsonElement parameter) =>
         String(parameter, "template") + " — " + String(parameter, "description") +
