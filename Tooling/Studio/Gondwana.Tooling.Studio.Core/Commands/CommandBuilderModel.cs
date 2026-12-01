@@ -127,8 +127,13 @@ internal static class CommandBuilderModel
 
                     tokens.Add(value);
                 }
-                else
+                else if (value.StartsWith('-'))
                     tokens.Add(parameter.Name + "=" + value);
+                else
+                {
+                    tokens.Add(parameter.Name);
+                    tokens.Add(value);
+                }
             }
         }
 
