@@ -254,7 +254,7 @@ internal sealed partial class CommandConsolePanel : UserControl
         }
 
         if (keyData == (Keys.Control | Keys.C) && _cancellation is not null &&
-            !_input.Focused && _transcript.SelectionLength == 0)
+            (_input.Focused ? _input.SelectionLength == 0 : _transcript.SelectionLength == 0))
         {
             Cancel();
             return true;
