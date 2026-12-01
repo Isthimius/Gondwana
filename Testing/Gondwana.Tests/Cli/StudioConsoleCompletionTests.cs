@@ -254,6 +254,35 @@ public sealed class StudioConsoleCompletionTests
         Assert.Throws<InvalidOperationException>(() =>
             ConsoleExecutionPolicy.Plan(Catalog(), ConsoleCommandInput.Parse(input)));
 
+    [Fact]
+    public void BuilderImportsQuotedPathsAliasesAndOptionsWithoutChangingEffects()
+    {
+        var catalog = Catalog();
+        var command = Assert.Single(BuilderCommand.Read(catalog), item => item.Name == "assets replace");
+        var fields = CommandBuilderModel.Import(command,
+            "gondwana assets replace \"source image.png\" \"game data.gaf\" -t Image --entry=\"world image\" --commit");
+        Assert.NotNull(fields);
+        Assert.Equal("source image.png", Assert.Single(fields["source"].Values));
+        Assert.Equal("Image", Assert.Single(fields["--type"].Values));
+        Assert.Equal("world image", Assert.Single(fields["--entry"].Values));
+        Assert.True(fields["--commit"].Included);
+        var draft = CommandBuilderModel.Build(command, fields);
+        Assert.Empty(draft.Problems);
+        Assert.True(ConsoleExecutionPolicy.Plan(catalog, ConsoleCommandInput.Parse(draft.Text)).ChangesFiles);
+    }
+
+    [Theory]
+    [InlineData("assets replace source.png game.gaf --password secret")]
+    [InlineData("assets replace source.png game.gaf --commit=false")]
+    [InlineData("assets replace source.png game.gaf --entry first --entry second")]
+    [InlineData("assets replace source.png game.gaf --unknown")]
+    [InlineData("assets replace source.png \"unfinished")]
+    public void BuilderDoesNotImportAmbiguousOrSensitiveDrafts(string input)
+    {
+        var command = Assert.Single(BuilderCommand.Read(Catalog()), item => item.Name == "assets replace");
+        Assert.Null(CommandBuilderModel.Import(command, input));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("My Game\\")]
