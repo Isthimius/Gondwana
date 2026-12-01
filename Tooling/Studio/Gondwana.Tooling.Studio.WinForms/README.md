@@ -63,8 +63,28 @@ A full solution build already builds both projects. Released Studio bundles
 contain the self-contained CLI in the adjacent `cli/` subdirectory. Studio's
 headless process runner locates that distribution first; it never searches the
 project's working directory or PATH for a CLI. The catalog handshake checks
-schema and exact informational version. The console pane is a separate feature;
-this distribution alone does not add a command window.
+schema and exact informational version. The console pane uses this distribution.
+
+## Command Console
+
+Open **View > Command Console** to run supported read-only CLI commands from the
+current Working Directory. Enter `commands`, `help`, or, for example,
+`assets diagnostics --scope .`. The `gondwana` prefix is optional. Double-quote
+paths containing spaces; backslashes are literal. The console invokes structured
+arguments directly, not a shell. Run or Enter executes one command; Stop cancels,
+Copy copies selected output (or the full transcript), and Clear clears it.
+Ctrl+L clears the transcript. Ctrl+C copies a selection, or cancels a running
+command when no transcript selection exists. Output includes ANSI styles,
+Spectre tables, exit codes, and elapsed time. Width is measured when each command
+starts; resizing does not reflow previously rendered tables. The transcript and
+pending output are bounded and not persisted. The pane uses normal Studio docking
+and theme preferences.
+
+The initial console only allows catalog-classified read-only commands and help.
+It runs against saved content and warns about dirty editors. Mutations, external
+commands, and sensitive options remain unavailable until the document-safety
+and credential workflows are implemented. The standalone CLI retains its full
+capabilities. Autocomplete, history, and the Command Builder are later phases.
 
 ## Working with files
 
