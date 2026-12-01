@@ -31,6 +31,7 @@ After installation the `gondwana` command is available in any terminal.
 | Command | Description |
 |---|---|
 | [`gondwana help`](#-gondwana-help) | Show a summary of all available commands. |
+| [`gondwana commands`](#-gondwana-commands) | List registered commands; use `--json` for machine-readable metadata. |
 | [`gondwana doctor`](#-gondwana-doctor) | Validate the machine and Gondwana development toolchain. Pass `--fix` to auto-fix supported issues. |
 | [`gondwana check`](#-gondwana-check) | Validate a Gondwana project's packages, resources, and configuration. |
 | [`gondwana upgrade`](#-gondwana-upgrade) | Upgrade the Gondwana package family referenced by a project. |
@@ -58,6 +59,22 @@ After installation the `gondwana` command is available in any terminal.
 Prints a formatted table of all available commands with short descriptions, then reminds you to run `gondwana <command> --help` for detailed usage.
 
 *No arguments or options.*
+
+---
+
+## 📜 `gondwana commands`
+
+```sh
+gondwana commands
+gondwana commands --json
+```
+
+Lists executable commands and emits a versioned JSON catalog on request. The JSON
+includes CLI version, command groups, paths, aliases, default commands, descriptions,
+examples, argument and option metadata, completion hints and conservative effect
+classifications. It describes the CLI registrations and settings rather than
+parsing formatted help. Use it for command discovery and autocomplete; the CLI
+still owns actual argument and content validation. Sensitive defaults are omitted.
 
 ---
 
