@@ -4,7 +4,6 @@ using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Core.Commands;
 using Gondwana.Tooling.Studio.Shared.WinForms;
-using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
@@ -79,7 +78,7 @@ internal sealed partial class CommandConsolePanel
         var command = catalog.Catalog.GetProperty("commands").EnumerateArray()
             .Single(item => item.GetProperty("name").GetString() == plan.Label);
         var options = command.GetProperty("options").EnumerateArray().ToArray();
-        string? input;
+        string input;
         string option;
 
         if (options.Any(item => item.GetProperty("name").GetString() == "--credentials"))
