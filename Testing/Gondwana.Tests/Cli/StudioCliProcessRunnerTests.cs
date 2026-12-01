@@ -77,6 +77,11 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
         Assert.Equal(CliCatalogClient.SupportedSchemaVersion, catalog.SchemaVersion);
         Assert.Contains(catalog.Catalog.GetProperty("commands").EnumerateArray(),
             command => command.GetProperty("name").GetString() == "assets diagnostics");
+        Assert.Equal("external", catalog.Catalog.GetProperty("commands").EnumerateArray()
+            .Single(command => command.GetProperty("name").GetString() == "templates list")
+            .GetProperty("effect").GetString());
+        Assert.Throws<InvalidOperationException>(() => ConsoleCommandInput.ValidateReadOnly(catalog, ["templates", "list"]));
+        Assert.Equal("templates list --help", ConsoleCommandInput.ValidateReadOnly(catalog, ["templates", "list", "--help"]));
     }
 
     [Fact]
@@ -300,7 +305,7 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
         var parser = new AnsiOutputParser();
         var runs = parser.Parse(text.ToString());
         Assert.Contains(runs, run => run.Style.Foreground is not null || run.Style.Bold);
-        Assert.DoesNotContain("\u001b", string.Concat(runs.Select(run => run.Text)));
+        Assert.DoesNotContain('\u001b', string.Concat(runs.Select(run => run.Text)));
 
         text.Clear();
         result = await runner.RunAsync(
