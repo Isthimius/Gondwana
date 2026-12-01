@@ -99,9 +99,34 @@ and optional gondwana prefix. `ValidateReadOnly` deliberately allows only
 catalog read-only commands and help, rejects sensitive/unknown options, and
 returns a command-name-only echo. Do not bypass this boundary before Phase 6;
 refine safe execution, credential redaction, and mutation safeguards together.
-The panel exposes the validated catalog snapshot for Phase 4; do not duplicate
-catalog metadata. Autocomplete and history remain unimplemented. Tests cover
+The panel exposes the validated catalog snapshot; do not duplicate
+catalog metadata. Tests cover
 parsing, ANSI rendering primitives, redirected actual CLI output and docking.
+
+## Phase 4 implementation notes
+
+`ConsoleCompletion` in Studio.Core consumes the versioned catalog and returns
+a replacement span, suggestions (display text, description, insertion, append-space)
+and signature/required-parameter assistance. Its tolerant tokenizer handles
+unfinished double quotes and mid-token editing; final parsing remains
+`ConsoleCommandInput.Parse`. The CLI catalog has additive packed-entry relation
+fields `archiveParameter`, `entryType`, `entryTypeParameter`, and registry-derived
+importer IDs/extensions. `Panels/ConsoleValueCompletion.cs` handles bounded
+filesystem and ZIP central-directory completion without loading payloads or
+prompting for passwords; protected archives are excluded. The worker is debounced,
+cancellable and single-flight; stale input, caret, directory and lifecycle results
+are discarded. Filesystem enumeration can still be delayed by OS/network I/O.
+
+`CommandConsolePanel.Completion.cs` owns the collapsible inline list above the
+prompt, assistance, keyboard shortcuts and session-only history (100 unique
+successful gate-approved commands). F1 uses a catalog path plus --help and
+preserves the draft. No raw argument echo, sensitive options, or rejected commands
+are stored. The original execution gate and fresh per-command catalog handshake
+remain intact. Phase 5 should reuse the catalog and quoting primitives for the
+generic builder; Phase 6 must implement mutating/external command safeguards
+and protected credentials before lifting the current restrictions.
+Regression coverage includes actual catalog hierarchy, quoting, required hints,
+entry relationships, importer choices, filesystem/ZIP filtering and history recall.
 
 ## Continuation workflow
 
