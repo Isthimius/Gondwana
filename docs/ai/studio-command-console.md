@@ -128,6 +128,26 @@ and protected credentials before lifting the current restrictions.
 Regression coverage includes actual catalog hierarchy, quoting, required hints,
 entry relationships, importer choices, filesystem/ZIP filtering and history recall.
 
+## Phase 5 implementation notes
+
+`CommandBuilderModel` in Studio.Core projects the same versioned CLI catalog
+into command/parameter descriptors and builds quoted argument drafts. It checks
+required fields, positional gaps and listed choices without taking over CLI
+semantic validation. `CommandBuilderForm` in Studio.WinForms/Panels is one generic
+catalog-driven modal dialog: fields, flags, choice lists, optional values,
+repeatable values, file/folder browsing and unprotected packed-entry browsing
+reuse the existing completion metadata. Defaults are shown without emitting
+unspecified options. It is launched by the console Builder toolbar action; the
+current prompt selects the initial command, but does not import its arguments.
+The editable preview can be inserted for review or executed via the normal prompt.
+`ConsoleCommandInput.ValidateDraft` permits known non-sensitive non-read-only
+command drafts; `ValidateReadOnly` remains the mandatory execution gate. A fresh
+version/schema handshake still occurs on actual execution. Neither builder nor
+history persists credentials. Protected options are shown as unavailable and
+excluded from generated commands. Phase 6 should extend the shared execution
+policy, not create a builder-only path. Tests cover catalog-based generation,
+quoting, required fields, defaults, sensitive options and the WinForms preview.
+
 ## Continuation workflow
 
 Read AGENTS.md and docs/ai/README.md, then current CLI Program.cs, catalog source/tests,
