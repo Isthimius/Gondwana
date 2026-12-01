@@ -81,7 +81,10 @@ internal sealed class CatalogRegistration(ICommandConfigurator? configurator, Ca
         bool required = false,
         string[]? extensions = null,
         string[]? choices = null,
-        bool sensitive = false)
+        bool sensitive = false,
+        string? archiveParameter = null,
+        string? entryType = null,
+        string? entryTypeParameter = null)
     {
         var parameter = entry.Arguments.Concat(entry.Options)
             .Single(p => p.Name == name || p.Aliases.Contains(name));
@@ -90,6 +93,9 @@ internal sealed class CatalogRegistration(ICommandConfigurator? configurator, Ca
         parameter.Extensions = extensions ?? parameter.Extensions;
         parameter.Choices = choices ?? parameter.Choices;
         parameter.Sensitive |= sensitive;
+        parameter.ArchiveParameter = archiveParameter;
+        parameter.EntryType = entryType;
+        parameter.EntryTypeParameter = entryTypeParameter;
 
         if (parameter.Sensitive)
             parameter.DefaultValue = null;
