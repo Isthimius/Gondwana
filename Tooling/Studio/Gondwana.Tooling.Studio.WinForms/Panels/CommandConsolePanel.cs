@@ -64,7 +64,9 @@ internal sealed partial class CommandConsolePanel : UserControl
         _input = new TextBox
         {
             Name = "CommandInput",
-            Dock = DockStyle.Fill,
+            Anchor = AnchorStyles.Left | AnchorStyles.Right,
+            AutoSize = true,
+            BorderStyle = BorderStyle.FixedSingle,
             Font = _consoleFont,
             AccessibleName = "Gondwana command",
             PlaceholderText = "commands",
@@ -86,13 +88,20 @@ internal sealed partial class CommandConsolePanel : UserControl
         {
             Dock = DockStyle.Fill,
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
             RowCount = 1
         };
+        entry.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         entry.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         entry.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         entry.Controls.Add(new Label { Text = "gondwana>", AutoSize = true, Anchor = AnchorStyles.Left, Font = _consoleFont }, 0, 0);
         entry.Controls.Add(_input, 1, 0);
+        void SizePrompt() => entry.MinimumSize = new Size(0, _input.PreferredHeight + _input.Margin.Vertical);
+
+        _input.FontChanged += (_, _) => SizePrompt();
+        _input.DpiChangedAfterParent += (_, _) => SizePrompt();
+        SizePrompt();
 
         var layout = new TableLayoutPanel
         {
