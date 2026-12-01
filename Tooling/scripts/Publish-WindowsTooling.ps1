@@ -33,6 +33,22 @@ foreach ($tool in $tools) {
     }
 }
 
+# The CLI is a separate self-contained process, never a Studio assembly reference.
+# PackAsTool is only for the global tool NuGet package, not this apphost distribution.
+$cliProject = Join-Path $repositoryRoot 'Tooling/Gondwana.Cli/Gondwana.Cli.csproj'
+$cliDestination = Join-Path $OutputRoot 'Gondwana.Tooling.Studio.WinForms/cli'
+if (Test-Path -LiteralPath $cliDestination) {
+    Remove-Item -LiteralPath $cliDestination -Recurse -Force
+}
+Write-Host 'Publishing the Studio-bundled Gondwana CLI (win-x64, self-contained) ...'
+& dotnet publish $cliProject -c Release -r win-x64 --self-contained true -o $cliDestination --nologo /p:PackAsTool=false /p:PublishTrimmed=false
+if ($LASTEXITCODE -ne 0) {
+    throw 'Publish failed: Gondwana.Cli'
+}
+foreach ($notice in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+    Copy-Item -LiteralPath (Join-Path $repositoryRoot $notice) -Destination $cliDestination -Force
+}
+
 # Plugins are intentionally external to Studio's single-file/hosting decisions.
 # They use the Studio assembly identity from the host, not private contract copies.
 $plugins = @(
