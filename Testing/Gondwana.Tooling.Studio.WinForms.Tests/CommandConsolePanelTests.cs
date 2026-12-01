@@ -1,6 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Gondwana.Assets;
 using Gondwana.Tooling.Studio.Core.Commands;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 
@@ -189,6 +190,25 @@ public sealed class CommandConsolePanelTests
         Assert.True(insert.Enabled);
         Assert.False(execute.Enabled);
     });
+
+    [Fact]
+    public void ResourceDraftsPreserveExactPackedIdentityAndNeverCommit()
+    {
+        string directory = Path.GetTempPath();
+        string archive = Path.Combine(directory, "my game.gaf");
+        var location = new AssetLocation(AssetTypes.SceneDefinition, archive, "world one");
+        Assert.Equal(new[] { "scene", "info", archive, "--entry", "world one" },
+            ConsoleResourceCommands.Create(location, directory, "Inspect"));
+        Assert.Equal(new[] { "assets", "references", "--scope", directory, "--target", archive,
+            "--entry", "world one", "--type", "SceneDefinition" },
+            ConsoleResourceCommands.Create(location, directory, "References"));
+        var deletion = ConsoleResourceCommands.Create(location, directory, "Delete preview");
+        Assert.Equal(new[] { "assets", "delete", archive, "--scope", directory,
+            "--source-entry", "world one", "--type", "SceneDefinition" }, deletion);
+        Assert.DoesNotContain("--commit", deletion);
+        var loose = new AssetLocation(AssetTypes.Misc, Path.Combine(directory, "image.png"));
+        Assert.Equal("delete", ConsoleResourceCommands.Create(loose, directory, "Delete preview")[1]);
+    }
 
     private static RichTextBox Transcript(Control control) =>
         control.Controls.Find("CommandTranscript", true).OfType<RichTextBox>().Single();
