@@ -22,22 +22,22 @@ internal static class ConsoleResourceCommands
         if (action == "Diagnostics")
             return ["assets", "diagnostics", "--scope", scope];
 
-        if (action == "References" || (branch is null && !AssetArchiveFormat.IsArchive(file)))
-        {
-            var arguments = new List<string> { "assets", "references", "--scope", scope, "--target", file };
-
-            if (location.AssetEntryName is { } entry)
-                arguments.AddRange(["--entry", entry, "--type", location.AssetType.ToString()]);
-
-            return arguments.ToArray();
-        }
-
         if (action == "Delete preview")
         {
             var arguments = new List<string> { "assets", "delete", file, "--scope", scope };
 
             if (location.AssetEntryName is { } entry)
                 arguments.AddRange(["--source-entry", entry, "--type", location.AssetType.ToString()]);
+
+            return arguments.ToArray();
+        }
+
+        if (action == "References" || (branch is null && (location.AssetEntryName is not null || !AssetArchiveFormat.IsArchive(file))))
+        {
+            var arguments = new List<string> { "assets", "references", "--scope", scope, "--target", file };
+
+            if (location.AssetEntryName is { } entry)
+                arguments.AddRange(["--entry", entry, "--type", location.AssetType.ToString()]);
 
             return arguments.ToArray();
         }
