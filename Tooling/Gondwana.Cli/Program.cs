@@ -8,12 +8,17 @@ using Gondwana.Cli.Commands.Publish;
 using Gondwana.Cli.Commands.Run;
 using Gondwana.Cli.Commands.Templates;
 using Gondwana.Cli.Commands.Tilesheets;
+using Gondwana.Extensibility;
 using Gondwana.Logging;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Spectre.Console.Cli;
 
-// Suppress engine info/debug logs so they don't pollute CLI output.
-EngineLogger.SetLogLevel(LogLevel.Warning);
+// Keep stdout available for command reports, including machine-readable JSON.
+using var loggerFactory = LoggerFactory.Create(builder => builder
+    .SetMinimumLevel(LogLevel.Warning)
+    .AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace));
+new ServiceCollection().AddSingleton<ILoggerFactory>(loggerFactory).AddEngineLogging();
 EngineLogger.Mode = EngineLoggingMode.Synchronous;
 
 var app = new CommandApp();
@@ -52,6 +57,7 @@ app.Configure(config =>
             branch.AddCommand<AssetsImportCommand>("import").WithDescription("Preview or commit a semantic asset import into an existing archive.");
             branch.AddCommand<AssetsReplaceCommand>("replace").WithDescription("Preview or commit replacement of an exact typed archive entry.");
             branch.AddCommand<AssetsReferencesCommand>("references").WithDescription("Inspect scoped local and external asset references.");
+            branch.AddCommand<AssetsDiagnosticsCommand>("diagnostics").WithDescription("Validate project content and report cross-document diagnostics.");
 
             branch.AddCommand<AssetsMoveCommand>("move").WithDescription(
                 "Preview or commit a scoped reference-aware move/rename; use --scope and --commit.");

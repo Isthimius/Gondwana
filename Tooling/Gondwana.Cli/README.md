@@ -115,6 +115,35 @@ symbolic links/junctions, ambiguous destination names, and existing files unless
 bundle (the engine writes lowercase names). A failed preflight writes no files;
 an I/O failure during extraction can leave already-extracted files.
 
+### Project-wide content diagnostics
+
+```bash
+gondwana assets diagnostics --scope ./Assets
+gondwana assets diagnostics --scope ./Assets --credentials ./archive-passwords.json
+gondwana assets diagnostics --scope ./Assets --json
+gondwana assets diagnostics --scope ./game.gaf
+```
+
+The read-only scan inventories loose and packed GTS, GANI, GSCN, GSPR, and GSND
+documents in the declared recursive directory or single GAF/ZIP archive.
+It validates archive integrity, exact typed references, document structure,
+logical selectors, scene/layer references, animation next-cycle links, tilesheet
+image headers and region dimensions, and authored frame coordinates. It resolves
+implicit logical references against the scoped inventory and follows explicit
+physical dependencies for reference resolution, including authored paths outside
+the scope. Unrelated external documents are not independently scanned.
+Build and tooling directories (`bin`, `obj`, `.git`, `.vs`, `node_modules`)
+are excluded from inventory. Unsafe links and inaccessible content are reported
+as failures, not silently skipped.
+
+The default output includes summary and diagnostic tables; `--json` emits a
+machine-readable report for build automation. Exit code 0 means the checks
+passed; 1 means errors, incomplete discovery, or cancellation. Protected archives
+require `--credentials`, a JSON object mapping absolute archive paths to
+passwords. URI-backed audio sources are listed but never fetched. The scan
+does not fully decode media, start playback, render scenes, initialize runtime
+objects, or change content.
+
 ### Individual asset management and reference discovery
 
 ```bash

@@ -252,3 +252,14 @@ partial results for hosts to preserve subscriptions across incomplete edits.
 `ArchiveRoots` walks native entries already loaded by an archive editor. Its identity
 comparer keeps physical paths and exact typed entry names distinct. The integration
 controller lives in Shared.WinForms; the monitor and dependency walker remain host-neutral.
+
+
+## Project-wide content diagnostics
+
+`ProjectContentDiagnostics.Scan` extends the shared read-only reference discovery
+snapshot with image-header/region geometry, authored frame-grid and animation
+next-cycle checks. It returns an inventory summary, diagnostics and unchecked
+external URIs without retaining open archives or creating runtime objects.
+The CLI exposes it as `gondwana assets diagnostics --scope <path>` with optional
+credential maps and JSON output. The Studio plugin's existing diagnostics UI
+and scanner remain unchanged.

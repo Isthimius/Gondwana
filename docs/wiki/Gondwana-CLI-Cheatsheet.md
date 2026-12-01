@@ -395,6 +395,28 @@ gondwana assets generate-keys ./game.assets --include-loader -o ./Generated/Asse
 
 ---
 
+## Project-wide content diagnostics
+
+```sh
+gondwana assets diagnostics --scope ./Assets
+gondwana assets diagnostics --scope ./Assets --json
+gondwana assets diagnostics --scope ./game.gaf --credentials ./credentials.json
+```
+
+Inspect a recursive directory or single GAF/ZIP archive, including loose and
+packed native documents, archive integrity, logical and physical dependencies,
+tilesheet image geometry, frame coordinates, scene/layer selections and
+animation links. The scope determines the inventoried definitions; explicit
+dependencies may resolve outside it. Build directories are ignored. External
+URIs are listed but not fetched. This is a read-only authoring check, not a
+runtime or full media decoding test.
+
+Use `--json` for machine-readable output and `--credentials` for a JSON
+map of absolute archive paths to passwords. Exit code 0 indicates success;
+1 indicates errors or an incomplete scan.
+
+---
+
 ## Individual asset edits and reference inspection
 
 ```sh
