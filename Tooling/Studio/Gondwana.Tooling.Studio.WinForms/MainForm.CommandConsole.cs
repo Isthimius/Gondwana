@@ -1,8 +1,6 @@
 using Gondwana.Assets;
-using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Core.Commands;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
-using Gondwana.Tooling.Studio.WinForms.Panels;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.WinForms;
@@ -70,9 +68,9 @@ public sealed partial class MainForm
         if (arguments.Length >= 2 && arguments[0] == "assets" && arguments[1] is "move" or "delete")
             ValidateContentOperation(null);
 
-        _cliMutation = true;
         var controls = _documents.Cast<Control>().Concat(_tools.Where(tool => tool != _consoleTool))
             .Concat([StudioToolbar, MainMenuStrip!]).Distinct().Select(control => (Control: control, control.Enabled)).ToArray();
+        _cliMutation = true;
 
         try
         {
