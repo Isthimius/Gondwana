@@ -230,6 +230,7 @@ public sealed class DefinitionReferenceDiscovery
             {
                 cancellation.ThrowIfCancellationRequested();
 
+                int referenceStart = result.Found.Count;
                 content.Document = SemanticPackPlan.Discover(
                     content.Location,
                     content.Bytes,
@@ -250,7 +251,7 @@ public sealed class DefinitionReferenceDiscovery
                     (member, uri, field) =>
                         result._externalReferences.Add((new(content.Location, member, field), uri)));
 
-                project?.CheckDocument(result, content, cancellation);
+                project?.CheckDocument(result, content, referenceStart, cancellation);
             }
             catch (OperationCanceledException)
             {
