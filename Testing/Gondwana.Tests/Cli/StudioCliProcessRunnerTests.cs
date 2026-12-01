@@ -85,7 +85,7 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
         Assert.Throws<InvalidDataException>(() => CliCatalogClient.Parse(valid, "other"));
         Assert.Throws<InvalidDataException>(() => CliCatalogClient.Parse(valid.Replace(":1", ":2"), "test"));
         Assert.Throws<InvalidDataException>(() => CliCatalogClient.Parse("{}", "test"));
-        Assert.Throws<JsonReaderException>(() => CliCatalogClient.Parse("{", "test"));
+        Assert.ThrowsAny<JsonException>(() => CliCatalogClient.Parse("{", "test"));
     }
 
     [Fact]
