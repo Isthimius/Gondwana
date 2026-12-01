@@ -288,7 +288,7 @@ public sealed class DockLayoutTests
         using (var studio = Studio())
         {
             Assert.Empty(studio.Documents);
-            Assert.Equal(4, studio.Workspace.Contents.Count);
+            Assert.Equal(5, studio.Workspace.Contents.Count);
             Assert.NotNull(Tool(studio, "Dependency Explorer"));
             var working = Tool(studio, "Working directory");
             Assert.True(working.IsHidden);
@@ -340,7 +340,7 @@ public sealed class DockLayoutTests
                 File.ReadAllText(Layout("shell")).Replace("shell.working-directory", "plugin.uninstalled"));
 
         using var restored = Studio();
-        Assert.Equal(4, restored.Workspace.Contents.Count);
+        Assert.Equal(5, restored.Workspace.Contents.Count);
         Assert.False(Tool(restored, "Working directory").IsHidden);
         Assert.Equal(!corrupt, Tool(restored, "Output").IsHidden);
     });
@@ -397,7 +397,6 @@ public sealed class DockLayoutTests
                 yield return nested;
         }
     }
-
     private static void PumpUntil(Func<bool> done)
     {
         var elapsed = Stopwatch.StartNew();
