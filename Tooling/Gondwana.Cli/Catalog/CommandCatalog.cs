@@ -38,7 +38,7 @@ internal sealed class CatalogParameter
     public bool ValueOptional { get; init; }
     public bool Repeatable { get; init; }
     public string ValueType { get; init; } = "string";
-    public object? DefaultValue { get; init; }
+    public object? DefaultValue { get; set; }
     public string Kind { get; set; } = "value";
     public string[] Extensions { get; set; } = [];
     public string[] Choices { get; set; } = [];
@@ -108,7 +108,7 @@ internal sealed class CommandCatalog
                 a.AttributeType == typeof(CommandOptionAttribute));
             var template = (string)attribute.ConstructorArguments[argument is null ? 0 : 1].Value!;
             int? position = argument is null ? null : (int)attribute.ConstructorArguments[0].Value!;
-            var aliases = option is null
+            string[] aliases = option is null
                 ? []
                 : option.LongNames.Select(n => "--" + n.TrimStart('-'))
                     .Concat(option.ShortNames.Select(n => "-" + n.TrimStart('-'))).ToArray();
