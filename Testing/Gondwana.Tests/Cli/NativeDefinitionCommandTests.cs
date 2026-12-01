@@ -1,5 +1,6 @@
 using Gondwana.Audio.GSND;
 using Gondwana.Cli.Commands.Definitions;
+using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Gondwana.Tests.Cli;
@@ -85,6 +86,55 @@ public sealed partial class SemanticAssetPackTests
         Assert.Equal(1, RunDefinition("audio-validate", audio));
         File.WriteAllText(scene, "not JSON");
         Assert.Equal(1, RunDefinition("scene-info", scene));
+    }
+
+    /// <summary>Authored square brackets render literally rather than being interpreted as markup.</summary>
+    [Fact]
+    public void NativeInspectionTablesEscapeAuthoredText()
+    {
+        var audio = Path.Combine(Source, "[sounds].gsnd");
+        var document = new AudioDefinitionDocument
+        {
+            Definitions =
+            [
+                new()
+                {
+                    Key = "sounds[one]",
+                    Resources =
+                    [
+                        new()
+                        {
+                            Key = "remote[one]",
+                            SourceKind = AudioResourceSourceKind.Uri,
+                            SourceUri = "https://example.invalid/sound.wav"
+                        }
+                    ]
+                }
+            ]
+        };
+        File.WriteAllText(audio, AudioDefinitionSerializer.ToDocumentJson(document));
+        var original = AnsiConsole.Console;
+        using var output = new StringWriter();
+        AnsiConsole.Console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Ansi = AnsiSupport.No,
+            ColorSystem = ColorSystemSupport.NoColors,
+            Out = new AnsiConsoleOutput(output)
+        });
+
+        try
+        {
+            Assert.Equal(0, RunDefinition("audio-info", audio));
+            var text = output.ToString();
+            Assert.Contains("sounds[one]", text);
+            Assert.Contains("remote[one]", text);
+            Assert.Contains("Audio resources", text);
+            Assert.Contains("External URIs", text);
+        }
+        finally
+        {
+            AnsiConsole.Console = original;
+        }
     }
 
     /// <summary>Outside dependencies require explicit root authorization; URIs are never fetched.</summary>
