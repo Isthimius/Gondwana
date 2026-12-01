@@ -35,6 +35,10 @@ public sealed class ProjectContentDiagnostics
     private readonly List<ReferenceScanProblem> _problems = [];
     private readonly Dictionary<string, PackDefinitionDocument> _parsed = new(StringComparer.Ordinal);
 
+    private Dictionary<string, List<DefinitionReferenceDiscovery.Content>>? _cycles;
+    private readonly Dictionary<string, Lazy<bool>> _validatedCycles = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Document, string Selector), Dictionary<string, (long Columns, long Rows)>> _regionGrids = new();
+
     private ProjectContentDiagnostics()
     {
     }
@@ -80,10 +84,25 @@ public sealed class ProjectContentDiagnostics
     internal void CheckDocument(
         DefinitionReferenceDiscovery scan,
         DefinitionReferenceDiscovery.Content content,
+        int referenceStart,
         CancellationToken cancellation)
     {
         if (content.Document is null)
             return;
+
+        var images = new Dictionary<string, DefinitionReference>(StringComparer.Ordinal);
+        var sheets = new Dictionary<(string Member, string Selector), (DefinitionReference Reference, Dictionary<string, (long Columns, long Rows)> Regions)>();
+
+        for (int i = referenceStart; i < scan.Found.Count; i++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var reference = scan.Found[i];
+
+            if (reference.Target.AssetType == AssetTypes.Image)
+                images.TryAdd(reference.Member, reference);
+            else if (reference.Target.AssetType == AssetTypes.TilesheetDefinition && reference.Selector is { } selector)
+                sheets.TryAdd((reference.Member, selector), (reference, GetRegions(scan, reference, selector)));
+        }
 
         foreach (var (identity, member) in content.Document.Members())
         {
@@ -95,20 +114,19 @@ public sealed class ProjectContentDiagnostics
                 switch (member)
                 {
                     case TilesheetDefinition sheet:
-                        CheckImage(scan, content.Location, sheet);
+                        CheckImage(scan, content.Location, sheet, images.GetValueOrDefault(identity));
                         break;
                     case AnimationDefinition animation:
                         if (!string.IsNullOrWhiteSpace(animation.NextCycleKey) &&
                             !StringComparer.OrdinalIgnoreCase.Equals(animation.NextCycleKey, animation.Key))
                         {
-                            var next = scan.Resolve(null, AssetTypes.AnimationDefinition, animation.NextCycleKey);
-                            ReadDocument(next).Validate(next.Location.ToString());
+                            CheckNextCycle(scan, animation.NextCycleKey, cancellation);
                         }
 
                         foreach (var frame in animation.Frames)
                         {
                             cancellation.ThrowIfCancellationRequested();
-                            CheckFrame(scan, content.Location, identity, frame.Tilesheet, frame.RegionName, frame.XTile, frame.YTile);
+                            CheckFrame(sheets, content.Location, identity, frame.Tilesheet, frame.RegionName, frame.XTile, frame.YTile);
                         }
 
                         break;
@@ -120,7 +138,7 @@ public sealed class ProjectContentDiagnostics
                                 cancellation.ThrowIfCancellationRequested();
 
                                 if (tile.Frame is { } frame)
-                                    CheckFrame(scan, content.Location, identity, frame.Tilesheet, frame.RegionName, frame.XTile, frame.YTile);
+                                    CheckFrame(sheets, content.Location, identity, frame.Tilesheet, frame.RegionName, frame.XTile, frame.YTile);
                             }
                         }
 
@@ -131,7 +149,7 @@ public sealed class ProjectContentDiagnostics
                             cancellation.ThrowIfCancellationRequested();
 
                             if (sprite.Frame is { } frame)
-                                CheckFrame(scan, content.Location, identity, frame.Tilesheet, frame.RegionName, frame.XTile, frame.YTile);
+                                CheckFrame(sheets, content.Location, identity, frame.Tilesheet, frame.RegionName, frame.XTile, frame.YTile);
                         }
 
                         break;
@@ -150,12 +168,9 @@ public sealed class ProjectContentDiagnostics
     private void CheckImage(
         DefinitionReferenceDiscovery scan,
         AssetLocation owner,
-        TilesheetDefinition sheet)
+        TilesheetDefinition sheet,
+        DefinitionReference? reference)
     {
-        var reference = scan.References.FirstOrDefault(r =>
-            DefinitionReferenceDiscovery.Same(r.Document, owner) &&
-            r.Member == sheet.Name && r.Target.AssetType == AssetTypes.Image);
-
         // Unresolved references already carry semantic discovery diagnostics.
         if (reference is null)
             return;
@@ -177,7 +192,7 @@ public sealed class ProjectContentDiagnostics
     }
 
     private void CheckFrame(
-        DefinitionReferenceDiscovery scan,
+        Dictionary<(string Member, string Selector), (DefinitionReference Reference, Dictionary<string, (long Columns, long Rows)> Regions)> sheets,
         AssetLocation owner,
         string member,
         string tilesheet,
@@ -185,22 +200,12 @@ public sealed class ProjectContentDiagnostics
         int x,
         int y)
     {
-        var reference = scan.References.FirstOrDefault(r =>
-            DefinitionReferenceDiscovery.Same(r.Document, owner) &&
-            r.Member == member &&
-            r.Target.AssetType == AssetTypes.TilesheetDefinition &&
-            StringComparer.Ordinal.Equals(r.Selector, tilesheet));
-
-        if (reference is null)
+        if (!sheets.TryGetValue((member, tilesheet), out var target))
             return;
 
-        var target = scan.Resolve(reference.Target, AssetTypes.TilesheetDefinition, tilesheet);
-        var sheet = (TilesheetDefinition)ReadDocument(target).Members()
-            .Single(m => StringComparer.Ordinal.Equals(m.Identity, tilesheet)).Member;
-        var region = sheet.Regions.FirstOrDefault(r =>
-            StringComparer.OrdinalIgnoreCase.Equals(r.Name, regionName));
+        var reference = target.Reference;
 
-        if (region is null)
+        if (!target.Regions.TryGetValue(regionName, out var grid))
         {
             _problems.Add(new(
                 owner.ToString(),
@@ -210,7 +215,7 @@ public sealed class ProjectContentDiagnostics
             return;
         }
 
-        var (columns, rows) = TilesheetDefinitionValidator.GridSize(region);
+        var (columns, rows) = grid;
 
         if (x < 0 || y < 0 || x >= columns || y >= rows)
         {
@@ -219,6 +224,97 @@ public sealed class ProjectContentDiagnostics
                 $"Member '{member}': frame ({x}, {y}) is outside tilesheet '{tilesheet}' region '{regionName}' ({columns} x {rows}).",
                 reference));
         }
+    }
+
+    private Dictionary<string, (long Columns, long Rows)> GetRegions(
+        DefinitionReferenceDiscovery scan,
+        DefinitionReference reference,
+        string selector)
+    {
+        var key = (DefinitionReferenceDiscovery.Key(reference.Target), selector);
+
+        if (_regionGrids.TryGetValue(key, out var existing))
+            return existing;
+
+        var target = scan.Resolve(reference.Target, AssetTypes.TilesheetDefinition, selector);
+        var sheet = (TilesheetDefinition)ReadDocument(target).Members()
+            .Single(m => StringComparer.Ordinal.Equals(m.Identity, selector)).Member;
+        var regions = new Dictionary<string, (long Columns, long Rows)>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var region in sheet.Regions)
+            regions.TryAdd(region.Name, TilesheetDefinitionValidator.GridSize(region));
+
+        _regionGrids.Add(key, regions);
+        return regions;
+    }
+
+    private void CheckNextCycle(
+        DefinitionReferenceDiscovery scan,
+        string selector,
+        CancellationToken cancellation)
+    {
+        _cycles ??= BuildCycleIndex(scan, cancellation);
+
+        if (!_cycles.TryGetValue(selector, out var matches) || matches.Count != 1)
+        {
+            int count = matches?.Count ?? 0;
+            throw new ReferenceInspectionException(
+                count == 0 ? ReferenceProblemKind.Missing : ReferenceProblemKind.Ambiguous,
+                $"Logical {AssetTypes.AnimationDefinition} '{selector}' has {count} matching documents in scope; author an explicit physical source.");
+        }
+
+        var target = matches[0];
+        var key = DefinitionReferenceDiscovery.Key(target.Location);
+
+        if (!_validatedCycles.TryGetValue(key, out var validation))
+        {
+            validation = new Lazy<bool>(() =>
+            {
+                ReadDocument(target).Validate(target.Location.ToString());
+                return true;
+            });
+            _validatedCycles.Add(key, validation);
+        }
+
+        _ = validation.Value;
+    }
+
+    private Dictionary<string, List<DefinitionReferenceDiscovery.Content>> BuildCycleIndex(
+        DefinitionReferenceDiscovery scan,
+        CancellationToken cancellation)
+    {
+        var index = new Dictionary<string, List<DefinitionReferenceDiscovery.Content>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var key in scan.Included)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var content = scan.Contents[key];
+
+            if (content.Location.AssetType != AssetTypes.AnimationDefinition)
+                continue;
+
+            try
+            {
+                foreach (var (identity, _) in ReadDocument(content).Members())
+                {
+                    cancellation.ThrowIfCancellationRequested();
+
+                    if (!index.TryGetValue(identity, out var matches))
+                    {
+                        matches = [];
+                        index.Add(identity, matches);
+                    }
+
+                    matches.Add(content);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The regular document scan reports malformed input at its physical location.
+            }
+        }
+
+        return index;
     }
 
     private PackDefinitionDocument ReadDocument(DefinitionReferenceDiscovery.Content content)
