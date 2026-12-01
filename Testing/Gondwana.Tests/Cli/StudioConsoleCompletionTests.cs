@@ -254,6 +254,36 @@ public sealed class StudioConsoleCompletionTests
         Assert.Throws<InvalidOperationException>(() =>
             ConsoleExecutionPolicy.Plan(Catalog(), ConsoleCommandInput.Parse(input)));
 
+    [Theory]
+    [InlineData("readOnly", "true", true, false)]
+    [InlineData("mutating", "true", true, true)]
+    [InlineData("readOnly", "false", false, false)]
+    [InlineData("mutating", "false", false, false)]
+    [InlineData("readOnly", "null", false, false)]
+    [InlineData("readOnly", null, false, false)]
+    [InlineData("external", "true", false, false)]
+    [InlineData("unknown", "true", false, false)]
+    public void StudioPolicyUsesExplicitMetadataForNewCommand(
+        string effect, string? eligibility, bool allowed, bool changes)
+    {
+        string property = eligibility is null ? "" : ",\"studioAllowed\":" + eligibility;
+        using var document = JsonDocument.Parse(
+            "{\"groups\":[],\"commands\":[{\"name\":\"future-command\",\"description\":\"Future command\",\"effect\":\"" +
+            effect + "\"" + property + ",\"arguments\":[],\"options\":[]}]}");
+        var catalog = new CliCatalogSnapshot("test", 1, document.RootElement.Clone());
+        var builder = Assert.Single(BuilderCommand.Read(catalog));
+        Assert.Equal(allowed, builder.StudioAllowed);
+        var suggestion = Assert.Single(ConsoleCompletion.Complete(catalog, "future", 6, (_, _) => []).Suggestions);
+        Assert.Equal(!allowed, suggestion.Description.Contains("standalone CLI", StringComparison.Ordinal));
+
+        if (allowed)
+            Assert.Equal(changes, ConsoleExecutionPolicy.Plan(catalog, ["future-command"]).ChangesFiles);
+        else
+            Assert.Throws<InvalidOperationException>(() => ConsoleExecutionPolicy.Plan(catalog, ["future-command"]));
+
+        Assert.False(ConsoleExecutionPolicy.Plan(catalog, ["future-command", "--help"]).ChangesFiles);
+    }
+
     [Fact]
     public void BuilderImportsQuotedPathsAliasesAndOptionsWithoutChangingEffects()
     {
