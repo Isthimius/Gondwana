@@ -52,6 +52,20 @@ From the repository root on Windows:
 dotnet run --project Tooling/Studio/Gondwana.Tooling.Studio.WinForms --configuration Release
 ```
 
+For CLI-enabled Studio features, build the companion CLI in the same configuration
+when running from source:
+
+```console
+dotnet build Tooling/Gondwana.Cli --configuration Release
+```
+
+A full solution build already builds both projects. Released Studio bundles
+contain the self-contained CLI in the adjacent `cli/` subdirectory. Studio's
+headless process runner locates that distribution first; it never searches the
+project's working directory or PATH for a CLI. The catalog handshake checks
+schema and exact informational version. The console pane is a separate feature;
+this distribution alone does not add a command window.
+
 ## Working with files
 
 Choose **File > Open working directory…** to browse a folder. The **Working
