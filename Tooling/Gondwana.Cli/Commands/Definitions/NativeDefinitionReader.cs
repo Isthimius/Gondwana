@@ -45,7 +45,14 @@ internal sealed class NativeDefinitionReader : IDisposable
         CheckPath(location.Path);
 
         if (location.AssetEntryName is null)
+        {
+            var inferred = AssetImportPlan.InferType(location.Path);
+
+            if (DefinitionReferenceDiscovery.Native(inferred) && inferred != location.AssetType)
+                throw new InvalidDataException($"Incompatible dependency type: {location}.");
+
             return File.ReadAllBytes(location.Path);
+        }
 
         SafeFilePath.ValidateRelative(location.AssetEntryName);
         var archive = OpenArchive(location.Path);
