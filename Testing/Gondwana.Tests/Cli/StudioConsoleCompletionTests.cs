@@ -154,6 +154,77 @@ public sealed class StudioConsoleCompletionTests
     public void ContextualHelpNeverEchoesArgumentValues(string input, string expected) =>
         Assert.Equal(expected, ConsoleCompletion.HelpCommand(Catalog(), input));
 
+    [Fact]
+    public void BuilderUsesRealCatalogAndPreservesQuotedArguments()
+    {
+        var catalog = Catalog();
+        var commands = BuilderCommand.Read(catalog);
+        Assert.Equal(catalog.Catalog.GetProperty("commands").GetArrayLength(), commands.Length);
+        var command = Assert.Single(commands, item => item.Name == "scene info");
+        var file = Assert.Single(command.Parameters, parameter => parameter.Name == "file");
+        Assert.True(file.Required);
+        Assert.Contains(".gscn", file.Extensions);
+        Assert.True(Assert.Single(command.Parameters, parameter => parameter.Name == "--password").Sensitive);
+        var fields = new Dictionary<string, BuilderValue>
+        {
+            ["file"] = new(true, ["My Game\\world.gaf"]),
+            ["--entry"] = new(true, ["world \"one\""]),
+            ["--password"] = new(true, ["must-not-be-emitted"])
+        };
+        var draft = CommandBuilderModel.Build(command, fields);
+
+        Assert.Empty(draft.Problems);
+        Assert.DoesNotContain("must-not-be-emitted", draft.Text, StringComparison.Ordinal);
+        var arguments = ConsoleCommandInput.Parse(draft.Text);
+        Assert.Equal(new[] { "scene", "info", "My Game\\world.gaf", "--entry", "world \"one\"" }, arguments);
+        Assert.Equal("scene info", ConsoleCommandInput.ValidateReadOnly(catalog, arguments));
+    }
+
+    [Fact]
+    public void BuilderReportsRequiredOptionsAndOmitsUnselectedDefaults()
+    {
+        var catalog = Catalog();
+        var diagnostics = Assert.Single(BuilderCommand.Read(catalog), command => command.Name == "assets diagnostics");
+        var draft = CommandBuilderModel.Build(diagnostics, new Dictionary<string, BuilderValue>());
+        Assert.Contains(draft.Problems, problem => problem.Contains("--scope", StringComparison.Ordinal));
+        var fields = new Dictionary<string, BuilderValue>
+        {
+            ["--scope"] = new(true, ["."]),
+            ["--json"] = new(true, [])
+        };
+        draft = CommandBuilderModel.Build(diagnostics, fields);
+        Assert.Empty(draft.Problems);
+        Assert.Equal(new[] { "assets", "diagnostics", "--json", "--scope", "." }, ConsoleCommandInput.Parse(draft.Text));
+
+        var serve = Assert.Single(BuilderCommand.Read(catalog), command => command.Name == "serve");
+        Assert.NotNull(Assert.Single(serve.Parameters, parameter => parameter.Name == "--port").DefaultValue);
+        Assert.DoesNotContain("--port", CommandBuilderModel.Build(serve, new Dictionary<string, BuilderValue>()).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BuilderDraftValidationDoesNotGrantExecutionPermission()
+    {
+        var catalog = Catalog();
+        var command = Assert.Single(BuilderCommand.Read(catalog), item => item.Name == "assets replace");
+        var fields = new Dictionary<string, BuilderValue>
+        {
+            ["source"] = new(true, ["source.png"]),
+            ["archive"] = new(true, ["game.gaf"]),
+            ["--entry"] = new(true, ["image"]),
+            ["--type"] = new(true, ["Image"]),
+            ["--commit"] = new(true, [])
+        };
+        var draft = CommandBuilderModel.Build(command, fields);
+        Assert.Empty(draft.Problems);
+        var arguments = ConsoleCommandInput.Parse(draft.Text);
+        Assert.Equal("assets replace", ConsoleCommandInput.ValidateDraft(catalog, arguments, requireReadOnly: false));
+        Assert.Throws<InvalidOperationException>(() => ConsoleCommandInput.ValidateReadOnly(catalog, arguments));
+        Assert.Throws<InvalidOperationException>(() => ConsoleCommandInput.ValidateDraft(
+            catalog, [.. arguments, "--password=secret"], requireReadOnly: false));
+        fields["--type"] = new(true, ["NotAnAssetType"]);
+        Assert.NotEmpty(CommandBuilderModel.Build(command, fields).Problems);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("My Game\\")]
