@@ -32,8 +32,13 @@ public sealed partial class MainForm
 
     private void StartResourceDrag(Control source, ResourceAddress address)
     {
-        if (CreateResourceDrag(address) is { } data)
-            source.DoDragDrop(data, DragDropEffects.Copy);
+        if (_cliMutation)
+            return;
+
+        DataObject data = CreateResourceDrag(address) is { } resource
+            ? resource
+            : new ConsoleResourceDrag(address);
+        source.DoDragDrop(data, DragDropEffects.Copy);
     }
 
     internal ResourceDragData? CreateResourceDrag(ResourceAddress address) => address.Location.AssetType switch
