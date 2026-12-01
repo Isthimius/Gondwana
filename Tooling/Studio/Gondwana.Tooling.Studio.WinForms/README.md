@@ -67,57 +67,94 @@ schema and exact informational version. The console pane uses this distribution.
 
 ## Command Console
 
-Open **View > Command Console** to run supported read-only CLI commands from the
-current Working Directory. Enter `commands`, `help`, or, for example,
-`assets diagnostics --scope .`. The `gondwana` prefix is optional. Double-quote
-paths containing spaces; backslashes are literal. The console invokes structured
-arguments directly, not a shell. Run or Enter executes one command; Stop cancels,
-Copy copies selected output (or the full transcript), and Clear clears it.
-Ctrl+L clears the transcript. Ctrl+C copies a selection, or cancels a running
-command when no transcript selection exists. Output includes ANSI styles,
-Spectre tables, exit codes, and elapsed time. Width is measured when each command
-starts; resizing does not reflow previously rendered tables. The transcript and
-pending output are bounded and not persisted. The pane uses normal Studio docking
-and theme preferences.
+**View > Command Console** opens a dockable, themed CLI transcript and prompt.
+It runs the matching bundled CLI using the current Working Directory, not a
+shell or globally installed tool. Source builds require the CLI built in the
+same configuration as Studio. Studio checks the catalog schema and exact
+informational version before execution. Paths containing spaces use double
+quotes; backslashes are literal and the `gondwana` prefix is optional.
 
-The initial console only allows catalog-classified read-only commands and help.
-It runs against saved content and warns about dirty editors. Mutations, external
-commands, and sensitive options remain unavailable until the document-safety
-and credential workflows are implemented. The standalone CLI retains its full
-capabilities.
+Try these commands (adjust filenames to your project):
 
-The prompt loads the version-checked CLI catalog on demand. Start typing to see
-command and option suggestions with descriptions; Tab accepts the selected
-suggestion, Up/Down navigates the list, Ctrl+Space requests completion, and Esc
-dismisses it. The assistance line identifies required parameters and the current
-parameter description. F1 executes contextual help without discarding the draft.
-Paths are relative to the Working Directory unless absolute; compatible files,
-directories, importer IDs, catalog choices and unprotected typed archive
-entries are suggested. Archive completion reads ZIP directory metadata only,
-never payloads or credentials. File/entry suggestions are bounded and refreshed
-asynchronously. Drag the bottom dock taller if more suggestion rows are desired.
+```text
+commands
+assets diagnostics --scope .
+scene info "Assets/world.gscn" --root .
+assets references --scope . --target "Assets/game.gaf" --entry world.gscn --type SceneDefinition
+assets replace "new.png" game.gaf --entry art.png --type Image
+```
 
-With the suggestion list dismissed, Up/Down recalls successful commands. The
-History toolbar action or Ctrl+R searches the most recent 100 unique successful
-commands; type a substring, then Tab or Enter recalls the selection. Esc restores
-the draft. History is session-only; rejected commands, unsuccessful invocations,
-and protected credential options are not recorded. Command names, not raw
-argument values, are echoed. CLI validation and the execution safety gate remain
-authoritative; assistance does not enable commands marked help-only.
+The last command is a preview; add `--commit` only after reviewing it.
+Output includes ANSI styles, tables, elapsed time and exit status. The transcript
+is bounded and not persisted; resizing affects future commands, not earlier tables.
 
-### Command Builder
+| Key | Action |
+| --- | --- |
+| Enter | Run the prompt; recall a selection during history search |
+| Tab | Accept the selected suggestion |
+| Ctrl+Space | Request catalog-driven completion |
+| Up / Down | Navigate suggestions or recall history when suggestions are dismissed |
+| Ctrl+R | Search session history |
+| Esc | Dismiss suggestions or restore the draft from history search |
+| F1 | Contextual help, preserving the prompt |
+| Ctrl+L | Clear transcript |
+| Ctrl+C | Copy selection or cancel the running command when no selection exists |
 
-Choose **Builder** in the console toolbar to compose a command visually. Select
-a catalog command and fill its generated fields; required values are marked,
-flags and choices use dedicated controls, and defaults are shown without adding
-unspecified options. Browse files, folders and saved unprotected archive entries.
-The current prompt selects the initial command; its arguments are not imported.
-Review the generated command line or select **Edit generated command** to revise
-it manually. Unchecking that option regenerates the draft from the fields.
-**Insert Command** places the draft in the prompt without running it; **Execute**
-uses the same version-checked execution path as Run. Non-read-only commands can
-be drafted but cannot yet execute. Protected credential options are unavailable.
-CLI validation remains authoritative; the builder does not write assets itself.
+The inline completion list shows command groups, options, descriptions, required
+parameters, choices, paths, and saved unprotected typed archive entries. Resize
+the bottom dock to reveal more rows. History contains up to 100 unique successful
+non-mutating, non-credentialed commands for this session only. Failed commands,
+rejected drafts, and mutations are excluded. The console echoes command names,
+not raw argument values.
+
+### Command Builder and resource shortcuts
+
+Choose **Builder** to generate a form from the CLI catalog. Supported existing
+prompt arguments populate its fields; unsupported or sensitive syntax is not
+imported. The original prompt remains unchanged until insertion or execution.
+Required fields, flags, choices, defaults, file/folder browsers and typed entry
+selectors are generated from metadata. Type an entry prefix before browsing a
+large archive; protected archive metadata is not enumerated by completion.
+**Edit generated command** permits direct editing; uncheck it to regenerate.
+**Insert Command** returns a draft to the prompt; **Execute** uses the ordinary
+console execution path and safety checks.
+
+The Working Directory tree and saved document tabs have a **CLI** submenu for
+appropriate inspection, validation, references, diagnostics and deletion previews.
+Dragging a loose resource or typed packed entry to the console drafts a command;
+neither drag-and-drop nor context-menu shortcuts execute it automatically.
+Inspect/Validate are available only for resources with a corresponding native
+or archive CLI operation. Other resources can be queried for references.
+
+### Saved content, changes and credentials
+
+Read-only commands and previews operate on saved files; unsaved edits are not
+included. Supported content mutations require explicit confirmation and Save All
+if documents are dirty. Move/delete commits additionally require open documents
+to be closed, matching Studio's existing relocation/deletion policy. Editors
+are disabled during mutations; the archive-reader gate is held for the child
+process. Afterward, Studio invalidates dependency and package caches, verifies
+accepted source versions, and refreshes the browser. Open editor models are not
+silently replaced: reload or resolve conflicts through the existing workflow.
+
+CLI changes are **outside Studio Undo/Redo**. Stop requests cancellation and
+process-tree termination; it does not roll back committed changes. Project
+scaffolding, package/template management, deployment and external process
+commands remain standalone CLI operations.
+
+For a protected archive, select **Use credentials** before Run (or Execute in
+the builder). Choose archives when a credential map is supported, or enter the
+single archive password when requested. Passwords are prompted separately for
+each protected invocation; do not type passwords or credential-file options in
+the command prompt. Credentials travel through redirected standard input,
+not OS command-line arguments or temporary files. Protected invocations are
+excluded from history, and their raw output is deliberately withheld to avoid
+credential disclosure; only exit status and elapsed time are displayed. For
+detailed protected-archive reports use the standalone CLI in a trusted terminal.
+
+If the CLI cannot be located or its version/schema differs, install a matching
+Studio bundle or rebuild the CLI alongside Studio. The console never falls back
+to an executable on PATH. CLI argument and semantic validation remain authoritative.
 
 ## Working with files
 
