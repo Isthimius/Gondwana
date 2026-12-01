@@ -27,10 +27,10 @@ internal sealed class CatalogBranch(
         catalog.AddGroup(path, description);
     }
 
-    internal CatalogRegistration AddCommand<T>(string name) where T : class, ICommand =>
+    internal CatalogRegistration AddCommand<T>(string name) where T : class, ICommand, ICommandLimiter<CommandSettings> =>
         new(configurator.AddCommand<T>(name), catalog.Add(typeof(T), $"{path} {name}"));
 
-    internal CatalogRegistration SetDefaultCommand<T>() where T : class, ICommand
+    internal CatalogRegistration SetDefaultCommand<T>() where T : class, ICommand, ICommandLimiter<CommandSettings>
     {
         configurator.SetDefaultCommand<T>();
         var entry = catalog.Add(typeof(T), path, isDefault: true);
