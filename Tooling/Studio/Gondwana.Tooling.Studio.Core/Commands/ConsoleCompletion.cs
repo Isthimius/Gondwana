@@ -218,7 +218,6 @@ internal static class ConsoleCompletion
         IReadOnlyList<string> tokens, JsonElement[] options, JsonElement[] positionals, int active = -1)
     {
         var state = new ParameterState();
-        bool omitPendingValue = false;
 
         for (int i = 0; i < tokens.Count; i++)
         {
@@ -232,14 +231,11 @@ internal static class ConsoleCompletion
 
                 if (!token.StartsWith('-'))
                 {
-                    if (!editing && !omitPendingValue && !Flag(parameter, "sensitive"))
+                    if (!editing && i - 1 != active && !Flag(parameter, "sensitive"))
                         state.Values[String(parameter, "name")] = token;
 
-                    omitPendingValue = false;
                     continue;
                 }
-
-                omitPendingValue = false;
             }
 
             if (token.StartsWith('-'))
@@ -270,10 +266,7 @@ internal static class ConsoleCompletion
                         state.Values[name] = token[(split + 1)..];
                 }
                 else if (Flag(option, "takesValue"))
-                {
                     state.Pending = option;
-                    omitPendingValue = editing;
-                }
             }
             else if (state.Positional < positionals.Length)
             {
