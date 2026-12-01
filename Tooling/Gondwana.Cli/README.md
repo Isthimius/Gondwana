@@ -213,7 +213,8 @@ Each of `animation` (GANI), `scene` (GSCN), `sprite` (GSPR), and `audio`
 (GSND) supports `info` and `validate`. Both inspect every logical member,
 including legacy singleton files, using Core document validators and the shared
 semantic reference resolver. `info` also reports format-specific metadata and
-resolved physical dependencies. Packed input requires an exact `--entry` name
+resolved physical dependencies in Spectre.Console summary and detail tables. The
+GTS info command uses the same table styling. Packed input requires an exact `--entry` name
 of the command's type; use `--password` for a protected input archive and
 `--credentials <json-file>` for a map of absolute dependency archive paths to
 passwords.
