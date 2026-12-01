@@ -207,13 +207,22 @@ public sealed class DefinitionReferenceDiscovery
     public static DefinitionReferenceDiscovery Inspect(
         string scope,
         Func<string, string?>? credentials = null,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default) =>
+        InspectCore(scope, credentials, cancellation, null);
+
+    internal static DefinitionReferenceDiscovery InspectCore(
+        string scope,
+        Func<string, string?>? credentials,
+        CancellationToken cancellation,
+        ProjectContentDiagnostics? project)
     {
         var result = new DefinitionReferenceDiscovery(
             scope,
             credentials,
             cancellation,
             diagnostic: true);
+
+        project?.CaptureInventory(result, result._scopeFiles);
 
         foreach (var content in result.Included.Select(key => result.Contents[key]).ToArray())
         {
@@ -240,6 +249,8 @@ public sealed class DefinitionReferenceDiscovery
                                 Classify(error))),
                     (member, uri, field) =>
                         result._externalReferences.Add((new(content.Location, member, field), uri)));
+
+                project?.CheckDocument(result, content, cancellation);
             }
             catch (OperationCanceledException)
             {
