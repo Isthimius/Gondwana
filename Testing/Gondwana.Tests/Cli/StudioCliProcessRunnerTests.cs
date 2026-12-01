@@ -178,7 +178,7 @@ public sealed class StudioCliProcessRunnerTests : IDisposable
         else
         {
             executable = "/bin/sh";
-            arguments = ["-c", "sleep 120 & child=$!; printf '%s %s\\n' \"$\" \"$child\" > process-ids.txt; echo tree-ready; wait \"$child\""];
+            arguments = ["-c", "sleep 120 & child=$!; printf '%s %s\\n' \"$(ps -o ppid= -p \"$child\")\" \"$child\" > process-ids.txt; echo tree-ready; wait \"$child\""];
         }
 
         var idsPath = Path.Combine(_root, "process-ids.txt");
