@@ -123,7 +123,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             DocumentStyle = DocumentStyle.DockingWindow,
             ShowDocumentIcon = true,
             DockLeftPortion = 250,
-            DockBottomPortion = 220
+            DockBottomPortion = 130
         };
 
         _layout = new DockLayoutPersistence(Workspace, "shell");
