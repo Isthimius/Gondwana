@@ -55,4 +55,7 @@
     </ItemGroup>
 
   <ItemGroup><ProjectReference Include="../Gondwana.Tooling.Assets/Gondwana.Tooling.Assets.csproj" /></ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../Gondwana.Tooling.Importers/Gondwana.Tooling.Importers.csproj" />
+    </ItemGroup>
 </Project>

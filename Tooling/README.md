@@ -31,7 +31,8 @@ and can be used by other tooling.
 | [Gondwana.Tooling.Importers](./Gondwana.Tooling.Importers/) | Headless conversion of supported Tiled, Godot, and Aseprite assets into native Gondwana definitions |
 
 Studio's [External Asset Importer](./Studio/Plugin/Gondwana.Tooling.Studio.Plugin.ExternalImport/README.md)
-uses the Importers library; it is not a separate conversion implementation.
+and the CLI's `import` commands use the same Importers library; neither implements
+its own conversion logic.
 
 For the native asset and reference contracts, see [Assets Files](../docs/wiki/Assets-Files.md),
 [Reference Relocation](../docs/wiki/Reference-Relocation.md), and

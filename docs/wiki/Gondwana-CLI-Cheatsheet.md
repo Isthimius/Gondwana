@@ -37,6 +37,7 @@ After installation the `gondwana` command is available in any terminal.
 | [`gondwana add <feature>`](#-gondwana-add) | Add a supported Gondwana feature package at the project's existing version. |
 | [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
 | [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, validate, unpack, and generate keys for asset bundles. |
+| [`gondwana import <subcommand>`](#-gondwana-import) | Analyze and convert external assets using shared import providers. |
 | [`gondwana tilesheet <subcommand>`](#-gondwana-tilesheet) | Inspect and validate Gondwana `.gts` tilesheet definitions. |
 | [`gondwana pack <source> <output>`](#-gondwana-pack) | Pack a directory into an asset bundle (shorthand for `gondwana assets pack`). |
 | [`gondwana new <winforms\|avalonia\|blazor> <name>`](#-gondwana-new) | Scaffold a WinForms, Avalonia, or Blazor WebAssembly/WebGL Gondwana project. |
@@ -387,6 +388,30 @@ gondwana assets generate-keys ./game.assets
 gondwana assets generate-keys ./game.assets -o ./Generated/AssetKeys.cs -n MyGame -c AssetKeys
 gondwana assets generate-keys ./game.assets --include-loader -o ./Generated/AssetKeys.cs -n MyGame
 ```
+
+---
+
+## 📜 `gondwana import`
+
+| Subcommand | Description |
+|---|---|
+| `formats` | List provider IDs and supported extensions. |
+| `analyze <source> -o <directory>` | Preview dependencies, outputs, logical keys and diagnostics without writing. |
+| `convert <source> -o <directory>` | Revalidate and convert using the shared transactional importer. |
+
+Both analyze and convert support `--output` (`-o`, required), `--format <id>`
+(optional; automatic detection otherwise), and `--overwrite` (allow replacement of
+generated outputs, never source dependencies). Errors return 1; warnings alone
+do not block conversion.
+
+```sh
+gondwana import formats
+gondwana import analyze ./Tiled/world.tmx -o ./Assets
+gondwana import convert ./Tiled/world.tmx -o ./Assets
+```
+
+See [External Asset Importing](External-Asset-Importing) for supported formats
+and limitations.
 
 ---
 
