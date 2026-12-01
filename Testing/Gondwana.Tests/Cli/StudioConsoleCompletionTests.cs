@@ -101,6 +101,44 @@ public sealed class StudioConsoleCompletionTests
         Assert.Equal("world", Assert.Single(result.Suggestions).Insertion);
     }
 
+    [Theory]
+    [InlineData("scene info --entry world game.gaf", "file", "game.gaf", null, null)]
+    [InlineData("gondwana assets references --entry world --target game.gaf --type SceneDefinition", "--target", "game.gaf", "--type", "SceneDefinition")]
+    [InlineData("assets references --target game.gaf --entry=world -t SceneDefinition", "--target", "game.gaf", "--type", "SceneDefinition")]
+    public void EntryCompletionUsesRelationshipsAfterCaret(
+        string text, string archiveParameter, string archive, string? typeParameter, string? type)
+    {
+        int caret = text.IndexOf("world", StringComparison.Ordinal) + 2;
+        var result = ConsoleCompletion.Complete(Catalog(), text, caret, (context, _) =>
+        {
+            Assert.Equal("--entry", context.Parameter);
+            Assert.Equal("wo", context.Prefix);
+            Assert.Equal(archiveParameter, context.ArchiveParameter);
+            Assert.Equal(archive, context.Values[archiveParameter]);
+            Assert.Equal(typeParameter, context.EntryTypeParameter);
+            Assert.False(context.Values.ContainsKey("--entry"));
+
+            if (typeParameter is not null)
+                Assert.Equal(type, context.Values[typeParameter]);
+
+            return [new("world one", "SceneDefinition", ConsoleCompletion.Quote("world one"))];
+        });
+        var item = Assert.Single(result.Suggestions);
+        string expected = text.Contains("--entry=", StringComparison.Ordinal) ? "--entry=\"world one\"" : "\"world one\"";
+        Assert.Equal(expected, item.Insertion);
+    }
+
+    [Fact]
+    public void SensitiveOptionAfterCaretSuppressesValueDiscovery()
+    {
+        const string text = "scene info --entry world game.gaf --password secret";
+        int caret = text.IndexOf("world", StringComparison.Ordinal) + 2;
+        var result = ConsoleCompletion.Complete(Catalog(), text, caret,
+            (_, _) => throw new InvalidOperationException("Sensitive draft must not reach value discovery."));
+        Assert.Empty(result.Suggestions);
+        Assert.Contains("Protected credential", result.Assistance);
+    }
+
     [Fact]
     public void ImporterChoicesComeFromRegistry()
     {
