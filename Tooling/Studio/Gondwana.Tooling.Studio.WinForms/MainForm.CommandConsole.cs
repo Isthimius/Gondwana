@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Gondwana.Assets;
 using Gondwana.Tooling.Studio.Core.Commands;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
@@ -15,7 +16,6 @@ public sealed partial class MainForm
         _commandConsole.PrepareMutation = PrepareConsoleMutation;
         _commandConsole.RunMutation = (run, token) => Browser.RunWithoutArchiveReadsAsync(run, token);
         _commandConsole.RequestPassword = path => AssetPassword(path);
-        _commandConsole.KnownPassword = path => _archivePasswords.GetValueOrDefault(Path.GetFullPath(path));
         Browser.CliRequested += ShowResourceCommand;
         Browser.CliDiagnosticsRequested += () => ShowResourceCommand(
             new AssetLocation(AssetTypes.Misc, Browser.WorkingDirectory), "Diagnostics");
@@ -28,7 +28,12 @@ public sealed partial class MainForm
         _commandConsole.DraftResource(location, action, execute: false);
     }
 
-    private async Task<IDisposable?> PrepareConsoleMutation(string command, string directory, CancellationToken token)
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Func<string, bool> ConfirmConsoleMutation { get; set; } = warning =>
+        ThemedMessageBox.Show(warning, "Review CLI content changes",
+            MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.OK;
+
+    internal async Task<IDisposable?> PrepareConsoleMutation(string command, string directory, CancellationToken token)
     {
         if (_disposed || _cliMutation || _savingAll || _saves.Values.Any(task => !task.IsCompleted) ||
             !string.Equals(directory, Browser.WorkingDirectory, StringComparison.OrdinalIgnoreCase))
@@ -45,8 +50,7 @@ public sealed partial class MainForm
         if (dirty)
             warning += "\n\nSave All modified documents before executing, or cancel.";
 
-        if (ThemedMessageBox.Show(this, warning, "Review CLI content changes",
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.OK)
+        if (!ConfirmConsoleMutation(warning))
             return null;
 
         token.ThrowIfCancellationRequested();
