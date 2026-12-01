@@ -11,17 +11,16 @@ internal sealed partial class CommandConsolePanel
         Name = "CommandSuggestions",
         Dock = DockStyle.Bottom,
         Visible = false,
-        IntegralHeight = false,
+        IntegralHeight = true,
         HorizontalScrollbar = true,
-        TabStop = false,
-        Height = 100
+        TabStop = false
     };
     private readonly Label _assistance = new()
     {
         Name = "CommandAssistance",
         Dock = DockStyle.Bottom,
         AutoEllipsis = true,
-        Height = 20,
+        TextAlign = ContentAlignment.MiddleLeft,
         Visible = false
     };
     private readonly ToolTip _assistanceTip = new();
@@ -225,8 +224,11 @@ internal sealed partial class CommandConsolePanel
 
             if (items.Count > 0)
             {
-                _suggestions.Height = Math.Min(100, Math.Max(_suggestions.ItemHeight * 2,
-                    Height / 3));
+                int itemHeight = Math.Max(1, _suggestions.ItemHeight);
+                int maximumHeight = ToolbarSizing.Pixels(100, _suggestions.DeviceDpi);
+                int rows = Math.Clamp(Height / 3 / itemHeight, 2, Math.Max(2, maximumHeight / itemHeight));
+                int chrome = 2 * SystemInformation.Border3DSize.Height;
+                _suggestions.Height = Math.Min(rows, items.Count) * itemHeight + chrome + SystemInformation.HorizontalScrollBarHeight;
                 _suggestions.SelectedIndex = 0;
             }
         }
@@ -241,6 +243,8 @@ internal sealed partial class CommandConsolePanel
     private void ShowAssistance(string message)
     {
         _assistance.Text = message;
+        _assistance.Height = TextRenderer.MeasureText("Mg", _assistance.Font).Height +
+                             ToolbarSizing.Pixels(4, _assistance.DeviceDpi);
         _assistance.Visible = message.Length > 0;
         _assistanceTip.SetToolTip(_assistance, message);
     }
