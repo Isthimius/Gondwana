@@ -24,7 +24,7 @@ to stderr. The schema version is `1`, independent of the CLI version.
 The catalog contains `cliVersion`, `groups` (name and description), and `commands`.
 Each command includes its full path (`name`), description, default-branch marker,
 optional `aliasOf`, argument and option metadata, examples as arrays of argument
-tokens, and a conservative effect classification. Argument/option descriptors
+tokens, an explicit boolean `studioAllowed`, and a conservative effect classification. Studio requires `studioAllowed: true` for execution (except contextual help/version); `external` and `unknown` effects remain blocked. Eligibility is declared alongside the effect in the CLI registration, not inferred from the command name. Argument/option descriptors
 include the original Spectre template, aliases, positional index, required flag,
 value type, value/flag behavior, declared default, completion kind, extension or
 choice hints, and a sensitive-value marker. Packed-entry options also expose
