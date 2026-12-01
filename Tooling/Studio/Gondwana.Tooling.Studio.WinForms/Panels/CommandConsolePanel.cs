@@ -1,0 +1,296 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Gondwana.Tooling.Studio.Core.Commands;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
+
+namespace Gondwana.Tooling.Studio.WinForms.Panels;
+
+/// <summary>Hosts one command at a time with a bounded, selectable transcript.</summary>
+internal sealed partial class CommandConsolePanel : UserControl
+{
+    private readonly RichTextBox _transcript;
+    private readonly TextBox _input;
+    private readonly ToolStripItem _run;
+    private readonly ToolStripItem _stop;
+    private readonly ToolStripLabel _status = new("CLI not checked");
+    private readonly Label _directory = new() { AutoSize = true, Dock = DockStyle.Fill, AutoEllipsis = true };
+    private readonly System.Windows.Forms.Timer _drainTimer = new() { Interval = 50 };
+    private readonly Font _consoleFont = new("Consolas", 9f);
+    private readonly Func<bool> _hasDirtyDocuments;
+    private readonly string _expectedVersion = typeof(MainForm).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+    private CancellationTokenSource? _cancellation;
+    private Task _execution = Task.CompletedTask;
+    private string _workingDirectory = "";
+
+    internal CommandConsolePanel(Func<bool> hasDirtyDocuments)
+    {
+        _hasDirtyDocuments = hasDirtyDocuments;
+        Name = "CommandConsolePanel";
+
+        var toolbar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, Dock = DockStyle.Fill };
+        _run = ToolbarGlyphs.AddEditingButton(toolbar, "Run", ToolbarGlyphs.EditingCommand.Play, (_, _) => Start());
+        _stop = ToolbarGlyphs.AddEditingButton(toolbar, "Stop", ToolbarGlyphs.EditingCommand.Stop, (_, _) => Cancel());
+        ToolbarGlyphs.AddEditingButton(toolbar, "Copy", ToolbarGlyphs.EditingCommand.Duplicate, (_, _) => CopyTranscript());
+        ToolbarGlyphs.AddEditingButton(toolbar, "Clear", ToolbarGlyphs.EditingCommand.Prune, (_, _) => ClearTranscript());
+        toolbar.Items.Add(new ToolStripSeparator());
+        toolbar.Items.Add(_status);
+
+        _transcript = new RichTextBox
+        {
+            Name = "CommandTranscript",
+            Dock = DockStyle.Fill,
+            ReadOnly = true,
+            DetectUrls = false,
+            WordWrap = false,
+            ScrollBars = RichTextBoxScrollBars.Both,
+            BackColor = ToolingAppearance.Palette.Background,
+            ForeColor = ToolingAppearance.Palette.Foreground,
+            Font = _consoleFont,
+            BorderStyle = BorderStyle.FixedSingle
+        };
+        ToolingAppearance.PreserveColors(_transcript);
+
+        _input = new TextBox
+        {
+            Name = "CommandInput",
+            Dock = DockStyle.Fill,
+            Font = _consoleFont,
+            AccessibleName = "Gondwana command",
+            PlaceholderText = "commands"
+        };
+        _input.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                Start();
+            }
+        };
+
+        var entry = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            ColumnCount = 2,
+            RowCount = 1
+        };
+        entry.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        entry.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        entry.Controls.Add(new Label { Text = "gondwana>", AutoSize = true, Anchor = AnchorStyles.Left, Font = _consoleFont }, 0, 0);
+        entry.Controls.Add(_input, 1, 0);
+
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 4,
+            Padding = new Padding(2)
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.Controls.Add(toolbar, 0, 0);
+        layout.Controls.Add(_directory, 0, 1);
+        layout.Controls.Add(_transcript, 0, 2);
+        layout.Controls.Add(entry, 0, 3);
+        Controls.Add(layout);
+        _drainTimer.Tick += (_, _) => DrainOutput();
+        AppendNotice("Gondwana Command Console. Enter 'commands' or 'help' to get started.");
+        AppendNotice("Read-only commands only; commands use saved content, not unsaved editor changes.");
+        UpdateControls();
+    }
+
+    internal void SetWorkingDirectory(string directory)
+    {
+        _workingDirectory = directory;
+        _directory.Text = _cancellation is null ? directory : "Running in: " + _runningDirectory;
+        UpdateControls();
+    }
+
+    private string _runningDirectory = "";
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal CliCatalogSnapshot? Catalog { get; private set; }
+
+    internal void Start()
+    {
+        if (_cancellation is not null || IsDisposed || Disposing || !Directory.Exists(_workingDirectory))
+            return;
+
+        string[] arguments;
+
+        try
+        {
+            arguments = ConsoleCommandInput.Parse(_input.Text);
+
+            if (arguments.Length == 0)
+                return;
+        }
+        catch (FormatException ex)
+        {
+            AppendNotice(ex.Message, OutputSeverity.Warning);
+            return;
+        }
+
+        // Do not echo or retain command input; it may contain an inadvertently pasted password.
+        _input.Clear();
+        _runningDirectory = _workingDirectory;
+        _cancellation = new CancellationTokenSource();
+        _execution = ExecuteAsync(arguments, _runningDirectory, _cancellation);
+    }
+
+    private async Task ExecuteAsync(string[] arguments, string directory, CancellationTokenSource cancellation)
+    {
+        UpdateControls();
+        _directory.Text = "Running in: " + directory;
+        _status.Text = "Checking CLI…";
+        ResetOutputState();
+        _drainTimer.Start();
+
+        try
+        {
+            var runner = new CliProcessRunner(CliInstallation.Locate(AppContext.BaseDirectory));
+
+            using (var handshake = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token))
+            {
+                handshake.CancelAfter(TimeSpan.FromSeconds(15));
+                Catalog = await Task.Run(
+                    () => new CliCatalogClient(runner).ReadAsync(directory, _expectedVersion, handshake.Token),
+                    handshake.Token);
+            }
+
+            if (IsDisposed || Disposing)
+                return;
+
+            cancellation.Token.ThrowIfCancellationRequested();
+            var label = ConsoleCommandInput.ValidateReadOnly(Catalog, arguments);
+            AppendNotice("gondwana> " + label, OutputSeverity.Important);
+
+            if (_hasDirtyDocuments())
+                AppendNotice("Unsaved editor changes are not included.", OutputSeverity.Warning);
+
+            _status.Text = "Running — " + Catalog.CliVersion;
+            int columns = Math.Clamp(
+                _transcript.ClientSize.Width / Math.Max(1, TextRenderer.MeasureText("M", _consoleFont, Size.Empty, TextFormatFlags.NoPadding).Width),
+                40, 240);
+            var result = await Task.Run(
+                () => runner.RunDisplayAsync(arguments, directory, QueueOutput, columns, cancellation.Token),
+                cancellation.Token);
+
+            if (IsDisposed || Disposing)
+                return;
+
+            DrainOutput();
+            string elapsed = result.Elapsed.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
+            AppendNotice($"Process exited with code {result.ExitCode} ({elapsed}s).",
+                result.ExitCode == 0 ? OutputSeverity.Normal : OutputSeverity.Error);
+            _status.Text = $"Exit {result.ExitCode} — {Catalog.CliVersion}";
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            if (!IsDisposed && !Disposing)
+            {
+                DrainOutput();
+                AppendNotice("Command cancelled. Cancellation is not rollback.", OutputSeverity.Warning);
+                _status.Text = "Cancelled";
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed && !Disposing)
+            {
+                DrainOutput();
+                AppendNotice(ex is OperationCanceledException ? "CLI discovery timed out." : ex.Message, OutputSeverity.Error);
+                _status.Text = "Failed";
+            }
+        }
+        finally
+        {
+            cancellation.Dispose();
+            _cancellation = null;
+
+            if (!IsDisposed && !Disposing)
+            {
+                _drainTimer.Stop();
+                _directory.Text = _workingDirectory;
+                UpdateControls();
+            }
+        }
+    }
+
+    private void UpdateControls()
+    {
+        bool running = _cancellation is not null;
+        _run.Enabled = !running && Directory.Exists(_workingDirectory);
+        _stop.Enabled = running;
+        _input.Enabled = !running;
+    }
+
+    private void Cancel()
+    {
+        _cancellation?.Cancel();
+    }
+
+    internal async Task StopAndWaitAsync()
+    {
+        Cancel();
+        await _execution;
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == (Keys.Control | Keys.L))
+        {
+            ClearTranscript();
+            return true;
+        }
+
+        if (keyData == (Keys.Control | Keys.C) && _cancellation is not null &&
+            !_input.Focused && _transcript.SelectionLength == 0)
+        {
+            Cancel();
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private void CopyTranscript()
+    {
+        string text = _transcript.SelectionLength > 0 ? _transcript.SelectedText : _transcript.Text;
+
+        if (text.Length == 0)
+            return;
+
+        try
+        {
+            Clipboard.SetText(text);
+        }
+        catch (ExternalException)
+        {
+            _status.Text = "Clipboard unavailable";
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Cancel();
+            _drainTimer.Dispose();
+
+            foreach (var font in _styleFonts.Values)
+                font.Dispose();
+
+            _consoleFont.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+}
