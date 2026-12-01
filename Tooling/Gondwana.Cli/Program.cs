@@ -52,6 +52,7 @@ app.Configure(config =>
             branch.AddCommand<AssetsImportCommand>("import").WithDescription("Preview or commit a semantic asset import into an existing archive.");
             branch.AddCommand<AssetsReplaceCommand>("replace").WithDescription("Preview or commit replacement of an exact typed archive entry.");
             branch.AddCommand<AssetsReferencesCommand>("references").WithDescription("Inspect scoped local and external asset references.");
+            branch.AddCommand<AssetsDiagnosticsCommand>("diagnostics").WithDescription("Validate project content and report cross-document diagnostics.");
 
             branch.AddCommand<AssetsMoveCommand>("move").WithDescription(
                 "Preview or commit a scoped reference-aware move/rename; use --scope and --commit.");
