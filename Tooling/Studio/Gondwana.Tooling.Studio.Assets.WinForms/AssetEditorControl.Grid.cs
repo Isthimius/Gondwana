@@ -26,14 +26,6 @@ public sealed partial class AssetEditorControl
         });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
-            Name = "Name",
-            HeaderText = "Name",
-            DataPropertyName = nameof(AssetRecord.AssetName),
-            AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
-            SortMode = DataGridViewColumnSortMode.Programmatic
-        });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn
-        {
             Name = "Type",
             HeaderText = "Type",
             DataPropertyName = nameof(AssetRecord.AssetType),
@@ -48,6 +40,14 @@ public sealed partial class AssetEditorControl
             Width = 110,
             SortMode = DataGridViewColumnSortMode.Programmatic,
             DefaultCellStyle = new() { Alignment = DataGridViewContentAlignment.MiddleRight }
+        });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "Name",
+            HeaderText = "Name",
+            DataPropertyName = nameof(AssetRecord.AssetName),
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+            SortMode = DataGridViewColumnSortMode.Programmatic
         });
         _grid.CellFormatting += (_, e) =>
         {

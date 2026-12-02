@@ -604,8 +604,8 @@ public sealed partial class CompositionTests
         var doubleClick = typeof(DataGridView).GetMethod(
             "OnCellDoubleClick",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
-        grid.CurrentCell = row.Cells[1];
-        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(1, row.Index)]);
+        grid.CurrentCell = row.Cells["Name"];
+        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
         var child = Assert.Single(studio.Documents.Where(document => document != parent));
         Assert.Equal(location, child.Document.PackedLocation());
         Assert.Equal(format, child.Document.Extension);
@@ -613,7 +613,7 @@ public sealed partial class CompositionTests
         Assert.False(parent.Document.Dirty());
         Assert.False(child.Document.Dirty());
         parent.Activate();
-        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(1, row.Index)]);
+        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
         Assert.Equal(2, studio.Documents.Count);
         Assert.Same(child, studio.ActiveDocument);
         Assert.Same(child, studio.OpenDocument(location));

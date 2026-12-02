@@ -68,7 +68,7 @@ as callbacks instead of being hard-wired to `MainForm`.
   either unencrypted or password-protected and open immediately in their own document.
 - **Open** loads one or more existing asset files. If the initial open fails, the editor
   prompts for a password and retries the file as an encrypted asset container.
-- The document grid lists an asset-type icon, **Name**, **Type**, and uncompressed **Size**. Click a column header to sort; filenames use natural numeric order and sizes sort by bytes.
+- The document grid lists an asset-type icon, **Type**, uncompressed **Size**, and **Name**. Click a column header to sort; filenames use natural numeric order and sizes sort by bytes.
 - The dockable **Preview** shows selection metadata, supported raster images, bounded text, native definition members, and WAV playback. Other formats retain metadata; no preview is extracted to disk.
 - Use the **Type** selector to show all entries or only one `AssetTypes` value.
   The **Search** box filters the current list by asset name as you type.

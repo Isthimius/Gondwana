@@ -329,7 +329,7 @@ public sealed class NestedEditorDockingTests
             Application.DoEvents();
             var grid = Assert.Single(Descendants(editor).OfType<DataGridView>());
             Assert.False(grid.RowHeadersVisible);
-            Assert.Equal(new[] { "Icon", "Name", "Type", "Size" }, grid.Columns.Cast<DataGridViewColumn>().Select(column => column.Name));
+            Assert.Equal(new[] { "Icon", "Type", "Size", "Name" }, grid.Columns.Cast<DataGridViewColumn>().Select(column => column.Name));
 
             string[] Names() => grid.Rows.Cast<DataGridViewRow>()
                 .Select(row => (string)row.Cells["Name"].Value).ToArray();
