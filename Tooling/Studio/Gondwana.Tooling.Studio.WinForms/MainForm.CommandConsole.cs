@@ -18,7 +18,7 @@ public sealed partial class MainForm
         _commandConsole.RequestPassword = path => AssetPassword(path);
         Browser.CliRequested += ShowResourceCommand;
         Browser.CliDiagnosticsRequested += () => ShowResourceCommand(
-            new AssetLocation(AssetTypes.Misc, Browser.WorkingDirectory), "Diagnostics");
+            new AssetLocation(AssetTypes.Misc, Browser.WorkingDirectory), "Project diagnostics");
     }
 
     private void ShowResourceCommand(AssetLocation location, string action)

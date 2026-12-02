@@ -120,6 +120,7 @@ internal sealed class HelpCommand : Command
 
         table.AddRow("[cyan]gondwana assets references --scope <path>[/]", "Inspect scoped asset references.");
         table.AddRow("[cyan]gondwana assets diagnostics --scope <path>[/]", "Validate project content and dependencies.");
+        table.AddRow("[cyan]gondwana assets diagnostics --scope <path> --target <file>[/]", "Check a selected definition or archive and dependencies.");
 
         table.AddRow("[cyan]gondwana assets list[/]", "List all assets in a bundle.");
         table.AddRow("[cyan]gondwana assets extract[/]", "Extract all assets from a bundle to a directory.");

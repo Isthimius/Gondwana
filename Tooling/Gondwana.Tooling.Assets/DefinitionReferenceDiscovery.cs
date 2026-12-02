@@ -214,7 +214,8 @@ public sealed class DefinitionReferenceDiscovery
         string scope,
         Func<string, string?>? credentials,
         CancellationToken cancellation,
-        ProjectContentDiagnostics? project)
+        ProjectContentDiagnostics? project,
+        AssetLocation? target = null)
     {
         var result = new DefinitionReferenceDiscovery(
             scope,
@@ -224,11 +225,70 @@ public sealed class DefinitionReferenceDiscovery
 
         project?.CaptureInventory(result, result._scopeFiles);
 
-        foreach (var content in result.Included.Select(key => result.Contents[key]).ToArray())
+        var pending = new Queue<Content>();
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+
+        void Enqueue(Content content)
+        {
+            if (visited.Add(Key(content.Location)))
+                pending.Enqueue(content);
+        }
+
+        void EnqueueDependency(Content content)
+        {
+            if (target is not null && Native(content.Location.AssetType))
+                Enqueue(content);
+        }
+
+        if (target is null)
+        {
+            foreach (var key in result.Included)
+                Enqueue(result.Contents[key]);
+        }
+        else if (!result.IsCancelled)
         {
             try
             {
                 cancellation.ThrowIfCancellationRequested();
+
+                if (!result.IsWithinScope(target))
+                    throw new ArgumentException("The diagnostics target must be inside the declared scope.");
+
+                if (target.AssetEntryName is null && AssetArchiveFormat.IsArchive(target.Path))
+                {
+                    result.ReadArchive(target.Path);
+
+                    foreach (var entry in result.Contents.Values.Where(c => Paths.Equals(c.Location.Path, target.Path)))
+                        Enqueue(entry);
+                }
+                else
+                {
+                    if (!Native(target.AssetType))
+                        throw new ArgumentException("A diagnostics target must be a native definition or archive.");
+
+                    if (!result.Included.Contains(Key(target)))
+                        throw new ReferenceInspectionException(ReferenceProblemKind.Missing,
+                            $"Target is missing from the scoped inventory: {target}.");
+
+                    Enqueue(result.Contents[Key(target)]);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                result.IsCancelled = true;
+            }
+            catch (Exception ex)
+            {
+                result._problems.Add(new(target.ToString(), ex.Message, Kind: Classify(ex)));
+            }
+        }
+
+        while (pending.TryDequeue(out var content))
+        {
+            try
+            {
+                cancellation.ThrowIfCancellationRequested();
+                project?.CountDocument(content.Location);
 
                 int referenceStart = result.Found.Count;
                 content.Document = SemanticPackPlan.Discover(
@@ -236,8 +296,9 @@ public sealed class DefinitionReferenceDiscovery
                     content.Bytes,
                     (location, type, selector) =>
                     {
-                        var target = result.Resolve(location, type, selector);
-                        return (target.Location, target.Bytes);
+                        var dependency = result.Resolve(location, type, selector);
+                        EnqueueDependency(dependency);
+                        return (dependency.Location, dependency.Bytes);
                     },
                     result.Found.Add,
                     cancellation,
@@ -251,7 +312,7 @@ public sealed class DefinitionReferenceDiscovery
                     (member, uri, field) =>
                         result._externalReferences.Add((new(content.Location, member, field), uri)));
 
-                project?.CheckDocument(result, content, referenceStart, cancellation);
+                project?.CheckDocument(result, content, referenceStart, cancellation, EnqueueDependency);
             }
             catch (OperationCanceledException)
             {

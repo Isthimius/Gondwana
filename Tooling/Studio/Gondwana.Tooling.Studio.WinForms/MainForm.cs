@@ -910,7 +910,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             }
 
             var cliMenu = new ToolStripMenuItem("CLI");
-            foreach (string action in new[] { "Inspect", "Validate", "References", "Diagnostics", "Delete preview" })
+            foreach (string action in new[] { "Inspect", "Validate", "References", "Diagnostics", "Project diagnostics", "Delete preview" })
             {
                 cliMenu.DropDownItems.Add(action, null, (_, _) =>
                 {
@@ -931,6 +931,10 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                         location.Path, location.AssetEntryName));
                 cliMenu.DropDownItems[0].Visible = canInspect;
                 cliMenu.DropDownItems[1].Visible = canInspect;
+                cliMenu.DropDownItems[3].Visible = model.Location is { } target &&
+                    ConsoleResourceCommands.SupportsDiagnostics(new(
+                        target.AssetEntryName is null ? AssetImportPlan.InferType(target.Path) : target.AssetType,
+                        target.Path, target.AssetEntryName));
             };
             referencesMenu.Items.Add(new ToolStripSeparator());
             referencesMenu.Items.Add("Reload from Disk", null, (_, _) => ReloadDocument(document));

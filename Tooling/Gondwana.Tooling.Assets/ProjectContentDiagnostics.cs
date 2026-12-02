@@ -21,6 +21,12 @@ public sealed record ProjectContentReport(
 {
     /// <summary>Whether all checks completed without reported failures.</summary>
     public bool IsValid => !IsCancelled && Problems.Count == 0;
+
+    /// <summary>Selected physical diagnostic root, or null for a full-scope scan.</summary>
+    public string? Target { get; init; }
+
+    /// <summary>Number of native documents visited for diagnostics, distinct from inventory size.</summary>
+    public int CheckedDocumentCount { get; init; }
 }
 
 /// <summary>An authored URI that was recorded but never fetched.</summary>
@@ -32,6 +38,7 @@ public sealed class ProjectContentDiagnostics
     private int _archives;
     private int _documents;
     private int _members;
+    private int _checkedDocuments;
     private readonly List<ReferenceScanProblem> _problems = [];
     private readonly Dictionary<string, PackDefinitionDocument> _parsed = new(StringComparer.Ordinal);
 
@@ -47,10 +54,25 @@ public sealed class ProjectContentDiagnostics
     public static ProjectContentReport Scan(
         string scope,
         Func<string, string?>? credentials = null,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default) =>
+        ScanCore(scope, null, credentials, cancellation);
+
+    /// <summary>Checks one native document or archive and its reachable dependencies, using the declared scope for logical lookup.</summary>
+    public static ProjectContentReport ScanTarget(
+        string scope,
+        AssetLocation target,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default) =>
+        ScanCore(scope, target ?? throw new ArgumentNullException(nameof(target)), credentials, cancellation);
+
+    private static ProjectContentReport ScanCore(
+        string scope,
+        AssetLocation? target,
+        Func<string, string?>? credentials,
+        CancellationToken cancellation)
     {
         var project = new ProjectContentDiagnostics();
-        var scan = DefinitionReferenceDiscovery.InspectCore(scope, credentials, cancellation, project);
+        var scan = DefinitionReferenceDiscovery.InspectCore(scope, credentials, cancellation, project, target);
         var problems = scan.Problems.Concat(project._problems)
             .Distinct()
             .OrderBy(p => p.Source, StringComparer.Ordinal)
@@ -63,7 +85,7 @@ public sealed class ProjectContentDiagnostics
             .ThenBy(reference => reference.Uri, StringComparer.Ordinal)
             .ToArray();
 
-        return new(
+        return new ProjectContentReport(
             scan.Scope,
             project._archives,
             project._documents,
@@ -72,7 +94,11 @@ public sealed class ProjectContentDiagnostics
             scan.References.Count,
             external,
             problems,
-            scan.IsCancelled);
+            scan.IsCancelled)
+        {
+            Target = target?.ToString(),
+            CheckedDocumentCount = project._checkedDocuments
+        };
     }
 
     internal void CaptureInventory(DefinitionReferenceDiscovery scan, IEnumerable<string> scopeFiles)
@@ -81,11 +107,18 @@ public sealed class ProjectContentDiagnostics
         _documents = scan.Included.Count(key => PackDefinitionDocument.IsNative(scan.Contents[key].Location.AssetType));
     }
 
+    internal void CountDocument(AssetLocation location)
+    {
+        if (PackDefinitionDocument.IsNative(location.AssetType))
+            _checkedDocuments++;
+    }
+
     internal void CheckDocument(
         DefinitionReferenceDiscovery scan,
         DefinitionReferenceDiscovery.Content content,
         int referenceStart,
-        CancellationToken cancellation)
+        CancellationToken cancellation,
+        Action<DefinitionReferenceDiscovery.Content>? visitDependency = null)
     {
         if (content.Document is null)
             return;
@@ -120,7 +153,7 @@ public sealed class ProjectContentDiagnostics
                         if (!string.IsNullOrWhiteSpace(animation.NextCycleKey) &&
                             !StringComparer.OrdinalIgnoreCase.Equals(animation.NextCycleKey, animation.Key))
                         {
-                            CheckNextCycle(scan, animation.NextCycleKey, cancellation);
+                            CheckNextCycle(scan, animation.NextCycleKey, cancellation, visitDependency);
                         }
 
                         foreach (var frame in animation.Frames)
@@ -251,7 +284,8 @@ public sealed class ProjectContentDiagnostics
     private void CheckNextCycle(
         DefinitionReferenceDiscovery scan,
         string selector,
-        CancellationToken cancellation)
+        CancellationToken cancellation,
+        Action<DefinitionReferenceDiscovery.Content>? visitDependency)
     {
         _cycles ??= BuildCycleIndex(scan, cancellation);
 
@@ -264,6 +298,7 @@ public sealed class ProjectContentDiagnostics
         }
 
         var target = matches[0];
+        visitDependency?.Invoke(target);
         var key = DefinitionReferenceDiscovery.Key(target.Location);
 
         if (!_validatedCycles.TryGetValue(key, out var validation))

@@ -85,10 +85,13 @@ internal static class CliApplication
                     .WithHint("--target", "file")
                     .WithHint("--entry", "packed-entry", archiveParameter: "--target", entryTypeParameter: "--type")
                     .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>());
-                branch.AddCommand<AssetsDiagnosticsCommand>("diagnostics").WithDescription("Validate project content and report cross-document diagnostics.")
+                branch.AddCommand<AssetsDiagnosticsCommand>("diagnostics").WithDescription("Validate project content or a selected definition and its dependencies.")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("--scope", "directory-or-archive", required: true, extensions: [".gaf", ".zip", ".assets"])
-                    .WithHint("--credentials", "file", extensions: [".json"], sensitive: true);
+                    .WithHint("--credentials", "file", extensions: [".json"], sensitive: true)
+                    .WithHint("--target", "file")
+                    .WithHint("--entry", "packed-entry", archiveParameter: "--target", entryTypeParameter: "--type")
+                    .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>());
 
                 branch.AddCommand<AssetsMoveCommand>("move").WithDescription(
                     "Preview or commit a scoped reference-aware move/rename; use --scope and --commit.")
