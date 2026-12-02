@@ -154,11 +154,18 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
         // Keep filters on their own strip so hosted text controls never move into
         // the command overflow menu as the docked preview reduces the grid width.
-        var filterTools = new PaneToolStrip("GafFiltersToolbar");
+        var filterTools = new ToolStrip
+        {
+            Name = "GafFiltersToolbar",
+            Dock = DockStyle.Top,
+            GripStyle = ToolStripGripStyle.Hidden,
+            TabStop = true
+        };
 
         _typeComboBox = new ToolStripComboBox
         {
-            Width = 150,
+            Width = 135,
+            AutoSize = false,
             DropDownStyle = ComboBoxStyle.DropDownList
         };
 
@@ -177,21 +184,19 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         _typeComboBox.SelectedIndex = 0;
         _typeComboBox.SelectedIndexChanged += (_, _) => RefreshEntries();
         filterTools.Items.Add(_typeComboBox);
-        filterTools.SetLogicalWidth(_typeComboBox, 135);
 
         filterTools.Items.Add(new ToolStripSeparator());
         filterTools.Items.Add(new ToolStripLabel("Search:"));
 
         _searchTextBox = new ToolStripTextBox
         {
-            Width = 250,
+            Width = 180,
             AutoSize = false
         };
 
         _searchTextBox.TextChanged += (_, _) => RefreshEntries();
         _searchTextBox.AccessibleName = "Search assets";
         filterTools.Items.Add(_searchTextBox);
-        filterTools.SetLogicalWidth(_searchTextBox, 180);
 
         _grid = new DataGridView
         {
