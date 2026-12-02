@@ -868,3 +868,53 @@ Malformed or unsupported raw native replacements remain opaque and replay their
 exact bytes after Save As; those opaque versions cannot promise reference rebasing.
 A failed post-commit refresh blocks saving stale buffers, but discard/close,
 shutdown, and confirmed Reload document remain available.
+
+## Asset previews
+
+The GAF **Preview** pane is the same in Studio and the standalone Assets editor.
+Select an entry to preview raw images/icons, a GTS source image with its alpha
+mask, raw audio, GSND resources, GANI animation, a static GSCN scene, or a
+representative GSPR frame. GTS does not draw editor grids or region outlines;
+GSCN uses authored visibility, projection, positioning, transforms and layer
+order, with Zoom in, Zoom out and Fit. GSPR shows the selected sprite alone,
+using its authored frame or the first animation frame; it does not load the
+surrounding scene. Text previews remain bounded; video remains metadata-only.
+
+Compact dropdowns appear for multiple logical definitions and for multiple GSND
+resources or GSPR sprites. The first member/resource is selected initially.
+GANI shows its first frame immediately and provides Play, Pause and Stop/reset,
+with frame counts and the editor's duration and cycle traversal behavior.
+
+Audio uses the shared NAudio audition control also used by the GSND editor.
+Play loads the resource and duration, Pause/Resume retains the position, Stop
+releases playback, and the progress and volume sliders allow seeking and
+preview-only volume changes. Formats follow the installed NAudio readers
+(WAV, MP3, Ogg/Vorbis variants, WMA and M4A by default; Windows decoder
+availability still applies). Authored GSND format hints, volume, pan and speed
+are honored. Selection never starts audio or enables authored looping.
+URI audio is not fetched on selection; explicit Play reports that the current
+NAudio backend does not support URI playback.
+
+Dependencies resolve relative to the physical definition or containing archive,
+using exact typed entry names. References to the open GAF read its current
+in-memory entries, including unsaved replacements; loose and external GAF
+sources retain their own identity. No runtime registries or GameHost are used.
+For a protected external package, use **Retry / unlock dependencies** to supply
+its password through the existing credential dialog. Errors stay in the pane.
+Retry also refreshes a changed dependency; caches last only for the selection.
+
+Previewing never saves authored content or marks the document dirty. Playback
+stops when the pane hides, another document becomes active, the selection
+changes, or the editor closes. Background results from older selections are
+discarded. Decoder resources and backend-owned temporary audio files (needed
+by file-based Windows decoders) are released when playback is replaced/stopped
+or the preview closes; previewing does not extract authoring files.
+
+Limits are 16 MiB per native definition, 64 MiB per encoded image, 16 million
+pixels per image, 64 million decoded pixels per selection cache, 256 MiB per
+audio resource, 64 KiB of text, and 100,000 projected scene cells across cached
+members (maximum tile dimensions 16,384 pixels). Up to 64 member/resource
+previews are cached per entry selection. Reselect the entry to clear that cache.
+Scenes are authored static previews, without simulation or runtime execution;
+animations do not follow runtime cycle-registry links. Video playback, waveforms,
+and asset-grid thumbnails are not included.
