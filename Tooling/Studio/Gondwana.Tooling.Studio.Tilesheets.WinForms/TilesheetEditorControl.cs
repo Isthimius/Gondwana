@@ -119,12 +119,12 @@ public sealed class TilesheetEditorControl : UserControl
         Dock = DockStyle.Fill;
 
         var regionTools = CreatePaneToolbar("GtsRegionToolbar");
-        AddPaneCommand(regionTools, "Add region", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddRegion(), showText: false);
-        AddPaneCommand(regionTools, "Remove region", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveRegion(), showText: false);
-        AddPaneCommand(regionTools, "Prune invalid frames…", ToolbarGlyphs.EditingCommand.Prune, (_, _) => PruneFrames(), showText: true);
         var regionSelector = new ToolStripControlHost(_regions) { AutoSize = false };
         regionTools.Items.Add(regionSelector);
         regionTools.SetLogicalWidth(regionSelector, 185);
+        AddPaneCommand(regionTools, "Add region", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddRegion(), showText: false);
+        AddPaneCommand(regionTools, "Remove region", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveRegion(), showText: false);
+        AddPaneCommand(regionTools, "Prune invalid frames…", ToolbarGlyphs.EditingCommand.Prune, (_, _) => PruneFrames(), showText: false);
 
         var navigator = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true };
 

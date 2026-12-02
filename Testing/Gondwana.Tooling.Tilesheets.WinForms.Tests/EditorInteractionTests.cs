@@ -62,10 +62,16 @@ public sealed partial class EditorInteractionTests
             Assert.True(strip.ShowItemToolTips);
             var expected = strip.Name == "GtsImageToolbar"
                 ? new[] { "Image", "GafImage", "Overlays" }
-                : new[] { "Prune" };
+                : Array.Empty<string>();
             var commands = strip.Items.Cast<ToolStripItem>()
                 .Where(item => item is ToolStripButton or ToolStripDropDownButton).ToArray();
             Assert.Equal(strip.Name == "GtsImageToolbar" ? 6 : 3, commands.Length);
+
+            if (strip.Name == "GtsRegionToolbar")
+            {
+                Assert.IsType<ToolStripControlHost>(strip.Items[0]);
+                Assert.Equal(new[] { "Add", "Remove", "Prune" }, commands.Select(command => command.Name).ToArray());
+            }
 
             foreach (var command in commands)
             {
