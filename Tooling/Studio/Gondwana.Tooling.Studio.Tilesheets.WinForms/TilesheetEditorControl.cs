@@ -58,7 +58,7 @@ public sealed class TilesheetEditorControl : UserControl
     private ToolStripButton? _renameRegionButton;
     private readonly NumericUpDown _column = new() { Width = 80 };
     private readonly NumericUpDown _row = new() { Width = 80 };
-    private readonly Label _gridSize = new() { AutoSize = true };
+    private readonly Label _gridSize = new() { AutoSize = true, Anchor = AnchorStyles.Left };
 
     private readonly TextBox _validation = new()
     { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false };
@@ -130,8 +130,8 @@ public sealed class TilesheetEditorControl : UserControl
 
         navigator.Controls.AddRange(
         [
-            new Label { Text = "X", AutoSize = true }, _column,
-            new Label { Text = "Y", AutoSize = true }, _row, _gridSize
+            new Label { Text = "X", AutoSize = true, Anchor = AnchorStyles.Left }, _column,
+            new Label { Text = "Y", AutoSize = true, Anchor = AnchorStyles.Left }, _row, _gridSize
         ]);
 
         _column.ValueChanged += (_, _) => SelectFrame();

@@ -392,6 +392,7 @@ public sealed partial class EditorInteractionTests
             control => Assert.Equal("Y", Assert.IsType<Label>(control).Text),
             control => Assert.Same(row, control),
             control => Assert.Same(gridSize, control));
+        Assert.All(navigator.Controls.OfType<Label>(), label => Assert.Equal(AnchorStyles.Left, label.Anchor));
     });
 
     /// <summary>Definition selection is shared by the toolbar and pane without causing edits.</summary>
