@@ -361,7 +361,7 @@ public sealed partial class CompositionTests
         var scenePath = Path.Combine(root, "scene.gscn");
         SceneDefinitionSerializer.Save(scenePath, scene);
         using var editor = new SceneEditorControl(SceneDocument.Open(scenePath));
-        var preview = Private(editor, "_preview");
+        var preview = Private(Private(editor, "_preview"), "_renderer");
 
         var resolve = preview.GetType().GetMethod(
             "ResolveTilesheetSource",
@@ -383,10 +383,10 @@ public sealed partial class CompositionTests
         else
         {
             AssertPreviewColor(Property<Bitmap>(result!, "Image"), Color.LimeGreen);
-            AssertRenderedColor((Control)preview, Color.LimeGreen);
+            AssertRenderedColor((Control)Private(editor, "_preview"), Color.LimeGreen);
         }
 
-        AssertRenderedColor((Control)preview, Color.Blue);
+        AssertRenderedColor((Control)Private(editor, "_preview"), Color.Blue);
         Assert.False(editor.Document.IsDirty);
     });
 

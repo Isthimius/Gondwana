@@ -25,6 +25,20 @@ public static class AuthoringPreviewImage
         using var decoded =
             new AuthoringResourceResolver(packages).DecodeImage(definition, baseDirectory, containingArchive);
 
+        return Convert(decoded, definition);
+    }
+
+    internal static Bitmap Decode(Stream stream, AssetPackageCatalog packages)
+    {
+        using var codec = SKCodec.Create(stream) ?? throw new InvalidDataException("Image format is unsupported or corrupt.");
+        packages.ReservePreviewImage(codec.Info.Width, codec.Info.Height);
+        using var decoded = SKBitmap.Decode(codec) ?? throw new InvalidDataException("Image pixels are corrupt.");
+        return Convert(decoded, null);
+    }
+
+    private static Bitmap Convert(SKBitmap decoded, TilesheetDefinition? definition)
+    {
+
         using var rgba = new SKBitmap(
             new SKImageInfo(
                 decoded.Width,
@@ -42,7 +56,7 @@ public static class AuthoringPreviewImage
                 0))
             throw new InvalidDataException("Could not decode image pixels.");
 
-        if (definition.Mask is { } mask)
+        if (definition?.Mask is { } mask)
             rgba.ApplyAlphaMask(
                 new SKColor(
                     mask.Red,

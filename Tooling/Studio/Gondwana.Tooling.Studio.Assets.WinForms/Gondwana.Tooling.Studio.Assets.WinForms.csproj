@@ -15,6 +15,7 @@
 
     <ItemGroup>
         <PackageReference Include="DockPanelSuite" Version="3.1.1" />
+        <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" PrivateAssets="all" />
         <PackageReference Include="DockPanelSuite.ThemeVS2015" Version="3.1.1" />
         <ProjectReference Include="..\..\..\Gondwana\Gondwana.csproj" />
         <ProjectReference Include="..\..\Gondwana.Tooling.Assets\Gondwana.Tooling.Assets.csproj" />
@@ -22,4 +23,5 @@
         <ProjectReference Include="..\Shared\WinForms\Theming\Gondwana.Tooling.Studio.Shared.WinForms.Theming.csproj" />
     </ItemGroup>
 
+    <Import Project="..\Shared\VideoRuntime\VideoRuntime.props" />
 </Project>

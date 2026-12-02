@@ -35,3 +35,14 @@ the standard Widget input router.
 The title shows metadata, natural dimensions, position, looping, stretch and drag
 state. Supply your own local media; no video binaries are committed. The unchanged
 `--headless` mode continues to check the native backend independently of Widgets.
+
+To validate the native runtime from a published Studio or GAF bundle, use:
+
+```console
+dotnet run --project Demos/VideoTest -c Release -- "C:\media\clip.mp4" --headless --native-directory "C:\bundle\Gondwana.Tooling.Studio.WinForms\libvlc\win-x64"
+```
+
+The headless check disables audio output, verifies URI/stream/GAF decoding,
+seek/pause/resume, volume/mute retention, loops, frame colors, source replacement
+and disposal. Supply a local clip with audio and duration greater than one second.
+No physical audio device or audible playback is required.

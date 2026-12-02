@@ -12,6 +12,8 @@ internal static class NativeSmoke
     internal static int Run(string path)
     {
         using var player = new VlcVideoPlayer(["--no-audio", "--no-video-title-show"]);
+        player.Volume = .35f;
+        player.IsMuted = true;
         int frames = 0;
         int ends = 0;
         int stopAtEnd = 0;
@@ -47,6 +49,15 @@ internal static class NativeSmoke
         player.Open(uri);
         player.Play();
         Wait(() => Volatile.Read(ref frames) > 2 && player.IsMetadataReady, "URI decode and metadata");
+
+        if (!player.CanControlAudio || player.Volume != .35f || !player.IsMuted)
+            throw new Exception("Video volume/mute settings were not retained through playback startup.");
+
+        player.IsMuted = false;
+
+        if (player.Volume != .35f)
+            throw new Exception("Unmuting changed the selected volume.");
+
         Console.WriteLine($"NaturalSize={player.NaturalSize}, audio={player.HasAudio}, duration={player.Duration}");
         player.Pause();
         player.Seek(TimeSpan.FromMilliseconds(200));

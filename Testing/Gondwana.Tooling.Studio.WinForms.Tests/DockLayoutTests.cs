@@ -112,7 +112,7 @@ public sealed class DockLayoutTests
     [Theory]
     [InlineData("gts", 5)]
     [InlineData("gani", 5)]
-    [InlineData("gsnd", 3)]
+    [InlineData("gsnd", 4)]
     [InlineData("gscn", 7)]
     [InlineData("gspr", 6)]
     public void EditorSplitTabsSizingVisibilityRecoveryAndResetSurviveNewInstances(string kind, int count) => Sta(() =>

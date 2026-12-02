@@ -356,6 +356,9 @@ public sealed class DirectVideoTests
 
 internal sealed class FakeVideoPlayer : IVideoPlayer
 {
+    public bool CanControlAudio => true;
+    public float Volume { get; set; } = 1;
+    public bool IsMuted { get; set; }
     private Stream? _ownedStream;
 
     /// <summary>

@@ -259,7 +259,7 @@ public sealed class NestedEditorDockingTests
                 var items = Descendants(editor).OfType<ToolStrip>()
                     .SelectMany(strip => strip.Items.Cast<ToolStripItem>()).ToArray();
 
-                var type = Assert.Single(items.OfType<ToolStripComboBox>());
+                var type = Assert.Single(items.OfType<ToolStripComboBox>(), item => item.AccessibleName == "Asset type");
                 var search = Assert.Single(items.OfType<ToolStripTextBox>());
                 Assert.Equal(2, grid.Rows.Count);
                 var dock = InnerDock(editor);
@@ -356,12 +356,12 @@ public sealed class NestedEditorDockingTests
             Assert.Equal("tile-3.png", Names()[0]);
             Assert.Equal("tile-3.png", grid.CurrentRow!.Cells["Name"].Value);
 
-            var preview = Assert.Single(Descendants(editor).OfType<PictureBox>());
             Assert.True(SpinWait.SpinUntil(() =>
             {
                 Application.DoEvents();
-                return preview.Image is not null;
+                return Descendants(editor).OfType<PictureBox>().Any(preview => preview.Image is not null);
             }, TimeSpan.FromSeconds(3)));
+            var preview = Assert.Single(Descendants(editor).OfType<PictureBox>());
             Assert.Equal(new Size(8, 6), preview.Image!.Size);
         }
         finally

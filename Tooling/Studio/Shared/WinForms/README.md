@@ -129,3 +129,49 @@ Dependency discovery is shared with Studio through `DocumentSourceDependencies` 
 Gondwana.Tooling.Assets. It reuses the existing native reference walker, tracks all
 logical members and exact typed entries, ignores remote URIs, and retains partial
 results plus previous subscriptions while a draft reference is incomplete.
+
+## Shared asset previews
+
+`Preview/` contains the read-only GAF browser, independent NAudio control,
+selection-scoped dependency cache, animation player, sprite preview, and scene
+tile compositor. The standalone GANI/GSPR editors use the extracted controls;
+the GSCN editor and read-only viewport share `ScenePreviewRenderer`, while
+editing gestures and overlays stay in the scene editor. Existing source type
+namespaces are retained internally to keep the extraction focused. Editors use
+friend-assembly access; GAF never references another editor executable.
+
+`AssetPackageCatalog.OpenAssetOverride` lets a host supply an exact typed stream
+from an open archive before disk lookup; `OpenExactAsset` enforces identity
+without basename fallback. The GAF control opens these borrowed streams on the
+editor thread and loads/decodes on a worker. Selection versions reject stale
+results, cancellation detaches callbacks, and session disposal waits off the UI
+thread for outstanding reads. Owned source images and projection caches outlive
+the controls borrowing them. The catalog never disposes the edited archive.
+Physical readers permit atomic file replacement while finishing their opened
+snapshot; in-place writes remain excluded during the read.
+
+The shared audio control lazily opens `IAudioPlaybackHandle` instances through
+`NAudioAudioBackend`, without `AudioResourceManager`. Late handles have an owner
+even after the UI message loop closes. `PreviewDocumentActivity` tracks the outer
+document's activation, including documents that remain visible in split layouts.
+See the Assets and Audio READMEs for formats, limits and user-facing behavior.
+The player registers Gondwana.Audio.Midi's existing stream factory for `.mid`
+and `.midi` without initializing the engine. Seeks run on a worker while paused;
+generation checks prevent retired players from resuming. Pending seeks retain
+ownership until decoder access ends, including after the UI loop closes.
+Preview catalogs use bounded `AssetsFile.Load`: central-directory sizes and
+entry count are checked before decryption/decompression, and actual output is
+bounded while copying. Each selection permits 256 MiB per external entry and
+512 MiB across loaded external archives, with at most 10,000 entries per archive.
+
+Video uses `VideoPreviewControl` and a serialized worker owner for native player
+creation, controls, polling and disposal. `VideoFramePresenter` in Gondwana.Video
+is shared with `DirectVideo`; it retains only the latest callback frame and draws
+on the presentation thread. The UI never waits for VLC shutdown or seeks, and late
+players close even without a surviving UI message loop. Selection does not open
+media. Local streams use the same exact typed resolver and unsaved-GAF override.
+Preview limits are 256 MiB per encoded video and 16 million decoded pixels per
+frame, including native padding. Only the Studio and GAF executable hosts declare
+the native Windows package; shared libraries retain managed, platform-neutral
+video references. `Shared/VideoRuntime` supplies architecture selection and
+redistributed license notices, and the bundle check verifies native plugins.

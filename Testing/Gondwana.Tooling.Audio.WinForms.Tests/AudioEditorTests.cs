@@ -93,7 +93,7 @@ public sealed partial class AudioEditorTests
             var panes = dock.Contents.Cast<DockContent>().ToArray();
 
             Assert.Equal(
-                ["Audio resources", "Properties", "Validation"],
+                ["Audio resources", "Preview", "Properties", "Validation"],
                 panes.Select(pane => pane.Text).Order().ToArray());
 
             Assert.All(

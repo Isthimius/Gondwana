@@ -229,12 +229,10 @@ public sealed class SceneViewerLauncherTests : IDisposable
             "net10.0-windows",
             SceneViewerLauncher.Component + ".exe");
 
-        Directory.CreateDirectory(Path.GetDirectoryName(viewer)!);
-        File.WriteAllText(viewer, "");
+        CreateViewer(viewer);
         Assert.Equal(viewer, SceneViewerLauncher.Locate(editor));
         string published = Path.Combine(editor, "SceneViewer", SceneViewerLauncher.Component + ".exe");
-        Directory.CreateDirectory(Path.GetDirectoryName(published)!);
-        File.WriteAllText(published, "");
+        CreateViewer(published);
         Assert.Equal(published, SceneViewerLauncher.Locate(editor));
     }
 
@@ -244,15 +242,78 @@ public sealed class SceneViewerLauncherTests : IDisposable
     {
         string tooling = Path.Combine(_directory, "release", "Tooling");
         string viewer = Path.Combine(tooling, SceneViewerLauncher.Component, SceneViewerLauncher.Component + ".exe");
-        Directory.CreateDirectory(Path.GetDirectoryName(viewer)!);
-        File.WriteAllText(viewer, "");
+        CreateViewer(viewer);
 
         foreach (string host in new[] { "Gondwana.Tooling.Studio.WinForms", "Gondwana.Tooling.Studio.Scenes.WinForms" })
         {
             string hostDirectory = Path.Combine(tooling, host);
             Directory.CreateDirectory(hostDirectory);
+            string incomplete = Path.Combine(hostDirectory, SceneViewerLauncher.Component + ".exe");
+            CreateViewer(incomplete);
+            File.Delete(Path.ChangeExtension(incomplete, ".dll"));
             Assert.Equal(viewer, SceneViewerLauncher.Locate(hostDirectory));
         }
+    }
+
+    /// <summary>Copied apphosts must not hide the complete viewer or select a different build configuration.</summary>
+    [Theory]
+    [InlineData("Gondwana.Tooling.Studio.WinForms", "")]
+    [InlineData("Gondwana.Tooling.Studio.WinForms", "win-x64")]
+    [InlineData("Gondwana.Tooling.Studio.Scenes.WinForms", "")]
+    [InlineData("Gondwana.Tooling.Studio.Scenes.WinForms", "win-x64")]
+    public void IncompleteApphostDoesNotShadowMatchingRepositoryViewer(string host, string runtime)
+    {
+        string tooling = Path.Combine(_directory, "Tooling", "Studio");
+        string suffix = Path.Combine(
+            "bin",
+            "Debug",
+            "net10.0-windows",
+            runtime);
+        string editor = Path.Combine(tooling, host, suffix);
+        string incomplete = Path.Combine(editor, SceneViewerLauncher.Component + ".exe");
+        CreateViewer(incomplete);
+        File.Delete(Path.ChangeExtension(incomplete, ".dll"));
+        string viewer = Path.Combine(
+            tooling,
+            SceneViewerLauncher.Component,
+            suffix,
+            SceneViewerLauncher.Component + ".exe");
+        CreateViewer(viewer);
+        Assert.Equal(viewer, SceneViewerLauncher.Locate(editor));
+        File.Delete(Path.ChangeExtension(viewer, ".dll"));
+        CreateViewer(Path.Combine(
+            tooling,
+            SceneViewerLauncher.Component,
+            "bin",
+            "Release",
+            "net10.0-windows",
+            runtime,
+            SceneViewerLauncher.Component + ".exe"));
+        Assert.Throws<FileNotFoundException>(() => SceneViewerLauncher.Locate(editor));
+    }
+
+    /// <summary>Every executable host artifact is needed before a candidate can be launched.</summary>
+    [Theory]
+    [InlineData(".exe")]
+    [InlineData(".dll")]
+    [InlineData(".deps.json")]
+    [InlineData(".runtimeconfig.json")]
+    public void IncompleteInstallationReportsAnActionableError(string missing)
+    {
+        string viewer = Path.Combine(_directory, SceneViewerLauncher.Component + ".exe");
+        CreateViewer(viewer);
+        File.Delete(Path.ChangeExtension(viewer, missing));
+        var error = Assert.Throws<FileNotFoundException>(() => SceneViewerLauncher.Locate(_directory));
+        Assert.Contains("complete", error.Message);
+        Assert.Contains("same configuration", error.Message);
+    }
+
+    private static void CreateViewer(string executable)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(executable)!);
+
+        foreach (string extension in new[] { ".exe", ".dll", ".deps.json", ".runtimeconfig.json" })
+            File.WriteAllText(Path.ChangeExtension(executable, extension), "");
     }
 
     /// <inheritdoc/>

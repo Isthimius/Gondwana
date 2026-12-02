@@ -599,3 +599,33 @@ GSCN documents use the same Select, Paint, Erase, rectangle, Fill and bulk-prope
 controls as the standalone editor. See [[GSCN Files#visual-map-editing]] for source
 selection, keyboard navigation, sparse cells and grouped Undo behavior. Studio’s
 Edit menu always targets the active document; scene edits do not affect other tabs.
+
+## GAF multimedia previews
+
+The GAF Preview pane now displays raw images/icons, GTS source images with alpha
+masking, raw audio and GSND playback, GANI animation, static GSCN scenes, and
+representative GSPR frames. Compact selectors choose logical definitions and
+GSND resources/GSPR sprites. Audio never starts on selection; GANI provides
+Play/Pause/Stop and GSCN provides zoom and Fit. GSND's own Preview pane shares
+the audio player. Video uses Gondwana.Video with explicitly started Play/Resume,
+Pause, Stop, seek where supported, volume and independent Mute. Frames fit the
+pane, and metadata appears after Play; selection never starts decoding. Windows
+Studio and GAF bundles include the native LibVLC runtime and codec plugins in
+`libvlc`; keep that directory alongside the application. No separate VLC install
+is needed. Video accepts local packed streams; there is no URI playback input.
+Raw and GSND MIDI resources (`.mid`/`.midi`) use Gondwana.Audio.Midi's embedded
+General MIDI SoundFont. MIDI ends at its authored duration; seeking runs in the
+background, with backward seeks potentially taking longer to reconstruct sound.
+
+Dependencies use the current in-memory GAF for same-archive references, including
+unsaved changes, plus exact typed loose/external references. Previews are read-only
+and do not initialize the engine or runtime registries. Selection changes,
+pane hiding, document switching and close stop playback and release resources.
+Errors and resource-limit messages appear inside the pane. Use Retry / unlock
+dependencies to refresh external content or provide a protected package password.
+
+See [Assets Files — asset previews](https://github.com/Isthimius/Gondwana/wiki/Assets-Files#asset-previews)
+for supported formats, dependency identities, resource limits and static-preview
+limitations, and [GSND audio preview](https://github.com/Isthimius/Gondwana/wiki/GSND-Files#audio-preview)
+for audition behavior. URI playback is unsupported by the current NAudio backend;
+URIs are never fetched automatically.

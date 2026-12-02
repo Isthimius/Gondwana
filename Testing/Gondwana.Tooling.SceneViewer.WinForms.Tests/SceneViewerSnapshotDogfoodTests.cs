@@ -76,6 +76,7 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
         string running = "", paused = "", stalled = "";
         bool captured = false;
         int phase = 0;
+        float zoomBeforeDiagnosticsScroll = 0;
         Exception? failure = null;
 
         form.Shown += (_, _) =>
@@ -131,7 +132,7 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
                     .GetMethod("OnMouse", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
                 var view = surface.Host.ViewManager.Views[0];
-                float zoomBeforeDiagnosticsScroll = view.Viewport.Zoom;
+                zoomBeforeDiagnosticsScroll = view.Viewport.Zoom;
 
                 var noButtons = new Dictionary<
                     Gondwana.Input.Mouse.MouseButton,
@@ -164,8 +165,6 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
                             120,
                             0)
                     ]);
-
-                Assert.NotEqual(zoomBeforeDiagnosticsScroll, view.Viewport.Zoom);
             });
 
             surface.Adapter.FrameDiagnosticsCalculated += _ =>
@@ -200,6 +199,8 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
 
                         if (phase == 0)
                         {
+                            // Zoom uses a timed transition; the sampling delay lets it complete.
+                            Assert.NotEqual(zoomBeforeDiagnosticsScroll, surface.Host.ViewManager.Views[0].Viewport.Zoom);
                             running = text.Text;
 
                             typeof(SceneViewerGameHost).GetMethod(

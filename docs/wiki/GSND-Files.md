@@ -403,3 +403,30 @@ loads use `AssetsFile.SourcePath`, including an explicitly supplied stream origi
 anonymous archives cannot produce path-based provenance. See
 [Definition persistence options](Serialization-and-EngineState#definition-persistence-options)
 for collection ownership, generated identities, relative paths, and safe fallback.
+
+## Audio preview
+
+Select an audio resource and use the **Preview** pane to audition it in both the
+standalone GSND editor and Studio. This is the same independent NAudio player
+used by GAF previews: Play loads audio/duration, Pause/Resume retains position,
+Stop releases playback, and sliders seek and adjust audition volume. None of
+these actions changes the document's authored settings or dirty state.
+
+Loose files and exact typed packed entries resolve relative to the GSND's
+physical file/archive directory. Protected dependencies use the existing
+credential workflow. Extensionless packed entries use `SourceExtension`.
+Authored volume, pan and speed are applied; looping is not automatically enabled.
+The backend's registered formats are supported (WAV, MP3, Ogg/Vorbis variants,
+MIDI, WMA and M4A by default, subject to Windows decoder availability).
+MIDI (`.mid`/`.midi`, including extensionless entries with those format hints)
+uses Gondwana.Audio.Midi's embedded General MIDI SoundFont. Rests are preserved
+and playback ends at the authored duration. Seeking pauses playback and runs
+off the UI thread; backward MIDI seeks reconstruct synthesizer state and may
+take longer. A retired player's pending seek finishes paused before cleanup.
+
+No resource is played or remote URI fetched merely by selecting it. Explicit
+Play of a URI reports the NAudio backend's unsupported-URI message inline.
+Loading/playback errors are nonmodal. Playback handles, decoders, streams and
+backend-owned temporary files are released on Stop, replacement, hiding,
+document deactivation or close. Audio resources are limited to 256 MiB.
+No global audio manager configuration or engine initialization is required.

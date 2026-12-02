@@ -10,6 +10,7 @@
     <None Include="../Gondwana.Tooling.Importers.Tests/Fixtures/Godot4/*" Link="Fixtures/Godot4/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Tooling/scripts/Test-WindowsToolingBundle.ps1" Link="Test-WindowsToolingBundle.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../Shared/DockPreferenceIsolation.cs" Link="DockPreferenceIsolation.cs" />
+    <Compile Include="../Shared/MidiTestData.cs" Link="MidiTestData.cs" />
     <Compile Include="../Gondwana.Tests/Cli/StudioCliProcessRunnerTests.cs" Link="StudioCliProcessRunnerTests.cs" />
     <ProjectReference Include="../../Tooling/Gondwana.Cli/Gondwana.Cli.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />

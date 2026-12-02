@@ -5,6 +5,7 @@ using Gondwana.Tooling.Audio.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Tilesheets.Sources;
 using WeifenLuo.WinFormsUI.Docking;
@@ -12,7 +13,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Audio.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GSND document.</summary>
-public sealed class AudioEditorControl : UserControl, IEditorStatusSource
+public sealed partial class AudioEditorControl : UserControl, IEditorStatusSource
 {
     string IEditorStatusSource.StatusContext =>
         $"{Definition.Resources.Count} sound(s)" +
@@ -27,7 +28,7 @@ public sealed class AudioEditorControl : UserControl, IEditorStatusSource
 
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } =
-        Array.AsReadOnly(["Audio resources", "Properties", "Validation"]);
+        Array.AsReadOnly(["Audio resources", "Properties", "Validation", "Preview"]);
 
     private readonly ListView _resources = new()
     {
@@ -100,10 +101,12 @@ public sealed class AudioEditorControl : UserControl, IEditorStatusSource
 
         var properties = _workspace.AddPane("properties", "Properties", _properties);
         var validation = _workspace.AddPane("validation", "Validation", _validation);
+        var preview = _workspace.AddPane("preview", "Preview", _audioPreview);
 
         _workspace.Place(resources, () => resources.Show(dock, DockState.Document));
         _workspace.Place(properties, () => properties.Show(resources.Pane, DockAlignment.Right, .38));
         _workspace.Place(validation, () => validation.Show(properties.Pane, DockAlignment.Bottom, .30));
+        _workspace.Place(preview, () => preview.Show(resources.Pane, DockAlignment.Bottom, .30));
         _workspace.InitializeLayout();
 
         var definitionBar = new DefinitionSelectionBar<AudioDefinition>(
@@ -124,6 +127,11 @@ public sealed class AudioEditorControl : UserControl, IEditorStatusSource
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
         ToolingAppearance.Apply(this);
         Document.Changed += DocumentChanged;
+        _ = new PreviewDocumentActivity(this, active =>
+        {
+            if (!active)
+                _audioPreview.Stop();
+        });
         RefreshView();
     }
 
@@ -263,7 +271,10 @@ public sealed class AudioEditorControl : UserControl, IEditorStatusSource
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
+            ClearAudioPreview();
             Document.Changed -= DocumentChanged;
+        }
 
         if (disposing && _ownsPackages)
             _packages.Dispose();
@@ -363,6 +374,10 @@ public sealed class AudioEditorControl : UserControl, IEditorStatusSource
             _resources.SelectedItems.Count == 1
                 ? new AudioResourceProperties(Document, (AudioResourceDefinition)_resources.SelectedItems[0].Tag!)
                 : null;
+
+        PreviewSelectedResource(_resources.SelectedItems.Count == 1
+            ? _resources.SelectedItems[0].Tag as AudioResourceDefinition
+            : null);
     }
 
     private void SelectResource(AudioResourceDefinition resource)

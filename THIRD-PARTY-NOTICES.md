@@ -35,6 +35,9 @@ Gondwana.Video uses native LibVLC and its plugins, which retain their respective
 licenses. See the [video README](Gondwana.Video/README.md) and the
 [VideoLAN project](https://www.videolan.org/vlc/libvlc.html). Verify the notices
 and license terms of the particular native binaries and plugins distributed.
+Studio and standalone GAF ship VideoLAN.LibVLC.Windows 3.0.24 with its complete
+plugin directory. Their `libvlc/NOTICE.md` identifies the binary package and
+matching upstream sources; `libvlc/COPYING.LIB` carries the license text.
 
 ## Studio and standalone editors
 

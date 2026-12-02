@@ -6,7 +6,6 @@ using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
-using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
@@ -24,6 +23,17 @@ internal sealed class SpritePreviewControl : UserControl
     }
 
     internal float Zoom => _canvas.Zoom;
+
+    internal void SetAssetSelection(
+        SpriteInstanceDefinition entry,
+        SpriteTilesheetSource source,
+        SceneLayerDefinition layer,
+        SpriteFrameDefinition frame)
+    {
+        _canvas.AssetPreview = true;
+        _canvas.SetSelection(entry, source, layer, frame);
+        _canvas.Fit();
+    }
 
     /// <summary>Creates a sprite preview with explicit zoom and fit controls.</summary>
     public SpritePreviewControl()
@@ -71,6 +81,8 @@ internal sealed class SpritePreviewControl : UserControl
 
     private sealed class PreviewCanvas : UserControl
     {
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        internal bool AssetPreview { get; set; }
         private SpriteInstanceDefinition? _entry;
         private SpriteFrameDefinition? _frame;
         private SpriteTilesheetSource? _source;
@@ -94,11 +106,11 @@ internal sealed class SpritePreviewControl : UserControl
         public PreviewCanvas()
         {
             ToolingAppearance.PreserveColors(this);
-            ForeColor = Color.Gainsboro;
+            ForeColor = ToolingAppearance.Palette.Foreground;
             Dock = DockStyle.Fill;
             DoubleBuffered = true;
             AutoScroll = true;
-            BackColor = Color.FromArgb(24, 24, 24);
+            BackColor = ToolingAppearance.Palette.Surface;
 
             Resize += (_, _) =>
             {
@@ -134,11 +146,11 @@ internal sealed class SpritePreviewControl : UserControl
                 return;
             }
 
-            _anchor = entry is null || _projection is null
+            _anchor = AssetPreview || entry is null || _projection is null
                 ? Point.Empty
                 : Point.Round(_projection.GridToWorldPx(entry.Position));
 
-            _origin = _projection?.GridToWorldPx(PointF.Empty) ?? PointF.Empty;
+            _origin = AssetPreview ? PointF.Empty : _projection?.GridToWorldPx(PointF.Empty) ?? PointF.Empty;
             Size frameSize = Size.Empty;
 
             if (_frame is { } frame && source?.TryResolve(frame, out var region, out _) == true && region is not null)
@@ -151,7 +163,7 @@ internal sealed class SpritePreviewControl : UserControl
                 ? Size.Empty
                 : entry.RenderSize != Size.Empty
                     ? entry.RenderSize
-                    : SpriteManager.Instance.SizeNewSpritesToSceneLayer
+                    : !AssetPreview && SpriteManager.Instance.SizeNewSpritesToSceneLayer
                         ? sceneLayerSize
                         : frameSize;
 
@@ -202,6 +214,13 @@ internal sealed class SpritePreviewControl : UserControl
                 Math.Max(Math.Max(corners.Max(point => point.X), _anchor.X), _origin.X) + 8,
                 Math.Max(Math.Max(corners.Max(point => point.Y), _anchor.Y), _origin.Y) + 8);
 
+            if (AssetPreview)
+                _extent = RectangleF.FromLTRB(
+                    corners.Min(point => point.X) - 8,
+                    corners.Min(point => point.Y) - 8,
+                    corners.Max(point => point.X) + 8,
+                    corners.Max(point => point.Y) + 8);
+
             if (_fit)
                 Fit();
             else
@@ -213,7 +232,7 @@ internal sealed class SpritePreviewControl : UserControl
         public void SetZoom(float zoom)
         {
             _fit = false;
-            Zoom = Math.Clamp(zoom, .05f, 16f);
+            Zoom = Math.Clamp(zoom, AssetPreview ? .000001f : .05f, 16f);
 
             AutoScrollMinSize = new Size(
                 (int)Math.Ceiling(_extent.Width * Zoom + 80),
@@ -256,31 +275,37 @@ internal sealed class SpritePreviewControl : UserControl
                 return;
 
             var g = e.Graphics;
-            g.TranslateTransform(AutoScrollPosition.X + 40, AutoScrollPosition.Y + 40);
+            float insetX = AssetPreview ? Math.Max(40, (ClientSize.Width - _extent.Width * Zoom) / 2) : 40;
+            float insetY = AssetPreview ? Math.Max(40, (ClientSize.Height - _extent.Height * Zoom) / 2) : 40;
+            g.TranslateTransform(AutoScrollPosition.X + insetX, AutoScrollPosition.Y + insetY);
             g.ScaleTransform(Zoom, Zoom);
             g.TranslateTransform(-_extent.Left, -_extent.Top);
-            g.DrawLine(Pens.SlateGray, _origin, _anchor);
 
-            g.DrawEllipse(
-                Pens.SlateGray,
-                _origin.X - 4,
-                _origin.Y - 4,
-                8,
-                8);
+            if (!AssetPreview)
+            {
+                g.DrawLine(Pens.SlateGray, _origin, _anchor);
 
-            g.DrawLine(
-                Pens.Gold,
-                _anchor.X - 6,
-                _anchor.Y,
-                _anchor.X + 6,
-                _anchor.Y);
+                g.DrawEllipse(
+                    Pens.SlateGray,
+                    _origin.X - 4,
+                    _origin.Y - 4,
+                    8,
+                    8);
 
-            g.DrawLine(
-                Pens.Gold,
-                _anchor.X,
-                _anchor.Y - 6,
-                _anchor.X,
-                _anchor.Y + 6);
+                g.DrawLine(
+                    Pens.Gold,
+                    _anchor.X - 6,
+                    _anchor.Y,
+                    _anchor.X + 6,
+                    _anchor.Y);
+
+                g.DrawLine(
+                    Pens.Gold,
+                    _anchor.X,
+                    _anchor.Y - 6,
+                    _anchor.X,
+                    _anchor.Y + 6);
+            }
 
             var state = g.Save();
             g.TranslateTransform(_bounds.X + _bounds.Width / 2f, _bounds.Y + _bounds.Height / 2f);
@@ -298,11 +323,13 @@ internal sealed class SpritePreviewControl : UserControl
                     bounds,
                     GraphicsUnit.Pixel);
 
-            g.DrawRectangle(Pens.Gray, _bounds);
+            if (!AssetPreview)
+                g.DrawRectangle(Pens.Gray, _bounds);
+
             g.Restore(state);
 
             // Runtime Tile.CollisionArea is axis-aligned and uses the logical draw bounds.
-            if (_entry.CollisionsEnabled)
+            if (!AssetPreview && _entry.CollisionsEnabled)
             {
                 var adjust = _entry.AdjustCollisionArea;
 

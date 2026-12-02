@@ -69,6 +69,20 @@ foreach ($app in $apps) {
     }
 }
 
+# Both video-capable hosts must be independently deployable without a global VLC installation.
+foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.Studio.Assets.WinForms')) {
+    foreach ($file in @('Gondwana.Video.dll', 'LibVLCSharp.dll', 'libvlc/COPYING.LIB', 'libvlc/NOTICE.md',
+                        'libvlc/win-x64/libvlc.dll', 'libvlc/win-x64/libvlccore.dll',
+                        'libvlc/win-x64/plugins/codec/libavcodec_plugin.dll',
+                        'libvlc/win-x64/plugins/video_output/libvmem_plugin.dll',
+                        'libvlc/win-x64/plugins/audio_output/libmmdevice_plugin.dll')) {
+        $path = Join-Path (Join-Path $ToolingRoot $hostFolder) $file
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "Missing bundled video runtime component: $path"
+        }
+    }
+}
+
 $pluginFolder = Join-Path $ToolingRoot 'Gondwana.Tooling.Studio.WinForms/plugins'
 foreach ($file in @(
     'ProjectDiagnostics/plugin.json',
@@ -136,6 +150,14 @@ if ([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Ru
 # Validate the sibling layout recognized by SceneViewerLauncher.Locate.
 $viewer = Join-Path $ToolingRoot 'Gondwana.Tooling.Studio.SceneViewer.WinForms/Gondwana.Tooling.Studio.SceneViewer.WinForms.exe'
 foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.Studio.Scenes.WinForms')) {
+    $copiedViewer = Join-Path (Join-Path $ToolingRoot $hostFolder) 'Gondwana.Tooling.Studio.SceneViewer.WinForms.exe'
+    if (Test-Path -LiteralPath $copiedViewer -PathType Leaf) {
+        foreach ($extension in @('.dll', '.deps.json', '.runtimeconfig.json')) {
+            if (-not (Test-Path -LiteralPath ([System.IO.Path]::ChangeExtension($copiedViewer, $extension)) -PathType Leaf)) {
+                throw "Incomplete Scene Viewer copy in $hostFolder"
+            }
+        }
+    }
     $fromHost = [System.IO.Path]::GetFullPath((Join-Path (Join-Path $ToolingRoot $hostFolder) "../Gondwana.Tooling.Studio.SceneViewer.WinForms/Gondwana.Tooling.Studio.SceneViewer.WinForms.exe"))
     if ($fromHost -ne [System.IO.Path]::GetFullPath($viewer) -or -not (Test-Path -LiteralPath $fromHost -PathType Leaf)) {
         throw "Scene Viewer is not discoverable from $hostFolder"

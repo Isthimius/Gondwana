@@ -606,7 +606,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         var preview = _workspace.AddPane(
             "scene-preview",
             "Scene preview",
-            _preview,
+            new ScenePreviewHost(_preview),
             BuildPreviewToolbar());
 
         var gts = _workspace.AddPane(

@@ -22,7 +22,7 @@ Gondwana.Video package. This follows [VideoLAN's deployment model](https://githu
 
 | Desktop target | Native runtime |
 | --- | --- |
-| Windows | `dotnet add package VideoLAN.LibVLC.Windows --version 3.0.23.1`. Restore/build/publish copies LibVLC and its plugins beside the app. No machine-wide VLC install is required. |
+| Windows | `dotnet add package VideoLAN.LibVLC.Windows --version 3.0.24`. Restore/build/publish copies LibVLC and its plugins beside the app. No machine-wide VLC install is required. |
 | macOS | Add `VideoLAN.LibVLC.Mac` (currently 3.1.3.1) to an application targeting a compatible architecture. Check the package's native architectures before choosing x64/arm64. For an architecture not supplied by the package, deploy a matching LibVLC 3 build and initialize its directory explicitly. Signing/notarization remains the application's responsibility. |
 | Linux | Install distribution runtime and codec plugins, e.g. Debian/Ubuntu: `sudo apt install libvlc-dev vlc-plugin-base`. Include the matching runtime/plugins in your deployment image. Other distributions use their equivalent packages; there is no official Linux native NuGet in VideoLAN's deployment table. |
 
@@ -69,6 +69,8 @@ video.Pause();
 video.Play();
 video.Seek(TimeSpan.FromSeconds(10));
 video.PlaybackRate = 0.5;
+video.Volume = 0.5f; // normalized 0..1
+video.IsMuted = true; // retains the selected volume
 video.FadeOut(1); // inherited DirectDrawingBase composition, applied exactly once
 // Dispose the drawing when its scene/UI is finished with it.
 ```
@@ -153,7 +155,7 @@ still preserve the unused byte. Transparency comes from inherited drawing opacit
 
 `FrameReady`'s pointer is valid only during that callback. Subscribers must copy
 before returning and must not call player controls or engine/render operations.
-`DirectVideo` copies into one reusable latest-frame mailbox. `Update` consumes it,
+`DirectVideo` delegates to the reusable `VideoFramePresenter` latest-frame mailbox. `Update` consumes it,
 updates the render-owned bitmap, and calls `ForceRefresh`. Intermediate frames are
 dropped. Storage is bounded; steady-state frames do not allocate large managed
 arrays. Native output buffers are aligned and recreated when LibVLC renegotiates.
@@ -168,7 +170,7 @@ dotnet new install Gondwana.Templates
 dotnet new gondwana-winforms -n VideoConsumer
 cd VideoConsumer
 dotnet add package Gondwana.Video
-dotnet add package VideoLAN.LibVLC.Windows --version 3.0.23.1
+dotnet add package VideoLAN.LibVLC.Windows --version 3.0.24
 ```
 
 Keep the template's default GPU host. Configure a full view in `CreateInitialViews`
@@ -221,3 +223,26 @@ results are platform-specific; macOS/Linux playback and visual/audio checks stil
 need to be run on their target machines.
 
 License: MIT for Gondwana. Native LibVLC and its plugins retain their own licenses.
+
+## Shared desktop presentation and controls
+
+`VideoFramePresenter` exposes the existing bounded latest-frame rendering path
+without an engine host or game loop. Publish borrowed BGRX pixels inside
+`FrameReady`; call `Update`, `Draw` and `Dispose` on one presentation thread.
+`Reset` invalidates frames on source replacement. The presenter owns frame buffers,
+not the player. Close it before joining decoder callbacks. `DirectVideo` uses this
+same presenter, including its stretch and clipping behavior.
+
+`IVideoPlayer.CanControlAudio` identifies backends supporting normalized `Volume`
+(0..1) and independent `IsMuted`. VlcVideoPlayer supports both and retains settings
+across source changes and playback startup. `DirectVideo` and `VideoWidget` forward
+them. `CanSeek` reports current VLC seekability; `LastError` exposes decoding errors.
+Default interface implementations preserve compatibility with existing custom
+players that do not support audio controls.
+
+`VlcVideoPlayer.MaximumFramePixels` optionally caps native decoded storage,
+including aligned rows; configure it before playback. `VideoFramePresenter` also
+accepts a pixel limit before copying callback data. GAF previews apply a 16 million
+pixel cap and queue native operations away from the UI thread. Studio and GAF
+package the native Windows runtime themselves; Gondwana.Video remains managed
+and does not impose that runtime on other hosts.

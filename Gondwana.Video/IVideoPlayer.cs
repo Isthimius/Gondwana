@@ -27,6 +27,29 @@ public interface IVideoPlayer : IDisposable
     /// <summary>True only when metadata for the current source is available.</summary>
     bool IsMetadataReady => Metadata.Status == VideoMetadataStatus.Ready;
 
+    /// <summary>Whether this backend exposes independent volume and mute controls.</summary>
+    bool CanControlAudio => false;
+
+    /// <summary>Audible output gain from zero to one. Legacy backends may not support setting it.</summary>
+    float Volume
+    {
+        get => 1;
+        set => throw new NotSupportedException("This video backend does not support volume control.");
+    }
+
+    /// <summary>Mutes output without changing the retained volume.</summary>
+    bool IsMuted
+    {
+        get => false;
+        set => throw new NotSupportedException("This video backend does not support mute control.");
+    }
+
+    /// <summary>Whether the current media supports seeking. Legacy backends retain their existing seek behavior.</summary>
+    bool CanSeek => true;
+
+    /// <summary>The most recent playback failure, when available.</summary>
+    Exception? LastError => null;
+
     /// <summary>
     /// Starts or resumes playback of the video.
     /// </summary>
