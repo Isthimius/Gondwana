@@ -167,6 +167,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         Workspace.ActiveDocumentChanged += (_, _) =>
         {
             SyncActiveDocumentSelection();
+            RecordDocumentVisit();
             UpdateToolbarState();
         };
 
@@ -487,6 +488,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 _packages.Invalidate(path);
 
             _failedRestoreArchives.Clear();
+            ResetDocumentNavigation();
         }
     }
 
@@ -992,6 +994,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
                 referencesMenu.Dispose();
                 _documents.Remove(document);
+                ReleaseNavigationDocument(document);
                 _saves.Remove(document);
 
                 if (model.Kind == "sprite")
@@ -1002,6 +1005,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
                 UpdateToolbarState();
             };
+
+            if (replacing is not null)
+                ReplaceNavigationDocument(replacing, document);
 
             if (replacing?.Pane is { } pane)
                 document.Show(pane, replacing);
@@ -1113,6 +1119,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     _paths.Remove(key);
 
                 _paths.Add(model.Location!, document);
+                UpdateNavigationLocation(document);
                 model.ContentStale = false;
                 model.SourceProblem = null;
                 model.PromptedConflict = null;

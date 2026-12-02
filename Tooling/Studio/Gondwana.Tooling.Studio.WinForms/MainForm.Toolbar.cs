@@ -12,6 +12,8 @@ public sealed partial class MainForm
     private ToolStripButton _saveAllButton = null!;
     private ToolStripButton _previewButton = null!;
     private ToolStripButton _validateButton = null!;
+    private ToolStripButton _backButton = null!;
+    private ToolStripButton _forwardButton = null!;
     private bool _savingAll;
 
     /// <summary>The Studio-level toolbar, below the menu strip and outside the editor dock panel.</summary>
@@ -121,6 +123,12 @@ public sealed partial class MainForm
             () => ValidateActiveDocument(),
             showText: true);
 
+        bar.Items.Add(new ToolStripSeparator());
+        _backButton = AddButton(bar, "Back", "Navigate backward", "back", () => NavigateDocumentHistory(-1));
+        _forwardButton = AddButton(bar, "Forward", "Navigate forward", "forward", () => NavigateDocumentHistory(1));
+        _backButton.Enabled = false;
+        _forwardButton.Enabled = false;
+
         _saveButton.Enabled = false;
         _saveAllButton.Enabled = false;
         _previewButton.Enabled = false;
@@ -173,6 +181,7 @@ public sealed partial class MainForm
         bool hasDocuments = _documents.Any(document => !document.IsDisposed);
         _saveAllButton.Enabled = !_savingAll && hasDocuments;
         _saveAllMenuItem.Enabled = !_savingAll && hasDocuments;
+        UpdateNavigationButtons();
     }
 
     /// <summary>Saves modified documents sequentially, stopping at the first cancelled or failed save.</summary>

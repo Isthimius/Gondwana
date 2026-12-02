@@ -4,6 +4,17 @@ Gondwana Studio is the integrated Windows authoring shell for Gondwana's native 
 
 Studio is optional development tooling. It does not replace Gondwana's code-first runtime model, and games do not depend on Studio.
 
+## Document navigation
+
+The **Back** (left arrow) and **Forward** (right arrow) buttons at the end of
+Studio's main toolbar follow the chronological document activation history,
+not the tab order. A new visit after Back discards the forward branch.
+Open documents are activated without reloading; closed saved documents can
+be reopened through the normal opening workflow. Closed unsaved documents and
+missing paths are skipped. The arrows enable only when a destination exists.
+History is limited to 100 visits within the current Studio session and does not
+track selections inside a document.
+
 ## Command Console
 
 **View > Command Console** opens a dockable, themed CLI transcript and prompt.

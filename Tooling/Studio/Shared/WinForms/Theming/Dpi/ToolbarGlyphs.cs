@@ -65,6 +65,14 @@ public static partial class ToolbarGlyphs
 
             switch (kind)
             {
+                case "back":
+                    Lines(new(11, 5), new(4, 12), new(11, 19));
+                    Line(4, 12, 20, 12);
+                    break;
+                case "forward":
+                    Lines(new(13, 5), new(20, 12), new(13, 19));
+                    Line(4, 12, 20, 12);
+                    break;
                 case "new":
                     Lines(
                         new(6, 3),

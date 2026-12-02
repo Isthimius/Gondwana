@@ -13,6 +13,17 @@ It brings the standalone editors together in one dockable, multi-document interf
 Studio reuses the standalone editor controls. It does not require a running game
 or `GameHost`.
 
+## Document navigation
+
+The **Back** (left arrow) and **Forward** (right arrow) buttons at the end of
+Studio's main toolbar follow the chronological document activation history,
+not the tab order. A new visit after Back discards the forward branch.
+Open documents are activated without reloading; closed saved documents can
+be reopened through the normal opening workflow. Closed unsaved documents and
+missing paths are skipped. The arrows enable only when a destination exists.
+History is limited to 100 visits within the current Studio session and does not
+track selections inside a document.
+
 ## Application status bar
 
 Studio and all six standalone authoring applications share a fixed status bar
