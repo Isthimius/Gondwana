@@ -1,9 +1,21 @@
+using Gondwana.Tooling.Studio.Shared.WinForms.Preview;
+
 namespace Gondwana.Tooling.Studio.Assets.WinForms;
 
 public sealed partial class AssetEditorControl
 {
     private readonly AssetPreviewControl _assetPreview = new();
     private readonly System.Windows.Forms.Timer _previewTimer = new() { Interval = 150 };
+    private bool _previewActive = true;
+
+    private void TrackPreviewActivity()
+    {
+        _ = new PreviewDocumentActivity(this, active =>
+        {
+            _previewActive = active;
+            QueuePreview();
+        });
+    }
 
     private void QueuePreview()
     {
@@ -15,15 +27,19 @@ public sealed partial class AssetEditorControl
         _previewTimer.Tick -= PreviewTimerTick;
         _previewTimer.Tick += PreviewTimerTick;
 
-        if (_assetPreview.Visible)
+        if (_previewActive && _assetPreview.Visible)
             _previewTimer.Start();
     }
 
-    private void PreviewTimerTick(object? sender, EventArgs e)
+    private async void PreviewTimerTick(object? sender, EventArgs e)
     {
         _previewTimer.Stop();
 
-        if (GetSelectedRecord() is { } record && _assetPreview.Visible)
-            _assetPreview.ShowAsset(_assetsFile, record);
+        if (_previewActive && GetSelectedRecord() is { } record && _assetPreview.Visible)
+            await _assetPreview.ShowAssetAsync(
+                _assetsFile,
+                record.AssetType,
+                record.AssetName,
+                $"{record.AssetName}\r\n{record.DisplayType} · {record.DisplaySize}");
     }
 }

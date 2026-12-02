@@ -260,6 +260,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         ToolingAppearance.Apply(this);
         StyleAssetGrid();
         _assetPreview.VisibleChanged += (_, _) => QueuePreview();
+        TrackPreviewActivity();
         _typeComboBox.BackColor = ToolingAppearance.Palette.Surface;
         _typeComboBox.ForeColor = ToolingAppearance.Palette.Foreground;
         _searchTextBox.BackColor = ToolingAppearance.Palette.Surface;

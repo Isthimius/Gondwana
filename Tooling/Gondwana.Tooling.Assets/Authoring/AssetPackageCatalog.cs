@@ -116,7 +116,6 @@ public sealed class AssetPackageCatalog : IDisposable
     /// <summary>Opens an exact typed entry from a borrowed in-memory archive, including unsaved changes, without registering or disposing that archive.</summary>
     public static Stream OpenExactAsset(AssetsFile package, AssetTypes type, string entryName)
     {
-
         // AssetsFile.Get intentionally falls back to base-name matching when an
         // exact name is absent. Persistent GTS references must not use that fallback:
         // "forest.png" must never silently resolve to "forest.jpg".

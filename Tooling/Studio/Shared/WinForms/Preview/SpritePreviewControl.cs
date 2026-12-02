@@ -275,9 +275,12 @@ internal sealed class SpritePreviewControl : UserControl
                 return;
 
             var g = e.Graphics;
-            g.TranslateTransform(AutoScrollPosition.X + 40, AutoScrollPosition.Y + 40);
+            float insetX = AssetPreview ? Math.Max(40, (ClientSize.Width - _extent.Width * Zoom) / 2) : 40;
+            float insetY = AssetPreview ? Math.Max(40, (ClientSize.Height - _extent.Height * Zoom) / 2) : 40;
+            g.TranslateTransform(AutoScrollPosition.X + insetX, AutoScrollPosition.Y + insetY);
             g.ScaleTransform(Zoom, Zoom);
             g.TranslateTransform(-_extent.Left, -_extent.Top);
+
             if (!AssetPreview)
             {
                 g.DrawLine(Pens.SlateGray, _origin, _anchor);

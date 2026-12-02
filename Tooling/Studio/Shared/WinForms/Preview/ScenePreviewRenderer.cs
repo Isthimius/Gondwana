@@ -83,7 +83,6 @@ internal sealed class ScenePreviewRenderer : IDisposable
                 sourceBounds,
                 GraphicsUnit.Pixel);
         }
-
     }
 
     internal RectangleF CalculateWorldBounds(
