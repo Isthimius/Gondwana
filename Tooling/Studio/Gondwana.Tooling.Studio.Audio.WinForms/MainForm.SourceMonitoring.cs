@@ -55,6 +55,7 @@ internal sealed partial class MainForm
                                 return replacement;
                             },
                             () => tab.CloseApproved = true);
+                        _statusBar.Report("Reloaded from disk.");
                     }
                     catch
                     {

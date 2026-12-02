@@ -620,6 +620,35 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void ApplicationStatusBarFollowsActiveEditorWithoutNestedStatusBars() => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var bar = Assert.Single(studio.Controls.OfType<Gondwana.Tooling.Studio.Shared.WinForms.ApplicationStatusBar>());
+        Assert.Equal("Ready", bar.Items[0].Text);
+        Assert.Empty(bar.Items[1].Text);
+        var parent = studio.OpenDocument(path);
+        bar.RefreshStatus();
+        Assert.Contains("6 asset(s)", bar.Items[1].Text);
+        Assert.Empty(parent.Document.Editor.Controls.OfType<StatusStrip>());
+        var child = studio.OpenDocument(NativeLocation(path, "gani"));
+        bar.RefreshStatus();
+        Assert.Contains("frame(s)", bar.Items[1].Text);
+        parent.Activate();
+        bar.RefreshStatus();
+        Assert.Contains("6 asset(s)", bar.Items[1].Text);
+        child.Activate();
+        bar.RefreshStatus();
+        Assert.Contains("frame(s)", bar.Items[1].Text);
+        child.Close();
+        parent.Close();
+        Application.DoEvents();
+        bar.RefreshStatus();
+        Assert.Equal("Ready", bar.Items[0].Text);
+        Assert.Empty(bar.Items[1].Text);
+    });
+
+    [Fact]
     public void PackedSavesCoordinateChildrenAndDirtyParentWithoutLosingChanges() => RunSta(root =>
     {
         var path = NativeArchive(root);

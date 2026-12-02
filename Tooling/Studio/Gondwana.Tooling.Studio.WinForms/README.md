@@ -13,6 +13,14 @@ It brings the standalone editors together in one dockable, multi-document interf
 Studio reuses the standalone editor controls. It does not require a running game
 or `GameHost`.
 
+## Application status bar
+
+Studio and all six standalone authoring applications share a fixed status bar
+below their docking surfaces. The left side reports immediate operation results;
+the right side follows the active editor's current selection, counts, and preview
+information. Closing the last document returns the bar to Ready. Validation and
+Output remain separate from this transient feedback.
+
 ## External source changes
 
 Studio owns one shared `DocumentSourceMonitor`. Registrations live on the existing
