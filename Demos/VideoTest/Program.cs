@@ -17,12 +17,17 @@ internal static class Program
     {
         if (args.Length == 0)
         {
-            Console.WriteLine("VideoTest <media path> [--headless | --stream | --gaf <asset name>]");
+            Console.WriteLine("VideoTest <media path> [--headless | --stream | --gaf <asset name>] [--native-directory <path>]");
             return 1;
         }
 
         try
         {
+            int nativeOption = Array.IndexOf(args, "--native-directory");
+
+            if (nativeOption >= 0)
+                LibVLCSharp.Shared.Core.Initialize(Path.GetFullPath(args[nativeOption + 1]));
+
             if (args.Contains("--headless"))
                 return NativeSmoke.Run(args[0]);
 

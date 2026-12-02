@@ -86,7 +86,8 @@ open and no temporary extraction. Keep the AssetsFile alive if it will be reopen
 
 The thin playback API exposes `Play`, `Pause`, `Stop`, `Seek`, `Open`, `PlaybackRate`,
 `Loop`, `Stretch`, `IsPlaying`, `Duration`, `Position`, `NaturalSize`, `HasAudio`,
-`IsMetadataReady` and `Metadata`. `Video` exposes the owned `DirectVideo` for
+`IsMetadataReady` and `Metadata`. `CanControlAudio`, normalized `Volume` (0..1)
+and independent `IsMuted` forward the player audio controls. `Video` exposes the owned `DirectVideo` for
 advanced drawing configuration. Metadata snapshots remain authoritative: a false
 `HasAudio` is inconclusive until metadata is ready; natural size is `(0, 0)` before
 decoder discovery. Opening/replacing media starts playback, following DirectVideo.

@@ -211,6 +211,23 @@ public sealed class VideoWidget : DraggableWidgetBase
     /// <summary>Gets the player's current playing state.</summary>
     public bool IsPlaying => _player.IsPlaying;
 
+    /// <summary>Whether the backend supports volume and mute controls.</summary>
+    public bool CanControlAudio => Video.CanControlAudio;
+
+    /// <summary>Audible output gain from zero to one.</summary>
+    public float Volume
+    {
+        get => Video.Volume;
+        set => Video.Volume = value;
+    }
+
+    /// <summary>Mutes audio without changing the retained volume.</summary>
+    public bool IsMuted
+    {
+        get => Video.IsMuted;
+        set => Video.IsMuted = value;
+    }
+
     /// <summary>Gets media duration; check metadata readiness before interpreting unknown values.</summary>
     public TimeSpan Duration => _player.Duration;
 

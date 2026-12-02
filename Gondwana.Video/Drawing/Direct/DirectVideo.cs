@@ -16,8 +16,7 @@ namespace Gondwana.Drawing.Direct;
 public sealed class DirectVideo : DirectDrawingMovableBase
 {
     private readonly IVideoPlayer _player;
-    private readonly VideoFrameMailbox _mailbox = new();
-    private SKBitmap? _frame;
+    private readonly VideoFramePresenter _presenter = new();
     private bool _videoDisposed;
     private StretchMode _stretch = StretchMode.Fill;
 
@@ -333,7 +332,7 @@ public sealed class DirectVideo : DirectDrawingMovableBase
         }
         catch
         {
-            _mailbox.Dispose();
+            _presenter.Dispose();
 
             if (_player is not null)
             {
@@ -354,7 +353,7 @@ public sealed class DirectVideo : DirectDrawingMovableBase
         ObjectDisposedException.ThrowIf(_videoDisposed, this);
         ArgumentNullException.ThrowIfNull(source);
         source.Open(_player);
-        _mailbox.Consume(ref _frame); // Clear the prior source immediately on this engine thread.
+        _presenter.Update(); // Clear the prior source immediately on this engine thread.
         ForceRefresh();
         _player.Play();
     }
@@ -368,6 +367,23 @@ public sealed class DirectVideo : DirectDrawingMovableBase
 
     /// <summary>Decoded source dimensions, or (0,0) until known.</summary>
     public (int width, int height) NaturalSize => _player.NaturalSize;
+
+    /// <summary>Whether the backend supports volume and mute controls.</summary>
+    public bool CanControlAudio => _player.CanControlAudio;
+
+    /// <summary>Audible output gain from zero to one.</summary>
+    public float Volume
+    {
+        get => _player.Volume;
+        set => _player.Volume = value;
+    }
+
+    /// <summary>Mutes audio without changing the retained volume.</summary>
+    public bool IsMuted
+    {
+        get => _player.IsMuted;
+        set => _player.IsMuted = value;
+    }
 
     /// <summary>
     /// Subscribes to the player's events for frame delivery and playback lifecycle.
@@ -385,123 +401,27 @@ public sealed class DirectVideo : DirectDrawingMovableBase
     /// <param name="destRectScreen">The destination rectangle in screen coordinates.</param>
     protected override void OnDraw(BackbufferBase backbuffer, RectangleF destRectScreen)
     {
-        var bmp = _frame;
-
-        if (bmp is null)
-            return;
-
-        var canvas = backbuffer.Canvas;
-
-        var dest = ComputeDestRect(
-            destRectScreen,
-            bmp.Width,
-            bmp.Height,
-            Stretch);
-
         // DirectDrawingBase.Draw applies opacity and fades once.
-        canvas.Save();
-
-        canvas.ClipRect(
-            new SKRect(
-                destRectScreen.Left,
-                destRectScreen.Top,
-                destRectScreen.Right,
-                destRectScreen.Bottom));
-
-        canvas.DrawBitmap(bmp, dest);
-        canvas.Restore();
+        _presenter.Draw(backbuffer.Canvas, destRectScreen, Stretch);
     }
 
-    /// <summary>
-    /// Computes the destination rectangle for rendering based on the stretch mode and source dimensions.
-    /// </summary>
-    /// <param name="bounds">The target bounds in screen coordinates.</param>
-    /// <param name="srcW">The source video width in pixels.</param>
-    /// <param name="srcH">The source video height in pixels.</param>
-    /// <param name="mode">The stretch mode to apply.</param>
-    /// <returns>The computed destination rectangle.</returns>
     internal static SKRect ComputeDestRect(
         RectangleF bounds,
         int srcW,
         int srcH,
-        StretchMode mode)
-    {
-        var b = bounds;
-
-        var dst = new SKRect(
-            b.Left,
-            b.Top,
-            b.Right,
-            b.Bottom);
-
-        if (mode == StretchMode.Fill || srcW <= 0 || srcH <= 0)
-            return dst;
-
-        float bw = b.Width, bh = b.Height;
-        float arSrc = (float)srcW / srcH;
-        float arDst = bw / bh;
-
-        if (mode == StretchMode.None)
-            return new SKRect(
-                b.Left,
-                b.Top,
-                b.Left + srcW,
-                b.Top + srcH);
-
-        if (mode == StretchMode.Uniform)
-        {
-            if (arSrc > arDst)
-            {
-                float w = bw, h = w / arSrc, y = b.Top + (bh - h) / 2f;
-
-                return new SKRect(
-                    b.Left,
-                    y,
-                    b.Left + w,
-                    y + h);
-            }
-            else
-            {
-                float h = bh, w = h * arSrc, x = b.Left + (bw - w) / 2f;
-
-                return new SKRect(
-                    x,
-                    b.Top,
-                    x + w,
-                    b.Top + h);
-            }
-        }
-
-        // UniformToFill
-        if (arSrc < arDst)
-        {
-            float w = bw, h = w / arSrc, y = b.Top + (bh - h) / 2f;
-
-            return new SKRect(
-                b.Left,
-                y,
-                b.Left + w,
-                y + h);
-        }
-        else
-        {
-            float h = bh, w = h * arSrc, x = b.Left + (bw - w) / 2f;
-
-            return new SKRect(
-                x,
-                b.Top,
-                x + w,
-                b.Top + h);
-        }
-    }
+        StretchMode mode) => VideoFramePresenter.ComputeDestRect(
+            bounds,
+            srcW,
+            srcH,
+            mode);
 
     // The event pointer is valid only during the callback; copy before returning.
-    private void OnFrameReady(object? sender, VideoFrameReadyEventArgs e) => _mailbox.Publish(e);
+    private void OnFrameReady(object? sender, VideoFrameReadyEventArgs e) => _presenter.Publish(e);
 
     private void OnPlayerStateChanged(object? sender, VideoStateChangedEventArgs e)
     {
         if (e.State is "MediaOpening" or "MediaOpened")
-            _mailbox.Reset();
+            _presenter.Reset();
     }
 
     /// <summary>Consumes the latest decoded frame on the engine thread, then advances fades.</summary>
@@ -511,7 +431,7 @@ public sealed class DirectVideo : DirectDrawingMovableBase
         if (_videoDisposed)
             return;
 
-        if (_mailbox.Consume(ref _frame))
+        if (_presenter.Update())
             ForceRefresh();
 
         base.Update(tick);
@@ -591,7 +511,7 @@ public sealed class DirectVideo : DirectDrawingMovableBase
             return;
 
         _videoDisposed = true;
-        _mailbox.Dispose();
+        _presenter.Dispose();
         _player.FrameReady -= OnFrameReady;
         _player.StateChanged -= OnPlayerStateChanged;
 
@@ -601,8 +521,6 @@ public sealed class DirectVideo : DirectDrawingMovableBase
         }
         finally
         {
-            _frame?.Dispose();
-            _frame = null;
             base.Dispose(true);
         }
     }

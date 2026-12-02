@@ -29,6 +29,71 @@ public sealed class VlcVideoPlayer : IVideoPlayer
     private volatile bool _loop;
     private (int width, int height) _naturalSize;
     private Exception? _lastError;
+    private float _volume = 1;
+    private bool _muted;
+
+    /// <summary>Maximum pixels (and aligned RGBA-equivalent storage) per decoded frame. Set before playback.</summary>
+    public int MaximumFramePixels { get; init; } = int.MaxValue / 4;
+
+    /// <inheritdoc />
+    public bool CanControlAudio => true;
+
+    /// <inheritdoc />
+    public bool CanSeek
+    {
+        get
+        {
+            lock (_control)
+                return !_disposed && _player.IsSeekable;
+        }
+    }
+
+    /// <inheritdoc />
+    public float Volume
+    {
+        get
+        {
+            lock (_control)
+                return _volume;
+        }
+        set
+        {
+            if (!float.IsFinite(value) || value < 0 || value > 1)
+                throw new ArgumentOutOfRangeException(nameof(value), "Volume must be between zero and one.");
+
+            lock (_control)
+            {
+                ThrowIfDisposed();
+                _volume = value;
+                ApplyAudioSettings();
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public bool IsMuted
+    {
+        get
+        {
+            lock (_control)
+                return _muted;
+        }
+        set
+        {
+            lock (_control)
+            {
+                ThrowIfDisposed();
+                _muted = value;
+                ApplyAudioSettings();
+            }
+        }
+    }
+
+    private void ApplyAudioSettings()
+    {
+        _player.Volume = (int)Math.Round(_volume * 100);
+        _player.Mute = _muted;
+    }
 
     /// <inheritdoc />
     public bool Loop { get => _loop; set => _loop = value; }
@@ -312,6 +377,7 @@ public sealed class VlcVideoPlayer : IVideoPlayer
                 if (_input is not null && !IsMetadataReady)
                     PublishMetadata(_media!, true);
 
+                ApplyAudioSettings();
                 Started?.Invoke(this, EventArgs.Empty);
             });
     }
@@ -328,10 +394,11 @@ public sealed class VlcVideoPlayer : IVideoPlayer
         Volatile.Read(ref _generation),
         () =>
         {
-            Volatile.Write(
+            Interlocked.CompareExchange(
                 ref _lastError,
                 new InvalidOperationException(
-                    "LibVLC could not play the active source. Check its format, access, and installed codec plugins."));
+                    "LibVLC could not play the active source. Check its format, access, and installed codec plugins."),
+                null);
 
             StateChanged?.Invoke(this, new("Error"));
         });
@@ -367,7 +434,7 @@ public sealed class VlcVideoPlayer : IVideoPlayer
     {
         try
         {
-            var buffer = new VideoDecodeBuffer(checked((int)width), checked((int)height));
+            var buffer = new VideoDecodeBuffer(checked((int)width), checked((int)height), MaximumFramePixels);
 
             lock (_frames)
             {
