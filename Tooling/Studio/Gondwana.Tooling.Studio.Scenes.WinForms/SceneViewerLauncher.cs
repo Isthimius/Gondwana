@@ -144,10 +144,21 @@ internal static class SceneViewerLauncher
             break;
         }
 
-        return candidates.FirstOrDefault(File.Exists)
+        return candidates.FirstOrDefault(IsCompleteInstallation)
                ?? throw new FileNotFoundException(
-                   $"{Component} was not found. Build the Scene Viewer in the same configuration as this editor, " +
+                   $"{Component} was not found or its installation is incomplete. " +
+                   "Build the Scene Viewer in the same configuration as this editor, " +
                    "or deploy its complete output in the SceneViewer subfolder beside this tool.");
+    }
+
+    private static bool IsCompleteInstallation(string executable)
+    {
+        // A build-only project reference can leave an apphost/config files without
+        // the viewer assembly. Skip these remnants and continue to the real output.
+        return File.Exists(executable) &&
+               File.Exists(Path.ChangeExtension(executable, ".dll")) &&
+               File.Exists(Path.ChangeExtension(executable, ".deps.json")) &&
+               File.Exists(Path.ChangeExtension(executable, ".runtimeconfig.json"));
     }
 
     internal static bool ViewSavedScene(

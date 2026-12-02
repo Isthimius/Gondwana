@@ -615,6 +615,8 @@ Each placement is one Undo operation in the owning GSPR, including any new refer
 
 The reusable GSCN editor provides **View Scene** on its preview toolbar, both in standalone Scene tooling and in Gondwana Studio. It launches `Gondwana.Tooling.Studio.SceneViewer.WinForms` in a separate process, isolating Engine singleton state from the authoring application.
 
+Build the Viewer in the editor's configuration, or deploy its complete output beside the editor, in a `SceneViewer` subfolder, or in the sibling Viewer application directory. The launcher skips incomplete apphost copies left by older builds; the executable, managed assembly, dependency manifest and runtime configuration must be present together. A missing complete installation reports an error instead of silently launching a broken copy.
+
 ```powershell
 Gondwana.Tooling.Studio.SceneViewer.WinForms.exe --scene "Content\Scenes\level1.gscn"
 ```

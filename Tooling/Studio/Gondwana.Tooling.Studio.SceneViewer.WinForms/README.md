@@ -94,6 +94,8 @@ Each launch starts an independent process with safe `ProcessStartInfo.ArgumentLi
 
 Development builds locate the viewer in its sibling tooling project's matching `bin/<configuration>/<framework>[/rid]` directory. Build the viewer in the same configuration as the editor. Published layouts may place the complete viewer output beside the editor, under `SceneViewer/`, under `Gondwana.Tooling.Studio.SceneViewer.WinForms/`, or in a sibling directory with that project name. Deploy the entire output, including runtime libraries. Missing installations produce an actionable error.
 
+The launcher requires the Viewer executable, managed assembly, dependency manifest and runtime configuration together. Incomplete apphost copies left by older builds are skipped so they cannot hide the matching Viewer output. Rebuilding Studio or the Scene editor builds the Viewer without copying partial launch files into the editor directory.
+
 ## Scope and verification
 
 This is a saved-content Scene Viewer, not an editor or gameplay host. There is no snapshot transport, hot reload, save-back, scripting, gameplay, or debugger.

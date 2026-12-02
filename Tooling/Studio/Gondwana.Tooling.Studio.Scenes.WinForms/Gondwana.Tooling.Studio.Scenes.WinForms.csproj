@@ -25,7 +25,8 @@
         <ProjectReference Include="..\..\..\Gondwana\Gondwana.csproj" />
         <ProjectReference Include="..\..\Gondwana.Tooling.Assets\Gondwana.Tooling.Assets.csproj" />
 
+        <!-- Build the independent viewer without copying a partial apphost into this editor or Studio. -->
         <ProjectReference Include="..\Gondwana.Tooling.Studio.SceneViewer.WinForms\Gondwana.Tooling.Studio.SceneViewer.WinForms.csproj"
-                          ReferenceOutputAssembly="false" />
+                          ReferenceOutputAssembly="false" Private="false" />
     </ItemGroup>
 </Project>

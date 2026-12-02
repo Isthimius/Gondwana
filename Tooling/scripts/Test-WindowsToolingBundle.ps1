@@ -150,6 +150,14 @@ if ([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Ru
 # Validate the sibling layout recognized by SceneViewerLauncher.Locate.
 $viewer = Join-Path $ToolingRoot 'Gondwana.Tooling.Studio.SceneViewer.WinForms/Gondwana.Tooling.Studio.SceneViewer.WinForms.exe'
 foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.Studio.Scenes.WinForms')) {
+    $copiedViewer = Join-Path (Join-Path $ToolingRoot $hostFolder) 'Gondwana.Tooling.Studio.SceneViewer.WinForms.exe'
+    if (Test-Path -LiteralPath $copiedViewer -PathType Leaf) {
+        foreach ($extension in @('.dll', '.deps.json', '.runtimeconfig.json')) {
+            if (-not (Test-Path -LiteralPath ([System.IO.Path]::ChangeExtension($copiedViewer, $extension)) -PathType Leaf)) {
+                throw "Incomplete Scene Viewer copy in $hostFolder"
+            }
+        }
+    }
     $fromHost = [System.IO.Path]::GetFullPath((Join-Path (Join-Path $ToolingRoot $hostFolder) "../Gondwana.Tooling.Studio.SceneViewer.WinForms/Gondwana.Tooling.Studio.SceneViewer.WinForms.exe"))
     if ($fromHost -ne [System.IO.Path]::GetFullPath($viewer) -or -not (Test-Path -LiteralPath $fromHost -PathType Leaf)) {
         throw "Scene Viewer is not discoverable from $hostFolder"
