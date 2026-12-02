@@ -607,7 +607,7 @@ public sealed partial class CompositionTests
         grid.CurrentCell = row.Cells["Name"];
         doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
         var child = Assert.Single(studio.Documents.Where(document => document != parent));
-        Assert.Equal(location, child.Document.PackedLocation());
+        Assert.True(DocumentLocationComparer.Instance.Equals(location, child.Document.PackedLocation()));
         Assert.Equal(format, child.Document.Extension);
         Assert.Same(child, studio.ActiveDocument);
         Assert.False(parent.Document.Dirty());
@@ -617,6 +617,30 @@ public sealed partial class CompositionTests
         Assert.Equal(2, studio.Documents.Count);
         Assert.Same(child, studio.ActiveDocument);
         Assert.Same(child, studio.OpenDocument(location));
+    });
+
+    [Fact]
+    public void AssetGridDoesNotOpenUnsavedNativeDefinition() => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var parent = studio.OpenDocument(path);
+        var editor = Assert.IsType<AssetEditorControl>(parent.Document.Editor);
+        var location = NativeLocation(path, "gani");
+        editor.ReplaceAsset(location.AssetType, location.AssetEntryName!, Encoding.UTF8.GetBytes(NativeJson("gani", "replacement")));
+        var grid = Descendants(editor).OfType<DataGridView>().Single();
+        var row = grid.Rows.Cast<DataGridViewRow>().Single(item =>
+            Equals(item.Cells["Type"].Value, location.AssetType) &&
+            Equals(item.Cells["Name"].Value, location.AssetEntryName));
+        grid.CurrentCell = row.Cells["Name"];
+        typeof(DataGridView).GetMethod("OnCellDoubleClick",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
+        Assert.Single(studio.Documents);
+        Assert.True(editor.IsDirty);
+        var bar = Assert.Single(studio.Controls.OfType<Gondwana.Tooling.Studio.Shared.WinForms.ApplicationStatusBar>());
+        bar.RefreshStatus();
+        Assert.Contains("Save this archive", bar.Items[0].Text);
     });
 
     [Fact]

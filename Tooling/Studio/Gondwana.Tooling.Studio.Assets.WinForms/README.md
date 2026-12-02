@@ -76,7 +76,7 @@ as callbacks instead of being hard-wired to `MainForm`.
 - **Replace** keeps the selected asset's type and name while replacing its stored
   contents from another file. This is byte replacement, not semantic import; it does not validate inbound relationships or repair removed logical members.
 - **Rename / Move…** reviews the search scope and inbound/outbound reference updates, then commits a recoverable disk transaction.
-- **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner; omitted dependencies stay packed. Save a dirty archive before exporting native definitions. Double-clicking a native definition in Studio opens its packed editor; other rows and standalone double-clicks perform the same export. The source archive and dirty state are unchanged.
+- **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner; omitted dependencies stay packed. Save a dirty archive before exporting native definitions. Double-clicking a native definition in Studio opens its packed editor after the archive is saved; other rows and standalone double-clicks perform the same export. The source archive and dirty state are unchanged.
 - **Delete** reviews inbound references before committing removal; surviving references block deletion unless explicitly authorized.
 - **Refresh** rebuilds that document's grid from its currently loaded asset file and
   reapplies the current type and search filters.

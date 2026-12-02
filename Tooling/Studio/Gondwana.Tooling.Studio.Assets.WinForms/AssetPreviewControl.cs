@@ -2,6 +2,7 @@ using System.Media;
 using System.Text;
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
+using SkiaSharp;
 
 namespace Gondwana.Tooling.Studio.Assets.WinForms;
 
@@ -89,14 +90,26 @@ internal sealed class AssetPreviewControl : UserControl
             }
             else if (record.AssetType == AssetTypes.Image || record.AssetType == AssetTypes.Cursor)
             {
-                using var image = Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: true);
+                // Inspect the encoded dimensions before allocating any decoded pixels.
+                using var buffer = new MemoryStream();
+                stream.CopyTo(buffer);
+                using var encoded = SKData.CreateCopy(buffer.ToArray());
+                using var codec = SKCodec.Create(encoded);
 
-                if ((long)image.Width * image.Height > 16_000_000)
+                if (codec is null)
+                {
+                    _text.Text = "Preview unavailable: unsupported or invalid image.";
+                    return;
+                }
+
+                if ((long)codec.Info.Width * codec.Info.Height > 16_000_000)
                 {
                     _text.Text = "Preview unavailable: image exceeds 16 million pixels.";
                     return;
                 }
 
+                buffer.Position = 0;
+                using var image = Image.FromStream(buffer, useEmbeddedColorManagement: false, validateImageData: true);
                 _image.Image = new Bitmap(image);
                 _details.AppendText($"\r\nDimensions: {image.Width} × {image.Height}");
                 _text.Visible = false;

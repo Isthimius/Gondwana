@@ -178,6 +178,31 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void DocumentNavigationSkipsDeletedPackedEntry() => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var first = studio.NewDocument("gsnd");
+        var location = NativeLocation(path, "gani");
+        var child = studio.OpenDocument(location);
+        var last = studio.NewDocument("gscn");
+        child.CloseApproved = true;
+        child.Close();
+        Application.DoEvents();
+
+        using (var archive = AssetsFile.LoadOrCreate(path, null, false, register: false))
+        {
+            archive.Remove(location.AssetType, location.AssetEntryName!);
+            archive.Save();
+        }
+
+        studio.StudioToolbar.Items["Back"]!.PerformClick();
+        Assert.Same(first, studio.ActiveDocument);
+        studio.StudioToolbar.Items["Forward"]!.PerformClick();
+        Assert.Same(last, studio.ActiveDocument);
+    });
+
+    [Fact]
     public void SaveAllPersistsDirtyDocumentsAndRemainsAvailableForPendingEdits() => RunSta(directory =>
     {
         using var studio = Host(directory);

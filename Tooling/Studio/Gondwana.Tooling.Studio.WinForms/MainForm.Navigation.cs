@@ -115,36 +115,58 @@ public sealed partial class MainForm
         _forwardButton.Enabled = available && FindNavigationDestination(1) >= 0;
     }
 
+    private void ForgetMissingNavigationLocation(AssetLocation location)
+    {
+        foreach (var visit in _documentVisits.Where(visit => DocumentLocationComparer.Instance.Equals(visit.Location, location)))
+        {
+            if (LiveNavigationTab(visit) is null)
+                visit.Location = null;
+        }
+    }
+
     private void NavigateDocumentHistory(int direction)
     {
         if (_disposed || _cliMutation || _navigatingDocuments)
             return;
 
-        int destination = FindNavigationDestination(direction);
-
-        if (destination < 0)
-        {
-            UpdateNavigationButtons();
-            return;
-        }
-
-        var visit = _documentVisits[destination];
         _navigatingDocuments = true;
 
         try
         {
-            var tab = LiveNavigationTab(visit);
+            int destination;
 
-            if (tab is null && visit.Location is { } location)
-                tab = OpenDocument(location);
+            while ((destination = FindNavigationDestination(direction)) >= 0)
+            {
+                var visit = _documentVisits[destination];
+                var tab = LiveNavigationTab(visit);
 
-            if (tab is null)
+                if (tab is null && visit.Location is { } location)
+                {
+                    try
+                    {
+                        tab = OpenDocument(location);
+                    }
+                    catch (FileNotFoundException)
+                    {
+                        ForgetMissingNavigationLocation(location);
+                        continue;
+                    }
+                    catch (DirectoryNotFoundException)
+                    {
+                        ForgetMissingNavigationLocation(location);
+                        continue;
+                    }
+                }
+
+                if (tab is null)
+                    return;
+
+                tab.Activate();
+                visit.Tab = tab;
+                visit.Location = tab.Document.Location;
+                _navigationIndex = destination;
                 return;
-
-            tab.Activate();
-            visit.Tab = tab;
-            visit.Location = tab.Document.Location;
-            _navigationIndex = destination;
+            }
         }
         catch (OperationCanceledException)
         {

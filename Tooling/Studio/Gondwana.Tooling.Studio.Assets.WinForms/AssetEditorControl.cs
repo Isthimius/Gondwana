@@ -152,7 +152,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         fileTools.SetCommandGlyph(_deleteButton, ToolbarGlyphs.EditingCommand.Delete);
         fileTools.SetCommandGlyph(_exportButton, ToolbarGlyphs.EditingCommand.Export);
 
-        fileTools.Items.Add(new ToolStripSeparator());
+        // Keep filters on their own strip so hosted text controls never move into
+        // the command overflow menu as the docked preview reduces the grid width.
+        var filterTools = new PaneToolStrip("GafFiltersToolbar");
 
         _typeComboBox = new ToolStripComboBox
         {
@@ -174,11 +176,11 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         _typeComboBox.AccessibleName = "Asset type";
         _typeComboBox.SelectedIndex = 0;
         _typeComboBox.SelectedIndexChanged += (_, _) => RefreshEntries();
-        fileTools.Items.Add(_typeComboBox);
-        fileTools.SetLogicalWidth(_typeComboBox, 135);
+        filterTools.Items.Add(_typeComboBox);
+        filterTools.SetLogicalWidth(_typeComboBox, 135);
 
-        fileTools.Items.Add(new ToolStripSeparator());
-        fileTools.Items.Add(new ToolStripLabel("Search:"));
+        filterTools.Items.Add(new ToolStripSeparator());
+        filterTools.Items.Add(new ToolStripLabel("Search:"));
 
         _searchTextBox = new ToolStripTextBox
         {
@@ -188,8 +190,8 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
         _searchTextBox.TextChanged += (_, _) => RefreshEntries();
         _searchTextBox.AccessibleName = "Search assets";
-        fileTools.Items.Add(_searchTextBox);
-        fileTools.SetLogicalWidth(_searchTextBox, 180);
+        filterTools.Items.Add(_searchTextBox);
+        filterTools.SetLogicalWidth(_searchTextBox, 180);
 
         _grid = new DataGridView
         {
@@ -215,7 +217,15 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
                 return;
 
             if (OpenDefinitionRequested is { } open && PackDefinitionDocument.IsNative(record.AssetType))
+            {
+                if (IsDirty || !File.Exists(FilePath))
+                {
+                    SetStatus("Save this archive before opening a packed definition.");
+                    return;
+                }
+
                 open(new AssetLocation(record.AssetType, FilePath, record.AssetName));
+            }
             else
                 ExportSelectedAsset();
         };
@@ -234,6 +244,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             "assets",
             "Assets",
             _grid,
+            filterTools,
             fileTools);
 
         var preview = _workspace.AddPane("preview", "Preview", _assetPreview);

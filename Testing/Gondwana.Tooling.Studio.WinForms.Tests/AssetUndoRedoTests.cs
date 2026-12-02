@@ -84,7 +84,7 @@ public sealed partial class CompositionTests
         Assert.True(editor.History.CanUndo);
         menu.DropDownItems[1].PerformClick();
         search.Text = "nested";
-        search.TextBox.Focus();
+        Assert.True(search.TextBox.Focus());
         search.TextBox.SelectAll();
 
         ReplaceText(
