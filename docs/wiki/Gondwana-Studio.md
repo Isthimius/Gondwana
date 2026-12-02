@@ -607,7 +607,12 @@ masking, raw audio and GSND playback, GANI animation, static GSCN scenes, and
 representative GSPR frames. Compact selectors choose logical definitions and
 GSND resources/GSPR sprites. Audio never starts on selection; GANI provides
 Play/Pause/Stop and GSCN provides zoom and Fit. GSND's own Preview pane shares
-the audio player. Video retains its metadata-only fallback.
+the audio player. Video uses Gondwana.Video with explicitly started Play/Resume,
+Pause, Stop, seek where supported, volume and independent Mute. Frames fit the
+pane, and metadata appears after Play; selection never starts decoding. Windows
+Studio and GAF bundles include the native LibVLC runtime and codec plugins in
+`libvlc`; keep that directory alongside the application. No separate VLC install
+is needed. Video accepts local packed streams; there is no URI playback input.
 Raw and GSND MIDI resources (`.mid`/`.midi`) use Gondwana.Audio.Midi's embedded
 General MIDI SoundFont. MIDI ends at its authored duration; seeking runs in the
 background, with backward seeks potentially taking longer to reconstruct sound.

@@ -873,12 +873,12 @@ shutdown, and confirmed Reload document remain available.
 
 The GAF **Preview** pane is the same in Studio and the standalone Assets editor.
 Select an entry to preview raw images/icons, a GTS source image with its alpha
-mask, raw audio, GSND resources, GANI animation, a static GSCN scene, or a
+mask, raw audio, GSND resources, video, GANI animation, a static GSCN scene, or a
 representative GSPR frame. GTS does not draw editor grids or region outlines;
 GSCN uses authored visibility, projection, positioning, transforms and layer
 order, with Zoom in, Zoom out and Fit. GSPR shows the selected sprite alone,
 using its authored frame or the first animation frame; it does not load the
-surrounding scene. Text previews remain bounded; video remains metadata-only.
+surrounding scene. Text previews remain bounded.
 
 Compact dropdowns appear for multiple logical definitions and for multiple GSND
 resources or GSPR sprites. The first member/resource is selected initially.
@@ -903,6 +903,17 @@ backward seeks reconstruct it from the beginning and may take longer. Changing
 selection or stopping during a seek keeps that player paused and releases it
 when the decoder finishes, without resuming the retired preview.
 
+Video entries use Gondwana.Video's VLC backend, with Play/Resume, Pause, Stop,
+seekable progress when the codec permits it, volume and independent Mute.
+Selection does not open the decoder or start playback; duration and dimensions
+appear after Play. Frames fit proportionally, playback does not loop, and Play
+after the end restarts the clip. Streams come from the current in-memory GAF,
+including unsaved replacements, without extracting media. The Windows Studio
+and standalone GAF distributions bundle LibVLC 3.0.24 and its codec plugins;
+keep the `libvlc` directory beside the application. No VLC installation is needed.
+Unsupported or damaged media reports an inline error; codec and seek support
+follow the bundled runtime. Video previews do not accept remote URI sources.
+
 Dependencies resolve relative to the physical definition or containing archive,
 using exact typed entry names. References to the open GAF read its current
 in-memory entries, including unsaved replacements; loose and external GAF
@@ -920,7 +931,8 @@ or the preview closes; previewing does not extract authoring files.
 
 Limits are 16 MiB per native definition, 64 MiB per encoded image, 16 million
 pixels per image, 64 million decoded pixels per selection cache, 256 MiB per
-audio resource, 64 KiB of text, and 100,000 projected scene cells across cached
+audio/video resource, 16 million pixels per video frame (including native
+padding), 64 KiB of text, and 100,000 projected scene cells across cached
 members (maximum tile dimensions 16,384 pixels). Up to 64 member/resource
 previews are cached per entry selection. Reselect the entry to clear that cache.
 External GAFs are checked before and during decompression: at most 10,000 entries
@@ -929,5 +941,5 @@ across external archives loaded by one selection. These bounds also apply to
 unselected entries and protected packages; oversized dependencies report an
 inline error. Empty scene layers are omitted from projection and rendering.
 Scenes are authored static previews, without simulation or runtime execution;
-animations do not follow runtime cycle-registry links. Video playback, waveforms,
-and asset-grid thumbnails are not included.
+animations do not follow runtime cycle-registry links. Waveforms and asset-grid
+thumbnails are not included.

@@ -163,3 +163,15 @@ Preview catalogs use bounded `AssetsFile.Load`: central-directory sizes and
 entry count are checked before decryption/decompression, and actual output is
 bounded while copying. Each selection permits 256 MiB per external entry and
 512 MiB across loaded external archives, with at most 10,000 entries per archive.
+
+Video uses `VideoPreviewControl` and a serialized worker owner for native player
+creation, controls, polling and disposal. `VideoFramePresenter` in Gondwana.Video
+is shared with `DirectVideo`; it retains only the latest callback frame and draws
+on the presentation thread. The UI never waits for VLC shutdown or seeks, and late
+players close even without a surviving UI message loop. Selection does not open
+media. Local streams use the same exact typed resolver and unsaved-GAF override.
+Preview limits are 256 MiB per encoded video and 16 million decoded pixels per
+frame, including native padding. Only the Studio and GAF executable hosts declare
+the native Windows package; shared libraries retain managed, platform-neutral
+video references. `Shared/VideoRuntime` supplies architecture selection and
+redistributed license notices, and the bundle check verifies native plugins.
