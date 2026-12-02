@@ -26,7 +26,7 @@ internal sealed class AssetRecord
         AssetTypes.SpriteDefinition => "Sprite",
         AssetTypes.AudioDefinition => "Sound",
         AssetTypes.Svg => "SVG",
-        _ => AssetType.ToString()
+        _ => type.ToString()
     };
 
     private static string FormatSize(long size)

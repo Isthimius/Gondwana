@@ -123,7 +123,7 @@ internal sealed class AssetPreviewControl : UserControl
             else if (extension is ".txt" or ".json" or ".xml" or ".svg" or ".csv" or ".md" or ".ini" or ".yaml" or ".yml" or ".log" or ".cs")
             {
                 var bytes = new byte[TextByteLimit];
-                int count = stream.ReadAtLeast(bytes, bytes.Length, throwIfEndOfStream: false);
+                int count = stream.ReadAtLeast(bytes, bytes.Length, false);
                 _text.Text = Encoding.UTF8.GetString(bytes, 0, count).TrimStart('\uFEFF');
 
                 if (record.SizeBytes > count)
