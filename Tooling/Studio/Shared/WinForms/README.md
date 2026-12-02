@@ -155,3 +155,11 @@ The shared audio control lazily opens `IAudioPlaybackHandle` instances through
 even after the UI message loop closes. `PreviewDocumentActivity` tracks the outer
 document's activation, including documents that remain visible in split layouts.
 See the Assets and Audio READMEs for formats, limits and user-facing behavior.
+The player registers Gondwana.Audio.Midi's existing stream factory for `.mid`
+and `.midi` without initializing the engine. Seeks run on a worker while paused;
+generation checks prevent retired players from resuming. Pending seeks retain
+ownership until decoder access ends, including after the UI loop closes.
+Preview catalogs use bounded `AssetsFile.Load`: central-directory sizes and
+entry count are checked before decryption/decompression, and actual output is
+bounded while copying. Each selection permits 256 MiB per external entry and
+512 MiB across loaded external archives, with at most 10,000 entries per archive.

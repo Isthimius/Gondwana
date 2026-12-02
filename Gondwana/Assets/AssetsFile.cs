@@ -168,6 +168,26 @@ public sealed class AssetsFile : IDisposable
         string? password,
         bool register,
         string? sourcePath)
+        => Load(
+            stream,
+            password,
+            register,
+            sourcePath,
+            limits: null);
+
+    /// <summary>Loads an archive with optional bounds checked before and during decompression.</summary>
+    /// <param name="stream">The readable archive stream; bounded reads require a seekable stream.</param>
+    /// <param name="password">The optional archive password.</param>
+    /// <param name="register">Whether to register the archive.</param>
+    /// <param name="sourcePath">Optional path identifying the stream origin.</param>
+    /// <param name="limits">Uncompressed entry, total and entry-count limits, or null for unrestricted loading.</param>
+    /// <returns>The buffered archive, owned by the caller.</returns>
+    public static AssetsFile Load(
+        Stream stream,
+        string? password,
+        bool register,
+        string? sourcePath,
+        AssetsFileReadLimits? limits)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
@@ -182,7 +202,7 @@ public sealed class AssetsFile : IDisposable
 
         try
         {
-            assetFile.LoadZip(stream);
+            assetFile.LoadZip(stream, limits);
             return assetFile;
         }
         catch
@@ -242,10 +262,13 @@ public sealed class AssetsFile : IDisposable
         LoadZip(stream);
     }
 
-    private void LoadZip(Stream stream)
+    private void LoadZip(Stream stream, AssetsFileReadLimits? limits = null)
     {
         if (_isLoaded)
             return;
+
+        if (limits is not null && !stream.CanSeek)
+            throw new ArgumentException("Bounded archive reads require a seekable stream.", nameof(stream));
 
         try
         {
@@ -269,6 +292,9 @@ public sealed class AssetsFile : IDisposable
             }
 
             _zipFile = new ZipFile(archiveStream) { IsStreamOwner = false };
+            limits?.Validate(_zipFile);
+            long totalBytes = 0;
+            byte[]? copyBuffer = limits is null ? null : new byte[81920];
 
             if (!string.IsNullOrEmpty(Password))
                 _zipFile.Password = Password;
@@ -301,7 +327,23 @@ public sealed class AssetsFile : IDisposable
 
                 using var entryStream = _zipFile.GetInputStream(entry);
                 using var ms = new MemoryStream();
-                entryStream.CopyTo(ms);
+
+                if (limits is null)
+                    entryStream.CopyTo(ms);
+                else
+                {
+                    int count;
+
+                    while ((count = entryStream.Read(copyBuffer!, 0, copyBuffer!.Length)) > 0)
+                    {
+                        if (count > limits.MaximumEntryBytes - ms.Length ||
+                            count > limits.MaximumTotalBytes - totalBytes || count > entry.Size - ms.Length)
+                            throw new InvalidDataException($"Archive entry '{entry.Name}' exceeds the uncompressed read limits.");
+
+                        ms.Write(copyBuffer!, 0, count);
+                        totalBytes += count;
+                    }
+                }
 
                 _zipEntries[key] = ms.ToArray();
             }

@@ -13,6 +13,7 @@ public sealed class AssetPackageCatalog : IDisposable
 
     internal bool EnforcePreviewLimits { get; set; }
     private long _previewPixelsRemaining = 64_000_000;
+    private long _previewArchiveBytesRemaining = 512L * 1024 * 1024;
 
     internal void ReservePreviewImage(int width, int height)
     {
@@ -206,13 +207,15 @@ public sealed class AssetPackageCatalog : IDisposable
         {
             using var stream = OpenPackageRead(fullPath);
 
-            package = AssetsFile.Load(
-                stream,
-                password: null,
-                register: false,
-                sourcePath: fullPath);
+            package = LoadPackage(stream, null, fullPath);
 
             _ = package.GetAllEntries().ToList();
+        }
+        catch (InvalidDataException ex) when (EnforcePreviewLimits)
+        {
+            package?.Dispose();
+            _failures[fullPath] = ex;
+            throw;
         }
         catch (Exception ex)
         {
@@ -238,11 +241,7 @@ public sealed class AssetPackageCatalog : IDisposable
             {
                 using var stream = OpenPackageRead(fullPath);
 
-                package = AssetsFile.Load(
-                    stream,
-                    password,
-                    register: false,
-                    sourcePath: fullPath);
+                package = LoadPackage(stream, password, fullPath);
 
                 _ = package.GetAllEntries().ToList();
             }
@@ -260,6 +259,30 @@ public sealed class AssetPackageCatalog : IDisposable
         }
 
         _packages.Add(fullPath, package);
+        return package;
+    }
+
+    private AssetsFile LoadPackage(Stream stream, string? password, string path)
+    {
+        var limits = EnforcePreviewLimits
+            ? new AssetsFileReadLimits(256L * 1024 * 1024, _previewArchiveBytesRemaining)
+            : null;
+        var package = AssetsFile.Load(
+            stream,
+            password,
+            register: false,
+            sourcePath: path,
+            limits: limits);
+
+        if (EnforcePreviewLimits)
+        {
+            foreach (var entry in package.GetAllEntries())
+            {
+                using var contents = package.Get(entry.AssetType, entry.AssetName)!;
+                _previewArchiveBytesRemaining -= contents.Length;
+            }
+        }
+
         return package;
     }
 

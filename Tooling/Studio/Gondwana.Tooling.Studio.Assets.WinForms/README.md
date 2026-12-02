@@ -363,11 +363,19 @@ Audio uses the shared NAudio audition control also used by the GSND editor.
 Play loads the resource and duration, Pause/Resume retains the position, Stop
 releases playback, and the progress and volume sliders allow seeking and
 preview-only volume changes. Formats follow the installed NAudio readers
-(WAV, MP3, Ogg/Vorbis variants, WMA and M4A by default; Windows decoder
+(WAV, MP3, Ogg/Vorbis variants, MIDI, WMA and M4A by default; Windows decoder
 availability still applies). Authored GSND format hints, volume, pan and speed
 are honored. Selection never starts audio or enables authored looping.
 URI audio is not fetched on selection; explicit Play reports that the current
 NAudio backend does not support URI playback.
+
+MIDI (`.mid`/`.midi`) uses Gondwana.Audio.Midi and its embedded General MIDI
+SoundFont, including GSND format hints for extensionless entries. Rests are
+preserved and playback ends at the authored duration. Seeking pauses playback
+and runs in the background; forward seeks retain synthesizer state, while
+backward seeks reconstruct it from the beginning and may take longer. Changing
+selection or stopping during a seek keeps that player paused and releases it
+when the decoder finishes, without resuming the retired preview.
 
 Dependencies resolve relative to the physical definition or containing archive,
 using exact typed entry names. References to the open GAF read its current
@@ -389,6 +397,11 @@ pixels per image, 64 million decoded pixels per selection cache, 256 MiB per
 audio resource, 64 KiB of text, and 100,000 projected scene cells across cached
 members (maximum tile dimensions 16,384 pixels). Up to 64 member/resource
 previews are cached per entry selection. Reselect the entry to clear that cache.
+External GAFs are checked before and during decompression: at most 10,000 entries
+per archive, 256 MiB per uncompressed entry, and 512 MiB of uncompressed entries
+across external archives loaded by one selection. These bounds also apply to
+unselected entries and protected packages; oversized dependencies report an
+inline error. Empty scene layers are omitted from projection and rendering.
 Scenes are authored static previews, without simulation or runtime execution;
 animations do not follow runtime cycle-registry links. Video playback, waveforms,
 and asset-grid thumbnails are not included.

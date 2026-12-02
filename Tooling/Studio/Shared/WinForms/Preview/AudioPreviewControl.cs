@@ -1,4 +1,5 @@
 using Gondwana.Audio;
+using Gondwana.Audio.Midi;
 using Gondwana.Audio.NAudio;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 
@@ -19,8 +20,19 @@ internal sealed class AudioPreviewControl : UserControl
     private AudioPreviewSource? _source;
     private IAudioPlaybackHandle? _handle;
     private PendingHandle? _pending;
+    private Task? _seekTask;
     private int _generation;
     private bool _loading;
+
+    static AudioPreviewControl()
+    {
+        // Register decoders only. Auditioning does not initialize the engine or its resource manager.
+        if (!NAudioReaderRegistry.Supports(".mid"))
+            NAudioReaderRegistry.Register(".mid", MidiFileReader.CreateReader);
+
+        if (!NAudioReaderRegistry.Supports(".midi"))
+            NAudioReaderRegistry.Register(".midi", MidiFileReader.CreateReader);
+    }
 
     internal AudioPreviewControl(IAudioBackend? backend = null)
     {
@@ -29,7 +41,11 @@ internal sealed class AudioPreviewControl : UserControl
         _play = _bar.AddCommand("Play / Resume", ToolbarGlyphs.EditingCommand.Play, async (_, _) => await PlayAsync());
         _pause = _bar.AddCommand("Pause", ToolbarGlyphs.EditingCommand.Pause, (_, _) => Execute(() => _handle?.Pause()));
         _bar.AddCommand("Stop", ToolbarGlyphs.EditingCommand.Stop, (_, _) => Stop());
-        _position.Scroll += (_, _) => Execute(() => _handle?.Seek(TimeSpan.FromSeconds(_handle.Duration.TotalSeconds * _position.Value / 1000d)));
+        _position.Scroll += async (_, _) =>
+        {
+            if (_handle is not null)
+                await SeekAsync(TimeSpan.FromSeconds(_handle.Duration.TotalSeconds * _position.Value / 1000d));
+        };
         _volume.Scroll += (_, _) => Execute(() =>
         {
             if (_handle is not null)
@@ -67,7 +83,7 @@ internal sealed class AudioPreviewControl : UserControl
 
     internal async Task PlayAsync()
     {
-        if (_source is null || _loading)
+        if (_source is null || _loading || _seekTask is not null)
             return;
 
         int generation = _generation;
@@ -126,6 +142,49 @@ internal sealed class AudioPreviewControl : UserControl
         }
     }
 
+    internal async Task SeekAsync(TimeSpan position)
+    {
+        if (_handle is not { } handle || _seekTask is not null)
+            return;
+
+        int generation = _generation;
+
+        try
+        {
+            bool resume = handle.State == AudioPlaybackState.Playing;
+            handle.Pause();
+            _timer.Stop();
+            _play.Enabled = false;
+            _pause.Enabled = false;
+            _position.Enabled = false;
+            _volume.Enabled = false;
+            _status.Text = "Seeking…";
+            _seekTask = Task.Run(() => handle.Seek(position));
+            await _seekTask;
+
+            if (generation != _generation || IsDisposed)
+                return;
+
+            _seekTask = null;
+
+            if (resume)
+                handle.Resume();
+
+            UpdatePosition();
+            _timer.Start();
+            _play.Enabled = _source is not null;
+            _volume.Enabled = true;
+        }
+        catch (Exception ex)
+        {
+            if (generation == _generation && !IsDisposed)
+            {
+                Stop();
+                _status.Text = $"Playback unavailable: {ex.Message}";
+            }
+        }
+    }
+
     internal void Stop()
     {
         if (IsDisposed)
@@ -138,24 +197,35 @@ internal sealed class AudioPreviewControl : UserControl
         _pending = null;
         var handle = _handle;
         _handle = null;
+        var seek = _seekTask;
+        _seekTask = null;
 
-        try
+        if (handle is not null && seek is not null)
         {
-            handle?.Stop();
+            // It is already paused. Release it after the decoder exits, even if the UI loop closes.
+            _ = ReleaseAfterSeekAsync(handle, seek);
         }
-        catch (Exception ex)
+        else
         {
-            _status.Text = $"Playback unavailable: {ex.Message}";
-        }
-        finally
-        {
-            handle?.Dispose();
+            try
+            {
+                handle?.Stop();
+            }
+            catch (Exception ex)
+            {
+                _status.Text = $"Playback unavailable: {ex.Message}";
+            }
+            finally
+            {
+                handle?.Dispose();
+            }
         }
 
         _position.Value = 0;
         _position.Enabled = false;
         _pause.Enabled = false;
         _play.Enabled = _source is not null;
+        _volume.Enabled = true;
 
         if (_source is not null)
             _status.Text = "Stopped";
@@ -176,7 +246,7 @@ internal sealed class AudioPreviewControl : UserControl
 
     private void UpdatePosition()
     {
-        if (_handle is null)
+        if (_handle is null || _seekTask is not null)
             return;
 
         var current = _handle.CurrentTime;
@@ -195,6 +265,32 @@ internal sealed class AudioPreviewControl : UserControl
 
         if (!Visible)
             Stop();
+    }
+
+    private static async Task ReleaseAfterSeekAsync(IAudioPlaybackHandle handle, Task seek)
+    {
+        try
+        {
+            try
+            {
+                await seek.ConfigureAwait(false);
+            }
+            finally
+            {
+                try
+                {
+                    handle.Stop();
+                }
+                finally
+                {
+                    handle.Dispose();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"Retired audio preview cleanup: {ex.Message}");
+        }
     }
 
     protected override void Dispose(bool disposing)

@@ -140,7 +140,12 @@ physical file/archive directory. Protected dependencies use the existing
 credential workflow. Extensionless packed entries use `SourceExtension`.
 Authored volume, pan and speed are applied; looping is not automatically enabled.
 The backend's registered formats are supported (WAV, MP3, Ogg/Vorbis variants,
-WMA and M4A by default, subject to Windows decoder availability).
+MIDI, WMA and M4A by default, subject to Windows decoder availability).
+MIDI (`.mid`/`.midi`, including extensionless entries with those format hints)
+uses Gondwana.Audio.Midi's embedded General MIDI SoundFont. Rests are preserved
+and playback ends at the authored duration. Seeking pauses playback and runs
+off the UI thread; backward MIDI seeks reconstruct synthesizer state and may
+take longer. A retired player's pending seek finishes paused before cleanup.
 
 No resource is played or remote URI fetched merely by selecting it. Explicit
 Play of a URI reports the NAudio backend's unsupported-URI message inline.

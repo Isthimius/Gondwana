@@ -34,7 +34,8 @@ internal sealed class SceneAssetPreviewControl : UserControl
         {
             _renderer = renderer;
             _bounds = bounds;
-            _layers = definition.Layers.Where(layer => layer.Visible).OrderBy(layer => layer.ZOrder).ToArray();
+            _layers = definition.Layers.Where(layer => layer.Visible && layer.Columns > 0 && layer.Rows > 0)
+                .OrderBy(layer => layer.ZOrder).ToArray();
             Dock = DockStyle.Fill;
             AutoScroll = true;
             DoubleBuffered = true;

@@ -480,12 +480,15 @@ public sealed partial class CompositionTests
         internal string? Format { get; private set; }
         internal int UriRequests { get; private set; }
         internal Action? BeforeOpen { get; init; }
+        internal Action? BeforeSeek { get; init; }
+        internal Action<byte[], string>? Decode { get; init; }
 
         public IAudioPlaybackHandle CreateFromBytes(string key, byte[] data, string fileNameOrExtension, float volume, float pan, float playbackSpeed)
         {
             BeforeOpen?.Invoke();
+            Decode?.Invoke(data, fileNameOrExtension);
             Format = fileNameOrExtension;
-            var handle = new PreviewAudioHandle { Volume = volume, Pan = pan, PlaybackSpeed = playbackSpeed };
+            var handle = new PreviewAudioHandle { Volume = volume, Pan = pan, PlaybackSpeed = playbackSpeed, BeforeSeek = BeforeSeek };
             Handles.Add(handle);
             return handle;
         }
@@ -511,6 +514,7 @@ public sealed partial class CompositionTests
         internal bool Disposed { get; private set; }
         internal bool Played { get; private set; }
         internal bool Stopped { get; private set; }
+        internal Action? BeforeSeek { get; init; }
 
         public void Play(bool fromStart = true)
         {
@@ -520,7 +524,11 @@ public sealed partial class CompositionTests
 
         public void Pause() => State = AudioPlaybackState.Paused;
         public void Resume() => State = AudioPlaybackState.Playing;
-        public void Seek(TimeSpan position) => CurrentTime = position;
+        public void Seek(TimeSpan position)
+        {
+            BeforeSeek?.Invoke();
+            CurrentTime = position;
+        }
 
         public void Stop()
         {

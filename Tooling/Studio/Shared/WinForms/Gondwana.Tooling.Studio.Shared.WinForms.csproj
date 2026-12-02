@@ -32,6 +32,7 @@
         <InternalsVisibleTo Include="Gondwana.Tooling.Scenes.WinForms.Tests" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Sprites.WinForms.Tests" />
         <ProjectReference Include="..\..\..\..\Gondwana.Audio.NAudio\Gondwana.Audio.NAudio.csproj" />
+        <ProjectReference Include="..\..\..\..\Gondwana.Audio.Midi\Gondwana.Audio.Midi.csproj" />
         <ProjectReference Include="Theming\Gondwana.Tooling.Studio.Shared.WinForms.Theming.csproj" />
         <ProjectReference Include="..\..\..\..\Gondwana\Gondwana.csproj" />
         <ProjectReference Include="..\..\..\Gondwana.Tooling.Assets\Gondwana.Tooling.Assets.csproj" />

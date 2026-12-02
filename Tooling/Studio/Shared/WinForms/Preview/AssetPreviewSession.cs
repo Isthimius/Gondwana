@@ -223,7 +223,7 @@ internal sealed class AssetPreviewSession : IDisposable
         var renderer = new ScenePreviewRenderer();
         content.SceneRenderer = renderer;
         renderer.Configure(scene, key => sheets.SingleOrDefault(source => source.Definition.Name == key),
-            key => animations.SingleOrDefault(source => source.Definition.Key == key));
+            key => animations.SingleOrDefault(source => string.Equals(source.Definition.Key, key, StringComparison.OrdinalIgnoreCase)));
         content.SceneBounds = renderer.CalculateWorldBounds(scene.Layers.Where(layer => layer.Visible && layer.Columns > 0 && layer.Rows > 0).ToArray());
         content.Scene = scene;
     }
@@ -235,7 +235,8 @@ internal sealed class AssetPreviewSession : IDisposable
 
         if ((sprite.StartAnimation || frame is null) && !string.IsNullOrWhiteSpace(sprite.AnimationKey))
         {
-            var reference = collection.AnimationSources.SingleOrDefault(source => source.AnimationKey == sprite.AnimationKey)
+            var reference = collection.AnimationSources.SingleOrDefault(source =>
+                string.Equals(source.AnimationKey, sprite.AnimationKey, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidDataException($"No authored source for animation '{sprite.AnimationKey}'.");
             var resource = Dependency(
                 AssetTypes.AnimationDefinition,

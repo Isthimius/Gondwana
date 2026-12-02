@@ -608,6 +608,9 @@ representative GSPR frames. Compact selectors choose logical definitions and
 GSND resources/GSPR sprites. Audio never starts on selection; GANI provides
 Play/Pause/Stop and GSCN provides zoom and Fit. GSND's own Preview pane shares
 the audio player. Video retains its metadata-only fallback.
+Raw and GSND MIDI resources (`.mid`/`.midi`) use Gondwana.Audio.Midi's embedded
+General MIDI SoundFont. MIDI ends at its authored duration; seeking runs in the
+background, with backward seeks potentially taking longer to reconstruct sound.
 
 Dependencies use the current in-memory GAF for same-archive references, including
 unsaved changes, plus exact typed loose/external references. Previews are read-only
