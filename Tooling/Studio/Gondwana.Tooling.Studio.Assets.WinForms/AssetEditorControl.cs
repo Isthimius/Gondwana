@@ -63,6 +63,10 @@ public sealed class AssetEditorControl : UserControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Action<bool>? SaveRequested { get; set; }
 
+    /// <summary>Opens a native packed definition in a host editor; null retains double-click export.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Action<AssetLocation>? OpenDefinitionRequested { get; set; }
+
     /// <summary>Notifies a host that the underlying package or a saved copy changed.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Action WorkspaceChanged { get; set; } = () => { };
@@ -216,7 +220,12 @@ public sealed class AssetEditorControl : UserControl
 
         _grid.CellDoubleClick += (_, e) =>
         {
-            if (e.RowIndex >= 0)
+            if (e.RowIndex < 0 || _grid.Rows[e.RowIndex].DataBoundItem is not AssetRecord record)
+                return;
+
+            if (OpenDefinitionRequested is { } open && PackDefinitionDocument.IsNative(record.AssetType))
+                open(new AssetLocation(record.AssetType, FilePath, record.AssetName));
+            else
                 ExportSelectedAsset();
         };
 

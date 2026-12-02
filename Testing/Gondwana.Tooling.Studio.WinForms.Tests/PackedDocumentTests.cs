@@ -584,6 +584,41 @@ public sealed partial class CompositionTests
         Assert.False(Directory.Exists(Path.Combine(root, "nested")));
     });
 
+    [Theory]
+    [InlineData("gts")]
+    [InlineData("gani")]
+    [InlineData("gscn")]
+    [InlineData("gspr")]
+    [InlineData("gsnd")]
+    public void AssetGridDoubleClickOpensAndReusesNativePackedDocument(string format) => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var parent = studio.OpenDocument(path);
+        var editor = Assert.IsType<AssetEditorControl>(parent.Document.Editor);
+        var grid = Descendants(editor).OfType<DataGridView>().Single();
+        var location = NativeLocation(path, format);
+        var row = grid.Rows.Cast<DataGridViewRow>().Single(item =>
+            Equals(item.Cells[0].Value, location.AssetType) &&
+            Equals(item.Cells[1].Value, location.AssetEntryName));
+        var doubleClick = typeof(DataGridView).GetMethod(
+            "OnCellDoubleClick",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        grid.CurrentCell = row.Cells[1];
+        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(1, row.Index)]);
+        var child = Assert.Single(studio.Documents.Where(document => document != parent));
+        Assert.Equal(location, child.Document.PackedLocation());
+        Assert.Equal(format, child.Document.Extension);
+        Assert.Same(child, studio.ActiveDocument);
+        Assert.False(parent.Document.Dirty());
+        Assert.False(child.Document.Dirty());
+        parent.Activate();
+        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(1, row.Index)]);
+        Assert.Equal(2, studio.Documents.Count);
+        Assert.Same(child, studio.ActiveDocument);
+        Assert.Same(child, studio.OpenDocument(location));
+    });
+
     [Fact]
     public void PackedSavesCoordinateChildrenAndDirtyParentWithoutLosingChanges() => RunSta(root =>
     {

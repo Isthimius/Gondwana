@@ -156,19 +156,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         Browser.FileActivated += path => TryOpen(path);
 
         Browser.PackedFileActivated += packed =>
-        {
-            try
-            {
-                OpenDocument(new AssetLocation(packed.AssetType, packed.ArchivePath, packed.EntryName));
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (Exception ex)
-            {
-                ReportError?.Invoke(ex);
-            }
-        };
+            TryOpenPacked(new AssetLocation(packed.AssetType, packed.ArchivePath, packed.EntryName));
 
         Browser.ChooseDirectoryRequested += ChooseDirectory;
         Browser.NewFileRequested += (format, directory) => TryNew(format, directory);
@@ -758,6 +746,21 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         }
     }
 
+    private void TryOpenPacked(AssetLocation location)
+    {
+        try
+        {
+            OpenDocument(location);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            ReportError?.Invoke(ex);
+        }
+    }
+
     internal StudioDockDocument OpenDocument(string path, string? password = null) =>
         OpenDocument(new AssetLocation(AssetTypes.Misc, Path.GetFullPath(path)), password);
 
@@ -943,6 +946,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             if (model.Editor is AssetEditorControl assets)
             {
                 assets.SaveRequested = async saveAs => await SaveDocument(document, saveAs);
+                assets.OpenDefinitionRequested = TryOpenPacked;
 
                 assets.IsDocumentOpen = path => _paths.Keys.Any(location => string.Equals(
                     location.Path,
