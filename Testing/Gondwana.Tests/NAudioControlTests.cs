@@ -1,4 +1,6 @@
+using Gondwana.Audio.Midi;
 using Gondwana.Audio.NAudio;
+using Gondwana.Testing;
 using NAudio.Wave;
 
 namespace Gondwana.Tests;
@@ -8,6 +10,39 @@ namespace Gondwana.Tests;
 /// </summary>
 public sealed class NAudioControlTests
 {
+    [Fact]
+    public void MidiEofCompletesPlaybackWithoutAnAudioDevice()
+    {
+        var device = new Device();
+        using var input = new MemoryStream(MidiTestData.Music);
+        using var reader = MidiFileReader.CreateReader(input);
+        using var handle = new NAudioPlaybackHandle(
+            "midi",
+            reader,
+            null,
+            1,
+            0,
+            1,
+            device);
+        int completions = 0;
+        handle.PlaybackCompleted += (_, _) => completions++;
+        handle.Play();
+        var buffer = new byte[8192];
+        int total = 0;
+        int read;
+
+        while ((read = device.Source!.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            total += read;
+            Assert.True(total <= reader.Length + buffer.Length, "MIDI output never reached EOF.");
+        }
+
+        device.Stop();
+        device.CompleteStop();
+        Assert.Equal(1, completions);
+        Assert.Equal(reader.Length, reader.Position);
+    }
+
     /// <summary>
     /// Verifies stop rewinds after worker exit and queues resume.
     /// </summary>
@@ -124,6 +159,7 @@ public sealed class NAudioControlTests
 
     private sealed class Device : IWavePlayer
     {
+        internal IWaveProvider? Source { get; private set; }
         /// <summary>
         /// Gets the playback state.
         /// </summary>
@@ -153,7 +189,11 @@ public sealed class NAudioControlTests
         /// Initializes the test audio player with a wave provider.
         /// </summary>
         /// <param name="provider">The provider value for this test case.</param>
-        public void Init(IWaveProvider provider) => OutputWaveFormat = provider.WaveFormat;
+        public void Init(IWaveProvider provider)
+        {
+            Source = provider;
+            OutputWaveFormat = provider.WaveFormat;
+        }
 
         /// <summary>
         /// Starts playback.

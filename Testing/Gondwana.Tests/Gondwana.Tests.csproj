@@ -9,6 +9,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="NAudio" Version="2.3.0" />
+		<PackageReference Include="MeltySynth" Version="2.4.1" />
 		<PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
 		<PackageReference Include="coverlet.collector" Version="10.1.1">
 		  <PrivateAssets>all</PrivateAssets>
@@ -47,6 +48,11 @@
         <Compile Include="../../Gondwana.Audio.NAudio/NAudioPlaybackHandle.cs" Link="Audio/NAudioPlaybackHandle.cs" />
         <Compile Include="../../Gondwana.Audio.NAudio/NAudioReaderRegistry.cs" Link="Audio/NAudioReaderRegistry.cs" />
         <Compile Include="../../Gondwana.Audio.NAudio/StereoPanSampleProvider.cs" Link="Audio/StereoPanSampleProvider.cs" />
+        <Compile Include="../../Gondwana.Audio.Midi/MidiFileReader.cs" Link="Audio/MidiFileReader.cs" />
+        <Compile Include="../../Gondwana.Audio.Midi/SynthesiserSampleProvider.cs" Link="Audio/SynthesiserSampleProvider.cs" />
+        <Compile Include="../../Gondwana.Audio.Midi/WaveProviderToWaveStream.cs" Link="Audio/WaveProviderToWaveStream.cs" />
+        <EmbeddedResource Include="../../Gondwana.Audio.Midi/TimGM6mb.sf2" LogicalName="Gondwana.Audio.Midi.TimGM6mb.sf2" />
+        <Compile Include="../Shared/MidiTestData.cs" Link="Audio/MidiTestData.cs" />
         <!-- Native WinForms touch contact buffering is independently testable on Linux CI. -->
         <Compile Include="../../Gondwana.WinForms/Input/Touch/WinFormsTouchState.cs" Link="WinFormsInput/WinFormsTouchState.cs" />
         <!-- Exercise XInput state projection without requiring a Windows controller or native call. -->

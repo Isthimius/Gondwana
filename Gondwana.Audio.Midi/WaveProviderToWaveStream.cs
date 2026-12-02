@@ -7,6 +7,7 @@ namespace Gondwana.Audio.Midi;
 /// </summary>
 public class WaveProviderToWaveStream : WaveStream
 {
+    private readonly object _gate = new();
     private readonly IWaveProvider source;
     private readonly WaveFormat waveFormat;
     private long position;
@@ -23,9 +24,14 @@ public class WaveProviderToWaveStream : WaveStream
     /// <param name="seekHandler">Optional callback handler for seeking operations. If null, seeking will not be supported.</param>
     public WaveProviderToWaveStream(IWaveProvider source, double durationSeconds, Action<TimeSpan>? seekHandler)
     {
+        ArgumentNullException.ThrowIfNull(source);
+
+        if (!double.IsFinite(durationSeconds) || durationSeconds < 0)
+            throw new ArgumentOutOfRangeException(nameof(durationSeconds));
+
         this.source = source;
         this.waveFormat = source.WaveFormat;
-        _midiLengthBytes = (long)(durationSeconds * waveFormat.AverageBytesPerSecond);
+        _midiLengthBytes = checked((long)(durationSeconds * waveFormat.SampleRate) * waveFormat.BlockAlign);
         _seekHandler = seekHandler;
     }
 
@@ -45,21 +51,24 @@ public class WaveProviderToWaveStream : WaveStream
     /// <exception cref="NotSupportedException">Thrown when attempting to set the position without a seek handler.</exception>
     public override long Position
     {
-        get => position;
+        get
+        {
+            lock (_gate)
+                return position;
+        }
         set
         {
-            if (_seekHandler == null)
-                throw new NotSupportedException("Seeking is not supported for this stream.");
+            lock (_gate)
+            {
+                if (_seekHandler == null)
+                    throw new NotSupportedException("Seeking is not supported for this stream.");
 
-            // clamp
-            var clamped = Math.Max(0, Math.Min(value, Length));
-            // align to frame (BlockAlign is bytes per frame)
-            clamped -= clamped % waveFormat.BlockAlign;
-
-            position = clamped;
-
-            var seconds = (double)position / waveFormat.AverageBytesPerSecond;
-            _seekHandler(TimeSpan.FromSeconds(seconds));
+                var clamped = Math.Clamp(value, 0, Length);
+                clamped -= clamped % waveFormat.BlockAlign;
+                var seconds = (double)clamped / waveFormat.AverageBytesPerSecond;
+                _seekHandler(TimeSpan.FromSeconds(seconds));
+                position = clamped;
+            }
         }
     }
 
@@ -72,8 +81,20 @@ public class WaveProviderToWaveStream : WaveStream
     /// <returns>The number of bytes actually read.</returns>
     public override int Read(byte[] buffer, int offset, int count)
     {
-        int read = source.Read(buffer, offset, count);
-        position += read;
-        return read;
+        ArgumentNullException.ThrowIfNull(buffer);
+        _ = buffer.AsSpan(offset, count);
+
+        lock (_gate)
+        {
+            int remaining = (int)Math.Min(count, Length - position);
+            remaining -= remaining % waveFormat.BlockAlign;
+
+            if (remaining == 0)
+                return 0;
+
+            int read = source.Read(buffer, offset, remaining);
+            position += read;
+            return read;
+        }
     }
 }

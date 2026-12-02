@@ -40,6 +40,18 @@ music.IsLooping = true;
 music.Play();
 ```
 
+The reader preserves leading and internal rests and returns EOF at the authored
+MIDI duration. Looping restarts the complete timeline. Forward seeks retain the
+current synthesizer state and render only the remaining distance; backward seeks
+restart and render from the beginning. Seeking is synchronous at the stream API,
+so interactive hosts should perform it on a worker thread.
+
+Studio and the standalone GAF/GSND editors register these readers in their shared
+audition player. No engine initialization or global audio resource registration
+is needed there. Playback starts only on Play, and seeking keeps the UI responsive.
+Synthesis uses the bundled General MIDI SoundFont; previews do not select custom
+SoundFonts or external MIDI hardware.
+
 ## Related packages
 
 - `Gondwana` — core engine and backend-neutral audio contracts
