@@ -94,11 +94,10 @@ public sealed partial class SceneEditorTests
     });
 
     /// <summary>
-    /// Wheel scrolling must repaint the whole preview, including its fixed-position
-    /// layer-count overlay, rather than leaving copies of the overlay behind.
+    /// Wheel scrolling must recompute and repaint the whole scene viewport.
     /// </summary>
     [Fact]
-    public void ScenePreviewWheelScrollInvalidatesFixedOverlay() => RunSta(() =>
+    public void ScenePreviewWheelScrollInvalidatesViewport() => RunSta(() =>
     {
         var definition = new SceneDefinition
         {

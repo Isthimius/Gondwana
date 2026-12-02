@@ -295,9 +295,8 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
     /// <inheritdoc/>
     protected override void OnMouseWheel(MouseEventArgs e)
     {
-        // ScrollableControl moves the painted pixels for wheel input without
-        // raising OnScroll. The fixed-position overlay must be repainted too,
-        // or its old pixels remain visible in the scrolled scene.
+        // Wheel scrolling does not raise OnScroll. Recompute the viewport
+        // and repaint after WinForms moves the canvas pixels.
         var previousPosition = AutoScrollPosition;
         base.OnMouseWheel(e);
 
@@ -325,6 +324,22 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
 
     private bool IsLayerDisplayed(SceneLayerDefinition layer) =>
         _showLayer?.Invoke(layer) ?? layer.Visible;
+
+    internal string StatusText
+    {
+        get
+        {
+            int visibleLayers = _definition?.Layers.Count(layer =>
+                IsLayerDisplayed(layer) && layer.Columns > 0 && layer.Rows > 0) ?? 0;
+
+            if (visibleLayers == 0 || _worldBounds.Width <= 0 || _worldBounds.Height <= 0)
+                return string.Empty;
+
+            return $"Active layer: {_selectedLayer?.ID ?? "(none)"} - {visibleLayers} visible layer(s)\n" +
+                   $"{(long)_selectedCells.Width * _selectedCells.Height} cell(s) selected - Tile Properties edits active cell ({_selectedX},{_selectedY}) only" +
+                   (SpriteStatus is { Length: > 0 } status ? $"\n{status}" : string.Empty);
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnPaint(PaintEventArgs e)
@@ -389,21 +404,6 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
                 e.Graphics.DrawPolygon(border, points);
             }
         }
-
-        var statusText =
-            $"Active layer: {_selectedLayer?.ID ?? "(none)"} - {visibleLayers.Count} visible layer(s)\n" +
-            $"{(long)_selectedCells.Width * _selectedCells.Height} cell(s) selected - Tile Properties edits active cell ({_selectedX},{_selectedY}) only" +
-            (SpriteStatus is { Length: > 0 } status ? $"\n{status}" : string.Empty);
-        var textOrigin = new PointF(8, 8);
-        var statusBounds = new RectangleF(textOrigin, e.Graphics.MeasureString(statusText, Font));
-        statusBounds.Inflate(4, 4);
-        e.Graphics.FillRectangle(Brushes.White, statusBounds);
-
-        e.Graphics.DrawString(
-            statusText,
-            Font,
-            Brushes.Black,
-            textOrigin);
     }
 
     /// <inheritdoc/>
