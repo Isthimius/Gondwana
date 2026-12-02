@@ -46,6 +46,10 @@ public sealed class DockLayoutTests
         using (var first = Open())
         {
             var dock = first.Controls.OfType<DockPanel>().Single();
+            var status = Assert.Single(first.Controls.OfType<StatusStrip>());
+            Assert.Equal(DockStyle.Bottom, status.Dock);
+            Assert.Equal(first.ClientSize.Height, status.Bottom);
+            Assert.Equal(status.Top, dock.Bottom);
             var tool = dock.Contents.OfType<DockContent>().Single(p => p.HideOnClose);
             tool.Show(dock, DockState.DockRight);
             dock.DockRightPortion = .42;
@@ -106,7 +110,6 @@ public sealed class DockLayoutTests
     /// <param name="kind">The kind value for this test case.</param>
     /// <param name="count">The count value for this test case.</param>
     [Theory]
-    [InlineData("gaf", 2)]
     [InlineData("gts", 5)]
     [InlineData("gani", 5)]
     [InlineData("gsnd", 3)]
@@ -176,6 +179,33 @@ public sealed class DockLayoutTests
         {
             Assert.All(Panes(editor.Model), pane => Assert.False(pane.IsHidden));
             Assert.Equal(count, Panes(editor.Model).Select(p => p.Pane).Distinct().Count());
+        }
+    });
+
+    /// <summary>Verifies GAF retains its Assets pane layout and a non-dockable status bar.</summary>
+    [Fact]
+    public void AssetLayoutPersistsWithoutDockableStatusPane() => Sta(() =>
+    {
+        using (var editor = Editor("gaf"))
+        {
+            var pane = Panes(editor.Model).Single(p => p.Text == "Assets");
+            Assert.Contains(Panes(editor.Model), p => p.Text == "Preview");
+            pane.Hide();
+        }
+
+        Assert.True(File.Exists(Layout("gaf")));
+
+        using (var editor = Editor("gaf"))
+        {
+            var pane = Panes(editor.Model).Single(p => p.Text == "Assets");
+            Assert.True(pane.IsHidden);
+            Assert.False(editor.Model.ShowPane("Status"));
+            Assert.Empty(editor.Model.Editor.Controls.OfType<StatusStrip>());
+            editor.Model.ShowAllPanes();
+            Assert.False(pane.IsHidden);
+            editor.Model.ResetLayout();
+            Assert.False(File.Exists(Layout("gaf")));
+            Assert.Equal(new[] { "Assets", "Preview" }, Panes(editor.Model).Select(p => p.Text).Order().ToArray());
         }
     });
 
@@ -272,6 +302,10 @@ public sealed class DockLayoutTests
     {
         using (var studio = Studio())
         {
+            var status = Assert.Single(studio.Controls.OfType<StatusStrip>());
+            Assert.Equal(DockStyle.Bottom, status.Dock);
+            Assert.Equal(studio.ClientSize.Height, status.Bottom);
+            Assert.Equal(status.Top, studio.Workspace.Bottom);
             var working = Tool(studio, "Working directory");
             var output = Tool(studio, "Output");
             var console = Tool(studio, "Command Console");

@@ -412,12 +412,14 @@ gondwana assets generate-keys ./game.assets --include-loader -o ./Generated/Asse
 
 ---
 
-## Project-wide content diagnostics
+## Project-wide and targeted content diagnostics
 
 ```sh
 gondwana assets diagnostics --scope ./Assets
 gondwana assets diagnostics --scope ./Assets --json
 gondwana assets diagnostics --scope ./game.gaf --credentials ./credentials.json
+gondwana assets diagnostics --scope ./Assets --target ./Assets/cycles.gani
+gondwana assets diagnostics --scope ./Assets --target ./Assets/game.gaf --entry cycles.gani --type AnimationDefinition
 ```
 
 Inspect a recursive directory or single GAF/ZIP archive, including loose and
@@ -427,6 +429,11 @@ animation links. The scope determines the inventoried definitions; explicit
 dependencies may resolve outside it. Build directories are ignored. External
 URIs are listed but not fetched. This is a read-only authoring check, not a
 runtime or full media decoding test.
+
+Use optional `--target` to check one native definition or archive inside the scope
+and its reachable dependencies, rather than all unrelated definitions. Packed
+entries require both `--entry` and `--type`; loose types are inferred. The full
+scope is still inventoried for logical lookup, so inventory failures remain visible.
 
 Use `--json` for machine-readable output and `--credentials` for a JSON
 map of absolute archive paths to passwords. Exit code 0 indicates success;

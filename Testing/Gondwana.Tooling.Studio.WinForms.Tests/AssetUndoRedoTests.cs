@@ -49,6 +49,9 @@ public sealed partial class CompositionTests
             editor = (AssetEditorControl)studio!.OpenDocument(path).Document.Editor;
 
         var host = (Form?)shell ?? studio!;
+        editor.ResetLayout();
+        Assert.True(editor.ShowPane("Assets"));
+        Application.DoEvents();
         var menu = host.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(i => i.Text == "&Edit");
         var grid = Descendants(editor).OfType<DataGridView>().Single();
         var strip = Descendants(editor).OfType<ToolStrip>().Single(t => t.Items.OfType<ToolStripTextBox>().Any());
@@ -83,8 +86,22 @@ public sealed partial class CompositionTests
         Assert.Single(editor.AssetsFile.GetAllEntries());
         Assert.True(editor.History.CanUndo);
         menu.DropDownItems[1].PerformClick();
+        // Restore focus through the inner Assets pane, not just the outer
+        // Studio document. The Preview pane is a separate dock content.
+        host.ClientSize = new Size(Math.Max(host.ClientSize.Width, 1400), host.ClientSize.Height);
+        studio?.ActiveDocument?.Activate();
+        host.Activate();
+        Assert.True(editor.ShowPane("Assets"));
+        Application.DoEvents();
+        // Keep the search control on the main strip for this keyboard-routing test.
+        search.Overflow = ToolStripItemOverflow.Never;
+        strip.PerformLayout();
+        Application.DoEvents();
+        Assert.Equal(ToolStripItemPlacement.Main, search.Placement);
+        Assert.True(grid.Focus());
+        Assert.True(search.TextBox.Focus(), $"Search visible={search.TextBox.Visible}, CanFocus={search.TextBox.CanFocus}, strip width={strip.Width}");
         search.Text = "nested";
-        search.TextBox.Focus();
+        Assert.True(search.TextBox.Focused);
         search.TextBox.SelectAll();
 
         ReplaceText(

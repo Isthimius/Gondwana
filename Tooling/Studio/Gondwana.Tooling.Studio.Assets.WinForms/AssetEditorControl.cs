@@ -15,11 +15,17 @@ namespace Gondwana.Tooling.Studio.Assets.WinForms;
 /// application wraps this control in DockContent; Gondwana Studio can host the
 /// same surface directly.
 /// </summary>
-public sealed class AssetEditorControl : UserControl
+public sealed partial class AssetEditorControl : UserControl, IEditorStatusSource
 {
+    string IEditorStatusSource.StatusContext => GetSelectedRecord() is { } record
+        ? $"{_records.Count} asset(s)  |  {record.DisplaySize}"
+        : $"{_records.Count} asset(s)";
+
+    string? IEditorStatusSource.StatusMessage => _statusMessage;
+
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } =
-        Array.AsReadOnly(["Assets", "Status"]);
+        Array.AsReadOnly(["Assets", "Preview"]);
 
     private const string AssetFileFilter = "Asset Files (*.gaf;*.zip)|*.gaf;*.zip|All Files (*.*)|*.*";
 
@@ -63,6 +69,10 @@ public sealed class AssetEditorControl : UserControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Action<bool>? SaveRequested { get; set; }
 
+    /// <summary>Opens a native packed definition in a host editor; null retains double-click export.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Action<AssetLocation>? OpenDefinitionRequested { get; set; }
+
     /// <summary>Notifies a host that the underlying package or a saved copy changed.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Action WorkspaceChanged { get; set; } = () => { };
@@ -86,7 +96,7 @@ public sealed class AssetEditorControl : UserControl
     private readonly BindingList<AssetRecord> _records = new();
 
     private readonly DataGridView _grid;
-    private readonly ToolStripStatusLabel _statusLabel;
+    private string _statusMessage = string.Empty;
     private readonly ToolStripComboBox _typeComboBox;
     private readonly ToolStripTextBox _searchTextBox;
 
@@ -128,7 +138,6 @@ public sealed class AssetEditorControl : UserControl
         _saveAsButton = AddButton(fileTools, "Save As…", (_, _) => SaveAs());
         fileTools.SetCommandGlyph(_saveButton, pixels => ToolbarGlyphs.Studio("save", pixels, ToolingAppearance.Palette));
         fileTools.SetCommandGlyph(_saveAsButton, pixels => ToolbarGlyphs.Studio("save-as", pixels, ToolingAppearance.Palette));
-        fileTools.Items.Add(new ToolStripSeparator());
         _refreshButton = AddButton(fileTools, "Refresh", (_, _) => RefreshEntries());
         fileTools.Items.Add(new ToolStripSeparator());
         _addButton = AddButton(fileTools, "Add / Import", (_, _) => AddAsset());
@@ -137,23 +146,26 @@ public sealed class AssetEditorControl : UserControl
         _exportButton = AddButton(fileTools, "Export", (_, _) => ExportSelectedAsset());
         _deleteButton = AddButton(fileTools, "Delete", (_, _) => DeleteSelectedAsset());
         fileTools.SetCommandGlyph(_refreshButton, ToolbarGlyphs.EditingCommand.Reload);
-        fileTools.SetCommandGlyph(_addButton, ToolbarGlyphs.EditingCommand.Import, showText: true);
-        fileTools.SetCommandGlyph(_replaceButton, ToolbarGlyphs.EditingCommand.Replace, showText: true);
-        fileTools.SetCommandGlyph(_renameButton, ToolbarGlyphs.EditingCommand.Move, showText: true);
+        fileTools.SetCommandGlyph(_addButton, ToolbarGlyphs.EditingCommand.Import);
+        fileTools.SetCommandGlyph(_replaceButton, ToolbarGlyphs.EditingCommand.Replace);
+        fileTools.SetCommandGlyph(_renameButton, ToolbarGlyphs.EditingCommand.Move);
         fileTools.SetCommandGlyph(_deleteButton, ToolbarGlyphs.EditingCommand.Delete);
-        fileTools.SetCommandGlyph(_exportButton, ToolbarGlyphs.EditingCommand.Export, showText: true);
+        fileTools.SetCommandGlyph(_exportButton, ToolbarGlyphs.EditingCommand.Export);
 
+        // Keep filters on their own strip so hosted text controls never move into
+        // the command overflow menu as the docked preview reduces the grid width.
         var filterTools = new ToolStrip
         {
+            Name = "GafFiltersToolbar",
             Dock = DockStyle.Top,
-            GripStyle = ToolStripGripStyle.Hidden
+            GripStyle = ToolStripGripStyle.Hidden,
+            TabStop = true
         };
-
-        filterTools.Items.Add(new ToolStripLabel("Type:"));
 
         _typeComboBox = new ToolStripComboBox
         {
-            Width = 150,
+            Width = 135,
+            AutoSize = false,
             DropDownStyle = ComboBoxStyle.DropDownList
         };
 
@@ -162,6 +174,13 @@ public sealed class AssetEditorControl : UserControl
         foreach (var value in Enum.GetValues<AssetTypes>())
             _typeComboBox.Items.Add(value);
 
+        _typeComboBox.ComboBox.FormattingEnabled = true;
+        _typeComboBox.ComboBox.Format += (_, args) =>
+        {
+            if (args.ListItem is AssetTypes type)
+                args.Value = AssetRecord.FormatType(type);
+        };
+        _typeComboBox.AccessibleName = "Asset type";
         _typeComboBox.SelectedIndex = 0;
         _typeComboBox.SelectedIndexChanged += (_, _) => RefreshEntries();
         filterTools.Items.Add(_typeComboBox);
@@ -171,11 +190,12 @@ public sealed class AssetEditorControl : UserControl
 
         _searchTextBox = new ToolStripTextBox
         {
-            Width = 250,
+            Width = 180,
             AutoSize = false
         };
 
         _searchTextBox.TextChanged += (_, _) => RefreshEntries();
+        _searchTextBox.AccessibleName = "Search assets";
         filterTools.Items.Add(_searchTextBox);
 
         _grid = new DataGridView
@@ -186,45 +206,40 @@ public sealed class AssetEditorControl : UserControl
             AllowUserToDeleteRows = false,
             AutoGenerateColumns = false,
             MultiSelect = false,
+            RowHeadersVisible = false,
+            AllowUserToResizeRows = false,
+            CellBorderStyle = DataGridViewCellBorderStyle.None,
+            ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             DataSource = _records
         };
 
-        _grid.Columns.Add(
-            new DataGridViewTextBoxColumn
-            {
-                HeaderText = "Type",
-                DataPropertyName = nameof(AssetRecord.AssetType),
-                Width = 120
-            });
-
-        _grid.Columns.Add(
-            new DataGridViewTextBoxColumn
-            {
-                HeaderText = "Name",
-                DataPropertyName = nameof(AssetRecord.AssetName),
-                AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
-            });
-
-        _grid.Columns.Add(
-            new DataGridViewTextBoxColumn
-            {
-                HeaderText = "Size",
-                DataPropertyName = nameof(AssetRecord.DisplaySize),
-                Width = 120
-            });
+        ConfigureAssetGrid();
 
         _grid.CellDoubleClick += (_, e) =>
         {
-            if (e.RowIndex >= 0)
+            if (e.RowIndex < 0 || _grid.Rows[e.RowIndex].DataBoundItem is not AssetRecord record)
+                return;
+
+            if (OpenDefinitionRequested is { } open && PackDefinitionDocument.IsNative(record.AssetType))
+            {
+                if (IsDirty || !File.Exists(FilePath))
+                {
+                    SetStatus("Save this archive before opening a packed definition.");
+                    return;
+                }
+
+                open(new AssetLocation(record.AssetType, FilePath, record.AssetName));
+            }
+            else
                 ExportSelectedAsset();
         };
 
-        _grid.SelectionChanged += (_, _) => UpdateUiState();
-
-        var statusStrip = new StatusStrip();
-        _statusLabel = new ToolStripStatusLabel();
-        statusStrip.Items.Add(_statusLabel);
+        _grid.SelectionChanged += (_, _) =>
+        {
+            UpdateUiState();
+            QueuePreview();
+        };
 
         _workspace = new EditorDockWorkspace("gaf");
         Controls.Add(_workspace);
@@ -237,12 +252,14 @@ public sealed class AssetEditorControl : UserControl
             filterTools,
             fileTools);
 
-        var status = _workspace.AddPane("status", "Status", statusStrip);
+        var preview = _workspace.AddPane("preview", "Preview", _assetPreview);
         _workspace.Place(entries, () => entries.Show(dock, DockState.Document));
-        _workspace.Place(status, () => status.Show(entries.Pane, DockAlignment.Bottom, 55d / 650));
+        _workspace.Place(preview, () => preview.Show(entries.Pane, DockAlignment.Right, .30));
         _workspace.InitializeLayout();
 
         ToolingAppearance.Apply(this);
+        StyleAssetGrid();
+        _assetPreview.VisibleChanged += (_, _) => QueuePreview();
         _typeComboBox.BackColor = ToolingAppearance.Palette.Surface;
         _typeComboBox.ForeColor = ToolingAppearance.Palette.Foreground;
         _searchTextBox.BackColor = ToolingAppearance.Palette.Surface;
@@ -554,6 +571,12 @@ public sealed class AssetEditorControl : UserControl
     {
         if (disposing)
         {
+            _previewTimer.Dispose();
+            _assetPreview.Clear();
+            foreach (var icon in _assetIcons.Values)
+                icon.Dispose();
+
+            _assetIcons.Clear();
             SaveRequested = null;
             History.Changed -= HistoryChanged;
             _edits.Dispose();
@@ -887,16 +910,14 @@ public sealed class AssetEditorControl : UserControl
         var selected = GetSelectedRecord();
         int oldRow = _grid.CurrentRow?.Index ?? 0;
         int scroll = _grid.FirstDisplayedScrollingRowIndex;
-        _records.Clear();
+        var records = new List<AssetRecord>();
 
         try
         {
             var selectedType = _typeComboBox.SelectedItem;
             var search = _searchTextBox.Text.Trim();
 
-            foreach (var entry in _assetsFile.GetAllEntries()
-                         .OrderBy(e => e.AssetType)
-                         .ThenBy(e => e.AssetName))
+            foreach (var entry in _assetsFile.GetAllEntries())
             {
                 if (selectedType is AssetTypes assetType && entry.AssetType != assetType)
                     continue;
@@ -921,7 +942,7 @@ public sealed class AssetEditorControl : UserControl
                     size = buffer.Length;
                 }
 
-                _records.Add(
+                records.Add(
                     new AssetRecord
                     {
                         AssetType = entry.AssetType,
@@ -930,25 +951,14 @@ public sealed class AssetEditorControl : UserControl
                     });
             }
 
-            SetStatus($"{FilePath} ({_records.Count} asset(s))");
+            SetStatus($"{FilePath} ({records.Count} asset(s))");
         }
         catch (Exception ex)
         {
             ShowError("Failed to load asset entries.", ex);
         }
 
-        if (_grid.Rows.Count > 0)
-        {
-            int index = _records.ToList()
-                .FindIndex(r => r.AssetType == selected?.AssetType && r.AssetName == selected.AssetName);
-
-            _grid.CurrentCell = _grid.Rows[index >= 0 ? index : Math.Min(oldRow, _grid.Rows.Count - 1)].Cells[0];
-
-            if (scroll >= 0)
-                _grid.FirstDisplayedScrollingRowIndex = Math.Min(scroll, _grid.Rows.Count - 1);
-        }
-
-        UpdateUiState();
+        BindSortedRecords(records, selected, oldRow, scroll);
     }
 
     private AssetRecord? GetSelectedRecord() =>
@@ -997,7 +1007,7 @@ public sealed class AssetEditorControl : UserControl
 
     private void SetStatus(string message)
     {
-        _statusLabel.Text = message;
+        _statusMessage = message;
     }
 
     private void ShowError(string message, Exception ex)

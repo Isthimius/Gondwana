@@ -15,6 +15,7 @@ internal sealed partial class MainForm : Form
 
     private readonly ThemeBase _theme = ToolingAppearance.CreateDocumentHostTheme();
     private readonly DockPanel _dock;
+    private readonly ApplicationStatusBar _statusBar;
     private readonly DockLayoutPersistence _layout;
     private readonly WorkspaceSessionController _session = new();
 
@@ -198,7 +199,10 @@ internal sealed partial class MainForm : Form
         menu.Items.AddRange([file, _undoRedo.Menu, view]);
         menu.Items.Add(ToolingAbout.CreateHelpMenu(this));
         MainMenuStrip = menu;
+        _statusBar = new ApplicationStatusBar(() => ActiveEditor?.Editor);
+        _dock.ActiveDocumentChanged += (_, _) => _statusBar.RefreshStatus();
         Controls.Add(_dock);
+        Controls.Add(_statusBar);
         Controls.Add(menu);
 
         var tools = new ToolStrip
@@ -490,6 +494,7 @@ internal sealed partial class MainForm : Form
         _documents.Add(editor);
         editor.Disposed += (_, _) => _documents.Remove(editor);
         editor.Show(_dock, DockState.Document);
+        _statusBar.RefreshStatus();
         MonitorDocument(editor);
         return editor;
     }
@@ -549,6 +554,7 @@ internal sealed partial class MainForm : Form
             editor.Document.Save(path, allowInvalid);
             RefreshDirectory();
             editor.Sources?.Saved();
+            _statusBar.Report($"Saved: {path}");
             return true;
         }
         catch (Exception ex) when (
@@ -565,13 +571,16 @@ internal sealed partial class MainForm : Form
         }
     }
 
-    private void ShowError(Exception ex) =>
+    private void ShowError(Exception ex)
+    {
+        _statusBar.Report($"Error: {ex.Message}");
         ThemedMessageBox.Show(
             this,
             ex.Message,
             "GSND editor",
             MessageBoxButtons.OK,
             MessageBoxIcon.Error);
+    }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)

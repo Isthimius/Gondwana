@@ -18,8 +18,15 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GSCN document.</summary>
-public sealed partial class SceneEditorControl : UserControl
+public sealed partial class SceneEditorControl : UserControl, IEditorStatusSource
 {
+    string IEditorStatusSource.StatusContext =>
+        $"{Definition.Layers.Count} layer(s)  |  " +
+        (_selectedLayer is { } layer
+            ? $"{layer.ID}: {layer.Columns} × {layer.Rows}  |  X: {_tileX.Value}  Y: {_tileY.Value}  |  "
+            : "No layer  |  ") +
+        $"Zoom: {(_preview.IsFit ? "Fit" : $"{_preview.Zoom:P0}")}";
+
     internal AssetPackageCatalog SourcePackages => _packages;
 
     /// <summary>Validates and adds one packed GTS member with its exact entry identity and preview.</summary>

@@ -46,6 +46,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         "Gondwana authoring files|*.gaf;*.zip;*.gts;*.gani;*.gsnd;*.gscn;*.gspr|All files|*.*";
 
     private readonly OutputViewModel _output = new();
+    private readonly ApplicationStatusBar _statusBar;
     private readonly CommandConsolePanel _commandConsole;
 
     internal static readonly (string Format, string Label)[] NewFileFormats =
@@ -126,6 +127,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             DockBottomPortion = 130
         };
 
+        _statusBar = new ApplicationStatusBar(() => ActiveDocument?.Document.Editor);
+        Workspace.ActiveDocumentChanged += (_, _) => _statusBar.RefreshStatus();
         _layout = new DockLayoutPersistence(Workspace, "shell");
         _pluginPreferences = PluginPreferenceStore.Open(_output.Log);
         _plugins = new StudioPluginHost(_output.Log, _pluginPreferences.WasEnabledAtStartup);
@@ -156,19 +159,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         Browser.FileActivated += path => TryOpen(path);
 
         Browser.PackedFileActivated += packed =>
-        {
-            try
-            {
-                OpenDocument(new AssetLocation(packed.AssetType, packed.ArchivePath, packed.EntryName));
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (Exception ex)
-            {
-                ReportError?.Invoke(ex);
-            }
-        };
+            TryOpenPacked(new AssetLocation(packed.AssetType, packed.ArchivePath, packed.EntryName));
 
         Browser.ChooseDirectoryRequested += ChooseDirectory;
         Browser.NewFileRequested += (format, directory) => TryNew(format, directory);
@@ -176,6 +167,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         Workspace.ActiveDocumentChanged += (_, _) =>
         {
             SyncActiveDocumentSelection();
+            RecordDocumentVisit();
             UpdateToolbarState();
         };
 
@@ -230,6 +222,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         ReportError = ex =>
         {
             _output.Log($"Error: {ex.Message}");
+            _statusBar.Report($"Error: {ex.Message}");
 
             ThemedMessageBox.Show(
                 this,
@@ -282,6 +275,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         MainMenuStrip = BuildMenu();
         StudioToolbar = BuildToolbar();
         Controls.Add(Workspace);
+        Controls.Add(_statusBar);
         Controls.Add(StudioToolbar);
         Controls.Add(MainMenuStrip);
 
@@ -494,6 +488,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 _packages.Invalidate(path);
 
             _failedRestoreArchives.Clear();
+            ResetDocumentNavigation();
         }
     }
 
@@ -758,6 +753,21 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         }
     }
 
+    private void TryOpenPacked(AssetLocation location)
+    {
+        try
+        {
+            OpenDocument(location);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            ReportError?.Invoke(ex);
+        }
+    }
+
     internal StudioDockDocument OpenDocument(string path, string? password = null) =>
         OpenDocument(new AssetLocation(AssetTypes.Misc, Path.GetFullPath(path)), password);
 
@@ -902,7 +912,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             }
 
             var cliMenu = new ToolStripMenuItem("CLI");
-            foreach (string action in new[] { "Inspect", "Validate", "References", "Diagnostics", "Delete preview" })
+            foreach (string action in new[] { "Inspect", "Validate", "References", "Diagnostics", "Project diagnostics", "Delete preview" })
             {
                 cliMenu.DropDownItems.Add(action, null, (_, _) =>
                 {
@@ -923,6 +933,10 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                         location.Path, location.AssetEntryName));
                 cliMenu.DropDownItems[0].Visible = canInspect;
                 cliMenu.DropDownItems[1].Visible = canInspect;
+                cliMenu.DropDownItems[3].Visible = model.Location is { } target &&
+                    ConsoleResourceCommands.SupportsDiagnostics(new(
+                        target.AssetEntryName is null ? AssetImportPlan.InferType(target.Path) : target.AssetType,
+                        target.Path, target.AssetEntryName));
             };
             referencesMenu.Items.Add(new ToolStripSeparator());
             referencesMenu.Items.Add("Reload from Disk", null, (_, _) => ReloadDocument(document));
@@ -943,6 +957,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             if (model.Editor is AssetEditorControl assets)
             {
                 assets.SaveRequested = async saveAs => await SaveDocument(document, saveAs);
+                assets.OpenDefinitionRequested = TryOpenPacked;
 
                 assets.IsDocumentOpen = path => _paths.Keys.Any(location => string.Equals(
                     location.Path,
@@ -979,6 +994,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
                 referencesMenu.Dispose();
                 _documents.Remove(document);
+                ReleaseNavigationDocument(document);
                 _saves.Remove(document);
 
                 if (model.Kind == "sprite")
@@ -989,6 +1005,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
                 UpdateToolbarState();
             };
+
+            if (replacing is not null)
+                ReplaceNavigationDocument(replacing, document);
 
             if (replacing?.Pane is { } pane)
                 document.Show(pane, replacing);
@@ -1008,6 +1027,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 Browser.RefreshDirectory(); // authenticated archives can now be browsed without another prompt
 
             _output.Log($"Opened {model.Path() ?? document.Text}");
+            _statusBar.Report($"Opened: {model.Caption}");
 
             return document;
         }
@@ -1099,6 +1119,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     _paths.Remove(key);
 
                 _paths.Add(model.Location!, document);
+                UpdateNavigationLocation(document);
                 model.ContentStale = false;
                 model.SourceProblem = null;
                 model.PromptedConflict = null;
@@ -1116,6 +1137,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     SpriteRegistryChanged();
 
                 _output.Log($"Saved {model.Tooltip}");
+                _statusBar.Report($"Saved: {model.Caption}");
 
                 InvalidateDependencies();
 

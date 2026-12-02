@@ -138,7 +138,7 @@ public sealed class DirectoryPanel : UserControl
         }
 
         var cliMenu = new ToolStripMenuItem("CLI");
-        foreach (string action in new[] { "Inspect", "Validate", "References", "Diagnostics", "Delete preview" })
+        foreach (string action in new[] { "Inspect", "Validate", "References", "Diagnostics", "Project diagnostics", "Delete preview" })
         {
             cliMenu.DropDownItems.Add(action, null, (_, _) =>
             {
@@ -157,6 +157,7 @@ public sealed class DirectoryPanel : UserControl
             bool canInspect = location is not null && ConsoleResourceCommands.SupportsInspection(location);
             cliMenu.DropDownItems[0].Visible = canInspect;
             cliMenu.DropDownItems[1].Visible = canInspect;
+            cliMenu.DropDownItems[3].Visible = location is not null && ConsoleResourceCommands.SupportsDiagnostics(location);
         };
         _fileMenu.Items.Add(cliMenu);
 
@@ -191,7 +192,7 @@ public sealed class DirectoryPanel : UserControl
         var directoryButton = tools.Items.Add("Directory…", null, (_, _) => ChooseDirectoryRequested?.Invoke());
         Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(directoryButton, "folder");
         tools.Items.Add("Refresh", null, (_, _) => RefreshDirectory());
-        tools.Items.Add("CLI Diagnostics", null, (_, _) => CliDiagnosticsRequested?.Invoke());
+        tools.Items.Add("CLI Project diagnostics", null, (_, _) => CliDiagnosticsRequested?.Invoke());
 
         Controls.Add(Tree);
         Controls.Add(tools);

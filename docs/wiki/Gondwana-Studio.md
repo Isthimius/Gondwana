@@ -4,6 +4,17 @@ Gondwana Studio is the integrated Windows authoring shell for Gondwana's native 
 
 Studio is optional development tooling. It does not replace Gondwana's code-first runtime model, and games do not depend on Studio.
 
+## Document navigation
+
+The **Back** (left arrow) and **Forward** (right arrow) buttons at the end of
+Studio's main toolbar follow the chronological document activation history,
+not the tab order. A new visit after Back discards the forward branch.
+Open documents are activated without reloading; closed saved documents can
+be reopened through the normal opening workflow. Closed unsaved documents and
+missing paths are skipped. The arrows enable only when a destination exists.
+History is limited to 100 visits within the current Studio session and does not
+track selections inside a document.
+
 ## Command Console
 
 **View > Command Console** opens a dockable, themed CLI transcript and prompt.
@@ -17,6 +28,7 @@ Try these commands (adjust filenames to your project):
 ```text
 commands
 assets diagnostics --scope .
+assets diagnostics --scope . --target "Assets/cycles.gani"
 scene info "Assets/world.gscn" --root .
 assets references --scope . --target "Assets/game.gaf" --entry world.gscn --type SceneDefinition
 assets replace "new.png" game.gaf --entry art.png --type Image
@@ -63,6 +75,12 @@ Dragging a loose resource or typed packed entry to the console drafts a command;
 neither drag-and-drop nor context-menu shortcuts execute it automatically.
 Inspect/Validate are available only for resources with a corresponding native
 or archive CLI operation. Other resources can be queried for references.
+
+The **CLI → Diagnostics** shortcut checks the selected native definition or archive
+and its reachable dependencies, with the working directory as the logical lookup
+scope (the containing directory for a document outside the working directory).
+**CLI → Project diagnostics** and the Working Directory toolbar’s **CLI Project diagnostics**
+retain the entire-project scan. Ordinary media entries offer project diagnostics only.
 
 ### Saved content, changes and credentials
 

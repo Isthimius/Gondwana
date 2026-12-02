@@ -12,8 +12,14 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Audio.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GSND document.</summary>
-public sealed class AudioEditorControl : UserControl
+public sealed class AudioEditorControl : UserControl, IEditorStatusSource
 {
+    string IEditorStatusSource.StatusContext =>
+        $"{Definition.Resources.Count} sound(s)" +
+        (_resources.SelectedItems.Count == 1
+            ? $"  |  {_resources.SelectedItems[0].Text}"
+            : string.Empty);
+
     internal AssetPackageCatalog SourcePackages => _packages;
 
     private readonly AssetPackageCatalog _packages;

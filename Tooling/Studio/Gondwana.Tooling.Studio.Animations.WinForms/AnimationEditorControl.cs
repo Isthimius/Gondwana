@@ -14,8 +14,13 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GANI document.</summary>
-public sealed partial class AnimationEditorControl : UserControl
+public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource
 {
+    string IEditorStatusSource.StatusContext =>
+        $"{Definition.Frames.Count} frame(s)  |  " +
+        $"{Definition.Frames.Sum(frame => frame.DurationSeconds ?? Definition.ThrottleTime):0.###} s sequence  |  " +
+        $"{(_preview.IsPlaying ? "Playing" : "Paused")}";
+
     internal AssetPackageCatalog SourcePackages => _packages;
 
     /// <summary>Validates and adds one packed GTS member with its exact entry identity and preview.</summary>

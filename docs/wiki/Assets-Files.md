@@ -717,7 +717,7 @@ Multi-file export is **not globally atomic**: a crash, power loss, disk failure,
 
 ### Export in the Assets editor
 
-**Export** (also double-clicking an entry) exports one complete typed entry to the chosen loose filename. Native definitions use the same semantic export planner as CLI unpack: all members survive, outgoing references are rebased, and dependencies not exported remain in their original archives. Leaf resources keep their bytes. Save a dirty archive before exporting native definitions so retained packed dependencies exist in the saved source. Export leaves the source archive and dirty state unchanged and does not require a subsequent Save. A partial export still needs its referenced archives.
+**Export** exports one complete typed entry to the chosen loose filename. Double-clicking a native definition in Studio opens its packed editor, just as in the Working Directory; double-clicking other entries, or any entry in the standalone Assets editor, performs export. Native definitions use the same semantic export planner as CLI unpack: all members survive, outgoing references are rebased, and dependencies not exported remain in their original archives. Leaf resources keep their bytes. Save a dirty archive before exporting native definitions so retained packed dependencies exist in the saved source. Export leaves the source archive and dirty state unchanged and does not require a subsequent Save. A partial export still needs its referenced archives.
 
 ## Semantic GAF Add / Import
 

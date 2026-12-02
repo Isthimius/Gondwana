@@ -3,6 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Assets.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 using WeifenLuo.WinFormsUI.Docking;
 
@@ -45,7 +46,7 @@ public sealed class NestedEditorDockingTests
             string[] expected = kind switch
             {
                 "GTS" => ["Image", "Definition", "Region", "Frame", "Validation"],
-                "GAF" => ["Assets", "Status"],
+                "GAF" => ["Assets", "Preview"],
                 _ => ["GTS frame sources", "Preview", "Animation frames", "Animation properties", "Validation"]
             };
 
@@ -107,42 +108,46 @@ public sealed class NestedEditorDockingTests
 
                 var children = panes.SelectMany(pane => Descendants(pane)).ToArray();
 
-                // Exercise the same fill-drop path as dragging onto each pane,
-                // including GANI sources, GTS inspectors, and GAF status.
-                foreach (var target in panes.Reverse())
-                {
-                    var source = panes.First(pane => pane != target);
-                    source.DockHandler.DockTo(target.Pane, DockStyle.Fill, -1);
-                    Application.DoEvents();
-                    Assert.Same(target.Pane, source.Pane);
-                    Assert.Equal(2, target.Pane.DisplayingContents.Count);
-                    Assert.False(target.IsHidden);
-                    Assert.False(source.IsHidden);
-                    Assert.Equal(DockPane.AppearanceStyle.Document, target.Pane.Appearance);
-                    var strip = Assert.Single(target.Pane.Controls.OfType<DockPaneStripBase>());
-                    Assert.True(strip.Visible && strip.Height > 0);
-                    Assert.True(strip.Bottom <= source.Top, "Merged panes must expose their tabs above the content.");
-                    target.Activate();
-                    Assert.Same(target, target.Pane.ActiveContent);
-                    Assert.True(target.Visible);
-                    source.Activate();
-                    Assert.Same(source, source.Pane.ActiveContent);
-                    Assert.True(source.Visible);
-                    source.Show(target.Pane, DockAlignment.Bottom, .3);
-                }
-
                 var first = panes[0];
                 var last = panes[^1];
-                last.Show(first.Pane, first);
-                Assert.Same(first.Pane, last.Pane);
-                last.Show(first.Pane, DockAlignment.Bottom, .3);
-                Assert.NotSame(first.Pane, last.Pane);
-                Assert.All(panes, pane => Assert.Same(inner, pane.DockPanel));
-                Assert.Throws<ArgumentException>(() => last.DockHandler.DockTo(outer, DockStyle.Right));
 
-                Assert.Throws<ArgumentException>(() => last.DockHandler.DockTo(
-                    InnerDock(siblingEditor),
-                    DockStyle.Right));
+                if (panes.Length > 1)
+                {
+                    // Exercise the same fill-drop path as dragging onto each pane,
+                    // including GANI sources and GTS inspectors.
+                    foreach (var target in panes.Reverse())
+                    {
+                        var source = panes.First(pane => pane != target);
+                        source.DockHandler.DockTo(target.Pane, DockStyle.Fill, -1);
+                        Application.DoEvents();
+                        Assert.Same(target.Pane, source.Pane);
+                        Assert.Equal(2, target.Pane.DisplayingContents.Count);
+                        Assert.False(target.IsHidden);
+                        Assert.False(source.IsHidden);
+                        Assert.Equal(DockPane.AppearanceStyle.Document, target.Pane.Appearance);
+                        var strip = Assert.Single(target.Pane.Controls.OfType<DockPaneStripBase>());
+                        Assert.True(strip.Visible && strip.Height > 0);
+                        Assert.True(strip.Bottom <= source.Top, "Merged panes must expose their tabs above the content.");
+                        target.Activate();
+                        Assert.Same(target, target.Pane.ActiveContent);
+                        Assert.True(target.Visible);
+                        source.Activate();
+                        Assert.Same(source, source.Pane.ActiveContent);
+                        Assert.True(source.Visible);
+                        source.Show(target.Pane, DockAlignment.Bottom, .3);
+                    }
+
+                    last.Show(first.Pane, first);
+                    Assert.Same(first.Pane, last.Pane);
+                    last.Show(first.Pane, DockAlignment.Bottom, .3);
+                    Assert.NotSame(first.Pane, last.Pane);
+                    Assert.All(panes, pane => Assert.Same(inner, pane.DockPanel));
+                    Assert.Throws<ArgumentException>(() => last.DockHandler.DockTo(outer, DockStyle.Right));
+
+                    Assert.Throws<ArgumentException>(() => last.DockHandler.DockTo(
+                        InnerDock(siblingEditor),
+                        DockStyle.Right));
+                }
 
                 last.Activate();
                 Application.DoEvents();
@@ -190,7 +195,9 @@ public sealed class NestedEditorDockingTests
                 Application.DoEvents();
                 Assert.False(last.IsHidden);
                 Assert.True(IsPaneVisible(last.Text));
-                Assert.Same(hiddenPane, last.Pane);
+                if (panes.Length > 1)
+                    Assert.Same(hiddenPane, last.Pane);
+
                 Assert.False(ShowPane("Not a real pane"));
 
                 first.Activate();
@@ -224,10 +231,10 @@ public sealed class NestedEditorDockingTests
     });
 
     /// <summary>
-    /// Verifies asset filters selection and save work after rearranging panes.
+    /// Verifies asset filters, selection, save, and the fixed status bar.
     /// </summary>
     [Fact]
-    public void AssetFiltersSelectionAndSaveWorkAfterRearrangingPanes() => RunSta(() =>
+    public void AssetFiltersSelectionAndSaveWorkWithFixedStatusBar() => RunSta(() =>
     {
         string directory = Path.Combine(Path.GetTempPath(), "GondwanaDocking-" + Guid.NewGuid());
         Directory.CreateDirectory(directory);
@@ -242,7 +249,9 @@ public sealed class NestedEditorDockingTests
                 assets.Add(AssetTypes.Image, "sprite", new MemoryStream([4, 5]));
                 using var host = new Form { Size = new Size(1100, 750), Opacity = 0, ShowInTaskbar = false };
                 using var editor = new AssetEditorControl(assets);
+                using var status = new ApplicationStatusBar(() => editor);
                 host.Controls.Add(editor);
+                host.Controls.Add(status);
                 host.Show();
                 Application.DoEvents();
                 var grid = Assert.Single(Descendants(editor).OfType<DataGridView>());
@@ -254,12 +263,17 @@ public sealed class NestedEditorDockingTests
                 var search = Assert.Single(items.OfType<ToolStripTextBox>());
                 Assert.Equal(2, grid.Rows.Count);
                 var dock = InnerDock(editor);
-                var status = dock.Contents.Cast<DockContent>().Single(pane => pane.Text == "Status");
-                var entries = dock.Contents.Cast<DockContent>().Single(pane => pane.Text == "Assets");
-                status.Show(entries.Pane, DockAlignment.Right, .25);
+                Assert.Equal(new[] { "Assets", "Preview" }, dock.Contents.Cast<DockContent>().Select(pane => pane.Text).Order().ToArray());
+                Assert.Empty(editor.Controls.OfType<StatusStrip>());
+                Assert.Equal(DockStyle.Bottom, status.Dock);
+                Assert.False(status.SizingGrip);
+                Assert.Equal(host.ClientSize.Height, status.Bottom);
+                Assert.Equal(status.Top, editor.Bottom);
+                Assert.False(editor.ShowPane("Status"));
+                Assert.False(editor.IsPaneVisible("Status"));
                 type.SelectedItem = AssetTypes.Misc;
                 Assert.Single(grid.Rows.Cast<DataGridViewRow>());
-                Assert.Equal("notes", grid.Rows[0].Cells[1].Value);
+                Assert.Equal("notes", grid.Rows[0].Cells["Name"].Value);
                 type.SelectedIndex = 0;
                 search.Text = "sprite";
                 Assert.Single(grid.Rows.Cast<DataGridViewRow>());
@@ -273,12 +287,82 @@ public sealed class NestedEditorDockingTests
                 editor.WorkspaceChanged = () => changed++;
                 items.Single(item => item.Text == "Save").PerformClick();
                 Assert.Equal(1, changed);
-                Assert.Contains("Saved:", Assert.Single(items.OfType<ToolStripStatusLabel>()).Text);
+                status.RefreshStatus();
+                Assert.Contains("Saved:", status.Items[0].Text);
+                Assert.Contains("2 asset(s)", status.Items[1].Text);
             }
 
             using var reopened = AssetsFile.LoadOrCreate(path);
             using var reopenedEditor = new AssetEditorControl(reopened);
             Assert.Equal(2, Assert.Single(Descendants(reopenedEditor).OfType<DataGridView>()).Rows.Count);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    });
+
+    [Fact]
+    public void AssetGridSortsNaturallyAndPreviewsSelectedImage() => RunSta(() =>
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "GondwanaDocking-" + Guid.NewGuid());
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            using var assets = AssetsFile.LoadOrCreate(Path.Combine(directory, "sort.gaf"));
+            using var small = new MemoryStream([1, 2]);
+            using var large = new MemoryStream(new byte[1024]);
+            using var bitmap = new Bitmap(8, 6);
+            using var image = new MemoryStream();
+            bitmap.SetPixel(0, 0, Color.LimeGreen);
+            bitmap.Save(image, System.Drawing.Imaging.ImageFormat.Png);
+            image.Position = 0;
+            assets.Add(AssetTypes.Misc, "tile-2.txt", small);
+            assets.Add(AssetTypes.Misc, "tile-10.txt", large);
+            assets.Add(AssetTypes.Image, "tile-3.png", image);
+            using var host = new Form { Size = new Size(1400, 900), Opacity = 0, ShowInTaskbar = false };
+            using var editor = new AssetEditorControl(assets);
+            editor.ResetLayout();
+            host.Controls.Add(editor);
+            host.Show();
+            Application.DoEvents();
+            var grid = Assert.Single(Descendants(editor).OfType<DataGridView>());
+            Assert.False(grid.RowHeadersVisible);
+            Assert.Equal(new[] { "Icon", "Type", "Size", "Name" }, grid.Columns.Cast<DataGridViewColumn>().Select(column => column.Name));
+
+            string[] Names() => grid.Rows.Cast<DataGridViewRow>()
+                .Select(row => (string)row.Cells["Name"].Value).ToArray();
+
+            void ClickHeader(string name)
+            {
+                var method = typeof(DataGridView).GetMethod(
+                    "OnColumnHeaderMouseClick",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                method.Invoke(grid, [new DataGridViewCellMouseEventArgs(
+                    grid.Columns[name].Index, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0))]);
+            }
+
+            Assert.Equal(new[] { "tile-2.txt", "tile-3.png", "tile-10.txt" }, Names());
+            grid.CurrentCell = grid.Rows[1].Cells["Name"];
+            ClickHeader("Name");
+            Assert.Equal(new[] { "tile-10.txt", "tile-3.png", "tile-2.txt" }, Names());
+            Assert.Equal("tile-3.png", grid.CurrentRow!.Cells["Name"].Value);
+            ClickHeader("Size");
+            Assert.Equal(new[] { "tile-2.txt", "tile-3.png", "tile-10.txt" }, Names());
+            ClickHeader("Size");
+            Assert.Equal(new[] { "tile-10.txt", "tile-3.png", "tile-2.txt" }, Names());
+            ClickHeader("Type");
+            Assert.Equal("tile-3.png", Names()[0]);
+            Assert.Equal("tile-3.png", grid.CurrentRow!.Cells["Name"].Value);
+
+            var preview = Assert.Single(Descendants(editor).OfType<PictureBox>());
+            Assert.True(SpinWait.SpinUntil(() =>
+            {
+                Application.DoEvents();
+                return preview.Image is not null;
+            }, TimeSpan.FromSeconds(3)));
+            Assert.Equal(new Size(8, 6), preview.Image!.Size);
         }
         finally
         {
@@ -305,7 +389,7 @@ public sealed class NestedEditorDockingTests
             Assert.True(At("Animation properties").Y < At("Validation").Y);
         }
         else
-            Assert.True(At("Assets").Y < At("Status").Y);
+            Assert.True(At("Assets").X < At("Preview").X);
     }
 
     private static DockPanel InnerDock(Control editor) => Assert.Single(Descendants(editor).OfType<DockPanel>());

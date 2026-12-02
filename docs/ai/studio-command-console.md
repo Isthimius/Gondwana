@@ -61,6 +61,8 @@ Reuse MainForm.SourceMonitoring.cs / DocumentSourceMonitor, existing document ve
 guards, Dependency Explorer invalidation and Working Directory refresh. New files require
 refresh; dirty documents must never be silently overwritten/reloaded. Do not implement
 duplicate semantic validation or a second project-wide diagnostic engine.
+The diagnostics command also supports `--target` and typed packed `--entry` / `--type`.
+Resource Diagnostics drafts a targeted scan; Project diagnostics drafts the full working-directory scan.
 
 ## Phase 2 implementation notes
 

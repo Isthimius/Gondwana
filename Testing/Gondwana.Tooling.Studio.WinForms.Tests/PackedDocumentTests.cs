@@ -584,6 +584,94 @@ public sealed partial class CompositionTests
         Assert.False(Directory.Exists(Path.Combine(root, "nested")));
     });
 
+    [Theory]
+    [InlineData("gts")]
+    [InlineData("gani")]
+    [InlineData("gscn")]
+    [InlineData("gspr")]
+    [InlineData("gsnd")]
+    public void AssetGridDoubleClickOpensAndReusesNativePackedDocument(string format) => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var parent = studio.OpenDocument(path);
+        var editor = Assert.IsType<AssetEditorControl>(parent.Document.Editor);
+        var grid = Descendants(editor).OfType<DataGridView>().Single();
+        var location = NativeLocation(path, format);
+        var row = grid.Rows.Cast<DataGridViewRow>().Single(item =>
+            Equals(item.Cells["Type"].Value, location.AssetType) &&
+            Equals(item.Cells["Name"].Value, location.AssetEntryName));
+        var doubleClick = typeof(DataGridView).GetMethod(
+            "OnCellDoubleClick",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        grid.CurrentCell = row.Cells["Name"];
+        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
+        var child = Assert.Single(studio.Documents.Where(document => document != parent));
+        Assert.True(DocumentLocationComparer.Instance.Equals(location, child.Document.PackedLocation()));
+        Assert.Equal(format, child.Document.Extension);
+        Assert.Same(child, studio.ActiveDocument);
+        Assert.False(parent.Document.Dirty());
+        Assert.False(child.Document.Dirty());
+        parent.Activate();
+        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
+        Assert.Equal(2, studio.Documents.Count);
+        Assert.Same(child, studio.ActiveDocument);
+        Assert.Same(child, studio.OpenDocument(location));
+    });
+
+    [Fact]
+    public void AssetGridDoesNotOpenUnsavedNativeDefinition() => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var parent = studio.OpenDocument(path);
+        var editor = Assert.IsType<AssetEditorControl>(parent.Document.Editor);
+        var location = NativeLocation(path, "gani");
+        editor.ReplaceAsset(location.AssetType, location.AssetEntryName!, Encoding.UTF8.GetBytes(NativeJson("gani", "replacement")));
+        var grid = Descendants(editor).OfType<DataGridView>().Single();
+        var row = grid.Rows.Cast<DataGridViewRow>().Single(item =>
+            Equals(item.Cells["Type"].Value, location.AssetType) &&
+            Equals(item.Cells["Name"].Value, location.AssetEntryName));
+        grid.CurrentCell = row.Cells["Name"];
+        typeof(DataGridView).GetMethod("OnCellDoubleClick",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
+        Assert.Single(studio.Documents);
+        Assert.True(editor.IsDirty);
+        var bar = Assert.Single(studio.Controls.OfType<Gondwana.Tooling.Studio.Shared.WinForms.ApplicationStatusBar>());
+        bar.RefreshStatus();
+        Assert.Contains("Save this archive", bar.Items[0].Text);
+    });
+
+    [Fact]
+    public void ApplicationStatusBarFollowsActiveEditorWithoutNestedStatusBars() => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var bar = Assert.Single(studio.Controls.OfType<Gondwana.Tooling.Studio.Shared.WinForms.ApplicationStatusBar>());
+        Assert.Equal("Ready", bar.Items[0].Text);
+        Assert.Empty(bar.Items[1].Text);
+        var parent = studio.OpenDocument(path);
+        bar.RefreshStatus();
+        Assert.Contains("6 asset(s)", bar.Items[1].Text);
+        Assert.Empty(parent.Document.Editor.Controls.OfType<StatusStrip>());
+        var child = studio.OpenDocument(NativeLocation(path, "gani"));
+        bar.RefreshStatus();
+        Assert.Contains("frame(s)", bar.Items[1].Text);
+        parent.Activate();
+        bar.RefreshStatus();
+        Assert.Contains("6 asset(s)", bar.Items[1].Text);
+        child.Activate();
+        bar.RefreshStatus();
+        Assert.Contains("frame(s)", bar.Items[1].Text);
+        child.Close();
+        parent.Close();
+        Application.DoEvents();
+        bar.RefreshStatus();
+        Assert.Equal("Ready", bar.Items[0].Text);
+        Assert.Empty(bar.Items[1].Text);
+    });
+
     [Fact]
     public void PackedSavesCoordinateChildrenAndDirtyParentWithoutLosingChanges() => RunSta(root =>
     {

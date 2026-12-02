@@ -70,6 +70,10 @@ public sealed class CommandCatalogTests
         var credentials = diagnostics.Options.Single(p => p.Name == "--credentials");
         Assert.True(credentials.Sensitive);
         Assert.Contains(".json", credentials.Extensions);
+        Assert.False(diagnostics.Options.Single(p => p.Name == "--target").Required);
+        Assert.Equal("file", diagnostics.Options.Single(p => p.Name == "--target").Kind);
+        Assert.Equal("packed-entry", diagnostics.Options.Single(p => p.Name == "--entry").Kind);
+        Assert.Contains("AnimationDefinition", diagnostics.Options.Single(p => p.Name == "--type").Choices);
 
         var scene = commands.Single(c => c.Name == "scene info");
         var file = Assert.Single(scene.Arguments);

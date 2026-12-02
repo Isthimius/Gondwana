@@ -62,10 +62,16 @@ public sealed partial class EditorInteractionTests
             Assert.True(strip.ShowItemToolTips);
             var expected = strip.Name == "GtsImageToolbar"
                 ? new[] { "Image", "GafImage", "Overlays" }
-                : new[] { "Prune" };
+                : Array.Empty<string>();
             var commands = strip.Items.Cast<ToolStripItem>()
                 .Where(item => item is ToolStripButton or ToolStripDropDownButton).ToArray();
             Assert.Equal(strip.Name == "GtsImageToolbar" ? 6 : 3, commands.Length);
+
+            if (strip.Name == "GtsRegionToolbar")
+            {
+                Assert.IsType<ToolStripControlHost>(strip.Items[0]);
+                Assert.Equal(new[] { "Add", "Remove", "Prune" }, commands.Select(command => command.Name).ToArray());
+            }
 
             foreach (var command in commands)
             {
@@ -364,6 +370,30 @@ public sealed partial class EditorInteractionTests
             pump.Stop();
         }
     }
+
+    [Fact]
+    public void DefinitionAndFramePaneSelectors_OmitRedundantLabels() => RunSta(() =>
+    {
+        using var editor = Show(TilesheetDocument.Create(Path.GetTempPath()));
+        var pane = Field<ComboBox>(editor.Editor, "_paneDefinitions");
+        var definitionTools = Descendants(editor).OfType<ToolStrip>()
+            .Single(strip => strip.Items.OfType<ToolStripControlHost>().Any(item => ReferenceEquals(item.Control, pane)));
+        var host = Assert.IsType<ToolStripControlHost>(Assert.Single(definitionTools.Items.Cast<ToolStripItem>()));
+        Assert.Same(pane, host.Control);
+        Assert.Equal("Definition", pane.AccessibleName);
+
+        var column = Field<NumericUpDown>(editor.Editor, "_column");
+        var row = Field<NumericUpDown>(editor.Editor, "_row");
+        var gridSize = Field<Label>(editor.Editor, "_gridSize");
+        var navigator = Assert.IsType<FlowLayoutPanel>(column.Parent);
+        Assert.Collection(navigator.Controls.Cast<Control>(),
+            control => Assert.Equal("X", Assert.IsType<Label>(control).Text),
+            control => Assert.Same(column, control),
+            control => Assert.Equal("Y", Assert.IsType<Label>(control).Text),
+            control => Assert.Same(row, control),
+            control => Assert.Same(gridSize, control));
+        Assert.All(navigator.Controls.OfType<Label>(), label => Assert.Equal(AnchorStyles.Left, label.Anchor));
+    });
 
     /// <summary>Definition selection is shared by the toolbar and pane without causing edits.</summary>
     [Fact]

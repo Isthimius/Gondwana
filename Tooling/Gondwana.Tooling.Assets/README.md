@@ -254,12 +254,18 @@ comparer keeps physical paths and exact typed entry names distinct. The integrat
 controller lives in Shared.WinForms; the monitor and dependency walker remain host-neutral.
 
 
-## Project-wide content diagnostics
+## Project-wide and targeted content diagnostics
 
 `ProjectContentDiagnostics.Scan` extends the shared read-only reference discovery
 snapshot with image-header/region geometry, authored frame-grid and animation
 next-cycle checks. It returns an inventory summary, diagnostics and unchecked
 external URIs without retaining open archives or creating runtime objects.
 The CLI exposes it as `gondwana assets diagnostics --scope <path>` with optional
-credential maps and JSON output. The Studio plugin's existing diagnostics UI
+credential maps and JSON output. `ProjectContentDiagnostics.ScanTarget` accepts an exact
+`AssetLocation` (native loose file, packed definition, or archive) in the scope and
+checks the reachable definition graph once per typed document, including next-cycle links.
+The full inventory remains available for logical resolution, and inventory failures
+are retained. The report distinguishes inventoried and checked documents. The CLI
+exposes this via `--target` and optional packed `--entry` / `--type`.
+The Studio plugin's existing diagnostics UI
 and scanner remain unchanged.

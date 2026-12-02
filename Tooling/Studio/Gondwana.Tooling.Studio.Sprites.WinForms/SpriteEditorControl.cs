@@ -16,8 +16,14 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
 /// <summary>The shared standalone and Studio GSPR authoring surface.</summary>
-public sealed partial class SpriteEditorControl : UserControl
+public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSource
 {
+    string IEditorStatusSource.StatusContext =>
+        $"{Document.Definition.Sprites.Count} sprite(s)" +
+        (SelectedSprite is { } sprite
+            ? $"  |  {sprite.Nickname ?? "(unnamed)"}  |  X: {sprite.Position.X:0.##}  Y: {sprite.Position.Y:0.##}"
+            : string.Empty);
+
     internal AssetPackageCatalog SourcePackages => _packages;
 
     private sealed record AnimationChoice(string? Key)

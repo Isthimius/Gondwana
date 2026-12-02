@@ -11,6 +11,11 @@ internal static class ConsoleResourceCommands
             or AssetTypes.SpriteDefinition or AssetTypes.AudioDefinition ||
         location.AssetType == AssetTypes.TilesheetDefinition && location.AssetEntryName is null;
 
+    internal static bool SupportsDiagnostics(AssetLocation location) =>
+        location.AssetEntryName is null && AssetArchiveFormat.IsArchive(location.Path) ||
+        location.AssetType is AssetTypes.TilesheetDefinition or AssetTypes.AnimationDefinition
+            or AssetTypes.SceneDefinition or AssetTypes.SpriteDefinition or AssetTypes.AudioDefinition;
+
     internal static string[] Create(AssetLocation location, string directory, string action)
     {
         string file = location.Path;
@@ -25,8 +30,24 @@ internal static class ConsoleResourceCommands
             _ => null
         };
 
-        if (action == "Diagnostics")
+        if (action == "Project diagnostics")
             return ["assets", "diagnostics", "--scope", scope];
+
+        if (action == "Diagnostics")
+        {
+            if (!SupportsDiagnostics(location))
+                throw new ArgumentException("Diagnostics requires a native definition or archive.");
+
+            if (!IsWithinDirectory(file, directory))
+                scope = Path.GetDirectoryName(file)!;
+
+            var arguments = new List<string> { "assets", "diagnostics", "--scope", scope, "--target", file };
+
+            if (location.AssetEntryName is { } entry)
+                arguments.AddRange(["--entry", entry, "--type", location.AssetType.ToString()]);
+
+            return arguments.ToArray();
+        }
 
         if (action == "Delete preview")
         {

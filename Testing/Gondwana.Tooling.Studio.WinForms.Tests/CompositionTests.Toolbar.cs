@@ -48,10 +48,11 @@ public sealed partial class CompositionTests
                 Assert.False(string.IsNullOrWhiteSpace(item.ToolTipText));
             });
 
-        Assert.Equal(3, bar.Items.OfType<ToolStripSeparator>().Count());
+        Assert.Equal(4, bar.Items.OfType<ToolStripSeparator>().Count());
+        Assert.IsType<ToolStripSeparator>(bar.Items[bar.Items.Count - 3]);
 
         Assert.Equal(
-            new[] { "Open", "Save", "SaveAll", "WorkingDirectory", "Refresh", "Preview", "Validate" },
+            new[] { "Open", "Save", "SaveAll", "WorkingDirectory", "Refresh", "Preview", "Validate", "Back", "Forward" },
             bar.Items.OfType<ToolStripButton>().Select(item => item.Name));
 
         var create = Assert.Single(bar.Items.OfType<ToolStripDropDownButton>());
@@ -122,6 +123,83 @@ public sealed partial class CompositionTests
         scene.Activate();
         Application.DoEvents();
         Assert.True(Get("Preview").Enabled);
+    });
+
+    [Fact]
+    public void DocumentNavigationFollowsVisitsAndDiscardsForwardBranch() => RunSta(directory =>
+    {
+        using var studio = Host(directory);
+        var back = studio.StudioToolbar.Items["Back"]!;
+        var forward = studio.StudioToolbar.Items["Forward"]!;
+        Assert.False(back.Enabled);
+        Assert.False(forward.Enabled);
+        var first = studio.NewDocument("gani");
+        Assert.False(back.Enabled);
+        var second = studio.NewDocument("gsnd");
+        var third = studio.NewDocument("gscn");
+        Assert.True(back.Enabled);
+        Assert.False(forward.Enabled);
+        back.PerformClick();
+        Assert.Same(second, studio.ActiveDocument);
+        back.PerformClick();
+        Assert.Same(first, studio.ActiveDocument);
+        Assert.False(back.Enabled);
+        Assert.True(forward.Enabled);
+        forward.PerformClick();
+        Assert.Same(second, studio.ActiveDocument);
+        first.Activate();
+        Assert.False(forward.Enabled);
+        back.PerformClick();
+        Assert.Same(second, studio.ActiveDocument);
+        second.CloseApproved = true;
+        second.Close();
+        Application.DoEvents();
+        Assert.DoesNotContain(second, studio.Documents);
+        Assert.NotSame(second, studio.ActiveDocument);
+    });
+
+    [Fact]
+    public void DocumentNavigationReopensClosedPackedEntries() => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var parent = studio.OpenDocument(path);
+        var location = NativeLocation(path, "gani");
+        var child = studio.OpenDocument(location);
+        parent.Activate();
+        child.CloseApproved = true;
+        child.Close();
+        Application.DoEvents();
+        studio.StudioToolbar.Items["Back"]!.PerformClick();
+        Assert.NotSame(child, studio.ActiveDocument);
+        Assert.True(DocumentLocationComparer.Instance.Equals(location, studio.ActiveDocument!.Document.Location));
+        studio.StudioToolbar.Items["Forward"]!.PerformClick();
+        Assert.Same(parent, studio.ActiveDocument);
+    });
+
+    [Fact]
+    public void DocumentNavigationSkipsDeletedPackedEntry() => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var first = studio.NewDocument("gsnd");
+        var location = NativeLocation(path, "gani");
+        var child = studio.OpenDocument(location);
+        var last = studio.NewDocument("gscn");
+        child.CloseApproved = true;
+        child.Close();
+        Application.DoEvents();
+
+        using (var archive = AssetsFile.LoadOrCreate(path, null, false, register: false))
+        {
+            archive.Remove(location.AssetType, location.AssetEntryName!);
+            archive.Save();
+        }
+
+        studio.StudioToolbar.Items["Back"]!.PerformClick();
+        Assert.Same(first, studio.ActiveDocument);
+        studio.StudioToolbar.Items["Forward"]!.PerformClick();
+        Assert.Same(last, studio.ActiveDocument);
     });
 
     [Fact]

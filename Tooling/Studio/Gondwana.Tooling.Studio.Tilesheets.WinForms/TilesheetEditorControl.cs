@@ -13,8 +13,13 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 
 /// <summary>Hostable editor for the definitions in a tilesheet document, with image, region, frame, and validation panes.</summary>
-public sealed class TilesheetEditorControl : UserControl
+public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
 {
+    string IEditorStatusSource.StatusContext =>
+        $"{(ImageSize is { } size ? $"{size.Width} × {size.Height} px" : "No image")}  |  " +
+        $"{SelectedRegion?.Name ?? "No region"}  |  X: {_column.Value}  Y: {_row.Value}  |  " +
+        $"Zoom: {(_viewport.IsFit ? "Fit" : $"{_viewport.Zoom:P0}")}";
+
     internal AssetPackageCatalog SourcePackages => _assetPackages;
 
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
@@ -47,7 +52,7 @@ public sealed class TilesheetEditorControl : UserControl
     private readonly PropertyGrid _frameProperties = CreatePropertyGrid();
 
     private readonly ComboBox _paneDefinitions = new()
-    { DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", Width = 200 };
+    { DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", Width = 200, AccessibleName = "Definition" };
 
     private readonly ComboBox _regions = new()
     { DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", Width = 180 };
@@ -58,7 +63,7 @@ public sealed class TilesheetEditorControl : UserControl
     private ToolStripButton? _renameRegionButton;
     private readonly NumericUpDown _column = new() { Width = 80 };
     private readonly NumericUpDown _row = new() { Width = 80 };
-    private readonly Label _gridSize = new() { AutoSize = true };
+    private readonly Label _gridSize = new() { AutoSize = true, Anchor = AnchorStyles.Left };
 
     private readonly TextBox _validation = new()
     { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false };
@@ -119,19 +124,19 @@ public sealed class TilesheetEditorControl : UserControl
         Dock = DockStyle.Fill;
 
         var regionTools = CreatePaneToolbar("GtsRegionToolbar");
-        AddPaneCommand(regionTools, "Add region", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddRegion(), showText: false);
-        AddPaneCommand(regionTools, "Remove region", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveRegion(), showText: false);
-        AddPaneCommand(regionTools, "Prune invalid frames…", ToolbarGlyphs.EditingCommand.Prune, (_, _) => PruneFrames(), showText: true);
         var regionSelector = new ToolStripControlHost(_regions) { AutoSize = false };
         regionTools.Items.Add(regionSelector);
         regionTools.SetLogicalWidth(regionSelector, 185);
+        AddPaneCommand(regionTools, "Add region", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddRegion(), showText: false);
+        AddPaneCommand(regionTools, "Remove region", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveRegion(), showText: false);
+        AddPaneCommand(regionTools, "Prune invalid frames…", ToolbarGlyphs.EditingCommand.Prune, (_, _) => PruneFrames(), showText: false);
 
         var navigator = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true };
 
         navigator.Controls.AddRange(
         [
-            new Label { Text = "Frame X", AutoSize = true }, _column,
-            new Label { Text = "Y", AutoSize = true }, _row, _gridSize
+            new Label { Text = "X", AutoSize = true, Anchor = AnchorStyles.Left }, _column,
+            new Label { Text = "Y", AutoSize = true, Anchor = AnchorStyles.Left }, _row, _gridSize
         ]);
 
         _column.ValueChanged += (_, _) => SelectFrame();
@@ -174,7 +179,6 @@ public sealed class TilesheetEditorControl : UserControl
             previewTools);
 
         var definitionTools = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
-        definitionTools.Items.Add(new ToolStripLabel("Definition"));
         definitionTools.Items.Add(new ToolStripControlHost(_paneDefinitions) { AutoSize = false, Width = 205 });
 
         var definition = _workspace.AddPane(

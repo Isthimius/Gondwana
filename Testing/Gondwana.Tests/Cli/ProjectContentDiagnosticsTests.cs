@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json;
+using Gondwana.Assets;
 using Gondwana.Cli.Commands.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Assets;
@@ -150,6 +151,70 @@ public sealed partial class SemanticAssetPackTests
         File.WriteAllText(duplicate, AnimationDefinitionSerializer.ToJson(document.Definitions[1]));
         var report = ProjectContentDiagnostics.Scan(Source);
         Assert.Contains(report.Problems, p => p.Kind == ReferenceProblemKind.Ambiguous && p.Message.Contains("WALK1"));
+    }
+
+    /// <summary>Checks only the selected document and reachable definitions while retaining the scope inventory.</summary>
+    [Fact]
+    public void TargetDiagnosticsTraverseDependenciesButIgnoreUnrelatedDefinitionErrors()
+    {
+        Content(true, false);
+        string path = Path.Combine(Source, "cycles.gani");
+        var location = new AssetLocation(AssetTypes.AnimationDefinition, path);
+        File.WriteAllText(Path.Combine(Source, "broken.gspr"), "not JSON");
+        var report = ProjectContentDiagnostics.ScanTarget(Source, location);
+        Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Problems.Select(p => p.Message)));
+        Assert.Equal(6, report.DefinitionDocumentCount);
+        Assert.Equal(2, report.CheckedDocumentCount);
+        Assert.Equal(4, report.ValidatedMemberCount);
+        Assert.Equal(location.ToString(), report.Target);
+        Assert.False(ProjectContentDiagnostics.Scan(Source).IsValid);
+        Assert.Equal(0, RunDiagnostics("diagnostics", "--scope", Source, "--target", path));
+
+        File.WriteAllText(Path.Combine(Source, "art0.png"), "not an image");
+        report = ProjectContentDiagnostics.ScanTarget(Source, location);
+        Assert.False(report.IsValid);
+        Assert.Contains(report.Problems, p => p.Message.Contains("Source image is unreadable"));
+        Assert.DoesNotContain(report.Problems, p => p.Source.Contains("broken.gspr"));
+        Assert.Equal(1, RunDiagnostics("diagnostics", "--scope", Source, "--target", path));
+    }
+
+    [Fact]
+    public void TargetDiagnosticsFollowNextCycleAcrossFilesWithoutRepeatingDocuments()
+    {
+        Content(true, false);
+        string path = Path.Combine(Source, "cycles.gani");
+        var original = AnimationDefinitionSerializer.LoadDocument(path);
+        File.WriteAllText(path, AnimationDefinitionSerializer.ToJson(original.Definitions[0]));
+        File.WriteAllText(Path.Combine(Source, "next.gani"), AnimationDefinitionSerializer.ToJson(original.Definitions[1]));
+        var report = ProjectContentDiagnostics.ScanTarget(Source, new(AssetTypes.AnimationDefinition, path));
+        Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Problems.Select(p => p.Message)));
+        Assert.Equal(3, report.CheckedDocumentCount);
+        original.Definitions[1].NextCycleKey = "missing-next";
+        File.WriteAllText(Path.Combine(Source, "next.gani"), AnimationDefinitionSerializer.ToJson(original.Definitions[1]));
+        report = ProjectContentDiagnostics.ScanTarget(Source, new(AssetTypes.AnimationDefinition, path));
+        Assert.Contains(report.Problems, p => p.Message.Contains("missing-next"));
+    }
+
+    [Fact]
+    public void TargetDiagnosticsSupportExactPackedEntriesAndRejectInvalidSelectors()
+    {
+        Content(true, false);
+        Assert.Equal(0, Run("assets", "pack", Source, Output));
+        var bytes = File.ReadAllBytes(Output);
+        var location = new AssetLocation(AssetTypes.AnimationDefinition, Output, "cycles.gani");
+        var report = ProjectContentDiagnostics.ScanTarget(Output, location);
+        Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Problems.Select(p => p.Message)));
+        Assert.Equal(2, report.CheckedDocumentCount);
+        Assert.Equal(0, RunDiagnostics("diagnostics", "--scope", Output, "--target", Output,
+            "--entry", "cycles.gani", "--type", "AnimationDefinition"));
+        Assert.Equal(1, RunDiagnostics("diagnostics", "--scope", Output, "--target", Output,
+            "--entry", "cycles.gani", "--type", "SceneDefinition"));
+        Assert.Equal(1, RunDiagnostics("diagnostics", "--scope", Output, "--target", Output,
+            "--entry", "cycles.gani"));
+        Assert.Equal(1, RunDiagnostics("diagnostics", "--scope", Output, "--entry", "cycles.gani",
+            "--type", "AnimationDefinition"));
+        Assert.Equal(1, RunDiagnostics("diagnostics", "--scope", Source, "--target", Output));
+        Assert.Equal(bytes, File.ReadAllBytes(Output));
     }
 
     /// <summary>Missing scope and cancellation cannot produce successful diagnostics.</summary>

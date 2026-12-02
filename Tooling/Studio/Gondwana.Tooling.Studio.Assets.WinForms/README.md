@@ -31,8 +31,8 @@ The editor follows the same WinForms workspace model as the Gondwana Tilesheets 
   and in-memory `AssetsFile` instance.
 - Documents and the **Asset files** workspace can be docked, floated, resized, and
   rearranged. **View → Asset files** restores the outer workspace if it is hidden.
-  The same **View** menu restores **Assets** or **Status** in the active GAF editor,
-  and **Show all asset panes** restores both.
+  The same **View** menu restores **Assets** or **Preview** in the active GAF editor.
+  The shared application status bar follows the active document.
 - The editor surfaces use the same VS2015-style dark docking theme as the Tilesheets
   tool. Native Windows file dialogs and window chrome continue to follow Windows.
 
@@ -68,14 +68,15 @@ as callbacks instead of being hard-wired to `MainForm`.
   either unencrypted or password-protected and open immediately in their own document.
 - **Open** loads one or more existing asset files. If the initial open fails, the editor
   prompts for a password and retries the file as an encrypted asset container.
-- The document grid lists each asset's **Type**, **Name**, and stored **Size**.
+- The document grid lists an asset-type icon, **Type**, uncompressed **Size**, and **Name**. Click a column header to sort; filenames use natural numeric order and sizes sort by bytes.
+- The dockable **Preview** shows selection metadata, supported raster images, bounded text, native definition members, and WAV playback. Other formats retain metadata; no preview is extracted to disk.
 - Use the **Type** selector to show all entries or only one `AssetTypes` value.
   The **Search** box filters the current list by asset name as you type.
 - **Add / Import** reviews each file's inferred type and entry name, offers dependency import or external-reference preservation, and previews the prepared changes before applying them.
 - **Replace** keeps the selected asset's type and name while replacing its stored
   contents from another file. This is byte replacement, not semantic import; it does not validate inbound relationships or repair removed logical members.
 - **Rename / Move…** reviews the search scope and inbound/outbound reference updates, then commits a recoverable disk transaction.
-- **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner; omitted dependencies stay packed. Save a dirty archive before exporting native definitions. Double-clicking a row performs the same export. The source archive and dirty state are unchanged.
+- **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner; omitted dependencies stay packed. Save a dirty archive before exporting native definitions. Double-clicking a native definition in Studio opens its packed editor after the archive is saved; other rows and standalone double-clicks perform the same export. The source archive and dirty state are unchanged.
 - **Delete** reviews inbound references before committing removal; surviving references block deletion unless explicitly authorized.
 - **Refresh** rebuilds that document's grid from its currently loaded asset file and
   reapplies the current type and search filters.
@@ -84,7 +85,7 @@ as callbacks instead of being hard-wired to `MainForm`.
 - **Ctrl+S**, **Ctrl+Shift+S**, and **Ctrl+W** save, save as, and close the active
   document.
 
-Each document's status bar reports its file path and filtered asset count, along with
+The application status bar reports the active document's file path and filtered asset count, along with
 the result of operations such as import, rename, export, and save.
 
 ## Asset types
@@ -173,19 +174,17 @@ MIT
 ## Editor-local docking
 
 AssetEditorControl remains a reusable WinForms UserControl. Each instance owns an
-inner DockPanelSuite surface with these panes: Assets (entry grid, filters, and commands) and Status.
+inner DockPanelSuite surface with Assets (entry grid, filters, and commands) and Preview panes.
+The host application has one conventional status bar below its docking surface; it reports active-document operation results.
 The standalone application still hosts the entire editor as **one outer document**;
 the working-directory browser and other documents belong to the outer DockPanel.
 An embedding host does not need to create or manage the internal panes.
 
-The default layout follows the previous editor arrangement. Panes can be docked,
-tabbed, and split inside their own editor. All inner panes use document-style
-groups with tabs at the top, including panes initially placed at the sides or
-bottom. Floating and auto-hide are disabled for inner panes.
+The Assets and Preview panes use document-style groups with tabs at the top.
+Floating and auto-hide are disabled for the inner pane. The status bar is not dockable.
 Closing a pane using its close button hides it without closing the document.
-Use **View** to restore an individual pane in the active GAF document, or choose
-**Show all asset panes**. A restored pane returns to its previous split/tab group
-for that open document.
+Use **View** to restore either pane in the active GAF document, or choose
+**Show all asset panes**. The application status bar remains visible independently of pane visibility.
 Layouts, including hidden panes, persist per editor type and entry application.
 
 The small helper in Tooling/Studio/Shared/WinForms/EditorDockWorkspace.cs is source-linked

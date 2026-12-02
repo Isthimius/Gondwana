@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Gondwana.Assets;
 using Gondwana.Cli.Commands.Definitions;
 using Gondwana.Tooling.Assets;
 using Spectre.Console;
@@ -16,6 +17,18 @@ internal sealed class AssetsDiagnosticsCommand : Command<AssetsDiagnosticsComman
         [CommandOption("--scope")]
         [Description("Required recursive content directory or single GAF/ZIP archive.")]
         public string Scope { get; init; } = "";
+
+        [CommandOption("--target")]
+        [Description("Optional native definition or archive to check, including its reachable dependencies.")]
+        public string? Target { get; init; }
+
+        [CommandOption("--entry")]
+        [Description("Exact packed definition entry; requires --target and --type.")]
+        public string? Entry { get; init; }
+
+        [CommandOption("-t|--type")]
+        [Description("Asset type for a packed target.")]
+        public string? Type { get; init; }
 
         [CommandOption("--credentials")]
         [Description("JSON map of absolute archive paths to passwords.")]
@@ -46,11 +59,39 @@ internal sealed class AssetsDiagnosticsCommand : Command<AssetsDiagnosticsComman
             if (File.Exists(scope) && !AssetArchiveFormat.IsArchive(scope))
                 throw new ArgumentException("A file scope must be a GAF or ZIP archive.");
 
+            if (settings.Target is null && (settings.Entry is not null || settings.Type is not null))
+                throw new ArgumentException("--entry and --type require --target.");
+
+            AssetLocation? target = null;
+
+            if (settings.Target is { } targetPath)
+            {
+                var path = Path.GetFullPath(targetPath);
+                bool archive = AssetArchiveFormat.IsArchive(path);
+
+                if (settings.Entry is not null && (!archive || settings.Type is null))
+                    throw new ArgumentException("Packed targets require an archive --target and --type.");
+
+                if (settings.Entry is null && settings.Type is not null)
+                    throw new ArgumentException("--type requires --entry.");
+
+                if (settings.Entry is not null)
+                    SafeFilePath.ValidateRelative(settings.Entry);
+
+                var type = archive && settings.Entry is null
+                    ? AssetTypes.Misc
+                    : AssetsEntryOperation.ParseType(settings.Type, path);
+
+                if ((!archive || settings.Entry is not null) && !DefinitionReferenceDiscovery.Native(type))
+                    throw new ArgumentException("Target must be a native definition or archive.");
+
+                target = new(type, path, settings.Entry);
+            }
+
             var credentials = AssetCommandCredentials.Load(settings.Credentials);
-            var report = ProjectContentDiagnostics.Scan(
-                scope,
-                path => credentials.GetValueOrDefault(path),
-                cancellationToken);
+            var report = target is null
+                ? ProjectContentDiagnostics.Scan(scope, path => credentials.GetValueOrDefault(path), cancellationToken)
+                : ProjectContentDiagnostics.ScanTarget(scope, target, path => credentials.GetValueOrDefault(path), cancellationToken);
 
             if (settings.Json)
                 Console.WriteLine(JsonSerializer.Serialize(report, JsonOptions));
@@ -73,9 +114,14 @@ internal sealed class AssetsDiagnosticsCommand : Command<AssetsDiagnosticsComman
     private static void Print(ProjectContentReport report)
     {
         DefinitionConsole.Heading($"Project content diagnostics: {report.Scope}");
+
+        if (report.Target is { } target)
+            DefinitionConsole.Summary(("Target", target));
+
         DefinitionConsole.Summary(
             ("Archives discovered", report.ArchiveCount),
             ("Native documents inventoried", report.DefinitionDocumentCount),
+            ("Native documents checked", report.CheckedDocumentCount),
             ("Members inspected", report.ValidatedMemberCount),
             ("Physical files inspected", report.InspectedFileCount),
             ("Resolved references", report.ReferenceCount),
