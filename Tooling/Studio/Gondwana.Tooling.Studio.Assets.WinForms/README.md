@@ -32,7 +32,7 @@ The editor follows the same WinForms workspace model as the Gondwana Tilesheets 
 - Documents and the **Asset files** workspace can be docked, floated, resized, and
   rearranged. **View → Asset files** restores the outer workspace if it is hidden.
   The same **View** menu restores **Assets** in the active GAF editor.
-  The status bar remains fixed at the bottom of each document.
+  The shared application status bar follows the active document.
 - The editor surfaces use the same VS2015-style dark docking theme as the Tilesheets
   tool. Native Windows file dialogs and window chrome continue to follow Windows.
 
@@ -84,7 +84,7 @@ as callbacks instead of being hard-wired to `MainForm`.
 - **Ctrl+S**, **Ctrl+Shift+S**, and **Ctrl+W** save, save as, and close the active
   document.
 
-Each document's status bar reports its file path and filtered asset count, along with
+The application status bar reports the active document's file path and filtered asset count, along with
 the result of operations such as import, rename, export, and save.
 
 ## Asset types
@@ -174,7 +174,7 @@ MIT
 
 AssetEditorControl remains a reusable WinForms UserControl. Each instance owns an
 inner DockPanelSuite surface with one Assets pane (entry grid, filters, and commands).
-A conventional status bar below the docking surface reports operation results.
+The host application has one conventional status bar below its docking surface; it reports active-document operation results.
 The standalone application still hosts the entire editor as **one outer document**;
 the working-directory browser and other documents belong to the outer DockPanel.
 An embedding host does not need to create or manage the internal panes.
@@ -183,7 +183,7 @@ The Assets pane uses a document-style group with its tab at the top.
 Floating and auto-hide are disabled for the inner pane. The status bar is not dockable.
 Closing a pane using its close button hides it without closing the document.
 Use **View** to restore the Assets pane in the active GAF document, or choose
-**Show all asset panes**. The status bar remains visible independently of pane visibility.
+**Show all asset panes**. The application status bar remains visible independently of pane visibility.
 Layouts, including hidden panes, persist per editor type and entry application.
 
 The small helper in Tooling/Studio/Shared/WinForms/EditorDockWorkspace.cs is source-linked

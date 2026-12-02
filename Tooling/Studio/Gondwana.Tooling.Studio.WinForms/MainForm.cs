@@ -46,6 +46,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         "Gondwana authoring files|*.gaf;*.zip;*.gts;*.gani;*.gsnd;*.gscn;*.gspr|All files|*.*";
 
     private readonly OutputViewModel _output = new();
+    private readonly ApplicationStatusBar _statusBar;
     private readonly CommandConsolePanel _commandConsole;
 
     internal static readonly (string Format, string Label)[] NewFileFormats =
@@ -126,6 +127,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             DockBottomPortion = 130
         };
 
+        _statusBar = new ApplicationStatusBar(() => ActiveDocument?.Document.Editor);
+        Workspace.ActiveDocumentChanged += (_, _) => _statusBar.RefreshStatus();
         _layout = new DockLayoutPersistence(Workspace, "shell");
         _pluginPreferences = PluginPreferenceStore.Open(_output.Log);
         _plugins = new StudioPluginHost(_output.Log, _pluginPreferences.WasEnabledAtStartup);
@@ -218,6 +221,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         ReportError = ex =>
         {
             _output.Log($"Error: {ex.Message}");
+            _statusBar.Report($"Error: {ex.Message}");
 
             ThemedMessageBox.Show(
                 this,
@@ -270,6 +274,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         MainMenuStrip = BuildMenu();
         StudioToolbar = BuildToolbar();
         Controls.Add(Workspace);
+        Controls.Add(_statusBar);
         Controls.Add(StudioToolbar);
         Controls.Add(MainMenuStrip);
 
@@ -1012,6 +1017,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 Browser.RefreshDirectory(); // authenticated archives can now be browsed without another prompt
 
             _output.Log($"Opened {model.Path() ?? document.Text}");
+            _statusBar.Report($"Opened: {model.Caption}");
 
             return document;
         }
@@ -1120,6 +1126,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     SpriteRegistryChanged();
 
                 _output.Log($"Saved {model.Tooltip}");
+                _statusBar.Report($"Saved: {model.Caption}");
 
                 InvalidateDependencies();
 

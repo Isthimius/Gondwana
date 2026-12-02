@@ -46,6 +46,10 @@ public sealed class DockLayoutTests
         using (var first = Open())
         {
             var dock = first.Controls.OfType<DockPanel>().Single();
+            var status = Assert.Single(first.Controls.OfType<StatusStrip>());
+            Assert.Equal(DockStyle.Bottom, status.Dock);
+            Assert.Equal(first.ClientSize.Height, status.Bottom);
+            Assert.Equal(status.Top, dock.Bottom);
             var tool = dock.Contents.OfType<DockContent>().Single(p => p.HideOnClose);
             tool.Show(dock, DockState.DockRight);
             dock.DockRightPortion = .42;
@@ -196,9 +200,7 @@ public sealed class DockLayoutTests
             var pane = Assert.Single(Panes(editor.Model));
             Assert.True(pane.IsHidden);
             Assert.False(editor.Model.ShowPane("Status"));
-            var status = Assert.Single(editor.Model.Editor.Controls.OfType<StatusStrip>());
-            Assert.True(status.Visible);
-            Assert.Equal(DockStyle.Bottom, status.Dock);
+            Assert.Empty(editor.Model.Editor.Controls.OfType<StatusStrip>());
             editor.Model.ShowAllPanes();
             Assert.False(pane.IsHidden);
             editor.Model.ResetLayout();
@@ -300,6 +302,10 @@ public sealed class DockLayoutTests
     {
         using (var studio = Studio())
         {
+            var status = Assert.Single(studio.Controls.OfType<StatusStrip>());
+            Assert.Equal(DockStyle.Bottom, status.Dock);
+            Assert.Equal(studio.ClientSize.Height, status.Bottom);
+            Assert.Equal(status.Top, studio.Workspace.Bottom);
             var working = Tool(studio, "Working directory");
             var output = Tool(studio, "Output");
             var console = Tool(studio, "Command Console");

@@ -3,6 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Assets.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 using WeifenLuo.WinFormsUI.Docking;
 
@@ -248,7 +249,9 @@ public sealed class NestedEditorDockingTests
                 assets.Add(AssetTypes.Image, "sprite", new MemoryStream([4, 5]));
                 using var host = new Form { Size = new Size(1100, 750), Opacity = 0, ShowInTaskbar = false };
                 using var editor = new AssetEditorControl(assets);
+                using var status = new ApplicationStatusBar(() => editor);
                 host.Controls.Add(editor);
+                host.Controls.Add(status);
                 host.Show();
                 Application.DoEvents();
                 var grid = Assert.Single(Descendants(editor).OfType<DataGridView>());
@@ -261,11 +264,11 @@ public sealed class NestedEditorDockingTests
                 Assert.Equal(2, grid.Rows.Count);
                 var dock = InnerDock(editor);
                 Assert.Equal("Assets", Assert.Single(dock.Contents.Cast<DockContent>()).Text);
-                var status = Assert.Single(editor.Controls.OfType<StatusStrip>());
+                Assert.Empty(editor.Controls.OfType<StatusStrip>());
                 Assert.Equal(DockStyle.Bottom, status.Dock);
                 Assert.False(status.SizingGrip);
-                Assert.Equal(editor.ClientSize.Height, status.Bottom);
-                Assert.Equal(status.Top, dock.Parent!.Bottom);
+                Assert.Equal(host.ClientSize.Height, status.Bottom);
+                Assert.Equal(status.Top, editor.Bottom);
                 Assert.False(editor.ShowPane("Status"));
                 Assert.False(editor.IsPaneVisible("Status"));
                 type.SelectedItem = AssetTypes.Misc;
@@ -284,7 +287,9 @@ public sealed class NestedEditorDockingTests
                 editor.WorkspaceChanged = () => changed++;
                 items.Single(item => item.Text == "Save").PerformClick();
                 Assert.Equal(1, changed);
-                Assert.Contains("Saved:", Assert.Single(items.OfType<ToolStripStatusLabel>()).Text);
+                status.RefreshStatus();
+                Assert.Contains("Saved:", status.Items[0].Text);
+                Assert.Contains("2 asset(s)", status.Items[1].Text);
             }
 
             using var reopened = AssetsFile.LoadOrCreate(path);

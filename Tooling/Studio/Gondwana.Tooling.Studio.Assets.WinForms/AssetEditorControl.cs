@@ -15,8 +15,14 @@ namespace Gondwana.Tooling.Studio.Assets.WinForms;
 /// application wraps this control in DockContent; Gondwana Studio can host the
 /// same surface directly.
 /// </summary>
-public sealed class AssetEditorControl : UserControl
+public sealed class AssetEditorControl : UserControl, IEditorStatusSource
 {
+    string IEditorStatusSource.StatusContext => GetSelectedRecord() is { } record
+        ? $"{_records.Count} asset(s)  |  {record.DisplaySize}"
+        : $"{_records.Count} asset(s)";
+
+    string? IEditorStatusSource.StatusMessage => _statusMessage;
+
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } =
         Array.AsReadOnly(["Assets"]);
@@ -90,7 +96,7 @@ public sealed class AssetEditorControl : UserControl
     private readonly BindingList<AssetRecord> _records = new();
 
     private readonly DataGridView _grid;
-    private readonly ToolStripStatusLabel _statusLabel;
+    private string _statusMessage = string.Empty;
     private readonly ToolStripComboBox _typeComboBox;
     private readonly ToolStripTextBox _searchTextBox;
 
@@ -231,13 +237,8 @@ public sealed class AssetEditorControl : UserControl
 
         _grid.SelectionChanged += (_, _) => UpdateUiState();
 
-        var statusStrip = new StatusStrip { Dock = DockStyle.Bottom, SizingGrip = false };
-        _statusLabel = new ToolStripStatusLabel();
-        statusStrip.Items.Add(_statusLabel);
-
         _workspace = new EditorDockWorkspace("gaf");
         Controls.Add(_workspace);
-        Controls.Add(statusStrip);
         var dock = _workspace.DockPanel;
 
         var entries = _workspace.AddPane(
@@ -1005,7 +1006,7 @@ public sealed class AssetEditorControl : UserControl
 
     private void SetStatus(string message)
     {
-        _statusLabel.Text = message;
+        _statusMessage = message;
     }
 
     private void ShowError(string message, Exception ex)

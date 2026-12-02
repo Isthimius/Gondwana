@@ -13,8 +13,13 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 
 /// <summary>Hostable editor for the definitions in a tilesheet document, with image, region, frame, and validation panes.</summary>
-public sealed class TilesheetEditorControl : UserControl
+public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
 {
+    string IEditorStatusSource.StatusContext =>
+        $"{(ImageSize is { } size ? $"{size.Width} × {size.Height} px" : "No image")}  |  " +
+        $"{SelectedRegion?.Name ?? "No region"}  |  X: {_column.Value}  Y: {_row.Value}  |  " +
+        $"Zoom: {(_viewport.IsFit ? "Fit" : $"{_viewport.Zoom:P0}")}";
+
     internal AssetPackageCatalog SourcePackages => _assetPackages;
 
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
