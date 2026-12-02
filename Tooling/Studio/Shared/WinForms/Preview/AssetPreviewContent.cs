@@ -12,6 +12,7 @@ internal sealed class AssetPreviewContent : IDisposable
     internal string Metadata { get; set; } = "";
     internal Bitmap? Image { get; set; }
     internal AudioPreviewSource? Audio { get; set; }
+    internal VideoPreviewSource? Video { get; set; }
     internal AnimationDefinition? Animation { get; set; }
     internal Dictionary<AnimationFrameDefinition, FramePreview?> Frames { get; } = [];
     internal SceneDefinition? Scene { get; set; }

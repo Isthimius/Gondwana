@@ -123,7 +123,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
 
         long limit = expectedType switch
         {
-            AssetTypes.Audio => 256L * 1024 * 1024,
+            AssetTypes.Audio or AssetTypes.Video => 256L * 1024 * 1024,
             AssetTypes.Image or AssetTypes.Cursor => 64L * 1024 * 1024,
             _ => 16L * 1024 * 1024
         };

@@ -185,7 +185,7 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
-    public void EnhancedPreviewRawTextVideoAndImageFallbacksRemainAvailable() => RunSta(root =>
+    public void EnhancedPreviewRawTextImageAndDeferredVideoRemainAvailable() => RunSta(root =>
     {
         string path = CreatePreviewArchive(root, "preview.gaf", Color.LimeGreen);
         using var archive = AssetsFile.LoadOrCreate(path, null, false, register: false);
@@ -199,8 +199,10 @@ public sealed partial class CompositionTests
 
             if (type == AssetTypes.Image)
                 AssertPreviewColor(content.Image!, Color.LimeGreen);
+            else if (type == AssetTypes.Video)
+                Assert.NotNull(content.Video);
             else
-                Assert.Contains(type == AssetTypes.Video ? "No inline preview" : "truncated", content.Metadata);
+                Assert.Contains("truncated", content.Metadata);
         }
     });
 
@@ -305,7 +307,8 @@ public sealed partial class CompositionTests
         Task newer = preview.ShowAssetAsync(archive, AssetTypes.Video, "metadata-only", "new");
         FinishPreview(Task.WhenAll(old, newer));
         Assert.Empty(Descendants(preview).OfType<PictureBox>());
-        Assert.Equal("new", ((TextBox)Private(preview, "_details")).Text);
+        Assert.StartsWith("new", ((TextBox)Private(preview, "_details")).Text);
+        Assert.Single(Descendants(preview).OfType<VideoPreviewControl>());
         preview.Visible = false;
         Assert.Null(Private(preview, "_session"));
     });

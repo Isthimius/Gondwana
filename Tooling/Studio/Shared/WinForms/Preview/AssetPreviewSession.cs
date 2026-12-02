@@ -282,6 +282,19 @@ internal sealed class AssetPreviewSession : IDisposable
 
     private void LoadRaw(AssetPreviewContent content, AuthoringResource resource)
     {
+        if (resource.AssetType == AssetTypes.Video)
+        {
+            content.Video = new(resource.EntryName ?? resource.Path, () =>
+            {
+                lock (_gate)
+                {
+                    Check();
+                    return _resolver.Open(resource, AssetTypes.Video);
+                }
+            });
+            return;
+        }
+
         if (resource.AssetType == AssetTypes.Audio)
         {
             content.Audio = SerializeAudio(AudioPreviewSource.FromResource(resource, Packages));

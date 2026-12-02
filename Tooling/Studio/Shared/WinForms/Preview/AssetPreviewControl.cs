@@ -249,6 +249,12 @@ internal sealed class AssetPreviewControl : UserControl
             audio.Configure(source);
             view = audio;
         }
+        else if (content.Video is { } videoSource)
+        {
+            var video = new VideoPreviewControl();
+            video.Configure(videoSource);
+            view = video;
+        }
         else if (content.Animation is { } definition)
         {
             var animation = new AnimationPreviewControl();
