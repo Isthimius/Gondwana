@@ -17,6 +17,7 @@ Try these commands (adjust filenames to your project):
 ```text
 commands
 assets diagnostics --scope .
+assets diagnostics --scope . --target "Assets/cycles.gani"
 scene info "Assets/world.gscn" --root .
 assets references --scope . --target "Assets/game.gaf" --entry world.gscn --type SceneDefinition
 assets replace "new.png" game.gaf --entry art.png --type Image
@@ -63,6 +64,12 @@ Dragging a loose resource or typed packed entry to the console drafts a command;
 neither drag-and-drop nor context-menu shortcuts execute it automatically.
 Inspect/Validate are available only for resources with a corresponding native
 or archive CLI operation. Other resources can be queried for references.
+
+The **CLI → Diagnostics** shortcut checks the selected native definition or archive
+and its reachable dependencies, with the working directory as the logical lookup
+scope (the containing directory for a document outside the working directory).
+**CLI → Project diagnostics** and the Working Directory toolbar’s **CLI Project diagnostics**
+retain the entire-project scan. Ordinary media entries offer project diagnostics only.
 
 ### Saved content, changes and credentials
 

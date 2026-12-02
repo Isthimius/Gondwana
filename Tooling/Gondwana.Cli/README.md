@@ -149,13 +149,15 @@ symbolic links/junctions, ambiguous destination names, and existing files unless
 bundle (the engine writes lowercase names). A failed preflight writes no files;
 an I/O failure during extraction can leave already-extracted files.
 
-### Project-wide content diagnostics
+### Project-wide and targeted content diagnostics
 
 ```bash
 gondwana assets diagnostics --scope ./Assets
 gondwana assets diagnostics --scope ./Assets --credentials ./archive-passwords.json
 gondwana assets diagnostics --scope ./Assets --json
 gondwana assets diagnostics --scope ./game.gaf
+gondwana assets diagnostics --scope ./Assets --target ./Assets/cycles.gani
+gondwana assets diagnostics --scope ./Assets --target ./Assets/game.gaf --entry cycles.gani --type AnimationDefinition
 ```
 
 The read-only scan inventories loose and packed GTS, GANI, GSCN, GSPR, and GSND
@@ -165,7 +167,16 @@ logical selectors, scene/layer references, animation next-cycle links, tilesheet
 image headers and region dimensions, and authored frame coordinates. It resolves
 implicit logical references against the scoped inventory and follows explicit
 physical dependencies for reference resolution, including authored paths outside
-the scope. Unrelated external documents are not independently scanned.
+the scope. Unrelated external documents are not independently scanned in a full-scope run.
+
+With optional `--target`, only the selected native definition (all its members)
+or archive and the recursively reached native dependencies are checked, including
+next-cycle links. The scope still supplies the full inventory for logical lookup;
+unreadable inventory resources can therefore fail a targeted scan. The target must
+be inside the scope. Loose targets infer their type; packed targets require
+`--entry` and `--type` together. Paths are relative to the current directory.
+The report distinguishes inventoried documents from checked documents and identifies
+the target. Omitting `--target` preserves full-scope behavior.
 Build and tooling directories (`bin`, `obj`, `.git`, `.vs`, `node_modules`)
 are excluded from inventory. Unsafe links and inaccessible content are reported
 as failures, not silently skipped.

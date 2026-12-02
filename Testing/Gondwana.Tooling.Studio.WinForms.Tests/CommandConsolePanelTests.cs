@@ -202,6 +202,11 @@ public sealed class CommandConsolePanelTests
         Assert.Equal(new[] { "assets", "references", "--scope", directory, "--target", archive,
             "--entry", "world one", "--type", "SceneDefinition" },
             ConsoleResourceCommands.Create(location, directory, "References"));
+        Assert.Equal(new[] { "assets", "diagnostics", "--scope", directory, "--target", archive,
+            "--entry", "world one", "--type", "SceneDefinition" },
+            ConsoleResourceCommands.Create(location, directory, "Diagnostics"));
+        Assert.Equal(new[] { "assets", "diagnostics", "--scope", directory },
+            ConsoleResourceCommands.Create(location, directory, "Project diagnostics"));
         var deletion = ConsoleResourceCommands.Create(location, directory, "Delete preview");
         Assert.Equal(new[] { "assets", "delete", archive, "--scope", directory,
             "--source-entry", "world one", "--type", "SceneDefinition" }, deletion);
@@ -218,6 +223,8 @@ public sealed class CommandConsolePanelTests
         var location = new AssetLocation(AssetTypes.Misc, archive);
         Assert.Equal(new[] { "assets", "references", "--scope", archive },
             ConsoleResourceCommands.Create(location, directory, "References"));
+        Assert.Equal(new[] { "assets", "diagnostics", "--scope", directory, "--target", archive },
+            ConsoleResourceCommands.Create(location, directory, "Diagnostics"));
     }
 
     [Fact]
@@ -233,6 +240,11 @@ public sealed class CommandConsolePanelTests
             ConsoleResourceCommands.Create(new AssetLocation(AssetTypes.AudioDefinition, outside), directory, "Inspect"));
         Assert.Equal(new[] { "tilesheet", "validate", tilesheet },
             ConsoleResourceCommands.Create(new AssetLocation(AssetTypes.TilesheetDefinition, tilesheet), directory, "Validate"));
+        Assert.Equal(new[] { "assets", "diagnostics", "--scope", directory, "--target", nested },
+            ConsoleResourceCommands.Create(new AssetLocation(AssetTypes.AudioDefinition, nested), directory, "Diagnostics"));
+        Assert.Equal(new[] { "assets", "diagnostics", "--scope", Path.GetDirectoryName(outside)!, "--target", outside },
+            ConsoleResourceCommands.Create(new AssetLocation(AssetTypes.AudioDefinition, outside), directory, "Diagnostics"));
+        Assert.False(ConsoleResourceCommands.SupportsDiagnostics(new(AssetTypes.Image, Path.Combine(directory, "image.png"))));
     }
 
     private static RichTextBox Transcript(Control control) =>
