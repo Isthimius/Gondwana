@@ -47,7 +47,7 @@ public sealed class TilesheetEditorControl : UserControl
     private readonly PropertyGrid _frameProperties = CreatePropertyGrid();
 
     private readonly ComboBox _paneDefinitions = new()
-    { DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", Width = 200 };
+    { DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", Width = 200, AccessibleName = "Definition" };
 
     private readonly ComboBox _regions = new()
     { DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", Width = 180 };
@@ -130,7 +130,7 @@ public sealed class TilesheetEditorControl : UserControl
 
         navigator.Controls.AddRange(
         [
-            new Label { Text = "Frame X", AutoSize = true }, _column,
+            new Label { Text = "X", AutoSize = true }, _column,
             new Label { Text = "Y", AutoSize = true }, _row, _gridSize
         ]);
 
@@ -174,7 +174,6 @@ public sealed class TilesheetEditorControl : UserControl
             previewTools);
 
         var definitionTools = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
-        definitionTools.Items.Add(new ToolStripLabel("Definition"));
         definitionTools.Items.Add(new ToolStripControlHost(_paneDefinitions) { AutoSize = false, Width = 205 });
 
         var definition = _workspace.AddPane(

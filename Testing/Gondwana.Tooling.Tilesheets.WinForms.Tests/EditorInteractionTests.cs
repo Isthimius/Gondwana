@@ -371,6 +371,29 @@ public sealed partial class EditorInteractionTests
         }
     }
 
+    [Fact]
+    public void DefinitionAndFramePaneSelectors_OmitRedundantLabels() => RunSta(() =>
+    {
+        using var editor = Show(TilesheetDocument.Create(Path.GetTempPath()));
+        var pane = Field<ComboBox>(editor.Editor, "_paneDefinitions");
+        var definitionTools = Descendants(editor).OfType<ToolStrip>()
+            .Single(strip => strip.Items.OfType<ToolStripControlHost>().Any(item => ReferenceEquals(item.Control, pane)));
+        var host = Assert.IsType<ToolStripControlHost>(Assert.Single(definitionTools.Items.Cast<ToolStripItem>()));
+        Assert.Same(pane, host.Control);
+        Assert.Equal("Definition", pane.AccessibleName);
+
+        var column = Field<NumericUpDown>(editor.Editor, "_column");
+        var row = Field<NumericUpDown>(editor.Editor, "_row");
+        var gridSize = Field<Label>(editor.Editor, "_gridSize");
+        var navigator = Assert.IsType<FlowLayoutPanel>(column.Parent);
+        Assert.Collection(navigator.Controls.Cast<Control>(),
+            control => Assert.Equal("X", Assert.IsType<Label>(control).Text),
+            control => Assert.Same(column, control),
+            control => Assert.Equal("Y", Assert.IsType<Label>(control).Text),
+            control => Assert.Same(row, control),
+            control => Assert.Same(gridSize, control));
+    });
+
     /// <summary>Definition selection is shared by the toolbar and pane without causing edits.</summary>
     [Fact]
     public void DefinitionPaneSelector_SynchronizesWithToolbarAndPreservesCollapsibleSections() => RunSta(() =>
