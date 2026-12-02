@@ -240,6 +240,7 @@ var hierarchy =
       [ "Gondwana.Video.IVideoPlayer", "interfaceGondwana_1_1Video_1_1IVideoPlayer.html", [
         [ "Gondwana.Video.VlcVideoPlayer", "classGondwana_1_1Video_1_1VlcVideoPlayer.html", null ]
       ] ],
+      [ "Gondwana.Video.VideoFramePresenter", "classGondwana_1_1Video_1_1VideoFramePresenter.html", null ],
       [ "Gondwana.Widgets.WidgetInputRouter", "classGondwana_1_1Widgets_1_1WidgetInputRouter.html", null ],
       [ "Gondwana.WinForms.Input.Keyboard.WinFormsKeyboardAdapter", "classGondwana_1_1WinForms_1_1Input_1_1Keyboard_1_1WinFormsKeyboardAdapter.html", null ],
       [ "Gondwana.WinForms.Input.Mouse.WinFormsMouseAdapter", "classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html", null ],

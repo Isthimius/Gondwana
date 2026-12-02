@@ -1,5 +1,11 @@
 var NAVTREEINDEX11 =
 {
+"classGondwana_1_1Hosting_1_1GameHostBase.html":[1,0,0,9,0],
+"classGondwana_1_1Hosting_1_1GameHostBase.html#a01d0076d5fdd803e7169d35890eb362a":[0,0,0,10,0,41],
+"classGondwana_1_1Hosting_1_1GameHostBase.html#a01d0076d5fdd803e7169d35890eb362a":[1,0,0,9,0,41],
+"classGondwana_1_1Hosting_1_1GameHostBase.html#a08a33a3b5f0c4124cb94441cfb65951b":[0,0,0,10,0,19],
+"classGondwana_1_1Hosting_1_1GameHostBase.html#a08a33a3b5f0c4124cb94441cfb65951b":[1,0,0,9,0,19],
+"classGondwana_1_1Hosting_1_1GameHostBase.html#a0930bbe034b663e96202b5e1c8fca903":[0,0,0,10,0,26],
 "classGondwana_1_1Hosting_1_1GameHostBase.html#a0930bbe034b663e96202b5e1c8fca903":[1,0,0,9,0,26],
 "classGondwana_1_1Hosting_1_1GameHostBase.html#a102491cbe2c293deae54885bf6d39304":[0,0,0,10,0,6],
 "classGondwana_1_1Hosting_1_1GameHostBase.html#a102491cbe2c293deae54885bf6d39304":[1,0,0,9,0,6],
@@ -243,11 +249,5 @@ var NAVTREEINDEX11 =
 "classGondwana_1_1Input_1_1Mouse_1_1MouseEventArgs.html#ae85741e89979984f55843ee5e10cc914":[1,0,0,10,2,2,2],
 "classGondwana_1_1Input_1_1Mouse_1_1MouseEventArgs.html#ae87d0d1714c7025027c51ace79dbf385":[0,0,0,11,2,2,12],
 "classGondwana_1_1Input_1_1Mouse_1_1MouseEventArgs.html#ae87d0d1714c7025027c51ace79dbf385":[1,0,0,10,2,2,12],
-"classGondwana_1_1Input_1_1Mouse_1_1MouseEventArgs.html#aee4693975a2110b7c573c545cb6ff501":[0,0,0,11,2,2,16],
-"classGondwana_1_1Input_1_1Mouse_1_1MouseEventArgs.html#aee4693975a2110b7c573c545cb6ff501":[1,0,0,10,2,2,16],
-"classGondwana_1_1Input_1_1Mouse_1_1MouseEventConfiguration.html":[0,0,0,11,2,3],
-"classGondwana_1_1Input_1_1Mouse_1_1MouseEventConfiguration.html":[1,0,0,10,2,3],
-"classGondwana_1_1Input_1_1Mouse_1_1MouseEventConfiguration.html#a389fe14c04036ef4a1196bbf493125f4":[0,0,0,11,2,3,0],
-"classGondwana_1_1Input_1_1Mouse_1_1MouseEventConfiguration.html#a389fe14c04036ef4a1196bbf493125f4":[1,0,0,10,2,3,0],
-"classGondwana_1_1Input_1_1Mouse_1_1MouseEventConfiguration.html#abbdb5b8bcae2f98c552ba00991eca2ff":[0,0,0,11,2,3,1]
+"classGondwana_1_1Input_1_1Mouse_1_1MouseEventArgs.html#aee4693975a2110b7c573c545cb6ff501":[0,0,0,11,2,2,16]
 };

@@ -158,6 +158,16 @@ Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
+<tr class="memitem:a12461ef760e063d6c494cfcf11ab9986" id="r_a12461ef760e063d6c494cfcf11ab9986"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a12461ef760e063d6c494cfcf11ab9986">MaximumFramePixels</a> = int.MaxValue / 4<code> [get]</code></td></tr>
+<tr class="memdesc:a12461ef760e063d6c494cfcf11ab9986"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maximum pixels (and aligned RGBA-equivalent storage) per decoded frame. Set before playback.  <br /></td></tr>
+<tr class="memitem:afacc2dd3f8066c2c8572569fac9ef7cd" id="r_afacc2dd3f8066c2c8572569fac9ef7cd"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afacc2dd3f8066c2c8572569fac9ef7cd">CanControlAudio</a><code> [get]</code></td></tr>
+<tr class="memdesc:afacc2dd3f8066c2c8572569fac9ef7cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether this backend exposes independent volume and mute controls.  <br /></td></tr>
+<tr class="memitem:a316bc23104162d0b2a13b18fc10cf776" id="r_a316bc23104162d0b2a13b18fc10cf776"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a316bc23104162d0b2a13b18fc10cf776">CanSeek</a><code> [get]</code></td></tr>
+<tr class="memdesc:a316bc23104162d0b2a13b18fc10cf776"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the current media supports seeking. Legacy backends retain their existing seek behavior.  <br /></td></tr>
+<tr class="memitem:a4185d45dbd541c8cae17768c824161d7" id="r_a4185d45dbd541c8cae17768c824161d7"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4185d45dbd541c8cae17768c824161d7">Volume</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a4185d45dbd541c8cae17768c824161d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Audible output gain from zero to one. Legacy backends may not support setting it.  <br /></td></tr>
+<tr class="memitem:a0a2307967097852f32c9eeb35246c8c1" id="r_a0a2307967097852f32c9eeb35246c8c1"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0a2307967097852f32c9eeb35246c8c1">IsMuted</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a0a2307967097852f32c9eeb35246c8c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mutes output without changing the retained volume.  <br /></td></tr>
 <tr class="memitem:a1db48c5f04fd7bf310c353bd8dbf4b33" id="r_a1db48c5f04fd7bf310c353bd8dbf4b33"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1db48c5f04fd7bf310c353bd8dbf4b33">Loop</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a1db48c5f04fd7bf310c353bd8dbf4b33"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a value indicating whether the video should loop when it reaches the end.  <br /></td></tr>
 <tr class="memitem:a13c85c9dbcc9e4a27c1fa250afb5fd1c" id="r_a13c85c9dbcc9e4a27c1fa250afb5fd1c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a13c85c9dbcc9e4a27c1fa250afb5fd1c">IsPlaying</a><code> [get]</code></td></tr>
@@ -243,7 +253,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00103">103</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00168">168</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -265,7 +275,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00555">555</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00622">622</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -299,7 +309,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#ae4de560d17fb42969171db033dbed368">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00182">182</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00247">247</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -328,7 +338,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#afae982201b1096b5500576f6f2ab9d7d">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00154">154</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00219">219</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -351,7 +361,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a3b76918587808d0a0acdf0fdbefcce92">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00466">466</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00533">533</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -374,7 +384,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a42d62a49d09e85da1759425f5617945c">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00454">454</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00521">521</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -403,7 +413,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#adb699fcf067feb86fdd1ed5598837e30">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00490">490</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00557">557</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -432,7 +442,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a4478c6c2683a9efff7c0044e06d5f92f">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00500">500</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00567">567</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -455,11 +465,67 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#acb0e33bc6b8b1e8edd46d9cf05f42f8d">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00478">478</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00545">545</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
 <a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
+<a id="afacc2dd3f8066c2c8572569fac9ef7cd" name="afacc2dd3f8066c2c8572569fac9ef7cd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afacc2dd3f8066c2c8572569fac9ef7cd">&#9670;&#160;</a></span>CanControlAudio</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Video.VlcVideoPlayer.CanControlAudio</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether this backend exposes independent volume and mute controls. </p>
+
+<p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#acb05720dfe9393b2ff697639178065d3">Gondwana.Video.IVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00039">39</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
+<a id="a316bc23104162d0b2a13b18fc10cf776" name="a316bc23104162d0b2a13b18fc10cf776"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a316bc23104162d0b2a13b18fc10cf776">&#9670;&#160;</a></span>CanSeek</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Video.VlcVideoPlayer.CanSeek</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether the current media supports seeking. Legacy backends retain their existing seek behavior. </p>
+
+<p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a2f53f0042b3ea15d836da4165b47dcc3">Gondwana.Video.IVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00042">42</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
 <a id="acf4e193b2436f1fa2c7eba75bda64d1d" name="acf4e193b2436f1fa2c7eba75bda64d1d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#acf4e193b2436f1fa2c7eba75bda64d1d">&#9670;&#160;</a></span>Duration</h2>
 
@@ -484,7 +550,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a53feaa0611ae5017b263236332806e64">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00056">56</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00121">121</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -512,7 +578,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a714353983bcfeb11a8db94be1aa42b1e">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00053">53</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00118">118</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -540,7 +606,35 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a0f545b3b737e42457526f76799db5ac3">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00050">50</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00115">115</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
+<a id="a0a2307967097852f32c9eeb35246c8c1" name="a0a2307967097852f32c9eeb35246c8c1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0a2307967097852f32c9eeb35246c8c1">&#9670;&#160;</a></span>IsMuted</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Video.VlcVideoPlayer.IsMuted</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Mutes output without changing the retained volume. </p>
+
+<p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a0b594a617adf56664aced4f918d64b36">Gondwana.Video.IVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00074">74</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -568,7 +662,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a7a6df989c41bd7efde838edde8a6faa4">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00037">37</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00102">102</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -594,7 +688,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The most recent native callback or playback failure, if any. </p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00079">79</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#ade211607b07eef987d2d83c26e681821">Gondwana.Video.IVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00144">144</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -622,7 +718,33 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#aaf5a59666b46c648f49828bdf7339184">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00034">34</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00099">99</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
+<a id="a12461ef760e063d6c494cfcf11ab9986" name="a12461ef760e063d6c494cfcf11ab9986"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a12461ef760e063d6c494cfcf11ab9986">&#9670;&#160;</a></span>MaximumFramePixels</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int Gondwana.Video.VlcVideoPlayer.MaximumFramePixels = int.MaxValue / 4</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Maximum pixels (and aligned RGBA-equivalent storage) per decoded frame. Set before playback. </p>
+
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00036">36</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -650,7 +772,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a6c0ab54cae42e513b6faf783e3b78a18">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00047">47</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00112">112</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -676,7 +798,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a284aa180c33f05e06b1be663e2ffc446">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00069">69</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00134">134</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -704,7 +826,35 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#a0e5b1117eb5ba547f7afeef8c7092793">Gondwana.Video.IVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00059">59</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00124">124</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
+<a id="a4185d45dbd541c8cae17768c824161d7" name="a4185d45dbd541c8cae17768c824161d7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4185d45dbd541c8cae17768c824161d7">&#9670;&#160;</a></span>Volume</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Gondwana.Video.VlcVideoPlayer.Volume</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Audible output gain from zero to one. Legacy backends may not support setting it. </p>
+
+<p>Implements <a class="el" href="interfaceGondwana_1_1Video_1_1IVideoPlayer.html#ad04db7f3756dcf0e42fb3e9dee10a707">Gondwana.Video.IVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00052">52</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -723,7 +873,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00091">91</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00156">156</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -741,7 +891,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00097">97</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00162">162</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -759,7 +909,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00085">85</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00150">150</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -777,7 +927,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00082">82</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00147">147</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -795,7 +945,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00094">94</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00159">159</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -813,7 +963,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00088">88</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VlcVideoPlayer_8cs_source.html#l00153">153</a> of file <a class="el" href="VlcVideoPlayer_8cs_source.html">VlcVideoPlayer.cs</a>.</p>
 
 </div>
 </div>

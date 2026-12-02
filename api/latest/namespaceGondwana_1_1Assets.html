@@ -132,6 +132,11 @@ Enumerations</h2></td></tr>
 <br />
  }</td></tr>
 <tr class="memdesc:ad9ccdf6978e9837ddaa40da0e669cdb1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Defines the types of assets that can be stored and managed by the engine.  <a href="#ad9ccdf6978e9837ddaa40da0e669cdb1">More...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+Functions</h2></td></tr>
+<tr class="memitem:a0aa50377d69e4b468f07c1e117c5a6c5" id="r_a0aa50377d69e4b468f07c1e117c5a6c5"><td class="memItemLeft" align="right" valign="top">record&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0aa50377d69e4b468f07c1e117c5a6c5">AssetsFileReadLimits</a> (long MaximumEntryBytes, long MaximumTotalBytes, int MaximumEntries=10_000)</td></tr>
+<tr class="memdesc:a0aa50377d69e4b468f07c1e117c5a6c5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional bounds for buffering untrusted archives. Normal runtime loads remain unrestricted.  <br /></td></tr>
 </table>
 <a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Enumeration Type Documentation</h2>
 <a id="ad9ccdf6978e9837ddaa40da0e669cdb1" name="ad9ccdf6978e9837ddaa40da0e669cdb1"></a>
@@ -176,6 +181,53 @@ Enumerations</h2></td></tr>
 </table>
 
 <p class="definition">Definition at line <a class="el" href="AssetTypes_8cs_source.html#l00007">7</a> of file <a class="el" href="AssetTypes_8cs_source.html">AssetTypes.cs</a>.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
+<a id="a0aa50377d69e4b468f07c1e117c5a6c5" name="a0aa50377d69e4b468f07c1e117c5a6c5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0aa50377d69e4b468f07c1e117c5a6c5">&#9670;&#160;</a></span>AssetsFileReadLimits()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">record Gondwana.Assets.AssetsFileReadLimits </td>
+          <td>(</td>
+          <td class="paramtype">long</td>          <td class="paramname"><span class="paramname"><em>MaximumEntryBytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">long</td>          <td class="paramname"><span class="paramname"><em>MaximumTotalBytes</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>MaximumEntries</em></span><span class="paramdefsep"> = </span><span class="paramdefval">10_000</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel sealed">sealed</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Optional bounds for buffering untrusted archives. Normal runtime loads remain unrestricted. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">MaximumEntryBytes</td><td>Maximum uncompressed bytes in any one entry.</td></tr>
+    <tr><td class="paramname">MaximumTotalBytes</td><td>Maximum uncompressed bytes across the archive.</td></tr>
+    <tr><td class="paramname">MaximumEntries</td><td>Maximum number of archive entries, including directories.</td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="AssetsFileReadLimits_8cs_source.html#l00009">9</a> of file <a class="el" href="AssetsFileReadLimits_8cs_source.html">AssetsFileReadLimits.cs</a>.</p>
 
 </div>
 </div>

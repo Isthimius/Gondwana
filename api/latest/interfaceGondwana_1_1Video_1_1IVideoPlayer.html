@@ -139,6 +139,16 @@ Properties</h2></td></tr>
 <tr class="memdesc:a6c0ab54cae42e513b6faf783e3b78a18"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets an atomic snapshot of metadata availability and values for the current source.  <br /></td></tr>
 <tr class="memitem:a0f545b3b737e42457526f76799db5ac3" id="r_a0f545b3b737e42457526f76799db5ac3"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f545b3b737e42457526f76799db5ac3">IsMetadataReady</a><code> [get]</code></td></tr>
 <tr class="memdesc:a0f545b3b737e42457526f76799db5ac3"><td class="mdescLeft">&#160;</td><td class="mdescRight">True only when metadata for the current source is available.  <br /></td></tr>
+<tr class="memitem:acb05720dfe9393b2ff697639178065d3" id="r_acb05720dfe9393b2ff697639178065d3"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acb05720dfe9393b2ff697639178065d3">CanControlAudio</a><code> [get]</code></td></tr>
+<tr class="memdesc:acb05720dfe9393b2ff697639178065d3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether this backend exposes independent volume and mute controls.  <br /></td></tr>
+<tr class="memitem:ad04db7f3756dcf0e42fb3e9dee10a707" id="r_ad04db7f3756dcf0e42fb3e9dee10a707"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad04db7f3756dcf0e42fb3e9dee10a707">Volume</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:ad04db7f3756dcf0e42fb3e9dee10a707"><td class="mdescLeft">&#160;</td><td class="mdescRight">Audible output gain from zero to one. Legacy backends may not support setting it.  <br /></td></tr>
+<tr class="memitem:a0b594a617adf56664aced4f918d64b36" id="r_a0b594a617adf56664aced4f918d64b36"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0b594a617adf56664aced4f918d64b36">IsMuted</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a0b594a617adf56664aced4f918d64b36"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mutes output without changing the retained volume.  <br /></td></tr>
+<tr class="memitem:a2f53f0042b3ea15d836da4165b47dcc3" id="r_a2f53f0042b3ea15d836da4165b47dcc3"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2f53f0042b3ea15d836da4165b47dcc3">CanSeek</a><code> [get]</code></td></tr>
+<tr class="memdesc:a2f53f0042b3ea15d836da4165b47dcc3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the current media supports seeking. Legacy backends retain their existing seek behavior.  <br /></td></tr>
+<tr class="memitem:ade211607b07eef987d2d83c26e681821" id="r_ade211607b07eef987d2d83c26e681821"><td class="memItemLeft" align="right" valign="top">Exception?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ade211607b07eef987d2d83c26e681821">LastError</a><code> [get]</code></td></tr>
+<tr class="memdesc:ade211607b07eef987d2d83c26e681821"><td class="mdescLeft">&#160;</td><td class="mdescRight">The most recent playback failure, when available.  <br /></td></tr>
 <tr class="memitem:aaf5a59666b46c648f49828bdf7339184" id="r_aaf5a59666b46c648f49828bdf7339184"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaf5a59666b46c648f49828bdf7339184">Loop</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:aaf5a59666b46c648f49828bdf7339184"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a value indicating whether the video should loop when it reaches the end.  <br /></td></tr>
 <tr class="memitem:a7a6df989c41bd7efde838edde8a6faa4" id="r_a7a6df989c41bd7efde838edde8a6faa4"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7a6df989c41bd7efde838edde8a6faa4">IsPlaying</a><code> [get]</code></td></tr>
@@ -362,11 +372,67 @@ Events</h2></td></tr>
 
 <p>Gets the natural size (width and height) of the video in pixels. </p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00082">82</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00105">105</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
 <a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
+<a id="acb05720dfe9393b2ff697639178065d3" name="acb05720dfe9393b2ff697639178065d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acb05720dfe9393b2ff697639178065d3">&#9670;&#160;</a></span>CanControlAudio</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Video.IVideoPlayer.CanControlAudio</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether this backend exposes independent volume and mute controls. </p>
+
+<p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#afacc2dd3f8066c2c8572569fac9ef7cd">Gondwana.Video.VlcVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00031">31</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
+<a id="a2f53f0042b3ea15d836da4165b47dcc3" name="a2f53f0042b3ea15d836da4165b47dcc3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2f53f0042b3ea15d836da4165b47dcc3">&#9670;&#160;</a></span>CanSeek</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Video.IVideoPlayer.CanSeek</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether the current media supports seeking. Legacy backends retain their existing seek behavior. </p>
+
+<p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#a316bc23104162d0b2a13b18fc10cf776">Gondwana.Video.VlcVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00048">48</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
 <a id="a53feaa0611ae5017b263236332806e64" name="a53feaa0611ae5017b263236332806e64"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a53feaa0611ae5017b263236332806e64">&#9670;&#160;</a></span>Duration</h2>
 
@@ -391,7 +457,7 @@ Events</h2></td></tr>
 
 <p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#acf4e193b2436f1fa2c7eba75bda64d1d">Gondwana.Video.VlcVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00072">72</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00095">95</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -419,7 +485,7 @@ Events</h2></td></tr>
 
 <p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#a7014c183df70614ad2cc3181626c7359">Gondwana.Video.VlcVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00087">87</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00110">110</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -451,6 +517,34 @@ Events</h2></td></tr>
 
 </div>
 </div>
+<a id="a0b594a617adf56664aced4f918d64b36" name="a0b594a617adf56664aced4f918d64b36"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b594a617adf56664aced4f918d64b36">&#9670;&#160;</a></span>IsMuted</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Video.IVideoPlayer.IsMuted</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Mutes output without changing the retained volume. </p>
+
+<p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#a0a2307967097852f32c9eeb35246c8c1">Gondwana.Video.VlcVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00041">41</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
 <a id="a7a6df989c41bd7efde838edde8a6faa4" name="a7a6df989c41bd7efde838edde8a6faa4"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7a6df989c41bd7efde838edde8a6faa4">&#9670;&#160;</a></span>IsPlaying</h2>
 
@@ -475,7 +569,35 @@ Events</h2></td></tr>
 
 <p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#a13c85c9dbcc9e4a27c1fa250afb5fd1c">Gondwana.Video.VlcVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00067">67</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00090">90</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
+<a id="ade211607b07eef987d2d83c26e681821" name="ade211607b07eef987d2d83c26e681821"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ade211607b07eef987d2d83c26e681821">&#9670;&#160;</a></span>LastError</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Exception? Gondwana.Video.IVideoPlayer.LastError</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The most recent playback failure, when available. </p>
+
+<p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#ac994053096b77edfaad5e05c75c7d6db">Gondwana.Video.VlcVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00051">51</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -503,7 +625,7 @@ Events</h2></td></tr>
 
 <p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#a1db48c5f04fd7bf310c353bd8dbf4b33">Gondwana.Video.VlcVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00060">60</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00083">83</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -557,7 +679,7 @@ Events</h2></td></tr>
 
 <p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#a2aefcf29438ced796438b4213914ff95">Gondwana.Video.VlcVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00082">82</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00105">105</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -585,7 +707,35 @@ Events</h2></td></tr>
 
 <p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#ab33b54f6159b932915f92b439c5d6e88">Gondwana.Video.VlcVideoPlayer</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00077">77</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00100">100</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+
+</div>
+</div>
+<a id="ad04db7f3756dcf0e42fb3e9dee10a707" name="ad04db7f3756dcf0e42fb3e9dee10a707"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad04db7f3756dcf0e42fb3e9dee10a707">&#9670;&#160;</a></span>Volume</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Gondwana.Video.IVideoPlayer.Volume</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Audible output gain from zero to one. Legacy backends may not support setting it. </p>
+
+<p>Implemented in <a class="el" href="classGondwana_1_1Video_1_1VlcVideoPlayer.html#a4185d45dbd541c8cae17768c824161d7">Gondwana.Video.VlcVideoPlayer</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00034">34</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -604,7 +754,7 @@ Events</h2></td></tr>
 
 <p>Occurs when the video playback reaches the end. </p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00109">109</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00132">132</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -622,7 +772,7 @@ Events</h2></td></tr>
 
 <p>Occurs when a decoded BGRX frame is ready. The pointer is valid only during the callback. Copy it before returning. Do not call engine/render operations or player controls here. </p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00122">122</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00145">145</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -640,7 +790,7 @@ Events</h2></td></tr>
 
 <p>Occurs when the video playback is paused. </p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00099">99</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00122">122</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -658,7 +808,7 @@ Events</h2></td></tr>
 
 <p>Occurs when the video playback starts. </p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00094">94</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00117">117</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -676,7 +826,7 @@ Events</h2></td></tr>
 
 <p>Occurs when the video state changes, including MediaOpening, MediaOpened, MetadataReady, and MetadataFailed. MediaOpening must precede frames for a replacement source, after callbacks for the prior source have stopped. Events may run on background threads. </p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00116">116</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00139">139</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>
@@ -694,7 +844,7 @@ Events</h2></td></tr>
 
 <p>Occurs when the video playback is stopped. </p>
 
-<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00104">104</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IVideoPlayer_8cs_source.html#l00127">127</a> of file <a class="el" href="IVideoPlayer_8cs_source.html">IVideoPlayer.cs</a>.</p>
 
 </div>
 </div>

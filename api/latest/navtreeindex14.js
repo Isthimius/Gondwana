@@ -1,5 +1,11 @@
 var NAVTREEINDEX14 =
 {
+"classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html":[1,0,0,13,7],
+"classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html#a3b2f1877a3c5c7941b56c39254d1df32":[0,0,0,14,7,1],
+"classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html#a3b2f1877a3c5c7941b56c39254d1df32":[1,0,0,13,7,1],
+"classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html#a517ca6939cf4f6bf3f7727334afc2858":[0,0,0,14,7,2],
+"classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html#a517ca6939cf4f6bf3f7727334afc2858":[1,0,0,13,7,2],
+"classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html#aab7a2cf7c67197363dfdcf911b1e0444":[0,0,0,14,7,0],
 "classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html#aab7a2cf7c67197363dfdcf911b1e0444":[1,0,0,13,7,0],
 "classGondwana_1_1Rendering_1_1Text_1_1FontManager.html":[0,0,0,14,1,0],
 "classGondwana_1_1Rendering_1_1Text_1_1FontManager.html":[1,0,0,13,1,0],
@@ -243,11 +249,5 @@ var NAVTREEINDEX14 =
 "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a66609ab4bad95e72464544062a3c0732":[1,0,0,14,0,6,4],
 "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a7885d03f4df641773d2f65d91cdba48b":[0,0,0,15,0,6,3],
 "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a7885d03f4df641773d2f65d91cdba48b":[1,0,0,14,0,6,3],
-"classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a86499298c2416fa0377452ee37218f09":[0,0,0,15,0,6,2],
-"classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a86499298c2416fa0377452ee37218f09":[1,0,0,14,0,6,2],
-"classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a8789ab49fe3c1c10ea82fd2b78baf146":[0,0,0,15,0,6,5],
-"classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a8789ab49fe3c1c10ea82fd2b78baf146":[1,0,0,14,0,6,5],
-"classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ab1e6e79dc0a65a61a220873e7f00574a":[0,0,0,15,0,6,9],
-"classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ab1e6e79dc0a65a61a220873e7f00574a":[1,0,0,14,0,6,9],
-"classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ab6c27a157d8acd65be6b8a5c88439bbf":[0,0,0,15,0,6,10]
+"classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a86499298c2416fa0377452ee37218f09":[0,0,0,15,0,6,2]
 };

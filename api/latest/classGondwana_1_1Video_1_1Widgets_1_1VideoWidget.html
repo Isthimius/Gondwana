@@ -212,6 +212,12 @@ Properties</h2></td></tr>
 <tr class="memdesc:a97ed4bfbece0d13bb5ca20d6948a88af"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets scaling within the presentation bounds.  <br /></td></tr>
 <tr class="memitem:aa5a79b1a137a31c13ae80b371e17e436" id="r_aa5a79b1a137a31c13ae80b371e17e436"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa5a79b1a137a31c13ae80b371e17e436">IsPlaying</a><code> [get]</code></td></tr>
 <tr class="memdesc:aa5a79b1a137a31c13ae80b371e17e436"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the player's current playing state.  <br /></td></tr>
+<tr class="memitem:aeddc6e7e84ca943fb18afc21f5ea1222" id="r_aeddc6e7e84ca943fb18afc21f5ea1222"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeddc6e7e84ca943fb18afc21f5ea1222">CanControlAudio</a><code> [get]</code></td></tr>
+<tr class="memdesc:aeddc6e7e84ca943fb18afc21f5ea1222"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the backend supports volume and mute controls.  <br /></td></tr>
+<tr class="memitem:a66d3d77b148fa382fdeba90ca99e8403" id="r_a66d3d77b148fa382fdeba90ca99e8403"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a66d3d77b148fa382fdeba90ca99e8403">Volume</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a66d3d77b148fa382fdeba90ca99e8403"><td class="mdescLeft">&#160;</td><td class="mdescRight">Audible output gain from zero to one.  <br /></td></tr>
+<tr class="memitem:a128146c24508eee83545605b9b85b355" id="r_a128146c24508eee83545605b9b85b355"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a128146c24508eee83545605b9b85b355">IsMuted</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a128146c24508eee83545605b9b85b355"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mutes audio without changing the retained volume.  <br /></td></tr>
 <tr class="memitem:a1b118ac4e4329a2e5ae8b8dee11ae901" id="r_a1b118ac4e4329a2e5ae8b8dee11ae901"><td class="memItemLeft" align="right" valign="top">TimeSpan&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1b118ac4e4329a2e5ae8b8dee11ae901">Duration</a><code> [get]</code></td></tr>
 <tr class="memdesc:a1b118ac4e4329a2e5ae8b8dee11ae901"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets media duration; check metadata readiness before interpreting unknown values.  <br /></td></tr>
 <tr class="memitem:a8bca508ee789f148db18d2174047df52" id="r_a8bca508ee789f148db18d2174047df52"><td class="memItemLeft" align="right" valign="top">TimeSpan&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8bca508ee789f148db18d2174047df52">Position</a><code> [get]</code></td></tr>
@@ -835,7 +841,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets actual decoded dimensions, or (0, 0) before discovery. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00221">221</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00238">238</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -866,6 +872,32 @@ Additional Inherited Members</h2></td></tr>
 
 </div>
 </div>
+<a id="aeddc6e7e84ca943fb18afc21f5ea1222" name="aeddc6e7e84ca943fb18afc21f5ea1222"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeddc6e7e84ca943fb18afc21f5ea1222">&#9670;&#160;</a></span>CanControlAudio</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Video.Widgets.VideoWidget.CanControlAudio</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether the backend supports volume and mute controls. </p>
+
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00215">215</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+
+</div>
+</div>
 <a id="a1b118ac4e4329a2e5ae8b8dee11ae901" name="a1b118ac4e4329a2e5ae8b8dee11ae901"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1b118ac4e4329a2e5ae8b8dee11ae901">&#9670;&#160;</a></span>Duration</h2>
 
@@ -888,7 +920,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets media duration; check metadata readiness before interpreting unknown values. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00215">215</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00232">232</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -914,7 +946,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets audio-track presence; false is inconclusive until metadata is ready. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00224">224</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00241">241</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -940,7 +972,33 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets whether metadata is available for this source. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00227">227</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00244">244</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+
+</div>
+</div>
+<a id="a128146c24508eee83545605b9b85b355" name="a128146c24508eee83545605b9b85b355"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a128146c24508eee83545605b9b85b355">&#9670;&#160;</a></span>IsMuted</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Video.Widgets.VideoWidget.IsMuted</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Mutes audio without changing the retained volume. </p>
+
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00225">225</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -1018,7 +1076,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the authoritative metadata snapshot. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00230">230</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00247">247</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -1042,7 +1100,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00221">221</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00238">238</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -1094,7 +1152,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the current media position. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00218">218</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00235">235</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -1150,6 +1208,32 @@ Additional Inherited Members</h2></td></tr>
 
 </div>
 </div>
+<a id="a66d3d77b148fa382fdeba90ca99e8403" name="a66d3d77b148fa382fdeba90ca99e8403"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a66d3d77b148fa382fdeba90ca99e8403">&#9670;&#160;</a></span>Volume</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Gondwana.Video.Widgets.VideoWidget.Volume</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Audible output gain from zero to one. </p>
+
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00218">218</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+
+</div>
+</div>
 <a name="doc-event-members" id="doc-event-members"></a><h2 id="header-doc-event-members" class="groupheader">Event Documentation</h2>
 <a id="a74948fb77019766916bbaf3ecce404c7" name="a74948fb77019766916bbaf3ecce404c7"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a74948fb77019766916bbaf3ecce404c7">&#9670;&#160;</a></span>Ended</h2>
@@ -1173,7 +1257,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Forwards end notifications on the player's event thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00242">242</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00259">259</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -1199,7 +1283,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Forwards pause notifications on the player's event thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00236">236</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00253">253</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -1225,7 +1309,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Forwards playback start notifications on the player's event thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00233">233</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00250">250</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -1251,7 +1335,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Forwards state/metadata notifications, retaining the player's sender and threading. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00245">245</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00262">262</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>
@@ -1277,7 +1361,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Forwards stop notifications on the player's event thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00239">239</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="VideoWidget_8cs_source.html#l00256">256</a> of file <a class="el" href="VideoWidget_8cs_source.html">VideoWidget.cs</a>.</p>
 
 </div>
 </div>

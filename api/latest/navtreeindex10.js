@@ -1,5 +1,11 @@
 var NAVTREEINDEX10 =
 {
+"classGondwana_1_1Effects_1_1EarthquakeEffect.html#ade146934fdb118ebecfda08559f54608":[1,0,0,7,1,3],
+"classGondwana_1_1Effects_1_1EarthquakeEffect.html#ae453e1a28b0f4426a50a726f49292458":[0,0,0,7,1,4],
+"classGondwana_1_1Effects_1_1EarthquakeEffect.html#ae453e1a28b0f4426a50a726f49292458":[1,0,0,7,1,4],
+"classGondwana_1_1Effects_1_1EffectsManager.html":[0,0,0,7,2],
+"classGondwana_1_1Effects_1_1EffectsManager.html":[1,0,0,7,2],
+"classGondwana_1_1Effects_1_1EffectsManager.html#a0788509e04e779b5b0b667d9362bcac3":[0,0,0,7,2,2],
 "classGondwana_1_1Effects_1_1EffectsManager.html#a0788509e04e779b5b0b667d9362bcac3":[1,0,0,7,2,2],
 "classGondwana_1_1Effects_1_1EffectsManager.html#a4de8151f6ff3576b2e027d12151f6670":[0,0,0,7,2,5],
 "classGondwana_1_1Effects_1_1EffectsManager.html#a4de8151f6ff3576b2e027d12151f6670":[1,0,0,7,2,5],
@@ -243,11 +249,5 @@ var NAVTREEINDEX10 =
 "classGondwana_1_1EngineStateSaveOptions.html#adde24a366de0b38f360483f11d80a9c4":[1,0,0,25,3],
 "classGondwana_1_1EngineStateSaveOptions.html#af9b8d58dc3ee1c46702986f80dd0690e":[0,0,0,28,5],
 "classGondwana_1_1EngineStateSaveOptions.html#af9b8d58dc3ee1c46702986f80dd0690e":[1,0,0,25,5],
-"classGondwana_1_1Hosting_1_1GameHostBase.html":[0,0,0,10,0],
-"classGondwana_1_1Hosting_1_1GameHostBase.html":[1,0,0,9,0],
-"classGondwana_1_1Hosting_1_1GameHostBase.html#a01d0076d5fdd803e7169d35890eb362a":[0,0,0,10,0,41],
-"classGondwana_1_1Hosting_1_1GameHostBase.html#a01d0076d5fdd803e7169d35890eb362a":[1,0,0,9,0,41],
-"classGondwana_1_1Hosting_1_1GameHostBase.html#a08a33a3b5f0c4124cb94441cfb65951b":[0,0,0,10,0,19],
-"classGondwana_1_1Hosting_1_1GameHostBase.html#a08a33a3b5f0c4124cb94441cfb65951b":[1,0,0,9,0,19],
-"classGondwana_1_1Hosting_1_1GameHostBase.html#a0930bbe034b663e96202b5e1c8fca903":[0,0,0,10,0,26]
+"classGondwana_1_1Hosting_1_1GameHostBase.html":[0,0,0,10,0]
 };

@@ -322,6 +322,7 @@ var annotated_dup =
           [ "VideoWidget", "classGondwana_1_1Video_1_1Widgets_1_1VideoWidget.html", "classGondwana_1_1Video_1_1Widgets_1_1VideoWidget" ]
         ] ],
         [ "IVideoPlayer", "interfaceGondwana_1_1Video_1_1IVideoPlayer.html", "interfaceGondwana_1_1Video_1_1IVideoPlayer" ],
+        [ "VideoFramePresenter", "classGondwana_1_1Video_1_1VideoFramePresenter.html", "classGondwana_1_1Video_1_1VideoFramePresenter" ],
         [ "VideoFrameReadyEventArgs", "classGondwana_1_1Video_1_1VideoFrameReadyEventArgs.html", "classGondwana_1_1Video_1_1VideoFrameReadyEventArgs" ],
         [ "VideoSource", "classGondwana_1_1Video_1_1VideoSource.html", null ],
         [ "VideoStateChangedEventArgs", "classGondwana_1_1Video_1_1VideoStateChangedEventArgs.html", "classGondwana_1_1Video_1_1VideoStateChangedEventArgs" ],

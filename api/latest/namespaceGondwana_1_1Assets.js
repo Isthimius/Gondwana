@@ -18,5 +18,6 @@ var namespaceGondwana_1_1Assets =
       [ "AnimationDefinition", "namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1a530dd6d4d3b54c01a3ad040f8de79586", null ],
       [ "AudioDefinition", "namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1af70d3c1295240449f0db0efcc4ee7482", null ],
       [ "SpriteDefinition", "namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1a16a8098599916ee5dbf52c4972f241d3", null ]
-    ] ]
+    ] ],
+    [ "AssetsFileReadLimits", "namespaceGondwana_1_1Assets.html#a0aa50377d69e4b468f07c1e117c5a6c5", null ]
 ];

@@ -18,9 +18,12 @@ var classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo =
     [ "Stop", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#a87ec987e9c2d4a4bcecf13c19f721822", null ],
     [ "Update", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#aef8c55cce2ddb9e4fea5dba5f2df9a72", null ],
     [ "width", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#a27dbb42c1a661587a0a8496d10696d72", null ],
+    [ "CanControlAudio", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#a4497f89060330d3d4c9a677a9f40ce49", null ],
+    [ "IsMuted", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#a1aa3041d1e53d4e4d1c280d15467131d", null ],
     [ "Loop", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#af015036b7c8bc013d8b701ae8b9c8219", null ],
     [ "Metadata", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#af526fe39ffd7a17424fa0baafcec84a7", null ],
     [ "NaturalSize", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#a0569557c5916c4fe709e9ffc3a20c9ac", null ],
     [ "PlaybackRate", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#a00363050bb2bbde92858ff8d0fbc8bc9", null ],
-    [ "Stretch", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#af3cc70ded3f6c4bf4169be8d8c44fde2", null ]
+    [ "Stretch", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#af3cc70ded3f6c4bf4169be8d8c44fde2", null ],
+    [ "Volume", "classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html#aff8a4af10a04e674ff0a3e56acf54a42", null ]
 ];
