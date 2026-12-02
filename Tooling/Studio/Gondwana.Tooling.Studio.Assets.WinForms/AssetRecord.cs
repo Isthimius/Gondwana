@@ -16,13 +16,15 @@ internal sealed class AssetRecord
     /// <summary>Gets the entry length formatted with up to two decimal places and a base-1024 B, KB, MB, or GB suffix.</summary>
     public string DisplaySize => FormatSize(SizeBytes);
 
-    public string DisplayType => AssetType switch
+    public string DisplayType => FormatType(AssetType);
+
+    internal static string FormatType(AssetTypes type) => type switch
     {
         AssetTypes.TilesheetDefinition => "Tilesheet",
         AssetTypes.AnimationDefinition => "Animation",
         AssetTypes.SceneDefinition => "Scene",
         AssetTypes.SpriteDefinition => "Sprite",
-        AssetTypes.AudioDefinition => "Sound definition",
+        AssetTypes.AudioDefinition => "Sound",
         AssetTypes.Svg => "SVG",
         _ => AssetType.ToString()
     };

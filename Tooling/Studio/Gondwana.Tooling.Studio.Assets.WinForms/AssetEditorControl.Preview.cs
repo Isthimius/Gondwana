@@ -1,7 +1,3 @@
-using System.Text;
-using Gondwana.Assets;
-using Gondwana.Tooling.Assets;
-
 namespace Gondwana.Tooling.Studio.Assets.WinForms;
 
 public sealed partial class AssetEditorControl

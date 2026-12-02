@@ -165,6 +165,12 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         foreach (var value in Enum.GetValues<AssetTypes>())
             _typeComboBox.Items.Add(value);
 
+        _typeComboBox.ComboBox.FormattingEnabled = true;
+        _typeComboBox.ComboBox.Format += (_, args) =>
+        {
+            if (args.ListItem is AssetTypes type)
+                args.Value = AssetRecord.FormatType(type);
+        };
         _typeComboBox.AccessibleName = "Asset type";
         _typeComboBox.SelectedIndex = 0;
         _typeComboBox.SelectedIndexChanged += (_, _) => RefreshEntries();

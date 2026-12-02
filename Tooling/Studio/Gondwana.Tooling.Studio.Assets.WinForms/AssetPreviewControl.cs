@@ -79,7 +79,15 @@ internal sealed class AssetPreviewControl : UserControl
 
             string extension = Path.GetExtension(record.AssetName).ToLowerInvariant();
 
-            if (record.AssetType == AssetTypes.Image || record.AssetType == AssetTypes.Cursor)
+            if (extension is ".ico" or ".cur" && record.AssetType is AssetTypes.Image or AssetTypes.Cursor)
+            {
+                using var icon = new Icon(stream);
+                _image.Image = icon.ToBitmap();
+                _details.AppendText($"\r\nDimensions: {icon.Width} × {icon.Height}");
+                _text.Visible = false;
+                _image.Visible = true;
+            }
+            else if (record.AssetType == AssetTypes.Image || record.AssetType == AssetTypes.Cursor)
             {
                 using var image = Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: true);
 

@@ -302,6 +302,74 @@ public sealed class NestedEditorDockingTests
         }
     });
 
+    [Fact]
+    public void AssetGridSortsNaturallyAndPreviewsSelectedImage() => RunSta(() =>
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "GondwanaDocking-" + Guid.NewGuid());
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            using var assets = AssetsFile.LoadOrCreate(Path.Combine(directory, "sort.gaf"));
+            using var small = new MemoryStream([1, 2]);
+            using var large = new MemoryStream(new byte[1024]);
+            using var bitmap = new Bitmap(8, 6);
+            using var image = new MemoryStream();
+            bitmap.SetPixel(0, 0, Color.LimeGreen);
+            bitmap.Save(image, System.Drawing.Imaging.ImageFormat.Png);
+            image.Position = 0;
+            assets.Add(AssetTypes.Misc, "tile-2.txt", small);
+            assets.Add(AssetTypes.Misc, "tile-10.txt", large);
+            assets.Add(AssetTypes.Image, "tile-3.png", image);
+            using var host = new Form { Size = new Size(1400, 900), Opacity = 0, ShowInTaskbar = false };
+            using var editor = new AssetEditorControl(assets);
+            editor.ResetLayout();
+            host.Controls.Add(editor);
+            host.Show();
+            Application.DoEvents();
+            var grid = Assert.Single(Descendants(editor).OfType<DataGridView>());
+            Assert.False(grid.RowHeadersVisible);
+            Assert.Equal(new[] { "Icon", "Name", "Type", "Size" }, grid.Columns.Cast<DataGridViewColumn>().Select(column => column.Name));
+
+            string[] Names() => grid.Rows.Cast<DataGridViewRow>()
+                .Select(row => (string)row.Cells["Name"].Value).ToArray();
+
+            void ClickHeader(string name)
+            {
+                var method = typeof(DataGridView).GetMethod(
+                    "OnColumnHeaderMouseClick",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                method.Invoke(grid, [new DataGridViewCellMouseEventArgs(
+                    grid.Columns[name].Index, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0))]);
+            }
+
+            Assert.Equal(new[] { "tile-2.txt", "tile-3.png", "tile-10.txt" }, Names());
+            grid.CurrentCell = grid.Rows[1].Cells["Name"];
+            ClickHeader("Name");
+            Assert.Equal(new[] { "tile-10.txt", "tile-3.png", "tile-2.txt" }, Names());
+            Assert.Equal("tile-3.png", grid.CurrentRow!.Cells["Name"].Value);
+            ClickHeader("Size");
+            Assert.Equal(new[] { "tile-2.txt", "tile-3.png", "tile-10.txt" }, Names());
+            ClickHeader("Size");
+            Assert.Equal(new[] { "tile-10.txt", "tile-3.png", "tile-2.txt" }, Names());
+            ClickHeader("Type");
+            Assert.Equal("tile-3.png", Names()[0]);
+            Assert.Equal("tile-3.png", grid.CurrentRow!.Cells["Name"].Value);
+
+            var preview = Assert.Single(Descendants(editor).OfType<PictureBox>());
+            Assert.True(SpinWait.SpinUntil(() =>
+            {
+                Application.DoEvents();
+                return preview.Image is not null;
+            }, TimeSpan.FromSeconds(3)));
+            Assert.Equal(new Size(8, 6), preview.Image!.Size);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    });
+
     private static void AssertDefaultPlacement(string kind, DockContent[] panes)
     {
         Point At(string name) => panes.Single(pane => pane.Text == name).PointToScreen(Point.Empty);
