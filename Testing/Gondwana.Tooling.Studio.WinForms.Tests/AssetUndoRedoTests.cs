@@ -84,6 +84,12 @@ public sealed partial class CompositionTests
         Assert.True(editor.History.CanUndo);
         menu.DropDownItems[1].PerformClick();
         search.Text = "nested";
+        // Give the filter toolbar room and restore document focus after the menu command.
+        host.ClientSize = new Size(Math.Max(host.ClientSize.Width, 1400), host.ClientSize.Height);
+        studio?.ActiveDocument?.Activate();
+        host.Activate();
+        Application.DoEvents();
+        search.Select();
         Assert.True(search.TextBox.Focus());
         search.TextBox.SelectAll();
 
