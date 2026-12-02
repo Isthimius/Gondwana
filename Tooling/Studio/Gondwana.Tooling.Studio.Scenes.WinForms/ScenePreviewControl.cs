@@ -390,15 +390,20 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
             }
         }
 
-        using var labelBrush = new SolidBrush(ForeColor);
-
-        e.Graphics.DrawString(
+        var statusText =
             $"Active layer: {_selectedLayer?.ID ?? "(none)"} - {visibleLayers.Count} visible layer(s)\n" +
             $"{(long)_selectedCells.Width * _selectedCells.Height} cell(s) selected - Tile Properties edits active cell ({_selectedX},{_selectedY}) only" +
-            (SpriteStatus is { Length: > 0 } status ? $"\n{status}" : string.Empty),
+            (SpriteStatus is { Length: > 0 } status ? $"\n{status}" : string.Empty);
+        var textOrigin = new PointF(8, 8);
+        var statusBounds = new RectangleF(textOrigin, e.Graphics.MeasureString(statusText, Font));
+        statusBounds.Inflate(4, 4);
+        e.Graphics.FillRectangle(Brushes.White, statusBounds);
+
+        e.Graphics.DrawString(
+            statusText,
             Font,
-            labelBrush,
-            new PointF(8, 8));
+            Brushes.Black,
+            textOrigin);
     }
 
     /// <inheritdoc/>
