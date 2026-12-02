@@ -93,6 +93,10 @@ public sealed partial class CompositionTests
         host.Activate();
         Assert.True(editor.ShowPane("Assets"));
         Application.DoEvents();
+        // Keep the search control on the main strip for this keyboard-routing test.
+        search.Overflow = ToolStripItemOverflow.Never;
+        strip.PerformLayout();
+        Application.DoEvents();
         Assert.Equal(ToolStripItemPlacement.Main, search.Placement);
         Assert.True(grid.Focus());
         Assert.True(search.TextBox.Focus(), $"Search visible={search.TextBox.Visible}, CanFocus={search.TextBox.CanFocus}, strip width={strip.Width}");
