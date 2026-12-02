@@ -19,7 +19,7 @@ public sealed class AssetEditorControl : UserControl
 {
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } =
-        Array.AsReadOnly(["Assets", "Status"]);
+        Array.AsReadOnly(["Assets"]);
 
     private const string AssetFileFilter = "Asset Files (*.gaf;*.zip)|*.gaf;*.zip|All Files (*.*)|*.*";
 
@@ -222,12 +222,13 @@ public sealed class AssetEditorControl : UserControl
 
         _grid.SelectionChanged += (_, _) => UpdateUiState();
 
-        var statusStrip = new StatusStrip();
+        var statusStrip = new StatusStrip { Dock = DockStyle.Bottom, SizingGrip = false };
         _statusLabel = new ToolStripStatusLabel();
         statusStrip.Items.Add(_statusLabel);
 
         _workspace = new EditorDockWorkspace("gaf");
         Controls.Add(_workspace);
+        Controls.Add(statusStrip);
         var dock = _workspace.DockPanel;
 
         var entries = _workspace.AddPane(
@@ -237,9 +238,7 @@ public sealed class AssetEditorControl : UserControl
             filterTools,
             fileTools);
 
-        var status = _workspace.AddPane("status", "Status", statusStrip);
         _workspace.Place(entries, () => entries.Show(dock, DockState.Document));
-        _workspace.Place(status, () => status.Show(entries.Pane, DockAlignment.Bottom, 55d / 650));
         _workspace.InitializeLayout();
 
         ToolingAppearance.Apply(this);

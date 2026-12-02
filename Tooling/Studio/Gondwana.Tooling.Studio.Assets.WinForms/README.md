@@ -31,8 +31,8 @@ The editor follows the same WinForms workspace model as the Gondwana Tilesheets 
   and in-memory `AssetsFile` instance.
 - Documents and the **Asset files** workspace can be docked, floated, resized, and
   rearranged. **View → Asset files** restores the outer workspace if it is hidden.
-  The same **View** menu restores **Assets** or **Status** in the active GAF editor,
-  and **Show all asset panes** restores both.
+  The same **View** menu restores **Assets** in the active GAF editor.
+  The status bar remains fixed at the bottom of each document.
 - The editor surfaces use the same VS2015-style dark docking theme as the Tilesheets
   tool. Native Windows file dialogs and window chrome continue to follow Windows.
 
@@ -173,19 +173,17 @@ MIT
 ## Editor-local docking
 
 AssetEditorControl remains a reusable WinForms UserControl. Each instance owns an
-inner DockPanelSuite surface with these panes: Assets (entry grid, filters, and commands) and Status.
+inner DockPanelSuite surface with one Assets pane (entry grid, filters, and commands).
+A conventional status bar below the docking surface reports operation results.
 The standalone application still hosts the entire editor as **one outer document**;
 the working-directory browser and other documents belong to the outer DockPanel.
 An embedding host does not need to create or manage the internal panes.
 
-The default layout follows the previous editor arrangement. Panes can be docked,
-tabbed, and split inside their own editor. All inner panes use document-style
-groups with tabs at the top, including panes initially placed at the sides or
-bottom. Floating and auto-hide are disabled for inner panes.
+The Assets pane uses a document-style group with its tab at the top.
+Floating and auto-hide are disabled for the inner pane. The status bar is not dockable.
 Closing a pane using its close button hides it without closing the document.
-Use **View** to restore an individual pane in the active GAF document, or choose
-**Show all asset panes**. A restored pane returns to its previous split/tab group
-for that open document.
+Use **View** to restore the Assets pane in the active GAF document, or choose
+**Show all asset panes**. The status bar remains visible independently of pane visibility.
 Layouts, including hidden panes, persist per editor type and entry application.
 
 The small helper in Tooling/Studio/Shared/WinForms/EditorDockWorkspace.cs is source-linked
