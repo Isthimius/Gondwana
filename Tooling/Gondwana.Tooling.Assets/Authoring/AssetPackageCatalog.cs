@@ -8,6 +8,28 @@ namespace Gondwana.Tooling.Tilesheets.Sources;
 /// </summary>
 public sealed class AssetPackageCatalog : IDisposable
 {
+    /// <summary>Optional host override for an exact typed entry in an open document. Return null only for packages not owned by the host; missing entries must throw. Returned streams belong to the caller.</summary>
+    public Func<string, AssetTypes, string, Stream?>? OpenAssetOverride { get; set; }
+
+    internal bool EnforcePreviewLimits { get; set; }
+    private long _previewPixelsRemaining = 64_000_000;
+
+    internal void ReservePreviewImage(int width, int height)
+    {
+        if (!EnforcePreviewLimits)
+            return;
+
+        long pixels = (long)width * height;
+
+        if (pixels > 16_000_000)
+            throw new InvalidDataException("Preview image exceeds 16 million pixels.");
+
+        if (pixels > _previewPixelsRemaining)
+            throw new InvalidDataException("Preview dependencies exceed the 64 million pixel cache limit. Reselect the asset to clear the cache.");
+
+        _previewPixelsRemaining -= pixels;
+    }
+
     /// <summary>Returns an already authenticated credential without prompting or loading a package.</summary>
     public string? CachedPassword(string path) => _packages.GetValueOrDefault(Path.GetFullPath(path))?.Password;
 
@@ -79,9 +101,21 @@ public sealed class AssetPackageCatalog : IDisposable
     /// <exception cref="InvalidDataException">The package cannot be loaded or the exact typed entry cannot be read.</exception>
     public Stream OpenAsset(string archivePath, AssetTypes type, string entryName)
     {
-        PackageAccessed?.Invoke(Path.GetFullPath(archivePath));
+        var normalized = Path.GetFullPath(archivePath);
+        PackageAccessed?.Invoke(normalized);
+
+        if (OpenAssetOverride?.Invoke(normalized, type, entryName) is { } borrowed)
+            return borrowed;
+
         var fullPath = NormalizeExistingPath(archivePath);
         var package = GetPackage(fullPath);
+
+        return OpenExactAsset(package, type, entryName);
+    }
+
+    /// <summary>Opens an exact typed entry from a borrowed in-memory archive, including unsaved changes, without registering or disposing that archive.</summary>
+    public static Stream OpenExactAsset(AssetsFile package, AssetTypes type, string entryName)
+    {
 
         // AssetsFile.Get intentionally falls back to base-name matching when an
         // exact name is absent. Persistent GTS references must not use that fallback:
@@ -96,12 +130,12 @@ public sealed class AssetPackageCatalog : IDisposable
         if (exactEntry is null)
         {
             throw new InvalidDataException(
-                $"{type} asset '{entryName}' was not found in '{fullPath}' with the expected type.");
+                $"{type} asset '{entryName}' was not found in '{package.SourcePath}' with the expected type.");
         }
 
         return package.Get(type, exactEntry.AssetName)
                ?? throw new InvalidDataException(
-                   $"{type} asset '{entryName}' could not be read from '{fullPath}'.");
+                   $"{type} asset '{entryName}' could not be read from '{package.SourcePath}'.");
     }
 
     /// <summary>Attempts to open and dispose an exact image entry, using the cache and password callback as needed.</summary>

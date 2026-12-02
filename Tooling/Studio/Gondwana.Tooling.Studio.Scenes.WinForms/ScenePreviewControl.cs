@@ -1,11 +1,11 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
-using Gondwana.Drawing;
 using Gondwana.Drawing.Coordinates;
 using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Scenes.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
@@ -73,8 +73,6 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
     private const float ZoomStepFactor = 1.25f;
     private const float PreviewMargin = 28f;
     private SceneDefinition? _definition;
-    private Func<string, SceneTilesheetSource?>? _findTilesheet;
-    private Func<string, SceneAnimationSource?>? _findAnimation;
     private Func<SceneLayerDefinition, bool>? _showLayer;
     private SceneLayerDefinition? _selectedLayer;
     private int _selectedX;
@@ -84,7 +82,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
 
     private RectangleF _worldBounds = RectangleF.Empty;
     private PointF _offset;
-    private readonly Dictionary<SceneLayerDefinition, ProjectionCache> _projections = [];
+    private readonly ScenePreviewRenderer _renderer = new();
 
     /// <summary>Gets displayed pixels per world pixel.</summary>
     public float Zoom { get; private set; } = 1f;
@@ -131,19 +129,8 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
 
         CancelSpriteGesture();
         _definition = definition;
-        _findTilesheet = findTilesheet;
-        _findAnimation = findAnimation;
+        _renderer.Configure(definition, findTilesheet, findAnimation);
         _showLayer = showLayer;
-
-        var currentLayers = definition.Layers.ToHashSet();
-
-        foreach (var stale in _projections.Keys
-                     .Where(layer => !currentLayers.Contains(layer))
-                     .ToArray())
-        {
-            _projections[stale].Layer.Dispose();
-            _projections.Remove(stale);
-        }
 
         UpdateSceneBounds();
         UpdateExtent();
@@ -893,58 +880,8 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
-    private RectangleF CalculateWorldBounds(
-        IReadOnlyList<SceneLayerDefinition> layers)
-    {
-        RectangleF bounds = RectangleF.Empty;
-        bool hasBounds = false;
-
-        foreach (var layer in layers)
-        {
-            var projection = GetProjection(layer);
-            var rect = projection.GetLayerBoundsPx();
-
-            foreach (var tile in layer.Tiles.Where(tile =>
-                         tile.Visible &&
-                         tile.X >= 0 &&
-                         tile.Y >= 0 &&
-                         tile.X < layer.Columns &&
-                         tile.Y < layer.Rows))
-            {
-                var frame = ResolvePreviewFrame(tile);
-                var source = frame is null ? null : ResolveTilesheetSource(frame, tile.AnimationKey);
-
-                if (frame is not null && source?.TryResolve(frame, out var region, out _) == true)
-                    rect = RectangleF.Union(
-                        rect,
-                        TileTransformGeometry.GetVisualBounds(
-                            Rectangle.Round(
-                                TileBounds(
-                                    projection,
-                                    layer,
-                                    tile.X,
-                                    tile.Y)),
-                            region!.TileSize,
-                            region.Overhang,
-                            tile.Transform));
-            }
-
-            if (rect.IsEmpty)
-                continue;
-
-            bounds = hasBounds
-                ? RectangleF.Union(bounds, rect)
-                : rect;
-
-            hasBounds = true;
-        }
-
-        if (!hasBounds)
-            return RectangleF.Empty;
-
-        bounds.Inflate(8, 8);
-        return bounds;
-    }
+    private RectangleF CalculateWorldBounds(IReadOnlyList<SceneLayerDefinition> layers) =>
+        _renderer.CalculateWorldBounds(layers);
 
     private void UpdateSceneBounds()
     {
@@ -1058,55 +995,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
                 : Color.FromArgb(65, 65, 70),
             1f);
 
-        foreach (var tile in layer.Tiles)
-        {
-            if (!tile.Visible)
-                continue;
-
-            if (tile.X < 0 || tile.Y < 0 || tile.X >= layer.Columns || tile.Y >= layer.Rows)
-                continue;
-
-            var frame = ResolvePreviewFrame(tile);
-
-            if (frame is null)
-                continue;
-
-            var source = ResolveTilesheetSource(frame, tile.AnimationKey);
-
-            if (source?.Image is null ||
-                !source.TryResolve(frame, out var region, out var sourceBounds))
-            {
-                DrawMissingFrame(
-                    graphics,
-                    projection,
-                    layer,
-                    tile.X,
-                    tile.Y);
-
-                continue;
-            }
-
-            var cell = Rectangle.Round(
-                TileBounds(
-                    projection,
-                    layer,
-                    tile.X,
-                    tile.Y));
-
-            var world = TileTransformGeometry.GetVisualBounds(cell, region!.TileSize, region.Overhang, tile.Transform);
-            var screen = ToScreen(world);
-
-            graphics.DrawImage(
-                source.Image,
-                new[]
-                {
-                    TileTransformGeometry.MapToDestination(new(0, 0), screen, tile.Transform),
-                    TileTransformGeometry.MapToDestination(new(1, 0), screen, tile.Transform),
-                    TileTransformGeometry.MapToDestination(new(0, 1), screen, tile.Transform)
-                },
-                sourceBounds,
-                GraphicsUnit.Pixel);
-        }
+        _renderer.DrawLayer(graphics, layer, ToScreen);
 
         // Authored GSCN tiles materialize at Z=0. GSPR instances start at Z=1.
         foreach (var sprite in SpritesInDrawOrder(layer))
@@ -1195,87 +1084,11 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
         }
     }
 
-    private SceneFrameDefinition? ResolvePreviewFrame(
-        SceneLayerTileDefinition tile)
-    {
-        if (!string.IsNullOrWhiteSpace(tile.AnimationKey))
-        {
-            var animation = _findAnimation?.Invoke(tile.AnimationKey);
-            var frame = animation?.FirstPreviewFrame();
-
-            if (frame is not null)
-                return frame;
-        }
-
-        return tile.Frame;
-    }
-
-    private SceneTilesheetSource? ResolveTilesheetSource(
-        SceneFrameDefinition frame,
-        string? animationKey)
-    {
-        var animation = string.IsNullOrWhiteSpace(animationKey) ? null : _findAnimation?.Invoke(animationKey);
-
-        // An animation's explicit source belongs to that animation, even when the
-        // scene declares a different archive/loose source with the same logical name.
-        if (animation?.Definition.TilesheetSources.Any(source => source.Tilesheet == frame.Tilesheet) == true)
-            return animation.FindTilesheet(frame.Tilesheet);
-
-        var source = _findTilesheet?.Invoke(frame.Tilesheet);
-
-        if (source is not null)
-            return source;
-
-        if (string.IsNullOrWhiteSpace(animationKey))
-            return null;
-
-        return _findAnimation?
-            .Invoke(animationKey)?
-            .FindTilesheet(frame.Tilesheet);
-    }
-
-    private void DrawMissingFrame(
-        Graphics graphics,
-        ProjectionLayer projection,
-        SceneLayerDefinition layer,
-        int x,
-        int y)
-    {
-        var screen = Rectangle.Round(
-            ToScreen(
-                TileBounds(
-                    projection,
-                    layer,
-                    x,
-                    y)));
-
-        using var brush = new SolidBrush(
-            Color.FromArgb(
-                55,
-                80,
-                80,
-                80));
-
-        using var pen = new Pen(Color.DarkGray);
-        graphics.FillRectangle(brush, screen);
-        graphics.DrawRectangle(pen, screen);
-    }
-
-    private static RectangleF TileBounds(
-        ProjectionLayer projection,
-        SceneLayerDefinition definition,
-        int x,
-        int y)
-    {
-        var tile = projection[x, y];
-
-        return tile is null
-            ? RectangleF.Empty
-            : tile.DrawLocationWorld;
-    }
+    private static RectangleF TileBounds(SceneLayer projection, SceneLayerDefinition definition, int x, int y) =>
+        ScenePreviewRenderer.TileBounds(projection, definition, x, y);
 
     private static PointF[] TileOutline(
-        ProjectionLayer projection,
+        SceneLayer projection,
         SceneLayerDefinition definition,
         int x,
         int y)
@@ -1289,33 +1102,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
                 .ToArray();
     }
 
-    private ProjectionLayer GetProjection(SceneLayerDefinition definition)
-    {
-        var fingerprint = new ProjectionFingerprint(
-            definition.Columns,
-            definition.Rows,
-            definition.TileWidth,
-            definition.TileHeight,
-            definition.CoordinateSystemType,
-            definition.OriginPx);
-
-        if (_projections.TryGetValue(definition, out var cached) &&
-            cached.Fingerprint == fingerprint)
-        {
-            return cached.Layer;
-        }
-
-        if (cached is not null)
-            cached.Layer.Dispose();
-
-        var projection = ProjectionLayer.Create(definition);
-
-        _projections[definition] = new ProjectionCache(
-            fingerprint,
-            projection);
-
-        return projection;
-    }
+    private SceneLayer GetProjection(SceneLayerDefinition definition) => _renderer.GetProjection(definition);
 
     private RectangleF ToScreen(RectangleF world) =>
         new(
@@ -1351,63 +1138,10 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
             CancelGesture();
             CancelSpriteGesture();
 
-            foreach (var cached in _projections.Values)
-                cached.Layer.Dispose();
-
-            _projections.Clear();
+            _renderer.Dispose();
         }
 
         base.Dispose(disposing);
     }
 
-    private sealed record ProjectionCache(
-        ProjectionFingerprint Fingerprint,
-        ProjectionLayer Layer);
-
-    private readonly record struct ProjectionFingerprint(
-        int Columns,
-        int Rows,
-        int TileWidth,
-        int TileHeight,
-        CoordinateSystemTypes CoordinateSystemType,
-        Point OriginPx);
-
-    private sealed class ProjectionLayer : SceneLayer
-    {
-        private ProjectionLayer(
-            int columns,
-            int rows,
-            int width,
-            int height,
-            CoordinateSystemTypes coordinateSystem)
-            : base(
-                Math.Max(1, columns),
-                Math.Max(1, rows),
-                width,
-                height,
-                1f,
-                coordinateSystem)
-        {
-        }
-
-        /// <summary>
-        /// Creates a new projection layer.
-        /// </summary>
-        /// <param name="definition">The persisted definition to process.</param>
-        /// <returns>The resulting projection layer.</returns>
-        public static ProjectionLayer Create(SceneLayerDefinition definition)
-        {
-            var layer = new ProjectionLayer(
-                definition.Columns,
-                definition.Rows,
-                Math.Max(1, definition.TileWidth),
-                Math.Max(1, definition.TileHeight),
-                definition.CoordinateSystemType)
-            {
-                OriginPx = definition.OriginPx
-            };
-
-            return layer;
-        }
-    }
 }

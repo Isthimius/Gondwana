@@ -1,4 +1,5 @@
 using Gondwana.Assets;
+using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
@@ -82,7 +83,29 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
             ? entry
             : throw new InvalidDataException("Packed source has no exact entry name.");
 
-    private Stream Open(AuthoringResource resource, AssetTypes expectedType)
+    internal static AuthoringResource DefinitionSource(
+        AssetTypes type,
+        string? loosePath,
+        string? archivePath,
+        string? entry,
+        string baseDirectory,
+        string? containingArchive = null)
+    {
+        if (!string.IsNullOrWhiteSpace(entry))
+            return new(
+                string.IsNullOrWhiteSpace(archivePath)
+                    ? containingArchive ?? throw new InvalidDataException("Packed definition has no archive source.")
+                    : ResolvePath(archivePath, baseDirectory),
+                type,
+                RequireEntry(entry));
+
+        if (!string.IsNullOrWhiteSpace(archivePath))
+            throw new InvalidDataException("Packed definition has no exact entry name.");
+
+        return new(ResolvePath(loosePath!, baseDirectory), type);
+    }
+
+    internal Stream Open(AuthoringResource resource, AssetTypes expectedType)
     {
         if (resource.AssetType != expectedType)
             throw new InvalidDataException(
@@ -90,10 +113,47 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
 
         beforeRead?.Invoke(resource.Path);
 
-        return resource.EntryName is null
+        var stream = resource.EntryName is null
             ? File.OpenRead(resource.Path)
             : packages.OpenAsset(resource.Path, expectedType, RequireEntry(resource.EntryName));
+
+        long limit = expectedType switch
+        {
+            AssetTypes.Audio => 256L * 1024 * 1024,
+            AssetTypes.Image or AssetTypes.Cursor => 64L * 1024 * 1024,
+            _ => 16L * 1024 * 1024
+        };
+
+        if (packages.EnforcePreviewLimits && (!stream.CanSeek || stream.Length > limit))
+        {
+            stream.Dispose();
+            throw new InvalidDataException($"Preview resource exceeds {limit / (1024 * 1024)} MiB: {resource.EntryName ?? resource.Path}");
+        }
+
+        return stream;
     }
+
+    internal (string Identity, object Member)[] LoadPreviewDefinitions(AuthoringResource resource)
+    {
+        using var stream = Open(resource, resource.AssetType);
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return PackDefinitionDocument.Read(resource.AssetType, buffer.ToArray(), resource.EntryName ?? resource.Path)
+                   ?.Members().ToArray() ?? throw new InvalidDataException("Not a native definition document.");
+    }
+
+    internal static AuthoringResource AudioSource(AudioResourceDefinition source, string baseDirectory, string? containingArchive) =>
+        source.SourceKind switch
+        {
+            AudioResourceSourceKind.LooseFile => new(ResolvePath(source.FilePath!, baseDirectory), AssetTypes.Audio),
+            AudioResourceSourceKind.PackedAsset => new(
+                string.IsNullOrWhiteSpace(source.AssetsFilePath)
+                    ? containingArchive ?? throw new InvalidDataException("Packed audio has no archive source.")
+                    : ResolvePath(source.AssetsFilePath, baseDirectory),
+                AssetTypes.Audio,
+                RequireEntry(source.AssetEntryName)),
+            _ => throw new InvalidDataException("This audio source is not a local resource.")
+        };
 
     /// <summary>Loads one logical tilesheet definition from an explicit loose or packed resource.</summary>
     /// <param name="resource">Physical location with the expected TilesheetDefinition asset type.</param>
@@ -317,7 +377,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
                 new AuthoringResource(archive, AssetTypes.Image, image.AssetEntryName),
                 AssetTypes.Image);
 
-            return SKBitmap.Decode(stream) ?? throw new InvalidDataException(
+            return Decode(stream) ?? throw new InvalidDataException(
                 $"Packed image '{image.AssetEntryName}' in '{archive}' is unsupported or corrupt.");
         }
 
@@ -325,9 +385,19 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
             throw new InvalidDataException("Packed image has no exact entry name.");
 
         var path = ResolvePath(image.FilePath!, baseDirectory);
-        beforeRead?.Invoke(path);
-
-        return SKBitmap.Decode(path) ??
+        using var loose = Open(new(path, AssetTypes.Image), AssetTypes.Image);
+        return Decode(loose) ??
                throw new InvalidDataException($"Image '{path}' is missing, unsupported or corrupt.");
+    }
+
+    private SKBitmap? Decode(Stream stream)
+    {
+        using var codec = SKCodec.Create(stream);
+
+        if (codec is null)
+            return null;
+
+        packages.ReservePreviewImage(codec.Info.Width, codec.Info.Height);
+        return SKBitmap.Decode(codec);
     }
 }

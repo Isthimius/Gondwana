@@ -53,8 +53,8 @@ internal sealed class AnimationPreviewControl : Control
         Dock = DockStyle.Fill;
         DoubleBuffered = true;
         ResizeRedraw = true;
-        BackColor = Color.FromArgb(30, 30, 30);
-        ForeColor = Color.Gainsboro;
+        BackColor = ToolingAppearance.Palette.Surface;
+        ForeColor = ToolingAppearance.Palette.Foreground;
         _timer.Tick += (_, _) => TickPreview();
     }
 
@@ -306,8 +306,8 @@ internal sealed class AnimationPreviewControl : Control
 
         using (var checker = new HatchBrush(
                    HatchStyle.LargeCheckerBoard,
-                   Color.FromArgb(52, 52, 52),
-                   Color.FromArgb(40, 40, 40)))
+                   ToolingAppearance.Palette.Surface,
+                   ToolingAppearance.Palette.Background))
         {
             graphics.FillRectangle(checker, ClientRectangle);
         }
@@ -425,10 +425,18 @@ internal sealed class AnimationPreviewControl : Control
             message,
             Font,
             ClientRectangle,
-            Color.Silver,
+            ForeColor,
             TextFormatFlags.WordBreak |
             TextFormatFlags.HorizontalCenter |
             TextFormatFlags.VerticalCenter);
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+
+        if (!Visible)
+            Pause();
     }
 
     /// <inheritdoc/>
