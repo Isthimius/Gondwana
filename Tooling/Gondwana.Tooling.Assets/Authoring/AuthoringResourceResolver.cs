@@ -114,7 +114,11 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
         beforeRead?.Invoke(resource.Path);
 
         var stream = resource.EntryName is null
-            ? File.OpenRead(resource.Path)
+            ? new FileStream(
+                resource.Path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read | FileShare.Delete)
             : packages.OpenAsset(resource.Path, expectedType, RequireEntry(resource.EntryName));
 
         long limit = expectedType switch

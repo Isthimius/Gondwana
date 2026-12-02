@@ -6,6 +6,7 @@ using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Audio.Editing;
 using Gondwana.Tooling.Audio.WinForms;
 using Gondwana.Tooling.Studio.Animations.WinForms;
@@ -17,6 +18,24 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed partial class CompositionTests
 {
+    [Fact]
+    public void EnhancedPreviewLooseReadsAllowAtomicReplacementWithoutChangingTheirSnapshot() => RunSta(root =>
+    {
+        var path = Path.Combine(root, "image.png");
+        var replacement = Path.Combine(root, "replacement.png");
+        WritePreviewImage(path, Color.Red);
+        WritePreviewImage(replacement, Color.Blue);
+        var original = File.ReadAllBytes(path);
+        var next = File.ReadAllBytes(replacement);
+        using var packages = new AssetPackageCatalog();
+        using var stream = new AuthoringResourceResolver(packages).Open(new(path, AssetTypes.Image), AssetTypes.Image);
+        File.Replace(replacement, path, destinationBackupFileName: null);
+        using var buffered = new MemoryStream();
+        stream.CopyTo(buffered);
+        Assert.Equal(original, buffered.ToArray());
+        Assert.Equal(next, File.ReadAllBytes(path));
+    });
+
     [Fact]
     public void EnhancedPreviewUsesUnsavedTypedArchiveEntriesAndNeverOwnsTheArchive() => RunSta(root =>
     {

@@ -205,7 +205,9 @@ public sealed partial class CompositionTests
         }
 
         WaitForArchives(studio.Browser);
-        File.Move(Path.Combine(root, "replacement.gaf"), path, overwrite: true);
+        // File.Move(overwrite: true) rejects an open Windows reader even with
+        // FileShare.Delete. Model an atomic external replacement, as the monitor supports.
+        File.Replace(Path.Combine(root, "replacement.gaf"), path, destinationBackupFileName: null);
         studio.ReloadPreviews(animation); // The formerly verified credential is now rejected.
 
         studio.AssetPassword = _ =>

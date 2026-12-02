@@ -204,7 +204,7 @@ public sealed class AssetPackageCatalog : IDisposable
 
         try
         {
-            using var stream = File.OpenRead(fullPath);
+            using var stream = OpenPackageRead(fullPath);
 
             package = AssetsFile.Load(
                 stream,
@@ -236,7 +236,7 @@ public sealed class AssetPackageCatalog : IDisposable
 
             try
             {
-                using var stream = File.OpenRead(fullPath);
+                using var stream = OpenPackageRead(fullPath);
 
                 package = AssetsFile.Load(
                     stream,
@@ -262,6 +262,14 @@ public sealed class AssetPackageCatalog : IDisposable
         _packages.Add(fullPath, package);
         return package;
     }
+
+    // A background preview may finish reading its snapshot while an authoring
+    // save atomically replaces the file. In-place writers remain excluded.
+    private static FileStream OpenPackageRead(string path) => new(
+        path,
+        FileMode.Open,
+        FileAccess.Read,
+        FileShare.Read | FileShare.Delete);
 
     private static string NormalizeExistingPath(string path)
     {

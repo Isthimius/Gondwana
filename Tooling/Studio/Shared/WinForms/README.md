@@ -147,6 +147,8 @@ editor thread and loads/decodes on a worker. Selection versions reject stale
 results, cancellation detaches callbacks, and session disposal waits off the UI
 thread for outstanding reads. Owned source images and projection caches outlive
 the controls borrowing them. The catalog never disposes the edited archive.
+Physical readers permit atomic file replacement while finishing their opened
+snapshot; in-place writes remain excluded during the read.
 
 The shared audio control lazily opens `IAudioPlaybackHandle` instances through
 `NAudioAudioBackend`, without `AudioResourceManager`. Late handles have an owner
