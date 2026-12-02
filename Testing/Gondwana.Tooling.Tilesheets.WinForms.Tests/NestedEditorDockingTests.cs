@@ -46,7 +46,7 @@ public sealed class NestedEditorDockingTests
             string[] expected = kind switch
             {
                 "GTS" => ["Image", "Definition", "Region", "Frame", "Validation"],
-                "GAF" => ["Assets"],
+                "GAF" => ["Assets", "Preview"],
                 _ => ["GTS frame sources", "Preview", "Animation frames", "Animation properties", "Validation"]
             };
 
@@ -263,7 +263,7 @@ public sealed class NestedEditorDockingTests
                 var search = Assert.Single(items.OfType<ToolStripTextBox>());
                 Assert.Equal(2, grid.Rows.Count);
                 var dock = InnerDock(editor);
-                Assert.Equal("Assets", Assert.Single(dock.Contents.Cast<DockContent>()).Text);
+                Assert.Equal(new[] { "Assets", "Preview" }, dock.Contents.Cast<DockContent>().Select(pane => pane.Text).Order().ToArray());
                 Assert.Empty(editor.Controls.OfType<StatusStrip>());
                 Assert.Equal(DockStyle.Bottom, status.Dock);
                 Assert.False(status.SizingGrip);
@@ -273,7 +273,7 @@ public sealed class NestedEditorDockingTests
                 Assert.False(editor.IsPaneVisible("Status"));
                 type.SelectedItem = AssetTypes.Misc;
                 Assert.Single(grid.Rows.Cast<DataGridViewRow>());
-                Assert.Equal("notes", grid.Rows[0].Cells[1].Value);
+                Assert.Equal("notes", grid.Rows[0].Cells["Name"].Value);
                 type.SelectedIndex = 0;
                 search.Text = "sprite";
                 Assert.Single(grid.Rows.Cast<DataGridViewRow>());
@@ -321,7 +321,7 @@ public sealed class NestedEditorDockingTests
             Assert.True(At("Animation properties").Y < At("Validation").Y);
         }
         else
-            Assert.Equal("Assets", Assert.Single(panes).Text);
+            Assert.True(At("Assets").X < At("Preview").X);
     }
 
     private static DockPanel InnerDock(Control editor) => Assert.Single(Descendants(editor).OfType<DockPanel>());

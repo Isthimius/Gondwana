@@ -599,8 +599,8 @@ public sealed partial class CompositionTests
         var grid = Descendants(editor).OfType<DataGridView>().Single();
         var location = NativeLocation(path, format);
         var row = grid.Rows.Cast<DataGridViewRow>().Single(item =>
-            Equals(item.Cells[0].Value, location.AssetType) &&
-            Equals(item.Cells[1].Value, location.AssetEntryName));
+            Equals(item.Cells["Type"].Value, location.AssetType) &&
+            Equals(item.Cells["Name"].Value, location.AssetEntryName));
         var doubleClick = typeof(DataGridView).GetMethod(
             "OnCellDoubleClick",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;

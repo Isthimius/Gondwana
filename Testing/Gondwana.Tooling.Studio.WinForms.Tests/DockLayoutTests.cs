@@ -188,8 +188,8 @@ public sealed class DockLayoutTests
     {
         using (var editor = Editor("gaf"))
         {
-            var pane = Assert.Single(Panes(editor.Model));
-            Assert.Equal("Assets", pane.Text);
+            var pane = Panes(editor.Model).Single(p => p.Text == "Assets");
+            Assert.Contains(Panes(editor.Model), p => p.Text == "Preview");
             pane.Hide();
         }
 
@@ -197,7 +197,7 @@ public sealed class DockLayoutTests
 
         using (var editor = Editor("gaf"))
         {
-            var pane = Assert.Single(Panes(editor.Model));
+            var pane = Panes(editor.Model).Single(p => p.Text == "Assets");
             Assert.True(pane.IsHidden);
             Assert.False(editor.Model.ShowPane("Status"));
             Assert.Empty(editor.Model.Editor.Controls.OfType<StatusStrip>());
@@ -205,7 +205,7 @@ public sealed class DockLayoutTests
             Assert.False(pane.IsHidden);
             editor.Model.ResetLayout();
             Assert.False(File.Exists(Layout("gaf")));
-            Assert.Equal("Assets", Assert.Single(Panes(editor.Model)).Text);
+            Assert.Equal(new[] { "Assets", "Preview" }, Panes(editor.Model).Select(p => p.Text).Order().ToArray());
         }
     });
 
