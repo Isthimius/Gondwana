@@ -231,6 +231,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             "gani",
             (path, select) => Document.ImportDefinitions(path, select));
 
+        definitionBar.UseModalRenameAfterSelector();
         Controls.Add(definitionBar);
         Document.Changed += definitionBar.RefreshMembers;
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
