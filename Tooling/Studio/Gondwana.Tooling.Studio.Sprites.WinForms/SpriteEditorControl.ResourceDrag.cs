@@ -123,7 +123,7 @@ public sealed partial class SpriteEditorControl
     private static ResourceDragData? ResourceData(DragEventArgs e) =>
         (e.AllowedEffect & DragDropEffects.Copy) == 0
             ? null
-            : e.Data switch
+            : ResourceDragData.Read(e.Data) switch
             {
                 ResourceDragData<TilesheetFrameDrag> frame when frame.Address.Location.AssetType ==
                                                                 AssetTypes.TilesheetDefinition => frame,
@@ -169,7 +169,7 @@ public sealed partial class SpriteEditorControl
 
     private SpriteInstanceDefinition? DropTarget(ResourceHover? hover, object? sender, DragEventArgs e)
     {
-        if (hover is null || !ReferenceEquals(hover.Data, ResourceData(e)) || !ReferenceEquals(sender, hover.Surface) ||
+        if (hover is null || !hover.Data.Matches(ResourceData(e)) || !ReferenceEquals(sender, hover.Surface) ||
             IsDisposed || Disposing || !Enabled || !hover.Surface.Visible || Document.History.InTransaction ||
             Document.History.IsExecuting ||
             !ReferenceEquals(Document.Definition, hover.Definition) || Document.FilePath != hover.FilePath ||

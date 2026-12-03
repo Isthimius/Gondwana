@@ -103,11 +103,13 @@ public sealed partial class SceneEditorTests
         });
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public void DropPreservesTileMetadataAndReplaysExactSourceAcrossSaveAs(bool packed, bool animation) =>
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    public void DropPreservesTileMetadataAndReplaysExactSourceAcrossSaveAs(bool packed, bool animation, bool external) =>
         WithResourceDropEditor((editor, preview, root) =>
         {
             var (frame, cycle) = CreateDropResources(root, packed);
@@ -143,6 +145,12 @@ public sealed partial class SceneEditorTests
             var data = animation
                 ? (IDataObject)new ResourceDragData<AnimationDrag>(cycle)
                 : new ResourceDragData<TilesheetFrameDrag>(frame);
+
+            if (external)
+            {
+                Assert.True(((DataObject)data).TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
+                data = new DataObject(ResourceDragData.AnimationTransferFormat, json);
+            }
 
             var args = SceneDragAt(
                 preview,
@@ -187,6 +195,14 @@ public sealed partial class SceneEditorTests
             Assert.Equal(DragDropEffects.Copy, args.Effect);
             Assert.Null(tile.Frame);
             Assert.False(document.IsDirty);
+
+            if (external)
+            {
+                Assert.True(((DataObject)data).TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
+                args = new DragEventArgs(new DataObject(ResourceDragData.AnimationTransferFormat, json),
+                    args.KeyState, args.X, args.Y, args.AllowedEffect, DragDropEffects.None);
+            }
+
             RaiseSceneDrag(preview, "Drop", args);
             Assert.Equal(DragDropEffects.Copy, args.Effect);
             Assert.Same(tile, Assert.Single(layer.Tiles));

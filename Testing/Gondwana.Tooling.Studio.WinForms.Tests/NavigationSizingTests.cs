@@ -278,6 +278,7 @@ public sealed partial class CompositionTests
         using var menu = NavigationSizing.CreateMenu(owner);
         menu.DropDownItems.Cast<ToolStripMenuItem>().Single(i => i.Text == "Large").PerformClick();
         var first = tree.ImageList!;
+        var currentFont = tree.Font;
         Assert.NotSame(images, first);
         Assert.Equal("red", first.Images.Keys[0]);
 
@@ -293,6 +294,8 @@ public sealed partial class CompositionTests
 
         images.Images.Add(blue); // Lazy frame thumbnails use numeric indices without keys.
         NavigationSizing.RefreshImages(tree);
+        Assert.Same(currentFont, tree.Font);
+        Assert.True(tree.Font.GetHeight() > 0);
         Assert.True(disposed);
         Assert.Equal(2, tree.ImageList!.Images.Count);
         Assert.Equal("red", tree.ImageList.Images.Keys[0]);
@@ -307,13 +310,18 @@ public sealed partial class CompositionTests
         Assert.True(root.IsExpanded);
         Assert.Equal(0, selections);
         var currentImages = tree.ImageList;
-        var currentFont = tree.Font;
         binding.Apply(NavigationIconSize.Large); // Same size/DPI is a no-op.
         Assert.Same(currentImages, tree.ImageList);
         Assert.Same(currentFont, tree.Font);
         images.Images.Clear();
         NavigationSizing.RefreshImages(tree);
+        Assert.True(tree.Font.GetHeight() > 0);
         Assert.Empty(tree.ImageList!.Images.Cast<Image>());
+
+        // Docking may recreate the native tree after its images have been refreshed.
+        typeof(Control).GetMethod("RecreateHandle", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(tree, null);
+        Assert.True(tree.IsHandleCreated);
+        Assert.Same(selected, tree.SelectedNode);
     });
 
     [Theory]

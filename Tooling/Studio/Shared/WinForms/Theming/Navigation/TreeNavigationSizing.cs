@@ -96,11 +96,15 @@ public sealed class TreeNavigationSizing : IDisposable
 
         try
         {
-            font = new Font(
-                "Segoe UI",
-                NavigationSizing.FontPoints(size),
-                FontStyle.Regular,
-                GraphicsUnit.Point);
+            // WinForms ignores equal-valued Font assignments. Reuse the owned font
+            // so an image/DPI refresh cannot dispose the instance still on the tree.
+            font = _font is not null && Size == size
+                ? _font
+                : new Font(
+                    "Segoe UI",
+                    NavigationSizing.FontPoints(size),
+                    FontStyle.Regular,
+                    GraphicsUnit.Point);
         }
         catch
         {
@@ -134,7 +138,9 @@ public sealed class TreeNavigationSizing : IDisposable
         {
             _tree.EndUpdate();
             previousImages?.Dispose();
-            previousFont?.Dispose();
+
+            if (!ReferenceEquals(previousFont, font))
+                previousFont?.Dispose();
         }
     }
 

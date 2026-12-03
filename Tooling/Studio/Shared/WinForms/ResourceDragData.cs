@@ -2,18 +2,29 @@ using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
-/// <summary>Managed transport for a saved resource and any selection needed on release.</summary>
-/// <remarks>Targets match this object directly. External OLE data is never decoded as an authoring payload.</remarks>
-public abstract class ResourceDragData : DataObject
+/// <summary>Transport for a saved resource and any selection needed on release.</summary>
+/// <remarks>Saved animations also carry a versioned JSON address for drags between tool processes.</remarks>
+public abstract partial class ResourceDragData : DataObject
 {
     private readonly (long Length, DateTime Modified)? _initialStamp;
 
     /// <summary>Gets the source address, which may omit the member until selection completes.</summary>
     public ResourceAddress Address { get; }
 
-    private protected ResourceDragData(Type type, ResourceAddress address, object data) : base(type.FullName!, data)
+    private protected ResourceDragData(
+        Type type,
+        ResourceAddress address,
+        object data,
+        (long Length, DateTime Modified)? initialStamp = null) : base(type.FullName!, data)
     {
         Address = address;
+
+        if (initialStamp is { } stamp)
+        {
+            _initialStamp = stamp;
+            return;
+        }
+
         var info = new FileInfo(address.Location.Path);
 
         if (info.Exists)
@@ -59,7 +70,14 @@ public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAut
     public T? Payload { get; }
 
     /// <summary>Creates a drag from a complete editor selection.</summary>
-    public ResourceDragData(T payload) : base(typeof(T), payload.Address, payload) => Payload = payload;
+    public ResourceDragData(T payload) : this(payload, null)
+    {
+        if (payload is AnimationDrag animation)
+            WriteAnimationTransfer(animation);
+    }
+
+    internal ResourceDragData(T payload, (long Length, DateTime Modified)? initialStamp)
+        : base(typeof(T), payload.Address, payload, initialStamp) => Payload = payload;
 
     /// <summary>Creates a drag that completes its selection only when released onto a compatible target.</summary>
     public ResourceDragData(ResourceAddress address, Func<IWin32Window, AuthoringResourceResolver, T?> select)

@@ -47,7 +47,7 @@ public sealed class NestedEditorDockingTests
             {
                 "GTS" => ["Image", "Definition", "Region", "Frame", "Validation"],
                 "GAF" => ["Assets", "Preview"],
-                _ => ["GTS frame sources", "Preview", "Animation frames", "Animation properties", "Validation"]
+                _ => ["Tilesheets", "Preview", "Animation frames", "Animation properties", "Frame properties", "Validation"]
             };
 
             // Construction/disposal must also work without ever attaching a host.
@@ -383,7 +383,7 @@ public sealed class NestedEditorDockingTests
         }
         else if (kind == "GANI")
         {
-            Assert.True(At("GTS frame sources").X < At("Preview").X);
+            Assert.True(At("Tilesheets").X < At("Preview").X);
             Assert.True(At("Preview").Y < At("Animation frames").Y);
             Assert.True(At("Animation frames").X < At("Animation properties").X);
             Assert.True(At("Animation properties").Y < At("Validation").Y);

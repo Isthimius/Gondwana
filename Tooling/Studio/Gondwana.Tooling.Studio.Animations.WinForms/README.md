@@ -29,20 +29,30 @@ application places that control inside a DockPanelSuite document, and Gondwana S
 - **File → Open GANI** opens one or more `.gani` documents.
 - **File → Add GTS source** loads one or more loose `.gts` definitions as authoring
   sources for the active animation and records those dependencies in the GANI definition.
-- **Add from GAF…** in GTS frame sources selects an exact typed GTS entry and an
+- **Add from GAF…** in Tilesheets selects an exact typed GTS entry and an
   individual logical member. Packed images, including images in that same archive,
-  feed the existing frame tree and previews. Conflicting logical source names are rejected.
+  feed the frame thumbnails and previews. Conflicting logical source names are rejected.
 - Reopening a GANI automatically reloads its recorded loose or packed GTS sources. Legacy GANI
   files without source metadata can recover exactly one matching sibling GTS by logical
   tilesheet name and are then marked dirty so the dependency is persisted on save.
-- The left source browser shows tilesheets, regions, rows and frames lazily. Expand
-  a row and single-click a frame to preview it; double-click the frame or its preview
-  image to append it. The **Add** action performs the same append explicitly.
+- The **Tilesheets** browser shows a tree of tilesheets and regions. Select a region
+  to browse its frames in a continuous, wrapping thumbnail grid beneath the tree.
+  Thumbnails load on demand and are labeled with their zero-based region index.
+  Single-click a frame to inspect its read-only **Frame properties** and **Preview**;
+  double-click the thumbnail or preview to append it. The **Add** action performs
+  the same append explicitly. Keyboard selection and frame drag-and-drop are supported.
+- **Frame properties** displays source position, size, region geometry, image settings,
+  and effective collision values, identifying region defaults and per-frame overrides.
+  It follows the frame shown during playback, restart, and manual stepping.
+  Edit these inherited settings in the GTS editor; browsing does not modify the GANI.
 - The sequence panel provides **Add**, **Remove**, **Up**, and **Down** actions.
 - The property panel edits the GANI key, throttle, cycle type, hide-on-end flag and
   next-cycle key.
 - **Play/Pause**, **Restart**, and **Step** preview the current sequence. Fit, 1x, 2x
   and 4x preview scales use nearest-neighbor sampling.
+- Save the GANI, then use **Drag animation** to assign the selected animation to a
+  scene cell or sprite. This works within Studio and between separate tool windows.
+  The target loads the saved GANI and its dependencies; save any edits before dragging.
 - Structural errors come from `AnimationDefinitionValidator`. Missing or
   unresolvable loaded GTS sources appear as warnings because a GANI file is allowed
   to reference content that is not currently open in the editor.
@@ -96,7 +106,7 @@ Studio already hosts `AnimationEditorControl` directly inside its own document a
 ## Editor-local docking
 
 AnimationEditorControl remains a reusable WinForms UserControl. Each instance owns an
-inner DockPanelSuite surface with these panes: GTS frame sources, Preview, Animation frames, Animation properties, and Validation.
+inner DockPanelSuite surface with these panes: Tilesheets, Frame properties, Preview, Animation frames, Animation properties, and Validation.
 The standalone application still hosts the entire editor as **one outer document**;
 the working-directory browser and other documents belong to the outer DockPanel.
 An embedding host does not need to create or manage the internal panes.
