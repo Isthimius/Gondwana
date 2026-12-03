@@ -973,3 +973,12 @@ Pack and unpack write on invocation; they do not use move/delete's preview/commi
 Move/delete use per-archive `--credentials` maps. Pack/unpack use `--password`; it is also used for external archives they inspect. Move returns 0 on success and 1 on failure. Delete additionally returns 2 when surviving references block a safe preview/commit. Force does not bypass incomplete discovery, invalid paths, missing credentials, or stale plans.
 
 See [Reference Relocation](https://github.com/Isthimius/Gondwana/wiki/Reference-Relocation#shared-tooling-and-safety) for scope, manual crash recovery, open-document restrictions, and deliberate limitations.
+
+## Runtime versus authoring validation
+
+CLI definition validation, import, packaging, and relocation remain authoring-oriented:
+combined validation includes optional source metadata and contextual dependency diagnostics.
+The Core `ValidateRuntime` APIs and runtime convenience loaders intentionally ignore optional
+GANI/GSCN/GSPR source semantics; they do not weaken CLI validation or automatically register
+physical authoring dependencies. GTS images and GSND media remain required runtime inputs.
+See [serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries).

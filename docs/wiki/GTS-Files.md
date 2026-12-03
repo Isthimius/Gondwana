@@ -1,5 +1,19 @@
 A `.gts` file is a **Gondwana Tilesheet definition**. It stores the information Gondwana needs to reconstruct a [`Tilesheet`](Tilesheets): the image source, regions, frame geometry, rendering metadata, and collision metadata.
 
+## Runtime media and provenance
+
+The image location is required runtime data, including a loose image path or packed image
+entry and its containing archive. Region geometry, spacing, margins, overhang, frame metadata,
+mask/alpha settings, and collisions remain runtime requirements. There is no separate
+`ValidateAuthoring` method for GTS: splitting these requirements would weaken image loading.
+
+`TilesheetRegistry` definition-loading overloads accept `trackProvenance: false` to skip
+optional source-fidelity baselines. Actual load-directory and archive context remain available
+for relative images and implicit same-archive image references. Required image validation,
+loading, and load-all rollback are unchanged. Existing overloads continue tracking provenance.
+`FromTilesheet` always retains the required image reference; there is no authoring-reference
+capture flag for this format.
+
 ## Definition documents and logical members
 
 One physical `.gts` file contains a document object with a `Definitions` array.

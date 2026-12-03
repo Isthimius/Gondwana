@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.
 
 
 ### Refactoring
+- Separate native runtime validation/materialization from optional authoring metadata; add authoring-reference capture and provenance opt-outs while preserving file formats, tooling validation, and EngineState source fidelity.
 - Organize RenderSurfaceHost into partial classes ([#606](https://github.com/Isthimius/Gondwana/pull/606))
 
 

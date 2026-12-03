@@ -63,7 +63,7 @@ Game code has direct access to Gondwana's rendering, scene, input, movement, col
 
 **Gondwana Studio** is the Windows authoring environment for Gondwana's persistent content-definition formats. It provides multi-document editing, visual previews, validation, dependency-aware authoring, docking, and persisted workspace layouts.
 
-<img width="100%" alt="image" src="https://github.com/user-attachments/assets/15dbcd65-2c6a-44e8-9038-b7db816dd736" />
+<img width="100%" alt="Gondwana Studio" src="https://github.com/user-attachments/assets/ef5f0d71-7864-4e65-8b01-ab1bc65322e4" />
 
 Studio currently authors:
 

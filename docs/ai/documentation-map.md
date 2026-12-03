@@ -89,7 +89,7 @@ For behavior-sensitive work, pair these pages with searches in `Testing/Gondwana
 
 Relevant pages include:
 
-- **Serialization and EngineState**
+- **Serialization and EngineState** — includes native definition boundaries, runtime/authoring validation, capture options, and provenance independent of snapshots
 - **Understanding Skia Rendering in Gondwana**
 - **Custom Platform Adapters and Render Surfaces**
 - **Performance Tuning**

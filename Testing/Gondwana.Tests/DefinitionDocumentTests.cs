@@ -172,7 +172,7 @@ public sealed class DefinitionDocumentTests : IDisposable
         Assert.Equal(path, provenance.FilePath);
         Assert.Equal("second", provenance.DefinitionIdentity);
         Assert.Null(provenance.AssetsFilePath);
-        Assert.True(provenance.Matches(selected));
+        Assert.True(provenance.MatchesSource(selected));
         using var anonymous = new MemoryStream(File.ReadAllBytes(path));
         Assert.Null(format.Stamp(format.Stream(anonymous, "second")));
         var archivePath = Path.Combine(_root, "content.gaf");

@@ -428,9 +428,16 @@ public sealed class TilesheetRegistry : IDisposable
     /// </summary>
     /// <param name="gtsPath">The file path to the GTS (Gondwana Tilesheet) definition file.</param>
     /// <returns>The newly created and registered <see cref="Tilesheet"/>.</returns>
-    public Tilesheet LoadFromDefinitionFile(string gtsPath)
+    public Tilesheet LoadFromDefinitionFile(string gtsPath) =>
+        LoadFromDefinitionFile(gtsPath, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="gtsPath">The physical GTS document path.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public Tilesheet LoadFromDefinitionFile(string gtsPath, bool trackProvenance)
     {
-        var tilesheet = TilesheetFactory.FromDefinitionFile(gtsPath);
+        var tilesheet = TilesheetFactory.FromDefinitionFile(gtsPath, trackProvenance: trackProvenance);
         Register(tilesheet);
         return tilesheet;
     }
@@ -441,9 +448,17 @@ public sealed class TilesheetRegistry : IDisposable
     /// <param name="definition">The tilesheet definition containing configuration and metadata.</param>
     /// <param name="baseDirectory">The optional dependency base. If null, the actual load location or authoring source is used, falling back to the current directory for anonymous definitions.</param>
     /// <returns>The newly created and registered <see cref="Tilesheet"/>.</returns>
-    public Tilesheet LoadFromDefinition(TilesheetDefinition definition, string? baseDirectory = null)
+    public Tilesheet LoadFromDefinition(TilesheetDefinition definition, string? baseDirectory = null) =>
+        LoadFromDefinition(definition, baseDirectory, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="definition">The tilesheet definition to materialize.</param>
+    /// <param name="baseDirectory">An explicit media directory, or null to use the actual load location followed by source metadata.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public Tilesheet LoadFromDefinition(TilesheetDefinition definition, string? baseDirectory, bool trackProvenance)
     {
-        var tilesheet = TilesheetFactory.FromDefinition(definition, baseDirectory);
+        var tilesheet = TilesheetFactory.FromDefinition(definition, baseDirectory, trackProvenance: trackProvenance);
         Register(tilesheet);
         return tilesheet;
     }
@@ -454,9 +469,17 @@ public sealed class TilesheetRegistry : IDisposable
     /// <param name="assetsFile">The assets file containing the GTS definition entry.</param>
     /// <param name="gtsEntryName">The name of the GTS definition entry within the assets file.</param>
     /// <returns>The newly created and registered <see cref="Tilesheet"/>.</returns>
-    public Tilesheet LoadFromDefinitionAsset(AssetsFile assetsFile, string gtsEntryName)
+    public Tilesheet LoadFromDefinitionAsset(AssetsFile assetsFile, string gtsEntryName) =>
+        LoadFromDefinitionAsset(assetsFile, gtsEntryName, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="gtsEntryName">The typed GTS document entry name.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public Tilesheet LoadFromDefinitionAsset(AssetsFile assetsFile, string gtsEntryName, bool trackProvenance)
     {
-        var tilesheet = TilesheetFactory.FromDefinitionAsset(assetsFile, gtsEntryName);
+        var tilesheet = TilesheetFactory.FromDefinitionAsset(assetsFile, gtsEntryName, trackProvenance: trackProvenance);
         Register(tilesheet);
 
         return tilesheet;
@@ -468,9 +491,17 @@ public sealed class TilesheetRegistry : IDisposable
     /// <param name="gtsPath">The physical GTS path.</param>
     /// <param name="tilesheetName">The logical tilesheet name.</param>
     /// <returns>The registered tilesheet.</returns>
-    public Tilesheet LoadFromDefinitionFile(string gtsPath, string tilesheetName)
+    public Tilesheet LoadFromDefinitionFile(string gtsPath, string tilesheetName) =>
+        LoadFromDefinitionFile(gtsPath, tilesheetName, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="gtsPath">The physical GTS document path.</param>
+    /// <param name="tilesheetName">The logical tilesheet name within the document.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public Tilesheet LoadFromDefinitionFile(string gtsPath, string tilesheetName, bool trackProvenance)
     {
-        var sheet = TilesheetFactory.FromDefinitionFile(gtsPath, tilesheetName);
+        var sheet = TilesheetFactory.FromDefinitionFile(gtsPath, tilesheetName, trackProvenance: trackProvenance);
         Register(sheet);
         return sheet;
     }
@@ -479,19 +510,40 @@ public sealed class TilesheetRegistry : IDisposable
     /// <param name="gtsPath">The physical GTS path.</param>
     /// <returns>The registered tilesheets in document order.</returns>
     public IReadOnlyList<Tilesheet> LoadAllFromDefinitionFile(string gtsPath) =>
+        LoadAllFromDefinitionFile(gtsPath, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="gtsPath">The physical GTS document path.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public IReadOnlyList<Tilesheet> LoadAllFromDefinitionFile(string gtsPath, bool trackProvenance) =>
         LoadAllDefinitions(
-            TilesheetDefinitionSerializer.LoadDocument(gtsPath),
+            TilesheetDefinitionSerializer.LoadDocumentCore(gtsPath, trackProvenance: trackProvenance),
             Path.GetDirectoryName(Path.GetFullPath(gtsPath)),
-            null);
+            null,
+            trackProvenance: trackProvenance);
 
     /// <summary>Loads and registers one selected logical tilesheet.</summary>
     /// <param name="assetsFile">The archive.</param>
     /// <param name="gtsEntryName">The physical entry name.</param>
     /// <param name="tilesheetName">The logical tilesheet name.</param>
     /// <returns>The registered tilesheet.</returns>
-    public Tilesheet LoadFromDefinitionAsset(AssetsFile assetsFile, string gtsEntryName, string tilesheetName)
+    public Tilesheet LoadFromDefinitionAsset(AssetsFile assetsFile, string gtsEntryName, string tilesheetName) =>
+        LoadFromDefinitionAsset(assetsFile, gtsEntryName, tilesheetName, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="gtsEntryName">The typed GTS document entry name.</param>
+    /// <param name="tilesheetName">The logical tilesheet name within the document.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public Tilesheet LoadFromDefinitionAsset(
+        AssetsFile assetsFile,
+        string gtsEntryName,
+        string tilesheetName,
+        bool trackProvenance)
     {
-        var sheet = TilesheetFactory.FromDefinitionAsset(assetsFile, gtsEntryName, tilesheetName);
+        var sheet = TilesheetFactory.FromDefinitionAsset(assetsFile, gtsEntryName, tilesheetName, trackProvenance: trackProvenance);
         Register(sheet);
         return sheet;
     }
@@ -501,17 +553,27 @@ public sealed class TilesheetRegistry : IDisposable
     /// <param name="gtsEntryName">The physical entry name.</param>
     /// <returns>The registered tilesheets in document order.</returns>
     public IReadOnlyList<Tilesheet> LoadAllFromDefinitionAsset(AssetsFile assetsFile, string gtsEntryName) =>
+        LoadAllFromDefinitionAsset(assetsFile, gtsEntryName, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="gtsEntryName">The typed GTS document entry name.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public IReadOnlyList<Tilesheet> LoadAllFromDefinitionAsset(AssetsFile assetsFile, string gtsEntryName, bool trackProvenance) =>
         LoadAllDefinitions(
-            TilesheetDefinitionSerializer.LoadDocument(assetsFile, gtsEntryName),
+            TilesheetDefinitionSerializer.LoadDocumentCore(assetsFile, gtsEntryName, trackProvenance: trackProvenance),
             string.IsNullOrWhiteSpace(assetsFile.SourcePath)
                 ? null
                 : Path.GetDirectoryName(Path.GetFullPath(assetsFile.SourcePath)),
-            assetsFile);
+            assetsFile,
+            trackProvenance: trackProvenance);
 
     private IReadOnlyList<Tilesheet> LoadAllDefinitions(
         TilesheetDefinitionDocument document,
         string? directory,
-        AssetsFile? archive)
+        AssetsFile? archive,
+        bool trackProvenance)
     {
         var errors = TilesheetDefinitionSerializer.ValidateDocument(document);
 
@@ -523,7 +585,7 @@ public sealed class TilesheetRegistry : IDisposable
         try
         {
             foreach (var definition in document.Definitions)
-                created.Add(TilesheetFactory.FromDefinition(definition, directory, archive));
+                created.Add(TilesheetFactory.FromDefinition(definition, directory, archive, trackProvenance));
         }
         catch
         {

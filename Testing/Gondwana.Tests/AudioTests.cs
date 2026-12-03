@@ -551,6 +551,71 @@ public sealed class AudioTests : IDisposable
         Assert.Contains(errors, error => error.Contains("SourceUri is empty", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ProvenanceTrackingIsOptionalButRequiredMediaAndGroupIdentityRemain(bool trackProvenance)
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "AudioProvenance-" + Guid.NewGuid());
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            string media = Path.Combine(directory, "sound.wav");
+            File.WriteAllBytes(media, [1, 2, 3]);
+            using var archive = AssetsFile.LoadOrCreate(Path.Combine(directory, "media.gaf"));
+            using var bytes = new MemoryStream([1, 2, 3]);
+            archive.Add(AssetTypes.Audio, "packed.wav", bytes);
+            string path = Path.Combine(directory, "audio.gsnd");
+
+            AudioDefinitionSerializer.SaveAll(path,
+            [
+                new()
+                {
+                    Key = "first",
+                    Resources = [new() { Key = "loose", FilePath = "sound.wav" }]
+                },
+                new()
+                {
+                    Key = "second",
+                    Resources =
+                    [
+                        new() { Key = "packed", SourceKind = AudioResourceSourceKind.PackedAsset, AssetsFilePath = "media.gaf", AssetEntryName = "packed.wav" },
+                        new() { Key = "uri", SourceKind = AudioResourceSourceKind.Uri, SourceUri = "https://example.test/sound.ogg" }
+                    ]
+                }
+            ]);
+
+            var groups = AudioDefinitionSerializer.LoadAllIntoManager(path, overwriteExisting: true, trackProvenance);
+            Assert.Equal(2, groups.Count);
+            Assert.Equal(media, Path.GetFullPath(groups[0][0].SourceFilePath!));
+            Assert.Equal("https://example.test/sound.ogg", groups[1][1].SourceUri);
+            Assert.Null(manager.DefinitionProvenance);
+
+            foreach (var resource in groups.SelectMany(group => group))
+            {
+                if (trackProvenance)
+                {
+                    Assert.NotNull(resource.DefinitionProvenance);
+                    Assert.Equal(resource.Key == "loose" ? "first" : "second", resource.DefinitionProvenance.DefinitionIdentity);
+                }
+                else
+                    Assert.Null(resource.DefinitionProvenance);
+            }
+
+            Assert.Equal(3, AudioDefinitionSerializer.FromManager(manager).Resources.Count);
+            manager.Clear();
+            File.Delete(media);
+            Assert.Throws<FileNotFoundException>(() => AudioDefinitionSerializer.LoadAllIntoManager(path, true, trackProvenance));
+            Assert.Empty(manager.GetAll());
+        }
+        finally
+        {
+            manager.Clear();
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private sealed class Backend : IAudioBackend
     {
         /// <inheritdoc/>

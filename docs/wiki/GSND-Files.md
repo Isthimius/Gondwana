@@ -1,5 +1,29 @@
 # GSND Files
 
+## Runtime media and provenance
+
+Loose audio files, packed audio entries, and URI-backed media are runtime dependencies.
+Resource identities and playback settings remain runtime data. `AudioDefinitionValidator.Validate`
+continues to validate them together; GSND has no optional authoring-source collections that
+would justify a separate authoring validator or capture option.
+
+`LoadIntoManager`, `LoadAllIntoManager`, and `LoadDocumentIntoManager` provide explicit
+`trackProvenance` overloads. Setting it to `false` skips optional fidelity baselines while
+retaining actual directory/archive context for required media. Existing overloads retain
+tracking, overwrite behavior, platform-specific backends, and document rollback. For example:
+
+```csharp
+var resources = AudioDefinitionSerializer.LoadIntoManager(
+    "audio.gsnd",
+    overwriteExisting: true,
+    trackProvenance: false);
+```
+
+Runtime capture still includes required loose, packed, or URI media references and playback
+settings. The application must supply the appropriate audio backend and make required media
+available. Packed media uses an already open archive when possible, or loads the referenced
+archive through the existing audio resource path.
+
 ## Definition documents and logical members
 
 One physical `.gsnd` file contains a document object with a `Definitions` array.

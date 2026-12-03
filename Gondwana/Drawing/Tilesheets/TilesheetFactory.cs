@@ -1,5 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Serialization;
 using SkiaSharp;
 
 namespace Gondwana.Drawing.Tilesheets;
@@ -22,8 +23,9 @@ internal static class TilesheetFactory
     /// <summary>Materializes a logical member from a loose tilesheet document.</summary>
     /// <param name="gtsPath">The document path.</param>
     /// <param name="name">The member name, or null for a singleton.</param>
+    /// <param name="trackProvenance">Whether to capture optional source-fidelity baselines.</param>
     /// <returns>The materialized tilesheet.</returns>
-    internal static Tilesheet FromDefinitionFile(string gtsPath, string? name = null)
+    internal static Tilesheet FromDefinitionFile(string gtsPath, string? name = null, bool trackProvenance = true)
     {
         if (string.IsNullOrWhiteSpace(gtsPath))
             throw new ArgumentException("GTS path must be a non-empty string.", nameof(gtsPath));
@@ -33,19 +35,24 @@ internal static class TilesheetFactory
         if (!File.Exists(fullPath))
             throw new FileNotFoundException($"GTS file not found: {fullPath}", fullPath);
 
-        var definition = TilesheetDefinitionSerializer.Load(fullPath, name);
-        return FromDefinition(definition, Path.GetDirectoryName(fullPath));
+        var definition = DefinitionDocumentJson.Select(
+            TilesheetDefinitionSerializer.LoadDocumentCore(fullPath, trackProvenance).Definitions,
+            definition => definition.Name,
+            name);
+        return FromDefinition(definition, Path.GetDirectoryName(fullPath), trackProvenance: trackProvenance);
     }
 
     /// <summary>Materializes a tilesheet and disposes incomplete content on failure.</summary>
     /// <param name="definition">The logical definition.</param>
     /// <param name="baseDirectory">An explicit dependency base, or null to use the actual load location followed by authoring source metadata.</param>
     /// <param name="defaultAssetsFile">The archive for implicit packed image sources.</param>
+    /// <param name="trackProvenance">Whether to capture optional source-fidelity baselines.</param>
     /// <returns>The materialized tilesheet.</returns>
     internal static Tilesheet FromDefinition(
         TilesheetDefinition definition,
         string? baseDirectory = null,
-        AssetsFile? defaultAssetsFile = null)
+        AssetsFile? defaultAssetsFile = null,
+        bool trackProvenance = true)
     {
         ArgumentNullException.ThrowIfNull(definition);
         var origin = definition.Source.GtsFilePath ?? definition.Source.AssetsFilePath;
@@ -120,9 +127,10 @@ internal static class TilesheetFactory
                 tilesheet.ApplyPremultiplyAlpha();
             }
 
-            tilesheet.DefinitionProvenance = definition.LoadStamp?.Materialized(
-                definition,
-                () => TilesheetDefinitionSerializer.FromTilesheet(tilesheet));
+            if (trackProvenance)
+                tilesheet.DefinitionProvenance = definition.LoadStamp?.Materialized(
+                    definition,
+                    () => TilesheetDefinitionSerializer.FromTilesheet(tilesheet));
 
             return tilesheet;
         }
@@ -137,8 +145,13 @@ internal static class TilesheetFactory
     /// <param name="assetsFile">The containing archive.</param>
     /// <param name="gtsEntryName">The physical document entry.</param>
     /// <param name="name">The member name, or null for a singleton.</param>
+    /// <param name="trackProvenance">Whether to capture optional source-fidelity baselines.</param>
     /// <returns>The materialized tilesheet.</returns>
-    internal static Tilesheet FromDefinitionAsset(AssetsFile assetsFile, string gtsEntryName, string? name = null)
+    internal static Tilesheet FromDefinitionAsset(
+        AssetsFile assetsFile,
+        string gtsEntryName,
+        string? name = null,
+        bool trackProvenance = true)
     {
         ArgumentNullException.ThrowIfNull(assetsFile);
 
@@ -149,7 +162,10 @@ internal static class TilesheetFactory
                 nameof(gtsEntryName));
         }
 
-        var definition = TilesheetDefinitionSerializer.Load(assetsFile, gtsEntryName, name);
+        var definition = DefinitionDocumentJson.Select(
+            TilesheetDefinitionSerializer.LoadDocumentCore(assetsFile, gtsEntryName, trackProvenance).Definitions,
+            definition => definition.Name,
+            name);
 
         var baseDirectory = string.IsNullOrWhiteSpace(assetsFile.SourcePath)
             ? null
@@ -158,7 +174,8 @@ internal static class TilesheetFactory
         return FromDefinition(
             definition,
             baseDirectory,
-            defaultAssetsFile: assetsFile);
+            defaultAssetsFile: assetsFile,
+            trackProvenance: trackProvenance);
     }
 
     #endregion factory methods
