@@ -124,31 +124,18 @@ public sealed partial class AnimationEditorTests
                 var regionNode = Assert.IsType<TreeNode>(
                     Assert.Single(tree.Nodes[0].Nodes.Cast<TreeNode>()));
 
-                regionNode.Expand();
+                tree.SelectedNode = regionNode;
                 Application.DoEvents();
-
-                var rowNode = Assert.IsType<TreeNode>(
-                    Assert.Single(regionNode.Nodes.Cast<TreeNode>()));
-
-                rowNode.Expand();
-                Application.DoEvents();
-
-                Assert.Equal(2, rowNode.Nodes.Count);
+                Assert.Empty(regionNode.Nodes.Cast<TreeNode>());
+                Assert.Equal("tilesheet", tree.Nodes[0].ImageKey);
+                Assert.Equal("region", regionNode.ImageKey);
                 Assert.NotNull(tree.ImageList);
-                Assert.Equal(new Size(32, 32), tree.ImageList.ImageSize);
 
-                foreach (TreeNode frameNode in rowNode.Nodes)
-                {
-                    Assert.True(frameNode.ImageIndex >= 0);
-
-                    Assert.Equal(
-                        frameNode.ImageIndex,
-                        frameNode.SelectedImageIndex);
-
-                    Assert.Equal(
-                        new Size(32, 32),
-                        tree.ImageList.Images[frameNode.ImageIndex].Size);
-                }
+                var sourceFrames = Field<ListView>(editor, "_sourceFrames");
+                Assert.Equal(View.LargeIcon, sourceFrames.View);
+                Assert.Equal(2, sourceFrames.VirtualListSize);
+                Assert.NotNull(sourceFrames.LargeImageList);
+                Assert.True(sourceFrames.Items[1].ImageIndex >= 0);
 
                 var preview = Field<AnimationPreviewControl>(
                     editor,
@@ -158,25 +145,15 @@ public sealed partial class AnimationEditorTests
                     editor,
                     "_frames");
 
-                tree.SelectedNode = rowNode.Nodes[1];
+                sourceFrames.SelectedIndices.Clear();
+                sourceFrames.Items[1].Selected = true;
                 Application.DoEvents();
 
                 Assert.True(preview.IsShowingSourceFrame);
 
-                typeof(TreeView)
-                    .GetMethod(
-                        "OnNodeMouseDoubleClick",
-                        PrivateInstance)!
-                    .Invoke(
-                        tree,
-                        [
-                            new TreeNodeMouseClickEventArgs(
-                                rowNode.Nodes[1],
-                                MouseButtons.Left,
-                                2,
-                                0,
-                                0)
-                        ]);
+                typeof(ListView)
+                    .GetMethod("OnItemActivate", PrivateInstance)!
+                    .Invoke(sourceFrames, [EventArgs.Empty]);
 
                 Application.DoEvents();
 
@@ -190,10 +167,12 @@ public sealed partial class AnimationEditorTests
                     0,
                     Assert.Single(frames.SelectedIndices.Cast<int>()));
 
-                Assert.Same(rowNode.Nodes[1], tree.SelectedNode);
+                Assert.Same(regionNode, tree.SelectedNode);
+                Assert.Equal(1, Assert.Single(sourceFrames.SelectedIndices.Cast<int>()));
                 Assert.True(preview.IsShowingSourceFrame);
 
-                tree.SelectedNode = rowNode.Nodes[0];
+                sourceFrames.SelectedIndices.Clear();
+                sourceFrames.Items[0].Selected = true;
                 Application.DoEvents();
 
                 Assert.Empty(frames.SelectedIndices.Cast<int>());
@@ -219,11 +198,12 @@ public sealed partial class AnimationEditorTests
                     1,
                     Assert.Single(frames.SelectedIndices.Cast<int>()));
 
-                Assert.Same(rowNode.Nodes[0], tree.SelectedNode);
+                Assert.Same(regionNode, tree.SelectedNode);
+                Assert.Equal(0, Assert.Single(sourceFrames.SelectedIndices.Cast<int>()));
                 Assert.True(preview.IsShowingSourceFrame);
 
                 // A single click/selection in Animation frames should drive the
-                // corresponding GTS source node and source-frame preview.
+                // corresponding GTS source thumbnail and source-frame preview.
                 frames.Items[1].Selected = false;
                 frames.Items[0].Selected = true;
                 Application.DoEvents();
@@ -232,7 +212,8 @@ public sealed partial class AnimationEditorTests
                     0,
                     Assert.Single(frames.SelectedIndices.Cast<int>()));
 
-                Assert.Same(rowNode.Nodes[1], tree.SelectedNode);
+                Assert.Same(regionNode, tree.SelectedNode);
+                Assert.Equal(1, Assert.Single(sourceFrames.SelectedIndices.Cast<int>()));
                 Assert.True(preview.IsShowingSourceFrame);
 
                 var adapter = Field<object>(editor, "_propertyAdapter");
@@ -247,31 +228,26 @@ public sealed partial class AnimationEditorTests
                 Assert.Null(firstFrame.DurationSeconds);
                 Assert.True(document.IsDirty);
 
-                // Clicking the already-selected source node is still a source-side
+                // Clicking the already-selected source thumbnail is still a source-side
                 // selection gesture and must clear the animation-row selection.
-                typeof(TreeView)
-                    .GetMethod(
-                        "OnNodeMouseClick",
-                        PrivateInstance)!
-                    .Invoke(
-                        tree,
-                        [
-                            new TreeNodeMouseClickEventArgs(
-                                rowNode.Nodes[1],
-                                MouseButtons.Left,
-                                1,
-                                0,
-                                0)
-                        ]);
+                Rectangle selectedBounds = sourceFrames.GetItemRect(1);
+
+                typeof(Control)
+                    .GetMethod("OnMouseClick", PrivateInstance)!
+                    .Invoke(sourceFrames,
+                    [
+                        new MouseEventArgs(MouseButtons.Left, 1, selectedBounds.Left + 5, selectedBounds.Top + 5, 0)
+                    ]);
 
                 Application.DoEvents();
 
                 Assert.Empty(frames.SelectedIndices.Cast<int>());
-                Assert.Same(rowNode.Nodes[1], tree.SelectedNode);
+                Assert.Same(regionNode, tree.SelectedNode);
+                Assert.Equal(1, Assert.Single(sourceFrames.SelectedIndices.Cast<int>()));
                 Assert.True(preview.IsShowingSourceFrame);
 
                 // Re-select the animation row, then activating (double-clicking) it
-                // must reassert the matching source node and preview.
+                // must reassert the matching source thumbnail and preview.
                 frames.Items[0].Selected = true;
                 Application.DoEvents();
 
@@ -286,7 +262,8 @@ public sealed partial class AnimationEditorTests
 
                 Application.DoEvents();
 
-                Assert.Same(rowNode.Nodes[1], tree.SelectedNode);
+                Assert.Same(regionNode, tree.SelectedNode);
+                Assert.Equal(1, Assert.Single(sourceFrames.SelectedIndices.Cast<int>()));
                 Assert.True(preview.IsShowingSourceFrame);
 
                 var sourceToolbar = Descendants<ToolStrip>(editor)
@@ -558,10 +535,6 @@ public sealed partial class AnimationEditorTests
                 Assert.Equal("Frame", frames.Columns[0].Text);
                 Assert.Equal("#", frames.Columns[1].Text);
                 Assert.NotNull(frames.SmallImageList);
-
-                Assert.Equal(
-                    sourceTree.ImageList!.ImageSize,
-                    frames.SmallImageList.ImageSize);
 
                 Assert.Equal(new Size(32, 32), frames.SmallImageList.ImageSize);
 

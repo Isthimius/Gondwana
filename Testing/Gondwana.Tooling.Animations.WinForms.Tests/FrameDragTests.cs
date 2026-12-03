@@ -38,13 +38,12 @@ public sealed partial class AnimationEditorTests
             var tree = Field<TreeView>(editor, "_sourceTree");
             var root = tree.Nodes[0];
             var region = root.Nodes[0];
-            region.Expand();
-            region.Nodes[0].Expand();
-            Assert.Null(AnimationEditorControl.CreateSourceFrameDrag(root));
-            Assert.Null(AnimationEditorControl.CreateSourceFrameDrag(region));
+            tree.SelectedNode = region;
+            var sourceFrames = Field<ListView>(editor, "_sourceFrames");
+            Assert.Null(AnimationEditorControl.CreateSourceFrameDrag(new ListViewItem()));
 
             var drag = Assert.IsType<TilesheetFrameDrag>(
-                AnimationEditorControl.CreateSourceFrameDrag(region.Nodes[0].Nodes[1]));
+                AnimationEditorControl.CreateSourceFrameDrag(sourceFrames.Items[1]));
 
             Assert.Equal(
                 new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, gts), "test-sheet"),

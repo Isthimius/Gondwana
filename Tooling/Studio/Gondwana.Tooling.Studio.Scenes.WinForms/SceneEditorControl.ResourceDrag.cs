@@ -87,8 +87,9 @@ public sealed partial class SceneEditorControl
 
     private static ResourceDragData? GetResourceData(DragEventArgs e) =>
         (e.AllowedEffect & DragDropEffects.Copy) != 0 &&
-        e.Data is ResourceDragData<TilesheetFrameDrag> or ResourceDragData<AnimationDrag>
-            ? (ResourceDragData)e.Data
+        ResourceDragData.Read(e.Data) is { } data and
+            (ResourceDragData<TilesheetFrameDrag> or ResourceDragData<AnimationDrag>)
+            ? data
             : null;
 
     private void ResourceDragEnter(object? sender, DragEventArgs e)
@@ -156,7 +157,7 @@ public sealed partial class SceneEditorControl
     {
         cell = default;
 
-        return hover is not null && ReferenceEquals(hover.Data, GetResourceData(e)) &&
+        return hover is not null && hover.Data.Matches(GetResourceData(e)) &&
                !IsDisposed && !Disposing && Enabled && !_preview.HasGesture && !_preview.HasSpriteGesture &&
                !Document.History.InTransaction && !Document.History.IsExecuting &&
                ReferenceEquals(Definition, hover.Scene) && ReferenceEquals(_selectedLayer, hover.Layer) &&

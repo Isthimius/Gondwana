@@ -99,10 +99,10 @@ public sealed partial class AnimationEditorControl
 
     private void WireFrameDragDrop()
     {
-        _sourceTree.ItemDrag += (_, e) =>
+        _sourceFrames.ItemDrag += (_, e) =>
         {
-            if (e.Button == MouseButtons.Left && e.Item is TreeNode node && CreateSourceFrameDrag(node) is { } frame)
-                _sourceTree.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(frame), DragDropEffects.Copy);
+            if (e.Button == MouseButtons.Left && e.Item is ListViewItem item && CreateSourceFrameDrag(item) is { } frame)
+                _sourceFrames.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(frame), DragDropEffects.Copy);
         };
 
         _frames.AllowDrop = true;
@@ -112,8 +112,8 @@ public sealed partial class AnimationEditorControl
         _frames.DragDrop += FrameDragDrop;
     }
 
-    internal static TilesheetFrameDrag? CreateSourceFrameDrag(TreeNode node) =>
-        node.Tag is FrameTag frame
+    internal static TilesheetFrameDrag? CreateSourceFrameDrag(ListViewItem item) =>
+        item.Tag is FrameTag frame
             ? new(
                 new ResourceAddress(frame.Source.Resource, frame.Source.Definition.Name),
                 frame.Region.Name,

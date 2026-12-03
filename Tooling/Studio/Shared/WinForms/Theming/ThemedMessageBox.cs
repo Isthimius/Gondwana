@@ -65,7 +65,7 @@ public static class ThemedMessageBox
             MaximizeBox = false,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             AutoScaleMode = AutoScaleMode.Font,
-            ClientSize = new Size(540, 190),
+            ClientSize = new Size(620, 230),
             ControlBox = results.Contains(DialogResult.Cancel) || buttons == MessageBoxButtons.OK
         };
 
@@ -75,13 +75,16 @@ public static class ThemedMessageBox
             ReadOnly = true,
             Multiline = true,
             BorderStyle = BorderStyle.None,
-            ScrollBars = ScrollBars.Vertical,
+            ScrollBars = ScrollBars.None,
             Dock = DockStyle.Fill,
+            BackColor = ToolingAppearance.Palette.Background,
+            ForeColor = ToolingAppearance.Palette.Foreground,
             AccessibleName = caption,
             TabIndex = 0
         };
 
-        var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(18) };
+        ToolingAppearance.PreserveColors(message);
+        var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24) };
         body.Controls.Add(message);
 
         Icon? symbol = icon switch
@@ -101,7 +104,7 @@ public static class ThemedMessageBox
                     ? ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Warning, 32) ?? symbol.ToBitmap()
                     : symbol.ToBitmap(),
                 Dock = DockStyle.Left,
-                Width = 48,
+                Width = 56,
                 SizeMode = PictureBoxSizeMode.Normal
             };
 
@@ -112,9 +115,11 @@ public static class ThemedMessageBox
         var bar = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 48,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
             FlowDirection = FlowDirection.RightToLeft,
-            Padding = new Padding(8)
+            Padding = new Padding(18)
         };
 
         var choices = results.Select(result => new Button
@@ -122,7 +127,8 @@ public static class ThemedMessageBox
             Text = result == DialogResult.TryAgain ? "Try again" : result.ToString(),
             DialogResult = result,
             AutoSize = true,
-            MinimumSize = new Size(85, 28)
+            MinimumSize = new Size(96, 36),
+            Margin = new Padding(8, 0, 0, 0)
         }).ToArray();
 
         foreach (var button in choices.Reverse())
@@ -151,6 +157,21 @@ public static class ThemedMessageBox
         form.Shown += (_, _) => selected.Focus();
 
         ToolingAppearance.Apply(form);
+
+        void UpdateMessageScrollBars()
+        {
+            var measured = TextRenderer.MeasureText(
+                message.Text,
+                message.Font,
+                new Size(Math.Max(1, message.ClientSize.Width), int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix);
+
+            message.ScrollBars = measured.Height > message.ClientSize.Height ? ScrollBars.Vertical : ScrollBars.None;
+        }
+
+        message.SizeChanged += (_, _) => UpdateMessageScrollBars();
+        message.FontChanged += (_, _) => UpdateMessageScrollBars();
+        UpdateMessageScrollBars();
 
         return form;
     }

@@ -15,10 +15,13 @@ namespace Gondwana.Tooling.Studio.Sprites.WinForms.Tests;
 public sealed partial class InteractionTests
 {
     [Theory]
-    [InlineData(false, null)]
-    [InlineData(true, null)]
-    [InlineData(true, "secret")]
-    public void ExactResourcesTargetTheHoveredSpriteAndUndoAsIndependentEdits(bool packed, string? password) =>
+    [InlineData(false, null, false)]
+    [InlineData(true, null, false)]
+    [InlineData(true, "secret", false)]
+    [InlineData(false, null, true)]
+    [InlineData(true, null, true)]
+    [InlineData(true, "secret", true)]
+    public void ExactResourcesTargetTheHoveredSpriteAndUndoAsIndependentEdits(bool packed, string? password, bool external) =>
         Sta(root =>
         {
             var (frame, animation, layer) = MakeSpriteDragResources(root, packed, password);
@@ -42,13 +45,20 @@ public sealed partial class InteractionTests
             var rows = Descendants(editor).OfType<SpriteDropList>().Single();
             Assert.Same(first, editor.SelectedSprite);
 
-            void Drop(ResourceDragData data)
+            void Drop(IDataObject data)
             {
                 var args = AtSpriteRow(rows, data, 1);
                 RaiseSpriteDrag(rows, "Enter", args);
                 Assert.Equal(DragDropEffects.Copy, args.Effect);
                 Assert.Equal(1, rows.DropIndex);
                 RaiseSpriteDrag(rows, "Over", args);
+
+                if (external && data is not ResourceDragData)
+                {
+                    Assert.True(((DataObject)data).TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
+                    args = AtSpriteRow(rows, new DataObject(ResourceDragData.AnimationTransferFormat, json), 1);
+                }
+
                 RaiseSpriteDrag(rows, "Drop", args);
                 Assert.Equal(DragDropEffects.Copy, args.Effect);
                 Assert.Equal(-1, rows.DropIndex);
@@ -64,7 +74,16 @@ public sealed partial class InteractionTests
 
             Assert.True(second.StartAnimation);
             Assert.Null(second.AnimationKey);
-            Drop(new ResourceDragData<AnimationDrag>(animation));
+            var animationData = new ResourceDragData<AnimationDrag>(animation);
+
+            if (external)
+            {
+                Assert.True(animationData.TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
+                Drop(new DataObject(ResourceDragData.AnimationTransferFormat, json));
+            }
+            else
+                Drop(animationData);
+
             Assert.Equal("torch.burn", second.AnimationKey);
             Assert.True(second.StartAnimation);
             Drop(new ResourceDragData<SceneLayerDrag>(layer));

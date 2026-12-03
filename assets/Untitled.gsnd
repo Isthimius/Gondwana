@@ -1,3 +1,19 @@
 {
-  "Resources": []
+  "Definitions": [
+    {
+      "Key": "Untitled",
+      "Resources": [
+        {
+          "Key": "mellow",
+          "SourceKind": "LooseFile",
+          "FilePath": "mellow.wma",
+          "SourceExtension": ".wma",
+          "Volume": 1.0,
+          "Pan": 0.0,
+          "PlaybackSpeed": 1.0,
+          "IsLooping": false
+        }
+      ]
+    }
+  ]
 }

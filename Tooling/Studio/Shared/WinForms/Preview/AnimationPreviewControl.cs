@@ -119,6 +119,7 @@ internal sealed class AnimationPreviewControl : Control
     public void Play()
     {
         ClearSourceFrame();
+        CurrentFrameChanged?.Invoke(this, EventArgs.Empty);
 
         if (_definition is null ||
             _definition.Frames.Count == 0 ||
@@ -178,7 +179,10 @@ internal sealed class AnimationPreviewControl : Control
     {
         ClearSourceFrame();
         Pause();
-        Advance();
+
+        if (!Advance())
+            CurrentFrameChanged?.Invoke(this, EventArgs.Empty);
+
         Invalidate();
     }
 

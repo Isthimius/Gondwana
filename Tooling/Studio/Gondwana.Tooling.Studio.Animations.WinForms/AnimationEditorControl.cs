@@ -53,7 +53,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public static IReadOnlyList<string> PaneNames { get; } =
         Array.AsReadOnly(
         [
-            "GTS frame sources",
+            "Tilesheets",
+            "Frame properties",
             "Preview",
             "Animation frames",
             "Animation properties",
@@ -65,11 +66,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private sealed record RegionTag(
         TilesheetSource Source,
         TilesheetRegionDefinition Region);
-
-    private sealed record RowTag(
-        TilesheetSource Source,
-        TilesheetRegionDefinition Region,
-        int Y);
 
     private sealed record FrameTag(
         TilesheetSource Source,
@@ -85,9 +81,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private readonly ImageList _sourceFrameImages = new()
     {
-        ImageSize = new Size(
-            FrameThumbnailSize,
-            FrameThumbnailSize),
         ColorDepth = ColorDepth.Depth32Bit,
         TransparentColor = Color.Transparent
     };
@@ -178,43 +171,15 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         Size = new Size(1200, 800);
         Dock = DockStyle.Fill;
 
-        _sourceTree.ImageList = _sourceFrameImages;
-        _sourceTree.ImageIndex = -1;
-        _sourceTree.SelectedImageIndex = -1;
-
-        _sourceTree.ItemHeight = Math.Max(
-            _sourceTree.ItemHeight,
-            FrameThumbnailSize + 4);
-
         _frames.SmallImageList = _animationFrameImages;
+        ConfigureSourceBrowser();
 
         BuildLayout();
 
         _properties.SelectedObject = _propertyAdapter;
 
         WireFrameDragDrop();
-        _sourceTree.BeforeExpand += SourceTreeBeforeExpand;
         _sourceTree.AfterSelect += SourceTreeAfterSelect;
-
-        _sourceTree.NodeMouseClick += (_, e) =>
-        {
-            if (e.Button != MouseButtons.Left ||
-                e.Node.Tag is not FrameTag frame)
-            {
-                return;
-            }
-
-            // A click on an already-selected source node does not raise
-            // AfterSelect, so handle the user gesture explicitly as well.
-            ClearAnimationFrameSelection();
-            ShowSourceFrame(frame);
-        };
-
-        _sourceTree.NodeMouseDoubleClick += (_, e) =>
-        {
-            _sourceTree.SelectedNode = e.Node;
-            AddSelectedSourceFrame();
-        };
 
         _preview.DoubleClick += (_, _) =>
         {
@@ -239,6 +204,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         _preview.CurrentFrameChanged += (_, _) =>
         {
+            ShowPreviewFrameProperties();
+
             if (_preview.CurrentFrameIndex >= 0 &&
                 _preview.CurrentFrameIndex < _frames.Items.Count)
             {
@@ -277,7 +244,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         Controls.Add(definitionBar);
         Document.Changed += definitionBar.RefreshMembers;
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
-        NavigationSizing.Attach(_sourceTree);
+        NavigationSizing.Attach(_sourceTree, CreateSourceTreeImages, NavigationIconSize.Medium);
         ToolingAppearance.Apply(this);
         RefreshView();
     }
@@ -709,8 +676,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         var sources = _workspace.AddPane(
             "gts-sources",
-            "GTS frame sources",
-            _sourceTree,
+            "Tilesheets",
+            BuildSourceBrowser(),
             BuildSourceToolbar());
 
         var preview = _workspace.AddPane(
@@ -726,12 +693,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             BuildSequenceToolbar());
 
         var properties = _workspace.AddPane("properties", "Animation properties", _properties);
+        var tileProperties = _workspace.AddPane("tile-properties", "Frame properties", _sourceProperties);
         var validation = _workspace.AddPane("validation", "Validation", _validation);
         _workspace.Place(preview, () => preview.Show(dock, DockState.Document));
-        _workspace.Place(sources, () => sources.Show(preview.Pane, DockAlignment.Left, 320d / 1200));
+        _workspace.Place(sources, () => sources.Show(preview.Pane, DockAlignment.Left, 360d / 1200));
         _workspace.Place(frames, () => frames.Show(preview.Pane, DockAlignment.Bottom, 410d / 800));
         _workspace.Place(properties, () => properties.Show(frames.Pane, DockAlignment.Right, 320d / 880));
         _workspace.Place(validation, () => validation.Show(properties.Pane, DockAlignment.Bottom, 180d / 410));
+        _workspace.Place(tileProperties, () => tileProperties.Show(preview.Pane, DockAlignment.Left, 0.48));
         _workspace.InitializeLayout();
     }
 
@@ -892,7 +861,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void AddSelectedSourceFrame()
     {
-        if (_sourceTree.SelectedNode?.Tag is not FrameTag frame)
+        if (SelectedSourceFrame is not { } frame)
             return;
 
         Document.AddFrame(
@@ -1034,7 +1003,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         try
         {
             _sourceTree.Nodes.Clear();
-            _sourceFrameImages.Images.Clear();
+            ShowSourceRegion(null);
 
             foreach (var source in _sources.OrderBy(
                          source => source.Definition.Name,
@@ -1044,7 +1013,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                     $"{source.Definition.Name}  [{Path.GetFileName(source.FilePath)}]")
                 {
                     Tag = source,
-                    ToolTipText = source.FilePath
+                    ToolTipText = source.FilePath,
+                    ImageKey = "tilesheet",
+                    SelectedImageKey = "tilesheet"
                 };
 
                 foreach (var region in source.Definition.Regions)
@@ -1055,11 +1026,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                     var regionNode = new TreeNode(
                         $"{region.Name}  ({columns} × {rows})")
                     {
-                        Tag = new RegionTag(source, region)
+                        Tag = new RegionTag(source, region),
+                        ImageKey = "region",
+                        SelectedImageKey = "region"
                     };
-
-                    if (columns > 0 && rows > 0)
-                        regionNode.Nodes.Add(new TreeNode("Expand to load rows…"));
 
                     root.Nodes.Add(regionNode);
                 }
@@ -1073,247 +1043,19 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             NavigationSizing.RefreshImages(_sourceTree);
             _sourceTree.EndUpdate();
         }
+
+        if (_sourceTree.Nodes.Count > 0 && _sourceTree.Nodes[0].Nodes.Count > 0)
+            _sourceTree.SelectedNode = _sourceTree.Nodes[0].Nodes[0];
     }
 
     private void SourceTreeAfterSelect(
         object? sender,
         TreeViewEventArgs e)
     {
-        if (e.Node.Tag is not FrameTag frame)
-            return;
-
         if (!_syncingSourceTreeSelection)
             ClearAnimationFrameSelection();
 
-        ShowSourceFrame(frame);
-    }
-
-    private void ShowSelectedAnimationFrameSource()
-    {
-        if (_frames.SelectedIndices.Count != 1)
-            return;
-
-        var item = _frames.Items[_frames.SelectedIndices[0]];
-
-        if (item.Tag is not AnimationFrameDefinition frame)
-            return;
-
-        _preview.Pause();
-
-        var sourceNode = FindSourceFrameNode(frame);
-
-        if (sourceNode?.Tag is not FrameTag sourceFrame)
-        {
-            _sourceTree.SelectedNode = null;
-
-            _preview.ShowSourceFrame(
-                ResolveFramePreview(frame),
-                $"{frame.Tilesheet}:{frame.RegionName} ({frame.XTile},{frame.YTile})");
-
-            return;
-        }
-
-        bool selectionChanged =
-            !ReferenceEquals(_sourceTree.SelectedNode, sourceNode);
-
-        _syncingSourceTreeSelection = true;
-
-        try
-        {
-            _sourceTree.SelectedNode = sourceNode;
-            sourceNode.EnsureVisible();
-        }
-        finally
-        {
-            _syncingSourceTreeSelection = false;
-        }
-
-        // Assigning the already-selected node does not raise AfterSelect.
-        if (!selectionChanged)
-            ShowSourceFrame(sourceFrame);
-    }
-
-    private TreeNode? FindSourceFrameNode(
-        AnimationFrameDefinition frame)
-    {
-        var source = FindSource(frame.Tilesheet);
-
-        if (source is null)
-            return null;
-
-        var root = _sourceTree.Nodes
-            .Cast<TreeNode>()
-            .FirstOrDefault(node =>
-                ReferenceEquals(node.Tag, source));
-
-        if (root is null)
-            return null;
-
-        var regionNode = root.Nodes
-            .Cast<TreeNode>()
-            .FirstOrDefault(node =>
-                node.Tag is RegionTag tag &&
-                string.Equals(
-                    tag.Region.Name,
-                    frame.RegionName,
-                    StringComparison.OrdinalIgnoreCase));
-
-        if (regionNode?.Tag is not RegionTag regionTag)
-            return null;
-
-        if (regionNode.Nodes.Count == 1 &&
-            regionNode.Nodes[0].Tag is null)
-        {
-            PopulateRows(regionNode, regionTag);
-        }
-
-        regionNode.Expand();
-
-        var rowNode = regionNode.Nodes
-            .Cast<TreeNode>()
-            .FirstOrDefault(node =>
-                node.Tag is RowTag tag &&
-                tag.Y == frame.YTile);
-
-        if (rowNode?.Tag is not RowTag rowTag)
-            return null;
-
-        if (rowNode.Nodes.Count == 1 &&
-            rowNode.Nodes[0].Tag is null)
-        {
-            PopulateFrames(rowNode, rowTag);
-        }
-
-        rowNode.Expand();
-
-        return rowNode.Nodes
-            .Cast<TreeNode>()
-            .FirstOrDefault(node =>
-                node.Tag is FrameTag tag &&
-                tag.X == frame.XTile &&
-                tag.Y == frame.YTile);
-    }
-
-    private void ClearAnimationFrameSelection()
-    {
-        foreach (ListViewItem item in _frames.SelectedItems.Cast<ListViewItem>().ToList())
-            item.Selected = false;
-    }
-
-    private void ShowSourceFrame(FrameTag frame)
-    {
-        _preview.Pause();
-
-        var definition = frame.Source.CreateFrame(
-            frame.Region,
-            frame.X,
-            frame.Y);
-
-        _preview.ShowSourceFrame(
-            ResolveFramePreview(definition),
-            $"{definition.Tilesheet}:{definition.RegionName} ({definition.XTile},{definition.YTile})");
-    }
-
-    private void SourceTreeBeforeExpand(
-        object? sender,
-        TreeViewCancelEventArgs e)
-    {
-        var node = e.Node;
-
-        if (node is null ||
-            node.Nodes.Count != 1 ||
-            node.Nodes[0].Tag is not null)
-        {
-            return;
-        }
-
-        switch (node.Tag)
-        {
-            case RegionTag region:
-                PopulateRows(node, region);
-                break;
-
-            case RowTag row:
-                PopulateFrames(node, row);
-                NavigationSizing.RefreshImages(_sourceTree);
-                break;
-        }
-    }
-
-    private static void PopulateRows(
-        TreeNode node,
-        RegionTag tag)
-    {
-        node.Nodes.Clear();
-
-        var (columns, rows) =
-            TilesheetDefinitionValidator.GridSize(tag.Region);
-
-        if (columns <= 0 || rows <= 0)
-            return;
-
-        int rowCount = checked((int)Math.Min(rows, int.MaxValue));
-
-        for (int y = 0; y < rowCount; y++)
-        {
-            var rowNode = new TreeNode($"Row {y}")
-            {
-                Tag = new RowTag(
-                    tag.Source,
-                    tag.Region,
-                    y)
-            };
-
-            rowNode.Nodes.Add(new TreeNode("Expand to load frames…"));
-            node.Nodes.Add(rowNode);
-        }
-    }
-
-    private void PopulateFrames(
-        TreeNode node,
-        RowTag tag)
-    {
-        node.Nodes.Clear();
-
-        var (columns, _) =
-            TilesheetDefinitionValidator.GridSize(tag.Region);
-
-        int columnCount = checked((int)Math.Min(columns, int.MaxValue));
-
-        for (int x = 0; x < columnCount; x++)
-        {
-            var frameTag = new FrameTag(
-                tag.Source,
-                tag.Region,
-                x,
-                tag.Y);
-
-            var frameNode = new TreeNode($"Frame {x},{tag.Y}")
-            {
-                Tag = frameTag
-            };
-
-            int imageIndex = AddSourceFrameThumbnail(frameTag);
-
-            if (imageIndex >= 0)
-            {
-                frameNode.ImageIndex = imageIndex;
-                frameNode.SelectedImageIndex = imageIndex;
-            }
-
-            node.Nodes.Add(frameNode);
-        }
-    }
-
-    private int AddSourceFrameThumbnail(FrameTag frame)
-    {
-        if (frame.Source.Image is not { } image)
-            return -1;
-
-        return AddFrameThumbnail(
-            _sourceFrameImages,
-            image,
-            TilesheetSource.FrameBounds(frame.Region, frame.X, frame.Y));
+        ShowSourceRegion(e.Node.Tag as RegionTag);
     }
 
     private static int AddFrameThumbnail(
@@ -1331,9 +1073,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             return -1;
         }
 
-        var thumbnail = new Bitmap(
-            FrameThumbnailSize,
-            FrameThumbnailSize);
+        int thumbnailSize = imageList.ImageSize.Width;
+        var thumbnail = new Bitmap(thumbnailSize, thumbnailSize);
 
         using (var graphics = Graphics.FromImage(thumbnail))
         {
@@ -1343,8 +1084,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             graphics.SmoothingMode = SmoothingMode.None;
 
             float scale = Math.Min(
-                (float)FrameThumbnailSize / sourceBounds.Width,
-                (float)FrameThumbnailSize / sourceBounds.Height);
+                (float)thumbnailSize / sourceBounds.Width,
+                (float)thumbnailSize / sourceBounds.Height);
 
             int width = Math.Max(
                 1,
@@ -1355,8 +1096,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 (int)Math.Round(sourceBounds.Height * scale));
 
             var destination = new Rectangle(
-                (FrameThumbnailSize - width) / 2,
-                (FrameThumbnailSize - height) / 2,
+                (thumbnailSize - width) / 2,
+                (thumbnailSize - height) / 2,
                 width,
                 height);
 
