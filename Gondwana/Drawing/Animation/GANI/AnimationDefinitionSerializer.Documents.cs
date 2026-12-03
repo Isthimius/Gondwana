@@ -9,11 +9,14 @@ public static partial class AnimationDefinitionSerializer
     /// <param name="json">The JSON text.</param>
     /// <param name="sourceIdentity">Optional physical filename or entry name for legacy identity inference.</param>
     /// <returns>The complete definition document.</returns>
-    public static AnimationDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) => new()
+    public static AnimationDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) =>
+        ParseDocument(json, sourceIdentity, runtimeOnly: false);
+
+    private static AnimationDefinitionDocument ParseDocument(string json, string? sourceIdentity, bool runtimeOnly) => new()
     {
         Definitions = DefinitionDocumentJson.Read<AnimationDefinition>(
             json,
-            json => ParseDefinition(json, null),
+            json => ParseDefinition(json, null, runtimeOnly),
             definition => definition.Key,
             identityComparer: StringComparer.OrdinalIgnoreCase)
     };
@@ -36,16 +39,23 @@ public static partial class AnimationDefinitionSerializer
     /// <summary>Loads every logical definition from a physical file.</summary>
     /// <param name="filePath">The physical document path.</param>
     /// <returns>The complete document with member-specific load stamps.</returns>
-    public static AnimationDefinitionDocument LoadDocument(string filePath)
+    public static AnimationDefinitionDocument LoadDocument(string filePath) =>
+        LoadDocumentCore(filePath, runtimeOnly: false);
+
+    private static AnimationDefinitionDocument LoadDocumentCore(string filePath, bool runtimeOnly, bool trackProvenance = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var path = Path.GetFullPath(filePath);
-        var document = FromDocumentJson(File.ReadAllText(path), path);
+        var document = ParseDocument(File.ReadAllText(path), path, runtimeOnly);
 
         foreach (var definition in document.Definitions)
         {
             definition.Source = AnimationDefinitionSource.LooseDefinitionFile(path);
-            definition.LoadStamp = new(definition, filePath: path, definitionIdentity: definition.Key);
+            definition.LoadStamp = new(
+                definition,
+                filePath: path,
+                definitionIdentity: definition.Key,
+                captureBaseline: trackProvenance);
         }
 
         return document;
@@ -54,7 +64,10 @@ public static partial class AnimationDefinitionSerializer
     /// <summary>Loads a complete document from a stream without claiming physical provenance.</summary>
     /// <param name="stream">A readable stream, left open.</param>
     /// <returns>The complete document.</returns>
-    public static AnimationDefinitionDocument LoadDocument(Stream stream)
+    public static AnimationDefinitionDocument LoadDocument(Stream stream) =>
+        LoadDocumentCore(stream, runtimeOnly: false);
+
+    private static AnimationDefinitionDocument LoadDocumentCore(Stream stream, bool runtimeOnly)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
@@ -62,14 +75,21 @@ public static partial class AnimationDefinitionSerializer
             throw new ArgumentException("Stream must be readable.", nameof(stream));
 
         using var reader = new StreamReader(stream, leaveOpen: true);
-        return FromDocumentJson(reader.ReadToEnd());
+        return ParseDocument(reader.ReadToEnd(), null, runtimeOnly);
     }
 
     /// <summary>Loads a complete document from a typed GAF entry.</summary>
     /// <param name="assetsFile">The containing archive.</param>
     /// <param name="entryName">The physical document entry name.</param>
     /// <returns>The complete document with shared physical and distinct logical provenance.</returns>
-    public static AnimationDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName)
+    public static AnimationDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
+        LoadDocumentCore(assetsFile, entryName, runtimeOnly: false);
+
+    private static AnimationDefinitionDocument LoadDocumentCore(
+        AssetsFile assetsFile,
+        string entryName,
+        bool runtimeOnly,
+        bool trackProvenance = true)
     {
         ArgumentNullException.ThrowIfNull(assetsFile);
         ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
@@ -78,7 +98,7 @@ public static partial class AnimationDefinitionSerializer
                            ?? throw new FileNotFoundException($"GANI asset entry not found: {entryName}", entryName);
 
         using var reader = new StreamReader(stream);
-        var document = FromDocumentJson(reader.ReadToEnd(), entryName);
+        var document = ParseDocument(reader.ReadToEnd(), entryName, runtimeOnly);
 
         foreach (var definition in document.Definitions)
         {
@@ -90,7 +110,8 @@ public static partial class AnimationDefinitionSerializer
                 definition,
                 assetsFilePath: assetsFile.SourcePath,
                 entryName: entryName,
-                definitionIdentity: definition.Key);
+                definitionIdentity: definition.Key,
+                captureBaseline: trackProvenance);
         }
 
         return document;
@@ -99,30 +120,20 @@ public static partial class AnimationDefinitionSerializer
     /// <summary>Validates the document identities and every member's format-specific data.</summary>
     /// <param name="document">The document to inspect.</param>
     /// <returns>Member-qualified diagnostics.</returns>
-    public static IReadOnlyList<string> ValidateDocument(AnimationDefinitionDocument document)
+    public static IReadOnlyList<string> ValidateDocument(AnimationDefinitionDocument document) =>
+        ValidateDocument(document, runtimeOnly: false);
+
+    private static IReadOnlyList<string> ValidateDocument(AnimationDefinitionDocument document, bool runtimeOnly)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var errors = new List<string>();
-
-        try
-        {
-            DefinitionDocumentJson.Check(
-                document.Definitions,
-                definition => definition.Key,
-                identityComparer: StringComparer.OrdinalIgnoreCase);
-        }
-        catch (InvalidDataException ex)
-        {
-            errors.Add(ex.Message);
-        }
-
-        foreach (var definition in document.Definitions ?? [])
-            if (definition is not null)
-                errors.AddRange(
-                    AnimationDefinitionValidator.Validate(definition)
-                        .Select(error => $"Animation '{definition.Key}': {error}"));
-
-        return errors;
+        return DefinitionDocumentJson.Validate(
+            document.Definitions,
+            definition => definition.Key,
+            definition => runtimeOnly
+                ? AnimationDefinitionValidator.ValidateRuntime(definition)
+                : AnimationDefinitionValidator.Validate(definition),
+            "Animation",
+            StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Saves all definitions, rebasing each member without changing the input objects.</summary>
@@ -249,12 +260,33 @@ public static partial class AnimationDefinitionSerializer
     /// <param name="filePath">The document path.</param>
     /// <param name="identity">The logical identity; null requires a singleton.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Cycle LoadCycle(string filePath, string? identity) => ToCycle(Load(filePath, identity));
+    public static Cycle LoadCycle(string filePath, string? identity) =>
+        LoadCycle(filePath, identity, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="filePath">The physical definition document path.</param>
+    /// <param name="identity">The logical member identity; null requires a singleton document.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static Cycle LoadCycle(string filePath, string? identity, bool trackProvenance) =>
+        ToCycle(
+            LoadRuntimeDefinition(filePath, identity, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
 
     /// <summary>Materializes all document members, rolling back newly created content on failure.</summary>
     /// <param name="filePath">The document path.</param>
     /// <returns>The materialized members in document order.</returns>
-    public static IReadOnlyList<Cycle> LoadAllCycles(string filePath) => ToAllCycles(LoadDocument(filePath));
+    public static IReadOnlyList<Cycle> LoadAllCycles(string filePath) =>
+        LoadAllCycles(filePath, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="filePath">The physical definition document path.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static IReadOnlyList<Cycle> LoadAllCycles(string filePath, bool trackProvenance) =>
+        ToAllCycles(
+            LoadDocumentCore(filePath, runtimeOnly: true, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
 
     /// <summary>Materializes the selected logical definition using registered dependencies.</summary>
     /// <param name="assetsFile">The archive.</param>
@@ -262,21 +294,53 @@ public static partial class AnimationDefinitionSerializer
     /// <param name="identity">The logical identity; null requires a singleton.</param>
     /// <returns>The materialized runtime content.</returns>
     public static Cycle LoadCycle(AssetsFile assetsFile, string entryName, string? identity) =>
-        ToCycle(Load(assetsFile, entryName, identity));
+        LoadCycle(assetsFile, entryName, identity, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="entryName">The typed definition document entry name.</param>
+    /// <param name="identity">The logical member identity; null requires a singleton document.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static Cycle LoadCycle(
+        AssetsFile assetsFile,
+        string entryName,
+        string? identity,
+        bool trackProvenance) =>
+        ToCycle(
+            LoadRuntimeDefinition(assetsFile, entryName, identity, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
 
     /// <summary>Materializes all document members, rolling back newly created content on failure.</summary>
     /// <param name="assetsFile">The archive.</param>
     /// <param name="entryName">The document entry.</param>
     /// <returns>The materialized members in document order.</returns>
     public static IReadOnlyList<Cycle> LoadAllCycles(AssetsFile assetsFile, string entryName) =>
-        ToAllCycles(LoadDocument(assetsFile, entryName));
+        LoadAllCycles(assetsFile, entryName, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="entryName">The typed definition document entry name.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static IReadOnlyList<Cycle> LoadAllCycles(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
+        ToAllCycles(
+            LoadDocumentCore(assetsFile, entryName, runtimeOnly: true, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
 
     /// <summary>Materializes all members and rolls back new runtime content on failure.</summary>
     /// <param name="document">The document to materialize.</param>
     /// <returns>Runtime content in member order.</returns>
-    public static IReadOnlyList<Cycle> ToAllCycles(AnimationDefinitionDocument document)
+    public static IReadOnlyList<Cycle> ToAllCycles(AnimationDefinitionDocument document) =>
+        ToAllCycles(document, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="document">The complete definition document to materialize.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static IReadOnlyList<Cycle> ToAllCycles(AnimationDefinitionDocument document, bool trackProvenance)
     {
-        var errors = ValidateDocument(document);
+        var errors = ValidateDocument(document, runtimeOnly: true);
 
         if (errors.Count != 0)
             throw new InvalidDataException(string.Join(Environment.NewLine, errors));
@@ -290,7 +354,7 @@ public static partial class AnimationDefinitionSerializer
                 created.Add(MaterializeCycle(definition));
 
             for (int i = 0; i < created.Count; i++)
-                ApplyNextCycle(created[i], document.Definitions[i]);
+                ApplyNextCycle(created[i], document.Definitions[i], trackProvenance: trackProvenance);
 
             return created;
         }
@@ -305,4 +369,61 @@ public static partial class AnimationDefinitionSerializer
             throw;
         }
     }
+
+    private static AnimationDefinition LoadRuntimeDefinition(
+        string filePath,
+        string? identity = null,
+        bool trackProvenance = true) =>
+        DefinitionDocumentJson.Select(
+            LoadDocumentCore(filePath, runtimeOnly: true, trackProvenance: trackProvenance).Definitions,
+            definition => definition.Key,
+            identity, StringComparer.OrdinalIgnoreCase);
+
+    private static AnimationDefinition LoadRuntimeDefinition(Stream stream, string? identity = null) =>
+        DefinitionDocumentJson.Select(
+            LoadDocumentCore(stream, runtimeOnly: true).Definitions,
+            definition => definition.Key,
+            identity, StringComparer.OrdinalIgnoreCase);
+
+    private static AnimationDefinition LoadRuntimeDefinition(
+        AssetsFile assetsFile,
+        string entryName,
+        string? identity = null,
+        bool trackProvenance = true) =>
+        DefinitionDocumentJson.Select(
+            LoadDocumentCore(assetsFile, entryName, runtimeOnly: true, trackProvenance: trackProvenance).Definitions,
+            definition => definition.Key,
+            identity, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Loads a runtime member from a stream, ignoring optional authoring semantics. The stream remains open.</summary>
+    /// <param name="stream">The definition document stream.</param>
+    /// <param name="identity">The logical member identity; null requires a singleton.</param>
+    /// <returns>The materialized runtime content, using already registered dependencies.</returns>
+    public static Cycle LoadCycle(Stream stream, string? identity = null) =>
+        LoadCycle(stream, identity, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="stream">A readable stream, left open after loading.</param>
+    /// <param name="identity">The logical member identity; null requires a singleton document.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static Cycle LoadCycle(Stream stream, string? identity, bool trackProvenance) =>
+        ToCycle(
+            LoadRuntimeDefinition(stream, identity),
+            trackProvenance: trackProvenance);
+
+    /// <summary>Materializes all stream members using runtime validation and the existing rollback policy.</summary>
+    /// <param name="stream">The definition document stream, left open.</param>
+    /// <returns>The materialized members in document order.</returns>
+    public static IReadOnlyList<Cycle> LoadAllCycles(Stream stream) =>
+        LoadAllCycles(stream, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="stream">A readable stream, left open after loading.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static IReadOnlyList<Cycle> LoadAllCycles(Stream stream, bool trackProvenance) =>
+        ToAllCycles(
+            LoadDocumentCore(stream, runtimeOnly: true),
+            trackProvenance: trackProvenance);
 }

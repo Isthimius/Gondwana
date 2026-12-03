@@ -37,7 +37,10 @@ public static partial class AudioDefinitionSerializer
     /// <summary>Loads every logical definition from a physical file.</summary>
     /// <param name="filePath">The physical document path.</param>
     /// <returns>The complete document with member-specific load stamps.</returns>
-    public static AudioDefinitionDocument LoadDocument(string filePath)
+    public static AudioDefinitionDocument LoadDocument(string filePath) =>
+        LoadDocumentCore(filePath, trackProvenance: true);
+
+    internal static AudioDefinitionDocument LoadDocumentCore(string filePath, bool trackProvenance)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var path = Path.GetFullPath(filePath);
@@ -46,7 +49,11 @@ public static partial class AudioDefinitionSerializer
         foreach (var definition in document.Definitions)
         {
             definition.Source = AudioDefinitionSource.LooseDefinitionFile(path);
-            definition.LoadStamp = new(definition, filePath: path, definitionIdentity: definition.Key);
+            definition.LoadStamp = new(
+                definition,
+                filePath: path,
+                definitionIdentity: definition.Key,
+                captureBaseline: trackProvenance);
         }
 
         return document;
@@ -70,7 +77,10 @@ public static partial class AudioDefinitionSerializer
     /// <param name="assetsFile">The containing archive.</param>
     /// <param name="entryName">The physical document entry name.</param>
     /// <returns>The complete document with shared physical and distinct logical provenance.</returns>
-    public static AudioDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName)
+    public static AudioDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
+        LoadDocumentCore(assetsFile, entryName, trackProvenance: true);
+
+    internal static AudioDefinitionDocument LoadDocumentCore(AssetsFile assetsFile, string entryName, bool trackProvenance)
     {
         ArgumentNullException.ThrowIfNull(assetsFile);
         ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
@@ -91,7 +101,8 @@ public static partial class AudioDefinitionSerializer
                 definition,
                 assetsFilePath: assetsFile.SourcePath,
                 entryName: entryName,
-                definitionIdentity: definition.Key);
+                definitionIdentity: definition.Key,
+                captureBaseline: trackProvenance);
         }
 
         return document;
@@ -103,24 +114,11 @@ public static partial class AudioDefinitionSerializer
     public static IReadOnlyList<string> ValidateDocument(AudioDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var errors = new List<string>();
-
-        try
-        {
-            DefinitionDocumentJson.Check(document.Definitions, definition => definition.Key);
-        }
-        catch (InvalidDataException ex)
-        {
-            errors.Add(ex.Message);
-        }
-
-        foreach (var definition in document.Definitions ?? [])
-            if (definition is not null)
-                errors.AddRange(
-                    AudioDefinitionValidator.Validate(definition)
-                        .Select(error => $"Audio '{definition.Key}': {error}"));
-
-        return errors;
+        return DefinitionDocumentJson.Validate(
+            document.Definitions,
+            definition => definition.Key,
+            definition => AudioDefinitionValidator.Validate(definition),
+            "Audio");
     }
 
     /// <summary>Saves all definitions, rebasing each member without changing the input objects.</summary>
@@ -238,7 +236,24 @@ public static partial class AudioDefinitionSerializer
         string filePath,
         string key,
         bool overwriteExisting = true) =>
-        LoadIntoManager(Load(filePath, key), overwriteExisting);
+        LoadIntoManager(filePath, key, overwriteExisting, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="filePath">The physical definition document path.</param>
+    /// <param name="key">The logical audio group key within the document.</param>
+    /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public static IReadOnlyList<AudioResource> LoadIntoManager(
+        string filePath,
+        string key,
+        bool overwriteExisting,
+        bool trackProvenance) =>
+        LoadIntoManager(
+            LoadRuntimeDefinition(filePath, key, trackProvenance: trackProvenance),
+            overwriteExisting,
+            baseDirectory: null,
+            trackProvenance: trackProvenance);
 
     /// <summary>Loads every audio group, restoring previous resources if any member fails.</summary>
     /// <param name="filePath">The document path.</param>
@@ -247,7 +262,21 @@ public static partial class AudioDefinitionSerializer
     public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
         string filePath,
         bool overwriteExisting = true) =>
-        LoadDocumentIntoManager(LoadDocument(filePath), overwriteExisting);
+        LoadAllIntoManager(filePath, overwriteExisting, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="filePath">The physical definition document path.</param>
+    /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
+        string filePath,
+        bool overwriteExisting,
+        bool trackProvenance) =>
+        LoadDocumentIntoManager(
+            LoadDocumentCore(filePath, trackProvenance: trackProvenance),
+            overwriteExisting,
+            trackProvenance: trackProvenance);
 
     /// <summary>Loads one selected audio group using the manager's existing collision policy.</summary>
     /// <param name="assetsFile">The archive.</param>
@@ -260,7 +289,26 @@ public static partial class AudioDefinitionSerializer
         string entryName,
         string key,
         bool overwriteExisting = true) =>
-        LoadIntoManager(Load(assetsFile, entryName, key), overwriteExisting);
+        LoadIntoManager(assetsFile, entryName, key, overwriteExisting, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="entryName">The typed audio document entry name.</param>
+    /// <param name="key">The logical audio group key within the document.</param>
+    /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public static IReadOnlyList<AudioResource> LoadIntoManager(
+        AssetsFile assetsFile,
+        string entryName,
+        string key,
+        bool overwriteExisting,
+        bool trackProvenance) =>
+        LoadIntoManager(
+            LoadRuntimeDefinition(assetsFile, entryName, key, trackProvenance: trackProvenance),
+            overwriteExisting,
+            baseDirectory: null,
+            trackProvenance: trackProvenance);
 
     /// <summary>Loads every audio group, restoring previous resources if any member fails.</summary>
     /// <param name="assetsFile">The archive.</param>
@@ -271,7 +319,23 @@ public static partial class AudioDefinitionSerializer
         AssetsFile assetsFile,
         string entryName,
         bool overwriteExisting = true) =>
-        LoadDocumentIntoManager(LoadDocument(assetsFile, entryName), overwriteExisting);
+        LoadAllIntoManager(assetsFile, entryName, overwriteExisting, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="entryName">The typed audio document entry name.</param>
+    /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
+        AssetsFile assetsFile,
+        string entryName,
+        bool overwriteExisting,
+        bool trackProvenance) =>
+        LoadDocumentIntoManager(
+            LoadDocumentCore(assetsFile, entryName, trackProvenance: trackProvenance),
+            overwriteExisting,
+            trackProvenance: trackProvenance);
 
     /// <summary>Loads all logical groups without flattening their definition roots.</summary>
     /// <param name="document">The audio document.</param>
@@ -279,7 +343,18 @@ public static partial class AudioDefinitionSerializer
     /// <returns>One result collection per member.</returns>
     public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadDocumentIntoManager(
         AudioDefinitionDocument document,
-        bool overwriteExisting = true)
+        bool overwriteExisting = true) =>
+        LoadDocumentIntoManager(document, overwriteExisting, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="document">The complete audio definition document.</param>
+    /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadDocumentIntoManager(
+        AudioDefinitionDocument document,
+        bool overwriteExisting,
+        bool trackProvenance)
     {
         var errors = ValidateDocument(document);
 
@@ -290,7 +365,11 @@ public static partial class AudioDefinitionSerializer
 
         return manager.LoadDefinitionDocument<IReadOnlyList<IReadOnlyList<AudioResource>>>(() =>
         {
-            var groups = document.Definitions.Select(definition => LoadIntoManager(definition, overwriteExisting))
+            var groups = document.Definitions.Select(definition => LoadIntoManager(
+                    definition,
+                    overwriteExisting,
+                    baseDirectory: null,
+                    trackProvenance: trackProvenance))
                 .ToList();
 
             if (groups.Count != 1)
@@ -314,4 +393,20 @@ public static partial class AudioDefinitionSerializer
             Source = AudioDefinitionSource.Generated()
         };
     }
+
+    private static AudioDefinition LoadRuntimeDefinition(string filePath, string? key = null, bool trackProvenance = true) =>
+        DefinitionDocumentJson.Select(
+            LoadDocumentCore(filePath, trackProvenance).Definitions,
+            definition => definition.Key,
+            key);
+
+    private static AudioDefinition LoadRuntimeDefinition(
+        AssetsFile assetsFile,
+        string entryName,
+        string? key = null,
+        bool trackProvenance = true) =>
+        DefinitionDocumentJson.Select(
+            LoadDocumentCore(assetsFile, entryName, trackProvenance).Definitions,
+            definition => definition.Key,
+            key);
 }

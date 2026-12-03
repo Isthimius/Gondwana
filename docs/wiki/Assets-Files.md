@@ -943,3 +943,14 @@ inline error. Empty scene layers are omitted from projection and rendering.
 Scenes are authored static previews, without simulation or runtime execution;
 animations do not follow runtime cycle-registry links. Waveforms and asset-grid
 thumbnails are not included.
+
+## Definition loading and authoring metadata
+
+GAF is a typed asset container, not another definition DTO. The serialization/authoring
+separation leaves archive structure, compression, encryption, entry addressing, and asset-type
+values unchanged. Packed definitions use the same runtime/authoring policies as loose documents.
+A named archive supplies actual physical provenance and relative media context; anonymous
+streams do not claim a reusable physical source. Disabling optional provenance tracking on a
+runtime definition loader does not disable packed media loading or remove required archive
+context. Relocation and archive validation remain separate authoring operations. See
+[definition serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries).

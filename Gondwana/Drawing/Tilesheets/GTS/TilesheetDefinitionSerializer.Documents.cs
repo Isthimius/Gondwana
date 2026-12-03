@@ -30,7 +30,10 @@ public static partial class TilesheetDefinitionSerializer
     /// <summary>Loads every logical definition from a physical file.</summary>
     /// <param name="filePath">The physical document path.</param>
     /// <returns>The complete document with member-specific load stamps.</returns>
-    public static TilesheetDefinitionDocument LoadDocument(string filePath)
+    public static TilesheetDefinitionDocument LoadDocument(string filePath) =>
+        LoadDocumentCore(filePath, trackProvenance: true);
+
+    internal static TilesheetDefinitionDocument LoadDocumentCore(string filePath, bool trackProvenance)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var path = Path.GetFullPath(filePath);
@@ -41,7 +44,11 @@ public static partial class TilesheetDefinitionSerializer
             if (definition.Source.Kind != TilesheetDefinitionSourceKind.Generated)
                 definition.Source = TilesheetDefinitionSource.LooseDefinitionFile(path);
 
-            definition.LoadStamp = new(definition, filePath: path, definitionIdentity: definition.Name);
+            definition.LoadStamp = new(
+                definition,
+                filePath: path,
+                definitionIdentity: definition.Name,
+                captureBaseline: trackProvenance);
         }
 
         return document;
@@ -65,7 +72,10 @@ public static partial class TilesheetDefinitionSerializer
     /// <param name="assetsFile">The containing archive.</param>
     /// <param name="entryName">The physical document entry name.</param>
     /// <returns>The complete document with shared physical and distinct logical provenance.</returns>
-    public static TilesheetDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName)
+    public static TilesheetDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
+        LoadDocumentCore(assetsFile, entryName, trackProvenance: true);
+
+    internal static TilesheetDefinitionDocument LoadDocumentCore(AssetsFile assetsFile, string entryName, bool trackProvenance)
     {
         ArgumentNullException.ThrowIfNull(assetsFile);
         ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
@@ -86,7 +96,8 @@ public static partial class TilesheetDefinitionSerializer
                 definition,
                 assetsFilePath: assetsFile.SourcePath,
                 entryName: entryName,
-                definitionIdentity: definition.Name);
+                definitionIdentity: definition.Name,
+                captureBaseline: trackProvenance);
         }
 
         return document;
@@ -98,24 +109,11 @@ public static partial class TilesheetDefinitionSerializer
     public static IReadOnlyList<string> ValidateDocument(TilesheetDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var errors = new List<string>();
-
-        try
-        {
-            DefinitionDocumentJson.Check(document.Definitions, definition => definition.Name);
-        }
-        catch (InvalidDataException ex)
-        {
-            errors.Add(ex.Message);
-        }
-
-        foreach (var definition in document.Definitions ?? [])
-            if (definition is not null)
-                errors.AddRange(
-                    TilesheetDefinitionValidator.Validate(definition)
-                        .Select(error => $"Tilesheet '{definition.Name}': {error}"));
-
-        return errors;
+        return DefinitionDocumentJson.Validate(
+            document.Definitions,
+            definition => definition.Name,
+            definition => TilesheetDefinitionValidator.Validate(definition),
+            "Tilesheet");
     }
 
     /// <summary>Saves all definitions, rebasing each member without changing the input objects.</summary>

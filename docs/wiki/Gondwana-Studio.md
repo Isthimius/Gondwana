@@ -629,3 +629,12 @@ for supported formats, dependency identities, resource limits and static-preview
 limitations, and [GSND audio preview](https://github.com/Isthimius/Gondwana/wiki/GSND-Files#audio-preview)
 for audition behavior. URI playback is unsupported by the current NAudio backend;
 URIs are never fetched automatically.
+
+## Definition validation and round trips
+
+Studio and the standalone editors use strict authoring document loaders and combined
+`Validate`/`ValidateDocument` diagnostics. Runtime-only validation and capture flags do not
+replace these authoring paths. Source panels, unused palette references, dependency discovery,
+undo/redo, dirty state, source monitoring, and Save As rebasing continue to operate on the
+complete definition document. Scene Viewer keeps comprehensive diagnostics while using runtime
+registries for materialization. See [serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries).

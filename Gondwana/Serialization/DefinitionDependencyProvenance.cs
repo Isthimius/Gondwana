@@ -19,7 +19,7 @@ internal static class DefinitionDependencyProvenance
         var provenance = tilesheet?.DefinitionProvenance;
 
         return provenance is not null &&
-               provenance.Matches(TilesheetDefinitionSerializer.FromTilesheet(tilesheet!))
+               provenance.MatchesSource(TilesheetDefinitionSerializer.FromTilesheet(tilesheet!))
             ? provenance
             : null;
     }
@@ -43,7 +43,7 @@ internal static class DefinitionDependencyProvenance
             var provenance = cycle.DefinitionProvenance;
 
             if (provenance is not null &&
-                provenance.Matches(AnimationDefinitionSerializer.FromCycle(cycle)))
+                provenance.MatchesSource(AnimationDefinitionSerializer.FromCycle(cycle)))
                 yield return (cycle.CycleKey, provenance);
 
             // Keep traversing when this cycle lacks usable provenance: a later
@@ -57,7 +57,7 @@ internal static class DefinitionDependencyProvenance
         var provenance = scene?.DefinitionProvenance;
 
         return provenance is not null &&
-               provenance.Matches(SceneDefinitionSerializer.FromScene(scene!))
+               provenance.MatchesSource(SceneDefinitionSerializer.FromScene(scene!))
             ? provenance
             : null;
     }

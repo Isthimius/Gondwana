@@ -1087,7 +1087,7 @@ public sealed partial class EngineState
                         incoming = WithDefinitionContext(
                             entry,
                             baseDirectory,
-                            () => SpriteDefinitionSerializer.ToSprites(definition, allowDuplicateNicknames: true));
+                            () => SpriteDefinitionSerializer.MaterializeSprites(definition, allowDuplicateNicknames: true));
 
                         DetachSnapshotSprites(incoming);
                     }

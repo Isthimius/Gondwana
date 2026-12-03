@@ -73,6 +73,13 @@ public static partial class SceneDefinitionSerializer
         Save(filePath, FromScene(scene));
     }
 
+    /// <summary>Saves captured runtime content, optionally reconstructing authoring references.</summary>
+    /// <param name="filePath">The destination definition document.</param>
+    /// <param name="scene">The runtime content to capture.</param>
+    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
+    public static void Save(string filePath, Scene scene, bool includeAuthoringReferences) =>
+        Save(filePath, FromScene(scene, includeAuthoringReferences));
+
     /// <summary>
     /// Deserializes a GSCN definition from JSON.
     /// </summary>
@@ -97,7 +104,14 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="scene">The scene.</param>
     /// <returns>The resulting scene definition.</returns>
-    public static SceneDefinition FromScene(Scene scene)
+    public static SceneDefinition FromScene(Scene scene) =>
+        FromScene(scene, includeAuthoringReferences: true);
+
+    /// <summary>Captures runtime state, optionally reconstructing physical authoring references from source fidelity.</summary>
+    /// <param name="scene">The runtime content to capture, without modification.</param>
+    /// <param name="includeAuthoringReferences">Whether to traverse dependency provenance for optional authoring sources.</param>
+    /// <returns>A definition retaining all logical runtime dependencies.</returns>
+    public static SceneDefinition FromScene(Scene scene, bool includeAuthoringReferences)
     {
         ArgumentNullException.ThrowIfNull(scene);
 
@@ -124,6 +138,9 @@ public static partial class SceneDefinitionSerializer
 
         foreach (var layer in scene.SceneLayers)
             definition.Layers.Add(CreateLayerDefinition(layer));
+
+        if (!includeAuthoringReferences)
+            return definition;
 
         // Authoring dependencies are optional: only record physical sources known to
         // reproduce the current registered definitions. Generated or edited sources
@@ -168,6 +185,13 @@ public static partial class SceneDefinitionSerializer
     /// <returns>The serialized JSON text.</returns>
     public static string ToJson(Scene scene) => ToJson(FromScene(scene));
 
+    /// <summary>Serializes captured runtime content, optionally reconstructing authoring references.</summary>
+    /// <param name="scene">The runtime content to capture.</param>
+    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
+    /// <returns>The runtime definition JSON.</returns>
+    public static string ToJson(Scene scene, bool includeAuthoringReferences) =>
+        ToJson(FromScene(scene, includeAuthoringReferences));
+
     /// <summary>
     /// Materializes a runtime scene from a GSCN definition.
     /// Referenced tilesheets must already be registered in <see cref="TilesheetRegistry"/>,
@@ -175,11 +199,18 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The resulting scene.</returns>
-    public static Scene ToScene(SceneDefinition definition)
+    public static Scene ToScene(SceneDefinition definition) =>
+        ToScene(definition, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="definition">The runtime definition to materialize.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static Scene ToScene(SceneDefinition definition, bool trackProvenance)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
-        var errors = SceneDefinitionValidator.Validate(definition);
+        var errors = SceneDefinitionValidator.ValidateRuntime(definition);
 
         if (errors.Count != 0)
         {
@@ -211,7 +242,7 @@ public static partial class SceneDefinitionSerializer
                 MaterializeLayer(scene, layerDefinition);
 
             // Generated scene/layer IDs would change on replay and break external bindings.
-            if (definition.ID == scene.ID &&
+            if (trackProvenance && definition.ID == scene.ID &&
                 (definition.Layers ?? []).All(layer => !string.IsNullOrWhiteSpace(layer.ID)))
                 scene.DefinitionProvenance = definition.LoadStamp?.Materialized(definition, () => FromScene(scene));
 
@@ -229,7 +260,17 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <returns>The resulting scene.</returns>
-    public static Scene LoadScene(string filePath) => ToScene(Load(filePath));
+    public static Scene LoadScene(string filePath) =>
+        LoadScene(filePath, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="filePath">The physical definition document path.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static Scene LoadScene(string filePath, bool trackProvenance) =>
+        ToScene(
+            LoadRuntimeDefinition(filePath, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
 
     /// <summary>
     /// Loads a packed GSCN definition and materializes a runtime scene.
@@ -238,9 +279,19 @@ public static partial class SceneDefinitionSerializer
     /// <param name="entryName">The entry name inside the assets file.</param>
     /// <returns>The resulting scene.</returns>
     public static Scene LoadScene(AssetsFile assetsFile, string entryName) =>
-        ToScene(Load(assetsFile, entryName));
+        LoadScene(assetsFile, entryName, trackProvenance: true);
 
-    private static SceneDefinition ParseDefinition(string json, string? sourceDescription)
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="entryName">The typed definition document entry name.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static Scene LoadScene(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
+        ToScene(
+            LoadRuntimeDefinition(assetsFile, entryName, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
+
+    private static SceneDefinition ParseDefinition(string json, string? sourceDescription, bool runtimeOnly = false)
     {
         if (string.IsNullOrWhiteSpace(json))
             throw new ArgumentException("GSCN JSON content must be a non-empty string.", nameof(json));
@@ -264,16 +315,19 @@ public static partial class SceneDefinitionSerializer
             definition.AnimationSources ??= [];
             definition.Layers ??= [];
 
-            for (int i = 0; i < definition.TilesheetSources.Count; i++)
+            if (!runtimeOnly)
             {
-                if (definition.TilesheetSources[i] is null)
-                    throw new InvalidDataException($"GSCN TilesheetSources cannot contain a null entry at index {i}.");
-            }
+                for (int i = 0; i < definition.TilesheetSources.Count; i++)
+                {
+                    if (definition.TilesheetSources[i] is null)
+                        throw new InvalidDataException($"GSCN TilesheetSources cannot contain a null entry at index {i}.");
+                }
 
-            for (int i = 0; i < definition.AnimationSources.Count; i++)
-            {
-                if (definition.AnimationSources[i] is null)
-                    throw new InvalidDataException($"GSCN AnimationSources cannot contain a null entry at index {i}.");
+                for (int i = 0; i < definition.AnimationSources.Count; i++)
+                {
+                    if (definition.AnimationSources[i] is null)
+                        throw new InvalidDataException($"GSCN AnimationSources cannot contain a null entry at index {i}.");
+                }
             }
 
             foreach (var profile in definition.CollisionProfiles)

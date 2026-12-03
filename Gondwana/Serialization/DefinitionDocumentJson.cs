@@ -6,6 +6,35 @@ namespace Gondwana.Serialization;
 /// <summary>Shared envelope parsing and member selection for native definition documents.</summary>
 internal static class DefinitionDocumentJson
 {
+    /// <summary>Combines envelope/identity diagnostics with an explicit member-validation policy.</summary>
+    internal static IReadOnlyList<string> Validate<T>(
+        IReadOnlyList<T>? definitions,
+        Func<T, string> identity,
+        Func<T, IReadOnlyList<string>> validateMember,
+        string memberLabel,
+        StringComparer? identityComparer = null) where T : class
+    {
+        var errors = new List<string>();
+
+        try
+        {
+            Check(definitions, identity, identityComparer: identityComparer);
+        }
+        catch (InvalidDataException ex)
+        {
+            errors.Add(ex.Message);
+        }
+
+        foreach (var definition in definitions ?? [])
+        {
+            if (definition is not null)
+                errors.AddRange(validateMember(definition)
+                    .Select(error => $"{memberLabel} '{identity(definition)}': {error}"));
+        }
+
+        return errors;
+    }
+
     /// <summary>Reads an envelope or legacy singleton, rejecting malformed or mixed envelopes.</summary>
     /// <typeparam name="T">The definition type.</typeparam>
     /// <param name="json">The document JSON.</param>

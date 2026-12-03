@@ -156,7 +156,7 @@ public sealed partial class EngineState
         loosePath = null;
 
         if (persistence != DefinitionPersistence.PreserveSource || provenance is null ||
-            !provenance.Matches(definition))
+            !provenance.MatchesSource(definition))
             return false;
 
         entry.DefinitionIdentity = provenance.DefinitionIdentity;

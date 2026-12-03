@@ -1,3 +1,5 @@
+using Gondwana.Serialization;
+
 namespace Gondwana.Drawing.Sprites.GSPR;
 
 /// <summary>Non-mutating structural validation; authoring paths are never opened.</summary>
@@ -8,9 +10,15 @@ public static class SpriteDefinitionValidator
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The validation errors; an empty collection indicates that validation passed.</returns>
-    public static IReadOnlyList<string> Validate(SpriteDefinition definition) => Validate(definition, false);
+    public static IReadOnlyList<string> Validate(SpriteDefinition definition) =>
+        [.. ValidateRuntime(definition), .. ValidateAuthoring(definition)];
 
-    internal static IReadOnlyList<string> Validate(SpriteDefinition definition, bool allowDuplicateNicknames)
+    /// <summary>Validates runtime data only. Registered dependencies are checked during materialization.</summary>
+    /// <param name="definition">The definition to inspect; optional authoring sources are ignored.</param>
+    /// <returns>Runtime structural diagnostics, without filesystem access.</returns>
+    public static IReadOnlyList<string> ValidateRuntime(SpriteDefinition definition) => ValidateRuntime(definition, false);
+
+    internal static IReadOnlyList<string> ValidateRuntime(SpriteDefinition definition, bool allowDuplicateNicknames)
     {
         ArgumentNullException.ThrowIfNull(definition);
         var errors = new List<string>();
@@ -80,6 +88,16 @@ public static class SpriteDefinitionValidator
                 errors.Add($"{label}: invalid CollisionType.");
         }
 
+        return errors;
+    }
+
+    /// <summary>Validates optional authoring source identities and locations without opening files.</summary>
+    /// <param name="definition">The definition to inspect.</param>
+    /// <returns>Authoring structural diagnostics.</returns>
+    public static IReadOnlyList<string> ValidateAuthoring(SpriteDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        var errors = new List<string>();
         var sheets = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var source in definition.TilesheetSources ?? [])
@@ -161,9 +179,13 @@ public static class SpriteDefinitionValidator
         string label,
         List<string> errors)
     {
-        if (!validKind || (loose
-                ? string.IsNullOrWhiteSpace(path)
-                : string.IsNullOrWhiteSpace(archive) || string.IsNullOrWhiteSpace(entry)))
+        if (AuthoringSourceValidation.LocationErrors(
+                !validKind ? -1 : loose ? 0 : 1,
+                path,
+                archive,
+                entry,
+                label,
+                "definition").Any())
             errors.Add($"{label}: source location is incomplete or invalid.");
     }
 }

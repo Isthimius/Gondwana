@@ -24,6 +24,33 @@ Reusable engine-rendered UI and gameplay widgets.
 
 Use this for HUD elements, splash screens, dialogs, widget lifecycle, focus, pointer/keyboard routing, dragging, and widget composition.
 
+## Native serialization and materialization
+
+| Format | Definition/document and runtime path | Assessment |
+|---|---|---|
+| GAF | `Assets/AssetsFile`, typed entry streams | Container semantics unchanged; named/anonymous source context remains distinct |
+| GTS | `Drawing/Tilesheets/GTS`, `TilesheetFactory`, `TilesheetRegistry` | Images/layout are runtime requirements; optional provenance tracking, no artificial authoring split |
+| GANI | `Drawing/Animation/GANI`, cycle registry | Runtime/authoring validators, runtime loaders, optional authoring capture and provenance |
+| GSCN | `Scenes/GSCN`, scene/layer construction | Runtime/authoring validators, runtime loaders, optional authoring capture and provenance |
+| GSPR | `Drawing/Sprites/GSPR`, `SpriteManager` | Runtime/authoring validators, runtime loaders, optional authoring capture and provenance |
+| GSND | `Audio/GSND`, `AudioResourceManager`, backend adapters | Required media/playback validation retained; optional provenance tracking |
+
+`Serialization/DefinitionDocumentJson` owns envelope and member validation;
+`AuthoringSourceValidation` checks loose/packed optional locations without filesystem access.
+`DefinitionProvenance.MatchesSource` is conservative source fidelity; `MatchesRuntime` uses
+`DefinitionRuntimeProjection` and is insufficient for physical-source preservation.
+`DefinitionLoadStamp` distinguishes actual physical context from optional complete baselines.
+`DefinitionDependencyProvenance` reconstructs used authoring references only when requested.
+`DefinitionDocumentPersistence` and `DefinitionReferenceRelocator` own complete-document saving
+and relocation independently of runtime materialization.
+
+Authoring consumers retain strict parsing and combined validation: Studio/standalone document
+models, `AuthoringResourceResolver`, Scene Viewer, CLI inspections, import plans, pack documents,
+and plugin diagnostics. MCP remains a read-only repository/wiki service. These facilities do not
+require EngineState; its only compatibility changes are internal method routing/naming.
+See the [wiki serialization page](../wiki/Serialization-and-EngineState.md#definition-serialization-boundaries)
+and `RuntimeAuthoringSeparationTests` for behavior, fidelity, loading-order, and media contracts.
+
 ## Platform Adapters and Hosts
 
 ### WinForms
