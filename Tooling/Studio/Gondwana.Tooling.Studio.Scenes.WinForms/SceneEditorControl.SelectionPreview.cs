@@ -23,46 +23,33 @@ public sealed partial class SceneEditorControl
 
     private ToolStrip BuildSelectionPreviewToolbar()
     {
-        var bar = new PaneToolStrip("GscnSelectionPreviewToolbar");
-        _selectionPlay.Click += (_, _) => _selectionPreview.TogglePlay();
-        bar.Items.Add(_selectionPlay);
-        bar.SetCommandGlyph(_selectionPlay, pixels => ToolbarGlyphs.CreateEditingBitmap(
-            _selectionPreview.IsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play,
-            pixels) ?? new Bitmap(pixels, pixels));
-
-        _selectionPreview.PlaybackChanged += (_, _) =>
-        {
-            if (_selectionPreview.Visible)
-                _selectionPlaybackRequested = _selectionPreview.IsPlaying;
-
-            _selectionPlay.Text = _selectionPreview.IsPlaying ? "Pause" : "Play";
-            _selectionPlay.ToolTipText = _selectionPlay.Text;
-            _selectionPlay.AccessibleName = _selectionPlay.Text;
-            bar.RefreshGlyph(_selectionPlay);
-        };
-
-        _selectionPreview.VisibleChanged += (_, _) =>
-        {
-            if (_selectionPreview.Visible && _selectionAnimation is not null && _selectionPlaybackRequested)
-                _selectionPreview.Play();
-        };
-
-        var zoom = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-        zoom.Items.AddRange(["Fit", "1x", "2x", "4x"]);
-        zoom.SelectedIndex = 0;
-        zoom.SelectedIndexChanged += (_, _) => _selectionPreview.SetZoom(zoom.SelectedIndex switch
-        {
-            1 => 1f,
-            2 => 2f,
-            3 => 4f,
-            _ => null
-        });
-
+        var bar = BuildFramePreviewToolbar(
+            "GscnSelectionPreviewToolbar",
+            _selectionPreview,
+            _selectionPlay,
+            playing => _selectionPlaybackRequested = playing);
+        bar.LayoutStyle = ToolStripLayoutStyle.Flow;
+        bar.AutoSize = true;
+        bar.CanOverflow = false;
+        bar.ShowItemToolTips = true;
+        ((FlowLayoutSettings)bar.LayoutSettings!).WrapContents = true;
         bar.Items.Add(new ToolStripSeparator());
-        bar.Items.Add(new ToolStripLabel("Zoom"));
-        bar.Items.Add(zoom);
-        bar.SetLogicalWidth(zoom, 80);
+        AddApplyToSelectionCommand(bar);
+        _bulkUpdateButton = bar.AddCommand("Bulk Update", ToolbarGlyphs.EditingCommand.Properties, (_, _) => EditSelectedProperties(), showText: true);
+        _bulkUpdateButton.Enabled = false;
+        _bulkUpdateButton.ToolTipText = "Update checked properties on authored tiles in a multi-cell selection as one undo operation";
+        bar.AddCommand("Erase selection", ToolbarGlyphs.EditingCommand.Erase, (_, _) => EditSelectedCells(erase: true), showText: true)
+            .ToolTipText = "Remove all authored data from every selected cell as one undo operation";
+        _selectionPreview.VisibleChanged += (_, _) => UpdateSelectionPreviewVisibility();
         return bar;
+    }
+
+    private void UpdateSelectionPreviewVisibility()
+    {
+        if (!IsFramePreviewVisible(_selectionPreview))
+            _selectionPreview.Pause();
+        else if (_selectionAnimation is not null && _selectionPlaybackRequested)
+            _selectionPreview.Play();
     }
 
     private void ClearSelectionImages()
@@ -126,7 +113,7 @@ public sealed partial class SceneEditorControl
                 _selectionPreview.Restart();
                 _selectionPlaybackRequested = true;
 
-                if (_selectionPreview.Visible)
+                if (IsFramePreviewVisible(_selectionPreview))
                     _selectionPreview.Play();
             }
 

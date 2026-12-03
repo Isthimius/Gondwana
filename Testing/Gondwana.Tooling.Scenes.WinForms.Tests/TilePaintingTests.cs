@@ -396,7 +396,7 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
-    public void GtsPaintingPreservesExistingAnimationAssignmentSemantics() =>
+    public void GtsPaintingClearsAnimationKeyAndPreservesOtherTileProperties() =>
         WithPaintingEditor((
             editor, preview, source,
             root) =>
@@ -429,7 +429,7 @@ public sealed partial class SceneEditorTests
                 1,
                 1);
 
-            Assert.Equal("water.flow", original.AnimationKey);
+            Assert.Null(original.AnimationKey);
             Assert.True(original.EnableAnimator);
             Assert.True(original.StartAnimation);
             Assert.Equal(TileTransform.Rotate90, original.Transform);
@@ -509,8 +509,9 @@ public sealed partial class SceneEditorTests
             Assert.Single(layer.Tiles);
         });
 
-    private static ToolStripButton Tool(SceneEditorControl editor, string name) =>
-        Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>())
+    private static ToolStripButton Tool(SceneEditorControl editor, string name, string? toolbarName = null) =>
+        Descendants(editor).OfType<ToolStrip>().Where(bar => toolbarName is null || bar.Name == toolbarName)
+            .SelectMany(bar => bar.Items.OfType<ToolStripButton>())
             .Single(item => item.Text == name);
 
     private static void SelectPaintFrame(TreeView tree, int x = 1, int y = 1)

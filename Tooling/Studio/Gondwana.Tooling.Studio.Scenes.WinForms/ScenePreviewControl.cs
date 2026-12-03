@@ -335,8 +335,13 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
             if (visibleLayers == 0 || _worldBounds.Width <= 0 || _worldBounds.Height <= 0)
                 return string.Empty;
 
+            long count = (long)_selectedCells.Width * _selectedCells.Height;
+            string cellStatus = count > 1
+                ? $"Tile property fields edit active cell ({_selectedX},{_selectedY}) only"
+                : $"Active cell ({_selectedX},{_selectedY})";
+
             return $"Active layer: {_selectedLayer?.ID ?? "(none)"} - {visibleLayers} visible layer(s)\n" +
-                   $"{(long)_selectedCells.Width * _selectedCells.Height} cell(s) selected - Tile Properties edits active cell ({_selectedX},{_selectedY}) only" +
+                   $"{count} cell(s) selected - {cellStatus}" +
                    (SpriteStatus is { Length: > 0 } status ? $"\n{status}" : string.Empty);
         }
     }

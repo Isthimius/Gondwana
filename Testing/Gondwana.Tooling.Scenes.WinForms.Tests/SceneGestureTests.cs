@@ -420,8 +420,7 @@ public sealed partial class SceneEditorTests
                 3,
                 2));
 
-        var apply = Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.Cast<ToolStripItem>())
-            .Single(item => item.Text == "Apply to selection");
+        var apply = Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar");
 
         apply.PerformClick();
         apply.PerformClick();
@@ -622,8 +621,7 @@ public sealed partial class SceneEditorTests
 
             Assert.Equal(selection, editor.SelectedCells);
 
-            Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.Cast<ToolStripItem>())
-                .Single(item => item.Text == (erase ? "Erase selection" : "Apply to selection")).PerformClick();
+            Tool(editor, erase ? "Erase selection" : "Apply to selection", "GscnSelectionPreviewToolbar").PerformClick();
 
             if (erase)
                 Assert.Empty(layer.Tiles);
@@ -982,8 +980,7 @@ public sealed partial class SceneEditorTests
                 3,
                 2));
 
-        var apply = Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.Cast<ToolStripItem>())
-            .Single(item => item.Text == "Apply to selection");
+        var apply = Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar");
 
         apply.PerformClick();
         Assert.Empty(layer.Tiles);
@@ -1048,13 +1045,10 @@ public sealed partial class SceneEditorTests
                     1),
                 editor.SelectedCells);
 
-            var commands = Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.Cast<ToolStripItem>())
-                .ToArray();
-
-            commands.Single(item => item.Text == "Apply to selection").PerformClick();
+            Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar").PerformClick();
             var tile = Assert.Single(layer.Tiles);
             Assert.Equal((x, y), (tile.X, tile.Y));
-            commands.Single(item => item.Text == "Erase selection").PerformClick();
+            Tool(editor, "Erase selection", "GscnSelectionPreviewToolbar").PerformClick();
             Assert.Empty(layer.Tiles);
         });
 

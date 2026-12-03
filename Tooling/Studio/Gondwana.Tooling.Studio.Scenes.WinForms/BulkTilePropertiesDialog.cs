@@ -38,7 +38,7 @@ internal sealed class BulkTilePropertiesDialog : Form
 
     internal BulkTilePropertiesDialog(IReadOnlyList<SceneLayerTileDefinition> tiles, IEnumerable<string>? animationKeys = null)
     {
-        Text = $"Edit selected properties — {tiles.Count} authored tiles";
+        Text = $"Bulk Update — {tiles.Count} authored tiles";
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new(1100, 740);

@@ -78,8 +78,9 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 - **Tilesheets** — the shared GANI/GSCN tilesheet and region browser, with a
   numbered thumbnail grid for frame selection and assignment.
 - **Animations** — physical GANI sources, animation-key members, and a horizontal strip of the selected cycle’s frames.
-- **Preview** — the selected grid cell’s frame or animation, or a static composite of a cell selection.
-- **Properties** — selected scene or layer properties.
+- **Selection preview** — the selected grid cell’s frame or animation, or a static composite of a cell selection, identified by a blue Scene selection header.
+- **Paint source preview** — the active tilesheet frame or animation used by painting, identified by an amber Paint source header.
+- **Scene Layer properties** — selected scene or layer properties.
 - **Tile properties** — selected grid cell state.
 - **Validation** — structural errors and authoring-source diagnostics.
 
@@ -123,7 +124,7 @@ loaded on demand, including for large regions; missing artwork remains selectabl
 Select a thumbnail to choose the paint source. Double-click it (or press Enter)
 to assign its logical tilesheet/region/X/Y reference to the selected scene tile.
 Drag a thumbnail to a scene or animation target using its exact loose or packed
-source identity. **Assign frame** and **Clear frame** are in **Tile properties**.
+source identity. **Apply to selection** and **Clear tile** are in **Tile properties**.
 The GSCN runtime still resolves frame references through the tilesheet registry.
 
 The default layout places Tilesheets below Scene structure to give the grid room.
@@ -143,24 +144,54 @@ Assigning an animation also sets `EnableAnimator` and `StartAnimation` to
 can still be changed independently in the tile properties.
 
 The **Scene preview** uses the first GANI frame as a representative image. The
-separate **Preview** pane cycles a single cell’s assigned animation with Play/Pause
+separate **Selection preview** pane cycles a single cell’s assigned animation with Play/Pause
 and Fit/1x/2x/4x zoom. Static cells show their assigned frame. Captions identify the
 layer, cell, and frame or animation. Selecting multiple cells shows the entire
 selection as a static composite, including tile transforms and overhang.
 
+**Paint source preview** follows the active painting source from Tilesheets or
+Animations, independently of the selected scene cells. It shows a static GTS frame
+or plays the selected GANI cycle, with identifying text, its own Play/Pause button,
+and Fit/1x/2x/4x zoom. It appears below Tilesheets by default. The two preview panes
+have distinct titles, role labels, icons, and blue/amber header accents. Browsing
+sources and controlling either preview does not edit the scene. Existing pane
+arrangements are retained; the View menu can show either pane or reset the layout.
+
 Drag an animation key or a frame thumbnail onto **Scene preview** to assign one
-cell, or onto **Preview** to assign every selected cell. Each drop, including any
-new source registration, is one undo operation. Frame drops retain existing
-animation settings. Animation drops assign the first frame and enable/start the
+cell, or onto **Selection preview** to assign every selected cell. Each drop, including any
+new source registration, is one undo operation. Assigning a static GTS frame clears
+`AnimationKey`, including when it matches the animation's existing first frame.
+Animation drops assign the first frame and enable/start the
 animator. The animation browser groups loose documents and packed entries by
 physical source, then lists their animation keys. Its frame strip scrolls
 horizontally; individual frames can also be dragged as GTS frame assignments.
 
 In **Tile properties**, `AnimationKey` is a dropdown of valid loaded animation
-keys, with **(none)** to clear it. Existing unresolved keys remain visible for
+keys, with **(none)** to clear it. Choosing a loaded key also updates `Frame` to
+the animation's first frame. Existing unresolved keys remain visible for
 diagnosis. Editing the property still affects the active cell only. The pane’s
 command toolbar wraps and grows vertically as the pane narrows. The scene toolbar
 also wraps to keep the complete Paint source label visible.
+
+Painting, rectangle painting, filling, source assignment, and **Apply to selection**
+use the same replacement rules: GANI sets the animation key and first frame; GTS
+sets the static frame and clears the animation key. Unrelated tile properties are
+preserved, and each operation can be undone.
+
+**Apply to selection** appears in both **Tile properties** and **Selection preview**.
+Both buttons use the active GTS or GANI paint source for every selected cell, or
+just the active cell when one cell is selected, as one Undo operation.
+The **Selection preview** toolbar also contains **Bulk Update** and
+**Erase selection**, which removes every selected cell's authored tile data.
+**Bulk Update** edits checked properties on authored tiles in a multi-cell
+selection. It is disabled for a single cell or a selection with no authored tiles.
+Changing `AnimationKey` here also updates each affected tile's initial frame.
+The active-cell notice appears only while multiple cells are selected.
+
+The property fields, transforms, and **Clear tile** in **Tile properties** still
+affect the active cell only. **Clear tile** removes all of that cell's authored
+tile data, including both its static frame and assigned animation. Each button
+has popup help describing its scope.
 
 ## Portable authoring dependencies
 
@@ -221,6 +252,11 @@ The preview uses the same zoom interaction as the GTS editor:
 - Horizontal and vertical scrollbars appear when the zoomed scene exceeds the
   preview viewport.
 - **Grid** toggles preview grid lines without hiding the selected-tile outline.
+
+The six editing tools show the tooltips **Select tiles**, **Draw**, **Erase**,
+**Draw block**, **Erase block**, and **Flood fill**. The white status overlay sits
+at the bottom center of the visible canvas and stays there while scrolling. It
+does not intercept selection, wheel, or drag-and-drop input.
 
 The preview is an authoring aid, not a replacement for runtime rendering. It
 does not execute effects, collision simulation, camera/view behavior, runtime

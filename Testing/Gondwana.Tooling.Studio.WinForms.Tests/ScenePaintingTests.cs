@@ -130,6 +130,7 @@ public sealed partial class CompositionTests
             ]);
 
         void Command(string text) => Descendants(editor).OfType<ToolStrip>()
+            .Where(bar => bar.Name == "GscnSelectionPreviewToolbar")
             .SelectMany(bar => bar.Items.Cast<ToolStripItem>())
             .Single(item => item.Text == text).PerformClick();
 

@@ -140,7 +140,8 @@ public sealed partial class SceneEditorTests
         var preview = SelectionPreview(editor);
         editor.Document.History.ResetSaved();
         Assert.True(preview.IsPlaying);
-        var play = Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GscnSelectionPreviewToolbar").Items.OfType<ToolStripButton>().Single();
+        var play = Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GscnSelectionPreviewToolbar")
+            .Items.OfType<ToolStripButton>().Single(button => button.Text is "Play" or "Pause");
         play.PerformClick();
         Assert.False(preview.IsPlaying);
         preview.Step();
@@ -228,22 +229,28 @@ public sealed partial class SceneEditorTests
     });
 
     [Fact]
-    public void TileToolbarWrapsCommandsWithinNarrowPane() => WithResourceDropEditor((editor, _, _) =>
+    public void SceneEditingToolbarsWrapCommandsWithinNarrowPanes() => WithResourceDropEditor((editor, _, _) =>
     {
-        var bar = Descendants(editor).OfType<ToolStrip>().Single(strip => strip.Name == "GscnTileToolbar");
-        Assert.Equal(ToolStripLayoutStyle.Flow, bar.LayoutStyle);
-        Assert.False(bar.CanOverflow);
-        bar.PerformLayout();
-        var buttons = bar.Items.OfType<ToolStripButton>().ToArray();
-        Assert.True(buttons.Select(button => button.Bounds.Top).Distinct().Count() > 1);
-        Assert.All(buttons, button => Assert.True(bar.ClientRectangle.Contains(button.Bounds), $"{button.Text}: {button.Bounds} outside {bar.ClientRectangle}"));
+        foreach (var bar in Descendants(editor).OfType<ToolStrip>()
+                     .Where(strip => strip.Name is "GscnTileToolbar" or "GscnSelectionPreviewToolbar"))
+        {
+            Assert.Equal(ToolStripLayoutStyle.Flow, bar.LayoutStyle);
+            Assert.False(bar.CanOverflow);
+            bar.MaximumSize = new Size(240, 0);
+            bar.Width = 240;
+            bar.PerformLayout();
+            var buttons = bar.Items.OfType<ToolStripButton>().ToArray();
+            Assert.True(buttons.Select(button => button.Bounds.Top).Distinct().Count() > 1,
+                $"{bar.Name}: {bar.Size}; {string.Join(", ", buttons.Select(button => $"{button.Text}: {button.Bounds}"))}");
+            Assert.All(buttons, button => Assert.True(bar.ClientRectangle.Contains(button.Bounds), $"{button.Text}: {button.Bounds} outside {bar.ClientRectangle}"));
+        }
     });
 
     private static AnimationPreviewControl SelectionPreview(SceneEditorControl editor)
     {
-        editor.ShowPane("Preview");
+        editor.ShowPane("Selection preview");
         Application.DoEvents();
-        return Descendants(editor).OfType<AnimationPreviewControl>().Single();
+        return Descendants(editor).OfType<AnimationPreviewControl>().Single(control => control.AccessibleName == "Selected scene cells");
     }
 
     private static DragEventArgs SelectionDragAt(Control preview, IDataObject data)

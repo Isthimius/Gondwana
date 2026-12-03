@@ -791,6 +791,7 @@ public sealed partial class SceneEditorTests
 
                 try
                 {
+                    Assert.StartsWith("Bulk Update", dialog.Text);
                     var grid = Descendants(dialog).OfType<PropertyGrid>().Single();
                     var choices = Descendants(dialog).OfType<CheckedListBox>().Single();
                     TypeDescriptor.GetProperties(grid.SelectedObject)["Visible"]!.SetValue(grid.SelectedObject, true);
@@ -813,7 +814,7 @@ public sealed partial class SceneEditorTests
             });
 
             Descendants(editor).OfType<ToolStrip>().SelectMany(b => b.Items.Cast<ToolStripItem>())
-                .Single(item => item.Text == "Edit selected properties").PerformClick();
+                .Single(item => item.Text == "Bulk Update").PerformClick();
 
             Assert.Null(failure);
 

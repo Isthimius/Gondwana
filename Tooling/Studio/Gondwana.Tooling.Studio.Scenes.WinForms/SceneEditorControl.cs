@@ -111,8 +111,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             "Scene preview",
             "Tilesheets",
             "Animations",
-            "Preview",
-            "Properties",
+            "Selection preview",
+            "Paint source preview",
+            "Scene Layer properties",
             "Tile properties",
             "Validation"
         ]);
@@ -523,6 +524,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     /// <returns><see langword="true"/> if the named pane was found; otherwise, <see langword="false"/>.</returns>
     public bool ShowPane(string paneName)
     {
+        paneName = ResolvePaneName(paneName);
+
         if (!_panes.TryGetValue(paneName, out var pane) ||
             pane.IsDisposed)
         {
@@ -540,9 +543,18 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     /// <param name="paneName">The name of the editor pane.</param>
     /// <returns><see langword="true"/> if the pane is visible; otherwise, <see langword="false"/>.</returns>
     public bool IsPaneVisible(string paneName) =>
-        _panes.TryGetValue(paneName, out var pane) &&
+        _panes.TryGetValue(ResolvePaneName(paneName), out var pane) &&
         !pane.IsDisposed &&
         !pane.IsHidden;
+
+    // Keep former public pane names working; persisted layouts use unchanged pane IDs.
+    private static string ResolvePaneName(string name)
+    {
+        if (string.Equals(name, "Preview", StringComparison.OrdinalIgnoreCase))
+            return "Selection preview";
+
+        return string.Equals(name, "Properties", StringComparison.OrdinalIgnoreCase) ? "Scene Layer properties" : name;
+    }
 
     /// <summary>Restore the default pane arrangement for this editor type.</summary>
     public void ResetLayout() => _workspace.ResetLayout();
@@ -592,13 +604,24 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         var selectionPreview = _workspace.AddPane(
             "selection-preview",
-            "Preview",
+            "Selection preview",
             _selectionPreview,
-            BuildSelectionPreviewToolbar());
+            BuildSelectionPreviewToolbar(),
+            BuildPreviewRoleHeader("Scene selection", ToolbarGlyphs.EditingCommand.Select, Color.SteelBlue));
+
+        var paintSourcePreview = _workspace.AddPane(
+            "paint-source-preview",
+            "Paint source preview",
+            _paintSourcePreview,
+            BuildPaintSourcePreviewToolbar(),
+            BuildPreviewRoleHeader("Paint source", ToolbarGlyphs.EditingCommand.Paint, Color.Goldenrod));
+
+        selectionPreview.DockStateChanged += (_, _) => UpdateSelectionPreviewVisibility();
+        paintSourcePreview.DockStateChanged += (_, _) => UpdatePaintSourcePreviewVisibility();
 
         var properties = _workspace.AddPane(
             "properties",
-            "Properties",
+            "Scene Layer properties",
             _properties);
 
         var tileProperties = _workspace.AddPane(
@@ -621,6 +644,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                      gts,
                      animations,
                      selectionPreview,
+                     paintSourcePreview,
                      properties,
                      tileProperties,
                      validation
@@ -637,6 +661,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _workspace.Place(animations, () => animations.Show(preview.Pane, DockAlignment.Bottom, .34));
         _workspace.Place(validation, () => validation.Show(tileProperties.Pane, DockAlignment.Bottom, .28));
         _workspace.Place(selectionPreview, () => selectionPreview.Show(animations.Pane, DockAlignment.Right, .5));
+        _workspace.Place(paintSourcePreview, () => paintSourcePreview.Show(gts.Pane, DockAlignment.Bottom, .38));
         _workspace.InitializeLayout();
     }
 
@@ -646,7 +671,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         {
             LayoutStyle = ToolStripLayoutStyle.Flow,
             AutoSize = true,
-            CanOverflow = false
+            CanOverflow = false,
+            ShowItemToolTips = true
         };
 
         foreach (var tool in Enum.GetValues<SceneEditorTool>())
@@ -662,12 +688,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 Checked = tool == ActiveTool,
                 ToolTipText = tool switch
                 {
-                    SceneEditorTool.Select => "Click a cell or drag to select a grid rectangle",
-                    SceneEditorTool.Paint => "Drag to paint with the last-selected GTS frame or GANI animation",
-                    SceneEditorTool.RectanglePaint => "Drag a grid rectangle; release to paint the selected source",
-                    SceneEditorTool.RectangleErase => "Drag a grid rectangle; release to erase explicit tiles",
-                    SceneEditorTool.Fill => "Click to fill connected cells with matching source assignments",
-                    _ => "Drag to erase complete explicit tile definitions"
+                    SceneEditorTool.Select => "Select tiles",
+                    SceneEditorTool.Paint => "Draw",
+                    SceneEditorTool.RectanglePaint => "Draw block",
+                    SceneEditorTool.RectangleErase => "Erase block",
+                    SceneEditorTool.Fill => "Flood fill",
+                    _ => "Erase"
                 }
             };
 
@@ -914,7 +940,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         {
             LayoutStyle = ToolStripLayoutStyle.Flow,
             AutoSize = true,
-            CanOverflow = false
+            CanOverflow = false,
+            ShowItemToolTips = true
         };
         ((FlowLayoutSettings)bar.LayoutSettings!).WrapContents = true;
         bar.SizeChanged += (_, _) => _selectionLabel.MaximumSize = new Size(Math.Max(1, bar.ClientSize.Width - 12), 0);
@@ -923,8 +950,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         bar.Items.Add(new ToolStripLabel("Y"));
         bar.Items.Add(new ToolStripControlHost(_tileY));
         bar.Items.Add(new ToolStripSeparator());
-        bar.AddCommand("Assign frame", ToolbarGlyphs.EditingCommand.Apply, (_, _) => AssignSelectedSourceFrame());
-        bar.AddCommand("Clear frame", ToolbarGlyphs.EditingCommand.Erase, (_, _) => ClearFrame());
+        AddApplyToSelectionCommand(bar);
+        bar.AddCommand("Clear tile", ToolbarGlyphs.EditingCommand.Erase, (_, _) => ClearSelectedTile(), showText: true)
+            .ToolTipText = "Remove all authored data from the active cell, including its static frame and assigned animation";
         bar.Items.Add(new ToolStripSeparator());
 
         foreach (var (label, operation, artwork) in new[]
@@ -945,23 +973,16 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 });
 
             bar.SetCommandGlyph(button, artwork);
-            button.ToolTipText = label;
+            button.ToolTipText = $"{label} for the active cell";
         }
 
-        bar.AddCommand("Clear tile", ToolbarGlyphs.EditingCommand.Erase, (_, _) => ClearSelectedTile(), showText: true);
-        bar.Items.Add(new ToolStripSeparator());
-
-        bar.AddCommand("Apply to selection", ToolbarGlyphs.EditingCommand.Apply, (_, _) => EditSelectedCells(erase: false), showText: true)
-            .ToolTipText = "Assign the selected source to all selected cells as one undo operation";
-
-        bar.AddCommand("Edit selected properties", ToolbarGlyphs.EditingCommand.Properties, (_, _) => EditSelectedProperties(), showText: true);
-
-        bar.AddCommand("Erase selection", ToolbarGlyphs.EditingCommand.Erase, (_, _) => EditSelectedCells(erase: true), showText: true)
-            .ToolTipText = "Remove explicit tiles in the selection as one undo operation";
-
-        bar.Items.Add(new ToolStripControlHost(_selectionLabel));
+        _selectionLabelHost = new ToolStripControlHost(_selectionLabel) { Visible = false };
+        bar.Items.Add(_selectionLabelHost);
         return bar;
     }
+
+    private void AddApplyToSelectionCommand(PaneToolStrip bar) =>
+        bar.AddCommand("Apply to selection", ToolbarGlyphs.EditingCommand.Apply, (_, _) => EditSelectedCells(erase: false));
 
     private void ChooseTilesheetSources()
     {
@@ -1358,6 +1379,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         _paintSourceLabel.ToolTipText = _paintSourceLabel.Text +
                                         "\nPaint uses the last-selected source pane. Select a frame or animation there to change the source.";
+        RefreshPaintSourcePreview();
     }
 
     private void AssignFrame(FrameTag frame)
@@ -1372,25 +1394,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             "Assign frame",
             FrameAssignment(frame));
 
-        RefreshTileProperties();
-        RefreshPreview();
-        UpdateValidation();
-    }
-
-    private void ClearFrame()
-    {
-        if (_selectedLayer is null)
-            return;
-
-        var tile = Document.FindTile(
-            _selectedLayer,
-            (int)_tileX.Value,
-            (int)_tileY.Value);
-
-        if (tile?.Frame is null)
-            return;
-
-        Document.Edit(tile, "Clear frame", () => tile.Frame = null);
         RefreshTileProperties();
         RefreshPreview();
         UpdateValidation();
@@ -1591,7 +1594,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
                 return (source?.TryResolve(frame, out var region, out _) == true ? region : null, frame);
             },
-            AvailableAnimationKeys);
+            AvailableAnimationKeys,
+            key => FindAnimation(key)?.FirstPreviewFrame());
     }
 
     private IEnumerable<string> AvailableAnimationKeys() =>
@@ -1871,6 +1875,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private void RefreshPreview()
     {
         UpdateSelectionDisplay();
+        RefreshPaintSourcePreview();
 
         _preview.Configure(
             Definition,
@@ -2051,6 +2056,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     {
         if (disposing)
         {
+            _paintSourcePreview.Pause();
+            _paintSourcePreview.ShowSourceFrame(null, "paint source");
             _selectionPreview.Pause();
             _selectionPreview.ShowSourceFrame(null, "selected cells");
             ClearSelectionImages();

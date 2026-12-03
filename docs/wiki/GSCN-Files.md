@@ -515,8 +515,9 @@ Each scene editor owns an inner DockPanelSuite workspace with:
 - Scene preview
 - Tilesheets
 - Animations
-- Preview
-- Properties
+- Selection preview
+- Paint source preview
+- Scene Layer properties
 - Tile properties
 - Validation
 
@@ -533,6 +534,8 @@ wheel** and the **− / +** toolbar controls zoom in 1.25× steps, the selector
 provides common fixed percentages plus **Fit**, and scrollbars appear when the
 zoomed scene exceeds the viewport. A checked **Grid** toolbar button controls
 preview grid-line visibility without hiding the selected-tile outline.
+The white scene status overlay remains at the bottom center of the viewport while
+scrolling and allows pointer input through to the canvas.
 
 GSCN sparse-tile semantics are preserved. Selecting a grid cell does not create a
 tile entry; editing a property or assigning GTS/GANI content does. **Clear tile**
@@ -545,16 +548,25 @@ then their animation keys. Select a key to see its frames in cycle order in a
 single horizontal strip below the tree. Drag keys to assign cycles; drag frame
 thumbnails to assign individual frames.
 
-**Preview** shows the selected scene-grid cell, with identifying text beneath
+**Selection preview** shows the selected scene-grid cell, with identifying text beneath
 the image. An assigned animation cycles with Play/Pause controls; a static cell
 shows its frame. Fit and fixed zoom options are available. A multiple-cell
 selection is composited as a static image, preserving grid projection, transforms,
 and overhang; it never runs partial animations.
 
+**Paint source preview** shows the GTS frame or GANI cycle currently chosen for
+painting. It follows the active source browser independently of the selected scene
+cells, with its own Play/Pause and Fit/1x/2x/4x zoom controls and identifying caption.
+It appears below Tilesheets by default. A blue **Scene selection** header identifies
+the selected-cell preview; an amber **Paint source** header identifies the paint
+preview. Distinct icons and text keep their roles clear without relying on color.
+Existing saved layouts retain the selected-cell pane’s position; use the View menu
+to show either preview or reset the editor layout.
+
 The **Tile properties** `AnimationKey` dropdown lists valid loaded keys associated
 with the active scene, with **(none)** to clear the key. The toolbar wraps as the
 pane narrows. Property edits continue to affect only the active cell; selection
-commands and drops onto Preview apply to the whole selection. Browsing and preview
+commands and drops onto Selection preview apply to the whole selection. Browsing and preview
 playback do not edit the scene or change runtime playback settings.
 
 ### Dragging resources onto a scene
@@ -568,7 +580,7 @@ GANI Preview pane. Arrange or float the document tabs so both panes are visible.
 The handle uses the selected GANI definition.
 
 Each drop onto **Scene preview** assigns one cell and keeps the current editing tool.
-Dropping onto the separate **Preview** pane assigns every selected cell as one
+Dropping onto the separate **Selection preview** pane assigns every selected cell as one
 undoable edit, including source registration. A frame drop
 preserves any existing animation settings. An animation drop assigns its first
 frame and enables and starts the animator. Both preserve the cell's collision,
@@ -590,14 +602,20 @@ The shared Scene Preview toolbar in Studio and the standalone editor provides:
 - **Rectangle Paint / Rectangle Erase**: drag either direction to preview projected cell outlines; release to commit the whole rectangle as one Undo step.
 - **Fill**: click to replace the connected region matching the initial cell's assignment. The operation commits on release; dragging does not change its starting cell.
 
+Their popup tooltips are **Select tiles**, **Draw**, **Erase**, **Draw block**,
+**Erase block**, and **Flood fill**, respectively.
+
 Select a visible layer in Scene Structure before editing. Paint, Rectangle Paint,
 Fill, and Apply to selection use the **last-selected source kind**: either a valid
 GTS frame or GANI animation. The source label identifies that choice. Missing or
 unresolved sources reject painting; tools never add dependencies automatically.
 Frame assignment retains the exact tilesheet, region and frame coordinates.
 Animation assignment sets the cycle key, enables and starts the animator, and
-assigns its first preview frame. Assigning a frame preserves existing animation
-fields, matching the source pane's assignment command.
+assigns its first preview frame. Assigning a static GTS frame clears `AnimationKey`
+so an existing animation cannot override the new frame. These replacement rules
+also apply to source-pane assignment commands and resource drops, including when
+the static frame already matches the animation's initial frame. Unrelated tile
+properties remain unchanged.
 
 Fill compares frame identity and authored AnimationKey, EnableAnimator and
 StartAnimation, not collision, transform, visibility, fog, ID or nickname. Cells
@@ -607,14 +625,26 @@ Square-derived layouts use four grid neighbors; flat-top hex columns and
 pointed-top hex rows use their six edge-sharing staggered neighbors. Filling is
 bounded by the selected layer and does not wrap.
 
-**Apply to selection** and **Erase selection** act on the highlighted set.
-**Edit selected properties** opens a resizable dialog for multi-cell selections.
+**Apply to selection** appears in both **Tile properties** and **Selection preview**.
+Both buttons assign the active GTS or GANI paint source to the highlighted set,
+including a single selected cell, as one Undo operation.
+**Selection preview** also contains **Bulk Update** and **Erase selection**.
+Erase removes all authored tile data from the highlighted set.
+**Bulk Update** opens a resizable dialog for multi-cell selections. The button is
+disabled for a single selected cell or a selection containing no authored tiles.
 Drag the divider to adjust the property checklist and value editor, or maximize
 the dialog. Instructions and buttons adapt to the displayed text size.
 Check each property to apply and enter its value. Mixed properties show a blank
 value labeled `(mixed)` until explicitly set. Unchecked properties, tile IDs,
-nicknames and empty cells are preserved. Tile Properties continues to edit only
-the active cell. A confirmed bulk edit is one Undo operation.
+nicknames and empty cells are preserved. Tile property fields continue to edit only
+the active cell; the active-cell notice is visible only for multi-cell selections.
+Choosing a loaded `AnimationKey` in Tile Properties or Bulk Update also sets
+`Frame` to that animation's first frame. A confirmed bulk edit is one Undo operation.
+
+The transforms and **Clear tile** commands in **Tile properties** still affect
+the active cell only. **Clear tile** removes all authored data for that cell,
+including both its static frame and assigned animation.
+All of these buttons have popup help explaining the action and its scope.
 
 With the preview focused, **Arrow keys** move the active cell and **Shift+Arrow**
 extends a grid rectangle, bounded by the layer. **Escape** cancels a pending

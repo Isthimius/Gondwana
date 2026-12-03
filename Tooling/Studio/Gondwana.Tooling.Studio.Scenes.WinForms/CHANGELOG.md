@@ -14,6 +14,7 @@ All notable changes to Gondwana.Tooling.Studio.Scenes.WinForms are documented he
 
 
 ## Added
+- Add a Paint source preview pane with independent frame/animation playback and zoom; distinguish it from Selection preview with role labels, icons, and amber/blue headers.
 - Add a selected-cell Preview pane with animation playback, zoom, static multi-cell compositing, and undoable resource drops onto the entire selection.
 - Group the renamed Animations pane by source and animation key, with a horizontal frame strip.
 - Support GTS and GANI resource drag-and-drop ([#562](https://github.com/Isthimius/Gondwana/pull/562))
@@ -23,9 +24,15 @@ All notable changes to Gondwana.Tooling.Studio.Scenes.WinForms are documented he
 
 
 ## Changed
+- Combine the active-cell clearing actions into one Clear tile command that removes both static artwork and assigned animation with the tile's authored data.
+- Use the same Apply to selection command in Tile properties and Selection preview for GTS frames or GANI animations, including single-cell selections.
+- Move Bulk Update and Erase selection into Selection preview; explain command scope with popup help, rename Scene Layer properties, and anchor scene status at the bottom center.
+- Use Select tiles, Draw, Erase, Draw block, Erase block, and Flood fill as the scene editing tooltips.
+- Rename the multi-cell property command to Bulk Update, disable it for single-cell or empty selections, and show the active-cell notice only for multiple selected cells.
 - Use a nullable AnimationKey dropdown and wrapping tile-property toolbar; let the Paint source label grow with its text.
 
 ## Fixed
+- Clear AnimationKey when assigning static GTS frames through painting, selection commands, and drops; synchronize the first frame when changing an animation key in Tile properties or Bulk Update.
 - Enlarge the bulk tile-properties dialog with adjustable columns and content-sized instructions/buttons; populate its AnimationKey dropdown from the active scene.
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
 - Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))

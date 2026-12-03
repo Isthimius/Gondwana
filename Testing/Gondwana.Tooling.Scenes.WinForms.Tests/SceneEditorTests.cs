@@ -50,7 +50,21 @@ public sealed partial class SceneEditorTests
         Assert.Equal("Appearance", property.Category);
         Assert.Equal("Rotate 90°", property.Converter.ConvertToString(TileTransform.Rotate90));
         Assert.Equal(TileTransform.Rotate90, property.Converter.ConvertFromString("Rotate 90°"));
+        var tile = Assert.Single(layer.Tiles);
+        tile.Frame = new() { Tilesheet = "terrain", RegionName = "water", XTile = 2, YTile = 3 };
+        tile.AnimationKey = "water.flow";
+        tile.EnableAnimator = true;
+        tile.StartAnimation = true;
+        document.History.ResetSaved();
+        Assert.DoesNotContain(buttons, button => button.Text == "Clear frame");
         buttons.Single(item => item.Text == "Clear tile").PerformClick();
+        Assert.Empty(layer.Tiles);
+        document.History.Undo();
+        Assert.Same(tile, Assert.Single(layer.Tiles));
+        Assert.Equal("water.flow", tile.AnimationKey);
+        Assert.Equal(("terrain", "water", 2, 3), FrameValues(tile));
+        Assert.False(document.IsDirty);
+        document.History.Redo();
         Assert.Empty(layer.Tiles);
     });
 
@@ -595,10 +609,11 @@ public sealed partial class SceneEditorTests
                 Assert.Equal(
                     [
                         "Animations",
-                        "Preview",
-                        "Properties",
+                        "Paint source preview",
+                        "Scene Layer properties",
                         "Scene preview",
                         "Scene structure",
+                        "Selection preview",
                         "Tile properties",
                         "Tilesheets",
                         "Validation"

@@ -52,10 +52,10 @@ public sealed partial class SceneEditorTests
             Assert.Empty(layer.Tiles);
             Assert.False(document.IsDirty);
 
-            Tool(editor, "Assign frame").PerformClick();
+            Tool(editor, "Apply to selection", "GscnTileToolbar").PerformClick();
             Assert.NotNull(Assert.Single(layer.Tiles).Frame);
-            Tool(editor, "Clear frame").PerformClick();
-            Assert.Null(Assert.Single(layer.Tiles).Frame);
+            Tool(editor, "Clear tile").PerformClick();
+            Assert.Empty(layer.Tiles);
 
             tree.SelectedNode = tree.Nodes[0];
             Assert.Equal(0, frames.VirtualListSize);

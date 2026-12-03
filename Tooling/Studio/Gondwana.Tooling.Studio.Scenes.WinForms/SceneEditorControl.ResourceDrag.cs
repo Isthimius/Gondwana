@@ -25,7 +25,9 @@ public sealed partial class SceneEditorControl
     {
         internal bool Matches(SceneLayerTileDefinition? tile) =>
             tile is not null && SceneDocument.FramesMatch(tile.Frame, Frame) &&
-            (Animation is null || tile.AnimationKey == Animation.Key && tile.EnableAnimator && tile.StartAnimation);
+            (Animation is null
+                ? tile.AnimationKey is null
+                : tile.AnimationKey == Animation.Key && tile.EnableAnimator && tile.StartAnimation);
     }
 
     private ResourceHover? _resourceHover;
@@ -261,7 +263,7 @@ public sealed partial class SceneEditorControl
 
             Action<SceneLayerTileDefinition> apply = assignment.Animation is { } animation
                 ? AnimationAssignment(animation.Key, assignment.Frame)
-                : tile => SetFrame(tile, assignment.Frame);
+                : FrameAssignment(assignment.Frame);
 
             const string description = "Drop scene resource";
 
