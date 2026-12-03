@@ -297,10 +297,8 @@ public sealed partial class CompositionTests
         var canvas = (Control)Private(Private(sprites, "_preview"), "_canvas");
         AssertPreviewColor(Property<Bitmap>(Private(canvas, "_source"), "Image"), Color.LimeGreen);
         Assert.NotNull(Private(canvas, "_projection"));
-        ((TreeView)Private(animations, "_sourceTree")).ExpandAll();
-        ((TreeView)Private(scenes, "_sourceTree")).ExpandAll();
-        Assert.NotEmpty(((ImageList)Private(animations, "_sourceFrameImages")).Images);
-        Assert.NotEmpty(((ImageList)Private(scenes, "_sourceFrameImages")).Images);
+        AssertSourceThumbnails(animations, Color.LimeGreen);
+        AssertSourceThumbnails(scenes, Color.LimeGreen);
         AssertRenderedColor((Control)Private(scenes, "_preview"), Color.LimeGreen);
         AssertRenderedColor(canvas, Color.LimeGreen);
         Assert.False(tilesheets.Document.IsDirty);
@@ -320,6 +318,8 @@ public sealed partial class CompositionTests
         AssertSourceImages(Private(animations, "_sources"), Color.Blue);
         AssertSourceImages(Private(scenes, "_tilesheetSources"), Color.Blue);
         AssertSourceImages(Private(sprites, "_sources"), Color.Blue);
+        AssertSourceThumbnails(animations, Color.Blue);
+        AssertSourceThumbnails(scenes, Color.Blue);
         AssertRenderedColor((Control)Private(scenes, "_preview"), Color.Blue);
         AssertRenderedColor(canvas, Color.Blue);
         Assert.False(animations.Document.IsDirty);
@@ -403,6 +403,25 @@ public sealed partial class CompositionTests
 
         foreach (var entry in entries)
             AssertPreviewColor(Property<Bitmap>(entry, "Image"), color);
+    }
+
+    private static void AssertSourceThumbnails(Control editor, Color expected)
+    {
+        var tree = Descendants(editor).OfType<TreeView>().Single(control => control.AccessibleName == "Tilesheets and regions");
+        var source = Assert.Single(tree.Nodes.Cast<TreeNode>());
+        _ = tree.Handle;
+        tree.ExpandAll();
+        tree.SelectedNode = Assert.Single(source.Nodes.Cast<TreeNode>());
+        var frames = Descendants(editor).OfType<ListView>().Single(control => control.AccessibleName == "Region frames");
+        Assert.True(frames.VirtualMode);
+        Assert.True(frames.VirtualListSize > 0);
+
+        // Retrieving a visible item generates its thumbnail on demand.
+        var item = frames.Items[0];
+        Assert.NotNull(frames.LargeImageList);
+        Assert.InRange(item.ImageIndex, 0, frames.LargeImageList.Images.Count - 1);
+        using var thumbnail = Assert.IsType<Bitmap>(frames.LargeImageList.Images[item.ImageIndex]);
+        AssertPreviewColor(thumbnail, expected);
     }
 
     private static void AssertPreviewColor(Bitmap image, Color expected) =>
