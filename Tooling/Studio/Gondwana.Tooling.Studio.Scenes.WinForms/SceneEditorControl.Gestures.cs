@@ -33,6 +33,7 @@ public sealed partial class SceneEditorControl
     {
         SetFrame(tile, frame);
         tile.AnimationKey = null;
+        tile.StartAnimation = false;
     };
 
     private static void SetFrame(SceneLayerTileDefinition tile, SceneFrameDefinition frame) =>
