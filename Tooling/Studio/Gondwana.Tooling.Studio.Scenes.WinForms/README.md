@@ -75,8 +75,8 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 - **Scene structure** — scene/layer navigation, layer add/remove commands, and
   preview-only visibility checkboxes for individual layers or the entire scene.
 - **Scene preview** — definition-driven composition and tile selection.
-- **GTS frame sources** — GTS region/frame browser with thumbnails and frame
-  assignment.
+- **Tilesheets** — the shared GANI/GSCN tilesheet and region browser, with a
+  numbered thumbnail grid for frame selection and assignment.
 - **GANI animations** — animation-key sources and assignment.
 - **Properties** — selected scene or layer properties.
 - **Tile properties** — selected grid cell state.
@@ -103,7 +103,7 @@ explicit entry and returns the cell to GSCN defaults.
 
 This keeps large mostly-empty layers compact.
 
-## GTS frame sources
+## Tilesheets
 
 **Add from GAF…** in either source pane selects an exact typed GTS or GANI entry
 and a logical member from a GAF/ZIP package. It validates the selected definition
@@ -113,19 +113,21 @@ representative animation frames use the selected packed dependencies.
 **Add GTS…** loads a loose `.gts` definition for authoring. Its logical
 tilesheet name is stored separately from its source path.
 
-The source tree expands:
+The **Tilesheets** pane uses the same browser as GANI: a tilesheet/region tree
+above a resizable thumbnail grid. Select a region to see its frame count, tile
+size, and zero-based frame numbers. Thumbnails preserve aspect ratio, use
+nearest-neighbor scaling, and show transparency over a checkerboard. Frames are
+loaded on demand, including for large regions; missing artwork remains selectable.
 
-```text
-Tilesheet
-  Region
-    Row
-      Frame
-```
+Select a thumbnail to choose the paint source. Double-click it (or press Enter)
+to assign its logical tilesheet/region/X/Y reference to the selected scene tile.
+Drag a thumbnail to a scene or animation target using its exact loose or packed
+source identity. **Assign frame** and **Clear frame** are in **Tile properties**.
+The GSCN runtime still resolves frame references through the tilesheet registry.
 
-Frame nodes use aspect-fit nearest-neighbor thumbnails. Double-click a frame, or
-use **Assign frame**, to apply its logical tilesheet/region/X/Y reference to the
-selected scene tile. The GSCN runtime still resolves that reference through the
-tilesheet registry.
+The default layout places Tilesheets below Scene structure to give the grid room.
+Existing saved layouts are preserved; **View → Reset active editor layout** applies
+the new default. Browsing, selection, and source reloads do not edit the document.
 
 ## GANI animation sources
 

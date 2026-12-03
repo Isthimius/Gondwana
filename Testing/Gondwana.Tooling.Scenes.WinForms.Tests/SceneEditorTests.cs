@@ -593,11 +593,11 @@ public sealed partial class SceneEditorTests
                 Assert.Equal(
                     [
                         "GANI animations",
-                        "GTS frame sources",
                         "Properties",
                         "Scene preview",
                         "Scene structure",
                         "Tile properties",
+                        "Tilesheets",
                         "Validation"
                     ],
                     panes.Select(pane => pane.Text).Order().ToArray());

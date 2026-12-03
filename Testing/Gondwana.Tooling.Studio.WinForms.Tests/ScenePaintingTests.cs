@@ -56,11 +56,9 @@ public sealed partial class CompositionTests
         var source = Descendants(editor).OfType<TreeView>().Single(tree =>
             tree.Nodes.Count > 0 && tree.Nodes[0].Text.StartsWith("terrain", StringComparison.Ordinal));
 
-        var region = source.Nodes[0].Nodes[0];
-        region.Expand();
-        var row = region.Nodes[0];
-        row.Expand();
-        source.SelectedNode = row.Nodes[0];
+        source.SelectedNode = source.Nodes[0].Nodes[0];
+        var browser = Assert.IsType<Gondwana.Tooling.Studio.Shared.WinForms.TilesheetSourceBrowser>(source.Parent);
+        Assert.True(browser.SelectFrame(0, 0));
 
         var buttons = Descendants(editor).OfType<ToolStrip>()
             .SelectMany(bar => bar.Items.OfType<ToolStripButton>()).ToArray();

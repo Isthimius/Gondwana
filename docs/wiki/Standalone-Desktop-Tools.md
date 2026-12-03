@@ -79,6 +79,12 @@ Editor-specific behavior remains with the editor. Examples include:
 - GSCN scene/layer editing, GTS/GANI source browsing, sparse tile editing, and definition-driven preview;
 - GSPR sprite collection editing, GSCN layer assignment, GTS frame assignment, and sprite preview.
 
+GANI and GSCN share the **Tilesheets** pane: select a region in the tree to browse
+its numbered frame thumbnails. Both use the same source toolbar, transparency
+checkerboard, keyboard selection, and frame drag behavior. In GANI, activation
+adds a frame to the animation; in GSCN, it assigns the frame to the selected tile.
+Scene **Assign frame** and **Clear frame** commands live in **Tile properties**.
+
 ## Docking and layout preferences
 
 The newer standalone editors use an outer application workspace plus an inner editor-owned docking workspace.

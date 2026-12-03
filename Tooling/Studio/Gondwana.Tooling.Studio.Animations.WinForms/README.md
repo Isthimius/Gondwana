@@ -35,7 +35,7 @@ application places that control inside a DockPanelSuite document, and Gondwana S
 - Reopening a GANI automatically reloads its recorded loose or packed GTS sources. Legacy GANI
   files without source metadata can recover exactly one matching sibling GTS by logical
   tilesheet name and are then marked dirty so the dependency is persisted on save.
-- The **Tilesheets** browser shows a tree of tilesheets and regions. Select a region
+- The **Tilesheets** browser is shared with GSCN and shows a tree of tilesheets and regions. Select a region
   to browse its frames in a continuous, wrapping thumbnail grid beneath the tree.
   Thumbnails load on demand and are labeled with their zero-based region index.
   Single-click a frame to inspect its read-only **Frame properties** and **Preview**;

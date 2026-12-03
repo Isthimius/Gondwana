@@ -163,7 +163,7 @@ public sealed partial class SceneEditorTests
         editor.AddAnimationSources([gani]);
         Application.DoEvents();
         SelectPaintFrame(source);
-        var animations = Descendants(editor).OfType<ListView>().Single();
+        var animations = Descendants(editor).OfType<ListView>().Single(list => !list.VirtualMode);
         animations.Items[0].Selected = true;
         animations.Focus();
         document.Save(Path.Combine(root, "scene.gscn"));
@@ -279,7 +279,7 @@ public sealed partial class SceneEditorTests
 
             editor.AddAnimationSources([gani]);
             Application.DoEvents();
-            var animations = Descendants(editor).OfType<ListView>().Single();
+            var animations = Descendants(editor).OfType<ListView>().Single(list => !list.VirtualMode);
             animations.Items[0].Selected = true;
             animations.Focus();
             SelectPaintFrame(source);
@@ -375,7 +375,7 @@ public sealed partial class SceneEditorTests
 
             editor.AddAnimationSources([path]);
             Application.DoEvents();
-            var animations = Descendants(editor).OfType<ListView>().Single();
+            var animations = Descendants(editor).OfType<ListView>().Single(list => !list.VirtualMode);
             animations.Items[0].Selected = true;
             animations.Focus();
             var document = editor.Document;
@@ -515,12 +515,10 @@ public sealed partial class SceneEditorTests
 
     private static void SelectPaintFrame(TreeView tree, int x = 1, int y = 1)
     {
-        var region = tree.Nodes[0].Nodes[0];
-        region.Expand();
-        var row = region.Nodes[y];
-        row.Expand();
-        tree.SelectedNode = row.Nodes[x];
-        tree.Focus();
+        var browser = Assert.IsType<Gondwana.Tooling.Studio.Shared.WinForms.TilesheetSourceBrowser>(tree.Parent);
+        tree.SelectedNode = tree.Nodes[0].Nodes[0];
+        Assert.True(browser.SelectFrame(x, y));
+        browser.Frames.Focus();
     }
 
     private static void ClickCell(

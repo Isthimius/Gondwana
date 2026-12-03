@@ -32,20 +32,10 @@ public sealed partial class SceneEditorControl
 
     private void WireResourceDragDrop()
     {
-        _sourceTree.ItemDrag += (_, e) =>
+        _sourceFrames.ItemDrag += (_, e) =>
         {
-            if (e.Button != MouseButtons.Left || e.Item is not TreeNode { Tag: FrameTag frame })
-                return;
-
-            var address = new ResourceAddress(frame.Source.Resource, frame.Source.Definition.Name);
-
-            var payload = new TilesheetFrameDrag(
-                address,
-                frame.Region.Name,
-                frame.X,
-                frame.Y);
-
-            _sourceTree.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(payload), DragDropEffects.Copy);
+            if (e.Button == MouseButtons.Left && e.Item is ListViewItem item && CreateSourceFrameDrag(item) is { } payload)
+                _sourceFrames.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(payload), DragDropEffects.Copy);
         };
 
         _animationList.ItemDrag += (_, e) =>
@@ -70,6 +60,15 @@ public sealed partial class SceneEditorControl
         _preview.DragLeave += (_, _) => ClearResourceDrop();
         _preview.DragDrop += ResourceDragDrop;
     }
+
+    internal static TilesheetFrameDrag? CreateSourceFrameDrag(ListViewItem item) =>
+        item.Tag is FrameTag frame
+            ? new(
+                new ResourceAddress(frame.Source.Resource, frame.Source.Definition.Name),
+                frame.Region.Name,
+                frame.X,
+                frame.Y)
+            : null;
 
     internal SceneLayerDrag? CreateSceneLayerDrag(SceneLayerDefinition layer)
     {
@@ -413,7 +412,7 @@ public sealed partial class SceneEditorControl
             {
                 var cached = FindTilesheet(sheet.Definition.Name);
 
-                var selectedFrame = _sourceTree.SelectedNode?.Tag is FrameTag frame &&
+                var selectedFrame = _sourceBrowser.SelectedFrameTag is FrameTag frame &&
                                     ReferenceEquals(frame.Source, cached)
                     ? frame
                     : (FrameTag?)null;
@@ -498,11 +497,9 @@ public sealed partial class SceneEditorControl
         if (selection.X >= columns || selection.Y >= rows)
             return;
 
-        regionNode.Expand();
-        var rowNode = regionNode.Nodes[selection.Y];
-        rowNode.Expand();
-        _sourceTree.SelectedNode = rowNode.Nodes[selection.X];
-        _sourceTree.SelectedNode.EnsureVisible();
+        _sourceTree.SelectedNode = regionNode;
+        regionNode.EnsureVisible();
+        _sourceBrowser.SelectFrame(selection.X, selection.Y);
     }
 
     private void SetResourceDropError(string? error)

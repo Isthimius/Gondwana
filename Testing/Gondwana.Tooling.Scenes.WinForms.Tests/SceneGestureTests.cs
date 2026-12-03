@@ -351,7 +351,7 @@ public sealed partial class SceneEditorTests
 
         editor.AddAnimationSources([path]);
         Application.DoEvents();
-        var list = Descendants(editor).OfType<ListView>().Single();
+        var list = Descendants(editor).OfType<ListView>().Single(list => !list.VirtualMode);
         list.Items[0].Selected = true;
         list.Focus();
         SaveGestureBaseline(editor, root);
@@ -368,11 +368,9 @@ public sealed partial class SceneEditorTests
                 1));
 
         // Change selection without moving keyboard focus or losing mouse capture.
-        var region = source.Nodes[0].Nodes[0];
-        region.Expand();
-        var row = region.Nodes[1];
-        row.Expand();
-        source.SelectedNode = row.Nodes[1];
+        source.SelectedNode = source.Nodes[0].Nodes[0];
+        var browser = Assert.IsType<Gondwana.Tooling.Studio.Shared.WinForms.TilesheetSourceBrowser>(source.Parent);
+        Assert.True(browser.SelectFrame(1, 1));
 
         Pointer(
             preview,

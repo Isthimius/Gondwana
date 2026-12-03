@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Drawing.Drawing2D;
 using Gondwana.Assets;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Animation.GANI;
@@ -89,8 +88,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         SelectAnimation(source);
     }
 
-    private const int SourceFrameThumbnailSize = 32;
-
     private enum PaintSourceKind { Frame, Animation }
 
     private PaintSourceKind? _paintSourceKind;
@@ -112,7 +109,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         [
             "Scene structure",
             "Scene preview",
-            "GTS frame sources",
+            "Tilesheets",
             "GANI animations",
             "Properties",
             "Tile properties",
@@ -136,18 +133,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     private readonly ScenePreviewControl _preview = new();
 
-    private readonly TreeView _sourceTree = new()
-    {
-        Dock = DockStyle.Fill,
-        HideSelection = false,
-        ShowNodeToolTips = true
-    };
-
-    private readonly ImageList _sourceFrameImages = new()
-    {
-        ImageSize = new Size(SourceFrameThumbnailSize, SourceFrameThumbnailSize),
-        ColorDepth = ColorDepth.Depth32Bit
-    };
+    private readonly TreeView _sourceTree;
+    private readonly ListView _sourceFrames;
 
     private readonly ListView _animationList = new()
     {
@@ -250,26 +237,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         Size = new Size(1400, 900);
         Dock = DockStyle.Fill;
 
-        _sourceTree.ImageList = _sourceFrameImages;
-        _sourceTree.BeforeExpand += SourceTreeBeforeExpand;
-
-        _sourceTree.AfterSelect += (_, _) =>
-        {
-            if (_restoringSourceSelection)
-                return;
-
-            _paintSourceKind = PaintSourceKind.Frame;
-            UpdatePaintSourceLabel();
-        };
-
-        _sourceTree.Enter += (_, _) =>
-        {
-            if (_restoringSourceSelection)
-                return;
-
-            _paintSourceKind = PaintSourceKind.Frame;
-            UpdatePaintSourceLabel();
-        };
+        _sourceTree = _sourceBrowser.SourceTree;
+        _sourceFrames = _sourceBrowser.Frames;
+        ConfigureSourceBrowser();
 
         _animationList.Enter += (_, _) =>
         {
@@ -289,12 +259,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 _paintSourceKind = PaintSourceKind.Animation;
 
             UpdatePaintSourceLabel();
-        };
-
-        _sourceTree.NodeMouseDoubleClick += (_, e) =>
-        {
-            if (e.Node.Tag is FrameTag frame)
-                AssignFrame(frame);
         };
 
         int layerIconPixels = ToolbarSizing.Pixels(16, _structure.DeviceDpi);
@@ -367,7 +331,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         Document.Changed += definitionBar.RefreshMembers;
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
         NavigationSizing.Attach(_structure);
-        NavigationSizing.Attach(_sourceTree);
         ToolingAppearance.Apply(this);
         RefreshView();
         _displayedDefinition = Definition;
@@ -611,8 +574,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         var gts = _workspace.AddPane(
             "gts-sources",
-            "GTS frame sources",
-            _sourceTree,
+            "Tilesheets",
+            _sourceBrowser,
             BuildGtsToolbar());
 
         var animations = _workspace.AddPane(
@@ -657,8 +620,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _workspace.Place(structure, () => structure.Show(preview.Pane, DockAlignment.Left, 300d / 1400));
         _workspace.Place(properties, () => properties.Show(preview.Pane, DockAlignment.Right, 330d / 1100));
         _workspace.Place(tileProperties, () => tileProperties.Show(properties.Pane, DockAlignment.Bottom, .52));
-        _workspace.Place(gts, () => gts.Show(preview.Pane, DockAlignment.Bottom, .34));
-        _workspace.Place(animations, () => animations.Show(gts.Pane, DockAlignment.Right, .34));
+        _workspace.Place(gts, () => gts.Show(structure.Pane, DockAlignment.Bottom, .72));
+        _workspace.Place(animations, () => animations.Show(preview.Pane, DockAlignment.Bottom, .24));
         _workspace.Place(validation, () => validation.Show(tileProperties.Pane, DockAlignment.Bottom, .28));
         _workspace.InitializeLayout();
     }
@@ -891,39 +854,17 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         return bar;
     }
 
-    private ToolStrip BuildGtsToolbar()
-    {
-        var bar = new PaneToolStrip("GscnGtsToolbar");
-        bar.AddCommand("Reload sources", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadSources());
-        bar.AddCommand("Add GTS…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseTilesheetSources(), showText: true);
-
-        bar.AddCommand(
-            "Add from GAF…",
-            ToolbarGlyphs.EditingCommand.GafImage,
-            (_, _) => PackedResourcePicker.PickAndApply(
-                this,
-                _packages,
-                Document.BaseDirectory,
-                AssetTypes.TilesheetDefinition,
-                AddPackedTilesheetSource),
-            showText: true);
-
-        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedTilesheetSource());
-        bar.Items.Add(new ToolStripSeparator());
-
-        bar.AddCommand(
-            "Assign frame",
-            ToolbarGlyphs.EditingCommand.Apply,
-            (_, _) =>
-            {
-                if (_sourceTree.SelectedNode?.Tag is FrameTag frame)
-                    AssignFrame(frame);
-            },
-            showText: true);
-
-        bar.AddCommand("Clear frame", ToolbarGlyphs.EditingCommand.Erase, (_, _) => ClearFrame(), showText: true);
-        return bar;
-    }
+    private ToolStrip BuildGtsToolbar() => TilesheetSourceBrowser.CreateToolbar(
+        "GscnGtsToolbar",
+        ReloadSources,
+        ChooseTilesheetSources,
+        () => PackedResourcePicker.PickAndApply(
+            this,
+            _packages,
+            Document.BaseDirectory,
+            AssetTypes.TilesheetDefinition,
+            AddPackedTilesheetSource),
+        RemoveSelectedTilesheetSource);
 
     private ToolStrip BuildAnimationToolbar()
     {
@@ -955,6 +896,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         bar.Items.Add(new ToolStripControlHost(_tileX));
         bar.Items.Add(new ToolStripLabel("Y"));
         bar.Items.Add(new ToolStripControlHost(_tileY));
+        bar.Items.Add(new ToolStripSeparator());
+        bar.AddCommand("Assign frame", ToolbarGlyphs.EditingCommand.Apply, (_, _) => AssignSelectedSourceFrame());
+        bar.AddCommand("Clear frame", ToolbarGlyphs.EditingCommand.Erase, (_, _) => ClearFrame());
         bar.Items.Add(new ToolStripSeparator());
 
         foreach (var (label, operation, artwork) in new[]
@@ -1048,6 +992,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _preview.CancelGesture();
         ClearMultiSelection();
         _packages.Clear();
+
+        _sourceBrowser.ShowRegion(null);
 
         foreach (var source in _tilesheetSources)
             source.Dispose();
@@ -1357,7 +1303,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     private FrameTag? SelectedPaintFrame()
     {
-        if (_sourceTree.SelectedNode?.Tag is not FrameTag frame ||
+        if (_sourceBrowser.SelectedFrameTag is not FrameTag frame ||
             !_tilesheetSources.Contains(frame.Source) ||
             string.IsNullOrWhiteSpace(frame.Source.Definition.Name) ||
             string.IsNullOrWhiteSpace(frame.Region.Name))
@@ -1732,6 +1678,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _preview.CancelGesture();
         ClearMultiSelection();
 
+        _sourceBrowser.ShowRegion(null);
+
         foreach (var source in _tilesheetSources)
             source.Dispose();
 
@@ -1857,7 +1805,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         try
         {
             _sourceTree.Nodes.Clear();
-            _sourceFrameImages.Images.Clear();
+            ShowSourceRegion(null);
 
             foreach (var source in _tilesheetSources.OrderBy(
                          source => source.Definition.Name,
@@ -1874,36 +1822,17 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             _sourceTree.EndUpdate();
             UpdatePaintSourceLabel();
         }
+
+        if (_sourceTree.Nodes.Count > 0 && _sourceTree.Nodes[0].Nodes.Count > 0)
+            _sourceTree.SelectedNode = _sourceTree.Nodes[0].Nodes[0];
     }
 
-    private static TreeNode CreateTilesheetSourceNode(SceneTilesheetSource source)
-    {
-        var root = new TreeNode(
-            $"{source.Definition.Name}  [{Path.GetFileName(source.FilePath)}]")
-        {
-            Tag = source,
-            ToolTipText = source.FilePath
-        };
-
-        foreach (var region in source.Definition.Regions)
-        {
-            var (columns, rows) =
-                TilesheetDefinitionValidator.GridSize(region);
-
-            var regionNode = new TreeNode(
-                $"{region.Name}  ({columns} × {rows})")
-            {
-                Tag = new RegionTag(source, region)
-            };
-
-            if (columns > 0 && rows > 0)
-                regionNode.Nodes.Add("Expand to load rows…");
-
-            root.Nodes.Add(regionNode);
-        }
-
-        return root;
-    }
+    private static TreeNode CreateTilesheetSourceNode(SceneTilesheetSource source) =>
+        TilesheetSourceBrowser.CreateSourceNode(
+            source.Definition,
+            source.FilePath,
+            source,
+            region => new RegionTag(source, region));
 
     private void RefreshAnimationList()
     {
@@ -1961,156 +1890,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         InvalidateSpriteOwners();
     }
 
-    private void SourceTreeBeforeExpand(
-        object? sender,
-        TreeViewCancelEventArgs e)
-    {
-        var node = e.Node;
-
-        if (node is null ||
-            node.Nodes.Count != 1 ||
-            node.Nodes[0].Tag is not null)
-        {
-            return;
-        }
-
-        switch (node.Tag)
-        {
-            case RegionTag region:
-                PopulateRows(node, region);
-                break;
-
-            case RowTag row:
-                PopulateFrames(node, row);
-                NavigationSizing.RefreshImages(_sourceTree);
-                break;
-        }
-    }
-
-    private static void PopulateRows(
-        TreeNode node,
-        RegionTag tag)
-    {
-        node.Nodes.Clear();
-
-        var (columns, rows) =
-            TilesheetDefinitionValidator.GridSize(tag.Region);
-
-        if (columns <= 0 || rows <= 0)
-            return;
-
-        int rowCount = checked((int)Math.Min(rows, int.MaxValue));
-
-        for (int y = 0; y < rowCount; y++)
-        {
-            var rowNode = new TreeNode($"Row {y}")
-            {
-                Tag = new RowTag(tag.Source, tag.Region, y)
-            };
-
-            rowNode.Nodes.Add("Expand to load frames…");
-            node.Nodes.Add(rowNode);
-        }
-    }
-
-    private void PopulateFrames(
-        TreeNode node,
-        RowTag tag)
-    {
-        node.Nodes.Clear();
-
-        var (columns, _) =
-            TilesheetDefinitionValidator.GridSize(tag.Region);
-
-        int columnCount = checked((int)Math.Min(columns, int.MaxValue));
-
-        for (int x = 0; x < columnCount; x++)
-        {
-            var frameTag = new FrameTag(
-                tag.Source,
-                tag.Region,
-                x,
-                tag.Y);
-
-            var frameNode = new TreeNode($"Frame {x},{tag.Y}")
-            {
-                Tag = frameTag
-            };
-
-            int imageIndex = AddSourceFrameThumbnail(frameTag);
-
-            if (imageIndex >= 0)
-            {
-                frameNode.ImageIndex = imageIndex;
-                frameNode.SelectedImageIndex = imageIndex;
-            }
-
-            node.Nodes.Add(frameNode);
-        }
-    }
-
-    private int AddSourceFrameThumbnail(FrameTag frame)
-    {
-        if (frame.Source.Image is not { } image)
-            return -1;
-
-        var sourceBounds = SceneTilesheetSource.FrameBounds(
-            frame.Region,
-            frame.X,
-            frame.Y);
-
-        if (sourceBounds.Width <= 0 ||
-            sourceBounds.Height <= 0 ||
-            sourceBounds.X < 0 ||
-            sourceBounds.Y < 0 ||
-            sourceBounds.Right > image.Width ||
-            sourceBounds.Bottom > image.Height)
-        {
-            return -1;
-        }
-
-        var thumbnail = new Bitmap(
-            SourceFrameThumbnailSize,
-            SourceFrameThumbnailSize);
-
-        using (var graphics = Graphics.FromImage(thumbnail))
-        {
-            graphics.Clear(Color.Transparent);
-            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-            graphics.PixelOffsetMode = PixelOffsetMode.Half;
-            graphics.SmoothingMode = SmoothingMode.None;
-
-            float scale = Math.Min(
-                (float)SourceFrameThumbnailSize / sourceBounds.Width,
-                (float)SourceFrameThumbnailSize / sourceBounds.Height);
-
-            int width = Math.Max(
-                1,
-                (int)Math.Round(sourceBounds.Width * scale));
-
-            int height = Math.Max(
-                1,
-                (int)Math.Round(sourceBounds.Height * scale));
-
-            var destination = new Rectangle(
-                (SourceFrameThumbnailSize - width) / 2,
-                (SourceFrameThumbnailSize - height) / 2,
-                width,
-                height);
-
-            graphics.DrawImage(
-                image,
-                destination,
-                sourceBounds,
-                GraphicsUnit.Pixel);
-        }
-
-        _ = _sourceFrameImages.Handle;
-        _sourceFrameImages.Images.Add(thumbnail);
-        thumbnail.Dispose();
-        return _sourceFrameImages.Images.Count - 1;
-    }
-
     private SceneTilesheetSource? FindTilesheet(string logicalName) =>
         _tilesheetSources.FirstOrDefault(source =>
             string.Equals(
@@ -2148,7 +1927,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             if (!ReferenceEquals(node.Tag, source))
                 continue;
 
-            _sourceTree.SelectedNode = node;
+            _sourceTree.SelectedNode = node.Nodes.Count > 0 ? node.Nodes[0] : node;
             node.EnsureVisible();
             return;
         }
@@ -2212,6 +1991,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
                         string? selectedAnimation = _animationList.SelectedItems.Cast<ListViewItem>()
                             .Select(item => (item.Tag as SceneAnimationSource)?.Definition.Key).FirstOrDefault();
+
+                        _sourceBrowser.ShowRegion(null);
 
                         foreach (var source in _tilesheetSources)
                             source.Dispose();
@@ -2294,6 +2075,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             Document.EditingContextChanging -= EditingContextChanging;
             Document.Changed -= DocumentChanged;
 
+            _sourceBrowser.ShowRegion(null);
+
             foreach (var source in _tilesheetSources)
                 source.Dispose();
 
@@ -2304,7 +2087,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
             _animationSources.Clear();
 
-            _sourceFrameImages.Dispose();
             _panes.Clear();
         }
 
@@ -2317,11 +2099,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private readonly record struct RegionTag(
         SceneTilesheetSource Source,
         TilesheetRegionDefinition Region);
-
-    private readonly record struct RowTag(
-        SceneTilesheetSource Source,
-        TilesheetRegionDefinition Region,
-        int Y);
 
     private readonly record struct FrameTag(
         SceneTilesheetSource Source,

@@ -506,7 +506,7 @@ public sealed partial class SceneEditorTests
 
             editor.AddAnimationSources([gani]);
             Application.DoEvents();
-            var animations = Descendants(editor).OfType<ListView>().Single();
+            var animations = Descendants(editor).OfType<ListView>().Single(list => !list.VirtualMode);
             animations.Items[0].Selected = true;
             animations.Focus();
             SaveGestureBaseline(editor, root);
