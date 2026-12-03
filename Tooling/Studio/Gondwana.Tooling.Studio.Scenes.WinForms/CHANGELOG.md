@@ -24,9 +24,8 @@ All notable changes to Gondwana.Tooling.Studio.Scenes.WinForms are documented he
 
 
 ## Changed
-- Combine the active-cell clearing actions into one Clear tile command that removes both static artwork and assigned animation with the tile's authored data.
-- Use the same Apply to selection command in Tile properties and Selection preview for GTS frames or GANI animations, including single-cell selections.
-- Move Bulk Update and Erase selection into Selection preview; explain command scope with popup help, rename Scene Layer properties, and anchor scene status at the bottom center.
+- Share icon-only apply and erase commands between Tile properties and Selection preview, with Apply Paint source to Scene selection and Erase selection tooltips. Both act on the entire selection; erase removes static artwork, animation, and other authored tile data in one Undo operation.
+- Place Bulk Update in Tile properties; explain command scope with popup help, rename Scene Layer properties, and anchor scene status at the bottom center.
 - Use Select tiles, Draw, Erase, Draw block, Erase block, and Flood fill as the scene editing tooltips.
 - Rename the multi-cell property command to Bulk Update, disable it for single-cell or empty selections, and show the active-cell notice only for multiple selected cells.
 - Use a nullable AnimationKey dropdown and wrapping tile-property toolbar; let the Paint source label grow with its text.

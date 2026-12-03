@@ -569,9 +569,11 @@ public sealed partial class SceneEditorTests
         });
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SelectionCommandsGroupMixedSparseEditsAndKeepPropertiesSingleCell(bool erase) =>
+    [InlineData(false, "GscnSelectionPreviewToolbar")]
+    [InlineData(true, "GscnSelectionPreviewToolbar")]
+    [InlineData(false, "GscnTileToolbar")]
+    [InlineData(true, "GscnTileToolbar")]
+    public void SelectionCommandsGroupMixedSparseEditsAndKeepPropertiesSingleCell(bool erase, string toolbarName) =>
         WithPaintingEditor((
             editor, preview, source,
             root) =>
@@ -621,7 +623,7 @@ public sealed partial class SceneEditorTests
 
             Assert.Equal(selection, editor.SelectedCells);
 
-            Tool(editor, erase ? "Erase selection" : "Apply to selection", "GscnSelectionPreviewToolbar").PerformClick();
+            Tool(editor, erase ? "Erase selection" : "Apply to selection", toolbarName).PerformClick();
 
             if (erase)
                 Assert.Empty(layer.Tiles);

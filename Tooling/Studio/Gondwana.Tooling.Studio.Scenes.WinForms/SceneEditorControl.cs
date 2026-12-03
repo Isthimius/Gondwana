@@ -951,8 +951,10 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         bar.Items.Add(new ToolStripControlHost(_tileY));
         bar.Items.Add(new ToolStripSeparator());
         AddApplyToSelectionCommand(bar);
-        bar.AddCommand("Clear tile", ToolbarGlyphs.EditingCommand.Erase, (_, _) => ClearSelectedTile(), showText: true)
-            .ToolTipText = "Remove all authored data from the active cell, including its static frame and assigned animation";
+        AddEraseSelectionCommand(bar);
+        _bulkUpdateButton = bar.AddCommand("Bulk Update", ToolbarGlyphs.EditingCommand.Properties, (_, _) => EditSelectedProperties(), showText: true);
+        _bulkUpdateButton.Enabled = false;
+        _bulkUpdateButton.ToolTipText = "Update checked properties on authored tiles in a multi-cell selection as one undo operation";
         bar.Items.Add(new ToolStripSeparator());
 
         foreach (var (label, operation, artwork) in new[]
@@ -982,7 +984,11 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     }
 
     private void AddApplyToSelectionCommand(PaneToolStrip bar) =>
-        bar.AddCommand("Apply to selection", ToolbarGlyphs.EditingCommand.Apply, (_, _) => EditSelectedCells(erase: false));
+        bar.AddCommand("Apply to selection", ToolbarGlyphs.EditingCommand.Apply, (_, _) => EditSelectedCells(erase: false))
+            .ToolTipText = "Apply Paint source to Scene selection";
+
+    private void AddEraseSelectionCommand(PaneToolStrip bar) =>
+        bar.AddCommand("Erase selection", ToolbarGlyphs.EditingCommand.Erase, (_, _) => EditSelectedCells(erase: true));
 
     private void ChooseTilesheetSources()
     {
@@ -1447,22 +1453,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         RefreshTileProperties();
         RefreshPreview();
         UpdateValidation();
-    }
-
-    private void ClearSelectedTile()
-    {
-        if (_selectedLayer is null)
-            return;
-
-        if (Document.RemoveTile(
-                _selectedLayer,
-                (int)_tileX.Value,
-                (int)_tileY.Value))
-        {
-            RefreshTileProperties();
-            RefreshPreview();
-            UpdateValidation();
-        }
     }
 
     private void TileCoordinateChanged()

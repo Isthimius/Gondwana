@@ -54,7 +54,7 @@ public sealed partial class SceneEditorTests
 
             Tool(editor, "Apply to selection", "GscnTileToolbar").PerformClick();
             Assert.NotNull(Assert.Single(layer.Tiles).Frame);
-            Tool(editor, "Clear tile").PerformClick();
+            Tool(editor, "Erase selection", "GscnTileToolbar").PerformClick();
             Assert.Empty(layer.Tiles);
 
             tree.SelectedNode = tree.Nodes[0];

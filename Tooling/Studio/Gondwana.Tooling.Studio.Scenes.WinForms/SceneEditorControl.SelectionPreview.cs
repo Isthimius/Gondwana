@@ -4,7 +4,6 @@ using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Animations.WinForms;
-using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
@@ -35,11 +34,7 @@ public sealed partial class SceneEditorControl
         ((FlowLayoutSettings)bar.LayoutSettings!).WrapContents = true;
         bar.Items.Add(new ToolStripSeparator());
         AddApplyToSelectionCommand(bar);
-        _bulkUpdateButton = bar.AddCommand("Bulk Update", ToolbarGlyphs.EditingCommand.Properties, (_, _) => EditSelectedProperties(), showText: true);
-        _bulkUpdateButton.Enabled = false;
-        _bulkUpdateButton.ToolTipText = "Update checked properties on authored tiles in a multi-cell selection as one undo operation";
-        bar.AddCommand("Erase selection", ToolbarGlyphs.EditingCommand.Erase, (_, _) => EditSelectedCells(erase: true), showText: true)
-            .ToolTipText = "Remove all authored data from every selected cell as one undo operation";
+        AddEraseSelectionCommand(bar);
         _selectionPreview.VisibleChanged += (_, _) => UpdateSelectionPreviewVisibility();
         return bar;
     }

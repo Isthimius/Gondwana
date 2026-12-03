@@ -100,8 +100,8 @@ GSCN supports sparse tile definitions. Merely selecting a grid cell does not add
 a `SceneLayerTileDefinition`.
 
 The editor creates a tile definition only when the user changes a tile property,
-assigns a GTS frame, or assigns a GANI animation. **Clear tile** removes that
-explicit entry and returns the cell to GSCN defaults.
+assigns a GTS frame, or assigns a GANI animation. **Erase selection** removes
+explicit entries from the selected cells and returns them to GSCN defaults.
 
 This keeps large mostly-empty layers compact.
 
@@ -124,7 +124,8 @@ loaded on demand, including for large regions; missing artwork remains selectabl
 Select a thumbnail to choose the paint source. Double-click it (or press Enter)
 to assign its logical tilesheet/region/X/Y reference to the selected scene tile.
 Drag a thumbnail to a scene or animation target using its exact loose or packed
-source identity. **Apply to selection** and **Clear tile** are in **Tile properties**.
+source identity. Apply and erase selection buttons are available in both
+**Tile properties** and **Selection preview**.
 The GSCN runtime still resolves frame references through the tilesheet registry.
 
 The default layout places Tilesheets below Scene structure to give the grid room.
@@ -178,20 +179,20 @@ use the same replacement rules: GANI sets the animation key and first frame; GTS
 sets the static frame and clears the animation key. Unrelated tile properties are
 preserved, and each operation can be undone.
 
-**Apply to selection** appears in both **Tile properties** and **Selection preview**.
-Both buttons use the active GTS or GANI paint source for every selected cell, or
-just the active cell when one cell is selected, as one Undo operation.
-The **Selection preview** toolbar also contains **Bulk Update** and
-**Erase selection**, which removes every selected cell's authored tile data.
-**Bulk Update** edits checked properties on authored tiles in a multi-cell
+Both **Tile properties** and **Selection preview** have matching icon-only apply
+and erase buttons. **Apply Paint source to Scene selection** uses the active GTS
+or GANI paint source for every selected cell, including a single-cell selection.
+**Erase selection** removes every selected cell's authored tile data, including
+static frames and assigned animations. Each action is one Undo operation.
+These names appear as tooltips.
+
+**Bulk Update**, in **Tile properties**, edits checked properties on authored tiles in a multi-cell
 selection. It is disabled for a single cell or a selection with no authored tiles.
 Changing `AnimationKey` here also updates each affected tile's initial frame.
 The active-cell notice appears only while multiple cells are selected.
 
-The property fields, transforms, and **Clear tile** in **Tile properties** still
-affect the active cell only. **Clear tile** removes all of that cell's authored
-tile data, including both its static frame and assigned animation. Each button
-has popup help describing its scope.
+The property fields and transforms in **Tile properties** still affect the
+active cell only. Each toolbar button has popup help.
 
 ## Portable authoring dependencies
 
@@ -304,7 +305,7 @@ Changes are saved after a short settling interval and flushed on disposal.
 Use **Appearance > Transform** to choose one of the eight native orthogonal
 orientations. The tile toolbar also offers **Rotate left 90 degrees**, **Rotate right
 90 degrees**, **Flip horizontal**, and **Flip vertical**. Operations compose in placement
-space; Clear tile still removes the entire sparse placement.
+space; Erase selection removes the entire sparse placement for each selected cell.
 
 Geometry shows source and effective size, overhang, and padding; Collision shows
 the effective oriented adjustment, including frame overrides when following a

@@ -538,8 +538,8 @@ The white scene status overlay remains at the bottom center of the viewport whil
 scrolling and allows pointer input through to the canvas.
 
 GSCN sparse-tile semantics are preserved. Selecting a grid cell does not create a
-tile entry; editing a property or assigning GTS/GANI content does. **Clear tile**
-removes that explicit entry again.
+tile entry; editing a property or assigning GTS/GANI content does. **Erase selection**
+removes explicit entries from the selected cells.
 
 ### Selected cells and animation browsing
 
@@ -625,12 +625,14 @@ Square-derived layouts use four grid neighbors; flat-top hex columns and
 pointed-top hex rows use their six edge-sharing staggered neighbors. Filling is
 bounded by the selected layer and does not wrap.
 
-**Apply to selection** appears in both **Tile properties** and **Selection preview**.
-Both buttons assign the active GTS or GANI paint source to the highlighted set,
-including a single selected cell, as one Undo operation.
-**Selection preview** also contains **Bulk Update** and **Erase selection**.
-Erase removes all authored tile data from the highlighted set.
-**Bulk Update** opens a resizable dialog for multi-cell selections. The button is
+Both **Tile properties** and **Selection preview** have matching icon-only apply
+and erase buttons. Their tooltips are **Apply Paint source to Scene selection**
+and **Erase selection**. Apply assigns the active GTS or GANI paint source to the
+highlighted set, including a single selected cell. Erase removes all authored
+tile data from that set, including static frames and assigned animations.
+Each action is one Undo operation.
+
+**Bulk Update**, in **Tile properties**, opens a resizable dialog for multi-cell selections. The button is
 disabled for a single selected cell or a selection containing no authored tiles.
 Drag the divider to adjust the property checklist and value editor, or maximize
 the dialog. Instructions and buttons adapt to the displayed text size.
@@ -641,9 +643,7 @@ the active cell; the active-cell notice is visible only for multi-cell selection
 Choosing a loaded `AnimationKey` in Tile Properties or Bulk Update also sets
 `Frame` to that animation's first frame. A confirmed bulk edit is one Undo operation.
 
-The transforms and **Clear tile** commands in **Tile properties** still affect
-the active cell only. **Clear tile** removes all authored data for that cell,
-including both its static frame and assigned animation.
+The transform commands in **Tile properties** still affect the active cell only.
 All of these buttons have popup help explaining the action and its scope.
 
 With the preview focused, **Arrow keys** move the active cell and **Shift+Arrow**

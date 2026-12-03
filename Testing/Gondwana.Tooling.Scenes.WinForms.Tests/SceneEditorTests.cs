@@ -19,8 +19,10 @@ public sealed partial class SceneEditorTests
     /// <summary>
     /// Verifies transform properties and toolbar compose and clear sparse tile.
     /// </summary>
-    [Fact]
-    public void TransformPropertiesAndToolbarComposeAndClearSparseTile() => RunSta(() =>
+    [Theory]
+    [InlineData("GscnTileToolbar")]
+    [InlineData("GscnSelectionPreviewToolbar")]
+    public void TransformPropertiesAndToolbarComposeAndClearSparseTile(string toolbarName) => RunSta(() =>
     {
         var document = SceneDocument.Create(Path.GetTempPath());
         var layer = document.AddLayer();
@@ -57,7 +59,8 @@ public sealed partial class SceneEditorTests
         tile.StartAnimation = true;
         document.History.ResetSaved();
         Assert.DoesNotContain(buttons, button => button.Text == "Clear frame");
-        buttons.Single(item => item.Text == "Clear tile").PerformClick();
+        Assert.DoesNotContain(buttons, button => button.Text == "Clear tile");
+        Tool(editor, "Erase selection", toolbarName).PerformClick();
         Assert.Empty(layer.Tiles);
         document.History.Undo();
         Assert.Same(tile, Assert.Single(layer.Tiles));

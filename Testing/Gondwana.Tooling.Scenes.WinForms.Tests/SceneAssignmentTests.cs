@@ -184,11 +184,11 @@ public sealed partial class SceneEditorTests
         var layer = editor.Definition.Layers[0];
         var bar = Descendants(editor).OfType<ToolStrip>().Single(strip => strip.Name == "GscnTileToolbar");
         var bulk = Tool(editor, "Bulk Update");
-        Assert.Equal("GscnSelectionPreviewToolbar", bulk.Owner!.Name);
-        var apply = Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar");
+        Assert.Equal(bar, bulk.Owner);
+        var apply = Tool(editor, "Apply to selection", "GscnTileToolbar");
         Assert.Equal(bulk.Owner, apply.Owner);
-        Assert.Equal(apply.ToolTipText, Tool(editor, "Apply to selection", "GscnTileToolbar").ToolTipText);
-        Assert.Equal(bulk.Owner, Tool(editor, "Erase selection").Owner);
+        Assert.Equal(apply.ToolTipText, Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar").ToolTipText);
+        Assert.Equal(bulk.Owner, Tool(editor, "Erase selection", "GscnTileToolbar").Owner);
         var notice = bar.Items.OfType<ToolStripControlHost>().Single(host => host.Control is Label);
         Assert.False(bulk.Enabled);
         Assert.False(notice.Available);

@@ -236,8 +236,8 @@ public sealed partial class SceneEditorTests
         {
             Assert.Equal(ToolStripLayoutStyle.Flow, bar.LayoutStyle);
             Assert.False(bar.CanOverflow);
-            bar.MaximumSize = new Size(240, 0);
-            bar.Width = 240;
+            bar.MaximumSize = new Size(180, 0);
+            bar.Width = 180;
             bar.PerformLayout();
             var buttons = bar.Items.OfType<ToolStripButton>().ToArray();
             Assert.True(buttons.Select(button => button.Bounds.Top).Distinct().Count() > 1,
