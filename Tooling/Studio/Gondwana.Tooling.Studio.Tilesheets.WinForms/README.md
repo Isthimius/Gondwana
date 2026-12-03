@@ -72,6 +72,13 @@ frame-metadata pruning. Undo restores existing instances and sparse-frame absenc
   the currently selected region takes precedence. Margin/padding pixels are not frames.
   Edit text/numbers in the value column and press Enter or leave the field to commit;
   use the drop-down for booleans and collision choices. The edited field stays selected.
+- **Preview** shows just the selected frame on a transparency checkerboard and updates
+  with frame, region, definition, and property changes. It starts below **Image** and
+  can be docked, hidden, and restored from **View** like the other panes.
+  Preview has its own Fit, zoom presets, +/−, and Ctrl+wheel zoom controls, plus
+  independent frame, selected-frame, padding, overhang, and collision overlay toggles.
+  Fit includes outward overlays and follows pane resizing. Overlay colors are shared
+  with Image; changing zoom or overlay visibility does not edit the GTS document.
 - Choose 25%, 50%, 100%, 200%, 400%, or Fit; +/- also change zoom. Scrollbars preserve
   image coordinates. Hold **Ctrl** and scroll the mouse wheel over the image viewport
   to zoom in/out using the same steps as +/−. Without Ctrl, the wheel scrolls normally.
@@ -186,7 +193,7 @@ for both existing GTS documents and definitions created from images.
 ## Editor-local docking
 
 TilesheetEditorControl remains a reusable WinForms UserControl. Each instance owns an
-inner DockPanelSuite surface with these panes: Image, Definition, Region, Frame, and Validation.
+inner DockPanelSuite surface with these panes: Image, Preview, Definition, Region, Frame, and Validation.
 The standalone application still hosts the entire editor as **one outer document**;
 the working-directory browser and other documents belong to the outer DockPanel.
 An embedding host does not need to create or manage the internal panes.

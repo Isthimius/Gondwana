@@ -72,7 +72,8 @@ The standalone editors use a working-directory or source-browser model appropria
 Editor-specific behavior remains with the editor. Examples include:
 
 - GAF entry import/export/filtering and password-protected containers;
-- GTS image and packed-image browsing;
+- GTS image and packed-image browsing, plus a selected-frame **Preview** pane with
+  independent zoom and frame, padding, overhang, and collision overlay controls;
 - GANI GTS source browsing and animation preview;
 - GSND portable audio-source editing without requiring a backend just to edit;
 - GSCN scene/layer editing, GTS/GANI source browsing, sparse tile editing, and definition-driven preview;

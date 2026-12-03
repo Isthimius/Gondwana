@@ -110,7 +110,7 @@ public sealed class DockLayoutTests
     /// <param name="kind">The kind value for this test case.</param>
     /// <param name="count">The count value for this test case.</param>
     [Theory]
-    [InlineData("gts", 5)]
+    [InlineData("gts", 6)]
     [InlineData("gani", 6)]
     [InlineData("gsnd", 4)]
     [InlineData("gscn", 7)]
