@@ -50,9 +50,9 @@ jobs:
           cd repository.git
 
           git push \
-            git@bitbucket.org:isthimius/gondwana.git \
+            git@ssh.bitbucket.org:isthimius/gondwana.git \
             '+refs/heads/master:refs/heads/master'
 
           git push --prune \
-            git@bitbucket.org:isthimius/gondwana.git \
+            git@ssh.bitbucket.org:isthimius/gondwana.git \
             '+refs/tags/*:refs/tags/*'
