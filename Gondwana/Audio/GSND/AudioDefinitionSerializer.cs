@@ -172,7 +172,20 @@ public static partial class AudioDefinitionSerializer
     public static IReadOnlyList<AudioResource> LoadIntoManager(
         AudioDefinition definition,
         bool overwriteExisting = true,
-        string? baseDirectory = null)
+        string? baseDirectory = null) =>
+        LoadIntoManager(definition, overwriteExisting, baseDirectory, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="definition">The audio definition to materialize.</param>
+    /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
+    /// <param name="baseDirectory">An explicit media directory, or null to use the actual load location followed by source metadata.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public static IReadOnlyList<AudioResource> LoadIntoManager(
+        AudioDefinition definition,
+        bool overwriteExisting,
+        string? baseDirectory,
+        bool trackProvenance)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
@@ -235,7 +248,7 @@ public static partial class AudioDefinitionSerializer
             loaded.Add(resource);
         }
 
-        var groupProvenance = !skippedExisting
+        var groupProvenance = trackProvenance && !skippedExisting
             ? definition.LoadStamp?.Materialized(definition, () => FromResources(loaded))
             : null;
 
@@ -243,11 +256,7 @@ public static partial class AudioDefinitionSerializer
             foreach (var resource in loaded)
                 resource.DefinitionProvenance = groupProvenance;
 
-        manager.DefinitionProvenance = !skippedExisting && manager.GetAll().Count == loaded.Count
-            ? definition.LoadStamp?.Materialized(
-                definition,
-                () => FromManager(manager))
-            : null;
+        manager.DefinitionProvenance = manager.GetAll().Count == loaded.Count ? groupProvenance : null;
 
         return loaded;
     }
@@ -261,10 +270,19 @@ public static partial class AudioDefinitionSerializer
     public static IReadOnlyList<AudioResource> LoadIntoManager(
         string filePath,
         bool overwriteExisting = true) =>
+        LoadIntoManager(filePath, overwriteExisting, trackProvenance: true);
+
+    /// <summary>Loads runtime content with optional source-fidelity tracking; required media resolution is unchanged.</summary>
+    /// <param name="filePath">The physical definition document path.</param>
+    /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
+    /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
+    /// <returns>The loaded runtime content.</returns>
+    public static IReadOnlyList<AudioResource> LoadIntoManager(string filePath, bool overwriteExisting, bool trackProvenance) =>
         LoadIntoManager(
-            Load(filePath),
+            LoadRuntimeDefinition(filePath, trackProvenance: trackProvenance),
             overwriteExisting,
-            Path.GetDirectoryName(Path.GetFullPath(filePath)));
+            Path.GetDirectoryName(Path.GetFullPath(filePath)),
+            trackProvenance: trackProvenance);
 
     private static AudioResource LoadPackedResource(
         AudioResourceDefinition definition,

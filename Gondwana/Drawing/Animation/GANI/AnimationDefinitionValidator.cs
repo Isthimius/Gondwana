@@ -1,3 +1,5 @@
+using Gondwana.Serialization;
+
 namespace Gondwana.Drawing.Animation.GANI;
 
 /// <summary>
@@ -11,7 +13,13 @@ public static class AnimationDefinitionValidator
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The validation errors; an empty collection indicates that validation passed.</returns>
-    public static IReadOnlyList<string> Validate(AnimationDefinition definition)
+    public static IReadOnlyList<string> Validate(AnimationDefinition definition) =>
+        [.. ValidateRuntime(definition), .. ValidateAuthoring(definition)];
+
+    /// <summary>Validates runtime data only. Registered dependencies are checked during materialization.</summary>
+    /// <param name="definition">The definition to inspect; optional authoring sources are ignored.</param>
+    /// <returns>Runtime structural diagnostics, without filesystem access.</returns>
+    public static IReadOnlyList<string> ValidateRuntime(AnimationDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
@@ -25,55 +33,6 @@ public static class AnimationDefinitionValidator
 
         if (!Enum.IsDefined(definition.CycleType))
             errors.Add($"Unknown cycle type '{definition.CycleType}'.");
-
-        definition.TilesheetSources ??= [];
-        var sourceNames = new HashSet<string>(StringComparer.Ordinal);
-
-        for (int i = 0; i < definition.TilesheetSources.Count; i++)
-        {
-            var source = definition.TilesheetSources[i];
-            var label = $"Tilesheet source {i}";
-
-            if (source is null)
-            {
-                errors.Add($"{label}: source definition is null.");
-                continue;
-            }
-
-            if (string.IsNullOrWhiteSpace(source.Tilesheet))
-            {
-                errors.Add($"{label}: tilesheet name is empty.");
-            }
-            else if (!sourceNames.Add(source.Tilesheet))
-            {
-                errors.Add(
-                    $"{label}: duplicate source for tilesheet '{source.Tilesheet}'.");
-            }
-
-            if (!Enum.IsDefined(source.Kind))
-            {
-                errors.Add($"{label}: unknown source kind '{source.Kind}'.");
-                continue;
-            }
-
-            switch (source.Kind)
-            {
-                case AnimationTilesheetSourceKind.LooseDefinitionFile:
-                    if (string.IsNullOrWhiteSpace(source.GtsPath))
-                        errors.Add($"{label}: loose GTS source path is empty.");
-
-                    break;
-
-                case AnimationTilesheetSourceKind.PackedDefinitionFile:
-                    if (string.IsNullOrWhiteSpace(source.AssetsFilePath))
-                        errors.Add($"{label}: assets file path is empty.");
-
-                    if (string.IsNullOrWhiteSpace(source.AssetEntryName))
-                        errors.Add($"{label}: packed GTS entry name is empty.");
-
-                    break;
-            }
-        }
 
         definition.Frames ??= [];
 
@@ -102,6 +61,50 @@ public static class AnimationDefinitionValidator
 
             if (frame.DurationSeconds is { } duration && (!double.IsFinite(duration) || duration <= 0))
                 errors.Add($"{label}: DurationSeconds must be finite and positive, or null for ThrottleTime.");
+        }
+
+        return errors;
+    }
+
+    /// <summary>Validates optional authoring source identities and locations without opening files.</summary>
+    /// <param name="definition">The definition to inspect.</param>
+    /// <returns>Authoring structural diagnostics.</returns>
+    public static IReadOnlyList<string> ValidateAuthoring(AnimationDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        var errors = new List<string>();
+
+        var tilesheetSources = definition.TilesheetSources ?? [];
+        var sourceNames = new HashSet<string>(StringComparer.Ordinal);
+
+        for (int i = 0; i < tilesheetSources.Count; i++)
+        {
+            var source = tilesheetSources[i];
+            var label = $"Tilesheet source {i}";
+
+            if (source is null)
+            {
+                errors.Add($"{label}: source definition is null.");
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(source.Tilesheet))
+            {
+                errors.Add($"{label}: tilesheet name is empty.");
+            }
+            else if (!sourceNames.Add(source.Tilesheet))
+            {
+                errors.Add(
+                    $"{label}: duplicate source for tilesheet '{source.Tilesheet}'.");
+            }
+
+            errors.AddRange(AuthoringSourceValidation.LocationErrors(
+                (int)source.Kind,
+                source.GtsPath,
+                source.AssetsFilePath,
+                source.AssetEntryName,
+                label,
+                "GTS"));
         }
 
         return errors;

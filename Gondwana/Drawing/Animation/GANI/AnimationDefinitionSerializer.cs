@@ -80,6 +80,13 @@ public static partial class AnimationDefinitionSerializer
         Save(filePath, FromCycle(cycle));
     }
 
+    /// <summary>Saves captured runtime content, optionally reconstructing authoring references.</summary>
+    /// <param name="filePath">The destination definition document.</param>
+    /// <param name="cycle">The runtime content to capture.</param>
+    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
+    public static void Save(string filePath, Cycle cycle, bool includeAuthoringReferences) =>
+        Save(filePath, FromCycle(cycle, includeAuthoringReferences));
+
     /// <summary>
     /// Deserializes a definition from JSON.
     /// </summary>
@@ -107,7 +114,14 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="cycle">The cycle.</param>
     /// <returns>The resulting animation definition.</returns>
-    public static AnimationDefinition FromCycle(Cycle cycle)
+    public static AnimationDefinition FromCycle(Cycle cycle) =>
+        FromCycle(cycle, includeAuthoringReferences: true);
+
+    /// <summary>Captures runtime state, optionally reconstructing physical authoring references from source fidelity.</summary>
+    /// <param name="cycle">The runtime content to capture, without modification.</param>
+    /// <param name="includeAuthoringReferences">Whether to traverse dependency provenance for optional authoring sources.</param>
+    /// <returns>A definition retaining all logical runtime dependencies.</returns>
+    public static AnimationDefinition FromCycle(Cycle cycle, bool includeAuthoringReferences)
     {
         ArgumentNullException.ThrowIfNull(cycle);
 
@@ -128,6 +142,9 @@ public static partial class AnimationDefinitionSerializer
                 .ToList(),
             Source = AnimationDefinitionSource.Generated()
         };
+
+        if (!includeAuthoringReferences)
+            return definition;
 
         foreach (var name in definition.Frames.Select(frame => frame.Tilesheet)
                      .Where(name => !string.IsNullOrWhiteSpace(name))
@@ -152,6 +169,13 @@ public static partial class AnimationDefinitionSerializer
     /// <returns>The serialized JSON text.</returns>
     public static string ToJson(Cycle cycle) => ToJson(FromCycle(cycle));
 
+    /// <summary>Serializes captured runtime content, optionally reconstructing authoring references.</summary>
+    /// <param name="cycle">The runtime content to capture.</param>
+    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
+    /// <returns>The runtime definition JSON.</returns>
+    public static string ToJson(Cycle cycle, bool includeAuthoringReferences) =>
+        ToJson(FromCycle(cycle, includeAuthoringReferences));
+
     /// <summary>
     /// Materializes and registers a runtime cycle from a GANI definition.
     /// Referenced tilesheets must already be registered.
@@ -160,7 +184,14 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The resulting cycle.</returns>
-    public static Cycle ToCycle(AnimationDefinition definition)
+    public static Cycle ToCycle(AnimationDefinition definition) =>
+        ToCycle(definition, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="definition">The runtime definition to materialize.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static Cycle ToCycle(AnimationDefinition definition, bool trackProvenance)
     {
         var previous = Cycle._cycles.TryGetValue(definition.Key, out var existing)
             ? existing
@@ -170,7 +201,7 @@ public static partial class AnimationDefinitionSerializer
 
         try
         {
-            ApplyNextCycle(cycle, definition);
+            ApplyNextCycle(cycle, definition, trackProvenance: trackProvenance);
             return cycle;
         }
         catch
@@ -193,7 +224,17 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <returns>The resulting cycle.</returns>
-    public static Cycle LoadCycle(string filePath) => ToCycle(Load(filePath));
+    public static Cycle LoadCycle(string filePath) =>
+        LoadCycle(filePath, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="filePath">The physical definition document path.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static Cycle LoadCycle(string filePath, bool trackProvenance) =>
+        ToCycle(
+            LoadRuntimeDefinition(filePath, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
 
     /// <summary>
     /// Loads an animation definition and creates its runtime cycle.
@@ -202,13 +243,23 @@ public static partial class AnimationDefinitionSerializer
     /// <param name="entryName">The entry name inside the assets file.</param>
     /// <returns>The resulting cycle.</returns>
     public static Cycle LoadCycle(AssetsFile assetsFile, string entryName) =>
-        ToCycle(Load(assetsFile, entryName));
+        LoadCycle(assetsFile, entryName, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="entryName">The typed definition document entry name.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static Cycle LoadCycle(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
+        ToCycle(
+            LoadRuntimeDefinition(assetsFile, entryName, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
 
     internal static Cycle MaterializeCycle(AnimationDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
-        var errors = AnimationDefinitionValidator.Validate(definition);
+        var errors = AnimationDefinitionValidator.ValidateRuntime(definition);
 
         if (errors.Count != 0)
         {
@@ -237,7 +288,8 @@ public static partial class AnimationDefinitionSerializer
 
     internal static void ApplyNextCycle(
         Cycle cycle,
-        AnimationDefinition definition)
+        AnimationDefinition definition,
+        bool trackProvenance = true)
     {
         ArgumentNullException.ThrowIfNull(cycle);
         ArgumentNullException.ThrowIfNull(definition);
@@ -249,7 +301,8 @@ public static partial class AnimationDefinitionSerializer
                 StringComparison.OrdinalIgnoreCase))
         {
             cycle.NextCycle = cycle;
-            CaptureProvenance(cycle, definition);
+            if (trackProvenance)
+                CaptureProvenance(cycle, definition);
             return;
         }
 
@@ -260,7 +313,8 @@ public static partial class AnimationDefinitionSerializer
         }
 
         cycle.NextCycle = nextCycle;
-        CaptureProvenance(cycle, definition);
+        if (trackProvenance)
+            CaptureProvenance(cycle, definition);
     }
 
     private static void CaptureProvenance(Cycle cycle, AnimationDefinition definition) =>
@@ -270,7 +324,8 @@ public static partial class AnimationDefinitionSerializer
 
     private static AnimationDefinition ParseDefinition(
         string json,
-        string? sourceDescription)
+        string? sourceDescription,
+        bool runtimeOnly = false)
     {
         if (string.IsNullOrWhiteSpace(json))
             throw new ArgumentException("GANI JSON content must be a non-empty string.", nameof(json));
@@ -290,12 +345,15 @@ public static partial class AnimationDefinitionSerializer
 
             definition.TilesheetSources ??= [];
 
-            for (int i = 0; i < definition.TilesheetSources.Count; i++)
+            if (!runtimeOnly)
             {
-                if (definition.TilesheetSources[i] is null)
+                for (int i = 0; i < definition.TilesheetSources.Count; i++)
                 {
-                    throw new InvalidDataException(
-                        $"GANI TilesheetSources cannot contain a null entry at index {i}.");
+                    if (definition.TilesheetSources[i] is null)
+                    {
+                        throw new InvalidDataException(
+                            $"GANI TilesheetSources cannot contain a null entry at index {i}.");
+                    }
                 }
             }
 

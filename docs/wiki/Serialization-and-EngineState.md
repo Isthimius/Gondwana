@@ -1,5 +1,67 @@
 `EngineState` is Gondwana's snapshot-and-restore mechanism for engine-managed runtime content.
 
+## Definition serialization boundaries
+
+Native definition infrastructure is useful independently of EngineState. It separates:
+
+| Information | Purpose and owner |
+|---|---|
+| Runtime definition data | Object properties, geometry, frames, collisions, playback settings |
+| Logical dependencies | Registered tilesheet/region names, cycle keys, scene/layer identities |
+| Required physical dependencies | GTS image media; GSND file, packed, or URI media |
+| Optional authoring metadata | GANI/GSCN/GSPR source collections used by palettes and tooling |
+| Definition provenance | Actual input location, member identity, and optional fidelity baselines |
+| Document infrastructure | Envelope parsing, member selection, identity checks, atomic persistence and rebasing |
+
+Gondwana Core understands optional authoring metadata, but materialization does not depend
+on its validity. GANI/GSCN/GSPR expose `ValidateRuntime` and `ValidateAuthoring`; `Validate`
+and `ValidateDocument` remain comprehensive for Studio, CLI validation, and importers.
+Runtime convenience loaders use the same JSON serializer and envelope parser with narrowly
+relaxed optional-source null-entry checks. Strict authoring parsing remains available through
+the existing definition-loading methods. Malformed JSON, invalid runtime data, and invalid
+document structure are never suppressed. Source existence checks stay in contextual tooling.
+
+Capture overloads on `FromCycle`, `FromScene`, and `FromSprites`, and their runtime `Save` and
+`ToJson` conveniences, accept `includeAuthoringReferences: false`. This skips source-fidelity
+comparisons and authoring dependency traversal without changing the runtime object or its
+logical dependencies. Defaults preserve prior capture behavior. GTS and GSND do not expose
+this flag because their physical media references are required.
+
+Runtime loading/materialization overloads accept `trackProvenance: false`. The lightweight
+actual-load context remains available for media resolution, while complete definition and
+runtime fidelity snapshots are omitted. Existing overloads retain tracking. Anonymous inputs
+never acquire a path-based source simply because serialized `Source` metadata claims one.
+Without tracking, later runtime captures cannot reconstruct the original definition location;
+source-preserving persistence falls back to the current inline representation. Explicit media
+base directories and actual load locations retain precedence over editable `Source` metadata.
+
+Three comparisons have different meanings:
+
+- **Runtime equivalence** ignores known optional authoring collections and self-origin metadata.
+  It retains logical identities and required media; relative media is interpreted against its
+  actual source directory or archive. It does not authorize reusing a physical source.
+- **Complete definition equivalence** includes persisted authoring information. Load stamps
+  use it to detect edits made between loading and materializing a definition.
+- **Source fidelity** conservatively compares the complete captured representation, including
+  reconstructed authoring dependencies, before reusing a physical source. Runtime mutations,
+  generated identities, edited definitions, member identity, and anonymous-source safeguards remain.
+
+Definition → definition preserves unused authoring references. Runtime → definition captures
+only runtime-representable state, with optional references reconstructed from used dependencies.
+A runtime scene is not a Studio palette container; retain the authoring definition for full
+editing round trips. Relocation and rebasing operate on complete definitions independently of
+materialization and do not establish new source-fidelity evidence.
+
+Applications remain responsible for loading dependencies: archives/media and tilesheets first,
+then animations (including next-cycle dependencies), scenes, and sprites. Multi-definition
+materializers retain their existing rollback rules. GAF remains the same typed asset container;
+its compression, encryption, entry addressing, and asset-type values are unchanged.
+
+EngineState continues using conservative source fidelity with tracking enabled by default.
+Its APIs and behavior remain supported. The validators, serializers, capture options,
+provenance, comparison projections, document persistence, and relocation helpers have no new
+dependency on EngineState and remain useful without it.
+
 ## Portable definition persistence
 
 Canonical definition documents omit redundant loose/packed self-origin paths. Loaders reconstruct actual physical provenance, while dependency paths remain document-relative where possible. All five serializers and their editor hosts use the final destination when preparing atomic saves. The [reference relocation API](Reference-Relocation) transforms dependency locations without moving files or changing logical member identities; transformed authoring copies must be saved and reloaded before they acquire runtime PreserveSource provenance.

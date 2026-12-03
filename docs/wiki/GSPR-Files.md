@@ -1,5 +1,42 @@
 # GSPR sprite definitions
 
+## Runtime and authoring boundaries
+
+`TilesheetSources`, `AnimationSources`, and `SceneSources` locate definitions for editors. They are optional authoring metadata,
+not instructions to load runtime dependencies. The application must register the required
+runtime resources before materialization; logical identities and required runtime properties
+are still validated and resolved normally.
+
+- `SpriteDefinitionValidator.ValidateRuntime(definition)` checks runtime structure only.
+- `ValidateAuthoring(definition)` checks optional source identities, kinds, and loose/packed locations.
+- `Validate(definition)` and `SpriteDefinitionSerializer.ValidateDocument(document)` combine both.
+  Structural validators do not open files; contextual checks remain in tooling.
+
+Direct and document materialization and `LoadAllSprites` use runtime validation. Runtime
+convenience loaders for loose files, streams, and typed GAF entries tolerate representable
+invalid optional source entries, including null entries. Authoring `FromJson`,
+`FromDocumentJson`, `Load`, `LoadDocument`, and `LoadAll` retain their strict collection
+structure checks. Both paths reject malformed JSON and invalid document envelopes;
+materialization still rejects missing runtime dependencies and invalid runtime data.
+
+```csharp
+var definition = SpriteDefinitionSerializer.FromSprites(
+    sprites,
+    includeAuthoringReferences: false);
+```
+
+Existing capture overloads still reconstruct known authoring references by default.
+The `false` overload skips authoring-only provenance comparisons and dependency traversal.
+Runtime `Save` and `ToJson` overloads accept the same flag and preserve logical references.
+`trackProvenance: false` on runtime materialization/loading overloads skips optional fidelity
+baselines; existing overloads retain tracking. Neither option removes required runtime data.
+
+Definition-to-definition saves preserve unused authoring references. Runtime capture only
+represents runtime content and may reconstruct references for dependencies actually in use;
+keep the original authoring definition when unused palette entries must survive. See
+[serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries)
+for comparison semantics, physical resolution, and loading order.
+
 ## Definition documents and logical members
 
 One physical `.gspr` file contains a document object with a `Definitions` array.

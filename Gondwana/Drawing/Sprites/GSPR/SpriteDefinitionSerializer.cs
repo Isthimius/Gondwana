@@ -60,6 +60,13 @@ public static partial class SpriteDefinitionSerializer
         return JsonConvert.SerializeObject(definition, Settings);
     }
 
+    /// <summary>Serializes captured runtime content, optionally reconstructing authoring references.</summary>
+    /// <param name="sprites">The runtime content to capture.</param>
+    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
+    /// <returns>The runtime definition JSON.</returns>
+    public static string ToJson(IEnumerable<Sprite> sprites, bool includeAuthoringReferences) =>
+        ToJson(FromSprites(sprites, includeAuthoringReferences));
+
     /// <summary>
     /// Deserializes a definition from JSON.
     /// </summary>
@@ -68,7 +75,7 @@ public static partial class SpriteDefinitionSerializer
     public static SpriteDefinition FromJson(string json) =>
         DefinitionDocumentJson.Select(FromDocumentJson(json).Definitions, definition => definition.Key);
 
-    private static SpriteDefinition ParseDefinition(string json)
+    private static SpriteDefinition ParseDefinition(string json, bool runtimeOnly = false)
     {
         try
         {
@@ -80,10 +87,13 @@ public static partial class SpriteDefinitionSerializer
             definition.SceneSources ??= [];
             definition.AnimationSources ??= [];
 
-            if (definition.Sprites.Any(sprite => sprite is null) ||
-                definition.TilesheetSources.Any(source => source is null) ||
-                definition.SceneSources.Any(source => source is null) ||
-                definition.AnimationSources.Any(source => source is null))
+            if (definition.Sprites.Any(sprite => sprite is null))
+                throw new InvalidDataException("GSPR collections cannot contain null entries.");
+
+            if (!runtimeOnly &&
+                (definition.TilesheetSources.Any(source => source is null) ||
+                 definition.SceneSources.Any(source => source is null) ||
+                 definition.AnimationSources.Any(source => source is null)))
                 throw new InvalidDataException("GSPR collections cannot contain null entries.");
 
             return definition;
@@ -151,6 +161,13 @@ public static partial class SpriteDefinitionSerializer
     /// <param name="sprites">The sprites.</param>
     public static void Save(string filePath, IEnumerable<Sprite> sprites) => Save(filePath, FromSprites(sprites));
 
+    /// <summary>Saves captured runtime content, optionally reconstructing authoring references.</summary>
+    /// <param name="filePath">The destination definition document.</param>
+    /// <param name="sprites">The runtime content to capture.</param>
+    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
+    public static void Save(string filePath, IEnumerable<Sprite> sprites, bool includeAuthoringReferences) =>
+        Save(filePath, FromSprites(sprites, includeAuthoringReferences));
+
     /// <summary>
     /// Saves the supplied definition or runtime content to a definition file.
     /// </summary>
@@ -158,12 +175,26 @@ public static partial class SpriteDefinitionSerializer
     /// <param name="sprite">The sprite.</param>
     public static void Save(string filePath, Sprite sprite) => Save(filePath, FromSprites([sprite]));
 
+    /// <summary>Saves one runtime sprite, optionally reconstructing authoring references.</summary>
+    /// <param name="filePath">The destination definition document.</param>
+    /// <param name="sprite">The runtime sprite to capture.</param>
+    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
+    public static void Save(string filePath, Sprite sprite, bool includeAuthoringReferences) =>
+        Save(filePath, FromSprites([sprite], includeAuthoringReferences));
+
     /// <summary>
     /// Captures the supplied sprites as a persistable sprite definition.
     /// </summary>
     /// <param name="sprites">The sprites.</param>
     /// <returns>The resulting sprite definition.</returns>
-    public static SpriteDefinition FromSprites(IEnumerable<Sprite> sprites)
+    public static SpriteDefinition FromSprites(IEnumerable<Sprite> sprites) =>
+        FromSprites(sprites, includeAuthoringReferences: true);
+
+    /// <summary>Captures runtime state, optionally reconstructing physical authoring references from source fidelity.</summary>
+    /// <param name="sprites">The runtime content to capture, without modification.</param>
+    /// <param name="includeAuthoringReferences">Whether to traverse dependency provenance for optional authoring sources.</param>
+    /// <returns>A definition retaining all logical runtime dependencies.</returns>
+    public static SpriteDefinition FromSprites(IEnumerable<Sprite> sprites, bool includeAuthoringReferences)
     {
         ArgumentNullException.ThrowIfNull(sprites);
         var instances = sprites.ToList();
@@ -173,6 +204,9 @@ public static partial class SpriteDefinitionSerializer
             Sprites = instances.Select(FromSprite).ToList(),
             Source = SpriteDefinitionSource.Generated()
         };
+
+        if (!includeAuthoringReferences)
+            return definition;
 
         var tilesheets = new HashSet<string>(StringComparer.Ordinal);
         var scenes = new HashSet<string>(StringComparer.Ordinal);
@@ -268,7 +302,17 @@ public static partial class SpriteDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <returns>The resulting collection of sprite entries.</returns>
-    public static List<Sprite> LoadSprites(string filePath) => ToSprites(Load(filePath));
+    public static List<Sprite> LoadSprites(string filePath) =>
+        LoadSprites(filePath, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="filePath">The physical definition document path.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static List<Sprite> LoadSprites(string filePath, bool trackProvenance) =>
+        ToSprites(
+            LoadRuntimeDefinition(filePath, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
 
     /// <summary>
     /// Loads a sprite definition and creates sprites using registered runtime dependencies.
@@ -277,7 +321,17 @@ public static partial class SpriteDefinitionSerializer
     /// <param name="entryName">The entry name inside the assets file.</param>
     /// <returns>The resulting collection of sprite entries.</returns>
     public static List<Sprite> LoadSprites(AssetsFile assetsFile, string entryName) =>
-        ToSprites(Load(assetsFile, entryName));
+        LoadSprites(assetsFile, entryName, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="assetsFile">The containing asset archive.</param>
+    /// <param name="entryName">The typed definition document entry name.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static List<Sprite> LoadSprites(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
+        ToSprites(
+            LoadRuntimeDefinition(assetsFile, entryName, trackProvenance: trackProvenance),
+            trackProvenance: trackProvenance);
 
     /// <summary>
     /// Creates a runtime sprite from its persisted definition.
@@ -290,13 +344,23 @@ public static partial class SpriteDefinitionSerializer
     /// <summary>Resolves only registered runtime dependencies. Rolls back on any failure.</summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The resulting collection of sprite entries.</returns>
-    public static List<Sprite> ToSprites(SpriteDefinition definition)
-        => ToSprites(definition, allowDuplicateNicknames: false);
+    public static List<Sprite> ToSprites(SpriteDefinition definition) =>
+        ToSprites(definition, trackProvenance: true);
+
+    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
+    /// <param name="definition">The runtime definition to materialize.</param>
+    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
+    /// <returns>The materialized runtime content.</returns>
+    public static List<Sprite> ToSprites(SpriteDefinition definition, bool trackProvenance) =>
+        MaterializeSprites(definition, allowDuplicateNicknames: false, trackProvenance: trackProvenance);
 
     // EngineState retains its historical last-incoming-nickname-wins merge contract.
-    internal static List<Sprite> ToSprites(SpriteDefinition definition, bool allowDuplicateNicknames)
+    internal static List<Sprite> MaterializeSprites(
+        SpriteDefinition definition,
+        bool allowDuplicateNicknames,
+        bool trackProvenance = true)
     {
-        var errors = SpriteDefinitionValidator.Validate(definition, allowDuplicateNicknames);
+        var errors = SpriteDefinitionValidator.ValidateRuntime(definition, allowDuplicateNicknames);
 
         if (errors.Count != 0)
             throw new InvalidDataException("Invalid GSPR definition:\n" + string.Join("\n", errors));
@@ -372,7 +436,7 @@ public static partial class SpriteDefinitionSerializer
                 }
             }
 
-            SpriteManager.Instance.DefinitionProvenance = definition.Sprites.All(sprite => sprite.Id != Guid.Empty &&
+            SpriteManager.Instance.DefinitionProvenance = trackProvenance && definition.Sprites.All(sprite => sprite.Id != Guid.Empty &&
                 !string.IsNullOrWhiteSpace(sprite.Nickname))
                 ? definition.LoadStamp?.Materialized(definition, () => FromSprites(created))
                 : null;
