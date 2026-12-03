@@ -14,8 +14,76 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
     private const float ZoomStepFactor = 1.25f;
     private int _zoomWheelDelta;
     private bool _fitSelected;
+    private bool _updatingExtent;
     private TilesheetFrameDrag? _pendingFrameDrag;
     private Rectangle _dragThreshold;
+
+    internal bool SelectedFrameOnly { get; }
+
+    internal Rectangle? SelectedFrameBounds
+    {
+        get
+        {
+            if (SelectedRegion is not { } region || SelectedFrame is not { } frame)
+                return null;
+
+            var (columns, rows) = TilesheetDefinitionValidator.GridSize(region);
+
+            if (frame.X < 0 || frame.Y < 0 || frame.X >= columns || frame.Y >= rows ||
+                region.TileSize.Width <= 0 || region.TileSize.Height <= 0)
+                return null;
+
+            try
+            {
+                return FrameGeometry.Bounds(region, frame.X, frame.Y);
+            }
+            catch (OverflowException)
+            {
+                return null;
+            }
+        }
+    }
+
+    private RectangleF ContentBounds
+    {
+        get
+        {
+            if (Image is null)
+                return RectangleF.Empty;
+
+            if (!SelectedFrameOnly)
+                return new RectangleF(PointF.Empty, Image.Size);
+
+            if (SelectedFrameBounds is not { } bounds)
+                return RectangleF.Empty;
+
+            var region = SelectedRegion!;
+            RectangleF content = bounds;
+
+            if (Overlays.Contains("Padding"))
+                Include(PaddingBounds(region, bounds));
+
+            if (Overlays.Contains("Overhang"))
+                Include(OverhangBounds(region, bounds));
+
+            if (Overlays.Contains("Collision"))
+                Include((SelectedFrameMetadata()?.CollisionAdjust ?? region.CollisionAdjust).ApplyTo(bounds));
+
+            // Leave space for the outlines even when the frame fills the viewport.
+            content.Inflate(4, 4);
+            return content;
+
+            void Include(RectangleF overlay)
+            {
+                if (overlay.Width >= 0 && overlay.Height >= 0)
+                    content = RectangleF.Union(content, overlay);
+            }
+        }
+    }
+
+    private TilesheetFrameDefinition? SelectedFrameMetadata() =>
+        SelectedRegion?.Frames.FirstOrDefault(frame =>
+            frame is not null && frame.XTile == SelectedFrame?.X && frame.YTile == SelectedFrame?.Y);
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<TilesheetRegionDefinition, Point, TilesheetFrameDrag?>? CreateFrameDrag { get; set; }
@@ -59,9 +127,11 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public string Message { get; set; } = "Choose a loose image to preview.";
 
-    /// <summary>Creates a scrollable, double-buffered image viewport at one-to-one magnification.</summary>
-    public ImageViewport()
+    /// <summary>Creates a scrollable image viewport, optionally fitting only the selected frame.</summary>
+    public ImageViewport(bool selectedFrameOnly = false)
     {
+        SelectedFrameOnly = selectedFrameOnly;
+        _fitSelected = selectedFrameOnly;
         ToolingAppearance.PreserveColors(this);
         DoubleBuffered = true;
         AutoScroll = true;
@@ -74,9 +144,16 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
     /// <param name="zoom">Pixels per source pixel, clamped to the range 0.05 through 16.</param>
     public void SetZoom(float zoom)
     {
+        var content = ContentBounds;
+        var offset = SelectedFrameOnly
+            ? new PointF(
+                Math.Max(0, (ClientSize.Width - content.Width * Zoom) / 2),
+                Math.Max(0, (ClientSize.Height - content.Height * Zoom) / 2))
+            : PointF.Empty;
+
         var center = new PointF(
-            (ClientSize.Width / 2f - AutoScrollPosition.X) / Zoom,
-            (ClientSize.Height / 2f - AutoScrollPosition.Y) / Zoom);
+            (ClientSize.Width / 2f - AutoScrollPosition.X - offset.X) / Zoom,
+            (ClientSize.Height / 2f - AutoScrollPosition.Y - offset.Y) / Zoom);
 
         _fitSelected = false;
         Zoom = Math.Clamp(zoom, .05f, 16f);
@@ -140,7 +217,7 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
 
     internal bool ZoomWithMouseWheel(Point location, int delta, bool controlPressed)
     {
-        if (!controlPressed || Image is null || !ClientRectangle.Contains(location))
+        if (!controlPressed || ContentBounds.IsEmpty || !ClientRectangle.Contains(location))
         {
             _zoomWheelDelta = 0;
             return false;
@@ -172,6 +249,15 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
     /// </summary>
     public void Fit()
     {
+        if (SelectedFrameOnly)
+        {
+            _fitSelected = true;
+            UpdateExtent();
+            AutoScrollPosition = Point.Empty;
+            ZoomChanged?.Invoke();
+            return;
+        }
+
         if (Image is null)
             return;
 
@@ -186,11 +272,44 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
     /// </summary>
     public void UpdateExtent()
     {
-        AutoScrollMinSize = Image is null
-            ? Size.Empty
-            : new Size((int)Math.Ceiling(Image.Width * Zoom), (int)Math.Ceiling(Image.Height * Zoom));
+        if (_updatingExtent)
+            return;
+
+        _updatingExtent = true;
+
+        try
+        {
+            var bounds = ContentBounds;
+
+            if (SelectedFrameOnly && IsFit && !bounds.IsEmpty)
+            {
+                Zoom = Math.Clamp(Math.Min(
+                    (ClientSize.Width - 24f) / bounds.Width,
+                    (ClientSize.Height - 24f) / bounds.Height), .05f, 16f);
+
+                ZoomChanged?.Invoke();
+            }
+
+            AutoScrollMinSize = bounds.IsEmpty
+                ? Size.Empty
+                : new Size(Extent(bounds.Width), Extent(bounds.Height));
+        }
+        finally
+        {
+            _updatingExtent = false;
+        }
 
         Invalidate();
+
+        int Extent(float length) => (int)Math.Clamp(Math.Ceiling((double)length * Zoom), 0, int.MaxValue);
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+
+        if (SelectedFrameOnly && IsFit)
+            UpdateExtent();
     }
 
     /// <summary>
@@ -240,7 +359,7 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
         _pendingFrameDrag = null;
         Focus();
 
-        if (Definition is null || e.Button != MouseButtons.Left)
+        if (SelectedFrameOnly || Definition is null || e.Button != MouseButtons.Left)
             return;
 
         var point = new PointF((e.X - AutoScrollPosition.X) / Zoom, (e.Y - AutoScrollPosition.Y) / Zoom);
@@ -299,7 +418,7 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
         base.OnPaint(e);
         var g = e.Graphics;
 
-        if (Image is null)
+        if (Image is null || (SelectedFrameOnly && SelectedFrameBounds is null))
         {
             TextRenderer.DrawText(
                 g,
@@ -323,6 +442,26 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
         g.InterpolationMode = InterpolationMode.NearestNeighbor;
         g.PixelOffsetMode = PixelOffsetMode.Half;
         g.SmoothingMode = SmoothingMode.None;
+
+        if (SelectedFrameOnly)
+        {
+            var content = ContentBounds;
+            var bounds = SelectedFrameBounds!.Value;
+
+            g.TranslateTransform(
+                Math.Max(0, (ClientSize.Width / Zoom - content.Width) / 2) - content.X,
+                Math.Max(0, (ClientSize.Height / Zoom - content.Height) / 2) - content.Y);
+
+            // Draw only the selected slice. Padding and outward overlays must not
+            // reveal neighboring source pixels, including for invalid image bounds.
+            var source = Rectangle.Intersect(bounds, new Rectangle(Point.Empty, Image.Size));
+
+            if (source.Width > 0 && source.Height > 0)
+                g.DrawImage(Image, source, source, GraphicsUnit.Pixel);
+
+            DrawFrameOverlays(g, SelectedRegion!, bounds, SelectedFrameMetadata(), selected: true);
+            return;
+        }
 
         g.DrawImage(
             Image,
@@ -410,52 +549,67 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
                 return;
             }
 
-            if (Overlays.Contains("Padding"))
-                Outline(
-                    g,
-                    RectangleF.FromLTRB(
-                        (float)bounds.X - r.TilePadding.Left,
-                        (float)bounds.Y - r.TilePadding.Top,
-                        (float)bounds.X + bounds.Width + r.TilePadding.Right,
-                        (float)bounds.Y + bounds.Height + r.TilePadding.Bottom),
-                    Colors[OverlayKind.Padding],
-                    1,
-                    DashStyle.Dot);
-
-            if (Overlays.Contains("Overhang"))
-                Outline(
-                    g,
-                    RectangleF.FromLTRB(
-                        (float)bounds.X - r.Overhang.Left,
-                        (float)bounds.Y - r.Overhang.Top,
-                        (float)bounds.X + bounds.Width + r.Overhang.Right,
-                        (float)bounds.Y + bounds.Height + r.Overhang.Bottom),
-                    Colors[OverlayKind.Overhang],
-                    1,
-                    DashStyle.Dash);
-
-            if (Overlays.Contains("Frames"))
-                Outline(g, bounds, Colors[OverlayKind.Frames]);
-
-            if (Overlays.Contains("Collision"))
-            {
-                metadata.TryGetValue((x, y), out var frame);
-
-                Outline(
-                    g,
-                    (frame?.CollisionAdjust ?? r.CollisionAdjust).ApplyTo(bounds),
-                    Colors[OverlayKind.Collision],
-                    1,
-                    DashStyle.DashDot);
-            }
-
-            if (selected && Overlays.Contains("SelectedFrame"))
-                Outline(
-                    g,
-                    bounds,
-                    Colors[OverlayKind.SelectedFrame],
-                    3);
+            metadata.TryGetValue((x, y), out var frame);
+            DrawFrameOverlays(g, r, bounds, frame, selected);
         }
+    }
+
+    private static RectangleF PaddingBounds(TilesheetRegionDefinition region, Rectangle bounds) =>
+        RectangleF.FromLTRB(
+            (float)bounds.X - region.TilePadding.Left,
+            (float)bounds.Y - region.TilePadding.Top,
+            (float)bounds.X + bounds.Width + region.TilePadding.Right,
+            (float)bounds.Y + bounds.Height + region.TilePadding.Bottom);
+
+    private static RectangleF OverhangBounds(TilesheetRegionDefinition region, Rectangle bounds) =>
+        RectangleF.FromLTRB(
+            (float)bounds.X - region.Overhang.Left,
+            (float)bounds.Y - region.Overhang.Top,
+            (float)bounds.X + bounds.Width + region.Overhang.Right,
+            (float)bounds.Y + bounds.Height + region.Overhang.Bottom);
+
+    private void DrawFrameOverlays(
+        Graphics g,
+        TilesheetRegionDefinition r,
+        Rectangle bounds,
+        TilesheetFrameDefinition? frame,
+        bool selected)
+    {
+        if (Overlays.Contains("Padding"))
+            Outline(
+                g,
+                PaddingBounds(r, bounds),
+                Colors[OverlayKind.Padding],
+                1,
+                DashStyle.Dot);
+
+        if (Overlays.Contains("Overhang"))
+            Outline(
+                g,
+                OverhangBounds(r, bounds),
+                Colors[OverlayKind.Overhang],
+                1,
+                DashStyle.Dash);
+
+        if (Overlays.Contains("Frames"))
+            Outline(g, bounds, Colors[OverlayKind.Frames]);
+
+        if (Overlays.Contains("Collision"))
+        {
+            Outline(
+                g,
+                (frame?.CollisionAdjust ?? r.CollisionAdjust).ApplyTo(bounds),
+                Colors[OverlayKind.Collision],
+                1,
+                DashStyle.DashDot);
+        }
+
+        if (selected && Overlays.Contains("SelectedFrame"))
+            Outline(
+                g,
+                bounds,
+                Colors[OverlayKind.SelectedFrame],
+                3);
     }
 
     private void Outline(

@@ -32,6 +32,7 @@ public sealed partial class SceneEditorTests
         Assert.Equal(Color.White, status.BackColor);
         Assert.Equal(Color.Black, status.ForeColor);
         Assert.Same(preview.Parent, status.Parent);
+        AssertStatusBottomCenter(preview, status);
         var statusBounds = status.Bounds;
         var text = status.Text;
         var before = preview.AutoScrollPosition;
@@ -77,17 +78,20 @@ public sealed partial class SceneEditorTests
         Assert.Contains("Active layer: test.layer", status.Text);
         Assert.Contains("6 cell(s) selected", status.Text);
         Assert.Contains("(25,13)", status.Text);
+        AssertStatusBottomCenter(preview, status);
         Assert.Empty(layer.Tiles);
         int previousHeight = status.Height;
         preview.SpriteStatus = "Sprite: example";
         preview.Invalidate();
         Assert.EndsWith("Sprite: example", status.Text);
         Assert.True(status.Height > previousHeight);
+        AssertStatusBottomCenter(preview, status);
 
         previousHeight = status.Height;
         using var largerFont = new Font(preview.Font.FontFamily, preview.Font.Size * 1.5f);
         preview.Font = largerFont;
         Assert.True(status.Height > previousHeight);
+        AssertStatusBottomCenter(preview, status);
         ToolingAppearance.Apply(viewport);
         Assert.Equal(Color.White, status.BackColor);
         Assert.Equal(Color.Black, status.ForeColor);
@@ -100,7 +104,12 @@ public sealed partial class SceneEditorTests
         host.ClientSize = new Size(150, 100);
         Application.DoEvents();
         Assert.True(preview.ClientRectangle.Contains(status.Bounds));
+        AssertStatusBottomCenter(preview, status);
         Assert.False(status.TabStop);
+
+        preview.SetSelectedCells(new Rectangle(25, 13, 1, 1));
+        Assert.DoesNotContain("Tile property fields edit", status.Text);
+        Assert.Contains("Active cell (25,13)", status.Text);
 
         Assert.Equal(
             new IntPtr(-1),
@@ -127,6 +136,12 @@ public sealed partial class SceneEditorTests
             }
         ]
     };
+
+    private static void AssertStatusBottomCenter(Control preview, Control status)
+    {
+        Assert.Equal(preview.Top + preview.ClientSize.Height - 4, status.Bottom);
+        Assert.InRange(Math.Abs(status.Left * 2 + status.Width - (preview.Left * 2 + preview.ClientSize.Width)), 0, 1);
+    }
 
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern IntPtr SendPreviewMessage(

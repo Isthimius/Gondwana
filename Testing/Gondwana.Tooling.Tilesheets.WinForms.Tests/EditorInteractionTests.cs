@@ -50,8 +50,8 @@ public sealed partial class EditorInteractionTests
     {
         using var editor = Show(TilesheetDocument.Create(Path.GetTempPath()));
         var strips = Descendants(editor).OfType<DpiToolStrip>()
-            .Where(strip => strip.Name is "GtsImageToolbar" or "GtsRegionToolbar").ToArray();
-        Assert.Equal(2, strips.Length);
+            .Where(strip => strip.Name is "GtsImageToolbar" or "GtsPreviewToolbar" or "GtsRegionToolbar").ToArray();
+        Assert.Equal(3, strips.Length);
 
         foreach (var strip in strips)
         {
@@ -62,7 +62,7 @@ public sealed partial class EditorInteractionTests
             Assert.True(strip.ShowItemToolTips);
             var expected = strip.Name == "GtsImageToolbar"
                 ? new[] { "Image", "GafImage", "Overlays" }
-                : Array.Empty<string>();
+                : strip.Name == "GtsPreviewToolbar" ? new[] { "Overlays" } : Array.Empty<string>();
             var commands = strip.Items.Cast<ToolStripItem>()
                 .Where(item => item is ToolStripButton or ToolStripDropDownButton).ToArray();
             Assert.Equal(strip.Name == "GtsImageToolbar" ? 6 : 3, commands.Length);
@@ -104,8 +104,9 @@ public sealed partial class EditorInteractionTests
         using var editor = Show(document);
         var viewport = Field<ImageViewport>(editor.Editor, "_viewport");
 
-        var buttons = Descendants(editor).OfType<ToolStrip>().SelectMany(strip => strip.Items.Cast<ToolStripItem>())
-            .ToArray();
+        var buttons = Descendants(editor).OfType<ToolStrip>()
+            .Where(strip => strip.Name == "GtsImageToolbar")
+            .SelectMany(strip => strip.Items.Cast<ToolStripItem>()).ToArray();
 
         var zoomOut = buttons.Single(item => item.Name == "ZoomOut");
         var zoomIn = buttons.Single(item => item.Name == "ZoomIn");
@@ -130,11 +131,11 @@ public sealed partial class EditorInteractionTests
         viewport.Image = bitmap;
         viewport.UpdateExtent();
 
-        var zoom = Descendants(editor).OfType<ToolStrip>()
+        var zoom = Descendants(editor).OfType<ToolStrip>().Where(strip => strip.Name == "GtsImageToolbar")
             .SelectMany(strip => strip.Items.OfType<ToolStripComboBox>())
             .Single(combo => combo.Items.Contains("Fit"));
 
-        var buttons = Descendants(editor).OfType<ToolStrip>()
+        var buttons = Descendants(editor).OfType<ToolStrip>().Where(strip => strip.Name == "GtsImageToolbar")
             .SelectMany(strip => strip.Items.Cast<ToolStripItem>()).ToArray();
 
         var point = new Point(20, 20);
@@ -799,7 +800,9 @@ public sealed partial class EditorInteractionTests
             using var first = Show(TilesheetDocument.Open(source), settings);
             using var second = Show(TilesheetDocument.Open(source), settings);
 
-            var menu = Descendants(first).OfType<ToolStrip>().SelectMany(strip => strip.Items.Cast<ToolStripItem>())
+            var menu = Descendants(first).OfType<ToolStrip>()
+                .Where(strip => strip.Name == "GtsImageToolbar")
+                .SelectMany(strip => strip.Items.Cast<ToolStripItem>())
                 .OfType<ToolStripDropDownButton>().Single(item => item.Name == "Overlays");
 
             Assert.Equal(Enum.GetValues<OverlayKind>().Length, menu.DropDownItems.Count);

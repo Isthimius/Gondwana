@@ -19,6 +19,10 @@ internal sealed class TilePropertyAdapter
     private readonly int _y;
     private readonly Action _changed;
     private readonly Func<(TilesheetRegionDefinition? Region, SceneFrameDefinition? Frame)>? _region;
+    private readonly Func<IEnumerable<string>>? _animationKeys;
+    private readonly Func<string, SceneFrameDefinition?>? _animationFrame;
+
+    internal IEnumerable<string> AnimationKeys => _animationKeys?.Invoke() ?? [];
 
     /// <summary>Creates a property-grid view of a sparse cell; setters materialize the cell, mark the document dirty, and notify the editor.</summary>
     /// <param name="document">The scene document containing the cell.</param>
@@ -27,13 +31,17 @@ internal sealed class TilePropertyAdapter
     /// <param name="y">Zero-based cell row.</param>
     /// <param name="changed">Callback refreshing the editor after a mutation.</param>
     /// <param name="region">Optional resolver for the cell's source region and frame, used to display effective geometry.</param>
+    /// <param name="animationKeys">Available animation keys in the current scene.</param>
+    /// <param name="animationFrame">Resolves an animation key to a new copy of its first frame.</param>
     public TilePropertyAdapter(
         SceneDocument document,
         SceneLayerDefinition layer,
         int x,
         int y,
         Action changed,
-        Func<(TilesheetRegionDefinition? Region, SceneFrameDefinition? Frame)>? region = null)
+        Func<(TilesheetRegionDefinition? Region, SceneFrameDefinition? Frame)>? region = null,
+        Func<IEnumerable<string>>? animationKeys = null,
+        Func<string, SceneFrameDefinition?>? animationFrame = null)
     {
         _document = document;
         _layer = layer;
@@ -41,6 +49,8 @@ internal sealed class TilePropertyAdapter
         _y = y;
         _changed = changed;
         _region = region;
+        _animationKeys = animationKeys;
+        _animationFrame = animationFrame;
     }
 
     private SceneLayerTileDefinition? Tile =>
@@ -197,11 +207,18 @@ internal sealed class TilePropertyAdapter
     /// Gets or sets the lookup key of the referenced animation.
     /// </summary>
     [Category("Animation")]
-    [Description("Optional GANI cycle key assigned to this tile; use the animation source pane to choose one.")]
+    [Description("Optional GANI cycle key. Choosing a loaded animation also sets Frame to its first frame; (none) clears the key.")]
+    [TypeConverter(typeof(AnimationKeyConverter))]
     public string? AnimationKey
     {
         get => Tile?.AnimationKey;
-        set => Change(tile => tile.AnimationKey = string.IsNullOrWhiteSpace(value) ? null : value);
+        set => Change(tile =>
+        {
+            tile.AnimationKey = string.IsNullOrWhiteSpace(value) ? null : value;
+
+            if (tile.AnimationKey is { } key && _animationFrame?.Invoke(key) is { } frame)
+                tile.Frame = frame;
+        });
     }
 
     /// <summary>Gets or sets whether the assigned animation starts when the tile is materialized.</summary>

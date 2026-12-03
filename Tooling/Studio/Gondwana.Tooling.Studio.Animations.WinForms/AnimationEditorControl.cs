@@ -1,4 +1,3 @@
-using System.Drawing.Drawing2D;
 using Gondwana.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Tilesheets.GTS;
@@ -79,12 +78,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     /// <summary>Whether all declared authoring sources loaded without reported errors.</summary>
     public bool SourcesLoadedSuccessfully => _sourceDiagnostics.Count == 0;
 
-    private readonly ImageList _sourceFrameImages = new()
-    {
-        ColorDepth = ColorDepth.Depth32Bit,
-        TransparentColor = Color.Transparent
-    };
-
     private readonly ImageList _animationFrameImages = new()
     {
         ImageSize = new Size(
@@ -94,12 +87,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         TransparentColor = Color.Transparent
     };
 
-    private readonly TreeView _sourceTree = new()
-    {
-        Dock = DockStyle.Fill,
-        HideSelection = false,
-        ShowNodeToolTips = true
-    };
+    private readonly TreeView _sourceTree;
 
     private readonly FrameSequenceListView _frames = new()
     {
@@ -171,6 +159,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         Size = new Size(1200, 800);
         Dock = DockStyle.Fill;
 
+        _sourceTree = _sourceBrowser.SourceTree;
+        _sourceFrames = _sourceBrowser.Frames;
         _frames.SmallImageList = _animationFrameImages;
         ConfigureSourceBrowser();
 
@@ -241,10 +231,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             "gani",
             (path, select) => Document.ImportDefinitions(path, select));
 
+        definitionBar.UseModalRenameAfterSelector();
         Controls.Add(definitionBar);
         Document.Changed += definitionBar.RefreshMembers;
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
-        NavigationSizing.Attach(_sourceTree, CreateSourceTreeImages, NavigationIconSize.Medium);
         ToolingAppearance.Apply(this);
         RefreshView();
     }
@@ -388,6 +378,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     {
         _packages.Clear();
         _preview.ClearSourceFrame();
+
+        _sourceBrowser.ShowRegion(null);
 
         foreach (var source in _sources)
             source.Dispose();
@@ -677,7 +669,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         var sources = _workspace.AddPane(
             "gts-sources",
             "Tilesheets",
-            BuildSourceBrowser(),
+            _sourceBrowser,
             BuildSourceToolbar());
 
         var preview = _workspace.AddPane(
@@ -704,27 +696,17 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _workspace.InitializeLayout();
     }
 
-    private ToolStrip BuildSourceToolbar()
-    {
-        var bar = new PaneToolStrip("GaniSourcesToolbar");
-
-        bar.AddCommand("Reload sources", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadSources());
-        bar.AddCommand("Add GTS…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseTilesheetSources(), showText: true);
-
-        bar.AddCommand(
-            "Add from GAF…",
-            ToolbarGlyphs.EditingCommand.GafImage,
-            (_, _) => PackedResourcePicker.PickAndApply(
-                this,
-                _packages,
-                Document.BaseDirectory,
-                AssetTypes.TilesheetDefinition,
-                AddPackedTilesheetSource),
-            showText: true);
-
-        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedSource());
-        return bar;
-    }
+    private ToolStrip BuildSourceToolbar() => TilesheetSourceBrowser.CreateToolbar(
+        "GaniSourcesToolbar",
+        ReloadSources,
+        ChooseTilesheetSources,
+        () => PackedResourcePicker.PickAndApply(
+            this,
+            _packages,
+            Document.BaseDirectory,
+            AssetTypes.TilesheetDefinition,
+            AddPackedTilesheetSource),
+        RemoveSelectedSource);
 
     private ToolStrip BuildSequenceToolbar()
     {
@@ -756,12 +738,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _preview.PlaybackChanged -= playbackChanged;
         };
 
-        _playButton.Click += (_, _) => _preview.TogglePlay();
-        bar.Items.Add(_playButton);
-        bar.SetCommandGlyph(_playButton, pixels => ToolbarGlyphs.CreateEditingBitmap(
-            _preview.IsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels));
-        UpdatePlaybackGlyph();
-
         bar.AddCommand(
             "Restart",
             ToolbarGlyphs.EditingCommand.Restart,
@@ -770,6 +746,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 _preview.Restart();
                 _preview.Play();
             });
+
+        _playButton.Click += (_, _) => _preview.TogglePlay();
+        bar.Items.Add(_playButton);
+        bar.SetCommandGlyph(_playButton, pixels => ToolbarGlyphs.CreateEditingBitmap(
+            _preview.IsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels));
+        UpdatePlaybackGlyph();
 
         bar.AddCommand(
             "Step",
@@ -924,6 +906,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void RefreshSelectedDefinition()
     {
+        _sourceBrowser.ShowRegion(null);
+
         foreach (var source in _sources)
             source.Dispose();
 
@@ -969,7 +953,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
                 if (preview is { } resolved)
                 {
-                    item.ImageIndex = AddFrameThumbnail(
+                    item.ImageIndex = TilesheetSourceBrowser.AddFrameThumbnail(
                         _animationFrameImages,
                         resolved.Image,
                         resolved.SourceBounds);
@@ -1009,30 +993,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                          source => source.Definition.Name,
                          StringComparer.OrdinalIgnoreCase))
             {
-                var root = new TreeNode(
-                    $"{source.Definition.Name}  [{Path.GetFileName(source.FilePath)}]")
-                {
-                    Tag = source,
-                    ToolTipText = source.FilePath,
-                    ImageKey = "tilesheet",
-                    SelectedImageKey = "tilesheet"
-                };
-
-                foreach (var region in source.Definition.Regions)
-                {
-                    var (columns, rows) =
-                        TilesheetDefinitionValidator.GridSize(region);
-
-                    var regionNode = new TreeNode(
-                        $"{region.Name}  ({columns} × {rows})")
-                    {
-                        Tag = new RegionTag(source, region),
-                        ImageKey = "region",
-                        SelectedImageKey = "region"
-                    };
-
-                    root.Nodes.Add(regionNode);
-                }
+                var root = TilesheetSourceBrowser.CreateSourceNode(
+                    source.Definition,
+                    source.FilePath,
+                    source,
+                    region => new RegionTag(source, region));
 
                 _sourceTree.Nodes.Add(root);
                 root.Expand();
@@ -1056,62 +1021,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             ClearAnimationFrameSelection();
 
         ShowSourceRegion(e.Node.Tag as RegionTag);
-    }
-
-    private static int AddFrameThumbnail(
-        ImageList imageList,
-        Bitmap image,
-        Rectangle sourceBounds)
-    {
-        if (sourceBounds.Width <= 0 ||
-            sourceBounds.Height <= 0 ||
-            sourceBounds.X < 0 ||
-            sourceBounds.Y < 0 ||
-            sourceBounds.Right > image.Width ||
-            sourceBounds.Bottom > image.Height)
-        {
-            return -1;
-        }
-
-        int thumbnailSize = imageList.ImageSize.Width;
-        var thumbnail = new Bitmap(thumbnailSize, thumbnailSize);
-
-        using (var graphics = Graphics.FromImage(thumbnail))
-        {
-            graphics.Clear(Color.Transparent);
-            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-            graphics.PixelOffsetMode = PixelOffsetMode.Half;
-            graphics.SmoothingMode = SmoothingMode.None;
-
-            float scale = Math.Min(
-                (float)thumbnailSize / sourceBounds.Width,
-                (float)thumbnailSize / sourceBounds.Height);
-
-            int width = Math.Max(
-                1,
-                (int)Math.Round(sourceBounds.Width * scale));
-
-            int height = Math.Max(
-                1,
-                (int)Math.Round(sourceBounds.Height * scale));
-
-            var destination = new Rectangle(
-                (thumbnailSize - width) / 2,
-                (thumbnailSize - height) / 2,
-                width,
-                height);
-
-            graphics.DrawImage(
-                image,
-                destination,
-                sourceBounds,
-                GraphicsUnit.Pixel);
-        }
-
-        _ = imageList.Handle;
-        imageList.Images.Add(thumbnail);
-        thumbnail.Dispose();
-        return imageList.Images.Count - 1;
     }
 
     private FramePreview? ResolveFramePreview(
@@ -1212,11 +1121,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         {
             Document.Changed -= DocumentChanged;
 
+            _sourceBrowser.ShowRegion(null);
+
             foreach (var source in _sources)
                 source.Dispose();
 
             _sources.Clear();
-            _sourceFrameImages.Dispose();
             _animationFrameImages.Dispose();
         }
 

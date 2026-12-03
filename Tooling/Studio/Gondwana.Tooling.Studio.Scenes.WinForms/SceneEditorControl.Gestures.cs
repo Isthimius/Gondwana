@@ -6,7 +6,9 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 public sealed partial class SceneEditorControl
 {
-    private readonly ToolStripLabel _selectionLabel = new();
+    private readonly Label _selectionLabel = new() { AutoSize = true, TextAlign = ContentAlignment.MiddleLeft };
+    private ToolStripControlHost? _selectionLabelHost;
+    private ToolStripButton? _bulkUpdateButton;
     private Rectangle _selectedCells;
     internal Rectangle SelectedCells => _selectedCells;
     private SceneLayerDefinition? _gestureLayer;
@@ -24,8 +26,15 @@ public sealed partial class SceneEditorControl
     private static Action<SceneLayerTileDefinition> FrameAssignment(FrameTag frame)
     {
         var definition = frame.Source.CreateFrame(frame.Region, frame.X, frame.Y);
-        return tile => SetFrame(tile, definition);
+        return FrameAssignment(definition);
     }
+
+    private static Action<SceneLayerTileDefinition> FrameAssignment(SceneFrameDefinition frame) => tile =>
+    {
+        SetFrame(tile, frame);
+        tile.AnimationKey = null;
+        tile.StartAnimation = false;
+    };
 
     private static void SetFrame(SceneLayerTileDefinition tile, SceneFrameDefinition frame) =>
         tile.Frame = new SceneFrameDefinition
@@ -234,10 +243,19 @@ public sealed partial class SceneEditorControl
         long count = (long)_selectedCells.Width * _selectedCells.Height;
 
         _selectionLabel.Text = count > 1
-            ? $"{count} cells selected - Tile Properties edits the active cell only"
-            : "Tile Properties edits the active cell only";
+            ? $"{count} cells selected - Tile property fields edit the active cell only"
+            : string.Empty;
+
+        if (_selectionLabelHost is not null)
+            _selectionLabelHost.Visible = count > 1;
+
+        if (_bulkUpdateButton is not null)
+            _bulkUpdateButton.Enabled = count > 1 && _selectedLayer is { } layer &&
+                                        Definition.Layers.Contains(layer) && IsLayerVisibleInPreview(layer) &&
+                                        layer.Tiles.Any(tile => _selectedCells.Contains(tile.X, tile.Y));
 
         _preview.SetSelectedCells(_selectedCells);
+        RefreshSelectionPreview();
     }
 
     private void EditSelectedCells(bool erase)

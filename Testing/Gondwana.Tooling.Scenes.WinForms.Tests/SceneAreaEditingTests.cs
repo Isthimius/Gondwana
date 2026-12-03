@@ -506,8 +506,8 @@ public sealed partial class SceneEditorTests
 
             editor.AddAnimationSources([gani]);
             Application.DoEvents();
-            var animations = Descendants(editor).OfType<ListView>().Single();
-            animations.Items[0].Selected = true;
+            var animations = AnimationSourceTree(editor);
+            animations.SelectedNode = animations.Nodes[0].Nodes[0];
             animations.Focus();
             SaveGestureBaseline(editor, root);
 
@@ -791,8 +791,9 @@ public sealed partial class SceneEditorTests
 
                 try
                 {
-                    var grid = dialog.Controls.OfType<PropertyGrid>().Single();
-                    var choices = dialog.Controls.OfType<CheckedListBox>().Single();
+                    Assert.StartsWith("Bulk Update", dialog.Text);
+                    var grid = Descendants(dialog).OfType<PropertyGrid>().Single();
+                    var choices = Descendants(dialog).OfType<CheckedListBox>().Single();
                     TypeDescriptor.GetProperties(grid.SelectedObject)["Visible"]!.SetValue(grid.SelectedObject, true);
 
                     TypeDescriptor.GetProperties(grid.SelectedObject)["Transform"]!.SetValue(
@@ -813,7 +814,7 @@ public sealed partial class SceneEditorTests
             });
 
             Descendants(editor).OfType<ToolStrip>().SelectMany(b => b.Items.Cast<ToolStripItem>())
-                .Single(item => item.Text == "Edit selected properties").PerformClick();
+                .Single(item => item.Text == "Bulk Update").PerformClick();
 
             Assert.Null(failure);
 

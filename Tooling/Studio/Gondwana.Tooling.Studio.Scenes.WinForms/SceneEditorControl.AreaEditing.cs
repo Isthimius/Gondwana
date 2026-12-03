@@ -236,7 +236,7 @@ public sealed partial class SceneEditorControl
             return;
 
         var definition = Definition;
-        using var dialog = new BulkTilePropertiesDialog(tiles);
+        using var dialog = new BulkTilePropertiesDialog(tiles, AvailableAnimationKeys());
 
         if (dialog.ShowDialog(this) != DialogResult.OK || !ReferenceEquals(definition, Definition) ||
             !ReferenceEquals(layer, _selectedLayer) || !Definition.Layers.Contains(layer))
@@ -265,7 +265,7 @@ public sealed partial class SceneEditorControl
             !IsLayerVisibleInPreview(layer))
             return;
 
-        using (var transaction = Document.History.BeginTransaction("Edit selected properties"))
+        using (var transaction = Document.History.BeginTransaction("Bulk Update"))
         {
             foreach (var tile in tiles)
             {
@@ -277,7 +277,8 @@ public sealed partial class SceneEditorControl
                     layer,
                     tile.X,
                     tile.Y,
-                    () => { });
+                    () => { },
+                    animationFrame: key => FindAnimation(key)?.FirstPreviewFrame());
 
                 foreach (var (name, value) in changes)
                     BulkTilePropertiesDialog.EditableProperties.Single(p => p.Name == name).SetValue(adapter, value);

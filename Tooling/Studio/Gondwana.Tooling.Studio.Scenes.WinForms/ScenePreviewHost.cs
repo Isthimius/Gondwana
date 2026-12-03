@@ -38,11 +38,13 @@ internal sealed class ScenePreviewHost : Panel
         bounds.Offset(_preview.Location);
         bounds.Inflate(-4, -4);
 
+        int width = Math.Max(0, Math.Min(size.Width, bounds.Width));
+        int height = Math.Max(0, Math.Min(size.Height, bounds.Height));
         _status.Bounds = new Rectangle(
-            bounds.Location,
-            new Size(
-                Math.Max(0, Math.Min(size.Width, bounds.Width)),
-                Math.Max(0, Math.Min(size.Height, bounds.Height))));
+            bounds.Left + (bounds.Width - width) / 2,
+            bounds.Bottom - height,
+            width,
+            height);
 
         _status.Visible = _preview.Visible && _status.Text.Length > 0 && _status.Width > 0 && _status.Height > 0;
     }

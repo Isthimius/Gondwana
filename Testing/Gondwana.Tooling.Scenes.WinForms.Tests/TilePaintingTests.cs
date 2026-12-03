@@ -163,8 +163,8 @@ public sealed partial class SceneEditorTests
         editor.AddAnimationSources([gani]);
         Application.DoEvents();
         SelectPaintFrame(source);
-        var animations = Descendants(editor).OfType<ListView>().Single();
-        animations.Items[0].Selected = true;
+        var animations = AnimationSourceTree(editor);
+        animations.SelectedNode = animations.Nodes[0].Nodes[0];
         animations.Focus();
         document.Save(Path.Combine(root, "scene.gscn"));
         Assert.False(document.IsDirty);
@@ -279,8 +279,8 @@ public sealed partial class SceneEditorTests
 
             editor.AddAnimationSources([gani]);
             Application.DoEvents();
-            var animations = Descendants(editor).OfType<ListView>().Single();
-            animations.Items[0].Selected = true;
+            var animations = AnimationSourceTree(editor);
+            animations.SelectedNode = animations.Nodes[0].Nodes[0];
             animations.Focus();
             SelectPaintFrame(source);
 
@@ -293,7 +293,7 @@ public sealed partial class SceneEditorTests
             Directory.CreateDirectory(directory);
             document.Save(Path.Combine(directory, "scene.gscn"));
             Application.DoEvents();
-            Assert.Single(animations.SelectedItems);
+            Assert.NotNull(animations.SelectedNode);
             Assert.False(document.IsDirty);
             Tool(editor, "Paint").PerformClick();
 
@@ -375,8 +375,8 @@ public sealed partial class SceneEditorTests
 
             editor.AddAnimationSources([path]);
             Application.DoEvents();
-            var animations = Descendants(editor).OfType<ListView>().Single();
-            animations.Items[0].Selected = true;
+            var animations = AnimationSourceTree(editor);
+            animations.SelectedNode = animations.Nodes[0].Nodes[0];
             animations.Focus();
             var document = editor.Document;
             document.Save(Path.Combine(root, "scene.gscn"));
@@ -396,7 +396,7 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
-    public void GtsPaintingPreservesExistingAnimationAssignmentSemantics() =>
+    public void GtsPaintingClearsAnimationAssignmentAndPreservesOtherTileProperties() =>
         WithPaintingEditor((
             editor, preview, source,
             root) =>
@@ -429,9 +429,9 @@ public sealed partial class SceneEditorTests
                 1,
                 1);
 
-            Assert.Equal("water.flow", original.AnimationKey);
+            Assert.Null(original.AnimationKey);
             Assert.True(original.EnableAnimator);
-            Assert.True(original.StartAnimation);
+            Assert.False(original.StartAnimation);
             Assert.Equal(TileTransform.Rotate90, original.Transform);
             Assert.Equal("authored", original.Nickname);
 
@@ -439,6 +439,7 @@ public sealed partial class SceneEditorTests
                 ("terrain", "detail", 1, 1),
                 (original.Frame!.Tilesheet, original.Frame.RegionName, original.Frame.XTile, original.Frame.YTile));
 
+            document.Save(Path.Combine(root, "scene.gscn"));
             document.History.Undo();
             Application.DoEvents();
             Assert.Equal(before, JsonConvert.SerializeObject(original));
@@ -468,7 +469,7 @@ public sealed partial class SceneEditorTests
             var otherLayer = document.AddLayer();
             editor.SelectDefinition(document.Definitions[0]);
             Application.DoEvents();
-            var structure = Descendants(editor).OfType<TreeView>().Single(tree => tree.Nodes[0].Tag is SceneDefinition);
+            var structure = Descendants(editor).OfType<TreeView>().Single(tree => tree.Nodes.Count > 0 && tree.Nodes[0].Tag is SceneDefinition);
 
             structure.SelectedNode = structure.Nodes[0].Nodes.Cast<TreeNode>()
                 .Single(node => ReferenceEquals(node.Tag, layer));
@@ -509,18 +510,17 @@ public sealed partial class SceneEditorTests
             Assert.Single(layer.Tiles);
         });
 
-    private static ToolStripButton Tool(SceneEditorControl editor, string name) =>
-        Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>())
+    private static ToolStripButton Tool(SceneEditorControl editor, string name, string? toolbarName = null) =>
+        Descendants(editor).OfType<ToolStrip>().Where(bar => toolbarName is null || bar.Name == toolbarName)
+            .SelectMany(bar => bar.Items.OfType<ToolStripButton>())
             .Single(item => item.Text == name);
 
     private static void SelectPaintFrame(TreeView tree, int x = 1, int y = 1)
     {
-        var region = tree.Nodes[0].Nodes[0];
-        region.Expand();
-        var row = region.Nodes[y];
-        row.Expand();
-        tree.SelectedNode = row.Nodes[x];
-        tree.Focus();
+        var browser = Assert.IsType<Gondwana.Tooling.Studio.Shared.WinForms.TilesheetSourceBrowser>(tree.Parent);
+        tree.SelectedNode = tree.Nodes[0].Nodes[0];
+        Assert.True(browser.SelectFrame(x, y));
+        browser.Frames.Focus();
     }
 
     private static void ClickCell(

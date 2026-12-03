@@ -110,10 +110,10 @@ public sealed class DockLayoutTests
     /// <param name="kind">The kind value for this test case.</param>
     /// <param name="count">The count value for this test case.</param>
     [Theory]
-    [InlineData("gts", 5)]
+    [InlineData("gts", 6)]
     [InlineData("gani", 6)]
     [InlineData("gsnd", 4)]
-    [InlineData("gscn", 7)]
+    [InlineData("gscn", 9)]
     [InlineData("gspr", 6)]
     public void EditorSplitTabsSizingVisibilityRecoveryAndResetSurviveNewInstances(string kind, int count) => Sta(() =>
     {
@@ -287,8 +287,8 @@ public sealed class DockLayoutTests
         }
 
         using var restored = Editor(kind);
-        Assert.Equal(kind == "gspr" ? 6 : 7, Panes(restored.Model).Length);
-        Assert.True(restored.Model.IsPaneVisible(kind == "gspr" ? "GSCN scene/layer sources" : "GANI animations"));
+        Assert.Equal(kind == "gspr" ? 6 : 9, Panes(restored.Model).Length);
+        Assert.True(restored.Model.IsPaneVisible(kind == "gspr" ? "GSCN scene/layer sources" : "Animations"));
         Assert.Equal(fault != "unknown", restored.Model.IsPaneVisible("Validation"));
         restored.Model.ShowAllPanes();
         Assert.All(Panes(restored.Model), pane => Assert.False(pane.IsHidden));

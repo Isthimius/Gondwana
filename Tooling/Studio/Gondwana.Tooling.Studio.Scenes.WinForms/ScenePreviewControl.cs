@@ -84,6 +84,9 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
     private PointF _offset;
     private readonly ScenePreviewRenderer _renderer = new();
 
+    // Borrowed by the selection preview; this control owns the renderer and its projections.
+    internal ScenePreviewRenderer Renderer => _renderer;
+
     /// <summary>Gets displayed pixels per world pixel.</summary>
     public float Zoom { get; private set; } = 1f;
 
@@ -335,8 +338,13 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
             if (visibleLayers == 0 || _worldBounds.Width <= 0 || _worldBounds.Height <= 0)
                 return string.Empty;
 
+            long count = (long)_selectedCells.Width * _selectedCells.Height;
+            string cellStatus = count > 1
+                ? $"Tile property fields edit active cell ({_selectedX},{_selectedY}) only"
+                : $"Active cell ({_selectedX},{_selectedY})";
+
             return $"Active layer: {_selectedLayer?.ID ?? "(none)"} - {visibleLayers} visible layer(s)\n" +
-                   $"{(long)_selectedCells.Width * _selectedCells.Height} cell(s) selected - Tile Properties edits active cell ({_selectedX},{_selectedY}) only" +
+                   $"{count} cell(s) selected - {cellStatus}" +
                    (SpriteStatus is { Length: > 0 } status ? $"\n{status}" : string.Empty);
         }
     }

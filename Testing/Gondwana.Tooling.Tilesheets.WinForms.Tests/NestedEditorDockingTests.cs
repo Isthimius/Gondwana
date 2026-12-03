@@ -45,7 +45,7 @@ public sealed class NestedEditorDockingTests
 
             string[] expected = kind switch
             {
-                "GTS" => ["Image", "Definition", "Region", "Frame", "Validation"],
+                "GTS" => ["Image", "Preview", "Definition", "Region", "Frame", "Validation"],
                 "GAF" => ["Assets", "Preview"],
                 _ => ["Tilesheets", "Preview", "Animation frames", "Animation properties", "Frame properties", "Validation"]
             };
@@ -376,6 +376,8 @@ public sealed class NestedEditorDockingTests
 
         if (kind == "GTS")
         {
+            Assert.True(At("Image").Y < At("Preview").Y);
+            Assert.True(At("Preview").Y < At("Validation").Y);
             Assert.True(At("Definition").X > At("Image").X);
             Assert.True(At("Definition").Y < At("Region").Y);
             Assert.True(At("Region").Y < At("Frame").Y);

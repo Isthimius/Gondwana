@@ -82,6 +82,7 @@ public sealed partial class AnimationEditorTests
             CreateGts(directory);
             using var document = AnimationDocument.Create(directory);
             var original = document.Definition;
+            string originalName = original.Key;
             document.AddFrame(new() { Tilesheet = "test-sheet", RegionName = "walk" });
             document.AddDefinition();
             document.SelectDefinition(original);
@@ -99,14 +100,23 @@ public sealed partial class AnimationEditorTests
             var bar = editor.Controls.OfType<ToolStrip>()
                 .Single(strip => strip.Items.Find("RenameDefinition", false).Length != 0);
 
+            var members = bar.Items.OfType<ToolStripComboBox>().Single();
+            var renameButton = bar.Items.Find("RenameDefinition", false).Single();
+            Assert.Empty(bar.Items.OfType<ToolStripTextBox>());
+            Assert.Same(members, bar.Items[1]);
+            Assert.Same(renameButton, bar.Items[2]);
+
             if (rename)
             {
-                bar.Items.OfType<ToolStripTextBox>().Single().Text = "renamed";
-                bar.Items.Find("RenameDefinition", false).Single().PerformClick();
+                RenameUsingDialog(renameButton, originalName, "cancelled-name", accept: false);
+                Assert.Equal(originalName, original.Key);
+                Assert.Equal(originalName, members.SelectedItem);
+                RenameUsingDialog(renameButton, originalName, "renamed", accept: true);
+                Assert.Equal("renamed", original.Key);
+                Assert.Equal("renamed", members.SelectedItem);
             }
             else
             {
-                var members = bar.Items.OfType<ToolStripComboBox>().Single();
                 members.SelectedIndex = 1;
                 members.SelectedIndex = 0;
             }
@@ -118,7 +128,12 @@ public sealed partial class AnimationEditorTests
             Assert.True(document.IsDirty);
 
             if (rename)
+            {
                 document.History.Undo();
+                Application.DoEvents();
+                Assert.Equal(originalName, original.Key);
+                Assert.Equal(originalName, members.SelectedItem);
+            }
 
             document.History.Undo();
             Application.DoEvents();
@@ -133,4 +148,41 @@ public sealed partial class AnimationEditorTests
             Directory.Delete(directory, recursive: true);
         }
     });
+
+    private static void RenameUsingDialog(ToolStripItem button, string currentName, string requested, bool accept)
+    {
+        using var pump = new System.Windows.Forms.Timer { Interval = 10 };
+        bool handled = false;
+
+        pump.Tick += (_, _) =>
+        {
+            var dialog = Application.OpenForms.Cast<Form>()
+                .FirstOrDefault(form => form.Modal && form.Text == "Rename definition");
+
+            if (dialog is null)
+                return;
+
+            pump.Stop();
+            handled = true;
+            var layout = Assert.Single(dialog.Controls.OfType<TableLayoutPanel>());
+            var input = Assert.Single(layout.Controls.OfType<TextBox>());
+            Assert.Equal(currentName, input.Text);
+            input.Text = requested;
+            var action = accept ? dialog.AcceptButton : dialog.CancelButton;
+            Assert.NotNull(action);
+            action.PerformClick();
+        };
+
+        pump.Start();
+
+        try
+        {
+            button.PerformClick();
+            Assert.True(handled, "The definition rename dialog did not open.");
+        }
+        finally
+        {
+            pump.Stop();
+        }
+    }
 }

@@ -254,14 +254,11 @@ public sealed partial class SceneEditorTests
 
             // Repeating an identical assignment retains its source, preview and save point.
             var sourcePane = animation
-                ? (Control)Descendants(editor).OfType<ListView>().Single(list =>
-                    list.Columns.Count > 0 && list.Columns[0].Text == "Animation key")
+                ? AnimationSourceTree(editor)
                 : Descendants(editor).OfType<TreeView>().Single(tree =>
                     tree.Nodes.Count > 0 && tree.Nodes[0].Tag is SceneTilesheetSource);
 
-            object? previewSource = sourcePane is ListView animations
-                ? animations.Items[0].Tag
-                : ((TreeView)sourcePane).Nodes[0].Tag;
+            object? previewSource = animation ? sourcePane.Nodes[0].Nodes[0].Tag : sourcePane.Nodes[0].Tag;
 
             args = SceneDragAt(
                 preview,
@@ -279,7 +276,7 @@ public sealed partial class SceneEditorTests
 
             Assert.Same(
                 previewSource,
-                sourcePane is ListView list ? list.Items[0].Tag : ((TreeView)sourcePane).Nodes[0].Tag);
+                animation ? sourcePane.Nodes[0].Nodes[0].Tag : sourcePane.Nodes[0].Tag);
 
             var next = SceneDragAt(
                 preview,
@@ -297,7 +294,7 @@ public sealed partial class SceneEditorTests
 
             Assert.Same(
                 previewSource,
-                sourcePane is ListView reused ? reused.Items[0].Tag : ((TreeView)sourcePane).Nodes[0].Tag);
+                animation ? sourcePane.Nodes[0].Nodes[0].Tag : sourcePane.Nodes[0].Tag);
 
             document.History.Undo();
             Assert.Single(layer.Tiles);
@@ -359,7 +356,7 @@ public sealed partial class SceneEditorTests
             RaiseSceneDrag(preview, "Drop", args);
             Assert.Equal(DragDropEffects.None, args.Effect);
             SelectDropLayer(editor, layer);
-            var structure = Descendants(editor).OfType<TreeView>().Single(tree => tree.Nodes[0].Tag is SceneDefinition);
+            var structure = Descendants(editor).OfType<TreeView>().Single(tree => tree.Nodes.Count > 0 && tree.Nodes[0].Tag is SceneDefinition);
             structure.SelectedNode!.Checked = false;
             RaiseSceneDrag(preview, "Enter", args);
             Assert.Equal(DragDropEffects.None, args.Effect);
@@ -712,10 +709,9 @@ public sealed partial class SceneEditorTests
             document.SetLooseAnimationSource("water.flow", cycle.Address.Location.Path);
             Application.DoEvents();
 
-            var list = Descendants(editor).OfType<ListView>().Single(control => control.Items.Count == 1 &&
-                control.Items[0].Tag is SceneAnimationSource);
+            var list = AnimationSourceTree(editor);
 
-            var cached = Assert.IsType<SceneAnimationSource>(list.Items[0].Tag);
+            var cached = Assert.IsType<SceneAnimationSource>(list.Nodes[0].Nodes[0].Tag);
             Assert.NotEmpty(cached.Diagnostics);
             Assert.Null(cached.FindTilesheet("terrain")?.Image);
 
@@ -734,7 +730,7 @@ public sealed partial class SceneEditorTests
             RaiseSceneDrag(preview, "Drop", args);
             Assert.Equal(DragDropEffects.Copy, args.Effect);
             Application.DoEvents();
-            var repaired = Assert.IsType<SceneAnimationSource>(list.Items[0].Tag);
+            var repaired = Assert.IsType<SceneAnimationSource>(list.Nodes[0].Nodes[0].Tag);
             Assert.NotSame(cached, repaired);
             Assert.Empty(repaired.Diagnostics);
             Assert.NotNull(repaired.FindTilesheet("terrain")?.Image);

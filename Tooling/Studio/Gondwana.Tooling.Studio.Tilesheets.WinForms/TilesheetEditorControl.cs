@@ -12,7 +12,7 @@ using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 
-/// <summary>Hostable editor for the definitions in a tilesheet document, with image, region, frame, and validation panes.</summary>
+/// <summary>Hostable editor for tilesheet definitions, with image, selected-frame preview, inspector, and validation panes.</summary>
 public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
 {
     string IEditorStatusSource.StatusContext =>
@@ -24,7 +24,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
 
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } =
-        Array.AsReadOnly(["Image", "Definition", "Region", "Frame", "Validation"]);
+        Array.AsReadOnly(["Image", "Preview", "Definition", "Region", "Frame", "Validation"]);
 
     /// <summary>Gets the mutable authoring document displayed by this editor.</summary>
     public TilesheetDocument Document { get; }
@@ -47,6 +47,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
     private readonly AssetPackageCatalog _assetPackages;
     private readonly bool _ownsAssetPackages;
     private readonly ImageViewport _viewport = new();
+    private readonly ImageViewport _framePreview = new(selectedFrameOnly: true);
     private readonly PropertyGrid _definitionProperties = CreatePropertyGrid();
     private readonly PropertyGrid _regionProperties = CreatePropertyGrid();
     private readonly PropertyGrid _frameProperties = CreatePropertyGrid();
@@ -119,6 +120,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
         _ownsAssetPackages = assetPackages is null;
         _viewport.Colors = _overlaySettings;
         _viewport.CreateFrameDrag = CreateFrameDrag;
+        _framePreview.Colors = _overlaySettings;
 
         Size = new Size(1000, 650);
         Dock = DockStyle.Fill;
@@ -171,12 +173,15 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
 
         var dock = _workspace.DockPanel;
 
-        var previewTools = BuildPreviewToolbar();
+        var imageTools = BuildPreviewToolbar(_viewport);
         var image = _workspace.AddPane(
             "image",
             "Image",
             _viewport,
-            previewTools);
+            imageTools);
+
+        var previewTools = BuildPreviewToolbar(_framePreview);
+        var preview = _workspace.AddPane("preview", "Preview", _framePreview, previewTools);
 
         var definitionTools = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
         definitionTools.Items.Add(new ToolStripControlHost(_paneDefinitions) { AutoSize = false, Width = 205 });
@@ -206,6 +211,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
         _workspace.Place(region, () => region.Show(definition.Pane, DockAlignment.Bottom, 2d / 3));
         _workspace.Place(frame, () => frame.Show(region.Pane, DockAlignment.Bottom, .5));
         _workspace.Place(validation, () => validation.Show(image.Pane, DockAlignment.Bottom, .24));
+        _workspace.Place(preview, () => preview.Show(image.Pane, DockAlignment.Bottom, .4));
         _workspace.InitializeLayout();
 
         var definitionBar = new DefinitionSelectionBar<TilesheetDefinition>(
@@ -253,6 +259,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
 
         ToolingAppearance.Apply(this);
         regionTools.ShowItemToolTips = true;
+        imageTools.ShowItemToolTips = true;
         previewTools.ShowItemToolTips = true;
 
         _viewport.FrameSelected += (region, p) =>
@@ -339,13 +346,18 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
     private static void SetPaneGlyph(DpiToolStrip bar, ToolStripItem item, ToolbarGlyphs.EditingCommand command) =>
         bar.SetGlyph(item, pixels => ToolbarGlyphs.CreateEditingBitmap(command, pixels) ?? new Bitmap(pixels, pixels));
 
-    private DpiToolStrip BuildPreviewToolbar()
+    private DpiToolStrip BuildPreviewToolbar(ImageViewport viewport)
     {
-        var bar = CreatePaneToolbar("GtsImageToolbar");
-        AddPaneCommand(bar, "Image…", ToolbarGlyphs.EditingCommand.Image, (_, _) => ChooseImage(), showText: true);
-        AddPaneCommand(bar, "GAF image…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) => ChoosePackedImage(), showText: true);
-        AddPaneCommand(bar, "Reload image", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadImage(), showText: false);
-        AddPaneCommand(bar, "Zoom out", ToolbarGlyphs.EditingCommand.ZoomOut, (_, _) => _viewport.ZoomOut(), showText: false);
+        var bar = CreatePaneToolbar(viewport.SelectedFrameOnly ? "GtsPreviewToolbar" : "GtsImageToolbar");
+
+        if (!viewport.SelectedFrameOnly)
+        {
+            AddPaneCommand(bar, "Image…", ToolbarGlyphs.EditingCommand.Image, (_, _) => ChooseImage(), showText: true);
+            AddPaneCommand(bar, "GAF image…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) => ChoosePackedImage(), showText: true);
+            AddPaneCommand(bar, "Reload image", ToolbarGlyphs.EditingCommand.Reload, (_, _) => ReloadImage(), showText: false);
+        }
+
+        AddPaneCommand(bar, "Zoom out", ToolbarGlyphs.EditingCommand.ZoomOut, (_, _) => viewport.ZoomOut(), showText: false);
 
         var zoom = new ToolStripComboBox
         {
@@ -361,15 +373,16 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
             requested =>
             {
                 if (requested is { } value)
-                    _viewport.SetZoom(value);
+                    viewport.SetZoom(value);
                 else
-                    _viewport.Fit();
+                    viewport.Fit();
             });
 
-        _viewport.ZoomChanged += () => zoomSelector.Show(_viewport.Zoom, _viewport.IsFit);
+        viewport.ZoomChanged += () => zoomSelector.Show(viewport.Zoom, viewport.IsFit);
+        zoomSelector.Show(viewport.Zoom, viewport.IsFit);
         bar.Items.Add(zoom);
         bar.SetLogicalWidth(zoom, 75);
-        AddPaneCommand(bar, "Zoom in", ToolbarGlyphs.EditingCommand.ZoomIn, (_, _) => _viewport.ZoomIn(), showText: false);
+        AddPaneCommand(bar, "Zoom in", ToolbarGlyphs.EditingCommand.ZoomIn, (_, _) => viewport.ZoomIn(), showText: false);
 
         var overlays = new ToolStripDropDownButton("Overlays")
         {
@@ -393,6 +406,10 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
                      (OverlayKind.Collision, "Collision: effective bounds")
                  })
         {
+            if (viewport.SelectedFrameOnly &&
+                kind is OverlayKind.Regions or OverlayKind.SelectedRegion or OverlayKind.Margin)
+                continue;
+
             var row = new OverlayLegendRow(
                 kind,
                 description,
@@ -400,11 +417,11 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
                 visible =>
                 {
                     if (visible)
-                        _viewport.Overlays.Add(kind.ToString());
+                        viewport.Overlays.Add(kind.ToString());
                     else
-                        _viewport.Overlays.Remove(kind.ToString());
+                        viewport.Overlays.Remove(kind.ToString());
 
-                    _viewport.Invalidate();
+                    viewport.UpdateExtent();
                 },
                 () =>
                 {
@@ -447,6 +464,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
     private void OverlayColorsChanged(object? sender, EventArgs e)
     {
         _viewport.Invalidate();
+        _framePreview.Invalidate();
         UpdateValidation();
     }
 
@@ -614,6 +632,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
         _viewport.RevealSelectedFrame();
         _viewport.Invalidate();
 
+        RefreshFramePreview();
         RefreshProperties();
     }
 
@@ -764,6 +783,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
         _viewport.SelectedFrame = _column.Enabled ? new Point((int)_column.Value, (int)_row.Value) : null;
         _viewport.Invalidate();
 
+        RefreshFramePreview();
         RefreshProperties();
         UpdateValidation();
     }
@@ -776,6 +796,16 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
 
         Document.SelectDefinition(definition);
         RefreshView();
+    }
+
+    private void RefreshFramePreview()
+    {
+        _framePreview.Image = _viewport.Image;
+        _framePreview.Definition = _viewport.Definition;
+        _framePreview.SelectedRegion = _viewport.SelectedRegion;
+        _framePreview.SelectedFrame = _viewport.SelectedFrame;
+        _framePreview.Message = _previewError ?? "Select a valid frame to preview.";
+        _framePreview.UpdateExtent();
     }
 
     private void LoadPreview()
@@ -791,6 +821,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
             return;
 
         _previewKey = key;
+        _framePreview.Image = null;
         _viewport.Image?.Dispose();
         _viewport.Image = null;
         _previewError = null;
@@ -895,6 +926,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
             Document.Changed -= DocumentChanged;
             _overlaySettings.Changed -= OverlayColorsChanged;
 
+            _framePreview.Image = null;
             _viewport.Image?.Dispose();
             _viewport.Image = null;
 

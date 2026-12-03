@@ -13,11 +13,16 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 /// </summary>
 public sealed partial class SceneEditorTests
 {
+    private static TreeView AnimationSourceTree(SceneEditorControl editor) =>
+        Descendants(editor).OfType<AnimationSourceBrowser>().Single().SourceTree;
+
     /// <summary>
     /// Verifies transform properties and toolbar compose and clear sparse tile.
     /// </summary>
-    [Fact]
-    public void TransformPropertiesAndToolbarComposeAndClearSparseTile() => RunSta(() =>
+    [Theory]
+    [InlineData("GscnTileToolbar")]
+    [InlineData("GscnSelectionPreviewToolbar")]
+    public void TransformPropertiesAndToolbarComposeAndClearSparseTile(string toolbarName) => RunSta(() =>
     {
         var document = SceneDocument.Create(Path.GetTempPath());
         var layer = document.AddLayer();
@@ -47,7 +52,22 @@ public sealed partial class SceneEditorTests
         Assert.Equal("Appearance", property.Category);
         Assert.Equal("Rotate 90°", property.Converter.ConvertToString(TileTransform.Rotate90));
         Assert.Equal(TileTransform.Rotate90, property.Converter.ConvertFromString("Rotate 90°"));
-        buttons.Single(item => item.Text == "Clear tile").PerformClick();
+        var tile = Assert.Single(layer.Tiles);
+        tile.Frame = new() { Tilesheet = "terrain", RegionName = "water", XTile = 2, YTile = 3 };
+        tile.AnimationKey = "water.flow";
+        tile.EnableAnimator = true;
+        tile.StartAnimation = true;
+        document.History.ResetSaved();
+        Assert.DoesNotContain(buttons, button => button.Text == "Clear frame");
+        Assert.DoesNotContain(buttons, button => button.Text == "Clear tile");
+        Tool(editor, "Erase selection", toolbarName).PerformClick();
+        Assert.Empty(layer.Tiles);
+        document.History.Undo();
+        Assert.Same(tile, Assert.Single(layer.Tiles));
+        Assert.Equal("water.flow", tile.AnimationKey);
+        Assert.Equal(("terrain", "water", 2, 3), FrameValues(tile));
+        Assert.False(document.IsDirty);
+        document.History.Redo();
         Assert.Empty(layer.Tiles);
     });
 
@@ -70,7 +90,7 @@ public sealed partial class SceneEditorTests
         var preview = Descendants(editor).OfType<ScenePreviewControl>().Single();
 
         var bar = Descendants(editor).OfType<ToolStrip>().Single(strip =>
-            strip.Items.OfType<ToolStripComboBox>().Any(combo => combo.Items.Contains("Fit")));
+            strip.Name == "GscnPreviewToolbar");
 
         var zoom = bar.Items.OfType<ToolStripComboBox>().Single(combo => combo.Items.Contains("Fit"));
         var point = new Point(20, 20);
@@ -191,10 +211,9 @@ public sealed partial class SceneEditorTests
             editor.AddAnimationSources([path]);
             Application.DoEvents();
 
-            var animations = Descendants(editor).OfType<ListView>()
-                .Single(list => list.Columns.Count > 0 && list.Columns[0].Text == "Animation key");
+            var animations = AnimationSourceTree(editor);
 
-            Assert.Equal("water.flow", Assert.Single(animations.SelectedItems.Cast<ListViewItem>()).Text);
+            Assert.Equal("water.flow", animations.SelectedNode!.Text);
 
             var assign = Descendants(editor).OfType<ToolStrip>()
                 .SelectMany(bar => bar.Items.Cast<ToolStripItem>())
@@ -592,12 +611,14 @@ public sealed partial class SceneEditorTests
 
                 Assert.Equal(
                     [
-                        "GANI animations",
-                        "GTS frame sources",
-                        "Properties",
+                        "Animations",
+                        "Paint source preview",
+                        "Scene Layer properties",
                         "Scene preview",
                         "Scene structure",
+                        "Selection preview",
                         "Tile properties",
+                        "Tilesheets",
                         "Validation"
                     ],
                     panes.Select(pane => pane.Text).Order().ToArray());
