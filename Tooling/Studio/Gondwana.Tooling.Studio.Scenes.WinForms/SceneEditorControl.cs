@@ -2051,7 +2051,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             _selectionPreview.Pause();
             _selectionPreview.ShowSourceFrame(null, "selected cells");
             ClearSelectionImages();
-            _selectionRenderer.Dispose();
             DisposeSpritePreview();
         }
 

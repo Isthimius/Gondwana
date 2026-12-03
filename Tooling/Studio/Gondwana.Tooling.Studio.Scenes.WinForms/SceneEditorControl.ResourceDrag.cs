@@ -245,7 +245,7 @@ public sealed partial class SceneEditorControl
 
             var cells = hover.Selection ?? new Rectangle(cell, new Size(1, 1));
 
-            if (!needsSource && RectangleCells(cells).All(point => assignment.Matches(Document.FindTile(hover.Layer, point.X, point.Y))))
+            if (!needsSource && SelectionMatchesDrop(hover.Layer.Tiles, cells, assignment.Matches))
                 return;
 
             if (!ConfirmArea((long)cells.Width * cells.Height))
@@ -318,6 +318,37 @@ public sealed partial class SceneEditorControl
         {
             newPreview?.Dispose();
         }
+    }
+
+    internal static bool SelectionMatchesDrop(
+        IEnumerable<SceneLayerTileDefinition> tiles,
+        Rectangle cells,
+        Func<SceneLayerTileDefinition, bool> matches)
+    {
+        long remaining = (long)cells.Width * cells.Height;
+
+        if (remaining == 0)
+            return true;
+
+        var seen = new HashSet<Point>();
+
+        // Match FindTile's first-entry semantics without scanning the sparse list
+        // for every cell or visiting empty cells before the large-edit prompt.
+        foreach (var tile in tiles)
+        {
+            var cell = new Point(tile.X, tile.Y);
+
+            if (!cells.Contains(cell) || !seen.Add(cell))
+                continue;
+
+            if (!matches(tile))
+                return false;
+
+            if (--remaining == 0)
+                return true;
+        }
+
+        return false;
     }
 
     private DropAssignment ResolveDropAssignment(IAuthoringResourceDrag payload, AuthoringResourceResolver resolver)

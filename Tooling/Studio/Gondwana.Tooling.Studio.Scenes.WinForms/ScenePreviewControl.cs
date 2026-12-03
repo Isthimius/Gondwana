@@ -84,6 +84,9 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
     private PointF _offset;
     private readonly ScenePreviewRenderer _renderer = new();
 
+    // Borrowed by the selection preview; this control owns the renderer and its projections.
+    internal ScenePreviewRenderer Renderer => _renderer;
+
     /// <summary>Gets displayed pixels per world pixel.</summary>
     public float Zoom { get; private set; } = 1f;
 

@@ -149,6 +149,8 @@ separate **Selection preview** pane cycles a single cell’s assigned animation 
 and Fit/1x/2x/4x zoom. Static cells show their assigned frame. Captions identify the
 layer, cell, and frame or animation. Selecting multiple cells shows the entire
 selection as a static composite, including tile transforms and overhang.
+Selection preview shares the scene's projection cache and defers image rebuilding
+while hidden; showing the pane refreshes its current selection.
 
 **Paint source preview** follows the active painting source from Tilesheets or
 Animations, independently of the selected scene cells. It shows a static GTS frame

@@ -31,6 +31,8 @@ All notable changes to Gondwana.Tooling.Studio.Scenes.WinForms are documented he
 - Use a nullable AnimationKey dropdown and wrapping tile-property toolbar; let the Paint source label grow with its text.
 
 ## Fixed
+- Avoid repeated sparse-tile scans when checking whether a selection-wide resource drop is already applied.
+- Reuse Scene preview's projection cache for Selection preview and defer hidden selection-image rebuilding until the pane is shown.
 - Clear AnimationKey when assigning static GTS frames through painting, selection commands, and drops; synchronize the first frame when changing an animation key in Tile properties or Bulk Update.
 - Enlarge the bulk tile-properties dialog with adjustable columns and content-sized instructions/buttons; populate its AnimationKey dropdown from the active scene.
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))

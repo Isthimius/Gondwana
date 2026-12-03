@@ -396,7 +396,7 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
-    public void GtsPaintingClearsAnimationKeyAndPreservesOtherTileProperties() =>
+    public void GtsPaintingClearsAnimationAssignmentAndPreservesOtherTileProperties() =>
         WithPaintingEditor((
             editor, preview, source,
             root) =>
@@ -431,7 +431,7 @@ public sealed partial class SceneEditorTests
 
             Assert.Null(original.AnimationKey);
             Assert.True(original.EnableAnimator);
-            Assert.True(original.StartAnimation);
+            Assert.False(original.StartAnimation);
             Assert.Equal(TileTransform.Rotate90, original.Transform);
             Assert.Equal("authored", original.Nickname);
 
@@ -439,6 +439,7 @@ public sealed partial class SceneEditorTests
                 ("terrain", "detail", 1, 1),
                 (original.Frame!.Tilesheet, original.Frame.RegionName, original.Frame.XTile, original.Frame.YTile));
 
+            document.Save(Path.Combine(root, "scene.gscn"));
             document.History.Undo();
             Application.DoEvents();
             Assert.Equal(before, JsonConvert.SerializeObject(original));

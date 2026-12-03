@@ -543,6 +543,9 @@ removes explicit entries from the selected cells.
 
 ### Selected cells and animation browsing
 
+Selection preview shares the scene's projection cache and defers image rebuilding
+while hidden; showing the pane refreshes its current selection.
+
 **Animations** groups physical GANI sources (loose documents or packed entries),
 then their animation keys. Select a key to see its frames in cycle order in a
 single horizontal strip below the tree. Drag keys to assign cycles; drag frame

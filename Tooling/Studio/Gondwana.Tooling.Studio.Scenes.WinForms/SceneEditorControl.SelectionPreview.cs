@@ -4,14 +4,12 @@ using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Animations.WinForms;
-using Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 public sealed partial class SceneEditorControl
 {
     private readonly AnimationPreviewControl _selectionPreview = new() { AccessibleName = "Selected scene cells" };
-    private readonly ScenePreviewRenderer _selectionRenderer = new();
     private readonly ToolStripButton _selectionPlay = new("Play");
     private readonly Dictionary<(string, string, int, int, TileTransform), Bitmap> _selectionFrames = [];
     private Bitmap? _selectionImage;
@@ -19,6 +17,7 @@ public sealed partial class SceneEditorControl
     private SceneLayerDefinition? _previewedLayer;
     private Rectangle _previewedCells;
     private bool _selectionPlaybackRequested;
+    private bool _selectionPreviewNeedsRefresh;
 
     private ToolStrip BuildSelectionPreviewToolbar()
     {
@@ -41,10 +40,19 @@ public sealed partial class SceneEditorControl
 
     private void UpdateSelectionPreviewVisibility()
     {
+        if (IsDisposed || Disposing)
+            return;
+
         if (!IsFramePreviewVisible(_selectionPreview))
             _selectionPreview.Pause();
-        else if (_selectionAnimation is not null && _selectionPlaybackRequested)
-            _selectionPreview.Play();
+        else
+        {
+            if (_selectionPreviewNeedsRefresh)
+                RefreshSelectionPreview();
+
+            if (_selectionAnimation is not null && _selectionPlaybackRequested)
+                _selectionPreview.Play();
+        }
     }
 
     private void ClearSelectionImages()
@@ -63,8 +71,16 @@ public sealed partial class SceneEditorControl
         if (IsDisposed || Disposing)
             return;
 
+        if (!IsFramePreviewVisible(_selectionPreview))
+        {
+            _selectionPreviewNeedsRefresh = true;
+            _selectionPreview.Pause();
+            return;
+        }
+
+        _selectionPreviewNeedsRefresh = false;
         ClearSelectionImages();
-        _selectionRenderer.Configure(Definition, FindTilesheet, FindAnimation);
+        _preview.Renderer.Configure(Definition, FindTilesheet, FindAnimation);
         var layer = _selectedLayer;
         var cells = layer is null ? Rectangle.Empty : Rectangle.Intersect(
             _selectedCells, new Rectangle(0, 0, layer.Columns, layer.Rows));
@@ -130,7 +146,7 @@ public sealed partial class SceneEditorControl
             return;
         }
 
-        var bounds = _selectionRenderer.CalculateSelectionBounds(layer, cells);
+        var bounds = _preview.Renderer.CalculateSelectionBounds(layer, cells);
 
         if (bounds.Width <= 0 || bounds.Height <= 0)
         {
@@ -149,7 +165,7 @@ public sealed partial class SceneEditorControl
         {
             graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
             graphics.PixelOffsetMode = PixelOffsetMode.Half;
-            _selectionRenderer.DrawLayer(graphics, layer,
+            _preview.Renderer.DrawLayer(graphics, layer,
                 rect => new RectangleF((rect.X - bounds.X) * scale, (rect.Y - bounds.Y) * scale,
                     rect.Width * scale, rect.Height * scale), cells);
         }
@@ -160,7 +176,7 @@ public sealed partial class SceneEditorControl
 
     private FramePreview? ResolveSelectionFrame(SceneFrameDefinition frame, string? animationKey, TileTransform transform)
     {
-        var source = _selectionRenderer.ResolveTilesheetSource(frame, animationKey);
+        var source = _preview.Renderer.ResolveTilesheetSource(frame, animationKey);
 
         if (source?.Image is null || !source.TryResolve(frame, out _, out var bounds))
             return null;
