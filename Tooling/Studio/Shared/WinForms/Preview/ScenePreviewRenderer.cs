@@ -29,13 +29,17 @@ internal sealed class ScenePreviewRenderer : IDisposable
         }
     }
 
-    internal void DrawLayer(Graphics graphics, SceneLayerDefinition layer, Func<RectangleF, RectangleF> toScreen)
+    internal void DrawLayer(
+        Graphics graphics,
+        SceneLayerDefinition layer,
+        Func<RectangleF, RectangleF> toScreen,
+        Rectangle? cells = null)
     {
         var projection = GetProjection(layer);
 
         foreach (var tile in layer.Tiles)
         {
-            if (!tile.Visible)
+            if (!tile.Visible || cells is { } selection && !selection.Contains(tile.X, tile.Y))
                 continue;
 
             if (tile.X < 0 || tile.Y < 0 || tile.X >= layer.Columns || tile.Y >= layer.Rows)
@@ -83,6 +87,40 @@ internal sealed class ScenePreviewRenderer : IDisposable
                 sourceBounds,
                 GraphicsUnit.Pixel);
         }
+    }
+
+    internal RectangleF CalculateSelectionBounds(SceneLayerDefinition layer, Rectangle cells)
+    {
+        if (cells.Width <= 0 || cells.Height <= 0)
+            return RectangleF.Empty;
+
+        var projection = GetProjection(layer);
+        var bounds = TileBounds(projection, layer, cells.Left, cells.Top);
+
+        // Include both parities at each edge for staggered hex grids as well as
+        // the four corners used by rectangular and isometric projections.
+        foreach (int x in new[] { cells.Left, Math.Min(cells.Left + 1, cells.Right - 1), Math.Max(cells.Left, cells.Right - 2), cells.Right - 1 })
+        {
+            foreach (int y in new[] { cells.Top, Math.Min(cells.Top + 1, cells.Bottom - 1), Math.Max(cells.Top, cells.Bottom - 2), cells.Bottom - 1 })
+                bounds = RectangleF.Union(bounds, TileBounds(projection, layer, x, y));
+        }
+
+        foreach (var tile in layer.Tiles.Where(tile => tile.Visible && cells.Contains(tile.X, tile.Y)))
+        {
+            var frame = ResolvePreviewFrame(tile);
+            var source = frame is null ? null : ResolveTilesheetSource(frame, tile.AnimationKey);
+
+            if (frame is not null && source?.TryResolve(frame, out var region, out _) == true)
+                bounds = RectangleF.Union(
+                    bounds,
+                    TileTransformGeometry.GetVisualBounds(
+                        Rectangle.Round(TileBounds(projection, layer, tile.X, tile.Y)),
+                        region!.TileSize,
+                        region.Overhang,
+                        tile.Transform));
+        }
+
+        return bounds;
     }
 
     internal RectangleF CalculateWorldBounds(

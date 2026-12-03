@@ -13,6 +13,9 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 /// </summary>
 public sealed partial class SceneEditorTests
 {
+    private static TreeView AnimationSourceTree(SceneEditorControl editor) =>
+        Descendants(editor).OfType<AnimationSourceBrowser>().Single().SourceTree;
+
     /// <summary>
     /// Verifies transform properties and toolbar compose and clear sparse tile.
     /// </summary>
@@ -70,7 +73,7 @@ public sealed partial class SceneEditorTests
         var preview = Descendants(editor).OfType<ScenePreviewControl>().Single();
 
         var bar = Descendants(editor).OfType<ToolStrip>().Single(strip =>
-            strip.Items.OfType<ToolStripComboBox>().Any(combo => combo.Items.Contains("Fit")));
+            strip.Name == "GscnPreviewToolbar");
 
         var zoom = bar.Items.OfType<ToolStripComboBox>().Single(combo => combo.Items.Contains("Fit"));
         var point = new Point(20, 20);
@@ -191,10 +194,9 @@ public sealed partial class SceneEditorTests
             editor.AddAnimationSources([path]);
             Application.DoEvents();
 
-            var animations = Descendants(editor).OfType<ListView>()
-                .Single(list => list.Columns.Count > 0 && list.Columns[0].Text == "Animation key");
+            var animations = AnimationSourceTree(editor);
 
-            Assert.Equal("water.flow", Assert.Single(animations.SelectedItems.Cast<ListViewItem>()).Text);
+            Assert.Equal("water.flow", animations.SelectedNode!.Text);
 
             var assign = Descendants(editor).OfType<ToolStrip>()
                 .SelectMany(bar => bar.Items.Cast<ToolStripItem>())
@@ -592,7 +594,8 @@ public sealed partial class SceneEditorTests
 
                 Assert.Equal(
                     [
-                        "GANI animations",
+                        "Animations",
+                        "Preview",
                         "Properties",
                         "Scene preview",
                         "Scene structure",

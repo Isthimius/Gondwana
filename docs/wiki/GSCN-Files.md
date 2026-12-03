@@ -513,15 +513,16 @@ Each scene editor owns an inner DockPanelSuite workspace with:
 
 - Scene structure
 - Scene preview
-- GTS frame sources
-- GANI animations
+- Tilesheets
+- Animations
+- Preview
 - Properties
 - Tile properties
 - Validation
 
 The outer application treats the entire editor as one document. Inner panes can be
-split or tabbed only inside that editor. Layout persistence is intentionally not
-implemented.
+split or tabbed only inside that editor. Layouts persist per editor and entry application; the View menu can restore hidden
+panes or reset the default layout.
 
 The preview is definition-driven: it does not boot a `GameHost` or register a
 runtime `Scene`. It reuses Gondwana's `SceneLayer` coordinate-conversion math
@@ -537,17 +538,38 @@ GSCN sparse-tile semantics are preserved. Selecting a grid cell does not create 
 tile entry; editing a property or assigning GTS/GANI content does. **Clear tile**
 removes that explicit entry again.
 
+### Selected cells and animation browsing
+
+**Animations** groups physical GANI sources (loose documents or packed entries),
+then their animation keys. Select a key to see its frames in cycle order in a
+single horizontal strip below the tree. Drag keys to assign cycles; drag frame
+thumbnails to assign individual frames.
+
+**Preview** shows the selected scene-grid cell, with identifying text beneath
+the image. An assigned animation cycles with Play/Pause controls; a static cell
+shows its frame. Fit and fixed zoom options are available. A multiple-cell
+selection is composited as a static image, preserving grid projection, transforms,
+and overhang; it never runs partial animations.
+
+The **Tile properties** `AnimationKey` dropdown lists valid loaded keys associated
+with the active scene, with **(none)** to clear the key. The toolbar wraps as the
+pane narrows. Property edits continue to affect only the active cell; selection
+commands and drops onto Preview apply to the whole selection. Browsing and preview
+playback do not edit the scene or change runtime playback settings.
+
 ### Dragging resources onto a scene
 
 Select a visible layer in **Scene Structure**, then drop an individual GTS frame
 or a GANI animation onto the highlighted cell in **Scene Preview**. Use the
-scene's **GTS frame sources** tree or **GANI animations** list in Studio or the
+scene's **Tilesheets** or **Animations** tree in Studio or the
 standalone scene editor. In Studio, you can also drag from a saved GTS Image pane,
 from GANI's GTS frame sources, or from the **Drag animation** handle in a saved
 GANI Preview pane. Arrange or float the document tabs so both panes are visible.
 The handle uses the selected GANI definition.
 
-Each drop assigns one cell and keeps the current editing tool. A frame drop
+Each drop onto **Scene preview** assigns one cell and keeps the current editing tool.
+Dropping onto the separate **Preview** pane assigns every selected cell as one
+undoable edit, including source registration. A frame drop
 preserves any existing animation settings. An animation drop assigns its first
 frame and enables and starts the animator. Both preserve the cell's collision,
 transform, visibility, and other placement properties.
@@ -586,8 +608,10 @@ pointed-top hex rows use their six edge-sharing staggered neighbors. Filling is
 bounded by the selected layer and does not wrap.
 
 **Apply to selection** and **Erase selection** act on the highlighted set.
-**Edit selected properties** opens a small dialog for multi-cell selections:
-check each property to apply and enter its value. Mixed properties show a blank
+**Edit selected properties** opens a resizable dialog for multi-cell selections.
+Drag the divider to adjust the property checklist and value editor, or maximize
+the dialog. Instructions and buttons adapt to the displayed text size.
+Check each property to apply and enter its value. Mixed properties show a blank
 value labeled `(mixed)` until explicitly set. Unchecked properties, tile IDs,
 nicknames and empty cells are preserved. Tile Properties continues to edit only
 the active cell. A confirmed bulk edit is one Undo operation.

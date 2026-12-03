@@ -16,6 +16,7 @@ internal sealed class AnimationPreviewControl : Control
     private readonly Stopwatch _clock = new();
     private Func<AnimationFrameDefinition, FramePreview?>? _resolver;
     private AnimationDefinition? _definition;
+    private string? _captionPrefix;
     private int _index;
     private int _direction = 1;
     private double _lastAdvanceSeconds;
@@ -61,12 +62,15 @@ internal sealed class AnimationPreviewControl : Control
     /// <summary>Assigns the preview definition and resolver, clamps the current frame index, and requests a repaint.</summary>
     /// <param name="definition">The mutable definition read during playback.</param>
     /// <param name="resolver">Resolves a frame to borrowed preview data, or null when unavailable.</param>
+    /// <param name="captionPrefix">Optional context identifying the selected object.</param>
     public void Configure(
         AnimationDefinition definition,
-        Func<AnimationFrameDefinition, FramePreview?> resolver)
+        Func<AnimationFrameDefinition, FramePreview?> resolver,
+        string? captionPrefix = null)
     {
         _definition = definition;
         _resolver = resolver;
+        _captionPrefix = captionPrefix;
         _hiddenAtEnd = false;
 
         if (_index >= definition.Frames.Count)
@@ -365,6 +369,7 @@ internal sealed class AnimationPreviewControl : Control
         }
 
         var caption =
+            (_captionPrefix is null ? "" : _captionPrefix + " · ") +
             $"Frame {_index + 1}/{_definition.Frames.Count}  " +
             $"{frame.Tilesheet}:{frame.RegionName} ({frame.XTile},{frame.YTile})";
 

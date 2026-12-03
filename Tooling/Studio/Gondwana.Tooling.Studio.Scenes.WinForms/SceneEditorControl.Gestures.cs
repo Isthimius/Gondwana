@@ -6,7 +6,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 public sealed partial class SceneEditorControl
 {
-    private readonly ToolStripLabel _selectionLabel = new();
+    private readonly Label _selectionLabel = new() { AutoSize = true, TextAlign = ContentAlignment.MiddleLeft };
     private Rectangle _selectedCells;
     internal Rectangle SelectedCells => _selectedCells;
     private SceneLayerDefinition? _gestureLayer;
@@ -238,6 +238,7 @@ public sealed partial class SceneEditorControl
             : "Tile Properties edits the active cell only";
 
         _preview.SetSelectedCells(_selectedCells);
+        RefreshSelectionPreview();
     }
 
     private void EditSelectedCells(bool erase)

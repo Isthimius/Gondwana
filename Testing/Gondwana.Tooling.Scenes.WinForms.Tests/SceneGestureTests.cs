@@ -181,7 +181,7 @@ public sealed partial class SceneEditorTests
                     Tool(editor, "Select").PerformClick();
                     break;
                 case "Layer":
-                    var tree = Descendants(editor).OfType<TreeView>().Single(t => t.Nodes[0].Tag is SceneDefinition);
+                    var tree = Descendants(editor).OfType<TreeView>().Single(t => t.Nodes.Count > 0 && t.Nodes[0].Tag is SceneDefinition);
 
                     tree.SelectedNode =
                         tree.Nodes[0].Nodes.Cast<TreeNode>().Single(n => ReferenceEquals(n.Tag, second));
@@ -351,8 +351,8 @@ public sealed partial class SceneEditorTests
 
         editor.AddAnimationSources([path]);
         Application.DoEvents();
-        var list = Descendants(editor).OfType<ListView>().Single(list => !list.VirtualMode);
-        list.Items[0].Selected = true;
+        var list = AnimationSourceTree(editor);
+        list.SelectedNode = list.Nodes[0].Nodes[0];
         list.Focus();
         SaveGestureBaseline(editor, root);
         Tool(editor, "Paint").PerformClick();
@@ -565,7 +565,7 @@ public sealed partial class SceneEditorTests
             Assert.Equal((5, 4), (adapter.X, adapter.Y));
 
             Assert.Contains(
-                Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripLabel>()),
+                Descendants(editor).OfType<Label>(),
                 label => label.Text?.Contains("12 cells selected", StringComparison.Ordinal) == true);
         });
 
@@ -797,7 +797,7 @@ public sealed partial class SceneEditorTests
                     Tool(editor, "Paint").PerformClick();
                     break;
                 case "Layer":
-                    var tree = Descendants(editor).OfType<TreeView>().Single(t => t.Nodes[0].Tag is SceneDefinition);
+                    var tree = Descendants(editor).OfType<TreeView>().Single(t => t.Nodes.Count > 0 && t.Nodes[0].Tag is SceneDefinition);
 
                     tree.SelectedNode =
                         tree.Nodes[0].Nodes.Cast<TreeNode>().Single(n => ReferenceEquals(n.Tag, second));
@@ -990,7 +990,7 @@ public sealed partial class SceneEditorTests
         Assert.False(document.IsDirty);
         Assert.False(document.History.CanUndo);
         SelectPaintFrame(source);
-        var tree = Descendants(editor).OfType<TreeView>().Single(t => t.Nodes[0].Tag is SceneDefinition);
+        var tree = Descendants(editor).OfType<TreeView>().Single(t => t.Nodes.Count > 0 && t.Nodes[0].Tag is SceneDefinition);
         tree.Nodes[0].Nodes[0].Checked = false;
         apply.PerformClick();
         Assert.Empty(layer.Tiles);

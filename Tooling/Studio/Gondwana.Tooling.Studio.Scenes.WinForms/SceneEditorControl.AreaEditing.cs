@@ -236,7 +236,7 @@ public sealed partial class SceneEditorControl
             return;
 
         var definition = Definition;
-        using var dialog = new BulkTilePropertiesDialog(tiles);
+        using var dialog = new BulkTilePropertiesDialog(tiles, AvailableAnimationKeys());
 
         if (dialog.ShowDialog(this) != DialogResult.OK || !ReferenceEquals(definition, Definition) ||
             !ReferenceEquals(layer, _selectedLayer) || !Definition.Layers.Contains(layer))

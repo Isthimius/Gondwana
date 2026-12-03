@@ -163,8 +163,8 @@ public sealed partial class SceneEditorTests
         editor.AddAnimationSources([gani]);
         Application.DoEvents();
         SelectPaintFrame(source);
-        var animations = Descendants(editor).OfType<ListView>().Single(list => !list.VirtualMode);
-        animations.Items[0].Selected = true;
+        var animations = AnimationSourceTree(editor);
+        animations.SelectedNode = animations.Nodes[0].Nodes[0];
         animations.Focus();
         document.Save(Path.Combine(root, "scene.gscn"));
         Assert.False(document.IsDirty);
@@ -279,8 +279,8 @@ public sealed partial class SceneEditorTests
 
             editor.AddAnimationSources([gani]);
             Application.DoEvents();
-            var animations = Descendants(editor).OfType<ListView>().Single(list => !list.VirtualMode);
-            animations.Items[0].Selected = true;
+            var animations = AnimationSourceTree(editor);
+            animations.SelectedNode = animations.Nodes[0].Nodes[0];
             animations.Focus();
             SelectPaintFrame(source);
 
@@ -293,7 +293,7 @@ public sealed partial class SceneEditorTests
             Directory.CreateDirectory(directory);
             document.Save(Path.Combine(directory, "scene.gscn"));
             Application.DoEvents();
-            Assert.Single(animations.SelectedItems);
+            Assert.NotNull(animations.SelectedNode);
             Assert.False(document.IsDirty);
             Tool(editor, "Paint").PerformClick();
 
@@ -375,8 +375,8 @@ public sealed partial class SceneEditorTests
 
             editor.AddAnimationSources([path]);
             Application.DoEvents();
-            var animations = Descendants(editor).OfType<ListView>().Single(list => !list.VirtualMode);
-            animations.Items[0].Selected = true;
+            var animations = AnimationSourceTree(editor);
+            animations.SelectedNode = animations.Nodes[0].Nodes[0];
             animations.Focus();
             var document = editor.Document;
             document.Save(Path.Combine(root, "scene.gscn"));
@@ -468,7 +468,7 @@ public sealed partial class SceneEditorTests
             var otherLayer = document.AddLayer();
             editor.SelectDefinition(document.Definitions[0]);
             Application.DoEvents();
-            var structure = Descendants(editor).OfType<TreeView>().Single(tree => tree.Nodes[0].Tag is SceneDefinition);
+            var structure = Descendants(editor).OfType<TreeView>().Single(tree => tree.Nodes.Count > 0 && tree.Nodes[0].Tag is SceneDefinition);
 
             structure.SelectedNode = structure.Nodes[0].Nodes.Cast<TreeNode>()
                 .Single(node => ReferenceEquals(node.Tag, layer));

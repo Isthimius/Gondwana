@@ -15,7 +15,8 @@ public sealed partial class SceneEditorControl
         SceneDefinition Scene,
         SceneLayerDefinition Layer,
         string? FilePath,
-        AssetLocation? PackedLocation);
+        AssetLocation? PackedLocation,
+        Rectangle? Selection);
 
     private sealed record DropAssignment(
         SceneFrameDefinition Frame,
@@ -38,14 +39,16 @@ public sealed partial class SceneEditorControl
                 _sourceFrames.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(payload), DragDropEffects.Copy);
         };
 
-        _animationList.ItemDrag += (_, e) =>
+        AnimationTree.ItemDrag += (_, e) =>
         {
-            if (e.Button != MouseButtons.Left || e.Item is not ListViewItem { Tag: SceneAnimationSource source })
+            if (e.Button != MouseButtons.Left || e.Item is not TreeNode { Tag: SceneAnimationSource source })
                 return;
 
             var payload = new AnimationDrag(new ResourceAddress(source.Resource, source.Definition.Key));
-            _animationList.DoDragDrop(new ResourceDragData<AnimationDrag>(payload), DragDropEffects.Copy);
+            AnimationTree.DoDragDrop(new ResourceDragData<AnimationDrag>(payload), DragDropEffects.Copy);
         };
+
+        _animationBrowser.FrameDragged += DragAnimationFrame;
 
         _structure.ItemDrag += (_, e) =>
         {
@@ -59,6 +62,11 @@ public sealed partial class SceneEditorControl
         _preview.DragOver += ResourceDragOver;
         _preview.DragLeave += (_, _) => ClearResourceDrop();
         _preview.DragDrop += ResourceDragDrop;
+        _selectionPreview.AllowDrop = true;
+        _selectionPreview.DragEnter += ResourceDragEnter;
+        _selectionPreview.DragOver += ResourceDragOver;
+        _selectionPreview.DragLeave += (_, _) => ClearResourceDrop();
+        _selectionPreview.DragDrop += ResourceDragDrop;
     }
 
     internal static TilesheetFrameDrag? CreateSourceFrameDrag(ListViewItem item) =>
@@ -98,7 +106,9 @@ public sealed partial class SceneEditorControl
 
         if (e.Data is ResourceDragData<SpriteInstanceDrag> sprite)
         {
-            SpriteDragEnter(sprite, e);
+            if (ReferenceEquals(sender, _preview))
+                SpriteDragEnter(sprite, e);
+
             return;
         }
 
@@ -128,7 +138,8 @@ public sealed partial class SceneEditorControl
                 Definition,
                 layer,
                 Document.FilePath,
-                Document.PackedLocation);
+                Document.PackedLocation,
+                ReferenceEquals(sender, _selectionPreview) ? _selectedCells : null);
 
             SetResourceDropError(null);
             ResourceDragOver(sender, e);
@@ -143,7 +154,11 @@ public sealed partial class SceneEditorControl
     {
         if (e.Data is ResourceDragData<SpriteInstanceDrag>)
         {
-            SpriteDragOver(e);
+            e.Effect = DragDropEffects.None;
+
+            if (ReferenceEquals(sender, _preview))
+                SpriteDragOver(e);
+
             return;
         }
 
@@ -156,13 +171,24 @@ public sealed partial class SceneEditorControl
     {
         cell = default;
 
-        return hover is not null && hover.Data.Matches(GetResourceData(e)) &&
-               !IsDisposed && !Disposing && Enabled && !_preview.HasGesture && !_preview.HasSpriteGesture &&
-               !Document.History.InTransaction && !Document.History.IsExecuting &&
-               ReferenceEquals(Definition, hover.Scene) && ReferenceEquals(_selectedLayer, hover.Layer) &&
-               ReferenceEquals(_structure.SelectedNode?.Tag, hover.Layer) && Definition.Layers.Contains(hover.Layer) &&
-               Document.FilePath == hover.FilePath && ReferenceEquals(Document.PackedLocation, hover.PackedLocation) &&
-               _preview.TryGetResourceDropCell(hover.Layer, new Point(e.X, e.Y), out cell);
+        bool valid = hover is not null && hover.Data.Matches(GetResourceData(e)) &&
+                     !IsDisposed && !Disposing && Enabled && !_preview.HasGesture && !_preview.HasSpriteGesture &&
+                     !Document.History.InTransaction && !Document.History.IsExecuting &&
+                     ReferenceEquals(Definition, hover.Scene) && ReferenceEquals(_selectedLayer, hover.Layer) &&
+                     ReferenceEquals(_structure.SelectedNode?.Tag, hover.Layer) && Definition.Layers.Contains(hover.Layer) &&
+                     Document.FilePath == hover.FilePath && ReferenceEquals(Document.PackedLocation, hover.PackedLocation);
+
+        if (!valid || hover is null)
+            return false;
+
+        if (hover.Selection is not { } selection)
+            return _preview.TryGetResourceDropCell(hover.Layer, new Point(e.X, e.Y), out cell);
+
+        cell = selection.Location;
+        return selection.Width > 0 && selection.Height > 0 && selection == _selectedCells &&
+               new Rectangle(0, 0, hover.Layer.Columns, hover.Layer.Rows).Contains(selection) &&
+               IsLayerVisibleInPreview(hover.Layer) && _selectionPreview.Visible && _selectionPreview.Enabled &&
+               _selectionPreview.ClientRectangle.Contains(_selectionPreview.PointToClient(new Point(e.X, e.Y)));
     }
 
     private void ClearResourceDrop()
@@ -176,7 +202,11 @@ public sealed partial class SceneEditorControl
     {
         if (e.Data is ResourceDragData<SpriteInstanceDrag>)
         {
-            SpriteDragDrop(e);
+            e.Effect = DragDropEffects.None;
+
+            if (ReferenceEquals(sender, _preview))
+                SpriteDragDrop(e);
+
             return;
         }
 
@@ -211,7 +241,12 @@ public sealed partial class SceneEditorControl
                 SourceSignature() != beforeSources)
                 return;
 
-            if (!needsSource && assignment.Matches(Document.FindTile(hover.Layer, cell.X, cell.Y)))
+            var cells = hover.Selection ?? new Rectangle(cell, new Size(1, 1));
+
+            if (!needsSource && RectangleCells(cells).All(point => assignment.Matches(Document.FindTile(hover.Layer, point.X, point.Y))))
+                return;
+
+            if (!ConfirmArea((long)cells.Width * cells.Height))
                 return;
 
             if (previewsCurrent)
@@ -235,12 +270,13 @@ public sealed partial class SceneEditorControl
                 if (needsSource)
                     RegisterDropSource(address.Resource, assignment);
 
-                Document.EditTile(
-                    hover.Layer,
-                    cell.X,
-                    cell.Y,
-                    description,
-                    apply);
+                foreach (var target in RectangleCells(cells))
+                    Document.EditTile(
+                        hover.Layer,
+                        target.X,
+                        target.Y,
+                        description,
+                        apply);
 
                 transaction.Commit();
             }
@@ -259,10 +295,15 @@ public sealed partial class SceneEditorControl
             }
 
             SetResourceDropError(null);
-            SetSelectedTile(hover.Layer, cell.X, cell.Y);
+
+            if (hover.Selection is null)
+                SetSelectedTile(hover.Layer, cell.X, cell.Y);
+            else
+                RefreshTileProperties();
+
             RefreshPreview();
             UpdateValidation();
-            _preview.Focus();
+            (hover.Selection is null ? (Control)_preview : _selectionPreview).Focus();
         }
         catch (OperationCanceledException) when (!committed)
         {
@@ -452,8 +493,7 @@ public sealed partial class SceneEditorControl
             {
                 var cached = FindAnimation(animation.Definition.Key);
 
-                bool wasSelected = _animationList.SelectedItems.Count == 1 &&
-                                   ReferenceEquals(_animationList.SelectedItems[0].Tag, cached);
+                bool wasSelected = cached is not null && ReferenceEquals(_animationBrowser.SelectedSource, cached);
 
                 if (cached is not null)
                 {

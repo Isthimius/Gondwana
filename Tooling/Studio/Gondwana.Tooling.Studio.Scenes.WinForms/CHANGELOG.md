@@ -14,13 +14,19 @@ All notable changes to Gondwana.Tooling.Studio.Scenes.WinForms are documented he
 
 
 ## Added
+- Add a selected-cell Preview pane with animation playback, zoom, static multi-cell compositing, and undoable resource drops onto the entire selection.
+- Group the renamed Animations pane by source and animation key, with a horizontal frame strip.
 - Support GTS and GANI resource drag-and-drop ([#562](https://github.com/Isthimius/Gondwana/pull/562))
 - Complete cross-editor drag-and-drop for authoring resources ([#563](https://github.com/Isthimius/Gondwana/pull/563))
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
 
 
 
+## Changed
+- Use a nullable AnimationKey dropdown and wrapping tile-property toolbar; let the Paint source label grow with its text.
+
 ## Fixed
+- Enlarge the bulk tile-properties dialog with adjustable columns and content-sized instructions/buttons; populate its AnimationKey dropdown from the active scene.
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
 - Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))
 

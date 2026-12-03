@@ -12,20 +12,42 @@ internal sealed class BulkTilePropertiesDialog : Form
         .GetProperties(typeof(TilePropertyAdapter))
         .Cast<PropertyDescriptor>().Where(p => !p.IsReadOnly && p.Name is not "Id" and not "Nickname").ToArray();
 
-    private readonly CheckedListBox _apply = new() { Dock = DockStyle.Left, Width = 220, CheckOnClick = true };
+    private readonly CheckedListBox _apply = new()
+    {
+        Dock = DockStyle.Fill,
+        CheckOnClick = true,
+        IntegralHeight = false,
+        HorizontalScrollbar = true
+    };
     private readonly PropertyGrid _grid = new() { Dock = DockStyle.Fill, ToolbarVisible = false };
+    private readonly SplitContainer _columns = new()
+    {
+        Dock = DockStyle.Fill,
+        Size = new Size(1076, 600),
+        SplitterDistance = 340,
+        SplitterWidth = 8,
+        Panel1MinSize = 220,
+        Panel2MinSize = 400,
+        FixedPanel = FixedPanel.Panel1,
+        Margin = Padding.Empty
+    };
     private readonly Values _values;
 
     internal IReadOnlyDictionary<string, object?> Changes => _apply.CheckedItems.Cast<string>()
         .ToDictionary(name => name, name => _values.Edits[name]);
 
-    internal BulkTilePropertiesDialog(IReadOnlyList<SceneLayerTileDefinition> tiles)
+    internal BulkTilePropertiesDialog(IReadOnlyList<SceneLayerTileDefinition> tiles, IEnumerable<string>? animationKeys = null)
     {
         Text = $"Edit selected properties — {tiles.Count} authored tiles";
-        Size = new(760, 580);
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        ClientSize = new(1100, 740);
+        MinimumSize = new(900, 620);
         StartPosition = FormStartPosition.CenterParent;
-        MinimizeBox = MaximizeBox = false;
-        _values = new Values(tiles);
+        MinimizeBox = false;
+        MaximizeBox = true;
+        ShowInTaskbar = false;
+        _values = new Values(tiles, animationKeys);
         _grid.SelectedObject = _values;
 
         foreach (var property in EditableProperties)
@@ -33,17 +55,40 @@ internal sealed class BulkTilePropertiesDialog : Form
 
         var instruction = new Label
         {
-            Dock = DockStyle.Top,
-            Height = 52,
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 12),
             Text =
                 "Check the properties to apply and enter their values. Blank mixed values must be set explicitly.\nEmpty cells are skipped; unchecked properties and tile identities remain unchanged."
         };
 
         var buttons = new FlowLayoutPanel
-        { Dock = DockStyle.Bottom, Height = 42, FlowDirection = FlowDirection.RightToLeft };
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Margin = new Padding(0, 12, 0, 0)
+        };
 
-        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel };
-        var ok = new Button { Text = "Apply" };
+        var cancel = new Button
+        {
+            Text = "Cancel",
+            DialogResult = DialogResult.Cancel,
+            AutoSize = true,
+            MinimumSize = new Size(110, 38),
+            Padding = new Padding(8, 5, 8, 5),
+            Margin = new Padding(8, 0, 0, 0)
+        };
+        var ok = new Button
+        {
+            Text = "Apply",
+            AutoSize = true,
+            MinimumSize = new Size(110, 38),
+            Padding = new Padding(8, 5, 8, 5),
+            Margin = new Padding(8, 0, 0, 0)
+        };
 
         ToolbarGlyphs.SetEditingGlyph(cancel, ToolbarGlyphs.EditingCommand.Cancel);
         ToolbarGlyphs.SetEditingGlyph(ok, ToolbarGlyphs.EditingCommand.Apply);
@@ -71,13 +116,44 @@ internal sealed class BulkTilePropertiesDialog : Form
 
         buttons.Controls.Add(cancel);
         buttons.Controls.Add(ok);
-        Controls.Add(_grid);
-        Controls.Add(_apply);
-        Controls.Add(instruction);
-        Controls.Add(buttons);
+        _columns.Panel1.Controls.Add(_apply);
+        _columns.Panel2.Controls.Add(_grid);
+
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            Padding = new Padding(12),
+            ColumnCount = 1,
+            RowCount = 3
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.Controls.Add(instruction, 0, 0);
+        layout.Controls.Add(_columns, 0, 1);
+        layout.Controls.Add(buttons, 0, 2);
+        Controls.Add(layout);
         CancelButton = cancel;
         AcceptButton = ok;
         ToolingAppearance.Apply(this);
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        var workingArea = Screen.FromControl(Owner ?? this).WorkingArea;
+        int padding = ToolbarSizing.Pixels(24, DeviceDpi);
+        var available = new Size(workingArea.Width - padding, workingArea.Height - padding);
+        MinimumSize = new Size(Math.Min(MinimumSize.Width, available.Width), Math.Min(MinimumSize.Height, available.Height));
+        Size = new Size(Math.Min(Width, available.Width), Math.Min(Height, available.Height));
+        _columns.Panel1MinSize = Math.Min(_columns.Panel1MinSize, _columns.Width / 3);
+        _columns.Panel2MinSize = Math.Min(_columns.Panel2MinSize, _columns.Width / 2);
+        int namesWidth = EditableProperties.Max(property => TextRenderer.MeasureText(property.Name, _apply.Font).Width) +
+                         ToolbarSizing.Pixels(40, DeviceDpi);
+        _apply.HorizontalExtent = namesWidth - ToolbarSizing.Pixels(16, DeviceDpi);
+        _columns.SplitterDistance = Math.Clamp(namesWidth, _columns.Panel1MinSize,
+            _columns.Width - _columns.Panel2MinSize - _columns.SplitterWidth);
     }
 
     internal sealed class Values : CustomTypeDescriptor
@@ -85,9 +161,12 @@ internal sealed class BulkTilePropertiesDialog : Form
         internal readonly Dictionary<string, object?> Initial = [];
         internal readonly Dictionary<string, object?> Edits = [];
         internal readonly HashSet<string> Mixed = [];
+        internal IReadOnlyList<string> AnimationKeys { get; }
 
-        internal Values(IReadOnlyList<SceneLayerTileDefinition> tiles)
+        internal Values(IReadOnlyList<SceneLayerTileDefinition> tiles, IEnumerable<string>? animationKeys = null)
         {
+            AnimationKeys = animationKeys?.ToArray() ?? [];
+
             foreach (var property in EditableProperties)
             {
                 var model = typeof(SceneLayerTileDefinition).GetProperty(property.Name)!;

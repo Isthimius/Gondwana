@@ -77,7 +77,8 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 - **Scene preview** — definition-driven composition and tile selection.
 - **Tilesheets** — the shared GANI/GSCN tilesheet and region browser, with a
   numbered thumbnail grid for frame selection and assignment.
-- **GANI animations** — animation-key sources and assignment.
+- **Animations** — physical GANI sources, animation-key members, and a horizontal strip of the selected cycle’s frames.
+- **Preview** — the selected grid cell’s frame or animation, or a static composite of a cell selection.
 - **Properties** — selected scene or layer properties.
 - **Tile properties** — selected grid cell state.
 - **Validation** — structural errors and authoring-source diagnostics.
@@ -129,7 +130,7 @@ The default layout places Tilesheets below Scene structure to give the grid room
 Existing saved layouts are preserved; **View → Reset active editor layout** applies
 the new default. Browsing, selection, and source reloads do not edit the document.
 
-## GANI animation sources
+## Animation sources
 
 **Add GANI…** loads a loose `.gani` definition and records its logical
 animation key plus authoring path. Double-click an animation, or use **Assign**,
@@ -141,8 +142,25 @@ Assigning an animation also sets `EnableAnimator` and `StartAnimation` to
 `true` so the assigned cycle starts when the scene is materialized. Both flags
 can still be changed independently in the tile properties.
 
-The preview uses the first GANI frame as a representative image. It does not run
-the game animation timer.
+The **Scene preview** uses the first GANI frame as a representative image. The
+separate **Preview** pane cycles a single cell’s assigned animation with Play/Pause
+and Fit/1x/2x/4x zoom. Static cells show their assigned frame. Captions identify the
+layer, cell, and frame or animation. Selecting multiple cells shows the entire
+selection as a static composite, including tile transforms and overhang.
+
+Drag an animation key or a frame thumbnail onto **Scene preview** to assign one
+cell, or onto **Preview** to assign every selected cell. Each drop, including any
+new source registration, is one undo operation. Frame drops retain existing
+animation settings. Animation drops assign the first frame and enable/start the
+animator. The animation browser groups loose documents and packed entries by
+physical source, then lists their animation keys. Its frame strip scrolls
+horizontally; individual frames can also be dragged as GTS frame assignments.
+
+In **Tile properties**, `AnimationKey` is a dropdown of valid loaded animation
+keys, with **(none)** to clear it. Existing unresolved keys remain visible for
+diagnosis. Editing the property still affects the active cell only. The pane’s
+command toolbar wraps and grows vertically as the pane narrows. The scene toolbar
+also wraps to keep the complete Paint source label visible.
 
 ## Portable authoring dependencies
 
