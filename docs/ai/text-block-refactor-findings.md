@@ -15,8 +15,10 @@ the zoom-1 layout. View-space text does not exhibit this scaling issue.
 Cause: drawing rebuilds layout when `_layoutDirty` is true or the current zoom is not 1.
 It does not invalidate the cache when returning from another zoom to 1.
 
-Resolution: layout-cache validity includes the effective paint text size, available width,
-and line spacing. Returning to native zoom rebuilds both wrapping and line metrics.
+Resolution: draw-cache validity includes scaled requested/minimum font sizes, available
+width and height, line spacing, and maximum lines, alongside explicit layout invalidation.
+Returning to native zoom rebuilds both wrapping and line metrics. Unchanged draws reuse
+the final shrunken layout and restore its paint size without repeating the shrink pass.
 
 Regression: `ZoomRebuildsWorldLayoutAndReturningToOneRestoresNativeMetrics`.
 

@@ -166,6 +166,55 @@ public sealed class TextBlockRegressionTests
     }
 
     [Theory]
+    [InlineData(1f)]
+    [InlineData(2f)]
+    [InlineData(0.75f)]
+    public void UnchangedShrunkDrawReusesLayoutAndRestoresTheFinalPaintSize(float zoom)
+    {
+        using var fixture = new TextBlockTestFixture();
+        fixture.Text.SetSize(new Size(100, 8)).SetText("W\nW").SetFont(SKTypeface.Default, 20f, 10f);
+        var expected = fixture.Render(zoom);
+        using var lines = fixture.Text.Lines.GetEnumerator();
+        Assert.True(lines.MoveNext());
+        Assert.Equal(expected, fixture.Render(zoom, recorded: true));
+        // A rebuild would mutate the live line collection and invalidate this enumerator.
+        Assert.True(lines.MoveNext());
+        Assert.Equal("W", lines.Current);
+    }
+
+    [Theory]
+    [InlineData("height")]
+    [InlineData("maximum lines")]
+    [InlineData("padding")]
+    public void ShrinkCacheInvalidatesWhenAvailableHeightOrMaximumLinesChange(string change)
+    {
+        using var fixture = new TextBlockTestFixture();
+        using var reference = new TextBlockTestFixture();
+        fixture.Text.SetSize(new Size(100, 30)).SetText("W\nW").SetFont(SKTypeface.Default, 20f, 10f);
+        reference.Text.SetSize(new Size(100, 30)).SetText("W\nW").SetFont(SKTypeface.Default, 20f, 10f);
+        fixture.Render();
+
+        if (change == "height")
+        {
+            fixture.Text.WorldBounds = new Rectangle(4, 4, 100, 100);
+            reference.Text.WorldBounds = fixture.Text.WorldBounds;
+        }
+        else if (change == "maximum lines")
+        {
+            fixture.Text.SetMaxLines(1);
+            reference.Text.SetMaxLines(1);
+        }
+        else
+        {
+            fixture.Text.VerticalPadding = 8f;
+            reference.Text.VerticalPadding = 8f;
+        }
+
+        Assert.Equal(reference.Render(), fixture.Render());
+        Assert.Equal(reference.Text.LineHeight, fixture.Text.LineHeight);
+    }
+
+    [Theory]
     [InlineData(DirectDrawingMode.SceneLayer)]
     [InlineData(DirectDrawingMode.View)]
     public void LayoutCacheTracksAvailableWidthAndLineSpacing(DirectDrawingMode mode)

@@ -26,8 +26,7 @@ public partial class TextBlock
     private float _lineHeight;
     private bool _layoutDirty = true;
     private float _layoutTextSize;
-    private float _layoutMaxWidth;
-    private float _layoutLineSpacing;
+    private (float FontSize, float? MinFontSize, float Width, float Height, float Spacing, int? MaxLines)? _drawLayoutInputs;
     private ReadOnlyCollection<string>? _readOnlyLines;
 
     private float _fontSize = 16f;
@@ -362,8 +361,6 @@ public partial class TextBlock
         }
 
         _layoutTextSize = paint.TextSize;
-        _layoutMaxWidth = maxWidth;
-        _layoutLineSpacing = LineSpacingMultiplier;
         _layoutDirty = false;
     }
 
@@ -437,16 +434,19 @@ public partial class TextBlock
         // Auto-shrink: reflow until it fits height (if min size provided)
         float fontSize = _fontSize * zoom;
         float minFontSize = _minFontSize.HasValue ? _minFontSize.Value * zoom : 0f;
+        var inputs = (fontSize, _minFontSize.HasValue ? (float?)minFontSize : null,
+            innerW, innerH, LineSpacingMultiplier, _maxLines);
+
+        if (!_layoutDirty && _drawLayoutInputs is { } cachedInputs && cachedInputs == inputs)
+        {
+            paint.TextSize = _layoutTextSize;
+            return;
+        }
 
         while (true)
         {
             paint.TextSize = fontSize;
-
-            // Cache validity follows the actual paint metrics and available width, including
-            // a return to native zoom or a new auto-shrink pass after a previous draw.
-            if (_layoutDirty || _layoutTextSize != paint.TextSize ||
-                _layoutMaxWidth != innerW || _layoutLineSpacing != LineSpacingMultiplier)
-                RebuildLayout(paint, innerW);
+            RebuildLayout(paint, innerW);
 
             int drawableLines = _maxLines.HasValue ? Math.Min(_lines.Count, _maxLines.Value) : _lines.Count;
             float totalH = drawableLines * _lineHeight;
@@ -466,5 +466,8 @@ public partial class TextBlock
 
             break;
         }
+
+        // Cache the completed shrink pass, not an intermediate requested-size layout.
+        _drawLayoutInputs = inputs;
     }
 }
