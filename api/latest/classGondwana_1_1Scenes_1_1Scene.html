@@ -142,8 +142,6 @@ Static Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
-<tr class="memitem:aa80af6a78d45620afd025dc68722f3ff" id="r_aa80af6a78d45620afd025dc68722f3ff"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa80af6a78d45620afd025dc68722f3ff">Scene</a> (List&lt; <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> &gt;? sceneLayers, string? id, <a class="el" href="classGondwana_1_1Physics_1_1Collisions_1_1CollisionGroupRegistry.html">CollisionGroupRegistry</a>? collisionGroups, <a class="el" href="classGondwana_1_1Physics_1_1Collisions_1_1CollisionProfileRegistry.html">CollisionProfileRegistry</a>? collisionProfiles)</td></tr>
-<tr class="memdesc:aa80af6a78d45620afd025dc68722f3ff"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes a new instance of the <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> class from serialized state.  <br /></td></tr>
 <tr class="memitem:a155a4a7e74613e760d25a43ca23d6903" id="r_a155a4a7e74613e760d25a43ca23d6903"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a155a4a7e74613e760d25a43ca23d6903">OnSceneLayerAdded</a> (<a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> sceneLayer)</td></tr>
 <tr class="memdesc:a155a4a7e74613e760d25a43ca23d6903"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raises the <a class="el" href="#a5083f1d20db3d14561f55205be029d89" title="Occurs when a SceneLayer is added to this scene.">SceneLayerAdded</a> event and performs internal setup when a layer is added to the scene.  <br /></td></tr>
 <tr class="memitem:a73cca5146c3aefbf24f2a80daba37f4d" id="r_a73cca5146c3aefbf24f2a80daba37f4d"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a73cca5146c3aefbf24f2a80daba37f4d">OnSceneLayerRemoved</a> (<a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> sceneLayer)</td></tr>
@@ -190,13 +188,13 @@ Events</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Represents a game scene containing multiple layers of tiles, sprites, and game objects. A scene organizes content into layers with independent coordinate systems, parallax scrolling, and z-ordering, providing a complete environment for rendering and gameplay. </p>
 <p>The <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> class is the primary container for organizing game content into manageable layers. Each scene can contain multiple <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> instances, each with its own coordinate system, tile grid, and rendering properties. </p>
-<p><a class="el" href="namespaceGondwana_1_1Scenes.html">Scenes</a> maintain a collision world for physics interactions, support serialization for save/load functionality, and provide extensible metadata storage through a <a class="el" href="#a3c07cfde0626504539b47c4015ae587c" title="Gets the extensible value bag for storing arbitrary scene-specific metadata.">ValueBag</a>. </p>
+<p><a class="el" href="namespaceGondwana_1_1Scenes.html">Scenes</a> maintain a collision world for physics interactions, support native definition capture, and provide extensible metadata storage through a <a class="el" href="#a3c07cfde0626504539b47c4015ae587c" title="Gets the extensible value bag for storing arbitrary scene-specific metadata.">ValueBag</a>. </p>
 <p>All scenes are automatically tracked in a global collection accessible via static methods such as <a class="el" href="#a84fc6e38f58c395022be56d7be3beede" title="Gets a read-only collection of all active scenes in the global scene collection.">GetAllScenes</a> and <a class="el" href="#a3bfd84bc99318882a818cf42b412b8f7" title="Retrieves a scene from the global scene collection by its unique identifier.">GetSceneByID</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00034">34</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00032">32</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a254272a432b1d3a737e48a52750cdeff" name="a254272a432b1d3a737e48a52750cdeff"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a254272a432b1d3a737e48a52750cdeff">&#9670;&#160;</a></span>Scene() <span class="overload">[1/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a254272a432b1d3a737e48a52750cdeff">&#9670;&#160;</a></span>Scene()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -213,59 +211,7 @@ Events</h2></td></tr>
 <p>Initializes a new instance of the <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> class with an empty layer collection. </p>
 <p>The constructor creates a new scene with a unique ID, initializes the collision world, and registers the scene in the global scene collection. The scene is ready to have layers added via <a class="el" href="#aad4dc2ff1930c42d3ac8dc39bf89d084" title="Creates and adds a new SceneLayer to this scene with the specified properties.">AddLayer</a> or other methods. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00109">109</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
-
-</div>
-</div>
-<a id="aa80af6a78d45620afd025dc68722f3ff" name="aa80af6a78d45620afd025dc68722f3ff"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa80af6a78d45620afd025dc68722f3ff">&#9670;&#160;</a></span>Scene() <span class="overload">[2/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">Gondwana.Scenes.Scene.Scene </td>
-          <td>(</td>
-          <td class="paramtype">List&lt; <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> &gt;?</td>          <td class="paramname"><span class="paramname"><em>sceneLayers</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">string?</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="classGondwana_1_1Physics_1_1Collisions_1_1CollisionGroupRegistry.html">CollisionGroupRegistry</a>?</td>          <td class="paramname"><span class="paramname"><em>collisionGroups</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="classGondwana_1_1Physics_1_1Collisions_1_1CollisionProfileRegistry.html">CollisionProfileRegistry</a>?</td>          <td class="paramname"><span class="paramname"><em>collisionProfiles</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Initializes a new instance of the <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> class from serialized state. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">sceneLayers</td><td>The layers to attach to the scene, or <code>null</code> to create an empty collection.</td></tr>
-    <tr><td class="paramname">id</td><td>The unique identifier to assign to the scene, or <code>null</code> to generate a new identifier.</td></tr>
-    <tr><td class="paramname">collisionGroups</td><td>The collision group registry to use for the scene, or <code>null</code> to create a new registry.</td></tr>
-    <tr><td class="paramname">collisionProfiles</td><td>The collision profile registry to use for the scene, or <code>null</code> to create the standard profiles.</td></tr>
-  </table>
-  </dd>
-</dl>
-
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00123">123</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00086">86</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -331,7 +277,7 @@ Events</h2></td></tr>
 <p>This method creates a new layer with the specified grid dimensions and visual properties, adds it to the scene's layer collection, and triggers the <a class="el" href="#a5083f1d20db3d14561f55205be029d89" title="Occurs when a SceneLayer is added to this scene.">SceneLayerAdded</a> event. The scene is marked for full refresh to ensure the new layer is rendered. </p>
 <p>The returned layer reference can be used to further configure the layer, such as setting tiles, adding sprites, or adjusting visual properties. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00466">466</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00407">407</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -360,7 +306,7 @@ Events</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>The added <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a>.</dd></dl>
 <p>This method adds a pre-existing layer to the scene's layer collection and triggers the <a class="el" href="#a5083f1d20db3d14561f55205be029d89" title="Occurs when a SceneLayer is added to this scene.">SceneLayerAdded</a> event. The scene is marked for full refresh to ensure the new layer is rendered. Use this method when you need to add a layer that was created separately or transferred from another scene. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00504">504</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00445">445</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -391,7 +337,7 @@ Events</h2></td></tr>
 <p>This method iterates through all active scenes and calls <a class="el" href="#a835d902d5621935b14b107c41acd8da2" title="Releases all resources used by the Scene and removes it from the global scene collection.">Dispose</a> on each one, effectively clearing the entire scene collection. This is typically used during engine shutdown or when resetting the application state. </p>
 <p>After calling this method, all scene references become invalid and should not be used. New scenes can be created after clearing. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00930">930</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00871">871</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -433,7 +379,7 @@ Clearing all event subscriptions </li>
 <p>After disposal, the scene should not be used. This method can be overridden in derived classes to add custom cleanup logic, but the base implementation should be called to ensure proper resource release. </p>
 <p>This method suppresses finalization to prevent the finalizer from running, as cleanup has already been performed. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00857">857</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00798">798</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -576,7 +522,7 @@ Clearing all event subscriptions </li>
 <dl class="section return"><dt>Returns</dt><dd>The <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> with the matching ID, or <code>null</code> if no layer with that ID exists in this scene. </dd></dl>
 <p>This method performs a linear search through the scene's layers to find a matching ID. For frequent lookups, consider caching layer references or using the indexer syntax <code>scene["layerID"]</code> which calls this method internally. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00574">574</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00515">515</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -599,7 +545,7 @@ Clearing all event subscriptions </li>
 <dl class="section return"><dt>Returns</dt><dd>A RectangleF representing the union of all layer bounds in pixel coordinates, or RectangleF.Empty if the scene has no layers or all layers have empty bounds. </dd></dl>
 <p>Each layer reports its own bounds via <code>GetLayerBoundsPx()</code>, and this method unions them together to produce a single bounding rectangle that encompasses the entire scene. This is useful for determining camera limits, culling regions, or overall scene dimensions. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00597">597</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00538">538</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -674,7 +620,7 @@ Raises the <a class="el" href="#a5083f1d20db3d14561f55205be029d89" title="Occurs
 </ul>
 <p>Derived classes can override this method to add custom behavior when layers are added, but should call the base implementation to ensure proper setup. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00650">650</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00591">591</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -721,7 +667,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 </ul>
 <p>Derived classes can override this method to add custom cleanup behavior when layers are removed, but should call the base implementation to ensure proper cleanup. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00690">690</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00631">631</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -744,7 +690,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>This method removes every <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> from the scene, raising the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs when a SceneLayer is removed from this scene.">SceneLayerRemoved</a> event for each layer. The scene is marked for full refresh and the layer collection is cleared. </p>
 <p>Use this method when you need to completely reset the scene's content, such as when loading a new level or returning to a main menu. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00526">526</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00467">467</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -773,7 +719,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>This method removes the specified layer from the scene's layer collection and raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs when a SceneLayer is removed from this scene.">SceneLayerRemoved</a> event. The scene is marked for full refresh to ensure the visual representation is updated. </p>
 <p>If the specified layer is not in this scene, the method has no effect. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00554">554</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00495">495</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -801,7 +747,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>Gets the registry of collision groups used to organize and manage collision detection within the scene. </p>
 <p>Use this property to access the collection of collision groups for efficient grouping and handling of collision logic. The registry is initialized automatically and provides methods for adding, removing, and querying collision groups as needed.</p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00328">328</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00270">270</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -827,7 +773,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 
 <p>Gets the named collision-filtering profiles used by layers and sprites in this scene. Profiles resolve their group names through <a class="el" href="#a334bb5644cab120c1a6c02cb89b65bdd" title="Gets the registry of collision groups used to organize and manage collision detection within the scen...">CollisionGroups</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00335">335</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00276">276</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -855,7 +801,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>The count of all <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> instances in the scene.</p>
 <p>This property returns the total number of layers regardless of their visibility state. To get only visible layers, use <a class="el" href="#a62f82a3e296beb61cedf989dde078a65" title="Gets a read-only collection of visible layers sorted by z-order for rendering.">VisibleSceneLayers</a> or <a class="el" href="#a9860887b89736db85032548e42d20bdd" title="Gets the number of currently visible layers in this scene.">CountOfVisibleLayers</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00205">205</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00154">154</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -883,7 +829,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>The count of layers with <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a1254da822e4e5e20e4960acd1e70be12" title="Gets or sets a value indicating whether this layer should be rendered.">SceneLayer.Visible</a> set to <code>true</code>.</p>
 <p>This property provides a quick way to determine how many layers will be rendered without iterating through the full layer collection. It reflects the count of layers in <a class="el" href="#a62f82a3e296beb61cedf989dde078a65" title="Gets a read-only collection of visible layers sorted by z-order for rendering.">VisibleSceneLayers</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00319">319</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00262">262</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -913,7 +859,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>This scene is useful as a default value or placeholder when a valid scene is not available, avoiding null reference checks throughout the codebase. Attempting to add layers to this scene will throw an InvalidOperationException. </p>
 <p>The empty scene is not included in the global scene collection and cannot be disposed. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00961">961</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00902">902</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -942,7 +888,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>This flag is set to <code>true</code> when structural changes occur that affect the entire scene, such as adding/removing layers, changing layer properties (z-order, parallax, wrapping, etc.), or other global scene modifications. </p>
 <p>When <code>true</code>, the rendering system will perform a full redraw rather than incremental updates, ensuring all visual changes are properly reflected. The flag should be reset after the full refresh is completed. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00250">250</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00196">196</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -970,7 +916,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>A string representing the scene's unique ID, typically a GUID.</p>
 <p>The ID is automatically generated when a scene is created and is used to identify the scene in the global scene collection. It is also used during serialization and deserialization to maintain scene references across save/load operations. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00194">194</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00144">144</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -998,7 +944,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>A ReadOnlyCollection&lt;T&gt; containing all <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> instances, including hidden layers. </p>
 <p>This collection includes all layers regardless of visibility and preserves the order in which they were added. For rendering purposes, use <a class="el" href="#a62f82a3e296beb61cedf989dde078a65" title="Gets a read-only collection of visible layers sorted by z-order for rendering.">VisibleSceneLayers</a> which returns only visible layers sorted by z-order. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00265">265</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00210">210</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -1032,7 +978,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <dl class="section return"><dt>Returns</dt><dd>The <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> at the specified index, or <code>null</code> if the index is out of range. </dd></dl>
 <p>This indexer provides direct access to layers by their position in the collection. The order reflects the order in which layers were added, not their z-order for rendering. For rendering order, use <a class="el" href="#a62f82a3e296beb61cedf989dde078a65" title="Gets a read-only collection of visible layers sorted by z-order for rendering.">VisibleSceneLayers</a> which is sorted by z-order. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00781">781</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00722">722</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -1066,7 +1012,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <dl class="section return"><dt>Returns</dt><dd>The <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> with the matching ID, or <code>null</code> if no layer with that ID exists in this scene. </dd></dl>
 <p>This indexer provides convenient access to layers by their ID and internally calls <a class="el" href="#a0bd8ee56ed5fc05b4f5a52dc8ced7063" title="Retrieves a layer from this scene by its unique identifier.">GetSceneLayerByID</a>. For example: <code>var layer = scene["myLayerId"];</code> </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00794">794</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00735">735</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -1092,9 +1038,9 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 
 <p>Gets the extensible value bag for storing arbitrary scene-specific metadata. </p>
 <p>A <a class="el" href="classGondwana_1_1TypedValueBag.html" title="A flexible, strongly-typed value container intended for runtime-attached metadata and ephemeral engin...">TypedValueBag</a> instance for storing custom key-value data.</p>
-<p>The value bag allows games or engine extensions to attach arbitrary structured data to scenes (such as level metadata, objectives, ambient settings, or custom properties) without modifying the core <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> class. Values are accessed using strongly-typed ValueKey&lt;T&gt; instances. The value bag is runtime-only and is intentionally excluded from JSON serialization. </p>
+<p>The value bag allows games or engine extensions to attach arbitrary structured data to scenes (such as level metadata, objectives, ambient settings, or custom properties) without modifying the core <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> class. Values are accessed using strongly-typed ValueKey&lt;T&gt; instances. The value bag is runtime-only and is excluded from native definition capture. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00182">182</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00133">133</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -1123,7 +1069,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>This property returns a cached, sorted collection that is automatically updated when layer visibility or z-order changes. The cache improves performance by avoiding repeated sorting operations during rendering. </p>
 <p>Layers are sorted in ascending z-order, meaning layers with lower z-order values are rendered first (appear behind) and layers with higher z-order values are rendered last (appear in front). </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00290">290</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00234">234</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -1143,7 +1089,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>Occurs when this scene is being disposed. </p>
 <p>This event is raised at the beginning of the <a class="el" href="#a835d902d5621935b14b107c41acd8da2" title="Releases all resources used by the Scene and removes it from the global scene collection.">Dispose</a> method, before any layers are removed or resources are released. Subscribers can use this event to perform cleanup operations or save state before the scene is destroyed. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00095">95</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00072">72</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -1162,7 +1108,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>Occurs when a <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> is added to this scene. </p>
 <p>This event is raised after a layer has been added to the scene and all internal setup has completed, including event subscription and scene reference assignment. Subscribers can use this event to respond to scene composition changes. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00075">75</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00052">52</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>
@@ -1181,7 +1127,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>Occurs when a <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> is removed from this scene. </p>
 <p>This event is raised after a layer has been removed from the scene and all internal cleanup has completed, including event unsubscription and scene reference clearing. Subscribers can use this event to respond to scene composition changes or perform cleanup. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00085">85</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00062">62</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>

@@ -138,7 +138,7 @@ Properties</h2></td></tr>
 <tr class="memitem:aeed3a01229d4da4c1fbdea5e31cda862" id="r_aeed3a01229d4da4c1fbdea5e31cda862"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeed3a01229d4da4c1fbdea5e31cda862">MaxTimerDrivenSimulationSteps</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:aeed3a01229d4da4c1fbdea5e31cda862"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the maximum number of fixed simulation updates that one externally driven <code>Tick()</code> call may perform. Excess accumulated time is discarded to keep a delayed browser frame from entering an unbounded catch-up loop.  <br /></td></tr>
 <tr class="memitem:a99240603db61bfb9d1f4222f9a9322fa" id="r_a99240603db61bfb9d1f4222f9a9322fa"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a99240603db61bfb9d1f4222f9a9322fa">StartInitializationWaitTimeout</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:a99240603db61bfb9d1f4222f9a9322fa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets how long <a class="el" href="classGondwana_1_1Engine.html#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Engine.Start(SynchronizationContext)</a> waits when another thread is already running <a class="el" href="classGondwana_1_1Engine.html#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration,...">Engine.Initialize</a>.  <br /></td></tr>
+<tr class="memdesc:a99240603db61bfb9d1f4222f9a9322fa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets how long <a class="el" href="classGondwana_1_1Engine.html#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Engine.Start(SynchronizationContext)</a> waits when another thread is already running <a class="el" href="classGondwana_1_1Engine.html#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Engine.Initialize</a>.  <br /></td></tr>
 <tr class="memitem:abb8f7812aaf01854910f2230c530ec79" id="r_abb8f7812aaf01854910f2230c530ec79"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abb8f7812aaf01854910f2230c530ec79">VSync</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:abb8f7812aaf01854910f2230c530ec79"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a value indicating whether vertical synchronisation (vsync) is enabled.  <br /></td></tr>
 <tr class="memitem:ab614f324c6124fb90cbd818886755602" id="r_ab614f324c6124fb90cbd818886755602"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab614f324c6124fb90cbd818886755602">MsaaSampleCount</a><code> [get, set]</code></td></tr>
@@ -165,8 +165,6 @@ Properties</h2></td></tr>
 <tr class="memdesc:a1256ecbc22e69298a52eda5eae3a142f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maximum number of queued log events when <a class="el" href="#ab2115476b30f35d3cb762a3f2a4a979f" title="Controls whether engine logging operations are performed synchronously or asynchronously.">LoggingMode</a> is EngineLoggingMode.Asynchronous. When full, log events are dropped (fire-and-forget). Default is 8192.  <br /></td></tr>
 <tr class="memitem:aeb4cba8fce3cc6bf8a4bfcf377e89a0d" id="r_aeb4cba8fce3cc6bf8a4bfcf377e89a0d"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeb4cba8fce3cc6bf8a4bfcf377e89a0d">FlushAsyncLogsOnShutdown</a> = true<code> [get, set]</code></td></tr>
 <tr class="memdesc:aeb4cba8fce3cc6bf8a4bfcf377e89a0d"><td class="mdescLeft">&#160;</td><td class="mdescRight">If true, the engine will attempt to flush queued async log events during shutdown. Default is true.  <br /></td></tr>
-<tr class="memitem:a9b0e346219ec6961dcdfb9425538bc55" id="r_a9b0e346219ec6961dcdfb9425538bc55"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="namespaceGondwana_1_1Configuration.html#ad2b14b67d4a99359781e830cf9fbc5be">StateFileMount</a> &gt;?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b0e346219ec6961dcdfb9425538bc55">StateFiles</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:a9b0e346219ec6961dcdfb9425538bc55"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional collection of serialized <a class="el" href="classGondwana_1_1EngineState.html" title="Represents the complete serializable state of the game engine, including assets, scenes,...">EngineState</a>s to mount at initialization.  <br /></td></tr>
 <tr class="memitem:af0867377c22596c6ec503c2ace2da69a" id="r_af0867377c22596c6ec503c2ace2da69a"><td class="memItemLeft" align="right" valign="top">Dictionary&lt; string, Dictionary&lt; string, string &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af0867377c22596c6ec503c2ace2da69a">ConfigurationSections</a> = new()<code> [get, set]</code></td></tr>
 <tr class="memdesc:af0867377c22596c6ec503c2ace2da69a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a collection of structured configuration values organized into named sections.  <br /></td></tr>
 <tr class="memitem:adcbcc5161c8fa042afcebf9d4fe650fe" id="r_adcbcc5161c8fa042afcebf9d4fe650fe"><td class="memItemLeft" align="right" valign="top">Dictionary&lt; string, string &gt;?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adcbcc5161c8fa042afcebf9d4fe650fe">this[string section]</a><code> [get, set]</code></td></tr>
@@ -203,7 +201,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if the section existed and was cleared; otherwise, <code>false</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00569">569</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00564">564</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -224,7 +222,7 @@ Properties</h2></td></tr>
 
 <p>Removes all configuration sections and all contained key/value pairs. </p>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00583">583</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00578">578</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -252,7 +250,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The existing or newly created dictionary for the specified section. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00449">449</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00444">444</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -280,7 +278,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A read-only dictionary containing the section values, or <code>null</code> if the section does not exist. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00483">483</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00478">478</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -319,7 +317,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The stored configuration value, or <em>defaultValue</em>  if no value exists. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00518">518</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00513">513</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -347,7 +345,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if the section exists; otherwise, <code>false</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00437">437</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00432">432</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -380,7 +378,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if the section and key exist; otherwise, <code>false</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00500">500</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00495">495</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -408,7 +406,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if the section was removed; otherwise, <code>false</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00469">469</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00464">464</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -441,7 +439,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if the value was removed; otherwise, <code>false</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00553">553</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00548">548</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -479,7 +477,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00535">535</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00530">530</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -507,7 +505,7 @@ Properties</h2></td></tr>
 <p>Gets or sets a collection of structured configuration values organized into named sections. </p>
 <p>Each top-level key represents a logical configuration section (for example, <code>"graphics"</code>, <code>"audio"</code>, or <code>"input"</code>). Each section contains a set of string-based key/value pairs that define configurable aspects of the engine or application. </p>
 <p>This property is intended for persistent configuration data such as user preferences, engine tuning parameters, or feature flags. It is fully serialized and restored as part of the <a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html" title="Settings used by the engine when cycling.">EngineConfiguration</a> lifecycle. </p>
-<p>Unlike runtime state containers (such as <code><a class="el" href="classGondwana_1_1EngineState.html" title="Represents the complete serializable state of the game engine, including assets, scenes,...">EngineState</a></code> or <code>ValueBag</code>), values stored here are expected to be stable, portable, and environment-agnostic. They should not represent transient gameplay state or frequently mutating runtime data. </p>
+<p>Unlike runtime metadata in <a class="el" href="classGondwana_1_1Engine.html#aa6eab9d4a33bcfda6f0955d6392bf26a" title="Gets runtime-only application metadata associated with this engine.">Engine.ValueBag</a>, values stored here are expected to be stable, portable, and environment-agnostic. They should not represent transient gameplay state or frequently mutating runtime data. </p>
 <p>The structure is intentionally string-based to ensure compatibility with serialization formats and external tooling, while still allowing flexible organization without requiring changes to the core configuration schema. </p>
 <div class="fragment"><div class="line"><span class="comment">// Set values</span></div>
 <div class="line">engineConfiguration.ConfigurationSections[<span class="stringliteral">&quot;audio&quot;</span>][<span class="stringliteral">&quot;volume&quot;</span>] = <span class="stringliteral">&quot;0.8&quot;</span>;</div>
@@ -517,7 +515,7 @@ Properties</h2></td></tr>
 <div class="line">var volume = engineConfiguration.ConfigurationSections[<span class="stringliteral">&quot;audio&quot;</span>][<span class="stringliteral">&quot;volume&quot;</span>];</div>
 <div class="line">var resolution = engineConfiguration.ConfigurationSections[<span class="stringliteral">&quot;graphics&quot;</span>][<span class="stringliteral">&quot;resolution&quot;</span>];</div>
 </div><!-- fragment --> 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00428">428</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00423">423</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -845,36 +843,10 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets or sets how long <a class="el" href="classGondwana_1_1Engine.html#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Engine.Start(SynchronizationContext)</a> waits when another thread is already running <a class="el" href="classGondwana_1_1Engine.html#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration,...">Engine.Initialize</a>. </p>
+<p>Gets or sets how long <a class="el" href="classGondwana_1_1Engine.html#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Engine.Start(SynchronizationContext)</a> waits when another thread is already running <a class="el" href="classGondwana_1_1Engine.html#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Engine.Initialize</a>. </p>
 <p>A positive timeout in seconds. Values less than or equal to <code>0</code> are clamped to <code>0.001</code> seconds (1 millisecond). The default is 30 seconds. </p>
 
 <p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00137">137</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
-
-</div>
-</div>
-<a id="a9b0e346219ec6961dcdfb9425538bc55" name="a9b0e346219ec6961dcdfb9425538bc55"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9b0e346219ec6961dcdfb9425538bc55">&#9670;&#160;</a></span>StateFiles</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">List&lt;<a class="el" href="namespaceGondwana_1_1Configuration.html#ad2b14b67d4a99359781e830cf9fbc5be">StateFileMount</a>&gt;? Gondwana.Configuration.EngineConfiguration.StateFiles</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Optional collection of serialized <a class="el" href="classGondwana_1_1EngineState.html" title="Represents the complete serializable state of the game engine, including assets, scenes,...">EngineState</a>s to mount at initialization. </p>
-
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00389">389</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -936,7 +908,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The stored configuration value, or <code>null</code> if not found. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00636">636</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00631">631</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
@@ -970,7 +942,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The dictionary of key/value pairs for the section, or <code>null</code> if the section does not exist. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00599">599</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineConfiguration_8cs_source.html#l00594">594</a> of file <a class="el" href="EngineConfiguration_8cs_source.html">EngineConfiguration.cs</a>.</p>
 
 </div>
 </div>
