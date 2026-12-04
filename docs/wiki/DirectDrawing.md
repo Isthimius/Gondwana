@@ -307,6 +307,13 @@ It supports:
 - text reveal/typewriter effects
 - text color pulsing
 
+Reveal counts refer to the original text's UTF-16 characters, including spaces and line
+separators that layout does not draw. For example, a CRLF line break consumes two counts.
+Changing text during an active reveal retains the visible count, clamped to the new text.
+Word reveal recalculates its boundaries and continues with the next not-fully-revealed
+word. It preserves the reveal rate and punctuation settings, resets accumulated time,
+and warms up on the next update. `SetText` itself does not raise reveal events.
+
 ### `ImageInstanceLayer`
 
 `ImageInstanceLayer` manages a collection of lightweight `ImageInstance` objects inside one direct drawing.

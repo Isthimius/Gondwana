@@ -22,8 +22,12 @@ public partial class TextBlock
     }
 
     private readonly List<string> _lines = new();
+    private readonly List<int> _lineSourceStarts = new();
     private float _lineHeight;
     private bool _layoutDirty = true;
+    private float _layoutTextSize;
+    private float _layoutMaxWidth;
+    private float _layoutLineSpacing;
     private ReadOnlyCollection<string>? _readOnlyLines;
 
     private float _fontSize = 16f;
@@ -264,36 +268,49 @@ public partial class TextBlock
     private void RebuildLayout(SKPaint paint, float maxWidth)
     {
         _lines.Clear();
+        _lineSourceStarts.Clear();
 
         var fm = paint.FontMetrics;
         _lineHeight = ((fm.Descent - fm.Ascent) + fm.Leading) * LineSpacingMultiplier;
 
         var paragraphs = _text.Replace("\r\n", "\n").Split('\n');
+        int nextParagraphStart = 0;
 
         foreach (var para in paragraphs)
         {
+            int paragraphStart = nextParagraphStart;
+            int newline = _text.IndexOf('\n', paragraphStart);
+            nextParagraphStart = newline < 0 ? _text.Length : newline + 1;
+
             if (string.IsNullOrEmpty(para))
             {
-                _lines.Add(string.Empty);
+                AddLayoutLine(string.Empty, paragraphStart);
                 continue;
             }
 
             if (!_wrapText)
             {
-                _lines.Add(para);
+                AddLayoutLine(para, paragraphStart);
                 continue;
             }
 
             var words = para.Split(' ', StringSplitOptions.None);
             var current = string.Empty;
+            int currentStart = paragraphStart;
+            int nextWordStart = paragraphStart;
 
             foreach (var word in words)
             {
+                int wordStart = nextWordStart;
+                nextWordStart += word.Length + 1;
                 string candidate = string.IsNullOrEmpty(current) ? word : current + " " + word;
                 float candidateWidth = paint.MeasureText(candidate);
 
                 if (candidateWidth <= maxWidth)
                 {
+                    if (string.IsNullOrEmpty(current))
+                        currentStart = wordStart;
+
                     current = candidate;
                     continue;
                 }
@@ -301,7 +318,7 @@ public partial class TextBlock
                 // If current already has content, commit it first and retry this word on a new line.
                 if (!string.IsNullOrEmpty(current))
                 {
-                    _lines.Add(current);
+                    AddLayoutLine(current, currentStart);
                     current = string.Empty;
                 }
 
@@ -309,11 +326,13 @@ public partial class TextBlock
                 if (paint.MeasureText(word) <= maxWidth)
                 {
                     current = word;
+                    currentStart = wordStart;
                     continue;
                 }
 
                 // Fallback: hard-break an overlong word by character.
                 var chunk = string.Empty;
+                int chunkStart = wordStart;
 
                 foreach (char ch in word)
                 {
@@ -325,20 +344,34 @@ public partial class TextBlock
                     }
                     else
                     {
-                        _lines.Add(chunk);
+                        AddLayoutLine(chunk, chunkStart);
+                        chunkStart += chunk.Length;
                         chunk = ch.ToString();
                     }
                 }
 
                 if (!string.IsNullOrEmpty(chunk))
+                {
                     current = chunk;
+                    currentStart = chunkStart;
+                }
             }
 
             if (!string.IsNullOrEmpty(current))
-                _lines.Add(current);
+                AddLayoutLine(current, currentStart);
         }
 
+        _layoutTextSize = paint.TextSize;
+        _layoutMaxWidth = maxWidth;
+        _layoutLineSpacing = LineSpacingMultiplier;
         _layoutDirty = false;
+    }
+
+    private void AddLayoutLine(string line, int sourceStart)
+    {
+        // Wrapping may discard separators; each retained line remains a raw-text slice.
+        _lines.Add(line);
+        _lineSourceStarts.Add(sourceStart);
     }
 
     private static string FitLineWithEllipsis(SKPaint paint, string text, float maxWidth)
@@ -409,8 +442,10 @@ public partial class TextBlock
         {
             paint.TextSize = fontSize;
 
-            // Rebuild when flagged, and also whenever zoom is in play so wrap/line-height stay correct.
-            if (_layoutDirty || zoom != 1f)
+            // Cache validity follows the actual paint metrics and available width, including
+            // a return to native zoom or a new auto-shrink pass after a previous draw.
+            if (_layoutDirty || _layoutTextSize != paint.TextSize ||
+                _layoutMaxWidth != innerW || _layoutLineSpacing != LineSpacingMultiplier)
                 RebuildLayout(paint, innerW);
 
             int drawableLines = _maxLines.HasValue ? Math.Min(_lines.Count, _maxLines.Value) : _lines.Count;
@@ -425,9 +460,6 @@ public partial class TextBlock
             {
                 fontSize = Math.Max(minFontSize, fontSize - 1f);
                 _layoutDirty = true;
-
-                if (fontSize <= minFontSize)
-                    break;
 
                 continue;
             }

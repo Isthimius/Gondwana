@@ -144,6 +144,11 @@ public partial class TextBlock : DirectDrawingMovableBase
     /// If no reveal animation is active, the text is shown fully.
     /// If a reveal animation is active, the target length is synced to the new text.
     /// </summary>
+    /// <remarks>
+    /// Active reveals retain their visible character count, clamped to the replacement text.
+    /// Word reveal rebuilds its boundaries and continues with the next not-fully-revealed word.
+    /// Replacement resets accumulated reveal time and warms up on the next update; it raises no events itself.
+    /// </remarks>
     /// <param name="text">The new text to display (null is treated as an empty string).</param>
     /// <returns>The current <see cref="TextBlock"/> for chaining.</returns>
     public TextBlock SetText(string text)
@@ -164,6 +169,9 @@ public partial class TextBlock : DirectDrawingMovableBase
             // if we had already revealed more than the new length, clamp it
             if (_revealCharCount > _revealTargetCharCount)
                 _revealCharCount = _revealTargetCharCount;
+
+            if (_textRevealMode == TextRevealMode.WordsPerSecond)
+                RebuildWordBoundaries();
 
             // optional: smooth start after text swap
             _revealAccum = 0f;

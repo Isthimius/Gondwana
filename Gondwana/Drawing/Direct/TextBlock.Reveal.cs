@@ -92,13 +92,7 @@ public partial class TextBlock
         _revealCharCount = 0;
         _revealTargetCharCount = _text.Length;
         _revealAccum = 0f;
-        _wordIndex = 0;
-
-        // split words once; keep trailing punctuation with the word so it reveals naturally
-        // You can refine this regex to match your localization needs.
-        _wordEndCharIndexes = Regex.Matches(_text, @"\S+\s*")
-            .Select(m => m.Index + m.Length)
-            .ToArray();
+        RebuildWordBoundaries();
 
         _revealLastTick = 0;
 
@@ -154,6 +148,18 @@ public partial class TextBlock
 
         ForceRefresh();
         return this;
+    }
+
+    private void RebuildWordBoundaries()
+    {
+        // Keep trailing whitespace/punctuation with each word, using offsets in the raw text.
+        _wordEndCharIndexes = Regex.Matches(_text, @"\S+\s*")
+            .Select(m => m.Index + m.Length)
+            .ToArray();
+        _wordIndex = 0;
+
+        while (_wordIndex < _wordEndCharIndexes.Length && _wordEndCharIndexes[_wordIndex] <= _revealCharCount)
+            _wordIndex++;
     }
 
     private float PauseFor(char c)
@@ -266,6 +272,7 @@ public partial class TextBlock
         }
         else if (_textRevealMode == TextRevealMode.WordsPerSecond && _wordEndCharIndexes is not null)
         {
+            var wordEndCharIndexes = _wordEndCharIndexes;
             _revealAccum += dtReveal;
 
             if (_revealRate > 0f)
@@ -278,8 +285,8 @@ public partial class TextBlock
 
                     int oldCount = _revealCharCount;
 
-                    _wordIndex = Math.Min(_wordIndex + step, _wordEndCharIndexes.Length);
-                    _revealCharCount = _wordIndex == 0 ? 0 : _wordEndCharIndexes[_wordIndex - 1];
+                    _wordIndex = Math.Min(_wordIndex + step, wordEndCharIndexes.Length);
+                    _revealCharCount = _wordIndex == 0 ? 0 : wordEndCharIndexes[_wordIndex - 1];
 
                     // Simple frontier pause (cheap). Loop oldCount.._revealCharCount-1 if you want per-char.
                     if (_revealCharCount > 0)
@@ -294,7 +301,11 @@ public partial class TextBlock
                         TextRevealed?.Invoke(revealed);
                     }
 
-                    if (_wordIndex >= _wordEndCharIndexes.Length)
+                    // A callback may replace the text, restart reveal, or switch modes.
+                    // Only complete the animation whose boundaries this step advanced.
+                    if (_textRevealMode == TextRevealMode.WordsPerSecond &&
+                        ReferenceEquals(_wordEndCharIndexes, wordEndCharIndexes) &&
+                        _wordIndex >= wordEndCharIndexes.Length)
                     {
                         _textRevealMode = TextRevealMode.None;
                         // Ensure ordering: revealed then complete
@@ -326,23 +337,19 @@ public partial class TextBlock
         }
         else
         {
-            int remaining = visibleChars;
-
-            foreach (var ln in _lines)
+            for (int i = 0; i < _lines.Count; i++)
             {
-                if (remaining <= 0)
+                int sourceStart = _lineSourceStarts[i];
+
+                if (sourceStart >= visibleChars)
                     break;
 
-                if (ln.Length <= remaining)
-                {
-                    drawLines.Add(ln);
-                    remaining -= ln.Length;
-                }
-                else
-                {
-                    drawLines.Add(ln.Substring(0, remaining));
-                    remaining = 0;
-                }
+                var line = _lines[i];
+                int visibleLength = Math.Min(line.Length, visibleChars - sourceStart);
+                drawLines.Add(visibleLength == line.Length ? line : line.Substring(0, visibleLength));
+
+                if (visibleLength < line.Length)
+                    break;
             }
         }
 

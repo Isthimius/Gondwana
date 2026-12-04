@@ -1,9 +1,9 @@
 # TextBlock behavior findings from the partial-file extraction
 
 These behaviors were reproduced on `c37a81992` before extracting `TextBlock.Layout.cs`
-and `TextBlock.Reveal.cs`. PR 5 preserves them. The proposed fixes below are separate
-follow-up work, not changes made by this refactor. Tests describing these defects are
-characterization records; update their expectations when an intentional fix is made.
+and `TextBlock.Reveal.cs`. PR 5 preserved them. All four are now resolved by the subsequent
+TextBlock bug-fix change. The reproductions below describe the former behavior; the tests
+now assert the corrected behavior.
 
 ## Returning world-space text to zoom 1 reuses the previous layout
 
@@ -15,10 +15,10 @@ the zoom-1 layout. View-space text does not exhibit this scaling issue.
 Cause: drawing rebuilds layout when `_layoutDirty` is true or the current zoom is not 1.
 It does not invalidate the cache when returning from another zoom to 1.
 
-Suggested fix: include effective text scale in layout-cache validity and invalidate on
-scale transitions. Verify both wrapping and line height across zoom changes.
+Resolution: layout-cache validity includes the effective paint text size, available width,
+and line spacing. Returning to native zoom rebuilds both wrapping and line metrics.
 
-Characterization: `ZoomRebuildsWorldLayoutAndReturningToOneRetainsTheExistingCache`.
+Regression: `ZoomRebuildsWorldLayoutAndReturningToOneRestoresNativeMetrics`.
 
 ## Drawing can stop shrinking one step above the minimum font size
 
@@ -30,10 +30,10 @@ Cause: the draw-time loop decrements its local size to the minimum and breaks be
 applying that size to the paint and rebuilding layout. The measurement loop continues
 and rebuilds at the minimum.
 
-Suggested fix: apply and lay out the minimum size before exiting the draw-time loop.
-Check paint size, line metrics, and the next cached draw together.
+Resolution: the draw-time loop applies and lays out the minimum size before exiting.
+Cache validation also keeps paint size and line metrics consistent on subsequent draws.
 
-Characterization: `AutoShrinkDrawStopsAboveMinimumWhileMeasurementReachesMinimum`.
+Regression: `AutoShrinkDrawAndMeasurementBothReachMinimum`.
 
 ## Replacing text during word reveal leaves stale word boundaries
 
@@ -45,11 +45,14 @@ Cause: `SetText` resets the reveal timer and character target but keeps the word
 built from the previous string. The next word step indexes the replacement text using
 an old boundary, including when punctuation pauses are disabled.
 
-Suggested fix: rebuild word boundaries when active word-reveal content changes, with
-an explicit policy for retaining or resetting progress. Check shorter and longer
-replacements, whitespace-only text, and event order.
+Resolution: text replacement rebuilds word boundaries while retaining the visible raw
+character count, clamped to the new length. The next word step advances to the first
+boundary beyond that count. Rate and punctuation settings are preserved, accumulated time
+is reset, and the next update warms up without advancing. Replacement raises no events
+itself. Empty or fully revealed replacements complete on the next progressing update.
+Completion also checks that a reveal callback has not replaced or restarted the animation.
 
-Characterization: `ReplacingWordRevealTextRetainsOriginalBoundaries`.
+Regression: `ReplacingWordRevealTextRebuildsBoundariesAndCompletesSafely`.
 
 ## Character reveal does not account for discarded line separators
 
@@ -60,7 +63,8 @@ second, although the third raw character is the space or newline.
 Cause: visible-line selection consumes lengths of the already-formatted lines. Spaces
 discarded by wrapping and explicit newline characters are absent from those lengths.
 
-Suggested fix: retain source offsets for laid-out text and translate the raw reveal
-count to visible portions of each line. Keep this separate from Unicode shaping work.
+Resolution: each laid-out line retains its raw-text starting offset. Visible portions
+are selected using those offsets, including discarded wrap spaces and both characters
+of a CRLF separator. Existing wrapping and UTF-16 character-count semantics remain intact.
 
-Characterization: `ManualRevealCountsLaidOutCharactersAcrossLines`.
+Regression: `ManualRevealCountsOriginalCharactersAcrossLines`.
