@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Drawing;
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Gondwana.Rendering;
 using Gondwana.Rendering.Backbuffers;
@@ -101,13 +100,9 @@ public class TextBlock : DirectDrawingMovableBase
     private float _verticalScrollOffsetPx;
     private float _verticalScrollEndPaddingPx;
 
-    // --- Pulse (text color) ---
-    private bool _pulseTextEnabled;
-    private SKColor _pulseFrom, _pulseTo;
-    private float _pulsePeriodSec = 1f;
-    private PulseWave _pulseWave = PulseWave.Sine;
+    private ColorPulse _textPulse = new();
 
-    // timing
+    // Caller-owned timing retains the text-specific first-frame and large-delta policy.
     private long? _pulseLastTick;
     private float _timeSec;
 
@@ -561,11 +556,12 @@ public class TextBlock : DirectDrawingMovableBase
         bool enabled = true,
         bool triangle = false)
     {
-        _pulseTextEnabled = enabled;
-        _pulseFrom = from.ToSKColor();
-        _pulseTo = to.ToSKColor();
-        _pulsePeriodSec = MathF.Max(0.0001f, periodSec);
-        _pulseWave = triangle ? PulseWave.Triangle : PulseWave.Sine;
+        _textPulse.Configure(
+            from.ToSKColor(),
+            to.ToSKColor(),
+            periodSec,
+            enabled,
+            triangle);
 
         // start from base time; force a redraw
         _resolvedForeColor = _foreColor;
@@ -579,7 +575,7 @@ public class TextBlock : DirectDrawingMovableBase
     /// <returns>The current <see cref="TextBlock"/> for chaining.</returns>
     public TextBlock StopColorPulse()
     {
-        _pulseTextEnabled = false;
+        _textPulse.Stop();
         _resolvedForeColor = _foreColor; // restore base
         ForceRefresh();
         return this;
@@ -736,10 +732,9 @@ public class TextBlock : DirectDrawingMovableBase
         if (dtPulse > 0f && dtPulse < 1f)
             _timeSec += dtPulse;
 
-        if (_pulseTextEnabled)
+        if (_textPulse.Enabled)
         {
-            float t = PulseT(_timeSec, _pulsePeriodSec, _pulseWave);
-            var c = LerpColor(_pulseFrom, _pulseTo, t);
+            var c = _textPulse.GetColor(_timeSec);
 
             if (c != _resolvedForeColor)
             {
@@ -1171,32 +1166,6 @@ public class TextBlock : DirectDrawingMovableBase
         _layoutDirty = false;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static float PulseT(float timeSec, float periodSec, PulseWave wave)
-    {
-        float phase = (timeSec / periodSec) % 1f;
-
-        return wave == PulseWave.Sine
-            ? 0.5f * (1f + MathF.Sin(phase * MathF.PI * 2f)) // [0..1]
-            : (phase < 0.5f ? phase * 2f : 1f - (phase - 0.5f) * 2f); // triangle
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static SKColor LerpColor(SKColor a, SKColor b, float t01)
-    {
-        t01 = Math.Clamp(t01, 0f, 1f);
-        byte r = (byte)(a.Red + (b.Red - a.Red) * t01);
-        byte g = (byte)(a.Green + (b.Green - a.Green) * t01);
-        byte bl = (byte)(a.Blue + (b.Blue - a.Blue) * t01);
-        byte al = (byte)(a.Alpha + (b.Alpha - a.Alpha) * t01);
-
-        return new SKColor(
-            r,
-            g,
-            bl,
-            al);
-    }
-
     private static string FitLineWithEllipsis(SKPaint paint, string text, float maxWidth)
     {
         const string ellipsis = "...";
@@ -1287,19 +1256,19 @@ public class TextBlock : DirectDrawingMovableBase
     public VerticalAlign AlignVert => _vAlign;
 
     /// <summary>Gets a value indicating whether color pulsing is enabled.</summary>
-    public bool PulseTextEnabled => _pulseTextEnabled;
+    public bool PulseTextEnabled => _textPulse.Enabled;
 
     /// <summary>Gets the starting color for the pulse effect.</summary>
-    public SKColor PulseFrom => _pulseFrom;
+    public SKColor PulseFrom => _textPulse.From;
 
     /// <summary>Gets the ending color for the pulse effect.</summary>
-    public SKColor PulseTo => _pulseTo;
+    public SKColor PulseTo => _textPulse.To;
 
     /// <summary>Gets the pulse period in seconds.</summary>
-    public float PulsePeriodSec => _pulsePeriodSec;
+    public float PulsePeriodSec => _textPulse.PeriodSec;
 
     /// <summary>Gets the pulse waveform currently in use.</summary>
-    public PulseWave PulseWaveValue => _pulseWave;
+    public PulseWave PulseWaveValue => _textPulse.Triangle ? PulseWave.Triangle : PulseWave.Sine;
 
     /// <summary>Gets the active text reveal mode.</summary>
     public TextRevealMode TextRevealModeValue => _textRevealMode;
