@@ -983,7 +983,16 @@ public class DirectRectangle : DirectDrawingMovableBase
         {
             if (_fillImage is not null || _fillBitmap is not null)
             {
-                DrawImageFill(canvas, fillRect);
+                DirectRectangleImageFill.Draw(
+                    canvas,
+                    fillRect,
+                    _fillImage,
+                    _fillBitmap,
+                    _imageFillMode,
+                    _imageScale,
+                    _imageOffsetPx,
+                    _cornerRadius,
+                    _imagePaint);
             }
             else if (_cornerRadius > 0)
             {
@@ -1078,221 +1087,6 @@ public class DirectRectangle : DirectDrawingMovableBase
         _isFilled = true;
 
         ForceRefresh();
-    }
-
-    private void DrawImageFill(
-        SKCanvas canvas,
-        SKRect fillRect)
-    {
-        SKImage? image = _fillImage;
-        SKBitmap? bitmap = _fillBitmap;
-
-        int sourceWidth = image?.Width ?? bitmap?.Width ?? 0;
-        int sourceHeight = image?.Height ?? bitmap?.Height ?? 0;
-
-        if (sourceWidth <= 0 || sourceHeight <= 0)
-            return;
-
-        canvas.Save();
-
-        try
-        {
-            using var clipPath = new SKPath();
-
-            if (_cornerRadius > 0f)
-                clipPath.AddRoundRect(fillRect, _cornerRadius, _cornerRadius);
-            else
-                clipPath.AddRect(fillRect);
-
-            canvas.ClipPath(
-                clipPath,
-                SKClipOperation.Intersect,
-                antialias: _cornerRadius > 0f);
-
-            var source = new SKRect(
-                0f,
-                0f,
-                sourceWidth,
-                sourceHeight);
-
-            if (_imageFillMode == ImageFillMode.Repeat)
-            {
-                if (image is not null)
-                {
-                    DrawRepeatedImage(
-                        canvas,
-                        image,
-                        source,
-                        fillRect);
-                }
-                else
-                {
-                    DrawRepeatedBitmap(
-                        canvas,
-                        bitmap!,
-                        source,
-                        fillRect);
-                }
-            }
-            else
-            {
-                SKRect destination = ComputeImageDestination(
-                    fillRect,
-                    source,
-                    _imageFillMode);
-
-                if (image is not null)
-                {
-                    canvas.DrawImage(
-                        image,
-                        source,
-                        destination,
-                        _imagePaint);
-                }
-                else
-                {
-                    canvas.DrawBitmap(
-                        bitmap!,
-                        source,
-                        destination,
-                        _imagePaint);
-                }
-            }
-        }
-        finally
-        {
-            canvas.Restore();
-        }
-    }
-
-    private void DrawRepeatedImage(
-        SKCanvas canvas,
-        SKImage image,
-        SKRect source,
-        SKRect fillRect)
-    {
-        float tileWidth = image.Width * _imageScale;
-        float tileHeight = image.Height * _imageScale;
-
-        float offsetX = PositiveModulo(_imageOffsetPx.X, tileWidth);
-        float offsetY = PositiveModulo(_imageOffsetPx.Y, tileHeight);
-
-        float startX = fillRect.Left + offsetX;
-        float startY = fillRect.Top + offsetY;
-
-        if (startX > fillRect.Left)
-            startX -= tileWidth;
-
-        if (startY > fillRect.Top)
-            startY -= tileHeight;
-
-        for (float y = startY; y < fillRect.Bottom; y += tileHeight)
-        {
-            for (float x = startX; x < fillRect.Right; x += tileWidth)
-            {
-                canvas.DrawImage(
-                    image,
-                    source,
-                    new SKRect(
-                        x,
-                        y,
-                        x + tileWidth,
-                        y + tileHeight),
-                    _imagePaint);
-            }
-        }
-    }
-
-    private void DrawRepeatedBitmap(
-        SKCanvas canvas,
-        SKBitmap bitmap,
-        SKRect source,
-        SKRect fillRect)
-    {
-        float tileWidth = bitmap.Width * _imageScale;
-        float tileHeight = bitmap.Height * _imageScale;
-
-        float offsetX = PositiveModulo(_imageOffsetPx.X, tileWidth);
-        float offsetY = PositiveModulo(_imageOffsetPx.Y, tileHeight);
-
-        float startX = fillRect.Left + offsetX;
-        float startY = fillRect.Top + offsetY;
-
-        if (startX > fillRect.Left)
-            startX -= tileWidth;
-
-        if (startY > fillRect.Top)
-            startY -= tileHeight;
-
-        for (float y = startY; y < fillRect.Bottom; y += tileHeight)
-        {
-            for (float x = startX; x < fillRect.Right; x += tileWidth)
-            {
-                canvas.DrawBitmap(
-                    bitmap,
-                    source,
-                    new SKRect(
-                        x,
-                        y,
-                        x + tileWidth,
-                        y + tileHeight),
-                    _imagePaint);
-            }
-        }
-    }
-
-    private static SKRect ComputeImageDestination(
-        SKRect bounds,
-        SKRect source,
-        ImageFillMode mode)
-    {
-        if (mode == ImageFillMode.Stretch)
-            return bounds;
-
-        if (mode == ImageFillMode.Center)
-        {
-            float x = bounds.MidX - source.Width * 0.5f;
-            float y = bounds.MidY - source.Height * 0.5f;
-
-            return new SKRect(
-                x,
-                y,
-                x + source.Width,
-                y + source.Height);
-        }
-
-        float scaleX = bounds.Width / source.Width;
-        float scaleY = bounds.Height / source.Height;
-
-        float scale = mode switch
-        {
-            ImageFillMode.Fit => MathF.Min(scaleX, scaleY),
-            ImageFillMode.Fill => MathF.Max(scaleX, scaleY),
-            ImageFillMode.PixelPerfect => MathF.Max(
-                1f,
-                MathF.Floor(MathF.Min(scaleX, scaleY))),
-            _ => 1f
-        };
-
-        float width = source.Width * scale;
-        float height = source.Height * scale;
-        float left = bounds.MidX - width * 0.5f;
-        float top = bounds.MidY - height * 0.5f;
-
-        return new SKRect(
-            left,
-            top,
-            left + width,
-            top + height);
-    }
-
-    private static float PositiveModulo(float value, float modulus)
-    {
-        float remainder = value % modulus;
-
-        return remainder < 0f
-            ? remainder + modulus
-            : remainder;
     }
 
     /// <summary>
