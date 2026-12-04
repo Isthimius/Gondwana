@@ -383,11 +383,6 @@ public partial class EngineConfiguration
     /// </summary>
     public bool FlushAsyncLogsOnShutdown { get; set; } = true;
 
-    /// <summary>
-    /// Optional collection of serialized <see cref="EngineState"/>s to mount at initialization.
-    /// </summary>
-    public List<StateFileMount>? StateFiles { get; set; }
-
     #region ConfigurationSections
 
     /// <summary>
@@ -403,7 +398,7 @@ public partial class EngineConfiguration
     /// <see cref="EngineConfiguration"/> lifecycle.
     /// </para>
     /// <para>
-    /// Unlike runtime state containers (such as <c>EngineState</c> or <c>ValueBag</c>), values stored here 
+    /// Unlike runtime metadata in <see cref="Engine.ValueBag"/>, values stored here
     /// are expected to be stable, portable, and environment-agnostic. They should not represent transient 
     /// gameplay state or frequently mutating runtime data.
     /// </para>

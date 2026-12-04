@@ -34,7 +34,7 @@ baselines; existing overloads retain tracking. Neither option removes required r
 Definition-to-definition saves preserve unused authoring references. Runtime capture only
 represents runtime content and may reconstruct references for dependencies actually in use;
 keep the original authoring definition when unused palette entries must survive. See
-[serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries)
+[serialization boundaries](Native-Content-Serialization#definition-serialization-boundaries)
 for comparison semantics, physical resolution, and loading order.
 
 ## Definition documents and logical members
@@ -132,7 +132,6 @@ and follows the same definition-file approach used by GTS and GSCN.
 - [Validation](#validation)
 - [Packed GANI definitions](#packed-gani-definitions)
 - [Provenance](#provenance)
-- [EngineState integration](#enginestate-integration)
 - [Tooling model](#tooling-model)
 - [Where to read next](#where-to-read-next)
 
@@ -273,9 +272,7 @@ The complete definition dependency direction is therefore:
 ```
 
 When materializing a GSCN that contains an `AnimationKey`, the corresponding GANI
-cycle must already be registered. EngineState satisfies this when both
-`EngineStateParts.Cycles` and `EngineStateParts.Scenes` are selected because
-cycles are restored before scenes.
+cycle must already be registered. Load the required animations before materializing the scene.
 
 ## Definition model
 
@@ -406,7 +403,7 @@ AnimationDefinition restored =
     AnimationDefinitionSerializer.FromJson(json);
 ```
 
-These methods use the clean GANI serializer settings rather than `EngineState.JsonSerializerSettings`.
+These methods use the GANI definition serializer settings.
 
 ---
 
@@ -466,7 +463,7 @@ actor.attack.gani
 
 For standalone `ToCycle` / `LoadCycle` calls, a different `NextCycleKey` must already be registered.
 
-EngineState handles this more broadly: it first materializes all selected animation definitions and then resolves next-cycle links in a second pass. That permits circular definition relationships such as:
+`LoadAllCycles` and `ToAllCycles` materialize all members of an animation document before resolving next-cycle links. That permits circular definition relationships such as:
 
 ```text
 idle -> blink -> idle
@@ -547,47 +544,9 @@ Provenance describes the definition's origin. The animation's runtime identity i
 
 ---
 
-## EngineState integration
-
-`EngineStateParts.Cycles` is persisted through GANI.
-
-Inline definitions are the default:
-
-```csharp
-Engine.Instance.State.SaveToFile(
-    "session.json",
-    separateGaniFiles: false);
-```
-
-To externalize animation definitions:
-
-```csharp
-Engine.Instance.State.SaveToFile(
-    "session.json",
-    separateGaniFiles: true);
-```
-
-For `session.json`, Gondwana writes:
-
-```text
-session.json
-session.animations/
-    actor.walk.gani
-    world.water.gani
-    ...
-```
-
-The main state file stores relative `GaniPath` references when possible.
-
-GANI is independent of the GTS and GSCN storage choices, so each definition family can be embedded or externalized separately.
-
-Because animation definitions depend on tilesheet frames, applying `EngineStateParts.Cycles` also selects the tilesheet dependency chain. When creating a partial state file intended to restore independently, save its required `Tilesheets` (and any required `AssetsFiles`) along with its cycles.
-
----
-
 ## Tooling model
 
-GANI is designed to be an authoring format, not merely an EngineState implementation detail.
+GANI supports both programmatic runtime persistence and authoring workflows.
 
 The animation editor works against `AnimationDefinition`:
 
@@ -623,16 +582,5 @@ Gondwana Studio and the standalone WinForms animation tool share the same animat
 - [[Tile Animation]] — runtime `FrameSequence`, `Cycle`, and `Animator` behavior
 - [[.gts Files|GTS-Files]] — tilesheet/frame definitions referenced by GANI
 - [[Tilesheets]] — runtime tilesheet model
-- [[Game State Files]] — saving animation definitions with EngineState
-- [[Serialization and EngineState]] — inline/external definition handling
-
-## Preserving definition origins in EngineState
-
-`EngineStateSaveOptions` supports `DefinitionPersistence.PreserveSource` for this
-format. A definition loaded from a named GAF can retain `AssetsFilePath` and
-`AssetEntryName`; a loose definition can retain its path. EngineState compares current
-serializable state with its loaded baseline and falls back when it changed. Packed
-loads use `AssetsFile.SourcePath`, including an explicitly supplied stream origin;
-anonymous archives cannot produce path-based provenance. See
-[Definition persistence options](Serialization-and-EngineState#definition-persistence-options)
-for collection ownership, generated identities, relative paths, and safe fallback.
+- [[Game State Files]] — application-owned gameplay saves
+- [[Native Content Serialization]] — native definition capture and materialization

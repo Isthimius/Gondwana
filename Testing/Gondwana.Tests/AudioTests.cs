@@ -1,7 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Audio;
 using Gondwana.Audio.GSND;
-using Newtonsoft.Json;
 
 namespace Gondwana.Tests;
 
@@ -77,10 +76,10 @@ public sealed class AudioTests : IDisposable
     }
 
     /// <summary>
-    /// Verifies uri clone and json restore retain source and settings.
+    /// Verifies uri clone and GSND restore retain source and settings.
     /// </summary>
     [Fact]
-    public void UriCloneAndJsonRestoreRetainSourceAndSettings()
+    public void UriCloneAndGsndRestoreRetainSourceAndSettings()
     {
         var sound = manager.LoadFromUri(
             "music",
@@ -96,10 +95,12 @@ public sealed class AudioTests : IDisposable
         Assert.True(clone.IsLooping);
         clone.Play();
         Assert.False(sound.IsPlaying);
-        var json = JsonConvert.SerializeObject(sound);
+        var json = AudioDefinitionSerializer.ToJson(new AudioDefinition
+        {
+            Resources = [AudioDefinitionSerializer.FromResource(sound)]
+        });
         manager.Clear();
-        var restored = JsonConvert.DeserializeObject<AudioResource>(json)!;
-        restored.ReloadIntoManager();
+        AudioDefinitionSerializer.LoadIntoManager(AudioDefinitionSerializer.FromJson(json));
         var loaded = manager.Get("music")!;
         Assert.Equal("assets/music.ogg", loaded.SourceUri);
         Assert.Equal(.4f, loaded.Volume);
@@ -152,9 +153,12 @@ public sealed class AudioTests : IDisposable
             manager.LoadFromFile("file", path);
             var clone = manager.Clone("file", "copy")!;
             Assert.Equal(path, clone.SourceFilePath);
-            var json = JsonConvert.SerializeObject(clone);
+            var json = AudioDefinitionSerializer.ToJson(new AudioDefinition
+            {
+                Resources = [AudioDefinitionSerializer.FromResource(clone)]
+            });
             manager.Clear();
-            JsonConvert.DeserializeObject<AudioResource>(json)!.ReloadIntoManager();
+            AudioDefinitionSerializer.LoadIntoManager(AudioDefinitionSerializer.FromJson(json));
             Assert.Equal(new byte[] { 1, 2, 3 }, manager.Get("copy")!.OriginalBytes);
         }
         finally
@@ -176,8 +180,9 @@ public sealed class AudioTests : IDisposable
         Assert.Equal("sound.wav", sound.AssetIdentifier!.AssetName);
         var clone = manager.Clone("sound.wav", "copy")!;
         Assert.Same(sound.AssetIdentifier, clone.AssetIdentifier);
+        var definition = new AudioDefinition { Resources = [AudioDefinitionSerializer.FromResource(clone)] };
         manager.Clear();
-        clone.ReloadIntoManager();
+        AudioDefinitionSerializer.LoadIntoManager(definition);
         Assert.Same(assets, manager.Get("copy")!.AssetIdentifier!.AssetsFile);
         Assert.Equal(new byte[] { 1, 2, 3 }, manager.Get("copy")!.OriginalBytes);
     }
@@ -215,30 +220,6 @@ public sealed class AudioTests : IDisposable
                 "copy",
                 null,
                 null)!.PlaybackSpeed);
-    }
-
-    /// <summary>
-    /// Verifies non overwriting engine state merge applies playback speed.
-    /// </summary>
-    [Fact]
-    public void NonOverwritingEngineStateMergeAppliesPlaybackSpeed()
-    {
-        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
-        var sound = manager.LoadFromUri("music", "music.ogg", playbackSpeed: 2f);
-
-        try
-        {
-            File.WriteAllText(path, JsonConvert.SerializeObject(new { SoundResources = manager.GetAll() }));
-            sound.PlaybackSpeed = .5f;
-            EngineState.MergeFromFile(path, overwriteExisting: false, parts: EngineStateParts.Audio);
-            Assert.Same(sound, manager.Get("music"));
-            Assert.Equal(2f, sound.PlaybackSpeed);
-            Assert.Single(backend.Handles);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
     }
 
     /// <summary>
@@ -450,66 +431,6 @@ public sealed class AudioTests : IDisposable
             Assert.Equal(.25f, restored.Pan);
             Assert.Equal(1.25f, restored.PlaybackSpeed);
             Assert.True(restored.IsLooping);
-        }
-        finally
-        {
-            manager.Clear();
-            AssetsFile.ClearAll();
-
-            if (Directory.Exists(root))
-                Directory.Delete(root, recursive: true);
-        }
-    }
-
-    /// <summary>
-    /// Verifies engine state audio round trips through inline or external gsnd.
-    /// </summary>
-    /// <param name="separateGsndFile">The separate gsnd file value for this test case.</param>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void EngineStateAudioRoundTripsThroughInlineOrExternalGsnd(bool separateGsndFile)
-    {
-        var root = Path.Combine(Path.GetTempPath(), "GondwanaGsnd-" + Guid.NewGuid());
-        var mediaDirectory = Path.Combine(root, "media");
-        Directory.CreateDirectory(mediaDirectory);
-        var audioPath = Path.Combine(mediaDirectory, "music.wav");
-        var statePath = Path.Combine(root, "state.json");
-
-        try
-        {
-            File.WriteAllBytes(audioPath, [9, 8, 7]);
-
-            var sound = manager.LoadFromFile(
-                "music",
-                audioPath,
-                .4f,
-                .15f,
-                1.75f);
-
-            sound.IsLooping = true;
-
-            new EngineState().SaveToFile(
-                statePath,
-                parts: EngineStateParts.Audio,
-                separateGsndFile: separateGsndFile);
-
-            var stateJson = File.ReadAllText(statePath);
-            Assert.Contains("\"Audio\"", stateJson);
-
-            if (separateGsndFile)
-                Assert.True(File.Exists(Path.Combine(root, "state.audio", "audio.gsnd")));
-
-            manager.Clear();
-            EngineState.LoadFromFile(statePath, parts: EngineStateParts.Audio);
-
-            var restored = manager.Get("music");
-            Assert.NotNull(restored);
-            Assert.Equal(.4f, restored!.Volume);
-            Assert.Equal(.15f, restored.Pan);
-            Assert.Equal(1.75f, restored.PlaybackSpeed);
-            Assert.True(restored.IsLooping);
-            Assert.Equal(Path.GetFullPath(audioPath), Path.GetFullPath(restored.SourceFilePath!));
         }
         finally
         {

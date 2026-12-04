@@ -10,7 +10,7 @@ namespace Gondwana.Audio;
 /// </summary>
 public sealed class AudioResourceManager : IDisposable
 {
-    [Newtonsoft.Json.JsonIgnore] internal DefinitionProvenance? DefinitionProvenance { get; set; }
+    internal DefinitionProvenance? DefinitionProvenance { get; set; }
 
     private static readonly Lazy<AudioResourceManager> _instance = new(() => new AudioResourceManager());
     private readonly ConcurrentDictionary<string, AudioResource> _soundResources = new(StringComparer.Ordinal);

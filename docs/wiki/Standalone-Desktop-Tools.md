@@ -97,7 +97,7 @@ Layouts are stored under:
 
 Editor layout preferences are scoped by entry application, so a standalone editor and Studio can arrange the same editor type differently.
 
-These preferences affect only UI layout. They do not alter native definitions or EngineState.
+These preferences affect only UI layout. They do not alter native definitions or gameplay saves.
 
 ## Navigation sizing
 

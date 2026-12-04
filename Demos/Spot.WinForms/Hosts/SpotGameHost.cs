@@ -41,8 +41,7 @@ internal sealed partial class SpotGameHost : WinFormsGpuGameHost
             renderSurface.Host,
             scoreToggleKey: 9,
             widgetInputRouterAccessor: () => WidgetInputRouter,
-            configurePlatformKeyboardInput: ConfigurePlatformKeyboardInput,
-            persistGameState: PersistGameState);
+            configurePlatformKeyboardInput: ConfigurePlatformKeyboardInput);
     }
 
     internal NewGameOptions? LastNewGameOptions => _runtime.LastNewGameOptions;
@@ -182,8 +181,4 @@ internal sealed partial class SpotGameHost : WinFormsGpuGameHost
         }
     }
 
-    private static void PersistGameState()
-    {
-        Gondwana.Engine.Instance.State.SaveToFile("savegame.json", false, true);
-    }
 }

@@ -1,3 +1,4 @@
+using Gondwana.Assets;
 using Gondwana.Configuration;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Direct;
@@ -10,6 +11,7 @@ using Gondwana.Input.Touch;
 using Gondwana.Logging;
 using Gondwana.Rendering;
 using Gondwana.Rendering.Backbuffers;
+using Gondwana.Scenes;
 using Gondwana.Timers;
 using Microsoft.Extensions.Logging;
 using Timer = Gondwana.Timers.Timer;
@@ -109,7 +111,7 @@ public sealed class Engine : IDisposable
     /// <remarks>
     /// <para>
     /// This event is raised once per engine lifetime, following successful configuration
-    /// loading, state restoration, and adapter setup.
+    /// loading and adapter setup.
     /// </para>
     /// <para>
     /// Use this event for post-initialization logic that depends on fully loaded engine
@@ -254,7 +256,7 @@ public sealed class Engine : IDisposable
 
     /// <summary>
     /// Performs one-time or on-demand initialization of the <see cref="Engine"/> instance, 
-    /// loading configuration, state files, and input adapters required for execution.
+    /// loading configuration and input adapters required for execution.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -264,7 +266,6 @@ public sealed class Engine : IDisposable
     /// <list type="number">
     ///   <item><description>Raises the <see cref="PreInitialization"/> event (on the UI thread if available).</description></item>
     ///   <item><description>Loads engine configuration settings from file using <see cref="EngineConfigurationFile.Load"/>.</description></item>
-    ///   <item><description>Loads any <see cref="EngineState"/> files declared in configuration.</description></item>
     ///   <item><description>Initializes input subsystems for keyboard, mouse, and gamepad polling, 
     ///     if corresponding adapters are provided.</description></item>
     ///   <item><description>Raises <see cref="PostInitialization"/> after all internal setup is complete.</description></item>
@@ -306,7 +307,6 @@ public sealed class Engine : IDisposable
     /// <seealso cref="Start(SynchronizationContext)"/>
     /// <seealso cref="Stop"/>
     /// <seealso cref="EngineConfiguration"/>
-    /// <seealso cref="EngineState"/>
     public void Initialize(
         string? configFileName = null,
         bool? autoSaveConfig = null,
@@ -395,18 +395,6 @@ public sealed class Engine : IDisposable
             Configuration = _configurationStore.Configuration;
 
             ConfigureLogging(Configuration);
-
-            if (Configuration.StateFiles?.Any() ?? false)
-            {
-                foreach (var stateFile in Configuration.StateFiles)
-                {
-                    EngineState.MergeFromFile(
-                        stateFile.File,
-                        stateFile.IsCompressed,
-                        stateFile.OverwriteExisting,
-                        stateFile.EngineStateParts);
-                }
-            }
 
             if (keyboardAdapter != null)
                 KeyboardEventPoller.Initialize(keyboardAdapter);
@@ -915,21 +903,14 @@ public sealed class Engine : IDisposable
     public double FramesPerSecond => _netFPS;
 
     /// <summary>
-    /// Gets the engine's persistent state container for storing arbitrary key-value data.
+    /// Gets runtime-only application metadata associated with this engine.
     /// </summary>
-    /// <value>An <see cref="EngineState"/> instance that persists across engine sessions.</value>
+    /// <value>A <see cref="TypedValueBag"/> accessed through typed keys.</value>
     /// <remarks>
-    /// <para>
-    /// The <see cref="State"/> container provides a convenient mechanism for storing
-    /// game-specific configuration, player progress, or other persistent data that should
-    /// survive between application runs.
-    /// </para>
-    /// <para>
-    /// State can be loaded from and saved to disk using the methods provided by
-    /// the <see cref="EngineState"/> class.
-    /// </para>
+    /// Values are not automatically persisted. Applications own their save data and
+    /// persistence policy. The bag is cleared when managed engine disposal completes.
     /// </remarks>
-    public EngineState State { get; } = new EngineState();
+    public TypedValueBag ValueBag { get; } = new();
 
     private EngineConfiguration? _config = new();
 
@@ -1397,7 +1378,7 @@ public sealed class Engine : IDisposable
             EngineLogger.StopAsyncLogging(flush: Configuration.FlushAsyncLogsOnShutdown);
 
         Timer.ClearAll();
-        State.Clear();
+        ClearRuntimeResources();
 
         // unmanaged cleanup...
         IsDisposed = true;
@@ -1407,6 +1388,17 @@ public sealed class Engine : IDisposable
             UiDispatcher.Post(() => SafeInvoke(Disposed));
         else
             SafeInvoke(Disposed);
+    }
+
+    private void ClearRuntimeResources()
+    {
+        AssetsFile.ClearAll();
+        Managers.Tilesheets.Clear();
+        Drawing.Animation.Cycle.ClearAllAnimationCycles();
+        Scene.ClearAllScenes();
+        Managers.Sprites.Clear();
+        Managers.AudioResources.Dispose();
+        ValueBag.Clear();
     }
 
     private static void SafeInvoke(Action? evnt)
@@ -1436,7 +1428,7 @@ public sealed class Engine : IDisposable
     ///   <item><description>Cleaning up input subsystems</description></item>
     ///   <item><description>Saving configuration changes when automatic saving is enabled</description></item>
     ///   <item><description>Stopping asynchronous logging and flushing queued entries if configured</description></item>
-    ///   <item><description>Clearing timers and state</description></item>
+    ///   <item><description>Clearing timers, runtime resources, and application metadata</description></item>
     ///   <item><description>Raising the <see cref="Disposed"/> event</description></item>
     /// </list>
     /// <para>

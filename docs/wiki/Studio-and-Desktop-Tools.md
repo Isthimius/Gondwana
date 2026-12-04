@@ -218,7 +218,7 @@ runtime serializer / loader
 game
 ```
 
-There is no Studio project format required by the engine, and EngineState project composition is separate from the current Studio shell.
+There is no Studio project format required by the engine; applications explicitly load their native content.
 
 ## GAF persistence and replay safeguards
 

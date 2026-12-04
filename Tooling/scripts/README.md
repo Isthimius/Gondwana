@@ -87,7 +87,7 @@ Choose exactly one scope. The script writes changes in place; review `git diff` 
 ./Tooling/scripts/Format-Code.ps1 -All
 
 # Format only the specified files (paths are relative to the repository root)
-./Tooling/scripts/Format-Code.ps1 -Files 'Gondwana/EngineState.Definitions.cs', 'Gondwana/EngineState.cs'
+./Tooling/scripts/Format-Code.ps1 -Files 'Gondwana/Scenes/Scene.cs', 'Gondwana/Engine.cs'
 
 # Preview the scope without installing anything or modifying source
 ./Tooling/scripts/Format-Code.ps1 -All -WhatIf

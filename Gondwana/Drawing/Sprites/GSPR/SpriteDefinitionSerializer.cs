@@ -351,16 +351,9 @@ public static partial class SpriteDefinitionSerializer
     /// <param name="definition">The runtime definition to materialize.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static List<Sprite> ToSprites(SpriteDefinition definition, bool trackProvenance) =>
-        MaterializeSprites(definition, allowDuplicateNicknames: false, trackProvenance: trackProvenance);
-
-    // EngineState retains its historical last-incoming-nickname-wins merge contract.
-    internal static List<Sprite> MaterializeSprites(
-        SpriteDefinition definition,
-        bool allowDuplicateNicknames,
-        bool trackProvenance = true)
+    public static List<Sprite> ToSprites(SpriteDefinition definition, bool trackProvenance)
     {
-        var errors = SpriteDefinitionValidator.ValidateRuntime(definition, allowDuplicateNicknames);
+        var errors = SpriteDefinitionValidator.ValidateRuntime(definition);
 
         if (errors.Count != 0)
             throw new InvalidDataException("Invalid GSPR definition:\n" + string.Join("\n", errors));
@@ -371,7 +364,7 @@ public static partial class SpriteDefinitionSerializer
         {
             foreach (var entry in definition.Sprites)
             {
-                var scenes = Scene._allScenes.Where(scene => scene.ID == entry.SceneId).Take(2).ToArray();
+                var scenes = Scene.GetAllScenes().Where(scene => scene.ID == entry.SceneId).Take(2).ToArray();
 
                 if (scenes.Length != 1)
                     throw new InvalidDataException(

@@ -1,6 +1,6 @@
 Gondwana is code-first, but not every engine setting needs to be hard-coded.
 
-`EngineConfiguration` contains the shared settings that control the engine loop, GPU presentation, input-event throttling, diagnostics, logging, startup state files, and optional game-specific configuration sections.
+`EngineConfiguration` contains the shared settings that control the engine loop, GPU presentation, input-event throttling, diagnostics, logging, and optional game-specific configuration sections.
 
 The most important thing to understand is that Gondwana loads configuration **during engine initialization**. That makes initialization order part of the configuration contract.
 
@@ -16,10 +16,9 @@ The most important thing to understand is that Gondwana loads configuration **du
 - [Using `Engine` directly](#using-engine-directly)
 - [Built-in settings](#built-in-settings)
 - [Custom configuration sections](#custom-configuration-sections)
-- [Loading state files at startup](#loading-state-files-at-startup)
 - [Creating and saving a configuration file](#creating-and-saving-a-configuration-file)
 - [Changing settings at runtime](#changing-settings-at-runtime)
-- [Configuration vs. engine state](#configuration-vs-engine-state)
+- [Configuration, content, and gameplay saves](#configuration-content-and-gameplay-saves)
 - [Threading](#threading)
 - [Common mistakes](#common-mistakes)
 - [Practical recommendations](#practical-recommendations)
@@ -36,7 +35,6 @@ Gondwana configuration is built around three related types:
 | `EngineConfiguration` | The actual collection of engine and application settings. |
 | `IEngineConfigurationStore` | Persistence boundary used by the engine for file, browser, or custom configuration storage. |
 | `EngineConfigurationFile` | Default file-backed `IEngineConfigurationStore` that loads and saves configuration as JSON. |
-| `StateFileMount` | Describes an `EngineState` file that should be merged during startup. |
 
 At runtime, the active configuration is available from the engine singleton:
 
@@ -118,10 +116,9 @@ The simplified sequence is:
 2. Load the configuration file, or create default settings if it is missing.
 3. Replace `Engine.Configuration` with the loaded `EngineConfiguration`.
 4. Apply `LoggingMode` and `LoggingQueueCapacity` to `EngineLogger`.
-5. Merge configured `StateFiles` in list order.
-6. Initialize the supplied input adapters.
-7. Raise `PostInitialization` and `InitializationComplete`.
-8. Start the engine loop when requested by the caller or host.
+5. Initialize the supplied input adapters.
+6. Raise `PostInitialization` and `InitializationComplete`.
+7. Start the engine loop when requested by the caller or host.
 
 This means the following is unreliable:
 
@@ -334,49 +331,7 @@ Use configuration sections for settings such as:
 - graphics preferences
 - environment or content identifiers
 
-Do not use them as a save-game system. Player position, inventory, current scene state, and other frequently changing runtime data belong in game state or `EngineState`.
-
----
-
-## Loading state files at startup
-
-`EngineConfiguration.StateFiles` can declare one or more serialized `EngineState` files to merge during initialization.
-
-Each `StateFileMount` supplies:
-
-| Property | Purpose |
-| --- | --- |
-| `File` | Path to the state file. |
-| `IsCompressed` | Whether the file uses GZip compression. |
-| `OverwriteExisting` | Whether incoming values replace existing values during a conflict. |
-| `EngineStateParts` | Flags selecting which portions of the saved state should be merged. |
-
-The equivalent file-building code looks like this:
-
-```csharp
-using var configFile =
-    EngineConfigurationFile.CreateNew("gondwana.json");
-
-configFile.EngineConfig.StateFiles =
-[
-    new StateFileMount
-    {
-        File = "Content/base-state.json.gz",
-        IsCompressed = true,
-        OverwriteExisting = false,
-        EngineStateParts =
-            EngineStateParts.AssetsFiles |
-            EngineStateParts.Tilesheets |
-            EngineStateParts.Cycles
-    }
-];
-
-configFile.Save();
-```
-
-Configured state files are merged in list order. Later files therefore see whatever earlier files already contributed, and `OverwriteExisting` determines which side wins when data conflicts.
-
-State-file mounts are processed only during initialization. Adding an entry to `StateFiles` after startup does not load it automatically; call the appropriate `EngineState` load or merge API yourself.
+Do not use them as a save-game system. Player position, inventory, current scene state, and other frequently changing runtime data belong in an application-owned save model.
 
 ---
 
@@ -451,7 +406,6 @@ Some configuration properties are read continuously or propagate changes. Others
 | Gamepad refresh frequencies | Read continuously by the simulation/input scheduler; runtime changes affect the next due calculation. |
 | Input intervals | Used as defaults when monitors are created or reconfigured. Existing monitor settings remain unchanged. |
 | Logging settings | Mode and queue capacity are applied during initialization. Later configuration-only assignments do not rebuild the active logger. |
-| `StateFiles` | Processed only during initialization. |
 | `ConfigurationSections` | Available immediately to game code; Gondwana does not assign application-specific meaning to them. |
 
 Runtime changes modify the in-memory object immediately. They are written back to the original JSON file during clean engine disposal when `autoSaveConfig` was enabled at initialization. With autosave disabled, persist intended changes explicitly.
@@ -460,24 +414,18 @@ Similarly, treat the configuration file as a startup snapshot. The current engin
 
 ---
 
-## Configuration vs. engine state
+## Configuration, content, and gameplay saves
 
-These concepts overlap just enough to be confused, but they serve different jobs.
+| Purpose | Owner |
+| --- | --- |
+| Engine timing, presentation, input, and logging settings | `EngineConfiguration` |
+| Stable application preferences | `ConfigurationSections` or application settings |
+| Assets, tilesheets, animations, scenes, sprites, and audio definitions | Native content serializers |
+| Frequently changing gameplay progress | Application-owned save model |
+| Transient typed metadata | `Engine.ValueBag` |
 
-| Use | `EngineConfiguration` | `EngineState` |
-| --- | --- | --- |
-| Engine timing and presentation settings | Yes | No |
-| Stable user or application preferences | Yes, through `ConfigurationSections` | Usually no |
-| Startup declarations for state files | Yes | No |
-| Assets, tilesheets, cycles, scenes, sprites, and audio snapshots | No | Yes |
-| Frequently changing gameplay data | No | Potentially, or use a game-specific save model |
-| Loaded during engine initialization | Yes | Yes, when declared by `StateFiles` |
-
-A useful rule is:
-
-> Configuration describes how the application should start and operate. State describes what the application currently contains.
-
----
+Initialization loads configuration. Applications explicitly load native content through
+its serializer APIs and apply gameplay saves using their own reconstruction rules.
 
 ## Threading
 
@@ -548,7 +496,7 @@ Enable `autoSaveConfig` when initializing the engine or host, and dispose it cle
 - Use `ConfigurationSections` for stable game settings, not active gameplay state.
 - Configure input defaults before registering keys, buttons, mouse monitoring, or touch monitoring.
 - Mutate nested configuration dictionaries on one known thread.
-- Use `EngineState` for engine content snapshots and save data, not as a replacement for ordinary startup configuration.
+- Use native serializers for content and application-owned models for gameplay saves.
 
 ---
 
@@ -574,13 +522,12 @@ Once those distinctions are clear, Gondwana configuration is straightforward: lo
 
 - [`Gondwana/Configuration/EngineConfiguration.cs`](https://isthimius.github.io/Gondwana/api/latest/EngineConfiguration_8cs_source.html)
 - [`Gondwana/Configuration/EngineConfigurationFile.cs`](https://isthimius.github.io/Gondwana/api/latest/EngineConfigurationFile_8cs_source.html)
-- [`Gondwana/Configuration/StateFileMount.cs`](https://isthimius.github.io/Gondwana/api/latest/StateFileMount_8cs_source.html)
 - [`Gondwana/Engine.cs`](https://isthimius.github.io/Gondwana/api/latest/Engine_8cs_source.html)
 - [`Gondwana.Hosting/GameHostBase.cs`](https://isthimius.github.io/Gondwana/api/latest/GameHostBase_8cs_source.html)
 
 ## Related wiki pages
 
-- [[Serialization and EngineState]]
+- [[Native Content Serialization]]
 - [[Assets Files]]
 - [[Backbuffers]]
 - [[GL Rendering Path]]

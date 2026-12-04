@@ -103,22 +103,6 @@ public sealed class CoreUtilityTests
     }
 
     /// <summary>
-    /// Verifies that <see cref="EngineStateParts.All"/> includes every individual engine state flag.
-    /// </summary>
-    [Fact]
-    public void EngineStateParts_AllContainsEveryFlag()
-    {
-        var all = EngineStateParts.All;
-
-        Assert.True(all.HasFlag(EngineStateParts.AssetsFiles));
-        Assert.True(all.HasFlag(EngineStateParts.Tilesheets));
-        Assert.True(all.HasFlag(EngineStateParts.Cycles));
-        Assert.True(all.HasFlag(EngineStateParts.Scenes));
-        Assert.True(all.HasFlag(EngineStateParts.Sprites));
-        Assert.True(all.HasFlag(EngineStateParts.Audio));
-    }
-
-    /// <summary>
     /// Verifies that high-resolution timer duration and elapsed calculations are non-negative.
     /// </summary>
     [Fact]

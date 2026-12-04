@@ -14,7 +14,7 @@ namespace Gondwana.Drawing.Sprites;
 /// </summary>
 public sealed class SpriteManager : IDisposable
 {
-    [Newtonsoft.Json.JsonIgnore] internal DefinitionProvenance? DefinitionProvenance { get; set; }
+    internal DefinitionProvenance? DefinitionProvenance { get; set; }
 
     private static readonly Lazy<SpriteManager> _instance = new(() => new SpriteManager());
 

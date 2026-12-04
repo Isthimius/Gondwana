@@ -91,7 +91,7 @@ handle, current play position, device state, or other runtime-only audio state.
 
 GSND is to `AudioResourceManager` roughly what GTS is to tilesheets and GANI is
 to animation cycles: a clean authoring definition that can be stored on its own,
-embedded in EngineState, or loaded into the runtime registry.
+packed in GAF entries, or loaded into the runtime registry.
 
 ---
 
@@ -183,8 +183,7 @@ A resource can point at an `Audio` entry inside a GAF:
 ```
 
 The referenced GAF must already be loaded when the GSND definition is
-materialized directly. EngineState handles this dependency by restoring
-`AssetsFiles` before `Audio`.
+materialized directly. Applications explicitly load the archive before loading audio.
 
 If an asset entry name has no useful extension, `SourceExtension` supplies the
 format hint needed by byte/stream audio backends.
@@ -272,6 +271,11 @@ AudioDefinitionSerializer.Save(
 
 ---
 
+Saving the manager also exports media from anonymous stream-backed archives into a
+sibling `.audio` directory. GSND stores relative loose-file references to those copies;
+the runtime resources and archive identities are unchanged. Required media is persisted
+by this runtime save overload, not by `FromManager` or definition-only conversion.
+
 ## Materializing runtime audio
 
 Editing or deserializing GSND does **not** require an audio backend.
@@ -299,46 +303,6 @@ to preserve an existing resource while applying the incoming portable settings.
 
 GSND does not persist current playback position or whether a sound happened to be
 playing or paused at the instant the definition was captured.
-
----
-
-## EngineState integration
-
-New EngineState saves persist audio through the GSND definition layer instead of
-serializing runtime `AudioResource` objects directly.
-
-The default is inline:
-
-```csharp
-state.SaveToFile(
-    "game.state",
-    parts: EngineStateParts.Audio);
-```
-
-To externalize audio:
-
-```csharp
-state.SaveToFile(
-    "game.state",
-    parts: EngineStateParts.Audio,
-    separateGsndFile: true);
-```
-
-For `game.state`, the external layout is:
-
-```text
-game.state
-game.audio/
-    audio.gsnd
-```
-
-EngineState restores asset files before GSND audio, so packed GAF references can
-resolve correctly.
-
-Older EngineState files that contain the pre-GSND `SoundResources` representation
-remain readable. New saves use GSND.
-
-See [[Serialization and EngineState]] for the full snapshot and dependency model.
 
 ---
 
@@ -413,20 +377,9 @@ snapshot.
 
 - [[Audio]]
 - [[Assets Files]]
-- [[Serialization and EngineState]]
+- [[Native Content Serialization]]
 - [[NAudio|Audio---NAudio]]
 - [[Browser Audio|Audio---Browser-Audio]]
-
-## Preserving definition origins in EngineState
-
-`EngineStateSaveOptions` supports `DefinitionPersistence.PreserveSource` for this
-format. A definition loaded from a named GAF can retain `AssetsFilePath` and
-`AssetEntryName`; a loose definition can retain its path. EngineState compares current
-serializable state with its loaded baseline and falls back when it changed. Packed
-loads use `AssetsFile.SourcePath`, including an explicitly supplied stream origin;
-anonymous archives cannot produce path-based provenance. See
-[Definition persistence options](Serialization-and-EngineState#definition-persistence-options)
-for collection ownership, generated identities, relative paths, and safe fallback.
 
 ## Audio preview
 

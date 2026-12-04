@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Drawing;
-using System.Runtime.Serialization;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Coordinates;
 using Gondwana.Drawing.Direct;
@@ -35,7 +34,6 @@ namespace Gondwana.Scenes;
 /// vertically for seamless tiling effects.
 /// </para>
 /// </remarks>
-[JsonObject(IsReference = true)]
 public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
 {
     #region events
@@ -143,15 +141,15 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     private bool _fixedGridRenderEligible = true;
     private bool _sceneLayerTileArrayExternallyExposed;
 
-    [JsonIgnore] internal float EffectOpacity { get; set; } = 1f;
+    internal float EffectOpacity { get; set; } = 1f;
 
-    [JsonIgnore] internal float EffectReveal { get; set; } = 1f;
+    internal float EffectReveal { get; set; } = 1f;
 
-    [JsonIgnore] internal EffectDirection EffectRevealDirection { get; set; } = EffectDirection.FromLeftToRight;
+    internal EffectDirection EffectRevealDirection { get; set; } = EffectDirection.FromLeftToRight;
 
-    [JsonIgnore] internal PointF EffectOffsetFactor { get; set; } = PointF.Empty;
+    internal PointF EffectOffsetFactor { get; set; } = PointF.Empty;
 
-    [JsonIgnore] internal PointF EffectOffsetPx { get; set; } = PointF.Empty;
+    internal PointF EffectOffsetPx { get; set; } = PointF.Empty;
 
     #endregion private fields
 
@@ -185,43 +183,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
             coordinateSystem);
     }
 
-    [JsonConstructor]
-    private SceneLayer() : this(0, 0) { }
-
-    [OnDeserialized]
-    private void OnDeserialized(StreamingContext context)
-    {
-        // Preserve the deserialized tiles and presentation state. Re-running
-        // InitValues here used to replace every loaded tile with an empty cell.
-        bool fastPathEligible = true;
-        int? fixedZOrder = null;
-
-        for (int x = 0; x < GridColumnCount; x++)
-            for (int y = 0; y < GridRowCount; y++)
-            {
-                var tile = _sceneLayerTileArray[x, y] ??= new SceneLayerTile(this);
-                tile.parentSceneLayer = this;
-
-                if (tile.Transform != TileTransform.Identity)
-                    TransformedTiles.Add(tile);
-
-                tile.sceneLayerCoordinates = new Point(x, y);
-
-                if (tile.GetType() != typeof(SceneLayerTile) || tile.EnableFog)
-                    fastPathEligible = false;
-
-                if (fixedZOrder.HasValue && fixedZOrder.Value != tile.ZOrder)
-                    fastPathEligible = false;
-                else
-                    fixedZOrder ??= tile.ZOrder;
-            }
-
-        _fixedGridRenderEligible = fastPathEligible;
-        _fixedGridRenderEligibilityDirty = false;
-        _sceneLayerTileArrayExternallyExposed = false;
-        BuildTileColliders();
-    }
-
     /// <summary>
     /// Finalizes an instance of the <see cref="SceneLayer"/> class, releasing resources if the layer
     /// was not explicitly disposed.
@@ -249,12 +210,12 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// to layers (such as layer-specific properties, AI navigation data, weather effects, or
     /// custom attributes) without modifying the core <see cref="SceneLayer"/> class. Values
     /// are accessed using strongly-typed <see cref="ValueKey{T}"/> instances. The value bag is
-    /// runtime-only and is intentionally excluded from JSON serialization.
+    /// runtime-only and is excluded from native definition capture.
     /// </remarks>
     [JsonIgnore]
     public TypedValueBag ValueBag { get; } = new();
 
-    [JsonIgnore] internal ISceneLayerCoordinates CoordinateSystem { get; private set; } = new OrthogonalCoordinates();
+    internal ISceneLayerCoordinates CoordinateSystem { get; private set; } = new OrthogonalCoordinates();
 
     /// <summary>
     /// Gets or sets the coordinate system type used by this layer for transforming between
@@ -280,7 +241,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// visual results if tile content was designed for a different projection.
     /// </para>
     /// </remarks>
-    [JsonProperty]
     public CoordinateSystemTypes CoordinateSystemType
     {
         get
@@ -323,7 +283,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// the layer within its parent scene. It can also be used to look up layers via
     /// <see cref="Scene.GetSceneLayerByID"/> or the scene's string indexer.
     /// </remarks>
-    [JsonProperty]
     public string ID { get; protected internal set; } = Guid.NewGuid().ToString();
 
     /// <summary>
@@ -335,10 +294,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// <see cref="Scene.AddLayer"/> and cleared when the layer is removed. The scene reference
     /// provides access to scene-level resources such as the collision world.
     /// </remarks>
-    [JsonIgnore]
     public Scene Scene { get; internal set; }
 
-    [JsonIgnore] internal RefreshQueue RefreshQueue { get; set; }
+    internal RefreshQueue RefreshQueue { get; set; }
 
     private int _zOrder = 0;
 
@@ -356,7 +314,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// a full scene refresh to ensure correct layer ordering.
     /// </para>
     /// </remarks>
-    [JsonProperty]
     public int ZOrder
     {
         get => _zOrder;
@@ -389,7 +346,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// Setting this property raises the <see cref="ParallaxChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
-    [JsonProperty]
     public float Parallax
     {
         get { return _parallax; }
@@ -415,7 +371,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// height atomically with a single event.
     /// </para>
     /// </remarks>
-    [JsonProperty]
     public int TileHeight
     {
         get { return _tileHeight; }
@@ -441,7 +396,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// height atomically with a single event.
     /// </para>
     /// </remarks>
-    [JsonProperty]
     public int TileWidth
     {
         get { return _tileWidth; }
@@ -467,7 +421,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// parent scene's visible layer cache, and triggers a full scene refresh.
     /// </para>
     /// </remarks>
-    [JsonProperty]
     public bool Visible
     {
         get { return _visible; }
@@ -478,10 +431,8 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         }
     }
 
-    [JsonIgnore] internal HashSet<SceneLayerTile> TransformedTiles { get; } = new();
+    internal HashSet<SceneLayerTile> TransformedTiles { get; } = new();
 
-    [JsonProperty("SceneLayerTileArray")]
-    [JsonConverter(typeof(SceneLayerTileArrayConverter))]
     private SceneLayerTile[,] _sceneLayerTileArray; // array of points; 2 dimensions (X, Y)
 
     /// <summary>
@@ -503,7 +454,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// indexer properties (<c>layer[x, y]</c>, <c>layer[point]</c>, or <c>layer[pointf]</c>).
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public SceneLayerTile[,] SceneLayerTileArray
     {
         get
@@ -524,7 +474,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// This value is determined at layer creation time and represents the horizontal extent
     /// of the tile array. Valid column indices range from 0 to <c>GridColumnCount - 1</c>.
     /// </remarks>
-    [JsonIgnore]
     public int GridColumnCount => _sceneLayerTileArray.GetUpperBound(0) + 1;
 
     /// <summary>
@@ -535,10 +484,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// This value is determined at layer creation time and represents the vertical extent
     /// of the tile array. Valid row indices range from 0 to <c>GridRowCount - 1</c>.
     /// </remarks>
-    [JsonIgnore]
     public int GridRowCount => _sceneLayerTileArray.GetUpperBound(1) + 1;
 
-    [JsonProperty("WrapHorizontally")] private bool _wrapHoriz = false;
+    private bool _wrapHoriz = false;
 
     /// <summary>
     /// Gets or sets a value indicating whether this layer repeats along its column axis at the grid boundaries.
@@ -554,7 +502,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// Setting this property raises the <see cref="WrappingChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public bool WrapHorizontally
     {
         get { return _wrapHoriz; }
@@ -565,7 +512,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         }
     }
 
-    [JsonProperty("WrapVertically")] private bool _wrapVerti = false;
+    private bool _wrapVerti = false;
 
     /// <summary>
     /// Gets or sets a value indicating whether this layer repeats along its row axis at the grid boundaries.
@@ -581,7 +528,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// Setting this property raises the <see cref="WrappingChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public bool WrapVertically
     {
         get { return _wrapVerti; }
@@ -592,7 +538,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         }
     }
 
-    [JsonProperty("ShowGridLines")] private bool showGridLines = false;
+    private bool showGridLines = false;
 
     /// <summary>
     /// Gets or sets a value indicating whether grid lines should be rendered over this layer for debugging.
@@ -607,7 +553,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// Setting this property raises the <see cref="ShowGridLinesChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public bool ShowGridLines
     {
         get { return showGridLines; }
@@ -618,7 +563,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         }
     }
 
-    [JsonProperty("ShowCollisionBoxes")] private bool showCollisionBoxes = false;
+    private bool showCollisionBoxes = false;
 
     /// <summary>
     /// Gets or sets a value indicating whether collision boxes should be rendered over this layer for debugging.
@@ -634,7 +579,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// Setting this property raises the <see cref="ShowCollisionBoxesChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public bool ShowCollisionBoxes
     {
         get { return showCollisionBoxes; }
@@ -647,7 +591,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
 
     // World-space origin (in pixels) of this layer's (0,0) tile.
     // Usually (0,0); can be shifted to move the entire layer as a block.
-    [JsonProperty("OriginPx")] private Point _originPx = Point.Empty;
+    private Point _originPx = Point.Empty;
 
     /// <summary>
     /// Gets or sets the world-space pixel origin of this layer's (0,0) tile position.
@@ -664,7 +608,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// Setting this property raises the <see cref="OriginPxChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public Point OriginPx
     {
         get => _originPx;
@@ -687,10 +630,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// collision detection state for all collidable entities within the scene. It is automatically
     /// created when the scene is initialized and is used by the engine's collision resolution system.
     /// </remarks>
-    [JsonIgnore]
     public ColliderRegistry ColliderRegistry { get; private set; } = new();
 
-    [JsonIgnore] internal CollisionResolver CollisionResolver { get; private set; } = null!;
+    internal CollisionResolver CollisionResolver { get; private set; } = null!;
 
     /// <summary>
     /// Gets the registry of collision groups used to organize and manage collision detection within the scene.
@@ -699,14 +641,12 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// handling of collision logic. The registry is initialized automatically and provides methods for adding,
     /// removing, and querying collision groups as needed. This is a shim that points to the same
     /// property on the parent Scene.</remarks>
-    [JsonIgnore]
     public CollisionGroupRegistry CollisionGroups => Scene.CollisionGroups;
 
     /// <summary>
     /// Gets or sets the scene collision profile applied to fixed tiles on this layer.
     /// The default is <see cref="CollisionProfileNames.World"/>.
     /// </summary>
-    [JsonProperty]
     public string DefaultTileCollisionProfile
     {
         get => _defaultTileCollisionProfile;

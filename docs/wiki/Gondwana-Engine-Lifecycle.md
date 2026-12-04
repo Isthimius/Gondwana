@@ -167,13 +167,12 @@ When `Engine.Initialize(...)` runs, the ordered flow is:
 2. Raise `PreInitialization`.
 3. Load `EngineConfiguration` from disk.
 4. Apply logging mode.
-5. Merge any configured `EngineState` files.
-6. Initialize keyboard and mouse pollers if adapters were supplied.
-7. Store the touch adapter if supplied, and replace the gamepad manager only when a non-null manager was supplied. A manager already installed by a platform host is preserved.
-8. Raise `PostInitialization`.
-9. Invoke registered plugin `OnInitialize` hooks.
-10. Mark `IsInitialized = true`.
-11. Raise `InitializationComplete`.
+5. Initialize keyboard and mouse pollers if adapters were supplied.
+6. Store the touch adapter if supplied, and replace the gamepad manager only when a non-null manager was supplied. A manager already installed by a platform host is preserved.
+7. Raise `PostInitialization`.
+8. Invoke registered plugin `OnInitialize` hooks.
+9. Mark `IsInitialized = true`.
+10. Raise `InitializationComplete`.
 
 ### Initialization event order
 

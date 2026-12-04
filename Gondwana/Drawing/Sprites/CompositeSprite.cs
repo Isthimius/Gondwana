@@ -1,10 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Drawing;
 using System.Numerics;
-using System.Runtime.Serialization;
 using Gondwana.Physics.Movement;
 using Gondwana.Scenes;
-using Newtonsoft.Json;
 
 namespace Gondwana.Drawing.Sprites;
 
@@ -14,12 +12,11 @@ namespace Gondwana.Drawing.Sprites;
 /// </summary>
 public class CompositeSprite : IMovableOnSceneLayer
 {
-    [JsonProperty] private readonly List<Sprite> _children = new();
+    private readonly List<Sprite> _children = new();
 
     /// <summary>
     /// Gets or sets the anchor mode that determines how the composite's position is calculated relative to its children.
     /// </summary>
-    [JsonProperty]
     public CompositeAnchorMode AnchorMode { get; set; } = CompositeAnchorMode.TopLeft;
 
     #region ctor
@@ -47,13 +44,6 @@ public class CompositeSprite : IMovableOnSceneLayer
     {
     }
 
-    [OnDeserialized]
-    private void OnDeserialized(StreamingContext context)
-    {
-        foreach (var sprite in _children)
-            sprite.Disposing += sprite_Disposing;
-    }
-
     #endregion ctor
 
     #region IMovable / IMovableOnSceneLayer
@@ -61,14 +51,12 @@ public class CompositeSprite : IMovableOnSceneLayer
     /// <summary>
     /// Gets the movement space used for positioning this composite sprite.
     /// </summary>
-    [JsonIgnore]
     public MovementSpace PositionSpace => MovementSpace.Grid;
 
     /// <summary>
     /// Gets the scene layer that all child sprites belong to.
     /// </summary>
     /// <exception cref="InvalidOperationException">Thrown when the composite has no children.</exception>
-    [JsonIgnore]
     public SceneLayer SceneLayer
     {
         get
@@ -272,14 +260,12 @@ public class CompositeSprite : IMovableOnSceneLayer
     /// <summary>
     /// Gets a read-only collection of all child sprites in this composite.
     /// </summary>
-    [JsonIgnore]
     public ReadOnlyCollection<Sprite> Children => _children.AsReadOnly();
 
     /// <summary>
     /// Gets the bounding rectangle that encompasses all child sprites.
     /// Returns <see cref="Rectangle.Empty"/> if there are no children.
     /// </summary>
-    [JsonIgnore]
     public Rectangle Range
     {
         get

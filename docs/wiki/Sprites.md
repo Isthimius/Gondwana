@@ -32,7 +32,7 @@ Sprites are not an ECS entity type, and they are not generic screen-space images
 - [Cloning sprites](#cloning-sprites)
 - [Composite sprites](#composite-sprites)
 - [Events and lifecycle](#events-and-lifecycle)
-- [Saving sprites with EngineState](#saving-sprites-with-enginestate)
+- [Saving sprites with native definitions](#saving-sprites-with-native-definitions)
 - [Common mistakes](#common-mistakes)
 - [Quick reference](#quick-reference)
 - [Where to read next](#where-to-read-next)
@@ -840,31 +840,22 @@ SpriteManager.Instance.Clear();
 
 ---
 
-## Saving sprites with EngineState
+## Saving sprites with native definitions
 
-Sprites are included as one clean GSPR collection when `EngineStateParts.Sprites` is selected. Use `separateGsprFile: true` to write one external collection file, or leave it false for an inline definition. See [[.gspr Files|GSPR-Files]].
+Use GSPR to capture current representable sprite properties:
 
 ```csharp
-Engine.Instance.State.SaveToFile(
-    "savegame.json",
-    parts:
-        EngineStateParts.Tilesheets |
-        EngineStateParts.Cycles |
-        EngineStateParts.Scenes |
-        EngineStateParts.Sprites);
+SpriteDefinitionSerializer.Save("content/player.gspr", sprite);
 ```
 
-Include the related scenes, tilesheets, and cycles when the saved sprites refer to them. A sprite is not a self-contained image file; its frame and layer belong to the larger engine object graph.
+Load the referenced tilesheets, animations, and scenes explicitly before using
+`SpriteDefinitionSerializer.LoadSprites`. Scene and layer identities bind the materialized
+sprite to the registered layer. Ordinary runtime construction initializes the movement
+controller, collider, animator, and invalidation behavior.
 
-Serialized sprite state includes its layer reference, frame, grid position, alignment, nudges, render size, visibility, Z-order, and supported collision settings. Runtime helpers such as the animator, movement controller, and collider are rebuilt after deserialization.
-
-Active movement commands, event subscriptions, and live animation playback should be treated as transient runtime state and re-established by game logic when needed.
-
-`Sprite.ValueBag` is marked `JsonIgnore` and is not included in EngineState JSON.
-
-See [[Serialization and EngineState]] for load-versus-merge behavior and state dependency details.
-
----
+Active movement, callbacks, elapsed animation time, and runtime metadata are transient.
+The application recreates gameplay behavior from its own rules and save model. See
+[[Native Content Serialization]] and [[Game State Files]].
 
 ## Common mistakes
 
@@ -992,7 +983,7 @@ If you remember only one distinction, remember this one:
 - [[DirectDrawing]] — engine-managed visuals that are not sprites or layer tiles
 - [[Rendering Order and Z-Order]] — layer, drawable, view, and overlay ordering
 - [[Dirty Regions and Refresh Queues]] — bitmap dirty-region invalidation
-- [[Serialization and EngineState]] — saving and restoring engine registries
+- [[Native Content Serialization]] — native content persistence
 
 Relevant source files:
 

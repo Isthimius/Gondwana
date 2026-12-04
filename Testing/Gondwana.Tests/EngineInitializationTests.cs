@@ -9,6 +9,31 @@ namespace Gondwana.Tests;
 [Collection("Global engine state")]
 public sealed class EngineInitializationTests
 {
+    /// <summary>Engine metadata retains typed-key semantics without changing the singleton's lifecycle.</summary>
+    [Fact]
+    public void ValueBag_RetainsTypedKeysAndIsNotPersisted()
+    {
+        var engine = CreateEngineInstance();
+        var key = new ValueKey<int>("score");
+
+        try
+        {
+            Assert.Same(engine.ValueBag, engine.ValueBag);
+            engine.ValueBag.Set(key, 42);
+            Assert.True(engine.ValueBag.TryGet(new ValueKey<int>("score"), out var score));
+            Assert.Equal(42, score);
+            Assert.Throws<InvalidCastException>(() => engine.ValueBag.TryGet(new ValueKey<string>("score"), out _));
+            Assert.DoesNotContain("score", Newtonsoft.Json.JsonConvert.SerializeObject(engine.ValueBag));
+            Assert.NotSame(Engine.Instance.ValueBag, engine.ValueBag);
+        }
+        finally
+        {
+            engine.ValueBag.Clear();
+            engine.Profiler.Dispose();
+            GC.SuppressFinalize(engine);
+        }
+    }
+
     /// <summary>
     /// Verifies timer-driven simulation events carry fixed deltas and profiler counts steps independently of rendering.
     /// </summary>
@@ -269,6 +294,8 @@ public sealed class EngineInitializationTests
     public async Task Dispose_WhenCalledInsideCycleOnEngineThread_DefersManagedCleanupUntilCycleReturns()
     {
         var engine = CreateEngineInstance();
+        var metadataKey = new ValueKey<int>("pending-disposal");
+        engine.ValueBag.Set(metadataKey, 1);
         Task? cycleTask = null;
 
         var disposeObservedInsideCycle =
@@ -282,6 +309,7 @@ public sealed class EngineInitializationTests
             engine.BeforeBackgroundTasksExecute += () =>
             {
                 engine.Dispose();
+                Assert.True(engine.ValueBag.TryGet(metadataKey, out _));
                 disposeObservedInsideCycle.SetResult(engine.IsDisposed);
             };
 
@@ -299,6 +327,7 @@ public sealed class EngineInitializationTests
 
             Assert.False(wasDisposedInsideCycle);
             Assert.True(SpinWait.SpinUntil(() => engine.IsDisposed, TimeSpan.FromSeconds(2)));
+            Assert.False(engine.ValueBag.TryGet(metadataKey, out _));
         }
         finally
         {

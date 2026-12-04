@@ -1,8 +1,6 @@
-using System.Runtime.Serialization;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Serialization;
 using Gondwana.Timers;
-using Newtonsoft.Json;
 
 namespace Gondwana.Drawing.Animation;
 
@@ -10,27 +8,26 @@ namespace Gondwana.Drawing.Animation;
 /// References a FrameSequence object, along with a particular
 /// Throttle value for animating through Frame objects
 /// </summary>
-[JsonObject(IsReference = true)]
 public class Cycle : ICloneable, IDisposable
 {
-    [Newtonsoft.Json.JsonIgnore] internal DefinitionProvenance? DefinitionProvenance { get; set; }
+    internal DefinitionProvenance? DefinitionProvenance { get; set; }
 
     #region fields
 
     /// <summary>
     /// The frame sequence used by this animation cycle
     /// </summary>
-    [JsonProperty] public FrameSequence Sequence;
+    public FrameSequence Sequence;
 
     /// <summary>
     /// The unique identifier key for this cycle
     /// </summary>
-    [JsonProperty] public readonly string CycleKey;
+    public readonly string CycleKey;
 
     /// <summary>
     /// Indicates whether the tile should be hidden when the cycle completes
     /// </summary>
-    [JsonProperty] public readonly bool HideTileOnCycleEnd;
+    public readonly bool HideTileOnCycleEnd;
 
     internal long _throttle = 0;
 
@@ -73,15 +70,6 @@ public class Cycle : ICloneable, IDisposable
         HideTileOnCycleEnd = fromCycle.HideTileOnCycleEnd;
     }
 
-    [OnDeserialized()]
-    private void OnDeserialized(StreamingContext context)
-    {
-        if (Cycle._cycles.ContainsKey(CycleKey))
-            Cycle._cycles[CycleKey] = this;
-        else
-            Cycle._cycles.Add(CycleKey, this);
-    }
-
     #endregion constructors / destructor
 
     #region public properties
@@ -89,7 +77,6 @@ public class Cycle : ICloneable, IDisposable
     private double _throttleTime;
 
     /// <summary>Effective duration of the currently displayed frame.</summary>
-    [JsonIgnore]
     public double CurrentFrameDurationSeconds =>
         Sequence.GetDurationSeconds(Sequence.CurrentFrameIdx) ?? ThrottleTime;
 
@@ -105,7 +92,6 @@ public class Cycle : ICloneable, IDisposable
     /// <summary>
     /// Gets or sets the time in seconds between frame transitions in the animation cycle
     /// </summary>
-    [JsonProperty]
     public double ThrottleTime
     {
         get { return _throttleTime; }
@@ -119,7 +105,6 @@ public class Cycle : ICloneable, IDisposable
     /// <summary>
     /// Returns the total time in seconds for the Cycle
     /// </summary>
-    [JsonIgnore]
     public double TotalCycleTime
     {
         get
@@ -164,7 +149,6 @@ public class Cycle : ICloneable, IDisposable
     /// <summary>
     /// Gets or sets the next cycle to transition to when this cycle completes
     /// </summary>
-    [JsonProperty]
     public Cycle NextCycle { get; set; }
 
     #endregion public properties

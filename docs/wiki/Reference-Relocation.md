@@ -62,7 +62,7 @@ Authoring dependency locations, serialized self-origin metadata, and runtime pro
 - Source records retain their logical selector plus their physical dependency location.
 - Canonical `ToDocumentJson`, `SaveDocument`, `SaveAll`, and singleton `Save` omit redundant loose/packed root `Source` locations. Generated authoring markers retain their existing behavior. Raw member `ToJson` remains a compatibility projection and can include legacy source metadata.
 - Loading reconstructs physical source information from the actual file or GAF. Historical absolute dependency and source paths remain readable; stale persisted self locations do not override the actual loaded location. GTS retains its historical Generated authoring marker, while its load stamp records the actual source.
-- Transformed copies have destination authoring metadata but no load stamp. Only reloading committed content establishes runtime provenance eligible for `DefinitionPersistence.PreserveSource`. Member-specific baselines and logical member identities remain unchanged in that mechanism.
+- Transformed copies have destination authoring metadata but no load stamp. Only reloading committed content establishes runtime provenance that records the new physical source. Member-specific baselines and logical member identities remain unchanged in that mechanism.
 
 For unstamped authoring definitions, Save As can use fully qualified source metadata as a base; relative self-origin metadata is not resolved against the process working directory.
 

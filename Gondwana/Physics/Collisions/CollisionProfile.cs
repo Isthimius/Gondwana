@@ -1,5 +1,3 @@
-using Newtonsoft.Json;
-
 namespace Gondwana.Physics.Collisions;
 
 /// <summary>
@@ -15,7 +13,6 @@ public sealed class CollisionProfile
     /// <param name="collisionGroup">The name of the collision group assigned to the profile.</param>
     /// <param name="collidesWith">The names of the groups that this profile can collide with.</param>
     /// <param name="collidesWithAll">Whether this profile collides with every collision group.</param>
-    [JsonConstructor]
     public CollisionProfile(
         string name,
         string collisionGroup,

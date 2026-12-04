@@ -115,7 +115,7 @@ Gondwana.ZeldaPrototype/
 - Sprites move in fractional grid units. Gondwana derives world-pixel drawing and collision rectangles.
 - HUD, title, dialogue, inventory, and pause interfaces are view-bound `DirectRectangle` and `TextBlock` objects, so camera movement does not move them.
 - Health bars use world-bound `DirectRectangle` primitives and follow their target sprites automatically. This keeps the default build compatible with the public `2.*` packages while using the same current-source drawing APIs.
-- Save data uses a small game-specific DTO. `EngineState.ValueBag` is intentionally transient, while full `EngineState` persistence captures engine registries rather than serving as an arbitrary gameplay-save bag.
+- Save data uses a small game-specific DTO. `Engine.ValueBag` is runtime-only metadata. Native serializers persist content definitions; the game owns progress and reconstruction rules.
 
 ## Prototype limits
 
