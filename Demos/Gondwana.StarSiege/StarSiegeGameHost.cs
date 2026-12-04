@@ -152,7 +152,7 @@ internal sealed partial class StarSiegeGameHost(WinFormGpuRenderSurfaceControl s
             SizeRange = (minSize, maxSize),
             Color = color
         };
-        stars.Emitters.Add(emitter);
+        stars.AddEmitter(emitter);
 
         for (int i = 0; i < 10; i++)
         {

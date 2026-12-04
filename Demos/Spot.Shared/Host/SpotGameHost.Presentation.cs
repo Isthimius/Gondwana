@@ -46,7 +46,7 @@ internal sealed partial class SpotGameRuntime
 
         particleSurface.CullingMarginX = 1300f;
         particleSurface.ZOrder = 50;
-        particleSurface.Emitters.Add(GetSpots(769, 769));
+        particleSurface.AddEmitter(GetSpots(769, 769));
 
         if (MusicEnabled && _music is not null)
         {

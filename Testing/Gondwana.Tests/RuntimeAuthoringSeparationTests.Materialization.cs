@@ -153,8 +153,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
         {
             if (instance is Sprite sprite)
             {
-                SpriteManager.Instance._spriteList.Remove(sprite);
-                sprite.DisposeImmediate();
+                SpriteManager.Instance.RemoveImmediately(sprite);
             }
             else
                 ((IDisposable)instance).Dispose();

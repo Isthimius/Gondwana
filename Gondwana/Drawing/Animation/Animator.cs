@@ -1,3 +1,4 @@
+using Gondwana.Drawing.Sprites;
 using Gondwana.Timers;
 
 namespace Gondwana.Drawing.Animation;
@@ -30,7 +31,12 @@ public class Animator : IDisposable
 
     private readonly Tile parent;
     private bool cycling = false;
+    private bool _disposed;
+    private int _playbackVersion;
+    private Cycle _currentCycle;
     private long LastTick = EngineSimulationClock.GetCurrentTick();
+
+    private bool IsParentDisposalRequested => parent.IsDisposed || parent is Sprite { _pendingDispose: true };
 
     #endregion private/internal fields
 
@@ -68,7 +74,24 @@ public class Animator : IDisposable
     /// <summary>
     /// Gets or sets the current animation cycle being played.
     /// </summary>
-    public Cycle CurrentCycle { get; set; }
+    public Cycle CurrentCycle
+    {
+        get => _currentCycle;
+        set
+        {
+            if (ReferenceEquals(_currentCycle, value))
+                return;
+
+            _currentCycle = value;
+            _playbackVersion++;
+
+            if (value is null)
+            {
+                cycling = false;
+                Tile.UnregisterAnimation(parent);
+            }
+        }
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether the animation is currently cycling.
@@ -111,12 +134,11 @@ public class Animator : IDisposable
     /// </summary>
     public void StartAnimation()
     {
-        if (CurrentCycle != null)
+        if (!_disposed && !IsParentDisposalRequested && CurrentCycle != null && CurrentCycle.Sequence.FrameCount != 0)
         {
             cycling = true;
-
-            if (Tile.TilesAnimating.IndexOf(parent) == -1)
-                Tile.TilesAnimating.Add(parent);
+            _playbackVersion++;
+            Tile.RegisterAnimation(parent);
 
             if (Started != null)
                 Started(new AnimatorEventArgs(parent, this));
@@ -136,7 +158,7 @@ public class Animator : IDisposable
     /// <summary>
     /// Stops the current animation cycle.
     /// Raises the <see cref="Stopped"/> event and advances to the next cycle if one is configured.
-    /// If the next cycle is configured to hide the tile on cycle end, the parent tile will be hidden.
+    /// If there is no next cycle and the stopped cycle requests it, the parent tile is hidden.
     /// </summary>
     public void StopAnimation()
     {
@@ -144,25 +166,38 @@ public class Animator : IDisposable
         if (cycling)
         {
             cycling = false;
-            CurrentCycle.Sequence.StopCycle();
+            int version = ++_playbackVersion;
+            var stoppedCycle = CurrentCycle;
+            stoppedCycle?.Sequence.StopCycle();
 
-            Tile.TilesAnimating.Remove(parent);
+            Tile.UnregisterAnimation(parent);
 
             if (Stopped != null)
                 Stopped(new AnimatorEventArgs(parent, this));
 
-            if (CurrentCycle?.NextCycle != null)
-                CurrentCycle = CurrentCycle.NextCycle;
-            else if (CurrentCycle?.NextCycle.HideTileOnCycleEnd == true)
+            // A callback may restart, replace or dispose this animator. Do not overwrite it.
+            if (_playbackVersion != version)
+                return;
+
+            if (stoppedCycle?.NextCycle != null)
+                CurrentCycle = stoppedCycle.NextCycle;
+            else if (stoppedCycle?.HideTileOnCycleEnd == true)
                 parent.Visible = false;
         }
     }
 
     internal void CycleAnimation(long currentTick)
     {
-        if (CurrentCycle is null)
+        if (!cycling || _disposed || IsParentDisposalRequested || CurrentCycle is null)
             return;
 
+        if (CurrentCycle.Sequence.FrameCount == 0)
+        {
+            StopAnimation();
+            return;
+        }
+
+        int version = _playbackVersion;
         var throttle = CurrentCycle.CurrentFrameThrottle;
 
         // if throttle is 0, stop the animation so loop doesn't hang
@@ -185,11 +220,17 @@ public class Animator : IDisposable
             // cycle the frame and set the sprite image; this will add it to RefreshQueue
             parent.CurrentFrame = CurrentCycle.Sequence.AdvanceFrame();
 
+            if (_playbackVersion != version || !cycling || IsParentDisposalRequested)
+                return;
+
             // raise the event
             Cycled?.Invoke(new AnimatorEventArgs(parent, this));
 
+            if (_playbackVersion != version || !cycling || IsParentDisposalRequested)
+                return;
+
             // if terminating cycle is done, stop the animation
-            if (CurrentCycle.Sequence.CycleFinished)
+            if (CurrentCycle.Sequence.FrameCount == 0 || CurrentCycle.Sequence.CycleFinished)
             {
                 StopAnimation();
                 return;
@@ -216,6 +257,10 @@ public class Animator : IDisposable
     /// </summary>
     public void Dispose()
     {
+        _disposed = true;
+        cycling = false;
+        _playbackVersion++;
+        Tile.UnregisterAnimation(parent);
         Started = null;
         Stopped = null;
         Cycled = null;

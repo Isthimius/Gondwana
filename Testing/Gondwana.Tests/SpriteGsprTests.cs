@@ -59,10 +59,8 @@ public sealed class SpriteGsprTests
         }
         finally
         {
-            SpriteManager.Instance._spriteList.Remove(original);
-            SpriteManager.Instance._spriteList.Remove(restored);
-            original.DisposeImmediate();
-            restored.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(original);
+            SpriteManager.Instance.RemoveImmediately(restored);
         }
     }
 

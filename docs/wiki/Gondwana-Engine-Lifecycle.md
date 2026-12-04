@@ -263,6 +263,18 @@ Cycle()
   → IEnginePlugin.OnPostCycle
 ```
 
+### Runtime collection ownership
+
+The simulation loop asks Tile to advance its private animation membership. Callback
+additions and re-registrations wait for the next animation pass; removals take effect
+immediately. See [[Tile Animation]] for catch-up and restart semantics.
+
+SpriteManager owns registration and both deferred and immediate teardown. Movement and
+disposal callbacks run outside its membership lock; normal `Sprite.Dispose()` and manager
+removal remain deferred. Render-surface and plugin inspection return cached read-only
+snapshots, while Scene and View inspection are live read-only views. None of these views
+makes their contained runtime objects immutable or changes platform thread affinity.
+
 ### Background phase details
 
 The background phase is where Gondwana advances simulation-oriented work:

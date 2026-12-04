@@ -44,8 +44,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
     {
         foreach (var sprite in SpriteManager.Instance.AllSprites)
         {
-            SpriteManager.Instance._spriteList.Remove(sprite);
-            sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
 
         Scene.ClearAllScenes();
@@ -374,8 +373,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
 
         foreach (var sprite in SpriteManager.Instance.AllSprites)
         {
-            SpriteManager.Instance._spriteList.Remove(sprite);
-            sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
 
         var sprites = SpriteDefinitionSerializer.Instance.LoadAllSprites(path);
@@ -458,8 +456,10 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
 
         animations.Definitions[1].NextCycleKey = "missing";
         Assert.ThrowsAny<Exception>(() => AnimationDefinitionSerializer.Instance.ToAllCycles(animations));
-        Assert.Same(cycles[0], Cycle._cycles["walk"]);
-        Assert.Same(cycles[1], Cycle._cycles["run"]);
+        Assert.True(Cycle.TryGetRegisteredCycle("walk", out var restoredWalk));
+        Assert.Same(cycles[0], restoredWalk);
+        Assert.True(Cycle.TryGetRegisteredCycle("run", out var restoredRun));
+        Assert.Same(cycles[1], restoredRun);
         otherSheet.Image.AssetEntryName = "missing.png";
         TilesheetDefinitionSerializer.Instance.SaveDocument(PathFor("gts"), sheets);
         var previous = TilesheetRegistry.Instance.GetAll().ToArray();

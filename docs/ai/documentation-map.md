@@ -62,6 +62,16 @@ When a rendering question crosses multiple areas, also consult **Coordinate Spac
 
 Do not assume the CPU bitmap and GPU paths use the same invalidation or presentation strategy.
 
+## Collection ownership and animation
+
+- **Tile Animation** — active membership, callback ordering, canonical cycles versus playback
+  clones, and copy-on-write frame editing.
+- **Sprites** — snapshot inspection, deferred removal, movement and disposal callbacks.
+- **Scenes and SceneLayers**, **Tilesheets**, **Collision Detection**, **Rendering Pipeline** —
+  live views, cached snapshots and supported owner mutation APIs.
+- [Runtime collection inventory](runtime-collection-inventory.md) — source-level review,
+  synchronization and performance considerations.
+
 ## Systems
 
 Relevant pages include:

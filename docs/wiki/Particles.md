@@ -38,6 +38,11 @@ The `ParticleSurface` owns simulation and rendering.
 
 Emitters are configuration objects describing **how new particles enter that simulation**.
 
+`ParticleSurface.Emitters` is a cached live read-only view in emission order. Use
+`AddEmitter`, `RemoveEmitter` and `ClearEmitters` on the engine thread to change
+membership. Existing emitter objects remain editable. Removing an emitter does
+not remove particles it already emitted; those particles finish their normal lifetime.
+
 ---
 
 ## The important types
@@ -160,7 +165,7 @@ var sparks = new ParticleEmitter
     Color = SKColors.BlueViolet
 };
 
-particles.Emitters.Add(sparks);
+particles.AddEmitter(sparks);
 ```
 
 Once added, that emitter continuously creates particles.
@@ -759,7 +764,7 @@ There are two ways to create particles.
 Add an emitter to the surface:
 
 ```csharp
-particles.Emitters.Add(emitter);
+particles.AddEmitter(emitter);
 ```
 
 Its `EmitRate` continuously generates particles.
@@ -798,7 +803,7 @@ var sparks = new ParticleEmitter
     Color = SKColors.BlueViolet
 };
 
-particles.Emitters.Add(sparks);
+particles.AddEmitter(sparks);
 ```
 
 The important ingredients are:
@@ -868,7 +873,7 @@ var rain = new ParticleEmitter
     }
 };
 
-particles.Emitters.Add(rain);
+particles.AddEmitter(rain);
 ```
 
 Each particle begins just above the viewport at a random X position.
@@ -901,7 +906,7 @@ var snow = new ParticleEmitter
     }
 };
 
-particles.Emitters.Add(snow);
+particles.AddEmitter(snow);
 ```
 
 Compared with rain:
@@ -932,7 +937,7 @@ var smoke = new ParticleEmitter
     BlendMode = SKBlendMode.SrcOver
 };
 
-particles.Emitters.Add(smoke);
+particles.AddEmitter(smoke);
 ```
 
 The important ingredients are:
@@ -970,7 +975,7 @@ var clouds = new ParticleEmitter
     BlendMode = SKBlendMode.SrcOver
 };
 
-particles.Emitters.Add(clouds);
+particles.AddEmitter(clouds);
 ```
 
 In a game, this becomes more convincing when paired with a cloud bitmap:
@@ -1180,10 +1185,10 @@ var smoke = new ParticleEmitter
 Then combine them:
 
 ```csharp
-particles.Emitters.Add(fire);
-particles.Emitters.Add(sparks);
-particles.Emitters.Add(embers);
-particles.Emitters.Add(smoke);
+particles.AddEmitter(fire);
+particles.AddEmitter(sparks);
+particles.AddEmitter(embers);
+particles.AddEmitter(smoke);
 ```
 
 No special "campfire particle system" is required. The effect emerges from layering several simple emitters.
@@ -1332,7 +1337,7 @@ smoke.OnUpdate = (emitter, dt) =>
             p.Y + 10f);
 };
 
-particles.Emitters.Add(smoke);
+particles.AddEmitter(smoke);
 ```
 
 Existing smoke continues moving independently. Only newly emitted smoke follows the updated emitter position.

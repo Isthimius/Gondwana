@@ -192,8 +192,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
         }
         finally
         {
-            SpriteManager.Instance._spriteList.Remove(sprite);
-            sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
     }
 
@@ -315,8 +314,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
         }
         finally
         {
-            SpriteManager.Instance._spriteList.Remove(sprite);
-            sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
     }
 

@@ -207,7 +207,9 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// in which they were added. For rendering purposes, use <see cref="VisibleSceneLayers"/>
     /// which returns only visible layers sorted by z-order.
     /// </remarks>
-    public ReadOnlyCollection<SceneLayer> SceneLayers => _sceneLayers.AsReadOnly();
+    public ReadOnlyCollection<SceneLayer> SceneLayers => _readOnlySceneLayers ??= _sceneLayers.AsReadOnly();
+
+    private ReadOnlyCollection<SceneLayer>? _readOnlySceneLayers;
 
     private ReadOnlyCollection<SceneLayer>? _visibleSortedCache;
     private bool _visibleSortedDirty = true;
@@ -816,6 +818,7 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     #region static helpers
 
     private readonly static List<Scene> _allScenes = [];
+    private static readonly ReadOnlyCollection<Scene> _readOnlyAllScenes = _allScenes.AsReadOnly();
 
     /// <summary>
     /// Retrieves a scene from the global scene collection by its unique identifier.
@@ -852,7 +855,7 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// Changes to the underlying collection (such as creating or disposing scenes) will be
     /// reflected in subsequent calls to this method.
     /// </remarks>
-    public static ReadOnlyCollection<Scene> GetAllScenes() => _allScenes.AsReadOnly();
+    public static ReadOnlyCollection<Scene> GetAllScenes() => _readOnlyAllScenes;
 
     /// <summary>
     /// Disposes all active scenes in the global scene collection, releasing all resources.

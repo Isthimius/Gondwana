@@ -579,7 +579,20 @@ foreach (Sprite sprite in SpriteManager.Instance.AllSprites)
 }
 ```
 
-`AllSprites` returns a read-only snapshot, so callers cannot directly modify the manager's internal list.
+`AllSprites` returns a detached read-only snapshot. `Count` and `Contains(sprite)` inspect
+membership without making a snapshot, including sprites awaiting deferred disposal. Create
+sprites with `CreateSprite` or `CloneSprite`, and request removal with `Remove`, `Clear`, or
+`sprite.Dispose()`. Sprite properties remain mutable.
+
+The manager detaches disposed sprites under its collection lock and invokes disposal
+callbacks outside that lock. Movement also invokes application callbacks outside the lock,
+using a cached membership snapshot in entry order, rebuilt only after membership changes. Sprites created during a movement pass begin moving
+on the next pass. Serializer rollback uses internal immediate cleanup, including animation,
+collision and composite relationships; normal game-facing removal remains deferred.
+
+Disposal subscribers run in registration order even if an earlier subscriber throws.
+Cleanup finishes before callback failures are reported as an `AggregateException`, so
+composite children can still detach. Repeated disposal does not invoke subscribers again.
 
 ### Find by nickname
 

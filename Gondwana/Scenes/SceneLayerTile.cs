@@ -96,12 +96,7 @@ public class SceneLayerTile : Tile
             _transform = value;
 
             if (!ReferenceEquals(SceneLayer, SceneLayer.Empty))
-            {
-                if (value == TileTransform.Identity)
-                    SceneLayer.TransformedTiles.Remove(this);
-                else
-                    SceneLayer.TransformedTiles.Add(this);
-            }
+                SceneLayer.UpdateTransformedTile(this);
 
             SceneLayer.RefreshQueue.AddWorldRect(DrawLocationWorld);
         }
@@ -177,8 +172,8 @@ public class SceneLayerTile : Tile
     /// <inheritdoc/>
     public override void Dispose()
     {
-        parentSceneLayer?.TransformedTiles.Remove(this);
         base.Dispose();
+        parentSceneLayer?.UpdateTransformedTile(this);
         GC.SuppressFinalize(this);
     }
 

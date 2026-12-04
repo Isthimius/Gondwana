@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.ObjectModel;
 using Gondwana.Drawing.Tilesheets;
 
 namespace Gondwana.Drawing.Animation;
@@ -16,6 +17,7 @@ public struct FrameSequence : IEnumerable<Frame>
     public CycleType SequenceCycleType;
 
     private List<Frame> frameList;
+    private ReadOnlyCollection<Frame>? _readOnlyFrames;
 
     private List<double?>? frameDurations;
 
@@ -85,7 +87,8 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <param name="frames">The list of frames to include in the sequence</param>
     public FrameSequence(List<Frame> frames)
     {
-        frameList = frames;
+        ArgumentNullException.ThrowIfNull(frames);
+        frameList = new List<Frame>(frames);
         SequenceCycleType = CycleType.Simple;
         currentFrameIdx = 0;
         curFrameIncrement = 1;
@@ -128,7 +131,7 @@ public struct FrameSequence : IEnumerable<Frame>
             if (frameList == null)
                 SetDefaults();
 
-            return frameList[currentFrameIdx];
+            return frameList.Count == 0 ? default : frameList[currentFrameIdx];
         }
     }
 
@@ -141,11 +144,18 @@ public struct FrameSequence : IEnumerable<Frame>
     }
 
     /// <summary>
-    /// Gets a read-only view of the list of frames in the sequence
+    /// Gets a cached read-only frame snapshot. AddFrame and RemoveFrame edit this sequence;
+    /// earlier snapshots and playback copies retain their frame order and timing.
     /// </summary>
     public IList<Frame> FrameList
     {
-        get { return frameList.AsReadOnly(); }
+        get
+        {
+            if (frameList == null)
+                SetDefaults();
+
+            return _readOnlyFrames ??= frameList.AsReadOnly();
+        }
     }
 
     #endregion properties
@@ -201,6 +211,10 @@ public struct FrameSequence : IEnumerable<Frame>
         if (frameList == null)
             SetDefaults();
 
+        // FrameSequence is a value type. Copy on edit keeps another cycle's cursor and
+        // per-occurrence timing consistent with the frame list it originally received.
+        frameList = new List<Frame>(frameList);
+        _readOnlyFrames = null;
         frameList.Add(frame);
         return frame;
     }
@@ -211,14 +225,30 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <param name="idx">The zero-based index of the frame to remove</param>
     public void RemoveFrame(int idx)
     {
-        if (idx < frameList.Count)
+        if (idx < 0)
+            throw new ArgumentOutOfRangeException(nameof(idx));
+
+        if (idx < FrameCount)
         {
+            frameList = new List<Frame>(frameList);
+            _readOnlyFrames = null;
             frameList.RemoveAt(idx);
 
             if (frameDurations is not null && idx < frameDurations.Count)
             {
                 frameDurations = new(frameDurations);
                 frameDurations.RemoveAt(idx);
+            }
+
+            if (idx < currentFrameIdx)
+                currentFrameIdx--;
+
+            currentFrameIdx = Math.Clamp(currentFrameIdx, 0, Math.Max(0, frameList.Count - 1));
+
+            if (frameList.Count == 0)
+            {
+                curFrameIncrement = 1;
+                cycleFinished = true;
             }
         }
     }
@@ -243,6 +273,12 @@ public struct FrameSequence : IEnumerable<Frame>
 
     internal Frame AdvanceFrame()
     {
+        if (FrameCount == 0)
+        {
+            cycleFinished = true;
+            return default;
+        }
+
         switch (SequenceCycleType)
         {
             case CycleType.PingPong:

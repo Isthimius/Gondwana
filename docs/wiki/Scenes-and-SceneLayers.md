@@ -36,6 +36,22 @@ Think of a Scene as a folder, and each SceneLayer as a transparent sheet inside 
 
 ---
 
+## Tile storage and inspection
+
+Use `layer[column, row]`, `layer[point]`, `foreach` over the layer, `GridColumnCount`, and
+`GridRowCount` to inspect the grid. Tile properties, including `CurrentFrame`, `Transform`,
+`ZOrder` and `EnableFog`, remain editable. The former `SceneLayerTileArray` property has
+been removed; there is no public backing array or array replacement setter. Construct
+layers through the existing Scene APIs and replace layers through their owner.
+
+Grid inspection no longer disables the fixed-grid snapshot optimization. Tile property
+changes still maintain eligibility and render invalidation. The layer privately tracks
+transformed tiles from their current transform and removes disposed tiles, preserving
+bounds expansion, wrapping, rendering order checks and GPU diagnostics.
+
+`Scene.SceneLayers` and `ViewManager.Views` remain cached live read-only views. Their
+owning Scene and ViewManager APIs control membership; the contained objects stay mutable.
+
 ## Where to read next
 - [[Tiles and Tile-Based SceneLayers]] — fixed grid cells, tiles, adjacency, wrapping, animation, and collision
 - [[Rendering Order and Z-Order]] — how layers and their drawables are stacked

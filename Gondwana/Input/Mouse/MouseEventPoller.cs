@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Drawing;
 using Gondwana.Input.Keyboard;
 
@@ -104,7 +105,10 @@ public sealed class MouseEventPoller : IDisposable
     /// This provides direct access to button states outside of event handling, useful for
     /// polling-based input checks in game loops or update methods.
     /// </summary>
-    public IReadOnlyDictionary<MouseButton, MouseButtonState> ButtonStates => _buttonStates;
+    public IReadOnlyDictionary<MouseButton, MouseButtonState> ButtonStates =>
+        _readOnlyButtonStates ??= new ReadOnlyDictionary<MouseButton, MouseButtonState>(_buttonStates);
+
+    private ReadOnlyDictionary<MouseButton, MouseButtonState>? _readOnlyButtonStates;
 
     /// <summary>
     /// Gets the most recent scroll wheel delta value captured during the last poll.

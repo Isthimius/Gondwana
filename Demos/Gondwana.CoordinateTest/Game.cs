@@ -323,7 +323,7 @@ public class Game : IDisposable
             GaussianStdDev01 = 0.45f
         };
 
-        //_particleSurface.Emitters.Add(GetSmoke(bounds.Width, bounds.Height));
+        //_particleSurface.AddEmitter(GetSmoke(bounds.Width, bounds.Height));
     }
 
 #pragma warning disable IDE0051 // Optional demo preset retained for manual selection.

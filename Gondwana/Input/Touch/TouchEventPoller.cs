@@ -65,9 +65,10 @@ public sealed class TouchEventPoller : ITouchInput, IDisposable
     }
 
     private readonly Dictionary<int, TouchPoint> _activeTouches = new();
-    private TouchPoint[] _activeTouchesSnapshot = Array.Empty<TouchPoint>();
+    private IReadOnlyList<TouchPoint> _activeTouchesSnapshot = Array.Empty<TouchPoint>();
 
     /// <inheritdoc />
+    /// <remarks>Returns a read-only snapshot replaced by polling; captured membership stays stable.</remarks>
     public IReadOnlyList<TouchPoint> ActiveTouches => _activeTouchesSnapshot;
 
     /// <summary>
@@ -245,7 +246,9 @@ public sealed class TouchEventPoller : ITouchInput, IDisposable
             }
         }
 
-        _activeTouchesSnapshot = _activeTouches.Values.ToArray();
+        _activeTouchesSnapshot = _activeTouches.Count == 0
+            ? Array.Empty<TouchPoint>()
+            : Array.AsReadOnly(_activeTouches.Values.ToArray());
 
         if (movementEmitted)
             Configuration._lastEventTick = tick;

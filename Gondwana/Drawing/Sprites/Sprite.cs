@@ -32,6 +32,10 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// <summary>
     /// Occurs when disposal begins.
     /// </summary>
+    /// <remarks>
+    /// Subscribers run in registration order. Callback failures are collected and reported as
+    /// an AggregateException after all subscribers and resource cleanup have completed.
+    /// </remarks>
     public event Action<Sprite>? Disposing;
 
     internal SceneLayer _sceneLayer;
@@ -44,6 +48,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     private float _rotation;
 
     internal bool _pendingDispose;
+    private bool _disposed;
 
     private PointF _sceneLayerCoordinates;
 
@@ -536,19 +541,43 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
         _pendingDispose = true;
     }
 
-    internal void DisposeImmediate()
+    internal void DisposeResources()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        _pendingDispose = true;
         GC.SuppressFinalize(this);
-        Disposing?.Invoke(this);
+        List<Exception>? errors = null;
 
-        if (_sceneLayer != null)
-            _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
+        try
+        {
+            foreach (var subscriber in Delegate.EnumerateInvocationList(Disposing))
+            {
+                try
+                {
+                    subscriber(this);
+                }
+                catch (Exception ex)
+                {
+                    (errors ??= new()).Add(ex);
+                }
+            }
+        }
+        finally
+        {
+            if (_sceneLayer != null)
+                _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
 
-        SpriteMoved = null;
-        VisualBoundsChanged = null;
-        Disposing = null;
+            SpriteMoved = null;
+            VisualBoundsChanged = null;
+            Disposing = null;
+            base.Dispose();
+        }
 
-        base.Dispose();
+        if (errors is not null)
+            throw new AggregateException("Sprite disposal callbacks failed.", errors);
     }
 
     private void InvalidateVisualChange(Rectangle oldBounds, Rectangle newBounds)

@@ -65,16 +65,16 @@ public partial class Form1 : Form
             10000);
 
         _particleSurface.CullingMarginX = 1300f;
-        _particleSurface.Emitters.Add(GetSparks(adapter.Width, adapter.Height));
-        //_particleSurface.Emitters.Add(GetColorfulSparks(adapter.Width, adapter.Height));
-        _particleSurface.Emitters.Add(GetRain(adapter.Width));
-        //_particleSurface.Emitters.Add(GetSnow(adapter.Width));
-        //_particleSurface.Emitters.Add(GetSmoke(adapter.Width, adapter.Height));
-        //_particleSurface.Emitters.Add(GetClouds(adapter.Width, adapter.Height));
-        _particleSurface.Emitters.Add(GetCampfireSparks(adapter.Width, adapter.Height));
-        _particleSurface.Emitters.Add(GetCampfire(adapter.Width, adapter.Height));
-        //_particleSurface.Emitters.Add(GetCampfireSmoke(adapter.Width, adapter.Height));
-        _particleSurface.Emitters.Add(GetCampfireEmbers(adapter.Width, adapter.Height));
+        _particleSurface.AddEmitter(GetSparks(adapter.Width, adapter.Height));
+        //_particleSurface.AddEmitter(GetColorfulSparks(adapter.Width, adapter.Height));
+        _particleSurface.AddEmitter(GetRain(adapter.Width));
+        //_particleSurface.AddEmitter(GetSnow(adapter.Width));
+        //_particleSurface.AddEmitter(GetSmoke(adapter.Width, adapter.Height));
+        //_particleSurface.AddEmitter(GetClouds(adapter.Width, adapter.Height));
+        _particleSurface.AddEmitter(GetCampfireSparks(adapter.Width, adapter.Height));
+        _particleSurface.AddEmitter(GetCampfire(adapter.Width, adapter.Height));
+        //_particleSurface.AddEmitter(GetCampfireSmoke(adapter.Width, adapter.Height));
+        _particleSurface.AddEmitter(GetCampfireEmbers(adapter.Width, adapter.Height));
 
         //_particleSurface.FadeOut(15f);
         //_particleSurface.FadeToCompleted += (s, e) => _particleSurface.Dispose();

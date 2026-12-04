@@ -68,6 +68,23 @@ A full GPU scene redraw does **not** necessarily mean every platform paint reren
 
 ---
 
+## Render surface membership
+
+`RenderSurfaceHostRegistry.All` returns a cached **read-only snapshot** in registration
+order. Captured membership remains stable while hosts are registered or disposed; read the
+property again to observe changes. Snapshots are rebuilt only when membership changes,
+so repeated simulation/render access does not allocate a defensive copy. Host objects
+retain their existing threading, resource ownership and disposal requirements.
+
+Lighting inspection follows the same ownership rule: `DirectLightLayer.Lights`,
+`DirectDarknessOverlay.RevealSources` and `DirectSceneLayerDarknessOverlay.RevealSources`
+are cached **live read-only views**. Use their owner
+add/remove/clear APIs to edit membership. Lighting objects remain mutable.
+
+`TextBlock.Lines` is also a cached live read-only view. Change text with `SetText`;
+the view reflects the next layout rebuild during drawing or measurement. Particle
+emitter membership uses `AddEmitter`, `RemoveEmitter` and `ClearEmitters`; see [[Particles]].
+
 ## Desktop engine cycle
 
 On the normal desktop engine loop, `Engine.Cycle()` performs simulation/background work and then, when the foreground interval is due, enters `DoForegroundTasks(tick)`.

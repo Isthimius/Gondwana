@@ -13,6 +13,33 @@ namespace Gondwana.Tests;
 [Collection("Global engine state")]
 public sealed class GamepadInputTests
 {
+    [Fact]
+    public void InspectionCannotMutateAdapterOrButtonMembership()
+    {
+        var input = new EngineInputSystems();
+        var manager = new TestGamepadManager();
+
+        try
+        {
+            input.GamepadManager = manager;
+            var poller = GamepadEventPoller.Instance!;
+            poller.StartMonitoringButton(manager.Adapter.GamepadId, "A");
+            var adapters = Assert.IsAssignableFrom<IList<IGamepadAdapter>>(poller.Adapters);
+            Assert.Throws<NotSupportedException>(() => adapters.Clear());
+            var configs = poller.AllButtonConfigsByGamepadId;
+            var buttons = Assert.IsAssignableFrom<IDictionary<string, GamepadButtonEventConfiguration>>(
+                configs[manager.Adapter.GamepadId]);
+
+            Assert.Throws<NotSupportedException>(() => buttons.Clear());
+            ((IDictionary<string, IReadOnlyDictionary<string, GamepadButtonEventConfiguration>>)configs).Clear();
+            Assert.True(poller.AllButtonConfigsByGamepadId[manager.Adapter.GamepadId].ContainsKey("A"));
+        }
+        finally
+        {
+            input.GamepadManager = null;
+        }
+    }
+
     /// <summary>
     /// Verifies engine configuration uses requested gamepad cadence defaults.
     /// </summary>

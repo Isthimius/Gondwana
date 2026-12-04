@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Drawing;
 using Gondwana.Drawing.Animation;
 using Gondwana.Physics.Collisions;
@@ -17,10 +18,68 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
 {
     #region static members
 
+    private static readonly List<Tile> _tilesAnimating = new();
+    private static bool _advancingAnimations;
+    private static int _animationIndex;
+    private static int _animationEnd;
+
     /// <summary>
-    /// Gets the collection of all tiles that are currently animating in the scene.
+    /// Gets a live read-only view of active animation membership, in registration order.
     /// </summary>
-    public static List<Tile> TilesAnimating { get; } = new();
+    /// <remarks>
+    /// Use the tile's animator to start or stop playback. Inspect and mutate animations on the
+    /// engine thread. Registrations added during an update are first advanced on the next update.
+    /// </remarks>
+    public static ReadOnlyCollection<Tile> TilesAnimating { get; } = _tilesAnimating.AsReadOnly();
+
+    /// <summary>Gets the number of active animation registrations.</summary>
+    public static int ActiveAnimationCount => _tilesAnimating.Count;
+
+    internal static void RegisterAnimation(Tile tile)
+    {
+        if (!_tilesAnimating.Contains(tile))
+            _tilesAnimating.Add(tile);
+    }
+
+    internal static void UnregisterAnimation(Tile tile)
+    {
+        int index = _tilesAnimating.IndexOf(tile);
+
+        if (index < 0)
+            return;
+
+        _tilesAnimating.RemoveAt(index);
+
+        if (!_advancingAnimations)
+            return;
+
+        if (index < _animationEnd)
+            _animationEnd--;
+
+        if (index <= _animationIndex)
+            _animationIndex--;
+    }
+
+    internal static void AdvanceAnimations(long tick)
+    {
+        if (_advancingAnimations)
+            return;
+
+        _advancingAnimations = true;
+        _animationEnd = _tilesAnimating.Count;
+
+        try
+        {
+            // Removal adjusts both cursors. Appended registrations stay beyond the boundary,
+            // including a tile stopped and restarted by a callback. No per-update copy is needed.
+            for (_animationIndex = 0; _animationIndex < _animationEnd; _animationIndex++)
+                _tilesAnimating[_animationIndex].TileAnimator.CycleAnimation(tick);
+        }
+        finally
+        {
+            _advancingAnimations = false;
+        }
+    }
 
     #endregion static members
 
@@ -68,6 +127,8 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     private TileCollisionType _collisionType = TileCollisionType.None;
     private bool _collisionTypeByFrame;
     private bool _collisionTypeExplicitlySet;
+
+    internal bool IsDisposed { get; private set; }
     private bool _collisionsEnabled;
     private string? _collisionProfileName;
     private long _sortKeyRenderPassId;
@@ -584,8 +645,8 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// </summary>
     public virtual void Dispose()
     {
-        if (TilesAnimating.IndexOf(this) != -1)
-            TilesAnimating.Remove(this);
+        IsDisposed = true;
+        UnregisterAnimation(this);
 
         animator?.Dispose();
 

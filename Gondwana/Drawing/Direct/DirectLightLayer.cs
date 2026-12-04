@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Drawing;
 using Gondwana.Rendering;
 using Gondwana.Scenes;
@@ -55,9 +56,11 @@ public sealed class DirectLightLayer : IDisposable
     public SceneLayer SceneLayer { get; }
 
     /// <summary>
-    /// Gets the lights owned by this layer.
+    /// Gets a cached live read-only view of lights owned by this layer, in insertion order.
     /// </summary>
-    public IReadOnlyList<DirectRadialLight> Lights => _lights;
+    public IReadOnlyList<DirectRadialLight> Lights => _readOnlyLights ??= _lights.AsReadOnly();
+
+    private ReadOnlyCollection<DirectRadialLight>? _readOnlyLights;
 
     /// <summary>
     /// Gets or sets the Z-order assigned to newly-created lights.

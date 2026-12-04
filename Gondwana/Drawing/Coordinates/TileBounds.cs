@@ -21,7 +21,7 @@ public static class TileBounds
         Rectangle query,
         bool include)
     {
-        if (!include || layer.TransformedTiles.Count == 0)
+        if (!include || layer.TransformedTileCount == 0)
             return query;
 
         int width = layer.TileWidth;

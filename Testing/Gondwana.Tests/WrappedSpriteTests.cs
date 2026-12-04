@@ -39,8 +39,7 @@ public sealed class WrappedSpriteTests
         }
         finally
         {
-            SpriteManager.Instance._spriteList.Remove(sprite);
-            sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
     }
 
@@ -105,8 +104,7 @@ public sealed class WrappedSpriteTests
         }
         finally
         {
-            SpriteManager.Instance._spriteList.Remove(sprite);
-            sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
     }
 }

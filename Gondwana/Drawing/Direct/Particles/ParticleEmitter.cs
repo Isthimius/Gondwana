@@ -82,8 +82,8 @@ namespace Gondwana.Drawing.Direct.Particles;
 /// };
 ///
 /// // Add emitters to the particle system
-/// particles.Emitters.Add(sparks);
-/// particles.Emitters.Add(smoke);
+/// particles.AddEmitter(sparks);
+/// particles.AddEmitter(smoke);
 ///
 /// // Register with the manager
 /// directDrawingManager.AddOrReplace(particles);

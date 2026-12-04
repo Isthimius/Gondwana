@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Drawing;
 using Gondwana.Rendering.Views;
 using Gondwana.Scenes;
@@ -40,7 +41,9 @@ internal sealed class RefreshQueue
     /// <see cref="ClearRefreshQueue"/>.  Call <see cref="SnapshotWorldRects"/> instead when
     /// iterating from a thread other than the engine thread (e.g. the GL paint thread).
     /// </remarks>
-    internal IReadOnlyList<Rectangle> WorldRects => _worldRects;
+    internal IReadOnlyList<Rectangle> WorldRects => _readOnlyWorldRects ??= _worldRects.AsReadOnly();
+
+    private ReadOnlyCollection<Rectangle>? _readOnlyWorldRects;
 
     /// <summary>
     /// Returns a thread-safe point-in-time copy of the current dirty rectangles.

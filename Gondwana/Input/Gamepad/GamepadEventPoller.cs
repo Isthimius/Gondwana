@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 namespace Gondwana.Input.Gamepad;
 
 /// <summary>
@@ -53,7 +54,7 @@ public sealed class GamepadEventPoller
     internal void RefreshAdapters(IEnumerable<IGamepadAdapter>? adapters)
     {
         var snapshot = adapters?.ToArray();
-        Adapters = snapshot;
+        Adapters = snapshot is null ? null : Array.AsReadOnly(snapshot);
 
         if (snapshot is null)
             return;
@@ -208,14 +209,15 @@ public sealed class GamepadEventPoller
     }
 
     /// <summary>
-    /// Gets a read-only view of all button configurations organized by gamepad ID.
+    /// Gets a detached outer dictionary of live read-only button-configuration views, organized by gamepad ID.
     /// The outer dictionary maps gamepad IDs to inner dictionaries, where each inner dictionary
     /// maps button identifiers to their respective <see cref="GamepadButtonEventConfiguration"/> instances.
-    /// This property is useful for inspecting the current monitoring state of all gamepads and buttons.
+    /// Configuration objects remain editable. Use the poller's monitoring APIs to change membership.
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, GamepadButtonEventConfiguration>>
         AllButtonConfigsByGamepadId
         => _configsByGamepadId.ToDictionary(
             entry => entry.Key,
-            entry => (IReadOnlyDictionary<string, GamepadButtonEventConfiguration>)entry.Value);
+            entry => (IReadOnlyDictionary<string, GamepadButtonEventConfiguration>)
+                new ReadOnlyDictionary<string, GamepadButtonEventConfiguration>(entry.Value));
 }

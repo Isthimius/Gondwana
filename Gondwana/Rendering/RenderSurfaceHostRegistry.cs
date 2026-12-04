@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Gondwana.Rendering;
 
 /// <summary>
@@ -14,6 +16,7 @@ public static class RenderSurfaceHostRegistry
 {
     private static readonly List<RenderSurfaceHostBase> _all = new();
     private static readonly object _lock = new();
+    private static ReadOnlyCollection<RenderSurfaceHostBase> _snapshot = Array.AsReadOnly(Array.Empty<RenderSurfaceHostBase>());
 
     /// <summary>
     /// Gets a read-only collection of all currently registered <see cref="RenderSurfaceHostBase"/> instances.
@@ -23,16 +26,15 @@ public static class RenderSurfaceHostRegistry
     /// all active render surface hosts in the application.
     /// </value>
     /// <remarks>
-    /// This collection is automatically maintained as render surface hosts are created and disposed.
-    /// The collection reflects the current state at the time of access and may change as hosts are
-    /// added or removed.
+    /// This cached read-only snapshot preserves registration order. Membership is stable for a
+    /// captured snapshot; access the property again to observe subsequent registration or removal.
     /// <para>
-    /// <strong>Thread safety:</strong> This property returns the live backing list and is not safe to
-    /// enumerate concurrently with <see cref="Register"/> or <see cref="Unregister"/> calls on other
-    /// threads.  Use <see cref="Snapshot"/> when a stable, thread-safe copy is required.
+    /// <strong>Thread safety:</strong> Enumeration is safe across membership changes. The host
+    /// objects retain their existing thread and disposal contracts; a snapshot does not own them.
+    /// Publication allocates only when membership changes, not when this property is accessed.
     /// </para>
     /// </remarks>
-    public static IReadOnlyList<RenderSurfaceHostBase> All => _all;
+    public static IReadOnlyList<RenderSurfaceHostBase> All => Volatile.Read(ref _snapshot);
 
     /// <summary>
     /// Returns a thread-safe point-in-time snapshot of all currently registered
@@ -48,12 +50,18 @@ public static class RenderSurfaceHostRegistry
     internal static void Register(RenderSurfaceHostBase host)
     {
         lock (_lock)
+        {
             _all.Add(host);
+            Volatile.Write(ref _snapshot, Array.AsReadOnly(_all.ToArray()));
+        }
     }
 
     internal static void Unregister(RenderSurfaceHostBase host)
     {
         lock (_lock)
-            _all.Remove(host);
+        {
+            if (_all.Remove(host))
+                Volatile.Write(ref _snapshot, Array.AsReadOnly(_all.ToArray()));
+        }
     }
 }

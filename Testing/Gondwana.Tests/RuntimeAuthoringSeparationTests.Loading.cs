@@ -149,11 +149,11 @@ public sealed partial class RuntimeAuthoringSeparationTests
 
         var definitions = new[] { DeserializeMember(format, valid), DeserializeMember(format, invalid) };
         int sceneCount = Gondwana.Scenes.Scene.GetAllScenes().Count;
-        int spriteCount = Gondwana.Drawing.Sprites.SpriteManager.Instance._spriteList.Count;
-        int cycleCount = Gondwana.Drawing.Animation.Cycle._cycles.Count;
+        int spriteCount = Gondwana.Drawing.Sprites.SpriteManager.Instance.Count;
+        int cycleCount = Gondwana.Drawing.Animation.Cycle.Count;
         Assert.Throws<InvalidDataException>(() => Materialize(definitions, document: true));
         Assert.Equal(sceneCount, Gondwana.Scenes.Scene.GetAllScenes().Count);
-        Assert.Equal(spriteCount, Gondwana.Drawing.Sprites.SpriteManager.Instance._spriteList.Count);
-        Assert.Equal(cycleCount, Gondwana.Drawing.Animation.Cycle._cycles.Count);
+        Assert.Equal(spriteCount, Gondwana.Drawing.Sprites.SpriteManager.Instance.Count);
+        Assert.Equal(cycleCount, Gondwana.Drawing.Animation.Cycle.Count);
     }
 }

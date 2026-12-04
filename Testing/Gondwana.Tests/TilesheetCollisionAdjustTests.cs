@@ -238,8 +238,7 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
         }
         finally
         {
-            if (SpriteManager.Instance._spriteList.Remove(sprite))
-                sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
     }
 

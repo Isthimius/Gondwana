@@ -229,7 +229,7 @@ internal sealed class RecordingBackbuffer : BackbufferBase
 
         if (layer.WrapHorizontally ||
             layer.WrapVertically ||
-            layer.TransformedTiles.Count != 0 ||
+            layer.TransformedTileCount != 0 ||
             layer.ShowGridLines ||
             layer.ShowCollisionBoxes ||
             !layer.IsFixedGridSnapshotFastPathEligible ||

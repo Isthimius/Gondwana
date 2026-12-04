@@ -51,6 +51,15 @@ operate independently of engine orchestration and application save models.
 See the [wiki serialization page](../wiki/Native-Content-Serialization.md#definition-serialization-boundaries)
 and `RuntimeAuthoringSeparationTests` for behavior, fidelity, loading-order, and media contracts.
 
+## Runtime collection boundaries
+
+See [the collection inventory](runtime-collection-inventory.md) before changing runtime
+membership. Tile owns animation traversal; SpriteManager owns immediate rollback and
+deferred removal; Cycle exposes separate internal canonical lookup and public playback
+cloning. SceneLayer grid storage and transformed membership are private. Render-host
+inspection uses cached snapshots; tilesheet and collider inspection use live wrappers.
+Native DTOs and detached query results remain editable.
+
 ## Platform Adapters and Hosts
 
 ### WinForms

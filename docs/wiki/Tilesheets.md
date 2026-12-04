@@ -99,6 +99,13 @@ For example, a 16 × 16 frame with one pixel of padding on every side has an 18 
 
 ## Regions
 
+`Tilesheet.Regions` is a cached **live read-only view** in insertion order. Use `AddRegion`
+and `RemoveRegion` to change membership, and `GetRegion` (case-insensitive) or the tilesheet
+indexer to look up a region. Individual region properties remain editable. `RemoveRegion`
+disposes the region by default; pass `dispose: false` to retain it. Disposing a tilesheet
+still disposes and clears its regions and image caches. Native GTS definitions retain
+editable DTO lists.
+
 A region lets one source image contain grids with different meanings or geometry. A character sheet might contain 32 × 48 actors in one area and 16 × 16 effects in another. Each region has its own area, tile size, padding, margin, overhang, and collision default.
 
 ```csharp

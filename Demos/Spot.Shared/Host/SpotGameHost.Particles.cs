@@ -70,7 +70,7 @@ internal sealed partial class SpotGameRuntime
 
         _particleSurface.CullingMarginX = 1300f;
         _particleSurface.ZOrder = 50;
-        _particleSurface.Emitters.Add(GetClouds(769, 769));
+        _particleSurface.AddEmitter(GetClouds(769, 769));
     }
 
     private ParticleEmitter GetClouds(float width, float height)

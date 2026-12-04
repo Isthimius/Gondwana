@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Gondwana.Physics.Collisions;
 
 /// <summary>
@@ -72,15 +74,22 @@ public sealed class ColliderRegistry
     private readonly HashSet<ICollider> _static = new();
     private readonly HashSet<ICollider> _dynamic = new();
 
-    /// <summary>
-    /// Gets the collection of static colliders registered in this registry.
-    /// </summary>
-    public IEnumerable<ICollider> StaticColliders => _static;
+    /// <summary>Creates an empty engine-thread collider registry.</summary>
+    public ColliderRegistry()
+    {
+        StaticColliders = new ReadOnlySet<ICollider>(_static);
+        DynamicColliders = new ReadOnlySet<ICollider>(_dynamic);
+    }
 
     /// <summary>
-    /// Gets the collection of dynamic colliders registered in this registry.
+    /// Gets a live read-only view of static colliders. Enumerate on the engine thread.
     /// </summary>
-    public IEnumerable<ICollider> DynamicColliders => _dynamic;
+    public IEnumerable<ICollider> StaticColliders { get; }
+
+    /// <summary>
+    /// Gets a live read-only view of dynamic colliders. Enumerate on the engine thread.
+    /// </summary>
+    public IEnumerable<ICollider> DynamicColliders { get; }
 
     /// <summary>
     /// Registers a collider with the registry. The collider is added to either the static or dynamic

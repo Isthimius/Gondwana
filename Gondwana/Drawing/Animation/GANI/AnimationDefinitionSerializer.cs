@@ -198,7 +198,7 @@ public sealed partial class AnimationDefinitionSerializer
     /// <returns>The materialized runtime content.</returns>
     public Cycle ToCycle(AnimationDefinition definition, bool trackProvenance)
     {
-        var previous = Cycle._cycles.TryGetValue(definition.Key, out var existing)
+        var previous = Cycle.TryGetRegisteredCycle(definition.Key, out var existing)
             ? existing
             : null;
 
@@ -211,15 +211,7 @@ public sealed partial class AnimationDefinitionSerializer
         }
         catch
         {
-            if (Cycle._cycles.TryGetValue(cycle.CycleKey, out var registered) &&
-                ReferenceEquals(registered, cycle))
-            {
-                cycle.Dispose();
-
-                if (previous is not null)
-                    Cycle._cycles[definition.Key] = previous;
-            }
-
+            Cycle.RollbackRegistration(cycle, previous);
             throw;
         }
     }
@@ -311,7 +303,7 @@ public sealed partial class AnimationDefinitionSerializer
             return;
         }
 
-        if (!Cycle._cycles.TryGetValue(definition.NextCycleKey, out var nextCycle))
+        if (!Cycle.TryGetRegisteredCycle(definition.NextCycleKey, out var nextCycle))
         {
             throw new InvalidDataException(
                 $"GANI animation '{definition.Key}' references next cycle '{definition.NextCycleKey}', but it is not registered.");

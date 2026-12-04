@@ -100,8 +100,7 @@ public sealed class SpriteAnimationGsprTests
         {
             foreach (var sprite in restored.Append(originalA).Append(originalB))
             {
-                SpriteManager.Instance._spriteList.Remove(sprite);
-                sprite.DisposeImmediate();
+                SpriteManager.Instance.RemoveImmediately(sprite);
             }
         }
     }
