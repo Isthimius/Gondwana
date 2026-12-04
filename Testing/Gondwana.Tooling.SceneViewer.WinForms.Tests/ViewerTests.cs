@@ -305,7 +305,7 @@ public sealed partial class ViewerTests : IDisposable
         definition.AnimationSources.Add(SceneAnimationSourceDefinition.Loose("return", "return.gani"));
         SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         using var scene = new ViewerSceneLoader().Load(ScenePath);
-        var cycle = Assert.Single(Cycle.GetAnimationCycles(), candidate => candidate.CycleKey == "walk");
+        var cycle = Assert.Single(AnimationManager.Instance.GetCycles(), candidate => candidate.CycleKey == "walk");
         Assert.Equal("return", cycle.NextCycle.CycleKey);
         Assert.Same(cycle, cycle.NextCycle.NextCycle);
     }
@@ -408,10 +408,10 @@ public sealed partial class ViewerTests : IDisposable
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
             .Invoke(Gondwana.Drawing.Sprites.SpriteManager.Instance, null);
 
-        Scene.ClearAllScenes();
-        Cycle.ClearAllAnimationCycles();
+        SceneManager.Instance.Clear();
+        AnimationManager.Instance.ClearCycles();
         TilesheetRegistry.Instance.Clear();
-        AssetsFile.ClearAll();
+        AssetManager.Instance.Clear();
         Directory.Delete(_directory, true);
     }
 }

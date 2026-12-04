@@ -15,8 +15,8 @@ public sealed class TimerTests : IDisposable
     /// </summary>
     public TimerTests()
     {
-        EngineTimer.ClearAll();
-        EngineTimer.PausedAll = false;
+        TimerManager.Instance.Clear();
+        TimerManager.Instance.PausedAll = false;
     }
 
     /// <summary>
@@ -25,16 +25,16 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void AddAndGet_WithExplicitId_RegistersTimer()
     {
-        var timer = EngineTimer.Add(
+        var timer = TimerManager.Instance.Add(
             "explicit",
             TimerType.PreCycle,
             TimerCycles.Repeating,
             0.01);
 
         Assert.Equal("explicit", timer.TimerID);
-        Assert.Same(timer, EngineTimer.Get("explicit"));
+        Assert.Same(timer, TimerManager.Instance.Get("explicit"));
         Assert.True(timer.Length > 0);
-        Assert.Equal(1, EngineTimer.Count);
+        Assert.Equal(1, TimerManager.Instance.Count);
     }
 
     /// <summary>
@@ -43,10 +43,10 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void AddWithoutId_GeneratesAndRegistersTimer()
     {
-        var timer = EngineTimer.Add(TimerType.PostCycle, TimerCycles.Once, 0.01);
+        var timer = TimerManager.Instance.Add(TimerType.PostCycle, TimerCycles.Once, 0.01);
 
         Assert.False(string.IsNullOrWhiteSpace(timer.TimerID));
-        Assert.Contains(timer.TimerID, EngineTimer.TimerIDs);
+        Assert.Contains(timer.TimerID, TimerManager.Instance.TimerIDs);
     }
 
     /// <summary>
@@ -63,13 +63,13 @@ public sealed class TimerTests : IDisposable
     public void Add_WithInvalidLength_Throws(double length)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            EngineTimer.Add(
+            TimerManager.Instance.Add(
                 "invalid",
                 TimerType.PreCycle,
                 TimerCycles.Repeating,
                 length));
 
-        Assert.Equal(0, EngineTimer.Count);
+        Assert.Equal(0, TimerManager.Instance.Count);
     }
 
     /// <summary>
@@ -81,13 +81,13 @@ public sealed class TimerTests : IDisposable
         double length = 0.5 / HighResTimer.TicksPerSecond;
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            EngineTimer.Add(
+            TimerManager.Instance.Add(
                 "sub-tick",
                 TimerType.PreCycle,
                 TimerCycles.Repeating,
                 length));
 
-        Assert.Equal(0, EngineTimer.Count);
+        Assert.Equal(0, TimerManager.Instance.Count);
     }
 
     /// <summary>
@@ -96,16 +96,16 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void Remove_ExistingAndMissingId_AreSafe()
     {
-        EngineTimer.Add(
+        TimerManager.Instance.Add(
             "to-remove",
             TimerType.PreCycle,
             TimerCycles.Repeating,
             0.01);
 
-        EngineTimer.Remove("to-remove");
-        EngineTimer.Remove("missing");
+        TimerManager.Instance.Remove("to-remove");
+        TimerManager.Instance.Remove("missing");
 
-        Assert.Equal(0, EngineTimer.Count);
+        Assert.Equal(0, TimerManager.Instance.Count);
     }
 
     /// <summary>
@@ -114,22 +114,22 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void ClearAll_RemovesAllTimers()
     {
-        EngineTimer.Add(
+        TimerManager.Instance.Add(
             "a",
             TimerType.PreCycle,
             TimerCycles.Repeating,
             0.01);
 
-        EngineTimer.Add(
+        TimerManager.Instance.Add(
             "b",
             TimerType.PostCycle,
             TimerCycles.Once,
             0.01);
 
-        EngineTimer.ClearAll();
+        TimerManager.Instance.Clear();
 
-        Assert.Equal(0, EngineTimer.Count);
-        Assert.Empty(EngineTimer.TimerIDs);
+        Assert.Equal(0, TimerManager.Instance.Count);
+        Assert.Empty(TimerManager.Instance.TimerIDs);
     }
 
     /// <summary>
@@ -138,7 +138,7 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void Dispose_RemovesTimer()
     {
-        var timer = EngineTimer.Add(
+        var timer = TimerManager.Instance.Add(
             "disposable",
             TimerType.PreCycle,
             TimerCycles.Repeating,
@@ -147,8 +147,8 @@ public sealed class TimerTests : IDisposable
         timer.Dispose();
         timer.Dispose();
 
-        Assert.Equal(0, EngineTimer.Count);
-        Assert.DoesNotContain("disposable", EngineTimer.TimerIDs);
+        Assert.Equal(0, TimerManager.Instance.Count);
+        Assert.DoesNotContain("disposable", TimerManager.Instance.TimerIDs);
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void RaiseTimerEvents_InvokesTickForMatchingType()
     {
-        var timer = EngineTimer.Add(
+        var timer = TimerManager.Instance.Add(
             "pre",
             TimerType.PreCycle,
             TimerCycles.Repeating,
@@ -178,7 +178,7 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void RaiseTimerEvents_DoesNotInvokeWhenTypeDiffers()
     {
-        var timer = EngineTimer.Add(
+        var timer = TimerManager.Instance.Add(
             "post",
             TimerType.PostCycle,
             TimerCycles.Repeating,
@@ -199,7 +199,7 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void RaiseTimerEvents_OnceTimerIsRemovedAfterTick()
     {
-        var timer = EngineTimer.Add(
+        var timer = TimerManager.Instance.Add(
             "once",
             TimerType.PreCycle,
             TimerCycles.Once,
@@ -212,7 +212,7 @@ public sealed class TimerTests : IDisposable
         InvokeRaiseTimerEvents(TimerType.PreCycle, engineTick);
 
         Assert.Equal(1, ticks);
-        Assert.DoesNotContain("once", EngineTimer.TimerIDs);
+        Assert.DoesNotContain("once", TimerManager.Instance.TimerIDs);
     }
 
     /// <summary>
@@ -221,7 +221,7 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void RaiseTimerEvents_OverdueOnceTimerRaisesOnlyOneTick()
     {
-        var timer = EngineTimer.Add(
+        var timer = TimerManager.Instance.Add(
             "overdue-once",
             TimerType.PreCycle,
             TimerCycles.Once,
@@ -234,7 +234,7 @@ public sealed class TimerTests : IDisposable
         InvokeRaiseTimerEvents(TimerType.PreCycle, engineTick);
 
         Assert.Equal(1, ticks);
-        Assert.DoesNotContain("overdue-once", EngineTimer.TimerIDs);
+        Assert.DoesNotContain("overdue-once", TimerManager.Instance.TimerIDs);
     }
 
     /// <summary>
@@ -243,7 +243,7 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void RaiseTimerEvents_PausedAll_PreventsTick()
     {
-        var timer = EngineTimer.Add(
+        var timer = TimerManager.Instance.Add(
             "paused",
             TimerType.PreCycle,
             TimerCycles.Repeating,
@@ -251,7 +251,7 @@ public sealed class TimerTests : IDisposable
 
         var ticks = 0;
         timer.Tick += () => ticks++;
-        EngineTimer.PausedAll = true;
+        TimerManager.Instance.PausedAll = true;
 
         var engineTick = HighResTimer.GetCurrentTick() + (timer.Length * 3);
         InvokeRaiseTimerEvents(TimerType.PreCycle, engineTick);
@@ -265,7 +265,7 @@ public sealed class TimerTests : IDisposable
     [Fact]
     public void RaiseTimerEvents_RepeatingTimerCatchesUp()
     {
-        var timer = EngineTimer.Add(
+        var timer = TimerManager.Instance.Add(
             "repeat",
             TimerType.PreCycle,
             TimerCycles.Repeating,
@@ -285,16 +285,13 @@ public sealed class TimerTests : IDisposable
     /// </summary>
     public void Dispose()
     {
-        EngineTimer.ClearAll();
-        EngineTimer.PausedAll = false;
+        TimerManager.Instance.Clear();
+        TimerManager.Instance.PausedAll = false;
     }
 
     private static void InvokeRaiseTimerEvents(TimerType type, long engineTick)
     {
-        var method = typeof(EngineTimer).GetMethod("RaiseTimerEvents", BindingFlags.NonPublic | BindingFlags.Static)
-                     ?? throw new InvalidOperationException("Could not find Timer.RaiseTimerEvents via reflection.");
-
-        method.Invoke(null, [type, engineTick]);
+        TimerManager.Instance.RaiseEvents(type, engineTick);
     }
 
     private static long GetLastEventTick(EngineTimer timer)

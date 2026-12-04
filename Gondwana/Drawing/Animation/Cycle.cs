@@ -54,7 +54,7 @@ public class Cycle : ICloneable, IDisposable
         CycleKey = cycleKey;
         HideTileOnCycleEnd = hideTileOnCycleEnd;
 
-        RegisterCycle(this);
+        AnimationManager.Instance.RegisterCycle(this);
     }
 
     private Cycle(Cycle fromCycle)
@@ -166,7 +166,7 @@ public class Cycle : ICloneable, IDisposable
     #region IDisposable Members
 
     /// <summary>
-    /// Releases all resources used by the <see cref="Cycle"/> and removes it from the static cycle collection
+    /// Releases all resources used by the <see cref="Cycle"/> and unregisters this canonical instance from AnimationManager
     /// </summary>
     public void Dispose()
     {
@@ -174,98 +174,9 @@ public class Cycle : ICloneable, IDisposable
 
         SpriteManager.Instance.DetachCycle(this);
 
-        if (_cycles.TryGetValue(CycleKey, out var registered) && ReferenceEquals(registered, this))
-            _cycles.Remove(CycleKey);
+        AnimationManager.Instance.UnregisterCycle(this);
     }
 
     #endregion IDisposable Members
 
-    #region static members
-
-    private static readonly Dictionary<string, Cycle> _cycles = new(StringComparer.OrdinalIgnoreCase);
-
-    // Canonical definitions are required by serializers and provenance. Playback callers use
-    // GetAnimationCycle, which deliberately returns a clone instead.
-    internal static bool TryGetRegisteredCycle(string key, out Cycle cycle) =>
-        _cycles.TryGetValue(key, out cycle);
-
-    internal static Dictionary<string, Cycle> GetRegisteredCyclesSnapshot() =>
-        new(_cycles, _cycles.Comparer);
-
-    private static void RegisterCycle(Cycle cycle) => _cycles[cycle.CycleKey] = cycle;
-
-    internal static void RollbackRegistration(Cycle created, Cycle? previous)
-    {
-        if (!_cycles.TryGetValue(created.CycleKey, out var registered) || !ReferenceEquals(registered, created))
-            return;
-
-        created.Dispose();
-
-        if (previous is not null)
-            RegisterCycle(previous);
-    }
-
-    internal static void RollbackRegistrations(
-        IEnumerable<Cycle> created,
-        IReadOnlyDictionary<string, Cycle> previous)
-    {
-        foreach (var cycle in created)
-        {
-            previous.TryGetValue(cycle.CycleKey, out var original);
-            RollbackRegistration(cycle, original);
-        }
-    }
-
-    /// <summary>
-    /// Gets the total number of animation cycles currently registered
-    /// </summary>
-    public static int Count => _cycles.Count;
-
-    /// <summary>
-    /// Retrieves a detached mutable snapshot of all registered animation cycle keys
-    /// </summary>
-    /// <returns>A list containing all cycle keys</returns>
-    public static List<string> GetAnimationCycleKeys() => new List<string>(_cycles.Keys);
-
-    /// <summary>
-    /// Retrieves a detached mutable snapshot of canonical registered cycles (not playback clones)
-    /// </summary>
-    /// <returns>A list containing all registered <see cref="Cycle"/> instances</returns>
-    public static List<Cycle> GetAnimationCycles() => new List<Cycle>(_cycles.Values);
-
-    /// <summary>
-    /// Retrieves a clone of the animation cycle with the specified key
-    /// </summary>
-    /// <param name="cycleKey">The unique identifier of the cycle to retrieve</param>
-    /// <returns>A cloned <see cref="Cycle"/> instance if found; otherwise, null</returns>
-    public static Cycle GetAnimationCycle(string cycleKey)
-    {
-        if (_cycles.TryGetValue(cycleKey, out var cycle))
-            return (Cycle)cycle.Clone();
-        else
-            return null;
-    }
-
-    /// <summary>
-    /// Removes and disposes the animation cycle with the specified key
-    /// </summary>
-    /// <param name="cycleKey">The unique identifier of the cycle to clear</param>
-    public static void ClearAnimationCycle(string cycleKey)
-    {
-        if (_cycles.ContainsKey(cycleKey))
-            _cycles[cycleKey].Dispose();
-    }
-
-    /// <summary>
-    /// Removes and disposes all registered animation cycles
-    /// </summary>
-    public static void ClearAllAnimationCycles()
-    {
-        var tempCycles = new List<Cycle>(_cycles.Values);
-
-        foreach (Cycle cyc in tempCycles)
-            cyc.Dispose();
-    }
-
-    #endregion static members
 }

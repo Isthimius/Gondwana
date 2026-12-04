@@ -118,7 +118,7 @@ determines whether that cycle begins playing when the sprite is materialized.
 Sprites already own an animator, so GSPR does not need `EnableAnimator`.
 
 GSPR stores no runtime `Animator` object or playback position. Materialization
-uses `Cycle.GetAnimationCycle(key)` to obtain a per-sprite clone, and requires the
+uses `Engine.Instance.Managers.Animations.GetCycle(key)` to obtain a per-sprite clone, and requires the
 GANI cycle to be registered first. Missing keys fail explicitly and roll back newly
 created sprites. Older GSPR definitions without these fields keep their prior behavior.
 

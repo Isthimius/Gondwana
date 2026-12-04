@@ -201,3 +201,9 @@ for callback semantics and frame-sequence editing.
 ## License
 
 MIT
+
+Runtime registries are available at `Engine.Instance.Managers` (or `Engine.Managers` in a
+host): `Scenes`, `Animations`, `Assets`, `Timers` and `RenderSurfaces`. Constructors and
+individual disposal retain automatic registration behavior; persistence uses serializers.
+Independent tooling uses manager/serializer `.Instance` without initializing Engine.
+See the [ownership and API migration guide](https://github.com/Isthimius/Gondwana/wiki/Engine-Architecture-Overview#runtime-objects-managers-serializers-and-engine).

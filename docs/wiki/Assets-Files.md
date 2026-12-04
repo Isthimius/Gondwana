@@ -515,7 +515,7 @@ Each is an independent asset collection.
 Loaded `AssetsFile` instances are registered globally through:
 
 ```csharp
-AssetsFile.AllAssetsFiles
+Engine.Instance.Managers.Assets.GetAll()
 ```
 
 and disposing an asset file removes it from that collection.
@@ -919,3 +919,18 @@ streams do not claim a reusable physical source. Disabling optional provenance t
 runtime definition loader does not disable packed media loading or remove required archive
 context. Relocation and archive validation remain separate authoring operations. See
 [definition serialization boundaries](Native-Content-Serialization#definition-serialization-boundaries).
+
+## Registered and detached ownership
+
+`Engine.Instance.Managers.Assets` (`AssetManager.Instance` in tools) owns registered archives.
+`GetAll()` is a cached live read-only view in registration order, `Count` counts registrations,
+and `Clear()` disposes them. Loading the same path still creates separate instances; failed
+loads unregister partial instances. Membership retains the engine-thread contract.
+
+Retained file/stream factories with `register: false` create detached, caller-owned archives.
+They survive manager/engine cleanup; creating and disposing them constructs neither
+AssetManager nor Engine. Named streams retain SourcePath, anonymous streams remain anonymous,
+and source streams are buffered without transferring ownership. Archive entries, encryption,
+passwords, ZIP handling, validation and read limits remain AssetsFile responsibilities.
+GTS/GSND and provenance resolve registered archives through the independent manager, without
+path deduplication or automatic dependency loading. See [[Engine Architecture Overview]].

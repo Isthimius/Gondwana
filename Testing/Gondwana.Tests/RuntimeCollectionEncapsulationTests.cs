@@ -74,7 +74,7 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
 
         Assert.Equal(1, disposing);
         Assert.Empty(composite.Children);
-        Assert.DoesNotContain(Tile.TilesAnimating, item => ReferenceEquals(item, sprite));
+        Assert.DoesNotContain(AnimationManager.Instance.AnimatingTiles, item => ReferenceEquals(item, sprite));
         Assert.DoesNotContain(collider, _layer.ColliderRegistry.DynamicColliders);
         sprite.TileAnimator.StartAnimation();
         Assert.False(sprite.TileAnimator.IsCycling);
@@ -284,7 +284,7 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         Assert.True(sprite.IsDisposed);
         Assert.Null(sprite.Collider);
         Assert.False(SpriteManager.Instance.Contains(sprite));
-        Assert.DoesNotContain(Tile.TilesAnimating, tile => ReferenceEquals(tile, sprite));
+        Assert.DoesNotContain(AnimationManager.Instance.AnimatingTiles, tile => ReferenceEquals(tile, sprite));
         Assert.False(SpriteManager.Instance.RemoveImmediately(sprite));
         Assert.Equal(3, callbacks.Count);
     }
@@ -326,7 +326,7 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
     public void CanonicalLookupPlaybackClonesAndReplacementKeepTheirIdentities()
     {
         var original = CreateCycle("canonical");
-        var clone = Cycle.GetAnimationCycle(original.CycleKey.ToUpperInvariant());
+        var clone = AnimationManager.Instance.GetCycle(original.CycleKey.ToUpperInvariant());
         Assert.NotSame(original, clone);
         clone.Sequence.AdvanceFrame();
         Assert.Equal(0, original.Sequence.CurrentFrameIdx);
@@ -334,11 +334,11 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         original.Dispose();
         clone.Dispose();
 
-        Assert.True(Cycle.TryGetRegisteredCycle(original.CycleKey.ToUpperInvariant(), out var canonical));
+        Assert.True(AnimationManager.Instance.TryGetRegisteredCycle(original.CycleKey.ToUpperInvariant(), out var canonical));
         Assert.Same(replacement, canonical);
-        var snapshot = Cycle.GetRegisteredCyclesSnapshot();
+        var snapshot = AnimationManager.Instance.GetRegisteredCyclesSnapshot();
         snapshot.Clear();
-        Assert.True(Cycle.TryGetRegisteredCycle(original.CycleKey, out canonical));
+        Assert.True(AnimationManager.Instance.TryGetRegisteredCycle(original.CycleKey, out canonical));
         Assert.Same(replacement, canonical);
     }
 
@@ -359,16 +359,16 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
             };
 
             Assert.Throws<InvalidDataException>(() => AnimationDefinitionSerializer.Instance.ToAllCycles(document));
-            Assert.False(Cycle.TryGetRegisteredCycle("new-collection-cycle", out _));
+            Assert.False(AnimationManager.Instance.TryGetRegisteredCycle("new-collection-cycle", out _));
         }
         else
         {
             Assert.Throws<InvalidDataException>(() => AnimationDefinitionSerializer.Instance.ToCycle(definition));
         }
 
-        Assert.True(Cycle.TryGetRegisteredCycle(previous.CycleKey, out var restored));
+        Assert.True(AnimationManager.Instance.TryGetRegisteredCycle(previous.CycleKey, out var restored));
         Assert.Same(previous, restored);
-        Assert.True(Cycle.TryGetRegisteredCycle(unrelated.CycleKey, out var retained));
+        Assert.True(AnimationManager.Instance.TryGetRegisteredCycle(unrelated.CycleKey, out var retained));
         Assert.Same(unrelated, retained);
     }
 
@@ -444,7 +444,7 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
                 Assert.False(SpriteManager.Instance.Contains(sprite));
                 Assert.True(sprite.IsDisposed);
                 Assert.Null(sprite.Collider);
-                Assert.DoesNotContain(Tile.TilesAnimating, tile => ReferenceEquals(tile, sprite));
+                Assert.DoesNotContain(AnimationManager.Instance.AnimatingTiles, tile => ReferenceEquals(tile, sprite));
             }
 
             Assert.Same(existing.Collider, Assert.Single(_layer.ColliderRegistry.DynamicColliders));
@@ -533,10 +533,10 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         using var firstScene = first.Scene;
         using var second = new TestRenderSurfaceHost();
         using var secondScene = second.Scene;
-        var snapshot = RenderSurfaceHostRegistry.All;
-        Assert.Same(snapshot, RenderSurfaceHostRegistry.All);
+        var snapshot = RenderSurfaceHostRegistry.Instance.All;
+        Assert.Same(snapshot, RenderSurfaceHostRegistry.Instance.All);
         Assert.Throws<NotSupportedException>(() => ((IList<RenderSurfaceHostBase>)snapshot).Clear());
-        var detached = RenderSurfaceHostRegistry.Snapshot();
+        var detached = RenderSurfaceHostRegistry.Instance.Snapshot();
         Array.Clear(detached);
         var visited = new List<RenderSurfaceHostBase>();
 
@@ -550,13 +550,13 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         }
 
         Assert.Equal(new RenderSurfaceHostBase[] { first, second }, visited);
-        Assert.Contains(first, RenderSurfaceHostRegistry.All);
-        Assert.DoesNotContain(second, RenderSurfaceHostRegistry.All);
+        Assert.Contains(first, RenderSurfaceHostRegistry.Instance.All);
+        Assert.DoesNotContain(second, RenderSurfaceHostRegistry.Instance.All);
         long before = GC.GetAllocatedBytesForCurrentThread();
         int count = 0;
 
         for (int i = 0; i < 10_000; i++)
-            count += RenderSurfaceHostRegistry.All.Count;
+            count += RenderSurfaceHostRegistry.Instance.All.Count;
 
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.True(count > 0);

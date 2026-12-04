@@ -267,7 +267,7 @@ internal static class TilesheetFactory
 
         var fullPath = Path.GetFullPath(path);
 
-        var loaded = AssetsFile.AllAssetsFiles.FirstOrDefault(file =>
+        var loaded = AssetManager.Instance.GetAll().FirstOrDefault(file =>
             !string.IsNullOrWhiteSpace(file.SourcePath) && string.Equals(
                 Path.GetFullPath(file.SourcePath),
                 fullPath,

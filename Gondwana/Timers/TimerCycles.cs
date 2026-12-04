@@ -22,7 +22,7 @@ namespace Gondwana.Timers
         /// <summary>
         /// The timer executes repeatedly at its configured interval. The <see cref="Timer.Tick"/>
         /// event is raised each time the interval elapses, and the timer continues executing
-        /// until it is explicitly removed via <see cref="Timer.Remove"/> or <see cref="Timer.Dispose"/>.
+        /// until it is explicitly removed via <see cref="TimerManager.Remove"/> or <see cref="Timer.Dispose"/>.
         /// This is useful for periodic updates, polling operations, or recurring game logic.
         /// </summary>
         Repeating

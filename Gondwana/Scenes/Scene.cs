@@ -26,7 +26,7 @@ namespace Gondwana.Scenes;
 /// </para>
 /// <para>
 /// All scenes are automatically tracked in a global collection accessible via static methods
-/// such as <see cref="GetAllScenes"/> and <see cref="GetSceneByID"/>.
+/// such as <see cref="SceneManager.GetAll"/> and <see cref="SceneManager.Get"/>.
 /// </para>
 /// </remarks>
 public class Scene : IEnumerable<SceneLayer>, IDisposable
@@ -111,7 +111,7 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
         // while the EmptyScene base constructor is running, so ReferenceEquals(this, Empty)
         // is not a reliable discriminator here. Use the runtime type instead.
         if (this is not EmptyScene)
-            _allScenes.Add(this);
+            SceneManager.Instance.Register(this);
     }
 
     #endregion constructors / finalizer
@@ -805,7 +805,7 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
 
         RemoveAllLayers();
 
-        _allScenes.Remove(this);
+        SceneManager.Instance.Unregister(this);
 
         // cancel all subscriptions to this object
         SceneLayerAdded = null;
@@ -814,72 +814,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     }
 
     #endregion IDisposable Members
-
-    #region static helpers
-
-    private readonly static List<Scene> _allScenes = [];
-    private static readonly ReadOnlyCollection<Scene> _readOnlyAllScenes = _allScenes.AsReadOnly();
-
-    /// <summary>
-    /// Retrieves a scene from the global scene collection by its unique identifier.
-    /// </summary>
-    /// <param name="id">The unique ID of the scene to retrieve.</param>
-    /// <returns>
-    /// The <see cref="Scene"/> with the matching ID, or <c>null</c> if no scene with that ID exists.
-    /// </returns>
-    /// <remarks>
-    /// This method searches the global collection of all active scenes. Scenes are automatically
-    /// added to this collection when created and removed when disposed.
-    /// </remarks>
-    public static Scene? GetSceneByID(string id) => _allScenes.Find(s => s.ID == id);
-
-    /// <summary>
-    /// Gets a list of unique identifiers for all active scenes in the global scene collection.
-    /// </summary>
-    /// <returns>A <see cref="List{T}"/> of scene ID strings.</returns>
-    /// <remarks>
-    /// This method returns the IDs of all scenes that have been created and not yet disposed.
-    /// It excludes null entries and provides a snapshot of active scene identifiers at the time of the call.
-    /// </remarks>
-    public static List<string> GetAllSceneIDs() => _allScenes.FindAll(s => s != null).ConvertAll(s => s.ID);
-
-    /// <summary>
-    /// Gets a read-only collection of all active scenes in the global scene collection.
-    /// </summary>
-    /// <returns>
-    /// A <see cref="ReadOnlyCollection{T}"/> containing all active <see cref="Scene"/> instances.
-    /// </returns>
-    /// <remarks>
-    /// This method provides access to all scenes that have been created and not yet disposed.
-    /// The collection includes all scenes except the singleton <see cref="Empty"/> scene.
-    /// Changes to the underlying collection (such as creating or disposing scenes) will be
-    /// reflected in subsequent calls to this method.
-    /// </remarks>
-    public static ReadOnlyCollection<Scene> GetAllScenes() => _readOnlyAllScenes;
-
-    /// <summary>
-    /// Disposes all active scenes in the global scene collection, releasing all resources.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// This method iterates through all active scenes and calls <see cref="Dispose"/> on each one,
-    /// effectively clearing the entire scene collection. This is typically used during engine
-    /// shutdown or when resetting the application state.
-    /// </para>
-    /// <para>
-    /// After calling this method, all scene references become invalid and should not be used.
-    /// New scenes can be created after clearing.
-    /// </para>
-    /// </remarks>
-    public static void ClearAllScenes()
-    {
-        var tmp = new List<Scene>(_allScenes);
-
-        foreach (var scene in tmp)
-            scene.Dispose();
-    }
-
-    #endregion static helpers
 
     #region empty Scene
 

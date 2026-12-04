@@ -1152,3 +1152,9 @@ The GPU renderer runs inside the WebGL canvas. The browser's canvas and viewport
 - **API reference** — https://isthimius.github.io/Gondwana/
 
 </details>
+
+Runtime registries are available at `Engine.Instance.Managers` (or `Engine.Managers` in a
+host): `Scenes`, `Animations`, `Assets`, `Timers` and `RenderSurfaces`. Constructors and
+individual disposal retain automatic registration; persistence uses serializers. Independent
+tooling uses manager/serializer `.Instance` without initializing Engine. See the
+[ownership and migration guide](https://github.com/Isthimius/Gondwana/wiki/Engine-Architecture-Overview#runtime-objects-managers-serializers-and-engine).

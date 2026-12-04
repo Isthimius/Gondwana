@@ -10,7 +10,9 @@ The primary engine package.
 
 Start here for engine lifecycle, configuration, scenes, rendering, drawing, sprites, tilesheets, movement, collisions, input abstractions, timers, native content serialization, assets, logging, and other platform-neutral runtime behavior.
 
-Important top-level entry points include types such as `Engine`, `EngineDispatcher`, and `EngineManagers`.
+Important top-level entry points include `Engine`, `EngineDispatcher`, `EngineManagers` and
+`EngineSerializers`. Managers expose independent singleton ownership; serializers own persistence.
+See the [registry inventory](runtime-collection-inventory.md#registry-ownership-consolidation).
 
 ### `Gondwana.Hosting/`
 
@@ -46,7 +48,7 @@ and relocation independently of runtime materialization.
 
 Authoring consumers retain strict parsing and combined validation: Studio/standalone document
 models, `AuthoringResourceResolver`, Scene Viewer, CLI inspections, import plans, pack documents,
-and plugin diagnostics. MCP remains a read-only repository/wiki service. These facilities do not
+and plugin diagnostics. MCP remains a read-only repository/wiki service. These facilities
 operate independently of engine orchestration and application save models.
 See the [wiki serialization page](../wiki/Native-Content-Serialization.md#definition-serialization-boundaries)
 and `RuntimeAuthoringSeparationTests` for behavior, fidelity, loading-order, and media contracts.
@@ -54,9 +56,9 @@ and `RuntimeAuthoringSeparationTests` for behavior, fidelity, loading-order, and
 ## Runtime collection boundaries
 
 See [the collection inventory](runtime-collection-inventory.md) before changing runtime
-membership. Tile owns animation traversal; SpriteManager owns immediate rollback and
-deferred removal; Cycle exposes separate internal canonical lookup and public playback
-cloning. SceneLayer grid storage and transformed membership are private. Render-host
+membership. AnimationManager owns canonical cycles and active traversal; SpriteManager
+owns immediate rollback and deferred removal. SceneManager, AssetManager and TimerManager
+own global membership; RenderSurfaceHostRegistry is an independent singleton. SceneLayer grid storage and transformed membership are private. Render-host
 inspection uses cached snapshots; tilesheet and collider inspection use live wrappers.
 Native DTOs and detached query results remain editable.
 

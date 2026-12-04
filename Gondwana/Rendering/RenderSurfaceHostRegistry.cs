@@ -12,11 +12,18 @@ namespace Gondwana.Rendering;
 /// Use the <see cref="All"/> property to enumerate all active render surface hosts, which is useful for
 /// debugging, diagnostics, or global rendering operations.
 /// </remarks>
-public static class RenderSurfaceHostRegistry
+public sealed class RenderSurfaceHostRegistry
 {
-    private static readonly List<RenderSurfaceHostBase> _all = new();
-    private static readonly object _lock = new();
-    private static ReadOnlyCollection<RenderSurfaceHostBase> _snapshot = Array.AsReadOnly(Array.Empty<RenderSurfaceHostBase>());
+    private static readonly Lazy<RenderSurfaceHostRegistry> _instance = new(() => new RenderSurfaceHostRegistry());
+
+    /// <summary>Gets the independent host registry singleton without initializing Engine.</summary>
+    public static RenderSurfaceHostRegistry Instance => _instance.Value;
+
+    private RenderSurfaceHostRegistry() { }
+
+    private readonly List<RenderSurfaceHostBase> _all = new();
+    private readonly object _lock = new();
+    private ReadOnlyCollection<RenderSurfaceHostBase> _snapshot = Array.AsReadOnly(Array.Empty<RenderSurfaceHostBase>());
 
     /// <summary>
     /// Gets a read-only collection of all currently registered <see cref="RenderSurfaceHostBase"/> instances.
@@ -34,20 +41,20 @@ public static class RenderSurfaceHostRegistry
     /// Publication allocates only when membership changes, not when this property is accessed.
     /// </para>
     /// </remarks>
-    public static IReadOnlyList<RenderSurfaceHostBase> All => Volatile.Read(ref _snapshot);
+    public IReadOnlyList<RenderSurfaceHostBase> All => Volatile.Read(ref _snapshot);
 
     /// <summary>
     /// Returns a thread-safe point-in-time snapshot of all currently registered
     /// <see cref="RenderSurfaceHostBase"/> instances.
     /// </summary>
     /// <returns>A snapshot of the currently registered render-surface hosts.</returns>
-    internal static RenderSurfaceHostBase[] Snapshot()
+    internal RenderSurfaceHostBase[] Snapshot()
     {
         lock (_lock)
             return _all.ToArray();
     }
 
-    internal static void Register(RenderSurfaceHostBase host)
+    internal void Register(RenderSurfaceHostBase host)
     {
         lock (_lock)
         {
@@ -56,7 +63,7 @@ public static class RenderSurfaceHostRegistry
         }
     }
 
-    internal static void Unregister(RenderSurfaceHostBase host)
+    internal void Unregister(RenderSurfaceHostBase host)
     {
         lock (_lock)
         {

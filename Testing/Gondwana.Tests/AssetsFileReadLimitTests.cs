@@ -16,7 +16,7 @@ public sealed class AssetsFileReadLimitTests
         Assert.Equal(2, archive.GetAllEntries().Count());
         using var entry = archive.Get(AssetTypes.Misc, "1");
         Assert.Equal(12, entry!.Length);
-        Assert.DoesNotContain(archive, AssetsFile.AllAssetsFiles);
+        Assert.DoesNotContain(archive, AssetManager.Instance.GetAll());
     }
 
     [Theory]

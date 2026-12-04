@@ -275,7 +275,7 @@ public sealed partial class CompositionTests
         File.Delete(Path.Combine(root, "island.gscn"));
         WritePreviewImage(Path.Combine(root, "atlas.png"), Color.Red);
         var snapshots = new[] { gts, gani, gscn, gspr, archive }.ToDictionary(path => path, File.ReadAllBytes);
-        var runtimePackages = AssetsFile.AllAssetsFiles.ToArray();
+        var runtimePackages = AssetManager.Instance.GetAll().ToArray();
         var runtimeTilesheets = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance.Names.ToArray();
         using var packages = new AssetPackageCatalog();
         using var tilesheets = new TilesheetEditorControl(TilesheetDocument.Open(gts), packages);
@@ -305,7 +305,7 @@ public sealed partial class CompositionTests
         Assert.False(animations.Document.IsDirty);
         Assert.False(scenes.Document.IsDirty);
         Assert.False(sprites.Document.IsDirty);
-        Assert.Equal(runtimePackages, AssetsFile.AllAssetsFiles);
+        Assert.Equal(runtimePackages, AssetManager.Instance.GetAll());
         Assert.Equal(runtimeTilesheets, Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance.Names);
 
         foreach (var (path, contents) in snapshots)

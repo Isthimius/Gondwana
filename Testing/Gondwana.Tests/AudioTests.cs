@@ -435,7 +435,7 @@ public sealed class AudioTests : IDisposable
         finally
         {
             manager.Clear();
-            AssetsFile.ClearAll();
+            AssetManager.Instance.Clear();
 
             if (Directory.Exists(root))
                 Directory.Delete(root, recursive: true);

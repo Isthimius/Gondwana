@@ -178,7 +178,7 @@ internal sealed partial class SpotGameRuntime
             _handleHumanInput = false;
 
             // start a short timer before computer moves
-            _pendingComputerSelectTimer = Gondwana.Timers.Timer.Add(TimerType.PostCycle, TimerCycles.Once, 0.6);
+            _pendingComputerSelectTimer = Gondwana.Timers.TimerManager.Instance.Add(TimerType.PostCycle, TimerCycles.Once, 0.6);
 
             _pendingComputerSelectTimer.Tick += () =>
             {
@@ -194,7 +194,7 @@ internal sealed partial class SpotGameRuntime
                 SpotGame.AttemptSelectCell(bestMove.FromCell, out _);
 
                 // small delay before executing move to allow for selection animation
-                _pendingComputerMoveTimer = Gondwana.Timers.Timer.Add(TimerType.PostCycle, TimerCycles.Once, 0.6);
+                _pendingComputerMoveTimer = Gondwana.Timers.TimerManager.Instance.Add(TimerType.PostCycle, TimerCycles.Once, 0.6);
 
                 _pendingComputerMoveTimer.Tick += () =>
                 {

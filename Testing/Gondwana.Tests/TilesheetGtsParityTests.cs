@@ -28,7 +28,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        AssetsFile.ClearAll();
+        AssetManager.Instance.Clear();
 
         if (Directory.Exists(_tempDir))
             Directory.Delete(_tempDir, recursive: true);

@@ -367,7 +367,7 @@ public sealed class SplashScreen : WidgetBase
         _holdDurationCompletionSource =
             completionSource;
 
-        var timer = Timer.Add(
+        var timer = TimerManager.Instance.Add(
             TimerType.PostCycle,
             TimerCycles.Once,
             HoldSec);

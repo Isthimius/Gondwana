@@ -324,7 +324,7 @@ internal sealed class ViewerSceneLoader
         if (!File.Exists(path))
             throw new FileNotFoundException($"Assets file not found: {path}", path);
 
-        archive = AssetsFile.AllAssetsFiles.FirstOrDefault(file =>
+        archive = AssetManager.Instance.GetAll().FirstOrDefault(file =>
                       string.Equals(file.SourcePath, path, StringComparison.OrdinalIgnoreCase))
                   ?? AssetsFile.LoadOrCreate(path);
 

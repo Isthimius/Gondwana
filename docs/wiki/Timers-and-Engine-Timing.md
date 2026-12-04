@@ -160,20 +160,21 @@ Measuring time does not involve the engine timer registry and does not raise an 
 The name can conflict with other .NET timer types. An alias keeps examples and application code unambiguous:
 
 ```csharp
+using Gondwana;
 using Gondwana.Timers;
 using EngineTimer = Gondwana.Timers.Timer;
 ```
 
 ### Create a repeating timer
 
-Use `Timer.Add` to create and register a timer, then subscribe to `Tick`:
+Use `Engine.Instance.Managers.Timers.Add` to create and register a timer, then subscribe to `Tick`:
 
 ```csharp
 private readonly EngineTimer _enemySpawnTimer;
 
 public ArenaController()
 {
-    _enemySpawnTimer = EngineTimer.Add(
+    _enemySpawnTimer = Engine.Instance.Managers.Timers.Add(
         timerID: "arena.enemy-spawn",
         type: TimerType.PreCycle,
         cycles: TimerCycles.Repeating,
@@ -190,18 +191,18 @@ private void SpawnEnemy()
 
 The `length` argument is expressed in seconds and accepts fractional values. For example, `0.25` means 250 milliseconds.
 
-Timer intervals must be finite and positive, must convert to at least one high-resolution tick, and must fit within a positive Int64. Timer.Add throws ArgumentOutOfRangeException before registering the timer when these requirements are not met.
+Timer intervals must be finite and positive, must convert to at least one high-resolution tick, and must fit within a positive Int64. Engine.Instance.Managers.Timers.Add throws ArgumentOutOfRangeException before registering the timer when these requirements are not met.
 
 ### Timers start when they are added
 
-There is no separate `Start` method. `Timer.Add` records the current high-resolution timestamp, registers the timer, and begins its interval immediately.
+There is no separate `Start` method. `Engine.Instance.Managers.Timers.Add` records the current high-resolution timestamp, registers the timer, and begins its interval immediately.
 
 Create timers during initialization when practical, and attach the handler immediately after `Add`. If the engine is already cycling on another thread, an extremely short interval could become due before later setup has finished.
 
 If no stable identifier is needed, use the overload that generates a GUID string:
 
 ```csharp
-EngineTimer timer = EngineTimer.Add(
+EngineTimer timer = Engine.Instance.Managers.Timers.Add(
     TimerType.PreCycle,
     TimerCycles.Once,
     length: 0.75);
@@ -239,7 +240,7 @@ A `PostCycle` timer is tied to foreground cadence. When the engine's `Configurat
 `TimerCycles` controls whether the timer remains active after becoming due.
 
 ```csharp
-EngineTimer closeGateTimer = EngineTimer.Add(
+EngineTimer closeGateTimer = Engine.Instance.Managers.Timers.Add(
     "arena.close-gate",
     TimerType.PreCycle,
     TimerCycles.Once,
@@ -292,7 +293,7 @@ _enemySpawnTimer.Paused = false;
 Pause the entire timer registry through the static `PausedAll` property:
 
 ```csharp
-EngineTimer.PausedAll = true;
+Engine.Instance.Managers.Timers.PausedAll = true;
 ```
 
 While a timer is paused, Gondwana advances its internal baseline without raising `Tick`. Missed intervals are not replayed when the timer resumes. In the current implementation, resuming effectively begins a fresh full interval; partial progress accumulated before the pause is not retained.
@@ -304,13 +305,13 @@ While a timer is paused, Gondwana advances its internal baseline without raising
 Every timer is stored in a process-wide registry and has a string `TimerID`. Named IDs are useful for diagnostics and for systems that need to locate timers without retaining direct references.
 
 ```csharp
-EngineTimer timer = EngineTimer.Get("arena.enemy-spawn");
+EngineTimer timer = Engine.Instance.Managers.Timers.Get("arena.enemy-spawn");
 
-int activeTimerCount = EngineTimer.Count;
-string[] activeTimerIDs = EngineTimer.TimerIDs;
+int activeTimerCount = Engine.Instance.Managers.Timers.Count;
+string[] activeTimerIDs = Engine.Instance.Managers.Timers.TimerIDs;
 ```
 
-`Timer.Get` uses indexed lookup and throws if the ID is not registered. There is no `TryGet` API, so most components should retain their timer reference instead of repeatedly looking it up by name.
+`Engine.Instance.Managers.Timers.Get` uses indexed lookup and throws if the ID is not registered. There is no `TryGet` API, so most components should retain their timer reference instead of repeatedly looking it up by name.
 
 Treat caller-supplied IDs as unique. Adding another timer with an existing ID replaces the registry entry; it does not dispose the previously registered object. A component that deliberately reuses an ID should remove or dispose the existing timer first.
 
@@ -322,13 +323,13 @@ There are three principal cleanup operations:
 
 ```csharp
 // Remove by identifier. If found, the timer is disposed.
-EngineTimer.Remove("arena.enemy-spawn");
+Engine.Instance.Managers.Timers.Remove("arena.enemy-spawn");
 
 // Remove the exact timer and clear its Tick subscribers.
 _enemySpawnTimer.Dispose();
 
 // Dispose and remove every registered timer.
-EngineTimer.ClearAll();
+Engine.Instance.Managers.Timers.Clear();
 ```
 
 `Dispose` is idempotent. It removes the timer from the registry, clears its `Tick` subscribers, and prevents future engine-driven callbacks.
@@ -347,7 +348,7 @@ Explicitly unsubscribing is not required before `Dispose`, because disposal clea
 
 A `Once` timer is automatically removed from the active registry after it becomes due. If application code retains a reference and wants deterministic event cleanup, it may still dispose that reference after the callback. An automatically removed timer cannot be restarted or re-added; create a new timer instead.
 
-`Engine.Stop()` stops timer processing but does not clear the registry. `Engine.Dispose()` calls `Timer.ClearAll()`. If an application stops and later restarts the same engine session while retaining repeating timers, real time continues to advance and the timers can be overdue when processing resumes. Clear, dispose, or deliberately pause such timers as part of the application's stop/restart policy.
+`Engine.Stop()` stops timer processing but does not clear the registry. `Engine.Dispose()` calls `Engine.Instance.Managers.Timers.Clear()`. If an application stops and later restarts the same engine session while retaining repeating timers, real time continues to advance and the timers can be overdue when processing resumes. Clear, dispose, or deliberately pause such timers as part of the application's stop/restart policy.
 
 ## Callback execution and thread safety
 
@@ -371,6 +372,7 @@ Avoid blocking work inside a handler. A slow `PreCycle` callback delays input, m
 The following component owns one repeating gameplay timer and one replaceable one-shot timer. It uses explicit IDs, chooses `PreCycle` for game-state changes, and disposes everything it creates.
 
 ```csharp
+using Gondwana;
 using Gondwana.Timers;
 using EngineTimer = Gondwana.Timers.Timer;
 
@@ -382,7 +384,7 @@ public sealed class EncounterController : IDisposable
 
     public EncounterController()
     {
-        _spawnTimer = EngineTimer.Add(
+        _spawnTimer = Engine.Instance.Managers.Timers.Add(
             "encounter.enemy-spawn",
             TimerType.PreCycle,
             TimerCycles.Repeating,
@@ -398,7 +400,7 @@ public sealed class EncounterController : IDisposable
 
         _gateTimer?.Dispose();
 
-        _gateTimer = EngineTimer.Add(
+        _gateTimer = Engine.Instance.Managers.Timers.Add(
             "encounter.close-gate",
             TimerType.PreCycle,
             TimerCycles.Once,
@@ -510,7 +512,7 @@ Always convert with `TicksPerSecond`, `GetDuration`, or `GetElapsedSince`. The r
 
 ### Passing an invalid interval
 
-Timer lengths must be finite, positive, large enough to represent at least one high-resolution tick, and small enough to fit in Int64. Invalid lengths cause Timer.Add to throw ArgumentOutOfRangeException.
+Timer lengths must be finite, positive, large enough to represent at least one high-resolution tick, and small enough to fit in Int64. Invalid lengths cause Engine.Instance.Managers.Timers.Add to throw ArgumentOutOfRangeException.
 
 ### Expecting exact wall-clock callback times
 
@@ -555,15 +557,15 @@ float HighResTimer.GetElapsedSince(long start)
 ### Timer creation and registry
 
 ```csharp
-EngineTimer.Add(string timerID, TimerType type, TimerCycles cycles, double length)
-EngineTimer.Add(TimerType type, TimerCycles cycles, double length)
-EngineTimer.Get(string timerID)
-EngineTimer.Remove(string timerID)
-EngineTimer.ClearAll()
+Engine.Instance.Managers.Timers.Add(string timerID, TimerType type, TimerCycles cycles, double length)
+Engine.Instance.Managers.Timers.Add(TimerType type, TimerCycles cycles, double length)
+Engine.Instance.Managers.Timers.Get(string timerID)
+Engine.Instance.Managers.Timers.Remove(string timerID)
+Engine.Instance.Managers.Timers.Clear()
 
-int EngineTimer.Count
-string[] EngineTimer.TimerIDs
-bool EngineTimer.PausedAll
+int Engine.Instance.Managers.Timers.Count
+string[] Engine.Instance.Managers.Timers.TimerIDs
+bool Engine.Instance.Managers.Timers.PausedAll
 ```
 
 ### Timer instance members
@@ -587,3 +589,18 @@ void Dispose()
 - [`Gondwana/Timers/TimerType.cs`](https://isthimius.github.io/Gondwana/api/latest/TimerType_8cs_source.html)
 - [`Gondwana/Timers/TimerCycles.cs`](https://isthimius.github.io/Gondwana/api/latest/TimerCycles_8cs_source.html)
 - [`Gondwana/Engine.cs`](https://isthimius.github.io/Gondwana/api/latest/Engine_8cs_source.html)
+
+## TimerManager ownership and replacement
+
+Creation and global operations belong to `Engine.Instance.Managers.Timers`. Independent code
+uses `TimerManager.Instance` without constructing Engine. Timer retains its individual state
+and events. PreCycle uses simulation time; PostCycle uses presentation time. Duration validation,
+pause realignment and repeating catch-up retain their established behavior.
+
+Dispatch uses the existing membership snapshot and invokes callbacks outside registry locks.
+Callback additions wait for the next dispatch. Removal or replacement ends the old repeating
+timer's catch-up pass. Disposal and one-shot expiration unregister only the exact instance,
+so replacements under the same ID survive. Replacement does not dispose the old object;
+its caller still owns event cleanup. One-shot expiration unregisters without disposing the
+retained object. Registry operations retain ConcurrentDictionary guarantees; individual timer
+state remains subject to its existing threading contract. See [[Engine Architecture Overview]].

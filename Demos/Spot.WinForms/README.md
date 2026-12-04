@@ -112,3 +112,9 @@ reference their PNG entries in the same package and preserve the five vertical
 93x96 default frames and five horizontal 64x64 selected frames. Archived assets
 are excluded. Desktop output needs only the GAF; the WinForms application icon
 is a build input and Blazor's loading icon remains a loose bootstrap resource.
+
+Runtime registries are available at `Engine.Instance.Managers` (or `Engine.Managers` in a
+host): `Scenes`, `Animations`, `Assets`, `Timers` and `RenderSurfaces`. Constructors and
+individual disposal retain automatic registration; persistence uses serializers. Independent
+tooling uses manager/serializer `.Instance` without initializing Engine. See the
+[ownership and migration guide](https://github.com/Isthimius/Gondwana/wiki/Engine-Architecture-Overview#runtime-objects-managers-serializers-and-engine).

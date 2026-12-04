@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Numerics;
 using System.Text;
 using Gondwana.Diagnostics;
-using Gondwana.Drawing;
+using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Direct;
 using Gondwana.Rendering;
 using Gondwana.Rendering.Backbuffers;
@@ -767,7 +767,7 @@ public sealed class ProfilerWidget : ContainerWidget
             long gridCells = scene.SceneLayers.Sum(static layer => (long)layer.GridColumnCount * layer.GridRowCount);
 
             text.Append("Animating tiles: ")
-                .AppendLine(Tile.ActiveAnimationCount.ToString("N0"));
+                .AppendLine(AnimationManager.Instance.ActiveAnimationCount.ToString("N0"));
 
             text.Append("Layers / grid cells: ")
                 .Append(scene.SceneLayers.Count)

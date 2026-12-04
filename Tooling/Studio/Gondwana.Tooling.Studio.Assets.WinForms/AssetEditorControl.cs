@@ -543,7 +543,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
                 destination,
                 _assetsFile.Password,
                 _assetsFile.UseEncryption,
-                register: AssetsFile.AllAssetsFiles.Contains(_assetsFile));
+                register: AssetManager.Instance.GetAll().Contains(_assetsFile));
 
             try
             {

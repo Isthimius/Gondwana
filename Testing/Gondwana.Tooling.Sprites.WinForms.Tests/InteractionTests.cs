@@ -262,7 +262,7 @@ public sealed partial class InteractionTests
     public void CollectionEditingSaveAsAndPreviewDoNotPolluteRuntime() => Sta(directory =>
     {
         var sprites = SpriteManager.Instance.AllSprites.ToArray();
-        var scenes = Scene.GetAllScenes().ToArray();
+        var scenes = SceneManager.Instance.GetAll().ToArray();
         var sheets = TilesheetRegistry.Instance.GetAll().ToArray();
         var document = SpriteDocument.Create(directory);
         using var host = new Form { ShowInTaskbar = false, Opacity = 0, Width = 1200, Height = 800 };
@@ -314,7 +314,7 @@ public sealed partial class InteractionTests
         Assert.True(document.RemoveSprite(second));
         Assert.Single(document.Definition.Sprites);
         Assert.Equal(sprites, SpriteManager.Instance.AllSprites);
-        Assert.Equal(scenes, Scene.GetAllScenes());
+        Assert.Equal(scenes, SceneManager.Instance.GetAll());
         Assert.Equal(sheets, TilesheetRegistry.Instance.GetAll());
     });
 

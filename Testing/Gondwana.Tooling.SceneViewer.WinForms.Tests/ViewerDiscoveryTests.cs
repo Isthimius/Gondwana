@@ -428,7 +428,7 @@ public sealed partial class ViewerTests
         var catalog = new ViewerContentCatalog(_directory, path => AssetsFile.LoadOrCreate(path));
         Assert.Equal(loosePath, catalog.Tilesheet("sheet")!.Path);
         Assert.Equal(filesBefore, Directory.GetFiles(_directory).Order(StringComparer.Ordinal).ToArray());
-        AssetsFile.ClearAll();
+        AssetManager.Instance.Clear();
         File.Delete(loosePath);
         catalog = new ViewerContentCatalog(_directory, path => AssetsFile.LoadOrCreate(path));
         var error = Assert.Throws<InvalidDataException>(() => catalog.Tilesheet("sheet"));

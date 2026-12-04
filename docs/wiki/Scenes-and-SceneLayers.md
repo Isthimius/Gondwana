@@ -60,3 +60,17 @@ owning Scene and ViewManager APIs control membership; the contained objects stay
 - [`Gondwana/Scenes/Scene.cs`](https://isthimius.github.io/Gondwana/api/latest/Scene_8cs_source.html)
 - [`Gondwana/Scenes/SceneLayer.cs`](https://isthimius.github.io/Gondwana/api/latest/SceneLayer_8cs_source.html)
 - [`Gondwana/Rendering/RefreshQueue.cs`](https://isthimius.github.io/Gondwana/api/latest/RefreshQueue_8cs_source.html)
+
+## Global scene membership
+
+`Engine.Instance.Managers.Scenes` owns ordered registration, lookup, enumeration and cleanup.
+Constructing a Scene registers it; disposal unregisters it. `Scene.Empty` remains excluded
+and non-disposable. `Get(id)` is case-sensitive and returns the first registered match;
+IDs may change after registration, including during GSCN materialization, and duplicates
+remain permitted. `GetAll()` is a cached live read-only view, `GetIDs()` a detached list,
+and `Count` excludes Scene.Empty. Access retains the engine-thread contract.
+
+`Clear()` disposes registered scenes. Scene disposal releases render binding and detaches
+layers; it does not dispose those detached layers. Owners must dispose retained layers to
+dispose their grid tiles and unregister their animations. Independent tools use
+`SceneManager.Instance`. See [[Engine Architecture Overview]] for the API migration table.

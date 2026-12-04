@@ -346,7 +346,7 @@ public sealed partial class AnimationDefinitionSerializer
             throw new InvalidDataException(string.Join(Environment.NewLine, errors));
 
         var created = new List<Cycle>();
-        var previous = Cycle.GetRegisteredCyclesSnapshot();
+        var previous = AnimationManager.Instance.GetRegisteredCyclesSnapshot();
 
         try
         {
@@ -360,7 +360,7 @@ public sealed partial class AnimationDefinitionSerializer
         }
         catch
         {
-            Cycle.RollbackRegistrations(created, previous);
+            AnimationManager.Instance.RollbackRegistrations(created, previous);
             throw;
         }
     }

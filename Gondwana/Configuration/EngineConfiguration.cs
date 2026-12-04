@@ -30,7 +30,7 @@ public partial class EngineConfiguration
             if (_renderScale == value)
                 return;
 
-            var surfaces = RenderSurfaceHostRegistry.Snapshot();
+            var surfaces = RenderSurfaceHostRegistry.Instance.Snapshot();
 
             // Validate every dimension before publishing intent or queuing any changes.
             foreach (var surface in surfaces)
@@ -62,7 +62,7 @@ public partial class EngineConfiguration
 
             _renderScalingFilter = value;
 
-            foreach (var surface in RenderSurfaceHostRegistry.Snapshot())
+            foreach (var surface in RenderSurfaceHostRegistry.Instance.Snapshot())
                 surface.InvalidatePresentation();
         }
     }
@@ -89,7 +89,7 @@ public partial class EngineConfiguration
             _targetFPS = value < 0 ? 0 : value;
 
             // Propagate to all active GPU backbuffers so their TargetFps stays in sync.
-            foreach (var surface in RenderSurfaceHostRegistry.Snapshot())
+            foreach (var surface in RenderSurfaceHostRegistry.Instance.Snapshot())
             {
                 if (surface.Backbuffer is GpuBackbuffer gpuBb)
                     gpuBb.TargetFps = _targetFPS;
@@ -176,7 +176,7 @@ public partial class EngineConfiguration
             _vSync = value;
 
             // Propagate to all active GPU backbuffers so their VSync stays in sync.
-            foreach (var surface in RenderSurfaceHostRegistry.Snapshot())
+            foreach (var surface in RenderSurfaceHostRegistry.Instance.Snapshot())
             {
                 if (surface.Backbuffer is GpuBackbuffer gpuBb)
                     gpuBb.VSync = _vSync;
@@ -221,7 +221,7 @@ public partial class EngineConfiguration
             _msaaSampleCount = value < 1 ? 1 : value;
 
             // Propagate to all active GPU backbuffers so their MsaaSampleCount stays in sync.
-            foreach (var surface in RenderSurfaceHostRegistry.Snapshot())
+            foreach (var surface in RenderSurfaceHostRegistry.Instance.Snapshot())
             {
                 if (surface.Backbuffer is GpuBackbuffer gpuBb)
                     gpuBb.MsaaSampleCount = _msaaSampleCount;

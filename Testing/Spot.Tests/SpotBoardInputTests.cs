@@ -273,7 +273,7 @@ public sealed class SpotBoardInputTests : IDisposable
             drawing.Dispose();
 
         Engine.Instance.Managers.Sprites.Clear();
-        Gondwana.Timers.Timer.ClearAll();
+        Gondwana.Timers.TimerManager.Instance.Clear();
         _scene.Dispose();
         _host.Backbuffer.Dispose();
         _host.Dispose();

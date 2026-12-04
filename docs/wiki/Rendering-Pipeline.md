@@ -70,7 +70,7 @@ A full GPU scene redraw does **not** necessarily mean every platform paint reren
 
 ## Render surface membership
 
-`RenderSurfaceHostRegistry.All` returns a cached **read-only snapshot** in registration
+`Engine.Instance.Managers.RenderSurfaces.All` returns a cached **read-only snapshot** in registration
 order. Captured membership remains stable while hosts are registered or disposed; read the
 property again to observe changes. Snapshots are rebuilt only when membership changes,
 so repeated simulation/render access does not allocate a defensive copy. Host objects
@@ -264,3 +264,14 @@ Relevant source files include:
 - [`Gondwana/Rendering/RenderSurfaceAdapterBase.cs`](https://isthimius.github.io/Gondwana/api/latest/RenderSurfaceAdapterBase_8cs_source.html)
 - [`Gondwana/Rendering/PresentationTransform.cs`](https://isthimius.github.io/Gondwana/api/latest/PresentationTransform_8cs_source.html)
 - [`Gondwana/Rendering/Backbuffers/`](https://github.com/Isthimius/Gondwana/tree/master/Gondwana/Rendering/Backbuffers)
+
+## Render-host registry
+
+`Engine.Instance.Managers.RenderSurfaces` and `RenderSurfaceHostRegistry.Instance` expose the
+same independent singleton. Construction registers hosts and disposal unregisters them. `All`
+is a cached read-only membership snapshot in registration order; reads allocate nothing.
+The existing lock and snapshot publication on membership changes are preserved.
+
+Hosts retain their disposal ownership; Engine shutdown does not bulk-dispose them. GPU snapshot
+production, presentation, synchronization and bitmap dirty regions are unchanged. See
+[[Engine Architecture Overview]] for migration.

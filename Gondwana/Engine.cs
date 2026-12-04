@@ -1,8 +1,4 @@
-using Gondwana.Assets;
 using Gondwana.Configuration;
-using Gondwana.Drawing;
-using Gondwana.Drawing.Direct;
-using Gondwana.Drawing.Sprites;
 using Gondwana.Extensibility;
 using Gondwana.Input.Gamepad;
 using Gondwana.Input.Keyboard;
@@ -11,10 +7,8 @@ using Gondwana.Input.Touch;
 using Gondwana.Logging;
 using Gondwana.Rendering;
 using Gondwana.Rendering.Backbuffers;
-using Gondwana.Scenes;
 using Gondwana.Timers;
 using Microsoft.Extensions.Logging;
-using Timer = Gondwana.Timers.Timer;
 
 namespace Gondwana;
 
@@ -1129,7 +1123,7 @@ public sealed class Engine : IDisposable
         BeforeBackgroundTasksExecute?.Invoke();
 
         // raise pre-cycle timer events
-        Timer.RaiseTimerEvents(TimerType.PreCycle, tick);
+        Managers.Timers.RaiseEvents(TimerType.PreCycle, tick);
 
         // check for keyboard events
         KeyboardEventPoller.Instance?.PollForEvents(tick);
@@ -1144,20 +1138,20 @@ public sealed class Engine : IDisposable
         GamepadEventPoller.Instance?.PollForEvents(tick);
 
         // cycle Animator frames
-        Tile.AdvanceAnimations(tick);
+        Managers.Animations.Update(tick);
 
         // advance Sprite Movement paths
-        SpriteManager.Instance.MoveSprites(tick);
+        Managers.Sprites.MoveSprites(tick);
 
         // resolve collisions after movement
-        foreach (var scene in Scenes.Scene.GetAllScenes())
+        foreach (var scene in Managers.Scenes.GetAll())
         {
             foreach (var layer in scene.SceneLayers)
                 layer.CollisionResolver.Resolve();
         }
 
         // update cameras so any movement can mark RefreshNeeded = All.
-        foreach (var surface in RenderSurfaceHostRegistry.All)
+        foreach (var surface in Managers.RenderSurfaces.All)
             surface.ViewManager.UpdateCameras(deltaSeconds);
 
         AfterBackgroundTasksExecute?.Invoke();
@@ -1177,23 +1171,23 @@ public sealed class Engine : IDisposable
         BeforeFrameRender?.Invoke();
 
         // Effects are presentation state, so advance them on the foreground/render cadence.
-        foreach (var surface in RenderSurfaceHostRegistry.All)
+        foreach (var surface in Managers.RenderSurfaces.All)
             surface.Effects.Update(tick);
 
         // update the DirectDrawing instances' states
-        DirectDrawingManager.Instance.UpdateAll(tick);
+        Managers.DirectDrawings.UpdateAll(tick);
 
         // Resolve desktop GPU visual state at foreground cadence before requesting repaint.
-        foreach (var surface in RenderSurfaceHostRegistry.All)
+        foreach (var surface in Managers.RenderSurfaces.All)
             surface.ProduceRenderFrameSnapshot(tick);
 
         // Bitmap rendering remains on the engine thread.
-        foreach (var surface in RenderSurfaceHostRegistry.All)
+        foreach (var surface in Managers.RenderSurfaces.All)
             if (!surface.Backbuffer.IsGlThreadRendered)
                 surface.RenderToBackbuffer(tick);
 
         // render each Backbuffer to RenderSurfaceHost adapter (skip GL-thread surfaces)
-        foreach (var surface in RenderSurfaceHostRegistry.All)
+        foreach (var surface in Managers.RenderSurfaces.All)
             if (!surface.Backbuffer.IsGlThreadRendered)
                 surface.PresentBackbufferToAdapter();
 
@@ -1202,7 +1196,7 @@ public sealed class Engine : IDisposable
         AfterFrameRender?.Invoke();
 
         // raise post-cycle timer events
-        Timer.RaiseTimerEvents(TimerType.PostCycle, tick);
+        Managers.Timers.RaiseEvents(TimerType.PostCycle, tick);
     }
 
     private void CalculateCPS(long tick)
@@ -1226,7 +1220,7 @@ public sealed class Engine : IDisposable
         long totalGpuFrames = 0;
         int gpuSurfaceCount = 0;
 
-        foreach (var surface in RenderSurfaceHostRegistry.All)
+        foreach (var surface in Managers.RenderSurfaces.All)
         {
             if (surface.Backbuffer is GpuBackbuffer gpuBb)
             {
@@ -1379,7 +1373,7 @@ public sealed class Engine : IDisposable
         if (EngineLogger.Mode == EngineLoggingMode.Asynchronous)
             EngineLogger.StopAsyncLogging(flush: Configuration.FlushAsyncLogsOnShutdown);
 
-        Timer.ClearAll();
+        Managers.Timers.Clear();
         ClearRuntimeResources();
 
         // unmanaged cleanup...
@@ -1394,10 +1388,10 @@ public sealed class Engine : IDisposable
 
     private void ClearRuntimeResources()
     {
-        AssetsFile.ClearAll();
+        Managers.Assets.Clear();
         Managers.Tilesheets.Clear();
-        Drawing.Animation.Cycle.ClearAllAnimationCycles();
-        Scene.ClearAllScenes();
+        Managers.Animations.ClearCycles();
+        Managers.Scenes.Clear();
         Managers.Sprites.Clear();
         Managers.AudioResources.Dispose();
         ValueBag.Clear();
