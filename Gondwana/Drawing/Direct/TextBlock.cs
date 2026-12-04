@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -1231,8 +1232,11 @@ public class TextBlock : DirectDrawingMovableBase
     /// <summary>Gets the current raw text content.</summary>
     public string Text => _text;
 
-    /// <summary>Gets the laid-out lines (after wrapping and paragraph processing).</summary>
-    public List<string> Lines => _lines;
+    /// <summary>Gets a cached live read-only view of laid-out lines.</summary>
+    /// <remarks>Use SetText to edit content. Lines are recalculated during drawing or measurement.</remarks>
+    public ReadOnlyCollection<string> Lines => _readOnlyLines ??= _lines.AsReadOnly();
+
+    private ReadOnlyCollection<string>? _readOnlyLines;
 
     /// <summary>Gets the measured line height (in pixels) used for drawing.</summary>
     public float LineHeight => _lineHeight;

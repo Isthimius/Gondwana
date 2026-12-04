@@ -19,7 +19,7 @@ public sealed class AssetsFile : IDisposable
     /// <summary>
     /// Gets a read-only list of registered <see cref="AssetsFile"/> instances.
     /// </summary>
-    public static IReadOnlyList<AssetsFile> AllAssetsFiles => _allAssetsFiles.AsReadOnly();
+    public static IReadOnlyList<AssetsFile> AllAssetsFiles { get; } = _allAssetsFiles.AsReadOnly();
 
     /// <summary>
     /// Releases all assets held by the application and clears the internal collection of asset files.

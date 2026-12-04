@@ -358,11 +358,7 @@ public sealed partial class SpriteDefinitionSerializer
         }
         catch
         {
-            foreach (var sprite in created.SelectMany(group => group))
-            {
-                SpriteManager.Instance._spriteList.Remove(sprite);
-                sprite.DisposeImmediate();
-            }
+            SpriteManager.Instance.RollbackSprites(created.SelectMany(group => group));
 
             SpriteManager.Instance.DefinitionProvenance = previous;
             throw;

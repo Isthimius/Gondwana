@@ -23,6 +23,27 @@ public sealed class InputPollerCollection
 [Collection(InputPollerCollection.Name)]
 public sealed class TouchInputTests : IDisposable
 {
+    [Fact]
+    public void ContactSnapshotsCannotBeEditedAndRemainStableAcrossPolling()
+    {
+        var adapter = new FakeTouchAdapter();
+        TouchEventPoller.Initialize(adapter, new TouchEventConfiguration());
+        var poller = TouchEventPoller.Instance!;
+        adapter.Begin(1, new Point(10, 20));
+        poller.PollForEvents(100);
+        var snapshot = poller.ActiveTouches;
+        Assert.Single(snapshot);
+        Assert.Same(snapshot, poller.ActiveTouches);
+        Assert.Throws<NotSupportedException>(() => ((IList<TouchPoint>)snapshot).Clear());
+        adapter.End(1, new Point(10, 20));
+        poller.PollForEvents(101);
+        var empty = poller.ActiveTouches;
+        poller.PollForEvents(102);
+        Assert.Same(empty, poller.ActiveTouches);
+        Assert.Empty(poller.ActiveTouches);
+        Assert.Single(snapshot);
+    }
+
     /// <summary>
     /// Verifies poller preserves contact that begins and ends between polls.
     /// </summary>

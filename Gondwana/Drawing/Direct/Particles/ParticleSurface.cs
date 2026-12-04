@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.ObjectModel;
 using System.Drawing;
 using System.Runtime.CompilerServices;
 using Gondwana.Rendering;
@@ -67,8 +68,8 @@ namespace Gondwana.Drawing.Direct.Particles;
 /// };
 ///
 /// // Register emitters
-/// particles.Emitters.Add(sparks);
-/// particles.Emitters.Add(smoke);
+/// particles.AddEmitter(sparks);
+/// particles.AddEmitter(smoke);
 ///
 /// </code>
 /// </example>
@@ -84,10 +85,29 @@ public sealed partial class ParticleSurface : DirectDrawingMovableBase
     private readonly SKBitmap? _particleSprite;
 
     /// <summary>
-    /// Collection of particle emitters this system updates and renders.
-    /// Add multiple emitters (e.g., sparks + smoke) to layer effects.
+    /// Gets a cached live read-only view of particle emitters in emission order.
+    /// Use AddEmitter, RemoveEmitter and ClearEmitters to edit membership on the engine thread.
     /// </summary>
-    public readonly List<ParticleEmitter> Emitters = new();
+    public ReadOnlyCollection<ParticleEmitter> Emitters => _readOnlyEmitters ??= _emitters.AsReadOnly();
+
+    private readonly List<ParticleEmitter> _emitters = new();
+    private ReadOnlyCollection<ParticleEmitter>? _readOnlyEmitters;
+
+    /// <summary>Adds an emitter at the end of the emission order. The emitter remains editable.</summary>
+    /// <param name="emitter">The emitter to add.</param>
+    public void AddEmitter(ParticleEmitter emitter)
+    {
+        ArgumentNullException.ThrowIfNull(emitter);
+        _emitters.Add(emitter);
+    }
+
+    /// <summary>Removes the first matching emitter without changing already emitted particles.</summary>
+    /// <param name="emitter">The emitter to remove.</param>
+    /// <returns>Whether an emitter was removed.</returns>
+    public bool RemoveEmitter(ParticleEmitter emitter) => _emitters.Remove(emitter);
+
+    /// <summary>Removes all emitters without changing already emitted particles.</summary>
+    public void ClearEmitters() => _emitters.Clear();
 
     /// <summary>
     /// Gets the current number of active (alive) particles being simulated.
@@ -322,13 +342,13 @@ public sealed partial class ParticleSurface : DirectDrawingMovableBase
         _particlesLastTick = tick;
 
         // (A) per-emitter motion
-        for (int i = 0; i < Emitters.Count; i++)
-            Emitters[i].OnUpdate?.Invoke(Emitters[i], dt);
+        for (int i = 0; i < _emitters.Count; i++)
+            _emitters[i].OnUpdate?.Invoke(_emitters[i], dt);
 
         // (B) emission
-        for (int i = 0; i < Emitters.Count; i++)
+        for (int i = 0; i < _emitters.Count; i++)
         {
-            var em = Emitters[i];
+            var em = _emitters[i];
             float rate = MathF.Max(0f, em.EmitRate * GlobalEmitScale);
             em._accumulator += rate * dt;
 

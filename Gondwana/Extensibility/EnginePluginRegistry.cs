@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Gondwana.Rendering;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
@@ -13,6 +14,7 @@ public static class EnginePluginRegistry
     private static readonly List<IEnginePlugin> _plugins = [];
     private static readonly HashSet<IEnginePlugin> _disabledPlugins = [];
     private static IEnginePlugin[] _snapshot = [];
+    private static ReadOnlyCollection<IEnginePlugin> _readOnlySnapshot = Array.AsReadOnly(_snapshot);
 
     /// <summary>
     /// Gets a thread-safe snapshot of all currently registered plugins.
@@ -22,7 +24,7 @@ public static class EnginePluginRegistry
         get
         {
             lock (_lock)
-                return _snapshot;
+                return _readOnlySnapshot;
         }
     }
 
@@ -42,6 +44,7 @@ public static class EnginePluginRegistry
             _plugins.Add(plugin);
             _disabledPlugins.Remove(plugin);
             _snapshot = [.. _plugins];
+            _readOnlySnapshot = Array.AsReadOnly(_snapshot);
         }
     }
 
@@ -58,6 +61,7 @@ public static class EnginePluginRegistry
             _plugins.Remove(plugin);
             _disabledPlugins.Remove(plugin);
             _snapshot = [.. _plugins];
+            _readOnlySnapshot = Array.AsReadOnly(_snapshot);
         }
     }
 

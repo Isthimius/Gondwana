@@ -54,10 +54,7 @@ public class Cycle : ICloneable, IDisposable
         CycleKey = cycleKey;
         HideTileOnCycleEnd = hideTileOnCycleEnd;
 
-        if (Cycle._cycles.ContainsKey(cycleKey))
-            Cycle._cycles[cycleKey] = this;
-        else
-            Cycle._cycles.Add(cycleKey, this);
+        RegisterCycle(this);
     }
 
     private Cycle(Cycle fromCycle)
@@ -175,20 +172,49 @@ public class Cycle : ICloneable, IDisposable
     {
         GC.SuppressFinalize(this);
 
-        foreach (Sprite sprite in SpriteManager.Instance._spriteList)
-        {
-            if (sprite.TileAnimator.CurrentCycle == this)
-                sprite.TileAnimator.CurrentCycle = null;
-        }
+        SpriteManager.Instance.DetachCycle(this);
 
-        Cycle._cycles.Remove(CycleKey);
+        if (_cycles.TryGetValue(CycleKey, out var registered) && ReferenceEquals(registered, this))
+            _cycles.Remove(CycleKey);
     }
 
     #endregion IDisposable Members
 
     #region static members
 
-    internal static readonly Dictionary<string, Cycle> _cycles = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Cycle> _cycles = new(StringComparer.OrdinalIgnoreCase);
+
+    // Canonical definitions are required by serializers and provenance. Playback callers use
+    // GetAnimationCycle, which deliberately returns a clone instead.
+    internal static bool TryGetRegisteredCycle(string key, out Cycle cycle) =>
+        _cycles.TryGetValue(key, out cycle);
+
+    internal static Dictionary<string, Cycle> GetRegisteredCyclesSnapshot() =>
+        new(_cycles, _cycles.Comparer);
+
+    private static void RegisterCycle(Cycle cycle) => _cycles[cycle.CycleKey] = cycle;
+
+    internal static void RollbackRegistration(Cycle created, Cycle? previous)
+    {
+        if (!_cycles.TryGetValue(created.CycleKey, out var registered) || !ReferenceEquals(registered, created))
+            return;
+
+        created.Dispose();
+
+        if (previous is not null)
+            RegisterCycle(previous);
+    }
+
+    internal static void RollbackRegistrations(
+        IEnumerable<Cycle> created,
+        IReadOnlyDictionary<string, Cycle> previous)
+    {
+        foreach (var cycle in created)
+        {
+            previous.TryGetValue(cycle.CycleKey, out var original);
+            RollbackRegistration(cycle, original);
+        }
+    }
 
     /// <summary>
     /// Gets the total number of animation cycles currently registered
@@ -196,13 +222,13 @@ public class Cycle : ICloneable, IDisposable
     public static int Count => _cycles.Count;
 
     /// <summary>
-    /// Retrieves a list of all registered animation cycle keys
+    /// Retrieves a detached mutable snapshot of all registered animation cycle keys
     /// </summary>
     /// <returns>A list containing all cycle keys</returns>
     public static List<string> GetAnimationCycleKeys() => new List<string>(_cycles.Keys);
 
     /// <summary>
-    /// Retrieves a list of all registered animation cycles
+    /// Retrieves a detached mutable snapshot of canonical registered cycles (not playback clones)
     /// </summary>
     /// <returns>A list containing all registered <see cref="Cycle"/> instances</returns>
     public static List<Cycle> GetAnimationCycles() => new List<Cycle>(_cycles.Values);
@@ -214,8 +240,8 @@ public class Cycle : ICloneable, IDisposable
     /// <returns>A cloned <see cref="Cycle"/> instance if found; otherwise, null</returns>
     public static Cycle GetAnimationCycle(string cycleKey)
     {
-        if (_cycles.ContainsKey(cycleKey))
-            return (Cycle)_cycles[cycleKey].Clone();
+        if (_cycles.TryGetValue(cycleKey, out var cycle))
+            return (Cycle)cycle.Clone();
         else
             return null;
     }

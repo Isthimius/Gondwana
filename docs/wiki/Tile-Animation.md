@@ -119,6 +119,22 @@ world.torch
 
 ---
 
+## Editing sequences and inspecting cycles
+
+`Cycle.GetAnimationCycle(key)` returns a playback clone with independent cursor and timing
+state. Keys are case-insensitive. `GetAnimationCycles()` returns a **detached mutable list**
+of the registered canonical objects; changing that list does not change registration.
+`GetAnimationCycleKeys()` likewise returns detached keys. Construction registers or replaces
+a cycle, and `ClearAnimationCycle` / `ClearAllAnimationCycles` remove registrations. Disposing
+an older replacement or a playback clone cannot remove a newer canonical registration.
+
+`FrameSequence.FrameList` is a cached read-only snapshot. Use `AddFrame`, `RemoveFrame` and
+`SetDurationSeconds` to edit a sequence, or construct and assign a replacement sequence.
+Frame lists supplied to the constructor are copied. Frame edits use copy-on-write so they
+cannot invalidate another playback copy's indices or duration metadata. Removing a frame
+also removes that occurrence's duration and adjusts the current index. An empty sequence
+finishes safely and can accept new frames. Runtime cycles, frames and tiles remain editable.
+
 ## Persisting cycles with GANI
 
 The programmatic `FrameSequence` / `Cycle` API remains valid, but reusable animation definitions can also be stored as `.gani` files.
@@ -234,6 +250,19 @@ For static terrain, leave it disabled. Enable it only for cells that actually an
 ---
 
 ## How animation advances
+
+`Tile.TilesAnimating` is a cached **live read-only view**, and
+`Tile.ActiveAnimationCount` reports current membership. Start and stop animations through
+`TileAnimator.StartAnimation`, `StopAnimation`, or `IsCycling`. Disposing an animator or its
+tile removes its registration. Normal sprite disposal remains deferred until the sprite sweep.
+Inspect this view on the engine thread; it does not make concurrent enumeration safe.
+
+Each update visits registrations present at its start, in registration order. A callback may
+remove itself, remove another tile, dispose a tile, or start another animation. Removals take
+effect immediately without skipping unrelated tiles. Newly added registrations, including
+ones stopped and re-registered during the update, wait until the next update. A stop, restart,
+disposal or cycle reassignment ends that animator's current catch-up pass. Reentrant updates
+are ignored. This traversal does not allocate or copy the active collection each update.
 
 When an animation starts, the owning tile is added to Gondwana's active `Tile.TilesAnimating` collection. During the engine update cycle, Gondwana advances each active tile's animator using the simulation clock.
 

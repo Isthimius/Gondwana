@@ -11,6 +11,17 @@ namespace Gondwana.Tests.Input;
 [Collection(InputPollerCollection.Name)]
 public sealed class MouseInputTests : IDisposable
 {
+    [Fact]
+    public void ButtonStateInspectionCannotMutatePollerState()
+    {
+        MouseEventPoller.Initialize(new FakeMouseAdapter(), new MouseEventConfiguration(trackMouseMovement: true));
+        var poller = MouseEventPoller.Instance!;
+        poller.PollForEvents(100);
+        var view = poller.ButtonStates;
+        Assert.Same(view, poller.ButtonStates);
+        Assert.Throws<NotSupportedException>(() => ((IDictionary<MouseButton, MouseButtonState>)view).Clear());
+    }
+
     /// <summary>
     /// Verifies poller does not emit phantom zero scroll after real scroll.
     /// </summary>

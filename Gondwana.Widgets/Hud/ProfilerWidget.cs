@@ -767,7 +767,7 @@ public sealed class ProfilerWidget : ContainerWidget
             long gridCells = scene.SceneLayers.Sum(static layer => (long)layer.GridColumnCount * layer.GridRowCount);
 
             text.Append("Animating tiles: ")
-                .AppendLine(Tile.TilesAnimating.Count.ToString("N0"));
+                .AppendLine(Tile.ActiveAnimationCount.ToString("N0"));
 
             text.Append("Layers / grid cells: ")
                 .Append(scene.SceneLayers.Count)

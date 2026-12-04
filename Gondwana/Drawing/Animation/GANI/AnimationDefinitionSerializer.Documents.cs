@@ -346,7 +346,7 @@ public sealed partial class AnimationDefinitionSerializer
             throw new InvalidDataException(string.Join(Environment.NewLine, errors));
 
         var created = new List<Cycle>();
-        var previous = new Dictionary<string, Cycle>(Cycle._cycles, StringComparer.OrdinalIgnoreCase);
+        var previous = Cycle.GetRegisteredCyclesSnapshot();
 
         try
         {
@@ -360,12 +360,7 @@ public sealed partial class AnimationDefinitionSerializer
         }
         catch
         {
-            foreach (var item in created)
-                item.Dispose();
-
-            foreach (var pair in previous)
-                Cycle._cycles[pair.Key] = pair.Value;
-
+            Cycle.RollbackRegistrations(created, previous);
             throw;
         }
     }

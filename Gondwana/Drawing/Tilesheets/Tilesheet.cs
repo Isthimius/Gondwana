@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Drawing;
 using Gondwana.Assets;
 using Gondwana.Physics.Collisions;
@@ -37,9 +38,13 @@ public sealed class Tilesheet : IDisposable
     /// </summary>
     public event Action<Tilesheet>? Disposed;
 
-    private Tilesheet() { }
+    private Tilesheet()
+    {
+        Regions = _regions.AsReadOnly();
+    }
 
     internal Tilesheet(string name, SKBitmap bitmap, bool addDefaultRegion = true)
+        : this()
     {
         Name = name;
         SkBitmap = bitmap ?? throw new ArgumentNullException(nameof(bitmap));
@@ -66,6 +71,7 @@ public sealed class Tilesheet : IDisposable
     }
 
     internal Tilesheet(AssetsFile resFile, string entryName, bool addDefaultRegion = true)
+        : this()
     {
         ArgumentNullException.ThrowIfNull(resFile);
 
@@ -98,6 +104,7 @@ public sealed class Tilesheet : IDisposable
     /// <param name="name">The name of the new tilesheet.</param>
     /// <param name="file">The source image file for the new tilesheet.</param>
     internal Tilesheet(Tilesheet baseSheet, string name, string file)
+        : this()
     {
         ArgumentNullException.ThrowIfNull(baseSheet);
 
@@ -167,9 +174,11 @@ public sealed class Tilesheet : IDisposable
     public string Name { get; internal set; } = string.Empty;
 
     /// <summary>
-    /// Gets the named frame regions in the tilesheet.
+    /// Gets a live read-only view of named frame regions in insertion order. Use AddRegion and RemoveRegion to edit membership.
     /// </summary>
-    public List<TilesheetRegion> Regions { get; private set; } = new();
+    public ReadOnlyCollection<TilesheetRegion> Regions { get; }
+
+    private readonly List<TilesheetRegion> _regions = new();
 
     /// <summary>
     /// Gets the default tilesheet region.
@@ -245,7 +254,7 @@ public sealed class Tilesheet : IDisposable
             collisionAdjust ?? CollisionAdjust.None,
             collisionType);
 
-        Regions.Add(region);
+        _regions.Add(region);
         return region;
     }
 
@@ -259,7 +268,7 @@ public sealed class Tilesheet : IDisposable
         if (string.IsNullOrWhiteSpace(name))
             return null;
 
-        foreach (var region in Regions)
+        foreach (var region in _regions)
         {
             if (string.Equals(region.Name, name, StringComparison.OrdinalIgnoreCase))
                 return region;
@@ -281,7 +290,7 @@ public sealed class Tilesheet : IDisposable
         if (region == null)
             return false;
 
-        Regions.Remove(region);
+        _regions.Remove(region);
 
         if (dispose)
             region.Dispose();
@@ -479,7 +488,7 @@ public sealed class Tilesheet : IDisposable
     {
         var tiles = new Dictionary<(string regionName, int x, int y), SKBitmap>();
 
-        foreach (var region in Regions)
+        foreach (var region in _regions)
         {
             foreach (var tile in region.GetAllBitmaps())
                 tiles[(region.Name, tile.Key.x, tile.Key.y)] = tile.Value;
@@ -496,7 +505,7 @@ public sealed class Tilesheet : IDisposable
     {
         var tiles = new Dictionary<(string regionName, int x, int y), SKImage>();
 
-        foreach (var region in Regions)
+        foreach (var region in _regions)
         {
             foreach (var tile in region.GetAllImages())
                 tiles[(region.Name, tile.Key.x, tile.Key.y)] = tile.Value;
@@ -533,13 +542,13 @@ public sealed class Tilesheet : IDisposable
 
     private void BuildTileCache()
     {
-        foreach (var region in Regions)
+        foreach (var region in _regions)
             region.BuildTileCache();
     }
 
     private void ClearTileCache()
     {
-        foreach (var region in Regions)
+        foreach (var region in _regions)
             region.ClearTileCache();
     }
 
@@ -593,10 +602,10 @@ public sealed class Tilesheet : IDisposable
         if (!disposing)
             return;
 
-        foreach (var region in Regions)
+        foreach (var region in _regions)
             region.Dispose();
 
-        Regions.Clear();
+        _regions.Clear();
 
         InvalidateAtlasImage();
         SkBitmap?.Dispose();

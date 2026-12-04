@@ -223,7 +223,7 @@ public sealed partial class RenderSurfaceHost<TBackbuffer>
 
                 Telemetry.Record(metrics.TelemetryGeneration, keys[2], layerDrawableCount);
                 Telemetry.Record(metrics.TelemetryGeneration, keys[3], layerTileCount);
-                Telemetry.Record(metrics.TelemetryGeneration, keys[4], layer.TransformedTiles.Count);
+                Telemetry.Record(metrics.TelemetryGeneration, keys[4], layer.TransformedTileCount);
                 Telemetry.Record(metrics.TelemetryGeneration, keys[5], layer.TileWidth);
                 Telemetry.Record(metrics.TelemetryGeneration, keys[6], layer.TileHeight);
                 Telemetry.Record(metrics.TelemetryGeneration, keys[7], layer.ZOrder);
@@ -236,7 +236,7 @@ public sealed partial class RenderSurfaceHost<TBackbuffer>
                     layer.ZOrder,
                     layerDrawableCount,
                     layerTileCount,
-                    layer.TransformedTiles.Count,
+                    layer.TransformedTileCount,
                     layer.TileWidth,
                     layer.TileHeight,
                     HighResTimer.GetDuration(0, layerQueryAndSortTicks) * 1000d,

@@ -157,35 +157,23 @@ public sealed class CollisionProfileTests
         }
         finally
         {
-            if (SpriteManager.Instance._spriteList.Remove(sprite))
-                sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
     }
 
     /// <summary>
-    /// Verifies scene add layer ignores unexpected null sprite entries.
+    /// Verifies null registrations are rejected before they can corrupt scene attachment.
     /// </summary>
     [Fact]
-    public void SceneAddLayer_IgnoresUnexpectedNullSpriteEntries()
+    public void SpriteRegistration_RejectsNullEntries()
     {
-        SpriteManager.Instance._spriteList.Add(null!);
+        int count = SpriteManager.Instance.Count;
+        Assert.Throws<ArgumentNullException>(() => SpriteManager.Instance.AddSprite(null!));
+        Assert.Equal(count, SpriteManager.Instance.Count);
 
-        try
-        {
-            using var scene = new Scene();
-
-            var layer = new SceneLayer(
-                1,
-                1,
-                16,
-                16);
-
-            scene.AddLayer(layer);
-        }
-        finally
-        {
-            SpriteManager.Instance._spriteList.RemoveAll(sprite => sprite is null);
-        }
+        using var scene = new Scene();
+        using var layer = new SceneLayer(1, 1, 16, 16);
+        scene.AddLayer(layer);
     }
 
     private sealed class DeferredColliderTile : Tile

@@ -39,7 +39,9 @@ public sealed class ViewManager
     /// <value>
     /// A <see cref="ReadOnlyCollection{T}"/> of <see cref="View"/> instances.
     /// </value>
-    public ReadOnlyCollection<View> Views => _views.AsReadOnly();
+    public ReadOnlyCollection<View> Views => _readOnlyViews ??= _views.AsReadOnly();
+
+    private ReadOnlyCollection<View>? _readOnlyViews;
 
     /// <summary>
     /// Creates and adds a new view with the specified screen rectangle, zoom level,

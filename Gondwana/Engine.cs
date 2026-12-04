@@ -1144,8 +1144,7 @@ public sealed class Engine : IDisposable
         GamepadEventPoller.Instance?.PollForEvents(tick);
 
         // cycle Animator frames
-        for (int i = 0; i < Tile.TilesAnimating.Count; i++)
-            Tile.TilesAnimating[i].TileAnimator.CycleAnimation(tick);
+        Tile.AdvanceAnimations(tick);
 
         // advance Sprite Movement paths
         SpriteManager.Instance.MoveSprites(tick);
@@ -1227,7 +1226,7 @@ public sealed class Engine : IDisposable
         long totalGpuFrames = 0;
         int gpuSurfaceCount = 0;
 
-        foreach (var surface in RenderSurfaceHostRegistry.All.ToArray())
+        foreach (var surface in RenderSurfaceHostRegistry.All)
         {
             if (surface.Backbuffer is GpuBackbuffer gpuBb)
             {

@@ -79,13 +79,11 @@ public sealed class SpriteGsprPersistenceTests
         finally
         {
             SpriteManager.Instance.SizeNewSpritesToSceneLayer = oldDefault;
-            SpriteManager.Instance._spriteList.Remove(original);
-            original.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(original);
 
             if (restored is not null)
             {
-                SpriteManager.Instance._spriteList.Remove(restored);
-                restored.DisposeImmediate();
+                SpriteManager.Instance.RemoveImmediately(restored);
             }
         }
     }
@@ -134,8 +132,7 @@ public sealed class SpriteGsprPersistenceTests
 
             if (sprite is not null)
             {
-                SpriteManager.Instance._spriteList.Remove(sprite);
-                sprite.DisposeImmediate();
+                SpriteManager.Instance.RemoveImmediately(sprite);
             }
         }
     }

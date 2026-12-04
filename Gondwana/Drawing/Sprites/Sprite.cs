@@ -44,6 +44,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     private float _rotation;
 
     internal bool _pendingDispose;
+    private bool _disposed;
 
     private PointF _sceneLayerCoordinates;
 
@@ -536,19 +537,29 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
         _pendingDispose = true;
     }
 
-    internal void DisposeImmediate()
+    internal void DisposeResources()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        _pendingDispose = true;
         GC.SuppressFinalize(this);
-        Disposing?.Invoke(this);
 
-        if (_sceneLayer != null)
-            _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
+        try
+        {
+            Disposing?.Invoke(this);
+        }
+        finally
+        {
+            if (_sceneLayer != null)
+                _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
 
-        SpriteMoved = null;
-        VisualBoundsChanged = null;
-        Disposing = null;
-
-        base.Dispose();
+            SpriteMoved = null;
+            VisualBoundsChanged = null;
+            Disposing = null;
+            base.Dispose();
+        }
     }
 
     private void InvalidateVisualChange(Rectangle oldBounds, Rectangle newBounds)

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Drawing;
+using Gondwana.Drawing.Animation;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering.Views;
 using Gondwana.Scenes;
@@ -24,8 +25,11 @@ public sealed class SpriteManager : IDisposable
     /// <value>The shared <see cref="SpriteManager"/> instance.</value>
     public static SpriteManager Instance => _instance.Value;
 
-    internal readonly List<Sprite> _spriteList = new();
+    private readonly List<Sprite> _spriteList = new();
     private readonly object _spriteListLock = new();
+    private Sprite[]? _movementSnapshot;
+    private readonly List<Sprite> _disposalBuffer = new();
+    private bool _movingSprites;
 
     private long _lastTick = EngineSimulationClock.GetCurrentTick();
 
@@ -37,7 +41,7 @@ public sealed class SpriteManager : IDisposable
     private SpriteManager() { }
 
     /// <summary>
-    /// Gets a read-only collection of all sprites currently managed by the sprite manager.
+    /// Gets a detached read-only snapshot of all sprites currently managed by the sprite manager.
     /// </summary>
     public ReadOnlyCollection<Sprite> AllSprites
     {
@@ -46,6 +50,25 @@ public sealed class SpriteManager : IDisposable
             lock (_spriteListLock)
                 return new List<Sprite>(_spriteList).AsReadOnly();
         }
+    }
+
+    /// <summary>Gets the registered sprite count, including pending deferred disposals.</summary>
+    public int Count
+    {
+        get
+        {
+            lock (_spriteListLock)
+                return _spriteList.Count;
+        }
+    }
+
+    /// <summary>Determines whether the sprite is currently registered, including pending disposal.</summary>
+    /// <param name="sprite">The sprite to inspect.</param>
+    /// <returns>Whether the sprite belongs to this manager.</returns>
+    public bool Contains(Sprite sprite)
+    {
+        lock (_spriteListLock)
+            return _spriteList.Contains(sprite);
     }
 
     /// <summary>
@@ -336,8 +359,66 @@ public sealed class SpriteManager : IDisposable
 
     internal void AddSprite(Sprite sprite)
     {
+        ArgumentNullException.ThrowIfNull(sprite);
+
         lock (_spriteListLock)
-            _spriteList.Add(sprite);
+        {
+            if (!_spriteList.Contains(sprite))
+            {
+                _spriteList.Add(sprite);
+                _movementSnapshot = null;
+            }
+        }
+    }
+
+    // Materialization rollback and failed creation must finish cleanup before returning.
+    // Detach under the membership lock; disposal callbacks must run outside it.
+    internal bool RemoveImmediately(Sprite sprite)
+    {
+        ArgumentNullException.ThrowIfNull(sprite);
+        bool removed;
+
+        lock (_spriteListLock)
+        {
+            removed = _spriteList.Remove(sprite);
+
+            if (removed)
+                _movementSnapshot = null;
+        }
+
+        // A disposal callback may request immediate cleanup of another sprite already detached
+        // into the sweep's buffer. Resource cleanup is idempotent even without membership.
+        sprite.DisposeResources();
+        return removed;
+    }
+
+    internal void RollbackSprites(IEnumerable<Sprite> sprites)
+    {
+        List<Exception>? errors = null;
+
+        foreach (var sprite in sprites)
+        {
+            try
+            {
+                RemoveImmediately(sprite);
+            }
+            catch (Exception ex)
+            {
+                (errors ??= new()).Add(ex);
+            }
+        }
+
+        if (errors is not null)
+            throw new AggregateException("Sprite rollback disposal callbacks failed.", errors);
+    }
+
+    internal void DetachCycle(Cycle cycle)
+    {
+        foreach (var sprite in AllSprites)
+        {
+            if (ReferenceEquals(sprite.TileAnimator.CurrentCycle, cycle))
+                sprite.TileAnimator.CurrentCycle = null;
+        }
     }
 
     /// <summary>
@@ -356,9 +437,6 @@ public sealed class SpriteManager : IDisposable
 
         foreach (var sprite in snapshot)
         {
-            if (sprite is null)
-                continue;
-
             if (ReferenceEquals(sprite.SceneLayer, sceneLayer))
                 sprite.RefreshCollisionProfile();
         }
@@ -366,49 +444,94 @@ public sealed class SpriteManager : IDisposable
 
     internal void MoveSprites(long tick)
     {
-        if (tick <= _lastTick)
+        if (tick <= _lastTick || _movingSprites)
             return;
 
         float duration = HighResTimer.GetDuration(_lastTick, tick);
+        _movingSprites = true;
 
-        lock (_spriteListLock)
+        try
         {
-            for (int i = 0; i < _spriteList.Count; i++)
-            {
-                var sprite = _spriteList[i];
+            Sprite[] snapshot;
 
+            lock (_spriteListLock)
+                snapshot = _movementSnapshot ??= _spriteList.ToArray();
+
+            // Preserve entry order. New sprites wait for the next movement pass, and callbacks
+            // can remove sprites without invalidating traversal or running under the list lock.
+            // Rebuild only after membership changes, not on every simulation update.
+            foreach (var sprite in snapshot)
+            {
                 if (sprite._pendingDispose)
                     continue;
 
                 sprite.Movement.AdvanceMovement(duration);
+
+                if (sprite._pendingDispose)
+                    continue;
+
                 sprite.AdvanceResize(duration);
+
+                if (sprite._pendingDispose)
+                    continue;
+
                 sprite.AdvanceJiggle(duration);
             }
 
             SweepDisposedSprites();
+            _lastTick = tick;
         }
-
-        _lastTick = tick;
+        finally
+        {
+            _movingSprites = false;
+        }
     }
 
     private void SweepDisposedSprites()
     {
-        int i = 0;
-
-        while (i < _spriteList.Count)
+        lock (_spriteListLock)
         {
-            if (!_spriteList[i]._pendingDispose)
+            int i = 0;
+
+            while (i < _spriteList.Count)
             {
-                i++;
-                continue;
+                if (!_spriteList[i]._pendingDispose)
+                {
+                    i++;
+                    continue;
+                }
+
+                _disposalBuffer.Add(_spriteList[i]);
+                int last = _spriteList.Count - 1;
+                _spriteList[i] = _spriteList[last];
+                _spriteList.RemoveAt(last);
+                _movementSnapshot = null;
             }
-
-            _spriteList[i].DisposeImmediate();
-
-            int last = _spriteList.Count - 1;
-            _spriteList[i] = _spriteList[last];
-            _spriteList.RemoveAt(last);
         }
+
+        List<Exception>? errors = null;
+
+        try
+        {
+            foreach (var sprite in _disposalBuffer)
+            {
+                try
+                {
+                    sprite.DisposeResources();
+                }
+                catch (Exception ex)
+                {
+                    (errors ??= new()).Add(ex);
+                }
+            }
+        }
+        finally
+        {
+            _disposalBuffer.Clear();
+        }
+
+        if (errors is not null)
+            throw new AggregateException("Sprite disposal callbacks failed.", errors);
     }
 
     private void PublishCreatedSprite(Sprite sprite)
@@ -420,10 +543,7 @@ public sealed class SpriteManager : IDisposable
         catch
         {
             // The caller cannot roll back an instance that never returned from CreateSprite/CloneSprite.
-            lock (_spriteListLock)
-                _spriteList.Remove(sprite);
-
-            sprite.DisposeImmediate();
+            RemoveImmediately(sprite);
             throw;
         }
     }

@@ -37,8 +37,7 @@ public sealed partial class SemanticAssetPackTests : IDisposable
     {
         foreach (var sprite in SpriteManager.Instance.AllSprites)
         {
-            SpriteManager.Instance._spriteList.Remove(sprite);
-            sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
 
         Scene.ClearAllScenes();

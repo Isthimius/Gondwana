@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.
 
 
 ### Refactoring
+- **Breaking:** encapsulate runtime collection membership without moving registry ownership. `Tile.TilesAnimating` and `Tilesheet.Regions` are genuine read-only views; remove `SceneLayer.SceneLayerTileArray` in favor of indexers, enumeration and dimensions. Sprite and cycle serializers use owner-managed rollback. Render-host and plugin snapshots, collider, lighting, text-layout and input inspection no longer expose mutable backing state. Use `ParticleSurface.AddEmitter`, `RemoveEmitter` and `ClearEmitters` instead of editing `Emitters`. FrameSequence copies caller input and uses copy-on-write edits to preserve playback indices and frame durations. Callback-driven animation removal/restart no longer skips unrelated tiles or extends the active pass; movement/disposal callbacks run outside the sprite membership lock.
 - Separate native runtime validation/materialization from optional authoring metadata; add authoring-reference capture and provenance opt-outs while preserving file formats, tooling validation, and EngineState source fidelity.
 - Organize RenderSurfaceHost into partial classes ([#606](https://github.com/Isthimius/Gondwana/pull/606))
 

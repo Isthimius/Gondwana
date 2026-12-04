@@ -31,6 +31,15 @@ Collision resolution decides whether that position is legal.
 
 ---
 
+## Collider inspection
+
+`ColliderRegistry.StaticColliders` and `DynamicColliders` are cached live read-only views.
+They cannot be cast back to mutable backing sets. Use `Register` and `Unregister`, or the
+owning tile/sprite collision and disposal APIs, to change membership. Enumeration retains
+the registry's engine-thread contract and hash-set iteration order; the view adds no
+snapshot copy to collision queries. Collision profiles and native definition DTOs remain
+editable application data.
+
 ## Where to read next
 - [`Gondwana/Physics/Collisions/CollisionResolver.cs`](https://isthimius.github.io/Gondwana/api/latest/CollisionResolver_8cs_source.html)
 - [`Gondwana/Physics/Collisions/`](https://github.com/Isthimius/Gondwana/tree/master/Gondwana/Physics/Collisions)

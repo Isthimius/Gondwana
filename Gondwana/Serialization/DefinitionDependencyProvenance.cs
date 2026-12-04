@@ -37,7 +37,7 @@ internal static class DefinitionDependencyProvenance
 
         while (!string.IsNullOrWhiteSpace(nextKey) && visited.Add(nextKey))
         {
-            if (!Cycle._cycles.TryGetValue(nextKey, out var cycle))
+            if (!Cycle.TryGetRegisteredCycle(nextKey, out var cycle))
                 yield break;
 
             var provenance = cycle.DefinitionProvenance;

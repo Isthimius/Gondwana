@@ -115,7 +115,7 @@ internal static class RenderTileQuery
     }
 
     internal static bool IsRenderOrdered(SceneLayer layer) =>
-        layer.TransformedTiles.Count == 0 ||
+        layer.TransformedTileCount == 0 ||
         layer.TileWidth == layer.TileHeight;
 
     internal static Rectangle GetFixedTileCellBounds(

@@ -139,7 +139,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     private string _defaultTileCollisionProfile = CollisionProfileNames.World;
     private bool _fixedGridRenderEligibilityDirty;
     private bool _fixedGridRenderEligible = true;
-    private bool _sceneLayerTileArrayExternallyExposed;
 
     internal float EffectOpacity { get; set; } = 1f;
 
@@ -431,40 +430,19 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         }
     }
 
-    internal HashSet<SceneLayerTile> TransformedTiles { get; } = new();
+    private readonly HashSet<SceneLayerTile> _transformedTiles = new();
+
+    internal int TransformedTileCount => _transformedTiles.Count;
+
+    internal void UpdateTransformedTile(SceneLayerTile tile)
+    {
+        if (!tile.IsDisposed && ReferenceEquals(tile.SceneLayer, this) && tile.Transform != TileTransform.Identity)
+            _transformedTiles.Add(tile);
+        else
+            _transformedTiles.Remove(tile);
+    }
 
     private SceneLayerTile[,] _sceneLayerTileArray; // array of points; 2 dimensions (X, Y)
-
-    /// <summary>
-    /// Gets the two-dimensional array of tiles that comprise this layer's grid.
-    /// </summary>
-    /// <value>A 2D array of <see cref="SceneLayerTile"/> instances indexed by [column, row].</value>
-    /// <remarks>
-    /// <para>
-    /// This property provides direct access to the underlying tile array. The array is indexed
-    /// by [x, y] or [column, row], where [0, 0] represents the top-left tile.
-    /// </para>
-    /// <para>
-    /// Because callers can replace array elements without notification, accessing this property
-    /// disables the persistent fixed-grid snapshot fast path for this layer. Ordinary tile
-    /// mutation through the indexers remains fast-path aware.
-    /// </para>
-    /// <para>
-    /// For safer access with bounds checking and wrapping support, prefer using the layer's
-    /// indexer properties (<c>layer[x, y]</c>, <c>layer[point]</c>, or <c>layer[pointf]</c>).
-    /// </para>
-    /// </remarks>
-    public SceneLayerTile[,] SceneLayerTileArray
-    {
-        get
-        {
-            // Element replacement through the returned array bypasses SceneLayer mutation
-            // notifications. Disable the persistent fast path for this layer rather than risk
-            // recording custom/reparented tiles with fixed-grid assumptions.
-            _sceneLayerTileArrayExternallyExposed = true;
-            return _sceneLayerTileArray;
-        }
-    }
 
     /// <summary>
     /// Gets the number of columns (tiles wide) in this layer's grid.
@@ -860,7 +838,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         }
 
         // Interior placements can extend beyond the corner cells after rotation.
-        foreach (var tile in TransformedTiles)
+        foreach (var tile in _transformedTiles)
             result = RectangleF.Union(result, tile.DrawLocationWorld);
 
         return result;
@@ -899,7 +877,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         SaveGridCoordinatesToSceneLayerTiles();
         _fixedGridRenderEligible = true;
         _fixedGridRenderEligibilityDirty = false;
-        _sceneLayerTileArrayExternallyExposed = false;
         BuildTileColliders();
         // Unbound scenes retain dirty regions for a future bitmap host. Once bound,
         // the scene policy disables queue writes for full-frame GL rendering.
@@ -934,9 +911,6 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     {
         get
         {
-            if (_sceneLayerTileArrayExternallyExposed)
-                return false;
-
             if (_fixedGridRenderEligibilityDirty)
                 RecalculateFixedGridRenderEligibility();
 

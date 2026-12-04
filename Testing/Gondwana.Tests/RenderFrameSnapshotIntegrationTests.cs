@@ -655,10 +655,10 @@ public sealed class RenderFrameSnapshotIntegrationTests
     }
 
     /// <summary>
-    /// Verifies direct tile array exposure disables persistent fixed grid fast path.
+    /// Verifies supported tile inspection preserves the persistent fixed grid fast path.
     /// </summary>
     [Fact]
-    public void DirectTileArrayExposure_DisablesPersistentFixedGridFastPath()
+    public void TileInspection_PreservesPersistentFixedGridFastPath()
     {
         using var scene = new Scene();
 
@@ -670,9 +670,14 @@ public sealed class RenderFrameSnapshotIntegrationTests
 
         Assert.True(layer.IsFixedGridSnapshotFastPathEligible);
 
-        _ = layer.SceneLayerTileArray;
+        Assert.Equal(2, layer.GridColumnCount);
+        Assert.Equal(2, layer.GridRowCount);
+        Assert.Same(layer[0, 0], layer.First());
+        var detached = layer.ToArray();
+        detached[0] = layer[1, 1]!;
+        Assert.NotSame(detached[0], layer[0, 0]);
 
-        Assert.False(layer.IsFixedGridSnapshotFastPathEligible);
+        Assert.True(layer.IsFixedGridSnapshotFastPathEligible);
     }
 
     /// <summary>

@@ -97,8 +97,7 @@ public sealed class HealthBarWidgetTests : IDisposable
     {
         foreach (Sprite sprite in _sprites)
         {
-            if (SpriteManager.Instance._spriteList.Remove(sprite))
-                sprite.DisposeImmediate();
+            SpriteManager.Instance.RemoveImmediately(sprite);
         }
     }
 

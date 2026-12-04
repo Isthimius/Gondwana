@@ -365,7 +365,7 @@ public sealed class SceneTileTransformTests
             restoredLayer.CoordinateSystem.GetSceneLayerTilesInPixelRange(restoredLayer, query, true));
 
         layer[0, 0]!.Transform = TileTransform.Identity;
-        Assert.Empty(layer.TransformedTiles);
+        Assert.Equal(0, layer.TransformedTileCount);
     }
 
     /// <summary>

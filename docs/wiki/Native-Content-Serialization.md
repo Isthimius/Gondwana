@@ -103,6 +103,18 @@ then animations (including next-cycle dependencies), scenes, and sprites. Multi-
 materializers retain their existing rollback rules. GAF remains the same typed asset container;
 its compression, encryption, entry addressing, and asset-type values are unchanged.
 
+## Materialization and collection ownership
+
+Serializers use the existing owners to register and roll back runtime content. GANI
+materialization resolves canonical cycles internally, while game-facing
+`Cycle.GetAnimationCycle` continues to return playback clones. Failed single or multi-cycle
+materialization restores the prior canonical object references and case-insensitive keys.
+GSPR rollback uses SpriteManager's internal immediate cleanup so partially created sprites
+leave no animation, collision or composite membership behind. Existing sprites survive.
+
+Native DTO/document lists remain intentionally editable. File formats, EngineSerializers,
+serializer singleton access, authoring references and provenance behavior are unchanged.
+
 ## Runtime-generated content
 
 Ordinary C# runtime objects can be exported without an editor. For existing runtime

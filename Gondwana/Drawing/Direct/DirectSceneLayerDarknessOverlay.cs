@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Drawing;
 using Gondwana.Rendering;
 using Gondwana.Rendering.Backbuffers;
@@ -73,9 +74,11 @@ public sealed class DirectSceneLayerDarknessOverlay : DirectDrawingBase
     }
 
     /// <summary>
-    /// Gets a live, ordered list of reveal sources used by this overlay.
+    /// Gets a cached live read-only view of reveal sources, in insertion order.
     /// </summary>
-    public IReadOnlyList<RevealSource> RevealSources => _revealSources;
+    public IReadOnlyList<RevealSource> RevealSources => _readOnlyRevealSources ??= _revealSources.AsReadOnly();
+
+    private ReadOnlyCollection<RevealSource>? _readOnlyRevealSources;
 
     /// <summary>
     /// Gets or sets the world-space region affected by the darkness/fog.
