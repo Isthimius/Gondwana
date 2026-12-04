@@ -2,12 +2,9 @@ using System.Collections;
 using System.Drawing;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Coordinates;
-using Gondwana.Drawing.Direct;
-using Gondwana.Drawing.Sprites;
 using Gondwana.Effects;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering;
-using Gondwana.Timers;
 using Newtonsoft.Json;
 
 namespace Gondwana.Scenes;
@@ -951,7 +948,8 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     }
 
     internal virtual List<IDrawable> GetDrawablesInWorldRect(Rectangle worldRect, bool includeOverhang = true) =>
-        GetDrawablesInWorldRectCore(
+        SceneLayerRenderQuery.GetDrawables(
+            this,
             worldRect,
             includeOverhang,
             collectSortDiagnostics: false,
@@ -961,257 +959,12 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         Rectangle worldRect,
         out long sortTicks,
         bool includeOverhang = true) =>
-        GetDrawablesInWorldRectCore(
+        SceneLayerRenderQuery.GetDrawables(
+            this,
             worldRect,
             includeOverhang,
             collectSortDiagnostics: true,
             out sortTicks);
-
-    private List<IDrawable> GetDrawablesInWorldRectCore(
-        Rectangle worldRect,
-        bool includeOverhang,
-        bool collectSortDiagnostics,
-        out long sortTicks)
-    {
-        if (WrapHorizontally || WrapVertically)
-            return GetWrappedDrawables(worldRect, collectSortDiagnostics, out sortTicks);
-
-        // Make selection rect covering so we never miss the edge tile.
-        // Drawing is still clipped later, so over-selecting is safe.
-        var queryRect = worldRect;
-        queryRect.Inflate(TileWidth, TileHeight);
-        queryRect.Inflate(1, 1);
-
-        // 1) Grid tiles. Every projection supplies a conservative render query whose
-        // traversal follows fixed-tile depth order for that coordinate system.
-        var renderTiles = CoordinateSystem.GetSceneLayerTilesForRendering(
-            this,
-            worldRect,
-            includeOverhang);
-
-        var sceneLayerTiles = renderTiles.Tiles;
-
-        var list = new List<IDrawable>(sceneLayerTiles.Count);
-        bool uniformGridZOrder = true;
-        int? gridZOrder = null;
-
-        for (int i = 0; i < sceneLayerTiles.Count; i++)
-        {
-            var tile = sceneLayerTiles[i];
-
-            if (!tile.Visible || !HasRenderableTileContent(tile))
-                continue;
-
-            int tileZ = tile.ZOrder;
-
-            if (gridZOrder.HasValue && gridZOrder.Value != tileZ)
-                uniformGridZOrder = false;
-            else
-                gridZOrder ??= tileZ;
-
-            list.Add(tile);
-        }
-
-        bool hasNonGridDrawables = false;
-
-        // 2) Sprites
-        var sprites = SpriteManager.Instance.GetSpritesInWorldRectRange(
-            queryRect,
-            this,
-            fullEnclosures: false);
-
-        for (int i = 0; i < sprites.Count; i++)
-        {
-            var sprite = sprites[i];
-
-            if (sprite is null)
-                continue;
-
-            if (!sprite.VisualBoundsWorld.IntersectsWith(queryRect))
-                continue;
-
-            list.Add(sprite);
-            hasNonGridDrawables = true;
-        }
-
-        // 3) DirectDrawing instances
-        var drawings = DirectDrawingManager.Instance.GetDrawingsForLayer(this);
-
-        for (int i = 0; i < drawings.Count; i++)
-        {
-            var drawing = drawings[i];
-
-            if (!drawing.Visible)
-                continue;
-
-            if (drawing.Mode != DirectDrawingMode.SceneLayer)
-                continue;
-
-            if (!drawing.WorldBounds.IntersectsWith(worldRect))
-                continue;
-
-            list.Add(drawing);
-            hasNonGridDrawables = true;
-        }
-
-        // Projection-specific render queries are emitted in fixed-tile depth order.
-        // Per-tile Z differences or geometry-changing transforms still fall back to
-        // verification/sort so the optimization cannot change rendering semantics.
-        bool gridOrderGuaranteed =
-            renderTiles.IsRenderOrdered &&
-            uniformGridZOrder;
-
-        long sortStartTick = collectSortDiagnostics ? HighResTimer.GetCurrentTick() : 0;
-
-        if (hasNonGridDrawables)
-        {
-            list.Sort(CompareDrawables);
-        }
-        else if (!gridOrderGuaranteed && !IsSorted(list, CompareDrawables))
-        {
-            list.Sort(CompareDrawables);
-        }
-
-        sortTicks = collectSortDiagnostics
-            ? Math.Max(0, HighResTimer.GetCurrentTick() - sortStartTick)
-            : 0;
-
-        return list;
-    }
-
-    private List<IDrawable> GetWrappedDrawables(
-        Rectangle worldRect,
-        bool collectSortDiagnostics,
-        out long sortTicks)
-    {
-        var period = GetPeriod();
-        var instances = new List<IDrawable>();
-
-        void Add(IDrawable drawable, RectangleF bounds)
-        {
-            if (!drawable.Visible)
-                return;
-
-            foreach (var offset in period.Offsets(bounds, worldRect))
-            {
-                if (instances.Count >= 1_000_000)
-                    throw new InvalidOperationException("Too many visible wrapped instances.");
-
-                instances.Add(new WrappedDrawable(drawable, this, offset));
-            }
-        }
-
-        // Inspect actual artwork bounds, including overhang, rather than assuming
-        // a tile-sized margin can enclose all content.
-        foreach (var tile in _sceneLayerTileArray)
-            if (tile is not null)
-                Add(tile, tile.DrawLocationWorld);
-
-        foreach (var sprite in SpriteManager.Instance.AllSprites)
-            if (ReferenceEquals(sprite.SceneLayer, this))
-                Add(sprite, sprite.VisualBoundsWorld);
-
-        foreach (var drawing in DirectDrawingManager.Instance.GetDrawingsForLayer(this))
-            if (drawing.Mode == DirectDrawingMode.SceneLayer)
-                Add(drawing, drawing.WorldBounds);
-
-        long sortStartTick = collectSortDiagnostics ? HighResTimer.GetCurrentTick() : 0;
-        instances.Sort(CompareWrappedDrawables);
-
-        sortTicks = collectSortDiagnostics
-            ? Math.Max(0, HighResTimer.GetCurrentTick() - sortStartTick)
-            : 0;
-
-        return instances;
-    }
-
-    private bool HasRenderableTileContent(SceneLayerTile tile)
-    {
-        // Derived tiles may provide custom Draw behavior even without a frame.
-        if (tile.GetType() != typeof(SceneLayerTile))
-            return true;
-
-        if (tile.CurrentFrame.Tilesheet is not null)
-            return true;
-
-        // Empty cells still participate when a diagnostic/post-draw overlay needs
-        // their geometry.
-        return tile.EnableFog ||
-               ShowGridLines ||
-               (ShowCollisionBoxes && tile.CollisionsEnabled);
-    }
-
-    private static bool IsSorted(
-        List<IDrawable> drawables,
-        Comparison<IDrawable> comparison)
-    {
-        for (int i = 1; i < drawables.Count; i++)
-        {
-            if (comparison(drawables[i - 1], drawables[i]) > 0)
-                return false;
-        }
-
-        return true;
-    }
-
-    private static int CompareWrappedDrawables(IDrawable a, IDrawable b)
-    {
-        var x = (WrappedDrawable)a;
-        var y = (WrappedDrawable)b;
-        int z = a.ZOrder.CompareTo(b.ZOrder);
-
-        if (z != 0)
-            return z;
-
-        if (x.Owner is Tile ta && y.Owner is Tile tb)
-        {
-            if (ta.IsPositionFixed != tb.IsPositionFixed)
-                return ta.IsPositionFixed ? -1 : 1;
-
-            float ay =
-                (ta.IsPositionFixed
-                    ? ta.DrawLocationWorld.Top + ta.Overhang.Top
-                    : ta.DrawLocationWorld.Bottom - ta.Overhang.Bottom - 1) +
-                x.Offset.Y;
-
-            float by =
-                (tb.IsPositionFixed
-                    ? tb.DrawLocationWorld.Top + tb.Overhang.Top
-                    : tb.DrawLocationWorld.Bottom - tb.Overhang.Bottom - 1) +
-                y.Offset.Y;
-
-            int depth = ay.CompareTo(by);
-
-            if (depth != 0)
-                return depth;
-
-            int horizontal =
-                (ta.DrawLocationWorld.Left + x.Offset.X)
-                .CompareTo(tb.DrawLocationWorld.Left + y.Offset.X);
-
-            if (horizontal != 0)
-                return horizontal;
-        }
-
-        int identity = a.Id.CompareTo(b.Id);
-
-        return identity != 0
-            ? identity
-            : (x.Offset.Y, x.Offset.X).CompareTo((y.Offset.Y, y.Offset.X));
-    }
-
-    private static int CompareDrawables(IDrawable a, IDrawable b)
-    {
-        int z = a.ZOrder.CompareTo(b.ZOrder);
-
-        if (z != 0)
-            return z;
-
-        if (a is Tile ta && b is Tile tb)
-            return ta.CompareTo(tb);
-
-        return a.Id.CompareTo(b.Id);
-    }
 
     #endregion private methods
 
