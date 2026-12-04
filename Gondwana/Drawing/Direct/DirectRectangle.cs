@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Runtime.CompilerServices;
 using Gondwana.Rendering;
 using Gondwana.Rendering.Backbuffers;
 using Gondwana.Rendering.Views;
@@ -116,32 +115,10 @@ public class DirectRectangle : DirectDrawingMovableBase
     private StrokeAlign _strokeAlign = StrokeAlign.Center;
     private bool _needsRebuildPaints = true; // mark when properties change
 
-    // --- Pulse settings ---
-    private bool _pulseFillEnabled;
-    private SKColor _pulseFillFrom, _pulseFillTo;
-    private float _pulseFillPeriodSec = 1f;
+    private ColorPulse _fillPulse = new();
+    private ColorPulse _borderPulse = new();
 
-    private bool _pulseBorderEnabled;
-    private SKColor _pulseBorderFrom, _pulseBorderTo;
-    private float _pulseBorderPeriodSec = 1f;
-
-    private enum PulseWave
-    {
-        /// <summary>
-        /// Uses a sine wave for pulsing.
-        /// </summary>
-        Sine,
-
-        /// <summary>
-        /// Uses a triangle wave for pulsing.
-        /// </summary>
-        Triangle
-    }
-
-    private PulseWave _pulseFillWave = PulseWave.Sine;
-    private PulseWave _pulseBorderWave = PulseWave.Sine;
-
-    // --- Time keeping for Update(tick) ---
+    // Fill and border share this clock, which advances even while pulses are disabled.
     private long _pulseLastTick = 0;
     private float _timeSec; // accumulated seconds
 
@@ -587,11 +564,12 @@ public class DirectRectangle : DirectDrawingMovableBase
         bool enabled = true,
         bool triangle = false)
     {
-        _pulseFillEnabled = enabled;
-        _pulseFillFrom = from.ToSKColor();
-        _pulseFillTo = to.ToSKColor();
-        _pulseFillPeriodSec = MathF.Max(0.0001f, periodSec);
-        _pulseFillWave = triangle ? PulseWave.Triangle : PulseWave.Sine;
+        _fillPulse.Configure(
+            from.ToSKColor(),
+            to.ToSKColor(),
+            periodSec,
+            enabled,
+            triangle);
         return this;
     }
 
@@ -632,11 +610,12 @@ public class DirectRectangle : DirectDrawingMovableBase
         bool enabled = true,
         bool triangle = false)
     {
-        _pulseBorderEnabled = enabled;
-        _pulseBorderFrom = from.ToSKColor();
-        _pulseBorderTo = to.ToSKColor();
-        _pulseBorderPeriodSec = MathF.Max(0.0001f, periodSec);
-        _pulseBorderWave = triangle ? PulseWave.Triangle : PulseWave.Sine;
+        _borderPulse.Configure(
+            from.ToSKColor(),
+            to.ToSKColor(),
+            periodSec,
+            enabled,
+            triangle);
         return this;
     }
 
@@ -657,7 +636,8 @@ public class DirectRectangle : DirectDrawingMovableBase
     /// </remarks>
     public DirectRectangle StopPulses()
     {
-        _pulseFillEnabled = _pulseBorderEnabled = false;
+        _fillPulse.Stop();
+        _borderPulse.Stop();
         RebuildPaints(); // restore fill/border to SetColor/SetBorderColor values
         ForceRefresh();
         return this;
@@ -892,10 +872,9 @@ public class DirectRectangle : DirectDrawingMovableBase
 
         bool changed = false;
 
-        if (_pulseFillEnabled)
+        if (_fillPulse.Enabled)
         {
-            float t = PulseT(_timeSec, _pulseFillPeriodSec, _pulseFillWave);
-            var c = LerpColor(_pulseFillFrom, _pulseFillTo, t);
+            var c = _fillPulse.GetColor(_timeSec);
 
             if (_fillPaint.Color != c)
             {
@@ -904,10 +883,9 @@ public class DirectRectangle : DirectDrawingMovableBase
             }
         }
 
-        if (_pulseBorderEnabled)
+        if (_borderPulse.Enabled)
         {
-            float t = PulseT(_timeSec, _pulseBorderPeriodSec, _pulseBorderWave);
-            var c = LerpColor(_pulseBorderFrom, _pulseBorderTo, t);
+            var c = _borderPulse.GetColor(_timeSec);
 
             if (_strokePaint.Color != c)
             {
@@ -1033,7 +1011,7 @@ public class DirectRectangle : DirectDrawingMovableBase
 
             // If pulsing, keep color from Update(),
             // else use base border color (or previous).
-            var strokeColor = _pulseBorderEnabled
+            var strokeColor = _borderPulse.Enabled
                 ? _strokePaint.Color
                 : (_borderColor ?? prevColor);
 
@@ -1330,7 +1308,7 @@ public class DirectRectangle : DirectDrawingMovableBase
         _strokePaint.Style = SKPaintStyle.Stroke;
 
         // Only rebuild stroke color if not pulsing border
-        if (!_pulseBorderEnabled)
+        if (!_borderPulse.Enabled)
         {
             // If border color set, use it for stroke; else match fill/base color
             if (_borderColor.HasValue)
@@ -1373,38 +1351,5 @@ public class DirectRectangle : DirectDrawingMovableBase
         /// inside and half outside (default Skia behavior).
         /// </summary>
         Center
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static float PulseT(float timeSec, float periodSec, PulseWave wave)
-    {
-        float phase = (timeSec / periodSec) % 1f;
-
-        if (wave == PulseWave.Sine)
-        {
-            // (sin(2πx)+1)/2 in [0..1]
-            return 0.5f * (1f + MathF.Sin(phase * MathF.PI * 2f));
-        }
-        else // Triangle: ramp up 0..1 then down 1..0
-        {
-            return phase < 0.5f ? (phase * 2f) : (1f - ((phase - 0.5f) * 2f));
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static SKColor LerpColor(SKColor a, SKColor b, float t01)
-    {
-        t01 = Math.Clamp(t01, 0f, 1f);
-
-        byte r = (byte)(a.Red + (b.Red - a.Red) * t01);
-        byte g = (byte)(a.Green + (b.Green - a.Green) * t01);
-        byte bch = (byte)(a.Blue + (b.Blue - a.Blue) * t01);
-        byte aA = (byte)(a.Alpha + (b.Alpha - a.Alpha) * t01);
-
-        return new SKColor(
-            r,
-            g,
-            bch,
-            aA);
     }
 }
