@@ -121,15 +121,15 @@ Inheritance diagram for Gondwana.Drawing.Direct.TextBlock:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
 Public Types</h2></td></tr>
+<tr class="memitem:a1a5790cc5eebe65731a0f50061e04873" id="r_a1a5790cc5eebe65731a0f50061e04873"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1a5790cc5eebe65731a0f50061e04873">PulseWave</a> { <a class="el" href="#a1a5790cc5eebe65731a0f50061e04873a6ca9e2d793f678aba7c1b19526592a46">Sine</a>
+, <a class="el" href="#a1a5790cc5eebe65731a0f50061e04873a5e5500cb2b82eb72d550de644bd1b64b">Triangle</a>
+ }</td></tr>
+<tr class="memdesc:a1a5790cc5eebe65731a0f50061e04873"><td class="mdescLeft">&#160;</td><td class="mdescRight">Selects the waveform used by <a class="el" href="#adea146bff87658bfd3b3e383664ca1f6" title="Animates the text color between from  and to  over periodSec  seconds.">PulseColor(Color, Color, float, bool, bool)</a>.  <a href="#a1a5790cc5eebe65731a0f50061e04873">More...</a><br /></td></tr>
 <tr class="memitem:a82f5089eaccee407c611cde6e92cf28a" id="r_a82f5089eaccee407c611cde6e92cf28a"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a82f5089eaccee407c611cde6e92cf28a">VerticalAlign</a> { <a class="el" href="#a82f5089eaccee407c611cde6e92cf28aaa4ffdcf0dc1f31b9acaf295d75b51d00">Top</a>
 , <a class="el" href="#a82f5089eaccee407c611cde6e92cf28aa4f1f6016fc9f3f2353c0cc7c67b292bd">Center</a>
 , <a class="el" href="#a82f5089eaccee407c611cde6e92cf28aa2ad9d63b69c4a10a5cc9cad923133bc4">Bottom</a>
  }</td></tr>
 <tr class="memdesc:a82f5089eaccee407c611cde6e92cf28a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Vertical alignment options for multi-line text within the control's bounds.  <a href="#a82f5089eaccee407c611cde6e92cf28a">More...</a><br /></td></tr>
-<tr class="memitem:a1a5790cc5eebe65731a0f50061e04873" id="r_a1a5790cc5eebe65731a0f50061e04873"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1a5790cc5eebe65731a0f50061e04873">PulseWave</a> { <a class="el" href="#a1a5790cc5eebe65731a0f50061e04873a6ca9e2d793f678aba7c1b19526592a46">Sine</a>
-, <a class="el" href="#a1a5790cc5eebe65731a0f50061e04873a5e5500cb2b82eb72d550de644bd1b64b">Triangle</a>
- }</td></tr>
-<tr class="memdesc:a1a5790cc5eebe65731a0f50061e04873"><td class="mdescLeft">&#160;</td><td class="mdescRight">Selects the waveform used by <a class="el" href="#adea146bff87658bfd3b3e383664ca1f6" title="Animates the text color between from  and to  over periodSec  seconds.">PulseColor(Color, Color, float, bool, bool)</a>.  <a href="#a1a5790cc5eebe65731a0f50061e04873">More...</a><br /></td></tr>
 <tr class="memitem:ad4712552d0393589acf2e3246286eb77" id="r_ad4712552d0393589acf2e3246286eb77"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad4712552d0393589acf2e3246286eb77">TextRevealMode</a> { <a class="el" href="#ad4712552d0393589acf2e3246286eb77a6adf97f83acf6453d4a6a4b1070f3754">None</a>
 , <a class="el" href="#ad4712552d0393589acf2e3246286eb77a6708d1c2b8374f97a9874246f092825b">CharactersPerSecond</a>
 , <a class="el" href="#ad4712552d0393589acf2e3246286eb77abba6648b2264114f62331dc9b3c841c3">WordsPerSecond</a>
@@ -150,36 +150,38 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a25db5354cead1eaa38fbbcc9c20edb59"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a new <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> that draws in world space on the specified scene layer.  <br /></td></tr>
 <tr class="memitem:a59677dd5fb6b8df76d438e878f0ef594" id="r_a59677dd5fb6b8df76d438e878f0ef594"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a59677dd5fb6b8df76d438e878f0ef594">TextBlock</a> (<a class="el" href="classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html">RenderSurfaceHostBase</a> renderSurfaceHost, <a class="el" href="classGondwana_1_1Rendering_1_1Views_1_1View.html">View</a> view, Rectangle screenBounds, string? nickname=null)</td></tr>
 <tr class="memdesc:a59677dd5fb6b8df76d438e878f0ef594"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a new <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> that draws in screen space relative to a view.  <br /></td></tr>
-<tr class="memitem:aa461433b0bceb80747e9f43719c52723" id="r_aa461433b0bceb80747e9f43719c52723"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa461433b0bceb80747e9f43719c52723">MeasureMaximumVerticalScrollOffsetPx</a> ()</td></tr>
-<tr class="memdesc:aa461433b0bceb80747e9f43719c52723"><td class="mdescLeft">&#160;</td><td class="mdescRight">Measures the maximum vertical scroll offset required to expose all currently laid-out text.  <br /></td></tr>
-<tr class="memitem:a6acd6a46a60e609b7bc49f7f37b2ea65" id="r_a6acd6a46a60e609b7bc49f7f37b2ea65"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6acd6a46a60e609b7bc49f7f37b2ea65">SetPadding</a> (float horizontal, float vertical)</td></tr>
-<tr class="memdesc:a6acd6a46a60e609b7bc49f7f37b2ea65"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets symmetric horizontal and vertical padding and invalidates cached layout.  <br /></td></tr>
-<tr class="memitem:ae804a24101bd9a779277c42b162de0ab" id="r_ae804a24101bd9a779277c42b162de0ab"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae804a24101bd9a779277c42b162de0ab">SetSize</a> (Size size)</td></tr>
-<tr class="memdesc:ae804a24101bd9a779277c42b162de0ab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the text-block size while preserving its current position and invalidates cached layout.  <br /></td></tr>
 <tr class="memitem:ada3d0e2f25198e44e23d4d446b8bbd53" id="r_ada3d0e2f25198e44e23d4d446b8bbd53"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ada3d0e2f25198e44e23d4d446b8bbd53">SetText</a> (string text)</td></tr>
 <tr class="memdesc:ada3d0e2f25198e44e23d4d446b8bbd53"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the current text content and rebuilds layout as needed. If no reveal animation is active, the text is shown fully. If a reveal animation is active, the target length is synced to the new text.  <br /></td></tr>
-<tr class="memitem:a43765359a09a94d23a1de6a0e77c6fbd" id="r_a43765359a09a94d23a1de6a0e77c6fbd"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a43765359a09a94d23a1de6a0e77c6fbd">SetFont</a> (SKTypeface typeface, float size, float? minSize=null)</td></tr>
-<tr class="memdesc:a43765359a09a94d23a1de6a0e77c6fbd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the font face and size (and optional minimum size for auto-shrink).  <br /></td></tr>
 <tr class="memitem:a88fa2c4183ddc2dd28b37988f56907e0" id="r_a88fa2c4183ddc2dd28b37988f56907e0"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a88fa2c4183ddc2dd28b37988f56907e0">SetColors</a> (SKColor fg, SKColor bg)</td></tr>
 <tr class="memdesc:a88fa2c4183ddc2dd28b37988f56907e0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the foreground (text) and background colors using Skia colors.  <br /></td></tr>
 <tr class="memitem:a293f659d68b7702b9c01322ae375e562" id="r_a293f659d68b7702b9c01322ae375e562"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a293f659d68b7702b9c01322ae375e562">SetColors</a> (Color fg, Color bg)</td></tr>
 <tr class="memdesc:a293f659d68b7702b9c01322ae375e562"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the foreground (text) and background colors using System.Drawing colors.  <br /></td></tr>
-<tr class="memitem:a691cbc15eebad50358c6fc14a3989a23" id="r_a691cbc15eebad50358c6fc14a3989a23"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a691cbc15eebad50358c6fc14a3989a23">SetAlignment</a> (SKTextAlign h, <a class="el" href="#a82f5089eaccee407c611cde6e92cf28a">VerticalAlign</a> v)</td></tr>
-<tr class="memdesc:a691cbc15eebad50358c6fc14a3989a23"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the horizontal and vertical alignment used when drawing the laid-out lines within the bounds.  <br /></td></tr>
 <tr class="memitem:a84f54c79d304723a0c3e362aaae5998e" id="r_a84f54c79d304723a0c3e362aaae5998e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a84f54c79d304723a0c3e362aaae5998e">UseShadow</a> (bool enable=true)</td></tr>
 <tr class="memdesc:a84f54c79d304723a0c3e362aaae5998e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enables or disables drawing a drop shadow behind the text (parameters are configured via <a class="el" href="#a07f47d3dc990cac6ec0a7921f3d96dec" title="Configures the drop shadow effect for text rendering.">SetShadow(float, float, byte, float)</a>).  <br /></td></tr>
 <tr class="memitem:a07f47d3dc990cac6ec0a7921f3d96dec" id="r_a07f47d3dc990cac6ec0a7921f3d96dec"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a07f47d3dc990cac6ec0a7921f3d96dec">SetShadow</a> (float dx, float dy, byte alpha=128, float blurSigma=1.5f)</td></tr>
 <tr class="memdesc:a07f47d3dc990cac6ec0a7921f3d96dec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Configures the drop shadow effect for text rendering.  <br /></td></tr>
 <tr class="memitem:a0be918626de2683fd88258e59e0ca5b5" id="r_a0be918626de2683fd88258e59e0ca5b5"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0be918626de2683fd88258e59e0ca5b5">UseOutline</a> (bool enable=true)</td></tr>
 <tr class="memdesc:a0be918626de2683fd88258e59e0ca5b5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enables or disables a 1-pixel outline stroke around the text glyphs.  <br /></td></tr>
-<tr class="memitem:a62f638ca17a897a139546d7e3efa1c1b" id="r_a62f638ca17a897a139546d7e3efa1c1b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a62f638ca17a897a139546d7e3efa1c1b">EnableWrapping</a> (bool enable=true)</td></tr>
-<tr class="memdesc:a62f638ca17a897a139546d7e3efa1c1b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enables or disables word wrapping when laying out paragraphs.  <br /></td></tr>
-<tr class="memitem:ae922d00d9c9f62221c02c442f8ead7ca" id="r_ae922d00d9c9f62221c02c442f8ead7ca"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae922d00d9c9f62221c02c442f8ead7ca">SetMaxLines</a> (int? maxLines)</td></tr>
-<tr class="memdesc:ae922d00d9c9f62221c02c442f8ead7ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets a maximum number of lines to draw. If null, all laid-out lines are drawn.  <br /></td></tr>
 <tr class="memitem:adea146bff87658bfd3b3e383664ca1f6" id="r_adea146bff87658bfd3b3e383664ca1f6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adea146bff87658bfd3b3e383664ca1f6">PulseColor</a> (Color from, Color to, float periodSec, bool enabled=true, bool triangle=false)</td></tr>
 <tr class="memdesc:adea146bff87658bfd3b3e383664ca1f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Animates the text color between <em>from</em>  and <em>to</em>  over <em>periodSec</em>  seconds.  <br /></td></tr>
 <tr class="memitem:acc59540b2d248e8647b106a017b687c0" id="r_acc59540b2d248e8647b106a017b687c0"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acc59540b2d248e8647b106a017b687c0">StopColorPulse</a> ()</td></tr>
 <tr class="memdesc:acc59540b2d248e8647b106a017b687c0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stops text color pulsing and restores the base foreground color.  <br /></td></tr>
+<tr class="memitem:aeeafdc57fe4de1b8b742fe4b31aa8ad7" id="r_aeeafdc57fe4de1b8b742fe4b31aa8ad7"><td class="memItemLeft" align="right" valign="top">override void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeeafdc57fe4de1b8b742fe4b31aa8ad7">Update</a> (long tick)</td></tr>
+<tr class="memdesc:aeeafdc57fe4de1b8b742fe4b31aa8ad7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Advances internal animations (pulse, typewriter/word reveal) based on the current tick, and then allows the base class to progress fade and bookkeeping. Called once per frame.  <br /></td></tr>
+<tr class="memitem:aa461433b0bceb80747e9f43719c52723" id="r_aa461433b0bceb80747e9f43719c52723"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa461433b0bceb80747e9f43719c52723">MeasureMaximumVerticalScrollOffsetPx</a> ()</td></tr>
+<tr class="memdesc:aa461433b0bceb80747e9f43719c52723"><td class="mdescLeft">&#160;</td><td class="mdescRight">Measures the maximum vertical scroll offset required to expose all currently laid-out text.  <br /></td></tr>
+<tr class="memitem:a6acd6a46a60e609b7bc49f7f37b2ea65" id="r_a6acd6a46a60e609b7bc49f7f37b2ea65"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6acd6a46a60e609b7bc49f7f37b2ea65">SetPadding</a> (float horizontal, float vertical)</td></tr>
+<tr class="memdesc:a6acd6a46a60e609b7bc49f7f37b2ea65"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets symmetric horizontal and vertical padding and invalidates cached layout.  <br /></td></tr>
+<tr class="memitem:ae804a24101bd9a779277c42b162de0ab" id="r_ae804a24101bd9a779277c42b162de0ab"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae804a24101bd9a779277c42b162de0ab">SetSize</a> (Size size)</td></tr>
+<tr class="memdesc:ae804a24101bd9a779277c42b162de0ab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the text-block size while preserving its current position and invalidates cached layout.  <br /></td></tr>
+<tr class="memitem:a43765359a09a94d23a1de6a0e77c6fbd" id="r_a43765359a09a94d23a1de6a0e77c6fbd"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a43765359a09a94d23a1de6a0e77c6fbd">SetFont</a> (SKTypeface typeface, float size, float? minSize=null)</td></tr>
+<tr class="memdesc:a43765359a09a94d23a1de6a0e77c6fbd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the font face and size (and optional minimum size for auto-shrink).  <br /></td></tr>
+<tr class="memitem:a691cbc15eebad50358c6fc14a3989a23" id="r_a691cbc15eebad50358c6fc14a3989a23"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a691cbc15eebad50358c6fc14a3989a23">SetAlignment</a> (SKTextAlign h, <a class="el" href="#a82f5089eaccee407c611cde6e92cf28a">VerticalAlign</a> v)</td></tr>
+<tr class="memdesc:a691cbc15eebad50358c6fc14a3989a23"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the horizontal and vertical alignment used when drawing the laid-out lines within the bounds.  <br /></td></tr>
+<tr class="memitem:a62f638ca17a897a139546d7e3efa1c1b" id="r_a62f638ca17a897a139546d7e3efa1c1b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a62f638ca17a897a139546d7e3efa1c1b">EnableWrapping</a> (bool enable=true)</td></tr>
+<tr class="memdesc:a62f638ca17a897a139546d7e3efa1c1b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enables or disables word wrapping when laying out paragraphs.  <br /></td></tr>
+<tr class="memitem:ae922d00d9c9f62221c02c442f8ead7ca" id="r_ae922d00d9c9f62221c02c442f8ead7ca"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae922d00d9c9f62221c02c442f8ead7ca">SetMaxLines</a> (int? maxLines)</td></tr>
+<tr class="memdesc:ae922d00d9c9f62221c02c442f8ead7ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets a maximum number of lines to draw. If null, all laid-out lines are drawn.  <br /></td></tr>
 <tr class="memitem:afc25b305d945a9afbe7f13794157d34f" id="r_afc25b305d945a9afbe7f13794157d34f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afc25b305d945a9afbe7f13794157d34f">StartTypewriter</a> (float charsPerSecond, int? maxChars=null, bool enablePauses=true, float longPauseSec=0.25f, float shortPauseSec=0.10f)</td></tr>
 <tr class="memdesc:afc25b305d945a9afbe7f13794157d34f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Begins a character-by-character reveal (typewriter effect).  <br /></td></tr>
 <tr class="memitem:a797de89011a6192c61e35f4fcd08da25" id="r_a797de89011a6192c61e35f4fcd08da25"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a797de89011a6192c61e35f4fcd08da25">StartWordReveal</a> (float wordsPerSecond, bool enablePauses=true, float longPauseSec=0.25f, float shortPauseSec=0.10f)</td></tr>
@@ -190,8 +192,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aa13990987a3e6641cca331d69b1295f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the currently revealed character count directly (manual mode).  <br /></td></tr>
 <tr class="memitem:ad4aa2a13614a9dfd7c45b56d87441d1d" id="r_ad4aa2a13614a9dfd7c45b56d87441d1d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad4aa2a13614a9dfd7c45b56d87441d1d">RevealStop</a> ()</td></tr>
 <tr class="memdesc:ad4aa2a13614a9dfd7c45b56d87441d1d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stops any active reveal animation and shows the full text immediately.  <br /></td></tr>
-<tr class="memitem:aeeafdc57fe4de1b8b742fe4b31aa8ad7" id="r_aeeafdc57fe4de1b8b742fe4b31aa8ad7"><td class="memItemLeft" align="right" valign="top">override void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeeafdc57fe4de1b8b742fe4b31aa8ad7">Update</a> (long tick)</td></tr>
-<tr class="memdesc:aeeafdc57fe4de1b8b742fe4b31aa8ad7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Advances internal animations (pulse, typewriter/word reveal) based on the current tick, and then allows the base class to progress fade and bookkeeping. Called once per frame.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html">Gondwana.Drawing.Direct.DirectDrawingMovableBase</a></td></tr>
 <tr class="memitem:a05d6b05bc6b2cb97a6ff38964f17e3bd inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase" id="r_a05d6b05bc6b2cb97a6ff38964f17e3bd"><td class="memItemLeft" align="right" valign="top">Vector2&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html#a05d6b05bc6b2cb97a6ff38964f17e3bd">GetPosition</a> ()</td></tr>
 <tr class="memdesc:a05d6b05bc6b2cb97a6ff38964f17e3bd inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the current position of this direct drawing in pixel coordinates.  <br /></td></tr>
@@ -246,38 +246,14 @@ Protected Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
-<tr class="memitem:a8b60c8922204ff195a2cadc269f633d5" id="r_a8b60c8922204ff195a2cadc269f633d5"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8b60c8922204ff195a2cadc269f633d5">LineSpacingMultiplier</a> = 1.0f<code> [get, set]</code></td></tr>
-<tr class="memdesc:a8b60c8922204ff195a2cadc269f633d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a scale factor applied to the computed line height (1.0 = natural spacing).  <br /></td></tr>
-<tr class="memitem:a34b030cbc1c2cb02b7018546f027c662" id="r_a34b030cbc1c2cb02b7018546f027c662"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a34b030cbc1c2cb02b7018546f027c662">HorizontalPadding</a> = 0f<code> [get, set]</code></td></tr>
-<tr class="memdesc:a34b030cbc1c2cb02b7018546f027c662"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the horizontal padding (in pixels) on both left and right sides of the text.  <br /></td></tr>
-<tr class="memitem:ac4ebbeb2dd7544a956a051426cf922fc" id="r_ac4ebbeb2dd7544a956a051426cf922fc"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac4ebbeb2dd7544a956a051426cf922fc">VerticalPadding</a> = 0f<code> [get, set]</code></td></tr>
-<tr class="memdesc:ac4ebbeb2dd7544a956a051426cf922fc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the vertical padding (in pixels) on both top and bottom sides of the text.  <br /></td></tr>
-<tr class="memitem:acd1ad47d2d03292355863f5e56a6abbb" id="r_acd1ad47d2d03292355863f5e56a6abbb"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acd1ad47d2d03292355863f5e56a6abbb">VerticalScrollOffsetPx</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:acd1ad47d2d03292355863f5e56a6abbb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the vertical text-content scroll offset in native pixels.  <br /></td></tr>
-<tr class="memitem:a955c97ce0efc99fc1aa24f5faa9fc0b0" id="r_a955c97ce0efc99fc1aa24f5faa9fc0b0"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a955c97ce0efc99fc1aa24f5faa9fc0b0">VerticalScrollEndPaddingPx</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:a955c97ce0efc99fc1aa24f5faa9fc0b0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets extra scrollable space after the final laid-out line.  <br /></td></tr>
 <tr class="memitem:ae187fd0edce91e848615ccd4c6ac8c72" id="r_ae187fd0edce91e848615ccd4c6ac8c72"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae187fd0edce91e848615ccd4c6ac8c72">Text</a><code> [get]</code></td></tr>
 <tr class="memdesc:ae187fd0edce91e848615ccd4c6ac8c72"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the current raw text content.  <br /></td></tr>
-<tr class="memitem:a2cc2e3a22fd2db69ab3c02dd895536d8" id="r_a2cc2e3a22fd2db69ab3c02dd895536d8"><td class="memItemLeft" align="right" valign="top">ReadOnlyCollection&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2cc2e3a22fd2db69ab3c02dd895536d8">Lines</a><code> [get]</code></td></tr>
-<tr class="memdesc:a2cc2e3a22fd2db69ab3c02dd895536d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a cached live read-only view of laid-out lines.  <br /></td></tr>
-<tr class="memitem:adc94f261534f4e63cef86ad80a1e0ba2" id="r_adc94f261534f4e63cef86ad80a1e0ba2"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adc94f261534f4e63cef86ad80a1e0ba2">LineHeight</a><code> [get]</code></td></tr>
-<tr class="memdesc:adc94f261534f4e63cef86ad80a1e0ba2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the measured line height (in pixels) used for drawing.  <br /></td></tr>
 <tr class="memitem:a5e938a5792ee751a7089db68ea79f7f9" id="r_a5e938a5792ee751a7089db68ea79f7f9"><td class="memItemLeft" align="right" valign="top">SKColor&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5e938a5792ee751a7089db68ea79f7f9">ForeColor</a><code> [get]</code></td></tr>
 <tr class="memdesc:a5e938a5792ee751a7089db68ea79f7f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the configured foreground (text) color.  <br /></td></tr>
 <tr class="memitem:a84b9a77cfc142c30f1a24b0abfbb03a3" id="r_a84b9a77cfc142c30f1a24b0abfbb03a3"><td class="memItemLeft" align="right" valign="top">SKColor&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a84b9a77cfc142c30f1a24b0abfbb03a3">BackColor</a><code> [get]</code></td></tr>
 <tr class="memdesc:a84b9a77cfc142c30f1a24b0abfbb03a3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the configured background color.  <br /></td></tr>
-<tr class="memitem:aa213aaa2f3538698d783be87955432c7" id="r_aa213aaa2f3538698d783be87955432c7"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa213aaa2f3538698d783be87955432c7">FontSize</a><code> [get]</code></td></tr>
-<tr class="memdesc:aa213aaa2f3538698d783be87955432c7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the requested font size (before any auto-shrink adjustments).  <br /></td></tr>
-<tr class="memitem:a699761c196675370cd092dd88b538979" id="r_a699761c196675370cd092dd88b538979"><td class="memItemLeft" align="right" valign="top">float?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a699761c196675370cd092dd88b538979">MinFontSize</a><code> [get]</code></td></tr>
-<tr class="memdesc:a699761c196675370cd092dd88b538979"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the optional minimum font size used by auto-shrink (or null if disabled).  <br /></td></tr>
-<tr class="memitem:a6ffd5a29f999a827f1d0e67d1a1aa9d4" id="r_a6ffd5a29f999a827f1d0e67d1a1aa9d4"><td class="memItemLeft" align="right" valign="top">SKTypeface?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6ffd5a29f999a827f1d0e67d1a1aa9d4">TypeFace</a><code> [get]</code></td></tr>
-<tr class="memdesc:a6ffd5a29f999a827f1d0e67d1a1aa9d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the configured typeface (or null to use SKTypeface.Default).  <br /></td></tr>
 <tr class="memitem:aaa9cdf867e4935510b1084463f104ba2" id="r_aaa9cdf867e4935510b1084463f104ba2"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaa9cdf867e4935510b1084463f104ba2">OutlineEnabled</a><code> [get]</code></td></tr>
 <tr class="memdesc:aaa9cdf867e4935510b1084463f104ba2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a value indicating whether an outline stroke is enabled.  <br /></td></tr>
-<tr class="memitem:a575e61c710ec7ed5fecad27a05afee27" id="r_a575e61c710ec7ed5fecad27a05afee27"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a575e61c710ec7ed5fecad27a05afee27">WrapText</a><code> [get]</code></td></tr>
-<tr class="memdesc:a575e61c710ec7ed5fecad27a05afee27"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a value indicating whether word wrapping is enabled.  <br /></td></tr>
-<tr class="memitem:ab2b902ec12168ec364e67aa01b9412bc" id="r_ab2b902ec12168ec364e67aa01b9412bc"><td class="memItemLeft" align="right" valign="top">int?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab2b902ec12168ec364e67aa01b9412bc">MaxLines</a><code> [get]</code></td></tr>
-<tr class="memdesc:ab2b902ec12168ec364e67aa01b9412bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the optional maximum number of lines to draw (or null for no limit).  <br /></td></tr>
 <tr class="memitem:ab1d7d7a0e196139abd42879f81189072" id="r_ab1d7d7a0e196139abd42879f81189072"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab1d7d7a0e196139abd42879f81189072">ShadowEnabled</a><code> [get]</code></td></tr>
 <tr class="memdesc:ab1d7d7a0e196139abd42879f81189072"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a value indicating whether a drop shadow is enabled.  <br /></td></tr>
 <tr class="memitem:ab8bfb1f24aece5357715922cc74ef8b6" id="r_ab8bfb1f24aece5357715922cc74ef8b6"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab8bfb1f24aece5357715922cc74ef8b6">ShadowDx</a><code> [get]</code></td></tr>
@@ -288,10 +264,6 @@ Properties</h2></td></tr>
 <tr class="memdesc:aa3dd719769303f35c64c3e5df57be456"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the shadow opacity (0-255).  <br /></td></tr>
 <tr class="memitem:a30efce775b62d6aeb966d1bbc3473c9d" id="r_a30efce775b62d6aeb966d1bbc3473c9d"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a30efce775b62d6aeb966d1bbc3473c9d">ShadowBlurSigma</a><code> [get]</code></td></tr>
 <tr class="memdesc:a30efce775b62d6aeb966d1bbc3473c9d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the blur radius for the shadow (sigma, in pixels).  <br /></td></tr>
-<tr class="memitem:ad5e8767718e36c28d39becb63731125f" id="r_ad5e8767718e36c28d39becb63731125f"><td class="memItemLeft" align="right" valign="top">SKTextAlign&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad5e8767718e36c28d39becb63731125f">AlignHoriz</a><code> [get]</code></td></tr>
-<tr class="memdesc:ad5e8767718e36c28d39becb63731125f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the horizontal alignment used when drawing lines.  <br /></td></tr>
-<tr class="memitem:a31d7766edc65d86a7c12aeb1d04a2a3e" id="r_a31d7766edc65d86a7c12aeb1d04a2a3e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a82f5089eaccee407c611cde6e92cf28a">VerticalAlign</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a31d7766edc65d86a7c12aeb1d04a2a3e">AlignVert</a><code> [get]</code></td></tr>
-<tr class="memdesc:a31d7766edc65d86a7c12aeb1d04a2a3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the vertical alignment used when drawing lines.  <br /></td></tr>
 <tr class="memitem:a93bef90c2f4cf27d99732c536375a746" id="r_a93bef90c2f4cf27d99732c536375a746"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a93bef90c2f4cf27d99732c536375a746">PulseTextEnabled</a><code> [get]</code></td></tr>
 <tr class="memdesc:a93bef90c2f4cf27d99732c536375a746"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a value indicating whether color pulsing is enabled.  <br /></td></tr>
 <tr class="memitem:a31d61df5d8db3208d9ee2e426a049d27" id="r_a31d61df5d8db3208d9ee2e426a049d27"><td class="memItemLeft" align="right" valign="top">SKColor&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a31d61df5d8db3208d9ee2e426a049d27">PulseFrom</a><code> [get]</code></td></tr>
@@ -302,6 +274,36 @@ Properties</h2></td></tr>
 <tr class="memdesc:a1c98020caecb4d9fc6f3636af52763b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the pulse period in seconds.  <br /></td></tr>
 <tr class="memitem:aa2f295c963ecc96ff395d48926fdc222" id="r_aa2f295c963ecc96ff395d48926fdc222"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a1a5790cc5eebe65731a0f50061e04873">PulseWave</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa2f295c963ecc96ff395d48926fdc222">PulseWaveValue</a><code> [get]</code></td></tr>
 <tr class="memdesc:aa2f295c963ecc96ff395d48926fdc222"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the pulse waveform currently in use.  <br /></td></tr>
+<tr class="memitem:a1bd6a779a09e9a2ed25b464d1cee79df" id="r_a1bd6a779a09e9a2ed25b464d1cee79df"><td class="memItemLeft" align="right" valign="top">SKColor&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1bd6a779a09e9a2ed25b464d1cee79df">ResolvedForeColor</a><code> [get]</code></td></tr>
+<tr class="memdesc:a1bd6a779a09e9a2ed25b464d1cee79df"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the currently resolved (effective) foreground color used for drawing.  <br /></td></tr>
+<tr class="memitem:a8b60c8922204ff195a2cadc269f633d5" id="r_a8b60c8922204ff195a2cadc269f633d5"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8b60c8922204ff195a2cadc269f633d5">LineSpacingMultiplier</a> = 1.0f<code> [get, set]</code></td></tr>
+<tr class="memdesc:a8b60c8922204ff195a2cadc269f633d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a scale factor applied to the computed line height (1.0 = natural spacing).  <br /></td></tr>
+<tr class="memitem:a34b030cbc1c2cb02b7018546f027c662" id="r_a34b030cbc1c2cb02b7018546f027c662"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a34b030cbc1c2cb02b7018546f027c662">HorizontalPadding</a> = 0f<code> [get, set]</code></td></tr>
+<tr class="memdesc:a34b030cbc1c2cb02b7018546f027c662"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the horizontal padding (in pixels) on both left and right sides of the text.  <br /></td></tr>
+<tr class="memitem:ac4ebbeb2dd7544a956a051426cf922fc" id="r_ac4ebbeb2dd7544a956a051426cf922fc"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac4ebbeb2dd7544a956a051426cf922fc">VerticalPadding</a> = 0f<code> [get, set]</code></td></tr>
+<tr class="memdesc:ac4ebbeb2dd7544a956a051426cf922fc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the vertical padding (in pixels) on both top and bottom sides of the text.  <br /></td></tr>
+<tr class="memitem:acd1ad47d2d03292355863f5e56a6abbb" id="r_acd1ad47d2d03292355863f5e56a6abbb"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acd1ad47d2d03292355863f5e56a6abbb">VerticalScrollOffsetPx</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:acd1ad47d2d03292355863f5e56a6abbb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the vertical text-content scroll offset in native pixels.  <br /></td></tr>
+<tr class="memitem:a955c97ce0efc99fc1aa24f5faa9fc0b0" id="r_a955c97ce0efc99fc1aa24f5faa9fc0b0"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a955c97ce0efc99fc1aa24f5faa9fc0b0">VerticalScrollEndPaddingPx</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a955c97ce0efc99fc1aa24f5faa9fc0b0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets extra scrollable space after the final laid-out line.  <br /></td></tr>
+<tr class="memitem:a2cc2e3a22fd2db69ab3c02dd895536d8" id="r_a2cc2e3a22fd2db69ab3c02dd895536d8"><td class="memItemLeft" align="right" valign="top">ReadOnlyCollection&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2cc2e3a22fd2db69ab3c02dd895536d8">Lines</a><code> [get]</code></td></tr>
+<tr class="memdesc:a2cc2e3a22fd2db69ab3c02dd895536d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a cached live read-only view of laid-out lines.  <br /></td></tr>
+<tr class="memitem:adc94f261534f4e63cef86ad80a1e0ba2" id="r_adc94f261534f4e63cef86ad80a1e0ba2"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adc94f261534f4e63cef86ad80a1e0ba2">LineHeight</a><code> [get]</code></td></tr>
+<tr class="memdesc:adc94f261534f4e63cef86ad80a1e0ba2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the measured line height (in pixels) used for drawing.  <br /></td></tr>
+<tr class="memitem:aa213aaa2f3538698d783be87955432c7" id="r_aa213aaa2f3538698d783be87955432c7"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa213aaa2f3538698d783be87955432c7">FontSize</a><code> [get]</code></td></tr>
+<tr class="memdesc:aa213aaa2f3538698d783be87955432c7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the requested font size (before any auto-shrink adjustments).  <br /></td></tr>
+<tr class="memitem:a699761c196675370cd092dd88b538979" id="r_a699761c196675370cd092dd88b538979"><td class="memItemLeft" align="right" valign="top">float?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a699761c196675370cd092dd88b538979">MinFontSize</a><code> [get]</code></td></tr>
+<tr class="memdesc:a699761c196675370cd092dd88b538979"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the optional minimum font size used by auto-shrink (or null if disabled).  <br /></td></tr>
+<tr class="memitem:a6ffd5a29f999a827f1d0e67d1a1aa9d4" id="r_a6ffd5a29f999a827f1d0e67d1a1aa9d4"><td class="memItemLeft" align="right" valign="top">SKTypeface?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6ffd5a29f999a827f1d0e67d1a1aa9d4">TypeFace</a><code> [get]</code></td></tr>
+<tr class="memdesc:a6ffd5a29f999a827f1d0e67d1a1aa9d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the configured typeface (or null to use SKTypeface.Default).  <br /></td></tr>
+<tr class="memitem:a575e61c710ec7ed5fecad27a05afee27" id="r_a575e61c710ec7ed5fecad27a05afee27"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a575e61c710ec7ed5fecad27a05afee27">WrapText</a><code> [get]</code></td></tr>
+<tr class="memdesc:a575e61c710ec7ed5fecad27a05afee27"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a value indicating whether word wrapping is enabled.  <br /></td></tr>
+<tr class="memitem:ab2b902ec12168ec364e67aa01b9412bc" id="r_ab2b902ec12168ec364e67aa01b9412bc"><td class="memItemLeft" align="right" valign="top">int?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab2b902ec12168ec364e67aa01b9412bc">MaxLines</a><code> [get]</code></td></tr>
+<tr class="memdesc:ab2b902ec12168ec364e67aa01b9412bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the optional maximum number of lines to draw (or null for no limit).  <br /></td></tr>
+<tr class="memitem:ad5e8767718e36c28d39becb63731125f" id="r_ad5e8767718e36c28d39becb63731125f"><td class="memItemLeft" align="right" valign="top">SKTextAlign&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad5e8767718e36c28d39becb63731125f">AlignHoriz</a><code> [get]</code></td></tr>
+<tr class="memdesc:ad5e8767718e36c28d39becb63731125f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the horizontal alignment used when drawing lines.  <br /></td></tr>
+<tr class="memitem:a31d7766edc65d86a7c12aeb1d04a2a3e" id="r_a31d7766edc65d86a7c12aeb1d04a2a3e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a82f5089eaccee407c611cde6e92cf28a">VerticalAlign</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a31d7766edc65d86a7c12aeb1d04a2a3e">AlignVert</a><code> [get]</code></td></tr>
+<tr class="memdesc:a31d7766edc65d86a7c12aeb1d04a2a3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the vertical alignment used when drawing lines.  <br /></td></tr>
 <tr class="memitem:ab1b7e3b1173411c8d0445e94ec1d380b" id="r_ab1b7e3b1173411c8d0445e94ec1d380b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#ad4712552d0393589acf2e3246286eb77">TextRevealMode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab1b7e3b1173411c8d0445e94ec1d380b">TextRevealModeValue</a><code> [get]</code></td></tr>
 <tr class="memdesc:ab1b7e3b1173411c8d0445e94ec1d380b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the active text reveal mode.  <br /></td></tr>
 <tr class="memitem:af5c289c26e2178bcff82a41629af0622" id="r_af5c289c26e2178bcff82a41629af0622"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af5c289c26e2178bcff82a41629af0622">TextRevealRate</a><code> [get]</code></td></tr>
@@ -312,8 +314,6 @@ Properties</h2></td></tr>
 <tr class="memdesc:a4303cd33c5c875eead258419e18def98"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the long punctuation pause duration (seconds) used for '.', '!', '?'.  <br /></td></tr>
 <tr class="memitem:a0cc0595e69673367c7713e577cbd6536" id="r_a0cc0595e69673367c7713e577cbd6536"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0cc0595e69673367c7713e577cbd6536">PunctuationPauseShortSec</a><code> [get]</code></td></tr>
 <tr class="memdesc:a0cc0595e69673367c7713e577cbd6536"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the short punctuation pause duration (seconds) used for ',', ';', ':'.  <br /></td></tr>
-<tr class="memitem:a1bd6a779a09e9a2ed25b464d1cee79df" id="r_a1bd6a779a09e9a2ed25b464d1cee79df"><td class="memItemLeft" align="right" valign="top">SKColor&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1bd6a779a09e9a2ed25b464d1cee79df">ResolvedForeColor</a><code> [get]</code></td></tr>
-<tr class="memdesc:a1bd6a779a09e9a2ed25b464d1cee79df"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the currently resolved (effective) foreground color used for drawing.  <br /></td></tr>
 <tr class="inherit_header properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Properties inherited from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html">Gondwana.Drawing.Direct.DirectDrawingMovableBase</a></td></tr>
 <tr class="memitem:a863598c04cfc8878e31fe0ee0be28504 inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase" id="r_a863598c04cfc8878e31fe0ee0be28504"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html#a863598c04cfc8878e31fe0ee0be28504">Movement</a><code> [get]</code></td></tr>
 <tr class="memdesc:a863598c04cfc8878e31fe0ee0be28504 inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the movement controller responsible for changing this direct drawing's position over time.  <br /></td></tr>
@@ -404,7 +404,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Horizontal alignment (left/center/right) and vertical alignment (top/center/bottom) are applied per frame. Optional background fill, shadow, and outline can be enabled for readability. When a minimum font size is specified, the control will step down from the requested size until the text fits within the height or the minimum is reached. </p>
 <p>// Centered, wrapped headline with shadow and outline var headline = new TextBlock(surface, new Rectangle(0, 0, 640, 140)) .SetText("Gondwana welcomes you\n- render boldly.") .SetFont(SKTypeface.Default, 28f, minSize: 16f) .SetColors(SKColors.White, SKColors.Transparent) .SetAlignment(SKTextAlign.Center, <a class="el" href="#a82f5089eaccee407c611cde6e92cf28aa4f1f6016fc9f3f2353c0cc7c67b292bd" title="Center text vertically within the inner content area.">TextBlock.VerticalAlign.Center</a>) .EnableWrapping(true) .SetMaxLines(3) .UseShadow(true) .UseOutline(true); </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00043">43</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00041">41</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a1a5790cc5eebe65731a0f50061e04873" name="a1a5790cc5eebe65731a0f50061e04873"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1a5790cc5eebe65731a0f50061e04873">&#9670;&#160;</a></span>PulseWave</h2>
@@ -426,7 +426,7 @@ Additional Inherited Members</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01296">1296</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00559">559</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -454,7 +454,7 @@ Additional Inherited Members</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01308">1308</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00190">190</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -480,7 +480,7 @@ Additional Inherited Members</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00048">48</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00012">12</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -531,7 +531,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00167">167</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00102">102</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -575,7 +575,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00191">191</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00126">126</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -613,7 +613,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#ad239dc0e99d67621d35385086d91e98f">Gondwana.Drawing.Direct.DirectDrawingBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01329">1329</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00574">574</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -641,7 +641,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00523">523</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00236">236</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -663,7 +663,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Measures the maximum vertical scroll offset required to expose all currently laid-out text. </p>
 <dl class="section return"><dt>Returns</dt><dd>The maximum scroll offset in the text block's native coordinate units, or zero when the laid-out text fits within the available content height. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00275">275</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00108">108</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -703,7 +703,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00864">864</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00359">359</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -754,7 +754,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00552">552</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00271">271</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -782,7 +782,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00675">675</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00133">133</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -804,7 +804,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Stops any active reveal animation and shows the full text immediately. </p>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00688">688</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00146">146</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -837,7 +837,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00449">449</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00223">223</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -901,7 +901,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00426">426</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00184">184</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -940,7 +940,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00410">410</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00207">207</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -968,7 +968,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00536">536</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00249">249</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1001,7 +1001,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00332">332</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00165">165</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1040,7 +1040,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00662">662</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00120">120</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1086,7 +1086,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Call this after <a class="el" href="#a84f54c79d304723a0c3e362aaae5998e" title="Enables or disables drawing a drop shadow behind the text (parameters are configured via SetShadow(fl...">UseShadow(bool)</a> to fine-tune the offset, opacity, and blur strength of the text shadow. This method sets the internal paint values and marks the text block as dirty so it will be redrawn on the next render pass. </p>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> instance for method chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00492">492</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00236">236</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1114,7 +1114,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00352">352</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00185">185</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1142,7 +1142,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00374">374</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00149">149</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1193,7 +1193,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00593">593</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00051">51</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1238,7 +1238,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00626">626</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00084">84</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1260,7 +1260,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Stops text color pulsing and restores the base foreground color. </p>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00576">576</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00295">295</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1297,7 +1297,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html#a156e583528d8e747636d70e4972b81db">Gondwana.Drawing.Direct.DirectDrawingMovableBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00719">719</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00308">308</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1325,7 +1325,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00511">511</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00255">255</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1353,7 +1353,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00462">462</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00206">206</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1380,7 +1380,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the horizontal alignment used when drawing lines. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01253">1253</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00397">397</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1406,7 +1406,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the vertical alignment used when drawing lines. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01256">1256</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00400">400</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1432,7 +1432,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the configured background color. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01217">1217</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00516">516</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1458,7 +1458,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the requested font size (before any auto-shrink adjustments). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01220">1220</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00382">382</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1484,7 +1484,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the configured foreground (text) color. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01214">1214</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00513">513</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1510,7 +1510,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the horizontal padding (in pixels) on both left and right sides of the text. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00215">215</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00048">48</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1536,7 +1536,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the measured line height (in pixels) used for drawing. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01211">1211</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00379">379</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1563,7 +1563,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Gets a cached live read-only view of laid-out lines. </p>
 <p>Use SetText to edit content. Lines are recalculated during drawing or measurement.</p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01206">1206</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00376">376</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1589,7 +1589,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets a scale factor applied to the computed line height (1.0 = natural spacing). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00210">210</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00043">43</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1615,7 +1615,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the optional maximum number of lines to draw (or null for no limit). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01235">1235</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00394">394</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1641,7 +1641,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the optional minimum font size used by auto-shrink (or null if disabled). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01223">1223</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00385">385</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -1667,7 +1667,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether an outline stroke is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01229">1229</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00519">519</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1693,7 +1693,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether punctuation pauses are enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01280">1280</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00179">179</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1719,7 +1719,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the starting color for the pulse effect. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01262">1262</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00540">540</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1745,7 +1745,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the pulse period in seconds. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01268">1268</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00546">546</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1771,7 +1771,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether color pulsing is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01259">1259</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00537">537</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1797,7 +1797,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the ending color for the pulse effect. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01265">1265</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00543">543</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1823,7 +1823,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the pulse waveform currently in use. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01271">1271</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00549">549</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1849,7 +1849,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the long punctuation pause duration (seconds) used for '.', '!', '?'. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01283">1283</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00182">182</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1875,7 +1875,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the short punctuation pause duration (seconds) used for ',', ';', ':'. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01286">1286</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00185">185</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1901,7 +1901,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the currently resolved (effective) foreground color used for drawing. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01289">1289</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00552">552</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1927,7 +1927,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the shadow opacity (0-255). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01247">1247</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00531">531</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1953,7 +1953,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the blur radius for the shadow (sigma, in pixels). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01250">1250</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00534">534</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1979,7 +1979,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the horizontal shadow offset (in pixels). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01241">1241</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00525">525</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2005,7 +2005,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the vertical shadow offset (in pixels). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01244">1244</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00528">528</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2031,7 +2031,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether a drop shadow is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01238">1238</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00522">522</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2057,7 +2057,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the current raw text content. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01202">1202</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00510">510</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2083,7 +2083,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the active text reveal mode. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01274">1274</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00173">173</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -2109,7 +2109,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the configured reveal rate (characters/sec or words/sec depending on mode). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01277">1277</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00176">176</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -2135,7 +2135,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the configured typeface (or null to use SKTypeface.Default). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01226">1226</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00388">388</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -2161,7 +2161,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the vertical padding (in pixels) on both top and bottom sides of the text. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00220">220</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00053">53</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -2188,7 +2188,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Gets or sets extra scrollable space after the final laid-out line. </p>
 <p>Applied only when the text already exceeds the available height. This lets dense diagnostics and log views move the final glyph descent clear of the clip edge. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00252">252</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00085">85</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -2215,7 +2215,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Gets or sets the vertical text-content scroll offset in native pixels. </p>
 <p>The offset is applied after text layout and is clipped to this text block's bounds. Use <a class="el" href="#aa461433b0bceb80747e9f43719c52723" title="Measures the maximum vertical scroll offset required to expose all currently laid-out text.">MeasureMaximumVerticalScrollOffsetPx</a> to determine the valid upper bound. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00229">229</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00062">62</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -2241,7 +2241,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether word wrapping is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01232">1232</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Layout_8cs_source.html#l00391">391</a> of file <a class="el" href="TextBlock_8Layout_8cs_source.html">TextBlock.Layout.cs</a>.</p>
 
 </div>
 </div>
@@ -2260,7 +2260,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Raised once when the reveal completes. Argument is the full text content. Note: when the final chunk is revealed this class will raise TextRevealed first, then TextRevealComplete. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00073">73</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00021">21</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -2278,7 +2278,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Raised whenever the revealed text portion advances. The argument is the cumulative text currently revealed (substring from start to visible character count). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00066">66</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00014">14</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
