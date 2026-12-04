@@ -107,9 +107,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     {
         SetSceneLayerEventDelegates();
 
-        foreach (var sceneLayer in _sceneLayers)
-            OnSceneLayerAdded(sceneLayer);
-
         // During static initialization the Empty property has not yet been assigned
         // while the EmptyScene base constructor is running, so ReferenceEquals(this, Empty)
         // is not a reliable discriminator here. Use the runtime type instead.

@@ -72,7 +72,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         archive.Add(type, entry, stream);
     }
 
-    private void CreatePackage(bool split = false)
+    private void CreatePackage()
     {
         var archive = AssetsFile.LoadOrCreate(ArchivePath);
 
@@ -118,29 +118,27 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         layer.ID = "ground";
         SpriteManager.Instance.CreateSprite(layer, sheet.GetFrame("default", 0, 0), "actor");
 
-        var other = split ? AssetsFile.LoadOrCreate(Path.Combine(_root, "assets", "other.gaf")) : archive;
-
         Add(
-            other,
+            archive,
             AssetTypes.AnimationDefinition,
             "walk.gani",
             AnimationDefinitionSerializer.ToJson(AnimationDefinitionSerializer.FromCycle(cycle)));
 
         Add(
-            other,
+            archive,
             AssetTypes.SceneDefinition,
             "level.gscn",
             SceneDefinitionSerializer.ToJson(SceneDefinitionSerializer.FromScene(scene)));
 
         Add(
-            other,
+            archive,
             AssetTypes.SpriteDefinition,
             "actors.gspr",
             SpriteDefinitionSerializer.ToJson(
                 SpriteDefinitionSerializer.FromSprites(SpriteManager.Instance.AllSprites)));
 
         Add(
-            other,
+            archive,
             AssetTypes.AudioDefinition,
             "audio.gsnd",
             AudioDefinitionSerializer.ToJson(
@@ -158,18 +156,14 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
 
         archive.Save();
 
-        if (split)
-            other.Save();
-
         Clear();
 
         archive = AssetsFile.LoadOrCreate(ArchivePath);
-        other = split ? AssetsFile.LoadOrCreate(Path.Combine(_root, "assets", "other.gaf")) : archive;
         TilesheetRegistry.Instance.LoadFromDefinitionAsset(archive, "terrain.gts");
-        AnimationDefinitionSerializer.LoadCycle(other, "walk.gani");
-        SceneDefinitionSerializer.LoadScene(other, "level.gscn");
-        SpriteDefinitionSerializer.ToSprites(SpriteDefinitionSerializer.Load(other, "actors.gspr"));
-        AudioDefinitionSerializer.LoadIntoManager(AudioDefinitionSerializer.Load(other, "audio.gsnd"));
+        AnimationDefinitionSerializer.LoadCycle(archive, "walk.gani");
+        SceneDefinitionSerializer.LoadScene(archive, "level.gscn");
+        SpriteDefinitionSerializer.ToSprites(SpriteDefinitionSerializer.Load(archive, "actors.gspr"));
+        AudioDefinitionSerializer.LoadIntoManager(AudioDefinitionSerializer.Load(archive, "audio.gsnd"));
     }
 
     /// <summary>Relocated packed documents acquire member-specific loose provenance only after save and reload.</summary>
