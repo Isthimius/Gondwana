@@ -80,12 +80,12 @@ Gamepad connection discovery and live state polling are scheduled independently 
 
 Checked against:
 
-- `Gondwana/EngineState.cs`
+- `Gondwana/Engine.cs`
 - `Gondwana/TypedValueBag.cs`
 - `Testing/Gondwana.Tests/TypedValueBagTests.cs`
-- wiki: `Serialization and EngineState`
+- wiki: `Native Content Serialization`
 
-`TypedValueBag` is explicitly excluded from EngineState JSON. Full `EngineState` serialization is registry-oriented and can persist scenes, sprites, resources, and related engine state. A small game-specific JSON DTO is the safer and clearer fit for this prototype's player progress, inventory, pickups, and enemy health.
+`Engine.ValueBag` is runtime-only metadata and is cleared during engine disposal. Native definitions persist content; this prototype retains its small game-specific JSON DTO for player progress, inventory, pickups, and enemy health.
 
 ## Build validation
 

@@ -1,19 +1,19 @@
 using Gondwana.Scenes;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using Gondwana.Scenes.GSCN;
 
 namespace Gondwana.Tests;
 
 /// <summary>
-/// Regression tests for the serialized Scene -> SceneLayer -> SceneLayerTile graph.
+/// Regression tests for the native GSCN scene ownership and runtime construction.
 /// </summary>
+[Collection("Global engine state")]
 public sealed class SceneSerializationTests
 {
     /// <summary>
     /// Verifies scene graph serializes clean ownership shape and round trips.
     /// </summary>
     [Fact]
-    public void SceneGraph_SerializesCleanOwnershipShape_AndRoundTrips()
+    public void Gscn_RoundTripRestoresOwnershipAndTileState()
     {
         using var scene = new Scene();
 
@@ -30,19 +30,10 @@ public sealed class SceneSerializationTests
         tile.Nickname = "preserved tile";
         tile.Visible = false;
 
-        var json = JsonConvert.SerializeObject(scene, EngineState.JsonSerializerSettings);
-
-        Assert.Contains("\"SceneLayers\":", json);
-        Assert.DoesNotContain("\"_sceneLayers\":", json);
-        Assert.DoesNotContain("\"Scene\":", json);
-        Assert.DoesNotContain("\"parentSceneLayer\":", json);
-
-        var root = JObject.Parse(json);
-        Assert.NotNull(root["SceneLayers"]);
-
-        using var restored = JsonConvert.DeserializeObject<Scene>(
-            json,
-            EngineState.JsonSerializerSettings)!;
+        var json = SceneDefinitionSerializer.ToJson(scene);
+        Assert.DoesNotContain("$ref", json);
+        Assert.DoesNotContain("parentSceneLayer", json);
+        using var restored = SceneDefinitionSerializer.ToScene(SceneDefinitionSerializer.FromJson(json));
 
         var restoredLayer = Assert.Single(restored.SceneLayers);
         Assert.Same(restored, restoredLayer.Scene);
@@ -55,35 +46,12 @@ public sealed class SceneSerializationTests
         Assert.False(restoredTile.Visible);
     }
 
-    /// <summary>
-    /// Verifies scene graph still reads legacy underscore layer collection name.
-    /// </summary>
+    /// <summary>Normal construction registers scenes, while the null-object scene stays unregistered.</summary>
     [Fact]
-    public void SceneGraph_StillReadsLegacyUnderscoreLayerCollectionName()
+    public void SceneConstruction_RegistersOnlyRuntimeScenes()
     {
         using var scene = new Scene();
-
-        var layer = scene.AddLayer(
-            1,
-            1,
-            16,
-            16);
-
-        layer[0, 0]!.Nickname = "legacy tile";
-
-        var root = JObject.Parse(
-            JsonConvert.SerializeObject(scene, EngineState.JsonSerializerSettings));
-
-        root["_sceneLayers"] = root["SceneLayers"];
-        root.Remove("SceneLayers");
-
-        using var restored = JsonConvert.DeserializeObject<Scene>(
-            root.ToString(Formatting.None),
-            EngineState.JsonSerializerSettings)!;
-
-        var restoredLayer = Assert.Single(restored.SceneLayers);
-        Assert.Same(restored, restoredLayer.Scene);
-        Assert.Same(restoredLayer, restoredLayer[0, 0]!.SceneLayer);
-        Assert.Equal("legacy tile", restoredLayer[0, 0]!.Nickname);
+        Assert.Contains(scene, Scene.GetAllScenes());
+        Assert.DoesNotContain(Scene.Empty, Scene.GetAllScenes());
     }
 }

@@ -3,41 +3,27 @@ using Gondwana.Drawing;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Collisions;
 using Gondwana.Physics.Collisions;
-using Newtonsoft.Json;
 
 namespace Gondwana.Scenes;
 
 /// <summary>
 /// Represents the values stored at a single location on a SceneLayer
 /// </summary>
-[JsonObject(IsReference = true)]
 public class SceneLayerTile : Tile
 {
     #region private / internal fields
 
-    [JsonIgnore] internal SceneLayer parentSceneLayer;
+    internal SceneLayer parentSceneLayer;
 
     /// <summary>
     /// each SceneLayerTile in array know its location in the array in parentSceneLayer;
     /// this is the position in the SceneLayer array, not pixel coordinates
     /// </summary>
-    [JsonProperty] internal Point sceneLayerCoordinates;
+    internal Point sceneLayerCoordinates;
 
     #endregion private / internal fields
 
     #region constructors / finalizer
-
-    [JsonConstructor]
-    private SceneLayerTile()
-    {
-        zOrder = 0;
-        visible = true;
-
-        // Parent ownership is reconstructed by SceneLayer.OnDeserialized().
-        // Use the null-object layer while Json.NET populates inherited Tile
-        // properties whose setters may invalidate the parent layer.
-        parentSceneLayer = SceneLayer.Empty;
-    }
 
     internal SceneLayerTile(SceneLayer sceneLayer)
     {
@@ -95,7 +81,6 @@ public class SceneLayerTile : Tile
     private TileTransform _transform;
 
     /// <summary>Gets or sets this placement's orthogonal orientation without changing its source frame.</summary>
-    [JsonProperty]
     public TileTransform Transform
     {
         get => _transform;
@@ -123,11 +108,9 @@ public class SceneLayerTile : Tile
     }
 
     /// <summary>Gets source frame dimensions after placement orientation.</summary>
-    [JsonIgnore]
     public Size EffectiveTileSize => TileTransformGeometry.TransformSize(CurrentFrame.TileSize, Transform);
 
     /// <summary>Gets scaled, oriented world-pixel overhang. The source value remains on CurrentFrame.</summary>
-    [JsonIgnore]
     public override Spacing Overhang =>
         TileTransformGeometry.TransformSpacing(
             TileTransformGeometry.ScaleOverhang(
@@ -137,16 +120,13 @@ public class SceneLayerTile : Tile
             Transform);
 
     /// <summary>Gets oriented atlas padding for inspection, never for source slicing.</summary>
-    [JsonIgnore]
     public Spacing EffectiveTilePadding => TileTransformGeometry.TransformSpacing(CurrentFrame.TilePadding, Transform);
 
     /// <summary>Gets the oriented collision insets, including the current frame-derived adjustment.</summary>
-    [JsonIgnore]
     public CollisionAdjust EffectiveCollisionAdjust =>
         TileTransformGeometry.TransformCollisionAdjust(AdjustCollisionArea, Transform);
 
     /// <inheritdoc/>
-    [JsonIgnore]
     public override Rectangle CollisionArea => EffectiveCollisionAdjust.ApplyTo(DrawLocationWorld);
 
     /// <inheritdoc/>
@@ -216,7 +196,6 @@ public class SceneLayerTile : Tile
     /// that returns the tile's z-order for rendering within the scene layer. Z-order affects the
     /// rendering order when multiple drawable objects occupy overlapping positions.
     /// </remarks>
-    [JsonIgnore]
     public override int ZOrder
     {
         get => base.ZOrder;
@@ -250,7 +229,6 @@ public class SceneLayerTile : Tile
     /// origin offset, and other rendering properties.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public override Rectangle DrawLocationWorld => parentSceneLayer.CoordinateSystem.GetPixelRangeForTile(this, true);
 
     /// <summary>
@@ -272,7 +250,6 @@ public class SceneLayerTile : Tile
     /// of tiles within scene layers.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public override bool IsPositionFixed => true;
 
     /// <summary>
@@ -293,7 +270,6 @@ public class SceneLayerTile : Tile
     /// fractional coordinates.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public override PointF SceneLayerCoordinates => (PointF)sceneLayerCoordinates;
 
     /// <summary>
@@ -314,7 +290,6 @@ public class SceneLayerTile : Tile
     /// or other grid-based calculations that require integer precision.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public Point GridCoordinatesAbs => sceneLayerCoordinates;
 
     /// <summary>
@@ -334,7 +309,6 @@ public class SceneLayerTile : Tile
     /// the layer is created. The relationship is immutable for the tile's lifetime.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public override SceneLayer SceneLayer => parentSceneLayer;
 
     /// <summary>
@@ -359,7 +333,6 @@ public class SceneLayerTile : Tile
     /// tiles that require animation. Static tiles should keep this property as <c>false</c>.
     /// </para>
     /// </remarks>
-    [JsonProperty]
     public bool EnableAnimator
     {
         get { return (animator != null); }

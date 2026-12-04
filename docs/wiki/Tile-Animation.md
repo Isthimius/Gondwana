@@ -167,7 +167,7 @@ waterTile.TileAnimator.StartAnimation("world.water");
 
 GANI frame references are logical references into registered tilesheets. The animation file does not embed GTS data.
 
-See [[.gani Files|GANI-Files]] for the complete format, validation, assets-file support, and EngineState integration.
+See [[.gani Files|GANI-Files]] for the complete format, validation, assets-file support, and runtime materialization.
 
 ---
 

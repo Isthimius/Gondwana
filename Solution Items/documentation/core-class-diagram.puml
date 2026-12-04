@@ -1,16 +1,16 @@
 @startuml core-class-diagram
 title Gondwana Core - Principal Types and Relationships
 ' Curated architectural class diagram, not an exhaustive API reference.
-' Checked against master: 2026-11-10.
+' Checked against master: 2026-12-03.
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 hide empty members
 left to right direction
 
-package "Engine and state" {
+package "Engine and configuration" {
   class Engine <<singleton>> {
     +{static} Instance : Engine
-    +State : EngineState
+    +ValueBag : TypedValueBag
     +Configuration : EngineConfiguration
     +Managers : EngineManagers
     +Input : EngineInputSystems
@@ -21,17 +21,6 @@ package "Engine and state" {
     +Tick()
     +Stop()
   }
-  class EngineState {
-    +AssetsFiles
-    +Scenes
-    +Sprites
-    +SoundResources
-    +Tilesheets
-    +ValueBag : TypedValueBag
-    +SaveToFile(path, ...)
-    +{static} LoadFromFile(path, ...)
-    +{static} MergeFromFile(path, ...)
-  }
   class EngineConfiguration {
     +TargetFPS
     +VSync
@@ -39,7 +28,6 @@ package "Engine and state" {
     +RenderScale
     +RenderScalingFilter
     +TimerDrivenSimulationRate
-    +StateFiles
   }
   class EngineManagers {
     +AudioResources
@@ -218,7 +206,7 @@ package "Collision model" {
   class CollisionResolver
 }
 
-Engine *-- EngineState
+Engine *-- TypedValueBag
 Engine *-- EngineManagers
 Engine *-- EngineInputSystems
 Engine --> EngineConfiguration

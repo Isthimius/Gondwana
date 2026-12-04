@@ -352,7 +352,5 @@ internal sealed partial class SpotGameRuntime
             else
                 _gameLose?.Play();
         }
-
-        _persistGameState?.Invoke();
     }
 }

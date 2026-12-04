@@ -1,6 +1,5 @@
 using ICSharpCode.SharpZipLib.Zip;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 
 namespace Gondwana.Assets;
 
@@ -13,7 +12,6 @@ namespace Gondwana.Assets;
 /// to a zip file. Instances are registered by default and can be accessed via the static
 /// <see cref="AllAssetsFiles"/> property.
 /// </remarks>
-[JsonObject(IsReference = true)]
 public sealed class AssetsFile : IDisposable
 {
     private static readonly List<AssetsFile> _allAssetsFiles = new();
@@ -69,11 +67,6 @@ public sealed class AssetsFile : IDisposable
 
         if (!archive.TestArchive(testData))
             throw new InvalidDataException("Bundle integrity check failed. Check the password and archive contents.");
-    }
-
-    [JsonConstructor]
-    private AssetsFile() : this(register: true)
-    {
     }
 
     private AssetsFile(bool register)
@@ -215,24 +208,20 @@ public sealed class AssetsFile : IDisposable
     /// <summary>
     /// Gets the file path associated with the current instance.
     /// </summary>
-    [JsonProperty]
     public string FilePath { get; private set; } = string.Empty;
 
     /// <summary>
     /// Gets the password associated with the current instance.
     /// </summary>
-    [JsonProperty]
     public string? Password { get; private set; }
 
     /// <summary>
     /// Gets a value indicating whether encryption is enabled for the current operation.
     /// </summary>
-    [JsonProperty]
     public bool UseEncryption { get; private set; }
 
     /// <summary>Gets the archive's reconstructible origin, including an optional stream origin.</summary>
     /// <remarks>File-backed archives use FilePath. Anonymous streams have no source path.</remarks>
-    [JsonIgnore]
     public string? SourcePath
     {
         get => string.IsNullOrWhiteSpace(FilePath) ? _sourcePath : FilePath;

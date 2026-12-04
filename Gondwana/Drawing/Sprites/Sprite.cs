@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Numerics;
-using System.Runtime.Serialization;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Collisions;
 using Gondwana.Physics.Collisions;
@@ -9,18 +8,15 @@ using Gondwana.Rendering.Backbuffers;
 using Gondwana.Rendering.Views;
 using Gondwana.Scenes;
 using Gondwana.Serialization;
-using Newtonsoft.Json;
 
 namespace Gondwana.Drawing.Sprites;
 
 /// <summary>
 /// Represents a movable visual element on a scene layer.
 /// </summary>
-[JsonObject(IsReference = true)]
 public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntity, IDisposable
 {
     /// <summary>Gets or sets the logical definition group that materialized this object.</summary>
-    [JsonIgnore]
     internal DefinitionProvenance? DefinitionProvenance { get; set; }
 
     /// <summary>
@@ -38,56 +34,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// </summary>
     public event Action<Sprite>? Disposing;
 
-    [JsonIgnore] internal SceneLayer _sceneLayer;
-
-    private string? _serializedSceneId;
-    private string? _serializedSceneLayerId;
-
-#pragma warning disable IDE0051 // Used by Newtonsoft.Json via reflection for state serialization.
-
-    /// <summary>
-    /// Stores a stable scene identity instead of serializing the owning SceneLayer object graph.
-    /// </summary>
-    [JsonProperty("SceneId")]
-    private string? SerializedSceneId
-    {
-        get => !ReferenceEquals(_sceneLayer, SceneLayer.Empty)
-            ? _sceneLayer.Scene?.ID ?? _serializedSceneId
-            : _serializedSceneId;
-        set => _serializedSceneId = value;
-    }
-
-    /// <summary>
-    /// Stores a stable layer identity instead of serializing the owning SceneLayer object graph.
-    /// </summary>
-    [JsonProperty("SceneLayerId")]
-    private string? SerializedSceneLayerId
-    {
-        get => !ReferenceEquals(_sceneLayer, SceneLayer.Empty)
-            ? _sceneLayer.ID
-            : _serializedSceneLayerId;
-        set => _serializedSceneLayerId = value;
-    }
-
-    /// <summary>
-    /// Backward-compatible reader for EngineState files that serialized SceneLayer directly.
-    /// This setter-only property is not emitted by new saves.
-    /// </summary>
-    [JsonProperty("SceneLayer")]
-    private SceneLayer? LegacySerializedSceneLayer
-    {
-        set
-        {
-            if (value is null)
-                return;
-
-            _sceneLayer = value;
-            _serializedSceneId = value.Scene?.ID;
-            _serializedSceneLayerId = value.ID;
-        }
-    }
-
-#pragma warning restore IDE0051
+    internal SceneLayer _sceneLayer;
 
     private HorizontalAlignment _horizAlign;
     private VerticalAlignment _vertAlign;
@@ -98,16 +45,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
 
     internal bool _pendingDispose;
 
-    [JsonProperty("SceneLayerCoordinates")]
     private PointF _sceneLayerCoordinates;
-
-    [JsonConstructor]
-    private Sprite()
-    {
-        // New EngineState files bind sprites to the restored scene graph by stable
-        // Scene/SceneLayer IDs after the snapshot's scenes have been materialized.
-        _sceneLayer = SceneLayer.Empty;
-    }
 
     /// <summary>
     /// Initializes a new instance of the <c>Sprite</c> class.
@@ -220,82 +158,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
         Dispose();
     }
 
-    [OnDeserialized]
-    private void OnDeserialized(StreamingContext context)
-    {
-        animator = new Animator(this);
-        pauseAnimation = false;
-
-        // Legacy files may still supply the old serialized SceneLayer object/reference.
-        // New files carry SceneId + SceneLayerId and are rebound by EngineState only after
-        // the corresponding GSCN scene has been restored.
-        if (!ReferenceEquals(_sceneLayer, SceneLayer.Empty))
-        {
-            InitializeDeserializedRuntimeBindings();
-            SpriteManager.Instance.AddSprite(this);
-        }
-    }
-
-    /// <summary>
-    /// Gets the scene identity retained while an EngineState sprite waits for rebinding.
-    /// </summary>
-    [JsonIgnore]
-    internal string? SerializedSceneIdForBinding =>
-        !ReferenceEquals(_sceneLayer, SceneLayer.Empty)
-            ? _sceneLayer.Scene?.ID ?? _serializedSceneId
-            : _serializedSceneId;
-
-    /// <summary>
-    /// Gets the scene-layer identity retained while an EngineState sprite waits for rebinding.
-    /// </summary>
-    [JsonIgnore]
-    internal string? SerializedSceneLayerIdForBinding =>
-        !ReferenceEquals(_sceneLayer, SceneLayer.Empty)
-            ? _sceneLayer.ID
-            : _serializedSceneLayerId;
-
-    /// <summary>
-    /// Rebinds a deserialized sprite to the canonical SceneLayer materialized by EngineState.
-    /// </summary>
-    /// <param name="sceneLayer">The scene layer to associate with the sprite or its collision profiles.</param>
-    internal void RebindSceneLayerAfterDeserialization(SceneLayer sceneLayer)
-    {
-        ArgumentNullException.ThrowIfNull(sceneLayer);
-
-        if (ReferenceEquals(_sceneLayer, sceneLayer) && Movement is not null)
-            return;
-
-        Movement?.Dispose();
-        DetachCollider();
-
-        _sceneLayer = sceneLayer;
-        _serializedSceneId = sceneLayer.Scene?.ID;
-        _serializedSceneLayerId = sceneLayer.ID;
-
-        InitializeDeserializedRuntimeBindings();
-    }
-
-    private void InitializeDeserializedRuntimeBindings()
-    {
-        Movement = new MovementController(
-            this,
-            MovementState.ForSceneLayer(),
-            SceneLayer);
-
-        AttachCollider(
-            new TileCollider(
-                this,
-                collisionGroup: CollisionMasks.None,
-                collidesWith: CollisionMasks.None));
-
-        if (string.IsNullOrWhiteSpace(CollisionProfileName))
-            SetCollisionProfile(SpriteManager.Instance.DefaultCollisionProfile);
-        else
-            RefreshCollisionProfile();
-
-        _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
-    }
-
     /// <summary>
     /// Gets the coordinate space used by the position API.
     /// </summary>
@@ -337,7 +199,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// Rotation affects rendering and dirty-region bounds. Collision geometry
     /// remains axis-aligned and continues to use <see cref="Tile.CollisionArea"/>.
     /// </remarks>
-    [JsonProperty]
     public float Rotation
     {
         get => _rotation;
@@ -363,7 +224,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// <summary>
     /// Gets the axis-aligned world-pixel bounds enclosing the rotated sprite.
     /// </summary>
-    [JsonIgnore]
     public Rectangle VisualBoundsWorld =>
         GetRotatedBounds(DrawLocationWorld, Rotation);
 
@@ -448,11 +308,9 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// <summary>
     /// Gets the controller that manages sprite movement.
     /// </summary>
-    [JsonIgnore]
     public MovementController Movement { get; private set; } = null!;
 
     /// <inheritdoc/>
-    [JsonProperty]
     public override Frame CurrentFrame
     {
         get => base.CurrentFrame;
@@ -465,7 +323,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     }
 
     /// <inheritdoc/>
-    [JsonProperty]
     public override bool Visible
     {
         get => visible;
@@ -479,7 +336,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// <summary>
     /// Gets or sets the horiz align.
     /// </summary>
-    [JsonProperty]
     public HorizontalAlignment HorizAlign
     {
         get => _horizAlign;
@@ -501,7 +357,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// <summary>
     /// Gets or sets the vert align.
     /// </summary>
-    [JsonProperty]
     public VerticalAlignment VertAlign
     {
         get => _vertAlign;
@@ -523,7 +378,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// <summary>
     /// Gets or sets the nudge x.
     /// </summary>
-    [JsonProperty]
     public int NudgeX
     {
         get => _nudgeX;
@@ -545,7 +399,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// <summary>
     /// Gets or sets the nudge y.
     /// </summary>
-    [JsonProperty]
     public int NudgeY
     {
         get => _nudgeY;
@@ -567,7 +420,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// <summary>
     /// Gets or sets the render size.
     /// </summary>
-    [JsonProperty]
     public Size RenderSize
     {
         get => _renderSize;
@@ -587,7 +439,6 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     }
 
     /// <inheritdoc/>
-    [JsonIgnore]
     public override Rectangle DrawLocationWorld =>
         GetPlacementBounds(
             _sceneLayer,
@@ -630,19 +481,15 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     }
 
     /// <inheritdoc/>
-    [JsonIgnore]
     public override bool IsPositionFixed => false;
 
     /// <inheritdoc/>
-    [JsonIgnore]
     public override PointF SceneLayerCoordinates => _sceneLayerCoordinates;
 
     /// <inheritdoc/>
-    [JsonIgnore]
     public override SceneLayer SceneLayer => _sceneLayer;
 
     /// <inheritdoc/>
-    [JsonProperty]
     public override int ZOrder
     {
         get => zOrder;

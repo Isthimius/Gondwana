@@ -6,7 +6,6 @@ using Gondwana.Physics.Collisions;
 using Gondwana.Rendering.Backbuffers;
 using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;
-using Newtonsoft.Json;
 using SkiaSharp;
 
 namespace Gondwana.Tests;
@@ -334,7 +333,7 @@ public sealed class SceneTileTransformTests
     /// Verifies culling finds rotated visual far outside its cell and serialization rebuilds index.
     /// </summary>
     [Fact]
-    public void CullingFindsRotatedVisualFarOutsideItsCellAndSerializationRebuildsIndex()
+    public void CullingFindsRotatedVisualFarOutsideItsCellAndGscnMaterializationRebuildsIndex()
     {
         using var scene = new Scene();
 
@@ -356,9 +355,8 @@ public sealed class SceneTileTransformTests
         Assert.Contains(layer[0, 0], layer.CoordinateSystem.GetSceneLayerTilesInPixelRange(layer, query, true));
         Assert.Empty(layer.CoordinateSystem.GetSceneLayerTilesInPixelRange(layer, query, false));
 
-        using var restored = JsonConvert.DeserializeObject<Scene>(
-            JsonConvert.SerializeObject(scene, EngineState.JsonSerializerSettings),
-            EngineState.JsonSerializerSettings)!;
+        using var restored = SceneDefinitionSerializer.ToScene(
+            SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(scene)));
 
         var restoredLayer = restored.SceneLayers.Single();
 

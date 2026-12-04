@@ -3,7 +3,7 @@ using Gondwana.Drawing;
 using Gondwana.Drawing.Coordinates;
 using Gondwana.Physics.Collisions;
 using Gondwana.Scenes;
-using Newtonsoft.Json;
+using Gondwana.Scenes.GSCN;
 
 namespace Gondwana.Tests;
 
@@ -116,7 +116,7 @@ public sealed class SceneLayerWrappingTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public void SerializedFlags_RoundTrip_AndOldTrueFieldsBecomeOperational(bool horizontal, bool vertical)
+    public void GscnFlags_RoundTripAndRemainOperational(bool horizontal, bool vertical)
     {
         using var scene = new Scene();
         var layer = scene.AddLayer(4, 4);
@@ -125,9 +125,9 @@ public sealed class SceneLayerWrappingTests
         layer.OriginPx = new(7, 9);
         layer[2, 3]!.Nickname = "preserved tile";
         layer[2, 3]!.Visible = false;
-        var json = JsonConvert.SerializeObject(layer, EngineState.JsonSerializerSettings);
-        Assert.Equal(horizontal, (bool)Newtonsoft.Json.Linq.JObject.Parse(json)["WrapHorizontally"]!);
-        using var restored = JsonConvert.DeserializeObject<SceneLayer>(json, EngineState.JsonSerializerSettings)!;
+        var json = SceneDefinitionSerializer.ToJson(scene);
+        using var restoredScene = SceneDefinitionSerializer.ToScene(SceneDefinitionSerializer.FromJson(json));
+        var restored = Assert.Single(restoredScene.SceneLayers);
         Assert.Equal(new PointF(horizontal ? 3 : -1, vertical ? 3 : -1), restored.WrapGrid(new(-1, -1)));
         Assert.Equal(horizontal, restored.WrapHorizontally);
         Assert.Equal(vertical, restored.WrapVertically);

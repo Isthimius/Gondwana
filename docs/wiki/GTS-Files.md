@@ -87,7 +87,6 @@ The image pixels are normally stored somewhere else. A `.gts` file points to a l
 - [Saving runtime tilesheets](#saving-runtime-tilesheets)
 - [Bitmap and stream-backed tilesheets](#bitmap-and-stream-backed-tilesheets)
 - [Collision inheritance](#collision-inheritance)
-- [EngineState and .gts files](#enginestate-and-gts-files)
 - [Common mistakes](#common-mistakes)
 
 ## The serialization model
@@ -480,31 +479,6 @@ The runtime serializer writes every valid frame coordinate. Inherited frames omi
 
 Older `.gts` files without `Frames` or collision metadata remain valid. Missing collections are treated as empty, and missing collision values use their zero-value defaults.
 
-## EngineState and .gts files
-
-`EngineState` can persist tilesheet definitions in either of two ways:
-
-- inline inside the engine-state JSON, which is the default;
-- as separate `.gts` files when `separateGtsFiles: true`.
-
-```csharp
-using Gondwana;
-
-Engine.Instance.State.SaveToFile(
-    "Saves/session.json",
-    separateGtsFiles: true);
-```
-
-Separate definitions are written beneath a sibling directory named after the state file:
-
-```text
-Saves/session.json
-Saves/session.tilesheets/terrain.gts
-Saves/session.tilesheets/actors.gts
-```
-
-The engine-state file stores relative references to those definitions when possible. Each standalone file is written with `TilesheetDefinitionSerializer`, not the general EngineState JSON settings, so the `.gts` remains clean and independently usable by the engine, tools, source control, and editors.
-
 ## Common mistakes
 
 | Symptom | Likely cause |
@@ -544,14 +518,3 @@ for a final padding interval without permitting frame pixels beyond the region.
 For example, three 16-pixel tiles separated by 2-pixel gaps fit a 52-pixel region
 using right padding 2 and right margin -2. Runtime and Studio validation enforce
 these bounds; there is no separate tile-separation property.
-
-## Preserving definition origins in EngineState
-
-`EngineStateSaveOptions` supports `DefinitionPersistence.PreserveSource` for this
-format. A definition loaded from a named GAF can retain `AssetsFilePath` and
-`AssetEntryName`; a loose definition can retain its path. EngineState compares current
-serializable state with its loaded baseline and falls back when it changed. Packed
-loads use `AssetsFile.SourcePath`, including an explicitly supplied stream origin;
-anonymous archives cannot produce path-based provenance. See
-[Definition persistence options](Serialization-and-EngineState#definition-persistence-options)
-for collection ownership, generated identities, relative paths, and safe fallback.

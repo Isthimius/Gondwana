@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Runtime.Serialization;
 using Gondwana.Drawing.Animation;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering;
@@ -14,7 +13,6 @@ namespace Gondwana.Drawing;
 /// Represents an abstract base class for drawable tiles in the Gondwana engine.
 /// Provides core functionality for rendering, animation, collision detection, and scene layer integration.
 /// </summary>
-[JsonObject(IsReference = true)]
 public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDisposable
 {
     #region static members
@@ -106,19 +104,16 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets the unique identifier.
     /// </summary>
-    [JsonProperty]
     public Guid Id { get; internal set; } = Guid.NewGuid();
 
     /// <summary>
     /// Gets or sets the optional lookup name.
     /// </summary>
-    [JsonProperty]
     public string? Nickname { get; set; }
 
     /// <summary>
     /// Gets or sets whether this drawable is visible.
     /// </summary>
-    [JsonProperty]
     public virtual bool Visible
     {
         get => visible;
@@ -132,7 +127,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets or sets the drawing order within the layer.
     /// </summary>
-    [JsonProperty]
     public virtual int ZOrder
     {
         get => zOrder;
@@ -172,7 +166,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets the current frame's visual overhang beyond its tile bounds.
     /// </summary>
-    [JsonIgnore]
     public virtual Spacing Overhang => frame.Overhang;
 
     /// <summary>
@@ -180,7 +173,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// collision adjustment and collision type. Later frame changes update those values
     /// only when their corresponding by-frame options are enabled.
     /// </summary>
-    [JsonProperty]
     public virtual Frame CurrentFrame
     {
         get => frame;
@@ -223,32 +215,27 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets the animator associated with this tile.
     /// </summary>
-    [JsonIgnore]
     public virtual Animator TileAnimator => animator!;
 
     /// <summary>
     /// Gets or sets whether animation is paused.
     /// </summary>
-    [JsonIgnore]
     public virtual bool PauseAnimation { get; set; }
 
     /// <summary>
     /// Gets the collision shape associated with this tile.
     /// </summary>
-    [JsonIgnore]
     public virtual ICollider? Collider => _collider;
 
     /// <summary>
     /// Gets the effective collision area in world coordinates.
     /// </summary>
-    [JsonIgnore]
     public virtual Rectangle CollisionArea =>
         AdjustCollisionArea.ApplyTo(DrawLocationWorld);
 
     /// <summary>
     /// Gets or sets whether scene-layer fog applies to this tile.
     /// </summary>
-    [JsonProperty]
     public virtual bool EnableFog
     {
         get => enableFog;
@@ -262,7 +249,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets the tile outline vertices in world pixels.
     /// </summary>
-    [JsonIgnore]
     public virtual Point[] OutlinePointsWorld =>
         SceneLayer.CoordinateSystem.GetPolygonPts(this, false);
 
@@ -274,7 +260,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// The default is <see langword="false"/>, which keeps the collision area static
     /// across animation frames after the initial frame supplies its default value.
     /// </remarks>
-    [JsonProperty]
     public virtual bool AdjustCollisionAreaByFrame
     {
         get => _adjustCollisionAreaByFrame;
@@ -290,7 +275,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets or sets the collision adjustment used to derive <see cref="CollisionArea"/>.
     /// </summary>
-    [JsonProperty]
     public virtual CollisionAdjust AdjustCollisionArea
     {
         get => _adjustCollisionArea;
@@ -305,7 +289,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// Gets or sets the tile's collision behavior. This is initialized from the
     /// first assigned frame and may subsequently be overridden per tile.
     /// </summary>
-    [JsonProperty]
     public virtual TileCollisionType CollisionType
     {
         get => _collisionType;
@@ -320,7 +303,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// Gets or sets whether frame changes replace this tile's collision type with
     /// the newly selected frame's effective collision type.
     /// </summary>
-    [JsonProperty]
     public virtual bool CollisionTypeByFrame
     {
         get => _collisionTypeByFrame;
@@ -336,7 +318,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets the scene-level collision profile currently associated with this tile.
     /// </summary>
-    [JsonProperty]
     public string? CollisionProfileName
     {
         get => _collisionProfileName;
@@ -346,7 +327,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets or sets whether this tile participates in collision detection.
     /// </summary>
-    [JsonProperty]
     public bool CollisionsEnabled
     {
         get => _collisionsEnabled;
@@ -497,7 +477,7 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
 
     /// <summary>
     /// Detaches the current collider from its scene-layer registry without otherwise
-    /// changing this tile's serialized collision state.
+    /// changing this tile's collision settings.
     /// </summary>
     protected void DetachCollider()
     {
@@ -524,18 +504,6 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
         ApplyCollisionProfileToCollider();
         ApplyCollisionTypeToCollider();
         SynchronizeColliderRegistration();
-    }
-
-    [OnDeserialized]
-    private void OnTileDeserialized(StreamingContext context)
-    {
-        _hasAssignedFrame = frame.Tilesheet is not null;
-
-        if (_adjustCollisionAreaByFrame && _hasAssignedFrame)
-            SetCollisionAdjustFromFrame(frame);
-
-        if (_collisionTypeByFrame && _hasAssignedFrame)
-            SetCollisionTypeFromFrame(frame);
     }
 
     #region IComparable<Tile> Members

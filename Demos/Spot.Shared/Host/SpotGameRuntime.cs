@@ -17,7 +17,6 @@ internal sealed partial class SpotGameRuntime
     private readonly Func<WidgetInputRouter?> _widgetInputRouterAccessor;
     private readonly Action<KeyboardEventPoller>? _configurePlatformKeyboardInput;
     private readonly Action<NewGameDialog>? _configureNewGameDialogForPlatform;
-    private readonly Action? _persistGameState;
 
     private Scene? _scene;
 
@@ -54,8 +53,7 @@ internal sealed partial class SpotGameRuntime
         int scoreToggleKey,
         Func<WidgetInputRouter?> widgetInputRouterAccessor,
         Action<KeyboardEventPoller>? configurePlatformKeyboardInput = null,
-        Action<NewGameDialog>? configureNewGameDialogForPlatform = null,
-        Action? persistGameState = null)
+        Action<NewGameDialog>? configureNewGameDialogForPlatform = null)
     {
         _surfaceHost = surfaceHost ?? throw new ArgumentNullException(nameof(surfaceHost));
         _scoreToggleKey = scoreToggleKey;
@@ -65,7 +63,6 @@ internal sealed partial class SpotGameRuntime
 
         _configurePlatformKeyboardInput = configurePlatformKeyboardInput;
         _configureNewGameDialogForPlatform = configureNewGameDialogForPlatform;
-        _persistGameState = persistGameState;
     }
 
     internal bool AudioAvailable => _music is not null;

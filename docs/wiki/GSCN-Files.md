@@ -34,7 +34,7 @@ baselines; existing overloads retain tracking. Neither option removes required r
 Definition-to-definition saves preserve unused authoring references. Runtime capture only
 represents runtime content and may reconstruct references for dependencies actually in use;
 keep the original authoring definition when unused palette entries must survive. See
-[serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries)
+[serialization boundaries](Native-Content-Serialization#definition-serialization-boundaries)
 for comparison semantics, physical resolution, and loading order.
 
 ## Definition documents and logical members
@@ -106,7 +106,6 @@ The format is designed to be usable by both the runtime and scene-editing toolin
 - [Loading and saving](#loading-and-saving)
 - [Sparse tile definitions](#sparse-tile-definitions)
 - [Provenance](#provenance)
-- [EngineState integration](#enginestate-integration)
 - [Validation](#validation)
 - [Standalone GSCN editor](#standalone-gscn-editor)
 
@@ -218,12 +217,11 @@ A tile frame is represented by a lightweight reference:
 
 The referenced tilesheet must be registered before the scene is materialized.
 
-This is why EngineState restores tilesheets before scenes. When GSCN tiles also
-reference GANI animations, the animation registry must likewise be restored before
-scene materialization. EngineState's restore order is:
+When GSCN tiles reference GANI animations, register those cycles before scene
+materialization. Applications explicitly load the required content in dependency order:
 
 ```text
-AssetsFiles -> Audio -> Tilesheets -> Cycles/GANI -> Scenes/GSCN -> Sprites
+GAF/media -> Tilesheets/GTS -> Cycles/GANI -> Scenes/GSCN -> Sprites/GSPR
 ```
 
 ## Animations and GANI
@@ -426,58 +424,6 @@ Runtime-to-GSCN conversion currently writes every cell so a runtime snapshot pre
 | `Generated` | Generated from runtime state or tooling |
 
 Provenance describes the definition's origin. It is not a substitute for scene identity; `SceneDefinition.ID` remains the runtime scene identity.
-
-## EngineState integration
-
-EngineState can store scenes in either form.
-
-### Inline
-
-Inline GSCN definitions are the default:
-
-```csharp
-Engine.Instance.State.SaveToFile(
-    "session.json",
-    separateGscnFiles: false);
-```
-
-The scene entry contains its `SceneDefinition` inside the EngineState JSON.
-
-### Separate files
-
-Externalize the definitions with:
-
-```csharp
-Engine.Instance.State.SaveToFile(
-    "session.json",
-    separateGscnFiles: true);
-```
-
-For `session.json`, Gondwana creates:
-
-```text
-session.json
-session.scenes/
-    <scene-id>.gscn
-    ...
-```
-
-The EngineState file stores a relative `GscnPath` when possible.
-
-External files are written through `SceneDefinitionSerializer`, so they remain clean standalone GSCN documents rather than acquiring EngineState `$id`/`$ref` metadata.
-
-`separateGscnFiles` is independent of `separateGtsFiles`; tilesheet and scene definitions can each be inline or external.
-
-When a saved GSCN contains `AnimationKey` values, save the corresponding
-`EngineStateParts.Cycles` data as well (inline GANI or separate `.gani` files).
-On load, select both `Cycles` and `Scenes` unless the required animations are
-already registered. Scenes intentionally do not auto-select every external
-dependency; this matches the existing GSCN/GTS behavior for independently managed
-content.
-
-Sprites remain a separate EngineState category. A serialized sprite stores `SceneId` and `SceneLayerId`; after scenes are restored, EngineState reconnects the sprite to the canonical materialized layer.
-
-Older EngineState files that stored raw Scene/SceneLayer graphs remain readable.
 
 ## Validation
 
@@ -683,19 +629,8 @@ non-recursive and never chooses among multiple matches.
 6. Assignment and automatic start are separate; GSCN does not embed animator runtime state.
 7. `CollisionType` is authoritative; `CollisionsEnabled` is derived.
 8. `*ByFrame` flags allow a scene tile to follow GTS frame collision metadata.
-9. EngineState can embed GSCN definitions or reference separate `.gscn` files.
+9. Applications explicitly load required tilesheets and animations before materializing scenes.
 10. The same definition model is intended to support runtime loading and scene UI tooling.
-
-## Preserving definition origins in EngineState
-
-`EngineStateSaveOptions` supports `DefinitionPersistence.PreserveSource` for this
-format. A definition loaded from a named GAF can retain `AssetsFilePath` and
-`AssetEntryName`; a loose definition can retain its path. EngineState compares current
-serializable state with its loaded baseline and falls back when it changed. Packed
-loads use `AssetsFile.SourcePath`, including an explicitly supplied stream origin;
-anonymous archives cannot produce path-based provenance. See
-[Definition persistence options](Serialization-and-EngineState#definition-persistence-options)
-for collection ownership, generated identities, relative paths, and safe fallback.
 
 ## Visual sprite placement
 

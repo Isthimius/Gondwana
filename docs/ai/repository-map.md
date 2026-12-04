@@ -8,9 +8,9 @@ This is a navigation map, not an exhaustive architecture document. Use it to loc
 
 The primary engine package.
 
-Start here for engine lifecycle, configuration, scenes, rendering, drawing, sprites, tilesheets, movement, collisions, input abstractions, timers, serialization/state, assets, logging, and other platform-neutral runtime behavior.
+Start here for engine lifecycle, configuration, scenes, rendering, drawing, sprites, tilesheets, movement, collisions, input abstractions, timers, native content serialization, assets, logging, and other platform-neutral runtime behavior.
 
-Important top-level entry points include types such as `Engine`, `EngineDispatcher`, `EngineManagers`, and `EngineState`.
+Important top-level entry points include types such as `Engine`, `EngineDispatcher`, and `EngineManagers`.
 
 ### `Gondwana.Hosting/`
 
@@ -47,8 +47,8 @@ and relocation independently of runtime materialization.
 Authoring consumers retain strict parsing and combined validation: Studio/standalone document
 models, `AuthoringResourceResolver`, Scene Viewer, CLI inspections, import plans, pack documents,
 and plugin diagnostics. MCP remains a read-only repository/wiki service. These facilities do not
-require EngineState; its only compatibility changes are internal method routing/naming.
-See the [wiki serialization page](../wiki/Serialization-and-EngineState.md#definition-serialization-boundaries)
+operate independently of engine orchestration and application save models.
+See the [wiki serialization page](../wiki/Native-Content-Serialization.md#definition-serialization-boundaries)
 and `RuntimeAuthoringSeparationTests` for behavior, fidelity, loading-order, and media contracts.
 
 ## Platform Adapters and Hosts
@@ -142,7 +142,7 @@ The `gondwana` command-line tool.
 
 The GSCN editor’s `SceneEditorControl.SelectionPreview.cs` composes selected cells through the shared `ScenePreviewRenderer` and uses `AnimationPreviewControl` for single-cell playback. `SceneEditorControl.PaintSourcePreview.cs` independently previews the active paint frame or animation, and supplies the two preview panes’ common playback/zoom controls and distinct role headers. `AnimationSourceBrowser` groups physical sources and animation keys above a horizontal frame strip. Resource drops share the existing authoring resolver and undo transaction path for both Scene preview and Selection preview.
 
-The standalone GTS/GAF/GANI/GSND/GSCN/GSPR WinForms editors are reusable authoring controls hosted directly by Studio.WinForms. Studio owns outer documents and global tools; every editor owns its inner docking surface. The internal Studio document adapter only binds lifecycle, saving, dirty state, and pane recovery to the existing editor APIs. Studio.Core contains plugin infrastructure and shell Output state, not format editors. The deprecated Studio Avalonia prototype has been removed. See `Tooling/Gondwana.Tooling.Studio.WinForms/README.md` and `Testing/Gondwana.Tooling.Studio.WinForms.Tests/` for composition and lifecycle coverage. Tooling is supplemental; runtime projects do not require Studio, a GameHost for authoring, or an editor-owned project format. Shared docking infrastructure persists layouts by editor and entry application. EngineState project composition is not implemented in the shell.
+The standalone GTS/GAF/GANI/GSND/GSCN/GSPR WinForms editors are reusable authoring controls hosted directly by Studio.WinForms. Studio owns outer documents and global tools; every editor owns its inner docking surface. The internal Studio document adapter only binds lifecycle, saving, dirty state, and pane recovery to the existing editor APIs. Studio.Core contains plugin infrastructure and shell Output state, not format editors. The deprecated Studio Avalonia prototype has been removed. See `Tooling/Gondwana.Tooling.Studio.WinForms/README.md` and `Testing/Gondwana.Tooling.Studio.WinForms.Tests/` for composition and lifecycle coverage. Tooling is supplemental; runtime projects do not require Studio, a GameHost for authoring, or an editor-owned project format. Shared docking infrastructure persists layouts by editor and entry application.
 
 ## Repository-Level References
 

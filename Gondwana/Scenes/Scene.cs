@@ -22,45 +22,22 @@ namespace Gondwana.Scenes;
 /// each with its own coordinate system, tile grid, and rendering properties.
 /// </para>
 /// <para>
-/// Scenes maintain a collision world for physics interactions, support serialization for
-/// save/load functionality, and provide extensible metadata storage through a <see cref="ValueBag"/>.
+/// Scenes maintain a collision world for physics interactions, support native definition capture, and provide extensible metadata storage through a <see cref="ValueBag"/>.
 /// </para>
 /// <para>
 /// All scenes are automatically tracked in a global collection accessible via static methods
 /// such as <see cref="GetAllScenes"/> and <see cref="GetSceneByID"/>.
 /// </para>
 /// </remarks>
-[JsonObject(IsReference = true)]
 public class Scene : IEnumerable<SceneLayer>, IDisposable
 {
-    [Newtonsoft.Json.JsonIgnore] internal DefinitionProvenance? DefinitionProvenance { get; set; }
+    internal DefinitionProvenance? DefinitionProvenance { get; set; }
 
-    [JsonProperty("SceneLayers")] private readonly List<SceneLayer> _sceneLayers = [];
+    private readonly List<SceneLayer> _sceneLayers = [];
 
-    // Read legacy state files that used the private field name without
-    // continuing to emit that implementation detail in new JSON.
-#pragma warning disable IDE0051 // Used by Newtonsoft.Json via reflection for legacy state.
-    [JsonProperty("_sceneLayers")]
-    private List<SceneLayer>? LegacySceneLayers
-    {
-        set
-        {
-            if (value is null || _sceneLayers.Count != 0)
-                return;
+    private readonly object _renderSurfaceHostSync = new();
 
-            foreach (var sceneLayer in value)
-            {
-                _sceneLayers.Add(sceneLayer);
-                OnSceneLayerAdded(sceneLayer);
-            }
-        }
-    }
-
-#pragma warning restore IDE0051
-
-    [JsonIgnore] private readonly object _renderSurfaceHostSync = new();
-
-    [JsonIgnore] private RenderSurfaceHostBase? _boundRenderSurfaceHost;
+    private RenderSurfaceHostBase? _boundRenderSurfaceHost;
 
     #region Scene events
 
@@ -113,29 +90,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Scene"/> class from serialized state.
-    /// </summary>
-    /// <param name="sceneLayers">The layers to attach to the scene, or <see langword="null"/> to create an empty collection.</param>
-    /// <param name="id">The unique identifier to assign to the scene, or <see langword="null"/> to generate a new identifier.</param>
-    /// <param name="collisionGroups">The collision group registry to use for the scene, or <see langword="null"/> to create a new registry.</param>
-    /// <param name="collisionProfiles">The collision profile registry to use for the scene, or <see langword="null"/> to create the standard profiles.</param>
-    [JsonConstructor]
-    protected Scene(
-        List<SceneLayer>? sceneLayers,
-        string? id,
-        CollisionGroupRegistry? collisionGroups,
-        CollisionProfileRegistry? collisionProfiles)
-    {
-        _sceneLayers = sceneLayers ?? new List<SceneLayer>();
-        ID = string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString() : id;
-        CollisionGroups = collisionGroups ?? new CollisionGroupRegistry();
-        CollisionProfiles = collisionProfiles ?? new CollisionProfileRegistry();
-        ValueBag = new TypedValueBag();
-
-        Init();
-    }
-
-    /// <summary>
     /// Finalizes an instance of the <see cref="Scene"/> class, releasing resources if the scene
     /// was not explicitly disposed.
     /// </summary>
@@ -152,9 +106,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     private void Init()
     {
         SetSceneLayerEventDelegates();
-
-        foreach (var sceneLayer in _sceneLayers)
-            OnSceneLayerAdded(sceneLayer);
 
         // During static initialization the Empty property has not yet been assigned
         // while the EmptyScene base constructor is running, so ReferenceEquals(this, Empty)
@@ -176,7 +127,7 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// to scenes (such as level metadata, objectives, ambient settings, or custom properties)
     /// without modifying the core <see cref="Scene"/> class. Values are accessed using
     /// strongly-typed <see cref="ValueKey{T}"/> instances. The value bag is runtime-only and is
-    /// intentionally excluded from JSON serialization.
+    /// excluded from native definition capture.
     /// </remarks>
     [JsonIgnore]
     public TypedValueBag ValueBag { get; private set; } = new();
@@ -190,7 +141,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// the scene in the global scene collection. It is also used during serialization and
     /// deserialization to maintain scene references across save/load operations.
     /// </remarks>
-    [JsonProperty]
     public string ID { get; protected internal set; } = Guid.NewGuid().ToString();
 
     /// <summary>
@@ -201,7 +151,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// This property returns the total number of layers regardless of their visibility state.
     /// To get only visible layers, use <see cref="VisibleSceneLayers"/> or <see cref="CountOfVisibleLayers"/>.
     /// </remarks>
-    [JsonIgnore]
     public int Count => _sceneLayers?.Count ?? 0;
 
     /// <summary>
@@ -211,7 +160,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// A scene may be actively bound to at most one render surface host. Multiple camera
     /// perspectives into the same scene should be represented by multiple views on that host.
     /// </remarks>
-    [JsonIgnore]
     internal RenderSurfaceHostBase? BoundRenderSurfaceHost
     {
         get
@@ -225,7 +173,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// Gets whether the scene's current host consumes dirty-region refresh queues.
     /// Unbound scenes retain invalidations for a future bitmap host.
     /// </summary>
-    [JsonIgnore]
     internal bool UsesDirtyRegionRendering => BoundRenderSurfaceHost?.Backbuffer.IsGlThreadRendered != true;
 
     /// <summary>
@@ -246,7 +193,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// the full refresh is completed.
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public bool FullRefreshNeeded { get; set; }
 
     /// <summary>
@@ -261,7 +207,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// in which they were added. For rendering purposes, use <see cref="VisibleSceneLayers"/>
     /// which returns only visible layers sorted by z-order.
     /// </remarks>
-    [JsonIgnore]
     public ReadOnlyCollection<SceneLayer> SceneLayers => _sceneLayers.AsReadOnly();
 
     private ReadOnlyCollection<SceneLayer>? _visibleSortedCache;
@@ -286,7 +231,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// (appear in front).
     /// </para>
     /// </remarks>
-    [JsonIgnore]
     public ReadOnlyCollection<SceneLayer> VisibleSceneLayers
     {
         get
@@ -315,7 +259,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// iterating through the full layer collection. It reflects the count of layers in
     /// <see cref="VisibleSceneLayers"/>.
     /// </remarks>
-    [JsonIgnore]
     public int CountOfVisibleLayers => VisibleSceneLayers?.Count ?? 0;
 
     /// <summary>
@@ -324,14 +267,12 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// <remarks>Use this property to access the collection of collision groups for efficient grouping and
     /// handling of collision logic. The registry is initialized automatically and provides methods for adding,
     /// removing, and querying collision groups as needed.</remarks>
-    [JsonProperty]
     public CollisionGroupRegistry CollisionGroups { get; private set; } = new();
 
     /// <summary>
     /// Gets the named collision-filtering profiles used by layers and sprites in
     /// this scene. Profiles resolve their group names through <see cref="CollisionGroups"/>.
     /// </summary>
-    [JsonProperty]
     public CollisionProfileRegistry CollisionProfiles { get; private set; } = new();
 
     #endregion public properties
@@ -874,7 +815,7 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
 
     #region static helpers
 
-    internal readonly static List<Scene> _allScenes = [];
+    private readonly static List<Scene> _allScenes = [];
 
     /// <summary>
     /// Retrieves a scene from the global scene collection by its unique identifier.

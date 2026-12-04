@@ -24,7 +24,7 @@
     .\Tooling\scripts\Format-Code.ps1 -All
 
 .EXAMPLE
-    .\Tooling\scripts\Format-Code.ps1 -Files 'Gondwana/EngineState.Definitions.cs'
+    .\Tooling\scripts\Format-Code.ps1 -Files 'Gondwana/Scenes/Scene.cs'
 
 .EXAMPLE
     .\Tooling\scripts\Format-Code.ps1 -All -WhatIf

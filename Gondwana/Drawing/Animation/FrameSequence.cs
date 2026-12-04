@@ -1,7 +1,5 @@
 using System.Collections;
-using System.Runtime.Serialization;
 using Gondwana.Drawing.Tilesheets;
-using Newtonsoft.Json;
 
 namespace Gondwana.Drawing.Animation;
 
@@ -15,11 +13,11 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <summary>
     /// The type of cycle pattern used when animating through the frame sequence
     /// </summary>
-    [JsonProperty] public CycleType SequenceCycleType;
+    public CycleType SequenceCycleType;
 
-    [JsonProperty] private List<Frame> frameList;
+    private List<Frame> frameList;
 
-    [JsonProperty] private List<double?>? frameDurations;
+    private List<double?>? frameDurations;
 
     /// <summary>Gets the optional display duration for a frame occurrence.</summary>
     /// <param name="index">The index.</param>
@@ -94,14 +92,6 @@ public struct FrameSequence : IEnumerable<Frame>
         cycleFinished = true;
     }
 
-    [OnDeserialized()]
-    private void OnDeserialized(StreamingContext context)
-    {
-        currentFrameIdx = 0;
-        curFrameIncrement = 1;
-        cycleFinished = true;
-    }
-
     #endregion constructors / finalizer
 
     #region properties
@@ -109,7 +99,6 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <summary>
     /// Gets a value indicating whether the animation cycle has finished playing through the sequence
     /// </summary>
-    [JsonIgnore]
     public bool CycleFinished
     {
         get { return cycleFinished; }
@@ -118,7 +107,6 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <summary>
     /// Gets the total number of frames in the sequence
     /// </summary>
-    [JsonIgnore]
     public int FrameCount
     {
         get
@@ -133,7 +121,6 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <summary>
     /// Gets the frame currently active in the animation sequence
     /// </summary>
-    [JsonIgnore]
     public Frame CurrentFrame
     {
         get
@@ -148,7 +135,6 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <summary>
     /// Gets the zero-based index of the current frame in the sequence
     /// </summary>
-    [JsonIgnore]
     public int CurrentFrameIdx
     {
         get { return currentFrameIdx; }
@@ -157,7 +143,6 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <summary>
     /// Gets a read-only view of the list of frames in the sequence
     /// </summary>
-    [JsonIgnore]
     public IList<Frame> FrameList
     {
         get { return frameList.AsReadOnly(); }

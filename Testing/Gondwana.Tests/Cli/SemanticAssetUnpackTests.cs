@@ -618,7 +618,12 @@ public sealed partial class SemanticAssetPackTests
         var resources = AudioDefinitionSerializer.LoadIntoManager(path);
         Assert.Equal(".ogg", Assert.Single(backend.Formats));
         Assert.Equal(Path.Combine(Export, "audio", "track"), resources[0].SourceFilePath);
-        resources[0].ReloadIntoManager(forceReload: true);
+        var captured = new AudioDefinition
+        {
+            Resources = [AudioDefinitionSerializer.FromResource(resources[0])]
+        };
+
+        AudioDefinitionSerializer.LoadIntoManager(captured);
         Assert.Equal(new[] { ".ogg", ".ogg" }, backend.Formats);
     }
 

@@ -11,10 +11,10 @@ using SkiaSharp;
 namespace Gondwana.Tests;
 
 /// <summary>
-/// Represents global engine state collection.
+/// Represents the collection for tests sharing runtime registries.
 /// </summary>
 [CollectionDefinition("Global engine state", DisableParallelization = true)]
-public sealed class GlobalEngineStateCollection
+public sealed class GlobalRuntimeCollection
 {
 }
 

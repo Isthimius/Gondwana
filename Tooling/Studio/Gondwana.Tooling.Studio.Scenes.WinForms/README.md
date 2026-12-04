@@ -296,7 +296,7 @@ Individual View commands and **Show all … panes** recover hidden panes without
 Reset does not change document data. Open sibling editors keep their current layouts;
 the next newly opened editor uses the reset profile until another layout is changed.
 
-These are UI preferences only: no Gondwana content files or EngineState are modified,
+These are UI preferences only: no Gondwana content files or gameplay saves are modified,
 the dock XML stores no source-document paths or unsaved content. Document reopening
 is handled by the separate workspace-session preference. Missing or corrupt preferences fall back to defaults without a dialog.
 Available plugin tools in Studio use stable plugin identities; missing plugins are ignored.

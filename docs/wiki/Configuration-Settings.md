@@ -167,38 +167,6 @@ To change the active logging pipeline after initialization, use the correspondin
 
 ---
 
-## Startup state files
-
-| Setting | Type | Default | What it does | When it takes effect |
-| --- | --- | ---: | --- | --- |
-| `StateFiles` | `List<StateFileMount>?` | `null` | Declares serialized `EngineState` files that Gondwana should merge during startup. | Once, during `Engine.Initialize`, in list order. |
-
-```json
-"StateFiles": [
-  {
-    "File": "Content/base-state.json.gz",
-    "IsCompressed": true,
-    "OverwriteExisting": false,
-    "EngineStateParts": "All"
-  }
-]
-```
-
-Each item contains:
-
-| Property | Type | Default | What it does |
-| --- | --- | ---: | --- |
-| `File` | `string` | `""` | Supplies the path to the saved engine-state file. |
-| `IsCompressed` | `bool` | `false` | Tells Gondwana whether the file is GZip-compressed. |
-| `OverwriteExisting` | `bool` | `false` | When `true`, incoming values win conflicts. When `false`, existing values are preserved. |
-| `EngineStateParts` | `EngineStateParts` flags | `All` | Selects which state groups to merge: `AssetsFiles`, `Tilesheets`, `Cycles`, `Scenes`, `Sprites`, and/or `Audio`. |
-
-Adding a mount after initialization does not load it automatically. Use the appropriate `EngineState` load or merge API for runtime work.
-
-For the state format itself, see [[Serialization and EngineState]].
-
----
-
 ## Game-specific configuration
 
 | Setting | Type | Default | What it does | When it takes effect |
@@ -265,14 +233,6 @@ This example shows every top-level setting. Real files should usually omit value
     "LoggingMode": "Asynchronous",
     "LoggingQueueCapacity": 8192,
     "FlushAsyncLogsOnShutdown": true,
-    "StateFiles": [
-      {
-        "File": "Content/base-state.json.gz",
-        "IsCompressed": true,
-        "OverwriteExisting": false,
-        "EngineStateParts": "All"
-      }
-    ],
     "ConfigurationSections": {
       "audio": {
         "masterVolume": "0.8"
@@ -282,7 +242,7 @@ This example shows every top-level setting. Real files should usually omit value
 }
 ```
 
-Hand-written JSON can use enum names such as `"Asynchronous"` and `"All"`. A file produced by `EngineConfigurationFile.Save()` may represent enum values using their underlying integers; both forms load into the same enum properties.
+Hand-written JSON can use enum names such as `"Asynchronous"`. A file produced by `EngineConfigurationFile.Save()` may represent enum values using their underlying integers; both forms load into the same enum properties.
 
 ---
 
@@ -295,7 +255,6 @@ Hand-written JSON can use enum names such as `"Asynchronous"` and `"All"`. A fil
 | Copied when an input monitor is configured | `TimeBetweenKeyboardEvents`, `TimeBetweenGamepadEvents`, `TimeBetweenMouseEvents`, `TimeBetweenTouchEvents` |
 | Applied to the logger during initialization | `LoggingMode`, `LoggingQueueCapacity` |
 | Read during shutdown | `FlushAsyncLogsOnShutdown` |
-| Processed only during initialization | `StateFiles` |
 | Immediately available to application code | `ConfigurationSections` |
 
 Changing a property changes the live `EngineConfiguration` object. It is written back to the startup file on clean disposal only when configuration autosave was enabled during engine or host initialization.
@@ -305,14 +264,12 @@ Changing a property changes the live `EngineConfiguration` object. It is written
 ## Source files
 
 - [`Gondwana/Configuration/EngineConfiguration.cs`](https://isthimius.github.io/Gondwana/api/latest/EngineConfiguration_8cs_source.html)
-- [`Gondwana/Configuration/StateFileMount.cs`](https://isthimius.github.io/Gondwana/api/latest/StateFileMount_8cs_source.html)
 - [`Gondwana/Logging/EngineLoggingMode.cs`](https://isthimius.github.io/Gondwana/api/latest/EngineLoggingMode_8cs_source.html)
-- [`Gondwana/EngineStateParts.cs`](https://isthimius.github.io/Gondwana/api/latest/EngineStateParts_8cs_source.html)
 
 ## Related wiki pages
 
 - [[Engine Configuration]]
-- [[Serialization and EngineState]]
+- [[Native Content Serialization]]
 - [[Input Handling]]
 - [[Backbuffers]]
 - [[GL Rendering Path]]

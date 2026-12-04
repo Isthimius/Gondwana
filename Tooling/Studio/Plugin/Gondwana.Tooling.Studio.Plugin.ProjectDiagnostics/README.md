@@ -101,7 +101,7 @@ the framework-neutral Core interface.
 - `CreateMenuItem` contributes a root **Project Diagnostics** item with
   **Rescan**, under Studio's existing **Plugins** menu.
 - `OnProjectOpened` receives the working-directory path, cancels old work, and
-  starts a fresh scan. These callbacks represent a directory, not an EngineState.
+  starts a fresh scan. These callbacks identify a content directory.
 - `OnProjectClosed` cancels the current task, forgets the directory, and clears
   displayed results. Studio calls it before switching directories and on shutdown.
 

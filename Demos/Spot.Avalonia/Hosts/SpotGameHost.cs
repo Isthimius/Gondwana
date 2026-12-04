@@ -43,8 +43,7 @@ internal sealed partial class SpotGameHost : AvaloniaGpuGameHost
             scoreToggleKey: ScoreToggleKey,
             widgetInputRouterAccessor: () => WidgetInputRouter,
             configurePlatformKeyboardInput: ConfigurePlatformKeyboardInput,
-            configureNewGameDialogForPlatform: ConfigureNewGameDialogForPlatform,
-            persistGameState: PersistGameState);
+            configureNewGameDialogForPlatform: ConfigureNewGameDialogForPlatform);
     }
 
     internal bool AudioAvailable => _runtime.AudioAvailable;
@@ -115,10 +114,6 @@ internal sealed partial class SpotGameHost : AvaloniaGpuGameHost
         }
     }
 
-    private static void PersistGameState()
-    {
-        Gondwana.Engine.Instance.State.SaveToFile("savegame.json", false, true);
-    }
 
     private static void ConfigureTextBoxForAvalonia(TextBoxWidget textBox)
     {

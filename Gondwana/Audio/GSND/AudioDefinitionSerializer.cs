@@ -64,10 +64,43 @@ public static partial class AudioDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <param name="manager">The manager.</param>
+    /// <remarks>
+    /// Audio from anonymous stream-backed archives is copied into a media directory beside
+    /// the GSND file using new filenames that preserve existing media. The runtime resources
+    /// and archive identities remain unchanged.
+    /// </remarks>
     public static void Save(string filePath, AudioResourceManager manager)
     {
         ArgumentNullException.ThrowIfNull(manager);
-        Save(filePath, FromManager(manager));
+        var fullPath = Path.GetFullPath(filePath);
+        var definition = FromManager(manager);
+        var anonymousAudio = definition.Resources.Where(resource =>
+            resource.SourceKind == AudioResourceSourceKind.PackedAsset &&
+            string.IsNullOrWhiteSpace(resource.AssetsFilePath)).ToList();
+
+        if (anonymousAudio.Count != 0)
+        {
+            var directory = Path.ChangeExtension(fullPath, ".audio");
+            Directory.CreateDirectory(directory);
+
+            foreach (var resource in anonymousAudio)
+            {
+                var runtime = manager.Get(resource.Key)!;
+                var extension = Path.GetExtension(runtime.SourceExtension ?? ".wav");
+                var mediaPath = Path.Combine(directory, $"{Guid.NewGuid():N}{extension}");
+
+                using (var source = runtime.AssetIdentifier!.Data)
+                using (var output = new FileStream(mediaPath, FileMode.CreateNew, FileAccess.Write))
+                    source.CopyTo(output);
+
+                resource.SourceKind = AudioResourceSourceKind.LooseFile;
+                resource.FilePath = mediaPath;
+                resource.AssetsFilePath = null;
+                resource.AssetEntryName = null;
+            }
+        }
+
+        Save(fullPath, definition);
     }
 
     /// <summary>

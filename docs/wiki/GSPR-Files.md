@@ -34,7 +34,7 @@ baselines; existing overloads retain tracking. Neither option removes required r
 Definition-to-definition saves preserve unused authoring references. Runtime capture only
 represents runtime content and may reconstruct references for dependencies actually in use;
 keep the original authoring definition when unused palette entries must survive. See
-[serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries)
+[serialization boundaries](Native-Content-Serialization#definition-serialization-boundaries)
 for comparison semantics, physical resolution, and loading order.
 
 ## Definition documents and logical members
@@ -143,7 +143,7 @@ var sprites = SpriteDefinitionSerializer.ToSprites(loaded);
 
 Materialization validates structure, resolves canonical dependencies, creates through SpriteManager, and applies authored state. Each sprite registers once. Failure removes and disposes previously created members of the incoming collection. RenderSize is explicit, independent of SizeNewSpritesToSceneLayer.
 
-Validation rejects duplicate supplied GUIDs and nonempty nicknames, missing scene/layer identities, invalid logical frames, nonfinite positions/rotation, negative size, invalid enums, and incomplete or duplicate authoring sources. Empty GUIDs retain newly generated runtime IDs. Empty nicknames are allowed; EngineState assigns usable names during merge.
+Validation rejects duplicate supplied GUIDs and nonempty nicknames, missing scene/layer identities, invalid logical frames, nonfinite positions/rotation, negative size, invalid enums, and incomplete or duplicate authoring sources. Empty GUIDs retain newly generated runtime IDs. Empty nicknames are allowed.
 
 ## Shared authoring sources
 
@@ -161,21 +161,7 @@ Save As rebases source paths relative to the destination. Runtime provenance dis
 
 ## Loose and packed storage
 
-Load accepts a path, a readable stream, or an AssetsFile plus entry name. Streams remain open. Packed GSPR uses `AssetTypes.SpriteDefinition` (11); all previous enum values are unchanged. Loading a packed entry records its archive and entry provenance. Standalone JSON is indented and contains no EngineState `$id`/`$ref` metadata.
-
-## EngineState
-
-New EngineState saves contain one sprite-category entry with an inline SpriteDefinition, a relative GsprPath, or a packed GAF/entry reference when PreserveSource is selected. Append `separateGsprFile: true` to SaveToFile to produce `<state-name>.sprites.gspr`:
-
-```csharp
-state.SaveToFile("world.state",
-    parts: EngineStateParts.Tilesheets | EngineStateParts.Scenes | EngineStateParts.Sprites,
-    separateGtsFiles: true,
-    separateGscnFiles: true,
-    separateGsprFile: true);
-```
-
-The new option is appended to the existing signature. Compression and partial selection remain available. Loading inline/loose Sprites alone resolves against already loaded dependencies. Packed sprite entries additionally include available scene/tilesheet dependencies. Nickname remains the merge key, and overwriteExisting controls replacement. Legacy raw Sprite arrays and previous SceneLayer-reference data remain readable through the compatibility path.
+Load accepts a path, a readable stream, or an AssetsFile plus entry name. Streams remain open. Packed GSPR uses `AssetTypes.SpriteDefinition` (11); all previous enum values are unchanged. Loading a packed entry records its archive and entry provenance. Standalone JSON is indented and contains no runtime-object `$id`/`$ref` metadata.
 
 ## Authoring
 
@@ -209,17 +195,6 @@ it if absent, and reports conflicts in **Validation**. Undo or Redo covers both
 the assignment and any dependency it added. Frame drops preserve animation
 settings. Animation drops retain the sprite's **StartAnimation** value.
 Scene-layer drops assign both fields together.
-
-## Preserving definition origins in EngineState
-
-`EngineStateSaveOptions` supports `DefinitionPersistence.PreserveSource` for this
-format. A definition loaded from a named GAF can retain `AssetsFilePath` and
-`AssetEntryName`; a loose definition can retain its path. EngineState compares current
-serializable state with its loaded baseline and falls back when it changed. Packed
-loads use `AssetsFile.SourcePath`, including an explicitly supplied stream origin;
-anonymous archives cannot produce path-based provenance. See
-[Definition persistence options](Serialization-and-EngineState#definition-persistence-options)
-for collection ownership, generated identities, relative paths, and safe fallback.
 
 ## Runtime Scene Viewer discovery
 

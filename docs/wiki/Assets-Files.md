@@ -478,29 +478,22 @@ The asset system does not attempt to replace those higher-level systems.
 
 ---
 
-## Definition origins and EngineState
+## Definition origins
 
-A GAF can contain definition entries as well as their media. EngineState can retain
-an existing definition as `AssetsFilePath` + `AssetEntryName` using
-`DefinitionPersistence.PreserveSource`. The entry name is exact and its category must
-match the definition format. The definition origin is distinct from its image/audio
-origin. EngineState never packages generated definitions into a GAF.
+A GAF can contain native definitions and media. Packed definition provenance records
+`AssetsFilePath`, exact `AssetEntryName`, and logical member identity. The entry's typed
+category must match the definition format; a definition origin is distinct from its media.
 
 `AssetsFile.SourcePath` returns `FilePath` for file-backed archives. For streams, use
 `AssetsFile.Load(stream, password: null, register: true, sourcePath: "assets/game.gaf")`
-to supply a reconstructible origin. The stream is still buffered immediately; its
-identity neither opens that path nor enables saving the stream archive there.
-`Load(stream)` without an identity remains valid and cannot yield a durable packed
-reference. All five definition loaders follow that rule.
+to supply a reconstructible origin. This buffers the stream immediately; the identity
+does not open that path or enable saving the stream archive there. An anonymous stream
+remains valid but cannot yield a durable packed reference.
 
-EngineState stores inert archive records (`FilePath`, `Password`, `UseEncryption`),
-not live archives or entry bytes. It makes GAF paths relative to the state directory
-where possible and resolves them from there during application. Registered stream
-archives with matching identities can be reused during merge; replacement loads
-reopen filesystem paths. See [Serialization and EngineState](Serialization-and-EngineState#stream-archives)
-for stream fallback and host responsibilities.
-
----
+Applications explicitly open their archives and manage credentials. Native serializers
+can load typed definition entries; they do not package generated content automatically.
+GTS runtime saving can export source-less bitmaps, and GSND runtime saving exports audio
+from anonymous archives into loose media beside the definition.
 
 ## Multiple asset files
 
@@ -528,34 +521,6 @@ AssetsFile.AllAssetsFiles
 and disposing an asset file removes it from that collection.
 
 This makes it possible to organize assets according to the needs of the application rather than imposing one universal package layout.
-
----
-
-## EngineState integration
-
-Asset files are also part of Gondwana's serializable `EngineState`.
-
-This is important because other engine state can depend on them.
-
-For example:
-
-```text
-EngineState
-    |
-    +-- AssetsFiles
-    |
-    +-- Tilesheets ----+
-    |                  |
-    +-- Audio ---------+--> may depend on AssetsFiles
-```
-
-When loading selected engine-state components, Gondwana automatically includes asset files for definition categories, including packed GTS, GANI, GSCN, GSND, and GSPR references.
-
-The serialized engine state describes the registered asset files and allows Gondwana to reopen those bundles during restoration.
-
-The contents of the `.gaf` files themselves are not copied into the engine-state JSON.
-
-The asset files therefore remain external resources and must still be available when the engine state is restored.
 
 ---
 
@@ -953,4 +918,4 @@ A named archive supplies actual physical provenance and relative media context; 
 streams do not claim a reusable physical source. Disabling optional provenance tracking on a
 runtime definition loader does not disable packed media loading or remove required archive
 context. Relocation and archive validation remain separate authoring operations. See
-[definition serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries).
+[definition serialization boundaries](Native-Content-Serialization#definition-serialization-boundaries).

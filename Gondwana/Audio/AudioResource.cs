@@ -1,7 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Serialization;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 
 namespace Gondwana.Audio;
 
@@ -9,11 +8,9 @@ namespace Gondwana.Audio;
 /// Represents an audio resource that can be played, paused, resumed, sought, and disposed.
 /// Playback is supplied by the currently configured <see cref="IAudioBackend"/>.
 /// </summary>
-[JsonObject(IsReference = true)]
 public class AudioResource : IDisposable
 {
     /// <summary>Gets or sets the logical definition group that materialized this object.</summary>
-    [JsonIgnore]
     internal DefinitionProvenance? DefinitionProvenance { get; set; }
 
     /// <summary>
@@ -30,13 +27,13 @@ public class AudioResource : IDisposable
     private IAudioPlaybackHandle? _playback;
     private bool _disposed;
 
-    [JsonProperty] private float _volume = 1.0f;
+    private float _volume = 1.0f;
 
-    [JsonProperty] private float _pan;
+    private float _pan;
 
-    [JsonProperty] private float _playbackSpeed = 1.0f;
+    private float _playbackSpeed = 1.0f;
 
-    [JsonProperty] private bool _isLooping;
+    private bool _isLooping;
 
     /// <summary>
     /// Event raised when non-looping playback reaches the end of the resource.
@@ -52,12 +49,6 @@ public class AudioResource : IDisposable
     /// Event raised when the resource is disposed.
     /// </summary>
     public event EventHandler? Disposed;
-
-    [JsonConstructor]
-    private AudioResource()
-    {
-        Key = string.Empty;
-    }
 
     internal AudioResource(
         string key,
@@ -92,60 +83,49 @@ public class AudioResource : IDisposable
     }
 
     /// <summary>Gets the unique key associated with this audio resource.</summary>
-    [JsonProperty]
     public string Key { get; private set; }
 
     /// <summary>Gets the original byte array of the audio data, if available.</summary>
-    [JsonIgnore]
     public byte[]? OriginalBytes { get; private set; }
 
     /// <summary>
     /// Original file path when the sound was loaded from disk. Null when loaded from an AssetsFile or URI.
     /// </summary>
-    [JsonProperty]
     public string? SourceFilePath { get; private set; }
 
     /// <summary>Asset identifier when the sound was loaded from an AssetsFile.</summary>
-    [JsonProperty]
     public AssetsFileIdentifier? AssetIdentifier { get; private set; }
 
     /// <summary>Normalized file extension used by the configured backend.</summary>
-    [JsonProperty]
     public string? SourceExtension { get; private set; }
 
     /// <summary>Source URI when the resource was loaded by URI, primarily for browser playback.</summary>
-    [JsonProperty]
     public string? SourceUri { get; private set; }
 
     /// <summary>
     /// Gets the temporary file path used by a backend that requires file-based decoding, if any.
     /// </summary>
-    [JsonIgnore]
     public string? TempFilePath => _playback?.TemporaryFilePath;
 
     /// <summary>
     /// Gets a value indicating whether playback is currently paused.
     /// </summary>
-    [JsonIgnore]
     public bool IsPaused => State == AudioPlaybackState.Paused;
 
     /// <summary>
     /// Gets a value indicating whether playback is currently active.
     /// </summary>
-    [JsonIgnore]
     public bool IsPlaying => State == AudioPlaybackState.Playing;
 
     /// <summary>
     /// Gets the current high-level playback state of the resource.
     /// </summary>
-    [JsonIgnore]
     public AudioPlaybackState State => _playback?.State ?? AudioPlaybackState.Stopped;
 
     /// <summary>
     /// Gets or sets the current playback position within the resource.
     /// Setting this property seeks to the specified position.
     /// </summary>
-    [JsonIgnore]
     public TimeSpan CurrentTime
     {
         get => _playback?.CurrentTime ?? TimeSpan.Zero;
@@ -155,7 +135,6 @@ public class AudioResource : IDisposable
     /// <summary>
     /// Gets the total duration of the resource, or <see cref="TimeSpan.Zero"/> when unknown.
     /// </summary>
-    [JsonIgnore]
     public TimeSpan Duration => _playback?.Duration ?? TimeSpan.Zero;
 
     /// <summary>Gets or sets whether playback loops continuously.</summary>
@@ -275,75 +254,6 @@ public class AudioResource : IDisposable
     {
         SourceFilePath = original.SourceFilePath;
         AssetIdentifier = original.AssetIdentifier;
-    }
-
-    /// <summary>
-    /// Ensures this serialized resource is re-created in <see cref="AudioResourceManager"/> from its persisted source.
-    /// </summary>
-    /// <param name="forceReload">Whether to replace an already registered audio resource.</param>
-    internal void ReloadIntoManager(bool forceReload = false)
-    {
-        if (string.IsNullOrWhiteSpace(Key))
-            throw new InvalidOperationException("AudioResource has no Key and cannot be reloaded.");
-
-        var manager = AudioResourceManager.Instance;
-
-        if (!forceReload && manager.TryGet(Key, out var existing) && existing is not null)
-        {
-            existing.Volume = Volume;
-            existing.Pan = Pan;
-            existing.PlaybackSpeed = PlaybackSpeed;
-            existing.IsLooping = IsLooping;
-            return;
-        }
-
-        if (forceReload && manager.Contains(Key))
-            manager.Unload(Key);
-
-        AudioResource loaded;
-
-        if (AssetIdentifier is not null)
-        {
-            using var stream = AssetIdentifier.Data;
-
-            if (stream is null)
-                throw new InvalidOperationException($"Missing asset data for {Key}.");
-
-            loaded = manager.LoadFromStream(
-                Key,
-                stream,
-                SourceExtension ?? ".wav",
-                Volume,
-                Pan,
-                PlaybackSpeed);
-
-            loaded.SetAssetIdentifier(AssetIdentifier);
-        }
-        else if (!string.IsNullOrWhiteSpace(SourceFilePath))
-        {
-            loaded = manager.LoadFromFile(
-                Key,
-                SourceFilePath,
-                SourceExtension,
-                Volume,
-                Pan,
-                PlaybackSpeed);
-        }
-        else if (!string.IsNullOrWhiteSpace(SourceUri))
-        {
-            loaded = manager.LoadFromUri(
-                Key,
-                SourceUri,
-                Volume,
-                Pan,
-                PlaybackSpeed);
-        }
-        else
-        {
-            throw new InvalidOperationException($"AudioResource '{Key}' has no persisted source.");
-        }
-
-        loaded.IsLooping = IsLooping;
     }
 
     private IAudioPlaybackHandle Playback

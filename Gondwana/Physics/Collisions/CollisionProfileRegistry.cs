@@ -1,5 +1,3 @@
-using Newtonsoft.Json;
-
 namespace Gondwana.Physics.Collisions;
 
 /// <summary>
@@ -8,7 +6,7 @@ namespace Gondwana.Physics.Collisions;
 /// </summary>
 public sealed class CollisionProfileRegistry
 {
-    [JsonProperty("profiles")] private readonly Dictionary<string, CollisionProfile> _profiles;
+    private readonly Dictionary<string, CollisionProfile> _profiles;
 
     /// <summary>
     /// Initializes a registry with Gondwana's standard collision profiles.
@@ -18,19 +16,6 @@ public sealed class CollisionProfileRegistry
         _profiles = new Dictionary<string, CollisionProfile>(StringComparer.OrdinalIgnoreCase);
         EnsureStandardProfiles();
     }
-
-#pragma warning disable IDE0051 // Used by Newtonsoft.Json via reflection.
-    [JsonConstructor]
-    private CollisionProfileRegistry(Dictionary<string, CollisionProfile>? profiles)
-    {
-        _profiles = new Dictionary<string, CollisionProfile>(
-            profiles ?? new Dictionary<string, CollisionProfile>(),
-            StringComparer.OrdinalIgnoreCase);
-
-        EnsureStandardProfiles();
-    }
-
-#pragma warning restore IDE0051
 
     /// <summary>
     /// Defines or replaces a named profile.

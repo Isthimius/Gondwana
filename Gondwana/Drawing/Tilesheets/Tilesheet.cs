@@ -15,7 +15,7 @@ public sealed class Tilesheet : IDisposable
 {
     private SKImage? _atlasImage;
 
-    [Newtonsoft.Json.JsonIgnore] internal DefinitionProvenance? DefinitionProvenance { get; set; }
+    internal DefinitionProvenance? DefinitionProvenance { get; set; }
 
     /// <summary>
     /// Lazily-created image view of the complete tilesheet used by the command recorder

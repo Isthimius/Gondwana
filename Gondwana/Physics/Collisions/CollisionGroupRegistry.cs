@@ -1,5 +1,3 @@
-using Newtonsoft.Json;
-
 namespace Gondwana.Physics.Collisions;
 
 /// <summary>
@@ -8,9 +6,9 @@ namespace Gondwana.Physics.Collisions;
 /// </summary>
 public sealed class CollisionGroupRegistry
 {
-    [JsonProperty("groups")] private readonly Dictionary<string, int> _groups;
+    private readonly Dictionary<string, int> _groups;
 
-    [JsonProperty("nextBit")] private int _nextBit;
+    private int _nextBit;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CollisionGroupRegistry"/> class with
@@ -25,24 +23,6 @@ public sealed class CollisionGroupRegistry
         Define("Projectiles");
         Define("Triggers");
     }
-
-    /// <summary>
-    /// JSON constructor used during deserialization to restore internal state.
-    /// </summary>
-    /// <param name="groups">The serialized group dictionary.</param>
-    /// <param name="nextBit">The next available bit index.</param>
-#pragma warning disable IDE0051 // Used by Newtonsoft.Json via reflection.
-    [JsonConstructor]
-    private CollisionGroupRegistry(Dictionary<string, int> groups, int nextBit)
-    {
-        _groups = new Dictionary<string, int>(
-            groups ?? throw new ArgumentNullException(nameof(groups)),
-            StringComparer.OrdinalIgnoreCase);
-
-        _nextBit = nextBit;
-    }
-
-#pragma warning restore IDE0051
 
     /// <summary>
     /// Defines a new collision group with the specified name, or returns the existing group value if already defined.

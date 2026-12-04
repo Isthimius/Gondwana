@@ -143,7 +143,7 @@
 <details>
 <summary><strong>Advanced Topics</strong></summary>
 
-- [[Serialization and EngineState]]
+- [[Native Content Serialization]]
 - [[Understanding Skia Rendering in Gondwana]]
 - [[Custom Platform Adapters and Render Surfaces]]
 - [[Performance Tuning]]

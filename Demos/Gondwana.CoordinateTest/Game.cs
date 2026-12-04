@@ -640,8 +640,6 @@ public class Game : IDisposable
         {
             if (disposing)
             {
-                Engine.Instance.State.SaveToFile("game.json");
-
                 Engine.Instance.Input.KeyboardEventPoller!.KeyDown -= KeyboardEventPoller_KeyDown;
                 Engine.Instance.Input.MouseEventPoller!.MouseEvent -= MouseEventPoller_MouseEvent;
                 Engine.Instance.Input.GamepadEventPoller!.ButtonDown -= GamepadEventPoller_ButtonDown;

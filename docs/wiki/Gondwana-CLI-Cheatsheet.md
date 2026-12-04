@@ -981,4 +981,4 @@ combined validation includes optional source metadata and contextual dependency 
 The Core `ValidateRuntime` APIs and runtime convenience loaders intentionally ignore optional
 GANI/GSCN/GSPR source semantics; they do not weaken CLI validation or automatically register
 physical authoring dependencies. GTS images and GSND media remain required runtime inputs.
-See [serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries).
+See [serialization boundaries](Native-Content-Serialization#definition-serialization-boundaries).

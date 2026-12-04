@@ -16,9 +16,7 @@ public static class SpriteDefinitionValidator
     /// <summary>Validates runtime data only. Registered dependencies are checked during materialization.</summary>
     /// <param name="definition">The definition to inspect; optional authoring sources are ignored.</param>
     /// <returns>Runtime structural diagnostics, without filesystem access.</returns>
-    public static IReadOnlyList<string> ValidateRuntime(SpriteDefinition definition) => ValidateRuntime(definition, false);
-
-    internal static IReadOnlyList<string> ValidateRuntime(SpriteDefinition definition, bool allowDuplicateNicknames)
+    public static IReadOnlyList<string> ValidateRuntime(SpriteDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         var errors = new List<string>();
@@ -41,7 +39,7 @@ public static class SpriteDefinitionValidator
             if (sprite.Id != Guid.Empty && !ids.Add(sprite.Id))
                 errors.Add($"{label}: duplicate Id.");
 
-            if (!string.IsNullOrWhiteSpace(sprite.Nickname) && !names.Add(sprite.Nickname) && !allowDuplicateNicknames)
+            if (!string.IsNullOrWhiteSpace(sprite.Nickname) && !names.Add(sprite.Nickname))
                 errors.Add($"{label}: duplicate Nickname.");
 
             if (string.IsNullOrWhiteSpace(sprite.SceneId))

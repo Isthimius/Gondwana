@@ -500,7 +500,6 @@ Studio is not:
 - required to create or run a Gondwana game;
 - a replacement for the standalone editors;
 - a second set of content formats;
-- an EngineState project composer;
 - a running gameplay environment;
 - the owner of foreign-format import logic.
 
@@ -574,7 +573,7 @@ Invalid session metadata cannot prevent startup.
 
 Sessions are captured after successful save/close approval and before disposal.
 Canceling exit preserves the prior session. Unsaved edits, untitled documents,
-passwords, archive bytes, EngineState, and editor-local selection/view state are
+passwords, archive bytes, gameplay saves, and editor-local selection/view state are
 not persisted. Packed documents restore using archive path, stored asset type,
 and exact entry name, including the active packed tab. Missing entries are skipped
 with diagnostics while unrelated documents continue restoring. Existing loose-only
@@ -637,4 +636,4 @@ Studio and the standalone editors use strict authoring document loaders and comb
 replace these authoring paths. Source panels, unused palette references, dependency discovery,
 undo/redo, dirty state, source monitoring, and Save As rebasing continue to operate on the
 complete definition document. Scene Viewer keeps comprehensive diagnostics while using runtime
-registries for materialization. See [serialization boundaries](Serialization-and-EngineState#definition-serialization-boundaries).
+registries for materialization. See [serialization boundaries](Native-Content-Serialization#definition-serialization-boundaries).
