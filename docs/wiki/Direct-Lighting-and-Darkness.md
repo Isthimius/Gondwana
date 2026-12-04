@@ -32,6 +32,7 @@ These classes provide a modular way to add torch glows, player vision, view-spec
 - [Tuning guide](#tuning-guide)
 - [Dirty rectangles and performance](#dirty-rectangles-and-performance)
 - [Layering and Z-order](#layering-and-z-order)
+- [Shared implementation](#shared-implementation)
 - [Cleanup and scene changes](#cleanup-and-scene-changes)
 - [Troubleshooting](#troubleshooting)
 - [API quick reference](#api-quick-reference)
@@ -1285,6 +1286,16 @@ DirectDarknessOverlay
 DirectSceneLayerDarknessOverlay
   SceneLayer-level; good for actual fog/darkness in the world
 ```
+
+---
+
+## Shared implementation
+
+Both darkness overlays inherit `DirectDarknessOverlayBase<TSource>`, which owns the shared darkness paint, reveal collection, light subscriptions, gradient drawing, and cleanup. The concrete classes retain their attachment rules: View projection and viewport resizing for `DirectDarknessOverlay`, and world bounds, destination-relative projection, and same-layer light validation for `DirectSceneLayerDarknessOverlay`.
+
+The single type parameter preserves each overlay's existing nested `RevealSource` type and strongly typed, cached live read-only `RevealSources` collection. Both nested source types inherit their common state and invalidation from `DirectDarknessRevealSource`. Existing constructors, source-returning methods, and concrete fluent return types remain available; game code does not need to change. The new bases are public for inheritance accessibility, with construction and attachment hooks restricted to engine code.
+
+Overlays own their paints and subscriptions, but only observe tracked lights and light layers. Clearing or disposing an overlay removes those subscriptions without disposing the observed objects.
 
 ---
 
