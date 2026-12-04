@@ -1,4 +1,7 @@
 using System.Drawing;
+using System.Reflection;
+using System.Text;
+using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
@@ -13,6 +16,24 @@ namespace Gondwana.Tests;
 [Collection("Global engine state")]
 public sealed class EngineSerializersTests
 {
+    [Fact]
+    public void IndependentAccessDoesNotCreateEngineOrTilesheetRegistry()
+    {
+        // Inspect lazy creation flags without invoking either singleton accessor.
+        var engine = (Lazy<Engine>)typeof(Engine).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        var registry = (Lazy<TilesheetRegistry>)typeof(TilesheetRegistry).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        var engineCreated = engine.IsValueCreated;
+        var registryCreated = registry.IsValueCreated;
+        var serializers = new EngineSerializers();
+        Assert.NotEmpty(serializers.Tilesheets.ToJson(new TilesheetDefinition()));
+        Assert.NotEmpty(serializers.Animations.ToJson(new AnimationDefinition()));
+        Assert.NotEmpty(serializers.Scenes.ToJson(new SceneDefinition()));
+        Assert.NotEmpty(serializers.Sprites.ToJson(new()));
+        Assert.NotEmpty(serializers.Audio.ToJson(new()));
+        Assert.Equal(engineCreated, engine.IsValueCreated);
+        Assert.Equal(registryCreated, registry.IsValueCreated);
+    }
+
     [Fact]
     public void FacadeExposesStableIndependentSingletons()
     {
@@ -58,9 +79,25 @@ public sealed class EngineSerializersTests
             Assert.Same(sheet, TilesheetRegistry.Instance.GetOrNull("facade-sheet"));
             Assert.Null(sheet.DefinitionProvenance);
             TilesheetRegistry.Instance.Clear();
+            using var archive = AssetsFile.LoadOrCreate(Path.Combine(root, "packed.gaf"));
+            using var media = new MemoryStream(png.ToArray());
+            archive.Add(AssetTypes.Image, "image.png", media);
+            definition.Image.FilePath = null;
+            definition.Image.AssetEntryName = "image.png";
+            using var json = new MemoryStream(Encoding.UTF8.GetBytes(serializer.ToJson(definition)));
+            archive.Add(AssetTypes.TilesheetDefinition, "sheet.gts", json);
+            sheet = serializer.LoadTilesheet(archive, "sheet.gts", "facade-sheet", trackProvenance: false);
+            Assert.Null(sheet.DefinitionProvenance);
+            Assert.Same(sheet, TilesheetRegistry.Instance.GetOrNull("facade-sheet"));
+            TilesheetRegistry.Instance.Clear();
+            sheet = Assert.Single(serializer.LoadAllTilesheets(archive, "sheet.gts", trackProvenance: true));
+            Assert.NotNull(sheet.DefinitionProvenance);
+            TilesheetRegistry.Instance.Clear();
             sheet = Assert.Single(serializer.LoadAllTilesheets(path));
             Assert.NotNull(sheet.DefinitionProvenance);
             TilesheetRegistry.Instance.Clear();
+            definition.Image.FilePath = "image.png";
+            definition.Image.AssetEntryName = null;
             sheet = serializer.ToTilesheet(definition, root, trackProvenance: false);
             Assert.Same(sheet, TilesheetRegistry.Instance.GetOrNull("facade-sheet"));
             Assert.Null(sheet.DefinitionProvenance);
