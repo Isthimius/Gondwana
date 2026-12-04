@@ -15,13 +15,13 @@ public sealed partial class CompositionTests
         switch (format)
         {
             case "gts":
-                TilesheetDefinitionSerializer.SaveAll(path, [new() { Name = identity }]);
+                TilesheetDefinitionSerializer.Instance.SaveAll(path, [new() { Name = identity }]);
                 break;
             case "gani":
-                AnimationDefinitionSerializer.SaveAll(path, [new() { Key = identity }]);
+                AnimationDefinitionSerializer.Instance.SaveAll(path, [new() { Key = identity }]);
                 break;
             case "gscn":
-                SceneDefinitionSerializer.SaveAll(path, [new() { ID = identity }]);
+                SceneDefinitionSerializer.Instance.SaveAll(path, [new() { ID = identity }]);
                 break;
         }
     }
@@ -100,11 +100,11 @@ public sealed partial class CompositionTests
         Assert.Same(history, tab.Document.History);
         Assert.True(history.CanUndo);
         Assert.True(tab.Document.Dirty());
-        Assert.Equal("external", TilesheetDefinitionSerializer.LoadAll(path)[0].Name);
+        Assert.Equal("external", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);
         var copy = Path.Combine(root, "copy.gts");
         Assert.True(AwaitUi(studio.SaveDocument(tab, saveAs: true, destination: copy)));
-        Assert.Equal("external", TilesheetDefinitionSerializer.LoadAll(path)[0].Name);
-        Assert.Equal("local", TilesheetDefinitionSerializer.LoadAll(copy)[0].Name);
+        Assert.Equal("external", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);
+        Assert.Equal("local", TilesheetDefinitionSerializer.Instance.LoadAll(copy)[0].Name);
         VerifySources(studio);
         Assert.False(tab.Document.ContentStale);
         Assert.DoesNotContain(tab.Document.Sources.Keys, s => s.Path == path);
@@ -114,7 +114,7 @@ public sealed partial class CompositionTests
     public void SourceMonitoringFailedOrCancelledReloadRetainsHistoryAndSelectedMember() => RunSta(root =>
     {
         var path = Path.Combine(root, "source.gts");
-        TilesheetDefinitionSerializer.SaveAll(path, [new() { Name = "first" }, new() { Name = "selected" }]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(path, [new() { Name = "first" }, new() { Name = "selected" }]);
         using var studio = Host(root);
         var tab = studio.OpenDocument(path);
         Assert.True(tab.Document.SelectMember("selected"));
@@ -140,7 +140,7 @@ public sealed partial class CompositionTests
         Assert.Same(history, tab.Document.History);
         Assert.True(history!.CanUndo);
         Assert.True(tab.Document.Dirty());
-        TilesheetDefinitionSerializer.SaveAll(path, [new() { Name = "first" }, new() { Name = "selected" }]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(path, [new() { Name = "first" }, new() { Name = "selected" }]);
         Assert.True(studio.ReloadDocument(tab));
         var replacement = Assert.Single(studio.Documents);
         Assert.Equal("selected", replacement.Document.SelectedMember);
@@ -179,7 +179,7 @@ public sealed partial class CompositionTests
         }
 
         var path = Path.Combine(root, "source.gts");
-        TilesheetDefinitionSerializer.SaveAll(path, [new() { Name = "one", Image = new() { FilePath = image } }]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(path, [new() { Name = "one", Image = new() { FilePath = image } }]);
         using var studio = Host(root);
         var tab = studio.OpenDocument(path);
         studio.ShowDependencies();
@@ -217,7 +217,7 @@ public sealed partial class CompositionTests
             bitmap.Save(image, System.Drawing.Imaging.ImageFormat.Png);
 
         var path = Path.Combine(root, "sheet.gts");
-        TilesheetDefinitionSerializer.SaveAll(path, [new() { Name = "sheet", Image = new() { FilePath = image } }]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(path, [new() { Name = "sheet", Image = new() { FilePath = image } }]);
         using var studio = Host(root);
         var tab = studio.OpenDocument(path);
         Assert.Contains(tab.Document.Sources.Keys, source => source.Path == image);
@@ -265,7 +265,7 @@ public sealed partial class CompositionTests
         WriteMonitored(sheet, "gts", "sheet");
         var animation = Path.Combine(root, "animation.gani");
 
-        AnimationDefinitionSerializer.SaveAll(
+        AnimationDefinitionSerializer.Instance.SaveAll(
             animation,
             [
                 new()
@@ -323,7 +323,7 @@ public sealed partial class CompositionTests
         WriteMonitored(sheet, "gts", "sheet");
         var path = Path.Combine(root, "animation.gani");
 
-        AnimationDefinitionSerializer.SaveAll(
+        AnimationDefinitionSerializer.Instance.SaveAll(
             path,
             [
                 new()

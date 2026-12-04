@@ -86,7 +86,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             archive,
             AssetTypes.TilesheetDefinition,
             "terrain.gts",
-            TilesheetDefinitionSerializer.ToJson(
+            TilesheetDefinitionSerializer.Instance.ToJson(
                 new TilesheetDefinition
                 {
                     Name = "terrain",
@@ -122,26 +122,26 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             archive,
             AssetTypes.AnimationDefinition,
             "walk.gani",
-            AnimationDefinitionSerializer.ToJson(AnimationDefinitionSerializer.FromCycle(cycle)));
+            AnimationDefinitionSerializer.Instance.ToJson(AnimationDefinitionSerializer.Instance.FromCycle(cycle)));
 
         Add(
             archive,
             AssetTypes.SceneDefinition,
             "level.gscn",
-            SceneDefinitionSerializer.ToJson(SceneDefinitionSerializer.FromScene(scene)));
+            SceneDefinitionSerializer.Instance.ToJson(SceneDefinitionSerializer.Instance.FromScene(scene)));
 
         Add(
             archive,
             AssetTypes.SpriteDefinition,
             "actors.gspr",
-            SpriteDefinitionSerializer.ToJson(
-                SpriteDefinitionSerializer.FromSprites(SpriteManager.Instance.AllSprites)));
+            SpriteDefinitionSerializer.Instance.ToJson(
+                SpriteDefinitionSerializer.Instance.FromSprites(SpriteManager.Instance.AllSprites)));
 
         Add(
             archive,
             AssetTypes.AudioDefinition,
             "audio.gsnd",
-            AudioDefinitionSerializer.ToJson(
+            AudioDefinitionSerializer.Instance.ToJson(
                 new AudioDefinition
                 {
                     Resources =
@@ -160,10 +160,10 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
 
         archive = AssetsFile.LoadOrCreate(ArchivePath);
         TilesheetRegistry.Instance.LoadFromDefinitionAsset(archive, "terrain.gts");
-        AnimationDefinitionSerializer.LoadCycle(archive, "walk.gani");
-        SceneDefinitionSerializer.LoadScene(archive, "level.gscn");
-        SpriteDefinitionSerializer.ToSprites(SpriteDefinitionSerializer.Load(archive, "actors.gspr"));
-        AudioDefinitionSerializer.LoadIntoManager(AudioDefinitionSerializer.Load(archive, "audio.gsnd"));
+        AnimationDefinitionSerializer.Instance.LoadCycle(archive, "walk.gani");
+        SceneDefinitionSerializer.Instance.LoadScene(archive, "level.gscn");
+        SpriteDefinitionSerializer.Instance.ToSprites(SpriteDefinitionSerializer.Instance.Load(archive, "actors.gspr"));
+        AudioDefinitionSerializer.Instance.LoadIntoManager(AudioDefinitionSerializer.Instance.Load(archive, "audio.gsnd"));
     }
 
     /// <summary>Relocated packed documents acquire member-specific loose provenance only after save and reload.</summary>
@@ -173,7 +173,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         CreatePackage();
         Clear();
         var archive = AssetsFile.LoadOrCreate(ArchivePath);
-        var document = TilesheetDefinitionSerializer.LoadDocument(archive, "terrain.gts");
+        var document = TilesheetDefinitionSerializer.Instance.LoadDocument(archive, "terrain.gts");
         var destination = Path.Combine(_root, "relocated", "terrain.gts");
 
         var relocated = DefinitionReferenceRelocator.Relocate(
@@ -183,13 +183,13 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             []);
 
         Assert.Null(relocated.Definitions[0].LoadStamp);
-        TilesheetDefinitionSerializer.SaveDocument(destination, relocated);
-        var reloaded = TilesheetDefinitionSerializer.Load(destination);
+        TilesheetDefinitionSerializer.Instance.SaveDocument(destination, relocated);
+        var reloaded = TilesheetDefinitionSerializer.Instance.Load(destination);
         // No explicit base directory: use the loaded document, never the process working directory.
         var sheet = TilesheetRegistry.Instance.LoadFromDefinition(reloaded);
         Assert.Equal(destination, sheet.DefinitionProvenance!.FilePath);
         Assert.Equal("terrain", sheet.DefinitionProvenance.DefinitionIdentity);
-        Assert.True(sheet.DefinitionProvenance.MatchesSource(TilesheetDefinitionSerializer.FromTilesheet(sheet)));
+        Assert.True(sheet.DefinitionProvenance.MatchesSource(TilesheetDefinitionSerializer.Instance.FromTilesheet(sheet)));
     }
 
     /// <summary>Save As makes an implicit packed image reference explicit before removing self-origin metadata.</summary>
@@ -199,13 +199,13 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         CreatePackage();
         Clear();
         var archive = AssetsFile.LoadOrCreate(ArchivePath);
-        var definition = TilesheetDefinitionSerializer.Load(archive, "terrain.gts");
+        var definition = TilesheetDefinitionSerializer.Instance.Load(archive, "terrain.gts");
         // The direct materializer also resolves the implicit archive from the actual load stamp.
         var sheet = TilesheetRegistry.Instance.LoadFromDefinition(definition);
         Assert.NotNull(sheet);
         var destination = Path.Combine(_root, "loose", "terrain.gts");
-        TilesheetDefinitionSerializer.Save(destination, definition);
-        var loaded = TilesheetDefinitionSerializer.Load(destination);
+        TilesheetDefinitionSerializer.Instance.Save(destination, definition);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(destination);
         Assert.Equal(ArchivePath, Path.GetFullPath(loaded.Image.AssetsFilePath!, Path.GetDirectoryName(destination)!));
         Assert.Equal("terrain.png", loaded.Image.AssetEntryName);
         Assert.DoesNotContain("GtsFilePath", File.ReadAllText(destination));
@@ -219,11 +219,11 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
     public void EditingDefinitionBeforeMaterializationDoesNotPreserveItsOldSource()
     {
         CreatePackage();
-        var definition = AnimationDefinitionSerializer.Load(AssetsFile.AllAssetsFiles[0], "walk.gani");
+        var definition = AnimationDefinitionSerializer.Instance.Load(AssetsFile.AllAssetsFiles[0], "walk.gani");
         definition.ThrottleTime = .6;
-        var cycle = AnimationDefinitionSerializer.ToCycle(definition);
+        var cycle = AnimationDefinitionSerializer.Instance.ToCycle(definition);
         Assert.Null(cycle.DefinitionProvenance);
-        Assert.Equal(.6, AnimationDefinitionSerializer.FromCycle(cycle).ThrottleTime);
+        Assert.Equal(.6, AnimationDefinitionSerializer.Instance.FromCycle(cycle).ThrottleTime);
     }
 
     /// <summary>
@@ -244,15 +244,15 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         AudioResourceManager.Instance.LoadFromEngineAssetsFile(archive);
         var original = Assert.Single(AudioResourceManager.Instance.GetAll()).Value;
         var destination = Path.Combine(_root, "saves", "audio.gsnd");
-        AudioDefinitionSerializer.Save(destination, AudioResourceManager.Instance);
-        var exported = Assert.Single(AudioDefinitionSerializer.Load(destination).Resources);
+        AudioDefinitionSerializer.Instance.Save(destination, AudioResourceManager.Instance);
+        var exported = Assert.Single(AudioDefinitionSerializer.Instance.Load(destination).Resources);
         Assert.Equal(AudioResourceSourceKind.LooseFile, exported.SourceKind);
         Assert.False(Path.IsPathRooted(exported.FilePath));
         Assert.Same(archive, original.AssetIdentifier!.AssetsFile);
         Assert.Null(archive.SourcePath);
         Assert.Null(original.SourceFilePath);
         Clear();
-        AudioDefinitionSerializer.LoadIntoManager(destination);
+        AudioDefinitionSerializer.Instance.LoadIntoManager(destination);
         var sound = Assert.Single(AudioResourceManager.Instance.GetAll()).Value;
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, sound.OriginalBytes);
         Assert.True(File.Exists(sound.SourceFilePath));
@@ -282,16 +282,16 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         byte[] addedBytes = [5, 6, 7, 8];
         var destination = Path.Combine(_root, "saves", "audio.gsnd");
         LoadAnonymousSound("z.wav", originalBytes);
-        AudioDefinitionSerializer.Save(destination, AudioResourceManager.Instance);
+        AudioDefinitionSerializer.Instance.Save(destination, AudioResourceManager.Instance);
         Clear();
-        AudioDefinitionSerializer.LoadIntoManager(destination);
+        AudioDefinitionSerializer.Instance.LoadIntoManager(destination);
         var originalMediaPath = AudioResourceManager.Instance.Get("z.wav")!.SourceFilePath!;
 
         LoadAnonymousSound("a.wav", addedBytes);
-        AudioDefinitionSerializer.Save(destination, AudioResourceManager.Instance);
+        AudioDefinitionSerializer.Instance.Save(destination, AudioResourceManager.Instance);
         Assert.Equal(originalBytes, File.ReadAllBytes(originalMediaPath));
         Clear();
-        AudioDefinitionSerializer.LoadIntoManager(destination);
+        AudioDefinitionSerializer.Instance.LoadIntoManager(destination);
 
         Assert.Equal(2, AudioResourceManager.Instance.GetAll().Count);
         Assert.Equal(originalBytes, AudioResourceManager.Instance.Get("z.wav")!.OriginalBytes);
@@ -310,16 +310,16 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             archive,
             AssetTypes.SceneDefinition,
             "generated.gscn",
-            SceneDefinitionSerializer.ToJson(new SceneDefinition()));
+            SceneDefinitionSerializer.Instance.ToJson(new SceneDefinition()));
 
         archive.Save();
-        var scene = SceneDefinitionSerializer.LoadScene(archive, "generated.gscn");
+        var scene = SceneDefinitionSerializer.Instance.LoadScene(archive, "generated.gscn");
         Assert.Null(scene.DefinitionProvenance);
         var path = Path.Combine(_root, "saves", "generated.gscn");
-        SceneDefinitionSerializer.Save(path, scene);
+        SceneDefinitionSerializer.Instance.Save(path, scene);
         var id = scene.ID;
         Scene.ClearAllScenes();
-        using var restored = SceneDefinitionSerializer.LoadScene(path);
+        using var restored = SceneDefinitionSerializer.Instance.LoadScene(path);
         Assert.Equal(id, restored.ID);
     }
 
@@ -329,7 +329,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
     {
         var path = Path.Combine(_root, "assets", "groups.gsnd");
 
-        AudioDefinitionSerializer.SaveAll(
+        AudioDefinitionSerializer.Instance.SaveAll(
             path,
             [
                 new AudioDefinition
@@ -344,16 +344,16 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
                 }
             ]);
 
-        Assert.Equal(2, AudioDefinitionSerializer.LoadAllIntoManager(path).Count);
+        Assert.Equal(2, AudioDefinitionSerializer.Instance.LoadAllIntoManager(path).Count);
         var resources = AudioResourceManager.Instance.GetAll();
         Assert.Equal(path, resources["a"].DefinitionProvenance!.FilePath);
         Assert.Equal("music", resources["a"].DefinitionProvenance!.DefinitionIdentity);
         Assert.Equal("effects", resources["b"].DefinitionProvenance!.DefinitionIdentity);
         var original = AudioResourceManager.Instance.Get("a");
-        var failing = AudioDefinitionSerializer.LoadDocument(path);
+        var failing = AudioDefinitionSerializer.Instance.LoadDocument(path);
         failing.Definitions[1].Resources[0].SourceKind = AudioResourceSourceKind.LooseFile;
         failing.Definitions[1].Resources[0].FilePath = "missing.wav";
-        Assert.Throws<FileNotFoundException>(() => AudioDefinitionSerializer.LoadDocumentIntoManager(failing));
+        Assert.Throws<FileNotFoundException>(() => AudioDefinitionSerializer.Instance.LoadDocumentIntoManager(failing));
         Assert.Same(original, AudioResourceManager.Instance.Get("a"));
         Assert.Equal(2, AudioResourceManager.Instance.GetAll().Count);
     }
@@ -364,13 +364,13 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
     {
         CreatePackage();
         var path = Path.Combine(_root, "assets", "groups.gspr");
-        var first = SpriteDefinitionSerializer.FromSprites(SpriteManager.Instance.AllSprites);
+        var first = SpriteDefinitionSerializer.Instance.FromSprites(SpriteManager.Instance.AllSprites);
         first.Key = "player";
-        var second = SpriteDefinitionSerializer.FromJson(SpriteDefinitionSerializer.ToJson(first));
+        var second = SpriteDefinitionSerializer.Instance.FromJson(SpriteDefinitionSerializer.Instance.ToJson(first));
         second.Key = "enemies";
         second.Sprites[0].Id = Guid.NewGuid();
         second.Sprites[0].Nickname = "enemy";
-        SpriteDefinitionSerializer.SaveAll(path, [first, second]);
+        SpriteDefinitionSerializer.Instance.SaveAll(path, [first, second]);
 
         foreach (var sprite in SpriteManager.Instance.AllSprites)
         {
@@ -378,7 +378,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             sprite.DisposeImmediate();
         }
 
-        var sprites = SpriteDefinitionSerializer.LoadAllSprites(path);
+        var sprites = SpriteDefinitionSerializer.Instance.LoadAllSprites(path);
         Assert.Equal(2, sprites.Count);
         Assert.Equal("player", Assert.Single(sprites[0]).DefinitionProvenance!.DefinitionIdentity);
         Assert.Equal("enemies", Assert.Single(sprites[1]).DefinitionProvenance!.DefinitionIdentity);
@@ -395,43 +395,43 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
     {
         CreatePackage();
         var archive = Assert.Single(AssetsFile.AllAssetsFiles);
-        var sheet = TilesheetDefinitionSerializer.Load(archive, "terrain.gts");
+        var sheet = TilesheetDefinitionSerializer.Instance.Load(archive, "terrain.gts");
         sheet.Image.AssetsFilePath = ArchivePath;
-        var otherSheet = TilesheetDefinitionSerializer.FromJson(TilesheetDefinitionSerializer.ToJson(sheet));
+        var otherSheet = TilesheetDefinitionSerializer.Instance.FromJson(TilesheetDefinitionSerializer.Instance.ToJson(sheet));
         otherSheet.Name = "other";
         var sheets = new TilesheetDefinitionDocument { Definitions = [sheet, otherSheet] };
-        var animation = AnimationDefinitionSerializer.Load(archive, "walk.gani");
-        var otherAnimation = AnimationDefinitionSerializer.FromJson(AnimationDefinitionSerializer.ToJson(animation));
+        var animation = AnimationDefinitionSerializer.Instance.Load(archive, "walk.gani");
+        var otherAnimation = AnimationDefinitionSerializer.Instance.FromJson(AnimationDefinitionSerializer.Instance.ToJson(animation));
         otherAnimation.Key = "run";
         animation.NextCycleKey = "run";
         otherAnimation.NextCycleKey = "walk";
         var animations = new AnimationDefinitionDocument { Definitions = [animation, otherAnimation] };
-        var scene = SceneDefinitionSerializer.Load(archive, "level.gscn");
-        var otherScene = SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(scene));
+        var scene = SceneDefinitionSerializer.Instance.Load(archive, "level.gscn");
+        var otherScene = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(scene));
         otherScene.ID = "dungeon";
         var scenes = new SceneDefinitionDocument { Definitions = [scene, otherScene] };
         string PathFor(string extension) => Path.Combine(_root, "assets", "shared." + extension);
-        TilesheetDefinitionSerializer.SaveDocument(PathFor("gts"), sheets);
-        AnimationDefinitionSerializer.SaveDocument(PathFor("gani"), animations);
-        SceneDefinitionSerializer.SaveDocument(PathFor("gscn"), scenes);
+        TilesheetDefinitionSerializer.Instance.SaveDocument(PathFor("gts"), sheets);
+        AnimationDefinitionSerializer.Instance.SaveDocument(PathFor("gani"), animations);
+        SceneDefinitionSerializer.Instance.SaveDocument(PathFor("gscn"), scenes);
 
         Add(
             archive,
             AssetTypes.TilesheetDefinition,
             "shared.gts",
-            TilesheetDefinitionSerializer.ToDocumentJson(sheets));
+            TilesheetDefinitionSerializer.Instance.ToDocumentJson(sheets));
 
         Add(
             archive,
             AssetTypes.AnimationDefinition,
             "shared.gani",
-            AnimationDefinitionSerializer.ToDocumentJson(animations));
+            AnimationDefinitionSerializer.Instance.ToDocumentJson(animations));
 
         Add(
             archive,
             AssetTypes.SceneDefinition,
             "shared.gscn",
-            SceneDefinitionSerializer.ToDocumentJson(scenes));
+            SceneDefinitionSerializer.Instance.ToDocumentJson(scenes));
 
         archive.Save();
         Clear();
@@ -444,8 +444,8 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
                 : TilesheetRegistry.Instance.LoadAllFromDefinitionFile(PathFor("gts")).Count);
 
         var cycles = packed
-            ? AnimationDefinitionSerializer.LoadAllCycles(archive, "shared.gani")
-            : AnimationDefinitionSerializer.LoadAllCycles(PathFor("gani"));
+            ? AnimationDefinitionSerializer.Instance.LoadAllCycles(archive, "shared.gani")
+            : AnimationDefinitionSerializer.Instance.LoadAllCycles(PathFor("gani"));
 
         Assert.Same(cycles[1], cycles[0].NextCycle);
         Assert.Same(cycles[0], cycles[1].NextCycle);
@@ -453,15 +453,15 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         Assert.Equal(
             2,
             packed
-                ? SceneDefinitionSerializer.LoadAllScenes(archive, "shared.gscn").Count
-                : SceneDefinitionSerializer.LoadAllScenes(PathFor("gscn")).Count);
+                ? SceneDefinitionSerializer.Instance.LoadAllScenes(archive, "shared.gscn").Count
+                : SceneDefinitionSerializer.Instance.LoadAllScenes(PathFor("gscn")).Count);
 
         animations.Definitions[1].NextCycleKey = "missing";
-        Assert.ThrowsAny<Exception>(() => AnimationDefinitionSerializer.ToAllCycles(animations));
+        Assert.ThrowsAny<Exception>(() => AnimationDefinitionSerializer.Instance.ToAllCycles(animations));
         Assert.Same(cycles[0], Cycle._cycles["walk"]);
         Assert.Same(cycles[1], Cycle._cycles["run"]);
         otherSheet.Image.AssetEntryName = "missing.png";
-        TilesheetDefinitionSerializer.SaveDocument(PathFor("gts"), sheets);
+        TilesheetDefinitionSerializer.Instance.SaveDocument(PathFor("gts"), sheets);
         var previous = TilesheetRegistry.Instance.GetAll().ToArray();
         Assert.ThrowsAny<Exception>(() => TilesheetRegistry.Instance.LoadAllFromDefinitionFile(PathFor("gts")));
         Assert.Equal(previous, TilesheetRegistry.Instance.GetAll().ToArray());
@@ -491,17 +491,17 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         var id = sprite.Id;
         string PathFor(string extension) => Path.Combine(_root, "saves", "generated." + extension);
 
-        TilesheetDefinitionSerializer.Save(PathFor("gts"), sheet);
-        AnimationDefinitionSerializer.Save(PathFor("gani"), cycle);
-        SceneDefinitionSerializer.Save(PathFor("gscn"), scene);
-        SpriteDefinitionSerializer.Save(PathFor("gspr"), sprite);
+        TilesheetDefinitionSerializer.Instance.Save(PathFor("gts"), sheet);
+        AnimationDefinitionSerializer.Instance.Save(PathFor("gani"), cycle);
+        SceneDefinitionSerializer.Instance.Save(PathFor("gscn"), scene);
+        SpriteDefinitionSerializer.Instance.Save(PathFor("gspr"), sprite);
         Assert.True(File.Exists(PathFor("png")));
         Clear();
 
         var restoredSheet = TilesheetRegistry.Instance.LoadFromDefinitionFile(PathFor("gts"));
-        var restoredCycle = AnimationDefinitionSerializer.LoadCycle(PathFor("gani"));
-        var restoredScene = SceneDefinitionSerializer.LoadScene(PathFor("gscn"));
-        var restored = Assert.Single(SpriteDefinitionSerializer.LoadSprites(PathFor("gspr")));
+        var restoredCycle = AnimationDefinitionSerializer.Instance.LoadCycle(PathFor("gani"));
+        var restoredScene = SceneDefinitionSerializer.Instance.LoadScene(PathFor("gscn"));
+        var restored = Assert.Single(SpriteDefinitionSerializer.Instance.LoadSprites(PathFor("gspr")));
         var restoredLayer = Assert.Single(restoredScene.SceneLayers);
 
         Assert.Equal(SKColors.CornflowerBlue, restoredSheet.SkBitmap.GetPixel(0, 0));

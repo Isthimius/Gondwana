@@ -13,6 +13,7 @@ package "Engine and configuration" {
     +ValueBag : TypedValueBag
     +Configuration : EngineConfiguration
     +Managers : EngineManagers
+    +Serializers : EngineSerializers
     +Input : EngineInputSystems
     +Initialize(...)
     +Start()
@@ -36,6 +37,14 @@ package "Engine and configuration" {
     +Tilesheets
     +SvgResources
   }
+  class EngineSerializers {
+    +Tilesheets : TilesheetDefinitionSerializer
+    +Animations : AnimationDefinitionSerializer
+    +Scenes : SceneDefinitionSerializer
+    +Sprites : SpriteDefinitionSerializer
+    +Audio : AudioDefinitionSerializer
+  }
+
   class EngineInputSystems {
     +KeyboardEventPoller
     +MouseEventPoller
@@ -208,6 +217,7 @@ package "Collision model" {
 
 Engine *-- TypedValueBag
 Engine *-- EngineManagers
+Engine *-- EngineSerializers
 Engine *-- EngineInputSystems
 Engine --> EngineConfiguration
 Engine --> RenderSurfaceHostRegistry

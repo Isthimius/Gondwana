@@ -18,7 +18,7 @@ public sealed class MultiDefinitionDocumentTests
             var path = Path.Combine(root, "members.gspr");
             var first = new SpriteDefinition { Key = "first" };
             var second = new SpriteDefinition { Key = "second" };
-            SpriteDefinitionSerializer.SaveAll(path, [first, second]);
+            SpriteDefinitionSerializer.Instance.SaveAll(path, [first, second]);
             var document = SpriteDocument.Open(path);
             var original = document.Definition;
             document.SelectDefinition(document.Definitions[1]);
@@ -35,7 +35,7 @@ public sealed class MultiDefinitionDocumentTests
             document.Save(destination, allowInvalid: true);
             Assert.False(document.IsDirty);
             Assert.Same(original, document.SelectedDefinition);
-            Assert.Equal(3, SpriteDefinitionSerializer.LoadAll(destination).Count);
+            Assert.Equal(3, SpriteDefinitionSerializer.Instance.LoadAll(destination).Count);
             Assert.Equal("second", document.Definitions[1].Key);
         }
         finally

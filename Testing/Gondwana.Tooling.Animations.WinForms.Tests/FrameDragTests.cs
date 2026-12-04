@@ -205,7 +205,7 @@ public sealed partial class AnimationEditorTests
             string malformed = Path.Combine(directory, "malformed.gts");
             string duplicate = Path.Combine(directory, "duplicate.gts");
             File.WriteAllText(malformed, "invalid JSON");
-            var definition = TilesheetDefinitionSerializer.ToJson(TilesheetDefinitionSerializer.Load(gts));
+            var definition = TilesheetDefinitionSerializer.Instance.ToJson(TilesheetDefinitionSerializer.Instance.Load(gts));
             File.WriteAllText(duplicate, "{\"Definitions\":[" + definition + "," + definition + "]}");
             using var host = ShowFrameDragEditor(directory);
             var document = host.Document;
@@ -327,7 +327,7 @@ public sealed partial class AnimationEditorTests
         byte[] imageBytes = png.ToArray();
         File.WriteAllBytes(Path.Combine(directory, "sheet.png"), imageBytes);
 
-        var first = TilesheetDefinitionSerializer.Load(path);
+        var first = TilesheetDefinitionSerializer.Instance.Load(path);
 
         var second = new TilesheetDefinition
         {
@@ -365,20 +365,20 @@ public sealed partial class AnimationEditorTests
             archive.Add(AssetTypes.Image, "images/sheet.png", imageData);
 
             using var decoy = new MemoryStream(
-                Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.ToDocumentJson(new() { Definitions = [first] })));
+                Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [first] })));
 
             archive.Add(AssetTypes.TilesheetDefinition, "decoy/sheet.gts", decoy);
 
             using var data = new MemoryStream(
                 Encoding.UTF8.GetBytes(
-                    TilesheetDefinitionSerializer.ToDocumentJson(new() { Definitions = [first, second] })));
+                    TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [first, second] })));
 
             archive.Add(AssetTypes.TilesheetDefinition, entry, data);
             archive.Save();
         }
         else
         {
-            TilesheetDefinitionSerializer.SaveAll(path, [first, second]);
+            TilesheetDefinitionSerializer.Instance.SaveAll(path, [first, second]);
         }
 
         return new(

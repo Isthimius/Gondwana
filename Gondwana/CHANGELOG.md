@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- **Breaking:** Native definition serializer operations now use `.Instance` instead of static invocation. `Engine.Instance.Serializers` exposes the same five stateless serializers; GTS runtime loading conveniences delegate to the existing registry. Native formats and resource ownership are unchanged.
+
 - **Breaking:** Remove `EngineState`, `Engine.State`, snapshot options/parts, legacy runtime-object JSON restoration, and configured `StateFileMount`/`StateFiles` startup loading. Use native GAF/GTS/GANI/GSCN/GSPR/GSND APIs for content and application-owned gameplay saves. Engine metadata is now `Engine.ValueBag`; disposal retains runtime cleanup and clears the bag. GSND runtime saving retains anonymous-archive audio export as loose media. Pre-removal implementation: tag `archive/engine-state`.
 
 - Add `Engine.Profiler` for opt-in CPU timing summaries, bounded history, neutral render measurements, and collection leases consumed by `ProfilerWidget` and the saved-scene Scene Viewer F3 diagnostics overlay.

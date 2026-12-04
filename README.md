@@ -355,3 +355,8 @@ Gondwana uses **[Skia](https://skia.org/)** (© Google), licensed under the [BSD
 ## ☕ Support Gondwana
 
 Gondwana is developed and maintained independently. If you find the engine useful, consider [buying me a coffee](https://www.buymeacoffee.com/mikeleeisback) to support its continued development.
+
+Native content conversion and persistence are available through `Engine.Instance.Serializers`
+(`Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio`). Managers own live resources.
+Independent authoring code uses each definition serializer's `.Instance` directly; serializer
+access does not require engine initialization. See [Native Content Serialization](https://github.com/Isthimius/Gondwana/wiki/Native-Content-Serialization).

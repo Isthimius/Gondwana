@@ -28,7 +28,7 @@ internal sealed class ViewerSceneLoader
     /// <returns>The materialized scene.</returns>
     internal Scene Load(string path, string? sceneId = null, string? contentRoot = null)
     {
-        var definition = SceneDefinitionSerializer.Load(path, sceneId);
+        var definition = SceneDefinitionSerializer.Instance.Load(path, sceneId);
         Validate(SceneDefinitionValidator.Validate(definition), "GSCN");
         var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
         _catalog = new ViewerContentCatalog(contentRoot ?? directory, Archive);
@@ -102,11 +102,11 @@ internal sealed class ViewerSceneLoader
                     LoadSpriteAnimation(candidate.Document, candidate.Sprite.AnimationKey);
 
             RegisterCycles();
-            scene = SceneDefinitionSerializer.ToScene(definition);
+            scene = SceneDefinitionSerializer.Instance.ToScene(definition);
 
             try
             {
-                SpriteDefinitionSerializer.ToSprites(
+                SpriteDefinitionSerializer.Instance.ToSprites(
                     new SpriteDefinition { Sprites = selected.Select(candidate => candidate.Sprite).ToList() });
             }
             catch (Exception ex)
@@ -184,8 +184,8 @@ internal sealed class ViewerSceneLoader
         }
 
         var animation = source.Packed
-            ? AnimationDefinitionSerializer.Load(Archive(source.Path), source.Entry!, key)
-            : AnimationDefinitionSerializer.Load(source.Path, key);
+            ? AnimationDefinitionSerializer.Instance.Load(Archive(source.Path), source.Entry!, key)
+            : AnimationDefinitionSerializer.Instance.Load(source.Path, key);
 
         Validate(AnimationDefinitionValidator.Validate(animation), "GANI");
 
@@ -233,7 +233,7 @@ internal sealed class ViewerSceneLoader
                     $"Animation '{definition.Key}' references '{definition.NextCycleKey}', which has no explicit GANI source in the scene.");
         }
 
-        foreach (var cycle in AnimationDefinitionSerializer.ToAllCycles(
+        foreach (var cycle in AnimationDefinitionSerializer.Instance.ToAllCycles(
                      new AnimationDefinitionDocument { Definitions = definitions }))
             _cycles.Add(cycle.CycleKey, cycle);
     }
@@ -285,11 +285,11 @@ internal sealed class ViewerSceneLoader
                                    ?? throw new FileNotFoundException(
                                        $"GTS entry '{entry}' was not found in '{location}'.");
 
-                definition = TilesheetDefinitionSerializer.Load(Archive(location), entry!, name);
+                definition = TilesheetDefinitionSerializer.Instance.Load(Archive(location), entry!, name);
             }
             else
             {
-                definition = TilesheetDefinitionSerializer.Load(location, name);
+                definition = TilesheetDefinitionSerializer.Instance.Load(location, name);
             }
 
             Validate(TilesheetDefinitionValidator.Validate(definition), "GTS");

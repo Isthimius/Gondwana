@@ -105,7 +105,7 @@ public sealed partial class SemanticAssetPackTests
                 }
             ]
         };
-        File.WriteAllText(audio, AudioDefinitionSerializer.ToDocumentJson(document));
+        File.WriteAllText(audio, AudioDefinitionSerializer.Instance.ToDocumentJson(document));
         Assert.Equal(1, RunDefinition("audio-validate", audio));
         Assert.Equal(1, RunDefinition("audio-info", audio));
     }
@@ -134,7 +134,7 @@ public sealed partial class SemanticAssetPackTests
                 }
             ]
         };
-        File.WriteAllText(audio, AudioDefinitionSerializer.ToDocumentJson(document));
+        File.WriteAllText(audio, AudioDefinitionSerializer.Instance.ToDocumentJson(document));
         var original = AnsiConsole.Console;
         using var output = new StringWriter();
         AnsiConsole.Console = AnsiConsole.Create(new AnsiConsoleSettings
@@ -186,7 +186,7 @@ public sealed partial class SemanticAssetPackTests
                 }
             ]
         };
-        File.WriteAllText(audio, AudioDefinitionSerializer.ToDocumentJson(document));
+        File.WriteAllText(audio, AudioDefinitionSerializer.Instance.ToDocumentJson(document));
         Assert.Equal(1, RunDefinition("audio-validate", audio));
         Assert.Equal(0, RunDefinition("audio-validate", audio, "--root", _root));
     }

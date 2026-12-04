@@ -845,11 +845,11 @@ SpriteManager.Instance.Clear();
 Use GSPR to capture current representable sprite properties:
 
 ```csharp
-SpriteDefinitionSerializer.Save("content/player.gspr", sprite);
+SpriteDefinitionSerializer.Instance.Save("content/player.gspr", sprite);
 ```
 
 Load the referenced tilesheets, animations, and scenes explicitly before using
-`SpriteDefinitionSerializer.LoadSprites`. Scene and layer identities bind the materialized
+`SpriteDefinitionSerializer.Instance.LoadSprites`. Scene and layer identities bind the materialized
 sprite to the registered layer. Ordinary runtime construction initializes the movement
 controller, collider, animator, and invalidation behavior.
 

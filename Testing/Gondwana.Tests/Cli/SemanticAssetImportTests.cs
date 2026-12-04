@@ -72,12 +72,12 @@ public sealed partial class SemanticAssetPackTests
         if (dependencies)
         {
             Assert.Equal(count, TilesheetRegistry.Instance.LoadAllFromDefinitionAsset(archive, "tiles.gts").Count);
-            Assert.Equal(count, AnimationDefinitionSerializer.LoadAllCycles(archive, "cycles.gani").Count);
-            Assert.Equal(count, SceneDefinitionSerializer.LoadAllScenes(archive, "worlds.gscn").Count);
+            Assert.Equal(count, AnimationDefinitionSerializer.Instance.LoadAllCycles(archive, "cycles.gani").Count);
+            Assert.Equal(count, SceneDefinitionSerializer.Instance.LoadAllScenes(archive, "worlds.gscn").Count);
         }
         else
         {
-            var group = SpriteDefinitionSerializer.LoadAll(archive, "actors.gspr")[0];
+            var group = SpriteDefinitionSerializer.Instance.LoadAll(archive, "actors.gspr")[0];
             string Resolve(string path) => Path.GetFullPath(path, Path.GetDirectoryName(Output)!);
 
             Assert.Equal(
@@ -87,17 +87,17 @@ public sealed partial class SemanticAssetPackTests
 
             Assert.Equal(
                 count,
-                AnimationDefinitionSerializer.LoadAllCycles(Resolve(group.AnimationSources[0].GaniPath!)).Count);
+                AnimationDefinitionSerializer.Instance.LoadAllCycles(Resolve(group.AnimationSources[0].GaniPath!)).Count);
 
             Assert.Equal(
                 count,
-                SceneDefinitionSerializer.LoadAllScenes(Resolve(group.SceneSources[0].GscnPath!)).Count);
+                SceneDefinitionSerializer.Instance.LoadAllScenes(Resolve(group.SceneSources[0].GscnPath!)).Count);
         }
 
-        Assert.Equal(count, SpriteDefinitionSerializer.LoadAllSprites(archive, "actors.gspr").Count);
+        Assert.Equal(count, SpriteDefinitionSerializer.Instance.LoadAllSprites(archive, "actors.gspr").Count);
         var backend = new Backend();
         AudioResourceManager.Instance.ConfigureBackend(backend);
-        Assert.Equal(count, AudioDefinitionSerializer.LoadAllIntoManager(archive, "sounds.gsnd").Count);
+        Assert.Equal(count, AudioDefinitionSerializer.Instance.LoadAllIntoManager(archive, "sounds.gsnd").Count);
         Assert.Equal(count, backend.Loaded.Count);
     }
 
@@ -118,7 +118,7 @@ public sealed partial class SemanticAssetPackTests
             destination.Add(AssetTypes.Image, "art.png", stream);
 
         var path = Path.Combine(Source, "sheet.gts");
-        TilesheetDefinitionSerializer.Save(path, Sheet("terrain", "art.png"));
+        TilesheetDefinitionSerializer.Instance.Save(path, Sheet("terrain", "art.png"));
 
         var plan = AssetImportPlan.Create(
             destination,
@@ -128,8 +128,8 @@ public sealed partial class SemanticAssetPackTests
         Assert.Single(destination.GetAllEntries());
         Assert.Contains(plan.Preview, line => line.StartsWith("Reuse identical"));
         Assert.Equal(1, plan.Apply());
-        Assert.Equal("terrain", TilesheetDefinitionSerializer.Load(destination, "renamed.gts").Name);
-        Assert.Equal("art.png", TilesheetDefinitionSerializer.Load(destination, "renamed.gts").Image.AssetEntryName);
+        Assert.Equal("terrain", TilesheetDefinitionSerializer.Instance.Load(destination, "renamed.gts").Name);
+        Assert.Equal("art.png", TilesheetDefinitionSerializer.Instance.Load(destination, "renamed.gts").Image.AssetEntryName);
 
         Assert.Throws<InvalidDataException>(() => AssetImportPlan.Create(
             destination,
@@ -159,7 +159,7 @@ public sealed partial class SemanticAssetPackTests
             destination.Add(AssetTypes.Image, "images/art.png", image);
 
         var path = Path.Combine(Source, "sheet.gts");
-        TilesheetDefinitionSerializer.Save(path, Sheet("terrain", "art.png"));
+        TilesheetDefinitionSerializer.Instance.Save(path, Sheet("terrain", "art.png"));
 
         var plan = AssetImportPlan.Create(
             destination,
@@ -172,7 +172,7 @@ public sealed partial class SemanticAssetPackTests
         Assert.Contains(plan.Preview, line => line.StartsWith("Reuse identical"));
         Assert.Equal(1, plan.AdditionCount);
         Assert.Equal(1, plan.Apply());
-        var imageReference = TilesheetDefinitionSerializer.Load(destination, "sheet.gts").Image!;
+        var imageReference = TilesheetDefinitionSerializer.Instance.Load(destination, "sheet.gts").Image!;
 
         Assert.Equal(
             Path.GetFullPath(Output),
@@ -198,12 +198,12 @@ public sealed partial class SemanticAssetPackTests
 
         using (var stream = new MemoryStream(
                    System.Text.Encoding.UTF8.GetBytes(
-                       TilesheetDefinitionSerializer.ToJson(Sheet("terrain", "art.png")))))
+                       TilesheetDefinitionSerializer.Instance.ToJson(Sheet("terrain", "art.png")))))
             destination.Add(AssetTypes.TilesheetDefinition, "terrain.gts", stream);
 
         var animationPath = Path.Combine(Source, "walk.gani");
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             animationPath,
             new AnimationDefinition
             {
@@ -225,7 +225,7 @@ public sealed partial class SemanticAssetPackTests
             line => line.StartsWith("External:") && line.Contains("art.png", StringComparison.Ordinal));
 
         Assert.Equal(2, plan.Apply());
-        Assert.Equal("art.png", TilesheetDefinitionSerializer.Load(destination, "terrain.gts").Image.FilePath);
+        Assert.Equal("art.png", TilesheetDefinitionSerializer.Instance.Load(destination, "terrain.gts").Image.FilePath);
         Assert.False(File.Exists(Output));
     }
 
@@ -250,7 +250,7 @@ public sealed partial class SemanticAssetPackTests
             destination.Add(AssetTypes.Image, "images/custom.png", image);
 
         var sheetBytes = System.Text.Encoding.UTF8.GetBytes(
-            TilesheetDefinitionSerializer.ToJson(
+            TilesheetDefinitionSerializer.Instance.ToJson(
                 Sheet("terrain", Path.GetRelativePath(Path.GetDirectoryName(Output)!, physicalImage))));
 
         using (var stream = new MemoryStream(sheetBytes))
@@ -258,7 +258,7 @@ public sealed partial class SemanticAssetPackTests
 
         var animationPath = Path.Combine(Source, "walk.gani");
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             animationPath,
             new AnimationDefinition
             {
@@ -289,7 +289,7 @@ public sealed partial class SemanticAssetPackTests
 
         Assert.Equal(
             "terrain.gts",
-            AnimationDefinitionSerializer.Load(destination, "walk.gani").TilesheetSources[0].AssetEntryName);
+            AnimationDefinitionSerializer.Instance.Load(destination, "walk.gani").TilesheetSources[0].AssetEntryName);
     }
 
     /// <summary>Prepared transactions reject stale previews, preserve current bytes on failure, and honor cancellation.</summary>
@@ -353,7 +353,7 @@ public sealed partial class SemanticAssetPackTests
             register: false);
 
         var path = Path.Combine(Source, "sheet.gts");
-        TilesheetDefinitionSerializer.Save(path, Sheet("terrain", "art.png"));
+        TilesheetDefinitionSerializer.Instance.Save(path, Sheet("terrain", "art.png"));
 
         Assert.Throws<InvalidDataException>(() => AssetImportPlan.Create(
             destination,
@@ -409,14 +409,14 @@ public sealed partial class SemanticAssetPackTests
         var definition = Sheet("terrain", "unused");
         definition.Image = new() { AssetsFilePath = Output, AssetEntryName = "images/exact.png" };
         var path = Path.Combine(Source, "sheet.gts");
-        TilesheetDefinitionSerializer.Save(path, definition);
+        TilesheetDefinitionSerializer.Instance.Save(path, definition);
         var plan = AssetImportPlan.Create(destination, [new(path, AssetTypes.TilesheetDefinition, "sheet.gts")], true);
         Assert.Contains(plan.Preview, line => line.StartsWith("Reuse:"));
         Assert.Equal(1, plan.Apply());
 
         Assert.Equal(
             "images/exact.png",
-            TilesheetDefinitionSerializer.Load(destination, "sheet.gts").Image.AssetEntryName);
+            TilesheetDefinitionSerializer.Instance.Load(destination, "sheet.gts").Image.AssetEntryName);
 
         Assert.False(File.Exists(Output));
     }
@@ -445,10 +445,10 @@ public sealed partial class SemanticAssetPackTests
         var definition = Sheet("terrain", "unused");
         definition.Image = new() { AssetsFilePath = externalPath, AssetEntryName = "images/art.png" };
         var path = Path.Combine(Source, "sheet.gts");
-        TilesheetDefinitionSerializer.Save(path, definition);
+        TilesheetDefinitionSerializer.Instance.Save(path, definition);
         var sounds = Path.Combine(Source, "sounds.gsnd");
 
-        AudioDefinitionSerializer.Save(
+        AudioDefinitionSerializer.Instance.Save(
             sounds,
             new AudioDefinition
             {
@@ -484,7 +484,7 @@ public sealed partial class SemanticAssetPackTests
 
         Assert.Equal(
             "https://example.invalid/radio",
-            AudioDefinitionSerializer.Load(destination, "sounds.gsnd").Resources[0].SourceUri);
+            AudioDefinitionSerializer.Instance.Load(destination, "sounds.gsnd").Resources[0].SourceUri);
     }
 
     /// <summary>Logical-only dependencies require a unique candidate in the selected/current inventory.</summary>
@@ -503,14 +503,14 @@ public sealed partial class SemanticAssetPackTests
         {
             using var stream = new MemoryStream(
                 System.Text.Encoding.UTF8.GetBytes(
-                    TilesheetDefinitionSerializer.ToJson(Sheet("terrain", "unused.png"))));
+                    TilesheetDefinitionSerializer.Instance.ToJson(Sheet("terrain", "unused.png"))));
 
             destination.Add(AssetTypes.TilesheetDefinition, name, stream);
         }
 
         var path = Path.Combine(Source, "walk.gani");
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             path,
             new AnimationDefinition { Key = "walk", ThrottleTime = .2, Frames = [new() { Tilesheet = "terrain" }] });
 
@@ -537,7 +537,7 @@ public sealed partial class SemanticAssetPackTests
         sheet.Image = new() { AssetsFilePath = Output, AssetEntryName = "art.png" };
 
         using (var stream =
-               new MemoryStream(System.Text.Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.ToJson(sheet))))
+               new MemoryStream(System.Text.Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.Instance.ToJson(sheet))))
             destination.Add(AssetTypes.TilesheetDefinition, "one.gts", stream);
 
         var plan = AssetImportPlan.Create(destination, [new(path, AssetTypes.AnimationDefinition, "walk.gani")], true);
@@ -545,6 +545,6 @@ public sealed partial class SemanticAssetPackTests
 
         Assert.Equal(
             "one.gts",
-            AnimationDefinitionSerializer.Load(destination, "walk.gani").TilesheetSources[0].AssetEntryName);
+            AnimationDefinitionSerializer.Instance.Load(destination, "walk.gani").TilesheetSources[0].AssetEntryName);
     }
 }

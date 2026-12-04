@@ -71,16 +71,16 @@ public sealed class SpriteAnimationGsprTests
             Assert.True(originalA.TileAnimator.IsCycling);
             Assert.False(originalB.TileAnimator.IsCycling);
 
-            var definition = SpriteDefinitionSerializer.FromSprites([originalA, originalB]);
-            var json = SpriteDefinitionSerializer.ToJson(definition);
+            var definition = SpriteDefinitionSerializer.Instance.FromSprites([originalA, originalB]);
+            var json = SpriteDefinitionSerializer.Instance.ToJson(definition);
             Assert.DoesNotContain("\"Animator\"", json);
             Assert.Contains("\"AnimationKey\"", json);
-            var persisted = SpriteDefinitionSerializer.FromJson(json);
+            var persisted = SpriteDefinitionSerializer.Instance.FromJson(json);
             Assert.All(persisted.Sprites, entry => Assert.Equal(key, entry.AnimationKey));
             Assert.True(persisted.Sprites[0].StartAnimation);
             Assert.False(persisted.Sprites[1].StartAnimation);
 
-            restored.AddRange(SpriteDefinitionSerializer.ToSprites(persisted));
+            restored.AddRange(SpriteDefinitionSerializer.Instance.ToSprites(persisted));
             var first = restored[0].TileAnimator;
             var second = restored[1].TileAnimator;
             Assert.True(first.IsCycling);
@@ -139,14 +139,14 @@ public sealed class SpriteAnimationGsprTests
 
         definition.Sprites[1].AnimationKey = "missing-" + Guid.NewGuid();
         var before = SpriteManager.Instance.AllSprites.ToArray();
-        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.ToSprites(definition));
+        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.Instance.ToSprites(definition));
         Assert.Equal(before, SpriteManager.Instance.AllSprites);
     }
 
     [Fact]
     public void LegacyDefinitionHasNoAnimationAssignment()
     {
-        var entry = SpriteDefinitionSerializer.FromJson(
+        var entry = SpriteDefinitionSerializer.Instance.FromJson(
             """{"Sprites":[{"SceneId":"level","SceneLayerId":"actors"}]}""").Sprites.Single();
 
         Assert.Null(entry.AnimationKey);

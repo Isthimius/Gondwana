@@ -31,20 +31,20 @@ public sealed class DefinitionImportTests
                 { FilePath = "images/atlas.png", AssetsFilePath = "packs/media.gaf", AssetEntryName = "image" }
             };
 
-            var second = TilesheetDefinitionSerializer.FromJson(TilesheetDefinitionSerializer.ToJson(first));
+            var second = TilesheetDefinitionSerializer.Instance.FromJson(TilesheetDefinitionSerializer.Instance.ToJson(first));
             second.Name = "second";
 
             File.WriteAllText(
                 sourcePath,
                 mode == 0
-                    ? TilesheetDefinitionSerializer.ToJson(first)
-                    : TilesheetDefinitionSerializer.ToDocumentJson(new() { Definitions = [second, first] }));
+                    ? TilesheetDefinitionSerializer.Instance.ToJson(first)
+                    : TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [second, first] }));
 
             var originalBytes = File.ReadAllBytes(sourcePath);
             var document = TilesheetDocument.Create(destinationDirectory);
             document.RenameDefinition("shared");
             var original = document.Definition;
-            var originalJson = TilesheetDefinitionSerializer.ToJson(original);
+            var originalJson = TilesheetDefinitionSerializer.Instance.ToJson(original);
             IReadOnlyList<TilesheetDefinition>? loaded = null;
 
             int count = document.ImportDefinitions(
@@ -58,7 +58,7 @@ public sealed class DefinitionImportTests
             Assert.Equal(mode == 2 ? 2 : 1, count);
             Assert.True(document.IsDirty);
             Assert.Same(original, document.Definitions[0]);
-            Assert.Equal(originalJson, TilesheetDefinitionSerializer.ToJson(original));
+            Assert.Equal(originalJson, TilesheetDefinitionSerializer.Instance.ToJson(original));
             Assert.Same(document.Definitions[1], document.SelectedDefinition);
             Assert.Contains(document.Definitions, member => member.Name == "shared-2");
 
@@ -113,7 +113,7 @@ public sealed class DefinitionImportTests
         {
             var path = Path.Combine(root, "source.gts");
 
-            TilesheetDefinitionSerializer.SaveAll(
+            TilesheetDefinitionSerializer.Instance.SaveAll(
                 path,
                 [new TilesheetDefinition { Name = "shared" }, new TilesheetDefinition { Name = "shared-2" }]);
 

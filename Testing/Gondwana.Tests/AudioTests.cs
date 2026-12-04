@@ -95,12 +95,12 @@ public sealed class AudioTests : IDisposable
         Assert.True(clone.IsLooping);
         clone.Play();
         Assert.False(sound.IsPlaying);
-        var json = AudioDefinitionSerializer.ToJson(new AudioDefinition
+        var json = AudioDefinitionSerializer.Instance.ToJson(new AudioDefinition
         {
-            Resources = [AudioDefinitionSerializer.FromResource(sound)]
+            Resources = [AudioDefinitionSerializer.Instance.FromResource(sound)]
         });
         manager.Clear();
-        AudioDefinitionSerializer.LoadIntoManager(AudioDefinitionSerializer.FromJson(json));
+        AudioDefinitionSerializer.Instance.LoadIntoManager(AudioDefinitionSerializer.Instance.FromJson(json));
         var loaded = manager.Get("music")!;
         Assert.Equal("assets/music.ogg", loaded.SourceUri);
         Assert.Equal(.4f, loaded.Volume);
@@ -153,12 +153,12 @@ public sealed class AudioTests : IDisposable
             manager.LoadFromFile("file", path);
             var clone = manager.Clone("file", "copy")!;
             Assert.Equal(path, clone.SourceFilePath);
-            var json = AudioDefinitionSerializer.ToJson(new AudioDefinition
+            var json = AudioDefinitionSerializer.Instance.ToJson(new AudioDefinition
             {
-                Resources = [AudioDefinitionSerializer.FromResource(clone)]
+                Resources = [AudioDefinitionSerializer.Instance.FromResource(clone)]
             });
             manager.Clear();
-            AudioDefinitionSerializer.LoadIntoManager(AudioDefinitionSerializer.FromJson(json));
+            AudioDefinitionSerializer.Instance.LoadIntoManager(AudioDefinitionSerializer.Instance.FromJson(json));
             Assert.Equal(new byte[] { 1, 2, 3 }, manager.Get("copy")!.OriginalBytes);
         }
         finally
@@ -180,9 +180,9 @@ public sealed class AudioTests : IDisposable
         Assert.Equal("sound.wav", sound.AssetIdentifier!.AssetName);
         var clone = manager.Clone("sound.wav", "copy")!;
         Assert.Same(sound.AssetIdentifier, clone.AssetIdentifier);
-        var definition = new AudioDefinition { Resources = [AudioDefinitionSerializer.FromResource(clone)] };
+        var definition = new AudioDefinition { Resources = [AudioDefinitionSerializer.Instance.FromResource(clone)] };
         manager.Clear();
-        AudioDefinitionSerializer.LoadIntoManager(definition);
+        AudioDefinitionSerializer.Instance.LoadIntoManager(definition);
         Assert.Same(assets, manager.Get("copy")!.AssetIdentifier!.AssetsFile);
         Assert.Equal(new byte[] { 1, 2, 3 }, manager.Get("copy")!.OriginalBytes);
     }
@@ -356,9 +356,9 @@ public sealed class AudioTests : IDisposable
 
             sound.IsLooping = true;
 
-            AudioDefinitionSerializer.Save(gsndPath, manager);
+            AudioDefinitionSerializer.Instance.Save(gsndPath, manager);
 
-            var definition = AudioDefinitionSerializer.Load(gsndPath);
+            var definition = AudioDefinitionSerializer.Instance.Load(gsndPath);
             var resource = Assert.Single(definition.Resources);
             Assert.Equal("music", resource.Key);
             Assert.Equal(AudioResourceSourceKind.LooseFile, resource.SourceKind);
@@ -369,7 +369,7 @@ public sealed class AudioTests : IDisposable
             Assert.True(resource.IsLooping);
 
             manager.Clear();
-            AudioDefinitionSerializer.LoadIntoManager(definition);
+            AudioDefinitionSerializer.Instance.LoadIntoManager(definition);
 
             var restored = manager.Get("music");
             Assert.NotNull(restored);
@@ -414,15 +414,15 @@ public sealed class AudioTests : IDisposable
 
             sound.IsLooping = true;
 
-            AudioDefinitionSerializer.Save(gsndPath, manager);
-            var definition = AudioDefinitionSerializer.Load(gsndPath);
+            AudioDefinitionSerializer.Instance.Save(gsndPath, manager);
+            var definition = AudioDefinitionSerializer.Instance.Load(gsndPath);
             var resource = Assert.Single(definition.Resources);
             Assert.Equal(AudioResourceSourceKind.PackedAsset, resource.SourceKind);
             Assert.False(Path.IsPathRooted(resource.AssetsFilePath));
             Assert.Equal("tone.wav", resource.AssetEntryName);
 
             manager.Clear();
-            AudioDefinitionSerializer.LoadIntoManager(definition);
+            AudioDefinitionSerializer.Instance.LoadIntoManager(definition);
 
             var restored = manager.Get("tone.wav");
             Assert.NotNull(restored);
@@ -489,7 +489,7 @@ public sealed class AudioTests : IDisposable
             archive.Add(AssetTypes.Audio, "packed.wav", bytes);
             string path = Path.Combine(directory, "audio.gsnd");
 
-            AudioDefinitionSerializer.SaveAll(path,
+            AudioDefinitionSerializer.Instance.SaveAll(path,
             [
                 new()
                 {
@@ -507,7 +507,7 @@ public sealed class AudioTests : IDisposable
                 }
             ]);
 
-            var groups = AudioDefinitionSerializer.LoadAllIntoManager(path, overwriteExisting: true, trackProvenance);
+            var groups = AudioDefinitionSerializer.Instance.LoadAllIntoManager(path, overwriteExisting: true, trackProvenance);
             Assert.Equal(2, groups.Count);
             Assert.Equal(media, Path.GetFullPath(groups[0][0].SourceFilePath!));
             Assert.Equal("https://example.test/sound.ogg", groups[1][1].SourceUri);
@@ -524,10 +524,10 @@ public sealed class AudioTests : IDisposable
                     Assert.Null(resource.DefinitionProvenance);
             }
 
-            Assert.Equal(3, AudioDefinitionSerializer.FromManager(manager).Resources.Count);
+            Assert.Equal(3, AudioDefinitionSerializer.Instance.FromManager(manager).Resources.Count);
             manager.Clear();
             File.Delete(media);
-            Assert.Throws<FileNotFoundException>(() => AudioDefinitionSerializer.LoadAllIntoManager(path, true, trackProvenance));
+            Assert.Throws<FileNotFoundException>(() => AudioDefinitionSerializer.Instance.LoadAllIntoManager(path, true, trackProvenance));
             Assert.Empty(manager.GetAll());
         }
         finally

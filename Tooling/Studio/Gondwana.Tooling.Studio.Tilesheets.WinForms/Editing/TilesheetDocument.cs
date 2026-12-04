@@ -54,7 +54,7 @@ public sealed partial class TilesheetDocument
         path = Path.GetFullPath(path);
         var location = new AssetLocation(AssetTypes.TilesheetDefinition, path);
         var version = DocumentSourceVersion.Read(location);
-        var definitions = TilesheetDefinitionSerializer.LoadAll(path).ToList();
+        var definitions = TilesheetDefinitionSerializer.Instance.LoadAll(path).ToList();
         DocumentSourceSave.Verify(location, version);
 
         if (definitions.Count == 0)
@@ -158,7 +158,7 @@ public sealed partial class TilesheetDocument
     /// <remarks>Checks selected loose-image existence. A complete packed image reference is not opened or checked for entry existence.</remarks>
     public IReadOnlyList<string> Validate(Size? imageSize = null)
     {
-        var errors = TilesheetDefinitionSerializer
+        var errors = TilesheetDefinitionSerializer.Instance
             .ValidateDocument(new TilesheetDefinitionDocument { Definitions = _definitions }).ToList();
 
         if (imageSize.HasValue)
@@ -280,7 +280,7 @@ public sealed partial class TilesheetDocument
 
         var snapshots = _definitions.Select(member =>
         {
-            var clone = TilesheetDefinitionSerializer.FromJson(TilesheetDefinitionSerializer.ToJson(member));
+            var clone = TilesheetDefinitionSerializer.Instance.FromJson(TilesheetDefinitionSerializer.Instance.ToJson(member));
 
             if (clone.Image is not null)
             {
@@ -302,9 +302,9 @@ public sealed partial class TilesheetDocument
         var installed = DocumentSourceSave.Save(
             location,
             expected,
-            check => TilesheetDefinitionSerializer.SaveAll(path, snapshots, check));
+            check => TilesheetDefinitionSerializer.Instance.SaveAll(path, snapshots, check));
 
-        var saved = TilesheetDefinitionSerializer.LoadAll(path);
+        var saved = TilesheetDefinitionSerializer.Instance.LoadAll(path);
         DocumentSourceSave.Verify(location, installed);
         SourceVersion = installed;
 
@@ -375,7 +375,7 @@ public sealed partial class TilesheetDocument
     /// <returns>The new independent member.</returns>
     public TilesheetDefinition DuplicateDefinition()
     {
-        var definition = TilesheetDefinitionSerializer.FromJson(TilesheetDefinitionSerializer.ToJson(Definition));
+        var definition = TilesheetDefinitionSerializer.Instance.FromJson(TilesheetDefinitionSerializer.Instance.ToJson(Definition));
         definition.Source = Definition.Source;
         definition.Name = UniqueDefinitionIdentity(Definition.Name + "-copy");
         AddMembers([definition], "Add definition");
@@ -455,11 +455,11 @@ public sealed partial class TilesheetDocument
         var imported = DefinitionImport.Prepare(
             path,
             Definitions,
-            TilesheetDefinitionSerializer.LoadAll,
+            TilesheetDefinitionSerializer.Instance.LoadAll,
             select,
             member =>
             {
-                var clone = TilesheetDefinitionSerializer.FromJson(TilesheetDefinitionSerializer.ToJson(member));
+                var clone = TilesheetDefinitionSerializer.Instance.FromJson(TilesheetDefinitionSerializer.Instance.ToJson(member));
 
                 if (clone.Image is not null)
                 {

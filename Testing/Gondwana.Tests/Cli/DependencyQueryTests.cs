@@ -35,7 +35,7 @@ public sealed partial class SemanticAssetPackTests
 
         File.WriteAllText(
             path,
-            AudioDefinitionSerializer.ToDocumentJson(
+            AudioDefinitionSerializer.Instance.ToDocumentJson(
                 new()
                 {
                     Definitions =
@@ -195,7 +195,7 @@ public sealed partial class SemanticAssetPackTests
             archive.Add(AssetTypes.Image, Path.Combine(Source, "art.png"), "nested/images/art.png");
             var sheet = Sheet("terrain", "unused");
             sheet.Image = new() { AssetsFilePath = second, AssetEntryName = "nested/images/art.png" };
-            using var bytes = new MemoryStream(Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.ToJson(sheet)));
+            using var bytes = new MemoryStream(Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.Instance.ToJson(sheet)));
             archive.Add(AssetTypes.TilesheetDefinition, "nested/definitions/tiles.gts", bytes);
             archive.Save();
         }

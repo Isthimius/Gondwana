@@ -223,7 +223,7 @@ public sealed partial class AnimationEditorTests
                 Assert.Null(secondFrame.DurationSeconds);
                 string timingPath = Path.Combine(directory, "timed.gani");
                 document.Save(timingPath);
-                Assert.Equal(0.375, AnimationDefinitionSerializer.Load(timingPath).Frames[0].DurationSeconds);
+                Assert.Equal(0.375, AnimationDefinitionSerializer.Instance.Load(timingPath).Frames[0].DurationSeconds);
                 durationProperty.SetValue(adapter, null);
                 Assert.Null(firstFrame.DurationSeconds);
                 Assert.True(document.IsDirty);
@@ -330,7 +330,7 @@ public sealed partial class AnimationEditorTests
 
                 document.Save(ganiPath);
 
-                var saved = AnimationDefinitionSerializer.Load(ganiPath);
+                var saved = AnimationDefinitionSerializer.Instance.Load(ganiPath);
                 var savedSource = Assert.Single(saved.TilesheetSources);
                 Assert.Equal("sheet.gts", savedSource.GtsPath);
 
@@ -373,7 +373,7 @@ public sealed partial class AnimationEditorTests
                 _ = CreateGts(directory);
                 string ganiPath = Path.Combine(directory, "legacy.gani");
 
-                AnimationDefinitionSerializer.Save(
+                AnimationDefinitionSerializer.Instance.Save(
                     ganiPath,
                     new AnimationDefinition
                     {
@@ -477,7 +477,7 @@ public sealed partial class AnimationEditorTests
                 gtsPath);
 
             var saved =
-                AnimationDefinitionSerializer.Load(ganiPath);
+                AnimationDefinitionSerializer.Instance.Load(ganiPath);
 
             var source = Assert.Single(
                 saved.TilesheetSources);
@@ -819,7 +819,7 @@ public sealed partial class AnimationEditorTests
 
         string gtsPath = Path.Combine(directory, "sheet.gts");
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             gtsPath,
             new TilesheetDefinition
             {

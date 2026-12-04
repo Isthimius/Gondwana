@@ -21,7 +21,7 @@ internal sealed record TilesheetInspection(
         try
         {
             return Inspect(
-                TilesheetDefinitionSerializer.Load(path),
+                TilesheetDefinitionSerializer.Instance.Load(path),
                 Path.GetDirectoryName(Path.GetFullPath(path))!,
                 null);
         }
@@ -46,7 +46,7 @@ internal sealed record TilesheetInspection(
     {
         try
         {
-            return Inspect(TilesheetDefinitionSerializer.Load(stream), baseDirectory, defaultBundle);
+            return Inspect(TilesheetDefinitionSerializer.Instance.Load(stream), baseDirectory, defaultBundle);
         }
         catch (Exception ex)
         {
@@ -65,7 +65,7 @@ internal sealed record TilesheetInspection(
     {
         try
         {
-            return TilesheetDefinitionSerializer.LoadAll(path).Select(definition => Inspect(
+            return TilesheetDefinitionSerializer.Instance.LoadAll(path).Select(definition => Inspect(
                 definition,
                 Path.GetDirectoryName(Path.GetFullPath(path))!,
                 null)).ToList();
@@ -95,7 +95,7 @@ internal sealed record TilesheetInspection(
     {
         try
         {
-            return TilesheetDefinitionSerializer.LoadAll(stream)
+            return TilesheetDefinitionSerializer.Instance.LoadAll(stream)
                 .Select(definition => Inspect(definition, baseDirectory, defaultBundle)).ToList();
         }
         catch (Exception ex)

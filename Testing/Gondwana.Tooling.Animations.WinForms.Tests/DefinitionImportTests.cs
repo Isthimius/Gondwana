@@ -37,20 +37,20 @@ public sealed class DefinitionImportTests
                 ]
             };
 
-            var second = AnimationDefinitionSerializer.FromJson(AnimationDefinitionSerializer.ToJson(first));
+            var second = AnimationDefinitionSerializer.Instance.FromJson(AnimationDefinitionSerializer.Instance.ToJson(first));
             second.Key = "second";
 
             File.WriteAllText(
                 sourcePath,
                 mode == 0
-                    ? AnimationDefinitionSerializer.ToJson(first)
-                    : AnimationDefinitionSerializer.ToDocumentJson(new() { Definitions = [second, first] }));
+                    ? AnimationDefinitionSerializer.Instance.ToJson(first)
+                    : AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [second, first] }));
 
             var originalBytes = File.ReadAllBytes(sourcePath);
             var document = AnimationDocument.Create(destinationDirectory);
             document.RenameDefinition("shared");
             var original = document.Definition;
-            var originalJson = AnimationDefinitionSerializer.ToJson(original);
+            var originalJson = AnimationDefinitionSerializer.Instance.ToJson(original);
             IReadOnlyList<AnimationDefinition>? loaded = null;
 
             int count = document.ImportDefinitions(
@@ -64,7 +64,7 @@ public sealed class DefinitionImportTests
             Assert.Equal(mode == 2 ? 2 : 1, count);
             Assert.True(document.IsDirty);
             Assert.Same(original, document.Definitions[0]);
-            Assert.Equal(originalJson, AnimationDefinitionSerializer.ToJson(original));
+            Assert.Equal(originalJson, AnimationDefinitionSerializer.Instance.ToJson(original));
             Assert.Same(document.Definitions[1], document.SelectedDefinition);
             Assert.Contains(document.Definitions, member => member.Key == "shared-2");
 
@@ -119,7 +119,7 @@ public sealed class DefinitionImportTests
         {
             var path = Path.Combine(root, "source.gani");
 
-            AnimationDefinitionSerializer.SaveAll(
+            AnimationDefinitionSerializer.Instance.SaveAll(
                 path,
                 [new AnimationDefinition { Key = "shared" }, new AnimationDefinition { Key = "shared-2" }]);
 

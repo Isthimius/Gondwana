@@ -16,7 +16,7 @@ public sealed partial class ViewerTests
     public void ViewerMaterializesAuthoredPlacementAndItsSpriteAnimation(bool packed)
     {
         WriteContent();
-        var scene = SceneDefinitionSerializer.Load(ScenePath);
+        var scene = SceneDefinitionSerializer.Instance.Load(ScenePath);
         scene.AnimationSources.Clear();
         scene.Layers[0].Tiles.Clear();
         var layer = scene.Layers[1];
@@ -24,7 +24,7 @@ public sealed partial class ViewerTests
         layer.TileWidth = 48;
         layer.TileHeight = 32;
         layer.CoordinateSystemType = CoordinateSystemTypes.HexAxialFlatTop;
-        SceneDefinitionSerializer.Save(ScenePath, scene);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
 
         var sprite = Sprite("placed");
         sprite.SceneLayerId = layer.ID;
@@ -49,10 +49,10 @@ public sealed partial class ViewerTests
                 "actors.gaf",
                 AssetTypes.SpriteDefinition,
                 "sprites/nested/actors.gspr",
-                SpriteDefinitionSerializer.ToDocumentJson(
+                SpriteDefinitionSerializer.Instance.ToDocumentJson(
                     new() { Definitions = [new() { Key = "decoy" }, definition] }));
         else
-            SpriteDefinitionSerializer.SaveAll(
+            SpriteDefinitionSerializer.Instance.SaveAll(
                 Path.Combine(_directory, "actors.gspr"),
                 [new() { Key = "decoy" }, definition]);
 
@@ -86,10 +86,10 @@ public sealed partial class ViewerTests
     public void SpriteAnimationFallbackRejectsConflictingExternalSources(bool packed)
     {
         WriteContent();
-        var scene = SceneDefinitionSerializer.Load(ScenePath);
+        var scene = SceneDefinitionSerializer.Instance.Load(ScenePath);
         scene.AnimationSources.Clear();
         scene.Layers[0].Tiles.Clear();
-        SceneDefinitionSerializer.Save(ScenePath, scene);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
 
         Directory.CreateDirectory(Path.Combine(_directory, "external"));
         string animationPath = Path.Combine(_directory, "animation.gani");
@@ -117,7 +117,7 @@ public sealed partial class ViewerTests
             var sprite = Sprite(actor);
             sprite.AnimationKey = "walk";
 
-            SpriteDefinitionSerializer.Save(
+            SpriteDefinitionSerializer.Instance.Save(
                 Path.Combine(_directory, actor + ".gspr"),
                 new SpriteDefinition { Sprites = [sprite], AnimationSources = [source] });
         }
@@ -133,13 +133,13 @@ public sealed partial class ViewerTests
     {
         WriteContent();
         string walkPath = Path.Combine(_directory, "animation.gani");
-        var walk = AnimationDefinitionSerializer.Load(walkPath);
+        var walk = AnimationDefinitionSerializer.Instance.Load(walkPath);
         walk.NextCycleKey = "return";
-        AnimationDefinitionSerializer.Save(walkPath, walk);
+        AnimationDefinitionSerializer.Instance.Save(walkPath, walk);
 
         Directory.CreateDirectory(Path.Combine(_directory, "external"));
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             Path.Combine(_directory, "external", "return.gani"),
             new AnimationDefinition
             {
@@ -153,7 +153,7 @@ public sealed partial class ViewerTests
         sprite.AnimationKey = "walk";
         sprite.StartAnimation = true;
 
-        SpriteDefinitionSerializer.Save(
+        SpriteDefinitionSerializer.Instance.Save(
             Path.Combine(_directory, "walker.gspr"),
             new SpriteDefinition
             {

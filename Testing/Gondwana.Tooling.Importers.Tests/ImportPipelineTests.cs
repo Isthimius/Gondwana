@@ -97,7 +97,7 @@ public sealed partial class ImportPipelineTests : IDisposable
 
         File.WriteAllText(
             Path.Combine(request.OutputDirectory, "other.gts"),
-            TilesheetDefinitionSerializer.ToJson(new TilesheetDefinition { Name = "one" }));
+            TilesheetDefinitionSerializer.Instance.ToJson(new TilesheetDefinition { Name = "one" }));
 
         var analysis = new Provider(p => Add(p, "one.gts", "one")).Analyze(request with { Overwrite = true });
         Assert.Contains(analysis.Diagnostics, d => d.Code == "key.exists");

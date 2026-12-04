@@ -23,7 +23,7 @@ public sealed partial class ViewerTests
         var snapshotDirectory = Path.Combine(_directory, "snapshots");
         Directory.CreateDirectory(snapshotDirectory);
         var snapshot = Path.Combine(snapshotDirectory, "preview.gscn");
-        SceneDefinitionSerializer.SaveAll(snapshot, SceneDefinitionSerializer.LoadAll(ScenePath));
+        SceneDefinitionSerializer.Instance.SaveAll(snapshot, SceneDefinitionSerializer.Instance.LoadAll(ScenePath));
         using var scene = new ViewerSceneLoader().Load(snapshot, contentRoot: _directory);
         Assert.Equal("viewer-test", scene.ID);
         Assert.Single(SpriteManager.Instance.AllSprites);
@@ -68,14 +68,14 @@ public sealed partial class ViewerTests
     public void GaniDependenciesUseSceneCatalog(bool packedAnimation, bool packedSheet)
     {
         WriteContent();
-        var sceneDefinition = SceneDefinitionSerializer.Load(ScenePath);
+        var sceneDefinition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         sceneDefinition.TilesheetSources.Clear();
         sceneDefinition.AnimationSources[0].GaniPath = "missing.gani";
-        SceneDefinitionSerializer.Save(ScenePath, sceneDefinition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, sceneDefinition);
         var animationPath = Path.Combine(_directory, "animation.gani");
-        var animation = AnimationDefinitionSerializer.Load(animationPath);
+        var animation = AnimationDefinitionSerializer.Instance.Load(animationPath);
         animation.TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("sheet", "missing.gts")];
-        AnimationDefinitionSerializer.Save(animationPath, animation);
+        AnimationDefinitionSerializer.Instance.Save(animationPath, animation);
 
         if (packedAnimation)
         {
@@ -106,9 +106,9 @@ public sealed partial class ViewerTests
     public void SceneSheetUsesLogicalIdentityInsteadOfFilename(bool packed)
     {
         WriteContent();
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources[0].GtsPath = "missing.gts";
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
 
         if (packed)
             PackSheet();
@@ -126,40 +126,40 @@ public sealed partial class ViewerTests
     public void LooseDefinitionsOverridePackedAndUnifyDependencyPaths()
     {
         WriteContent();
-        var sheet = TilesheetDefinitionSerializer.Load(Path.Combine(_directory, "sheet.gts"));
+        var sheet = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(_directory, "sheet.gts"));
         sheet.Image.FilePath = "missing-packed-image.png";
 
         Pack(
             "a.gaf",
             AssetTypes.TilesheetDefinition,
             "sheet",
-            TilesheetDefinitionSerializer.ToJson(sheet));
+            TilesheetDefinitionSerializer.Instance.ToJson(sheet));
 
         Pack(
             "b.gaf",
             AssetTypes.TilesheetDefinition,
             "sheet",
-            TilesheetDefinitionSerializer.ToJson(sheet));
+            TilesheetDefinitionSerializer.Instance.ToJson(sheet));
 
-        var animation = AnimationDefinitionSerializer.Load(Path.Combine(_directory, "animation.gani"));
+        var animation = AnimationDefinitionSerializer.Instance.Load(Path.Combine(_directory, "animation.gani"));
         animation.Frames[0].XTile = 99;
 
         Pack(
             "a.gaf",
             AssetTypes.AnimationDefinition,
             "walk",
-            AnimationDefinitionSerializer.ToJson(animation));
+            AnimationDefinitionSerializer.Instance.ToJson(animation));
 
         Pack(
             "b.gaf",
             AssetTypes.AnimationDefinition,
             "walk",
-            AnimationDefinitionSerializer.ToJson(animation));
+            AnimationDefinitionSerializer.Instance.ToJson(animation));
 
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "a.gaf", "sheet")];
         definition.AnimationSources = [SceneAnimationSourceDefinition.Packed("walk", "a.gaf", "walk")];
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         WriteSprites("actor.gspr", false, Sprite("Player"));
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.Single(SpriteManager.Instance.AllSprites);
@@ -222,10 +222,10 @@ public sealed partial class ViewerTests
         foreach (var file in new[] { "sheet.gts", "animation.gani", "image.png" })
             File.Move(Path.Combine(_directory, file), Path.Combine(external, file));
 
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources.Clear();
         definition.AnimationSources[0].GaniPath = "external/animation.gani";
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.True(scene[0]![0, 0]!.TileAnimator.IsCycling);
     }
@@ -253,9 +253,9 @@ public sealed partial class ViewerTests
                 file,
                 AssetTypes.SpriteDefinition,
                 "sprites",
-                SpriteDefinitionSerializer.ToJson(definition));
+                SpriteDefinitionSerializer.Instance.ToJson(definition));
         else
-            SpriteDefinitionSerializer.Save(Path.Combine(_directory, file), definition);
+            SpriteDefinitionSerializer.Instance.Save(Path.Combine(_directory, file), definition);
     }
 
     /// <summary>
@@ -271,14 +271,14 @@ public sealed partial class ViewerTests
     public void SpritesResolveFramesAndOnlyMaterializeViewedScene(bool packedSprites, bool packedSheet)
     {
         WriteContent();
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources.Clear();
         definition.AnimationSources.Clear();
 
         foreach (var layer in definition.Layers)
             layer.Tiles.Clear();
 
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
 
         if (packedSheet)
             PackSheet();
@@ -475,7 +475,7 @@ public sealed partial class ViewerTests
             File.Move(Path.Combine(_directory, "sheet.gts"), Path.Combine(child, "sheet.gts"));
 
         File.Move(Path.Combine(_directory, "image.png"), Path.Combine(child, "image.png"));
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
 
         definition.TilesheetSources =
         [
@@ -489,7 +489,7 @@ public sealed partial class ViewerTests
         foreach (var layer in definition.Layers)
             layer.Tiles.Clear();
 
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.NotNull(TilesheetRegistry.Instance.GetOrNull("sheet"));
     }
@@ -505,14 +505,14 @@ public sealed partial class ViewerTests
         Directory.CreateDirectory(child);
         File.Move(Path.Combine(_directory, "sheet.gts"), Path.Combine(child, "sheet.gts"));
         File.Move(Path.Combine(_directory, "image.png"), Path.Combine(child, "image.png"));
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources.Clear();
         definition.AnimationSources.Clear();
 
         foreach (var layer in definition.Layers)
             layer.Tiles.Clear();
 
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
 
         var sprites = new SpriteDefinition
         {
@@ -521,7 +521,7 @@ public sealed partial class ViewerTests
             SceneSources = [SpriteSceneSourceDefinition.Loose("unloaded", "missing.gscn")]
         };
 
-        SpriteDefinitionSerializer.Save(Path.Combine(_directory, "sprites.gspr"), sprites);
+        SpriteDefinitionSerializer.Instance.Save(Path.Combine(_directory, "sprites.gspr"), sprites);
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.Equal("Player", Assert.Single(SpriteManager.Instance.AllSprites).Nickname);
     }
@@ -534,9 +534,9 @@ public sealed partial class ViewerTests
     {
         WriteContent();
         File.Delete(Path.Combine(_directory, "sheet.gts"));
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "missing.gaf", "sheet")];
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         var error = Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath));
         Assert.Contains("missing.gaf", error.Message);
         Assert.False(File.Exists(Path.Combine(_directory, "missing.gaf")));
@@ -562,9 +562,9 @@ public sealed partial class ViewerTests
     public void GaniTilesheetAmbiguityUsesSharedDiagnostics()
     {
         WriteContent();
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources.Clear();
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         PackSheet(false, "a.gaf");
         PackSheet(true, "z.gaf");
         var error = Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath));
@@ -583,32 +583,32 @@ public sealed partial class ViewerTests
         WriteContent();
         Directory.CreateDirectory(Path.Combine(_directory, "external"));
         var animationPath = Path.Combine(_directory, "animation.gani");
-        var animation = AnimationDefinitionSerializer.Load(animationPath);
+        var animation = AnimationDefinitionSerializer.Instance.Load(animationPath);
         animation.TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("sheet", "missing.gts")];
 
         Pack(
             "external/animations.gaf",
             AssetTypes.AnimationDefinition,
             "walk",
-            AnimationDefinitionSerializer.ToJson(animation));
+            AnimationDefinitionSerializer.Instance.ToJson(animation));
 
         File.Delete(animationPath);
-        var sheet = TilesheetDefinitionSerializer.Load(Path.Combine(_directory, "sheet.gts"));
+        var sheet = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(_directory, "sheet.gts"));
         sheet.Image.FilePath = "missing-packed-image.png";
 
         Pack(
             "sheets.gaf",
             AssetTypes.TilesheetDefinition,
             "sheet",
-            TilesheetDefinitionSerializer.ToJson(sheet));
+            TilesheetDefinitionSerializer.Instance.ToJson(sheet));
 
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources.Clear();
 
         definition.AnimationSources =
             [SceneAnimationSourceDefinition.Packed("walk", "external/animations.gaf", "walk")];
 
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.True(scene[0]![0, 0]!.TileAnimator.IsCycling);
     }
@@ -620,22 +620,22 @@ public sealed partial class ViewerTests
     public void SpriteOnlySheetPrefersLooseOverPacked()
     {
         WriteContent();
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources.Clear();
         definition.AnimationSources.Clear();
 
         foreach (var layer in definition.Layers)
             layer.Tiles.Clear();
 
-        SceneDefinitionSerializer.Save(ScenePath, definition);
-        var sheet = TilesheetDefinitionSerializer.Load(Path.Combine(_directory, "sheet.gts"));
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
+        var sheet = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(_directory, "sheet.gts"));
         sheet.Image.FilePath = "missing-packed-image.png";
 
         Pack(
             "sheets.gaf",
             AssetTypes.TilesheetDefinition,
             "sheet",
-            TilesheetDefinitionSerializer.ToJson(sheet));
+            TilesheetDefinitionSerializer.Instance.ToJson(sheet));
 
         WriteSprites("sprites.gspr", false, Sprite("Player"));
         using var scene = new ViewerSceneLoader().Load(ScenePath);

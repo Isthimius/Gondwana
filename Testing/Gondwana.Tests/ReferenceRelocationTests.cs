@@ -35,10 +35,10 @@ public sealed class ReferenceRelocationTests : IDisposable
         "gts" => new(
             "Name",
             AssetTypes.TilesheetDefinition,
-            json => TilesheetDefinitionSerializer.FromDocumentJson(json),
-            doc => TilesheetDefinitionSerializer.ToDocumentJson((TilesheetDefinitionDocument)doc),
-            path => TilesheetDefinitionSerializer.LoadDocument(path),
-            (path, doc) => TilesheetDefinitionSerializer.SaveDocument(path, (TilesheetDefinitionDocument)doc),
+            json => TilesheetDefinitionSerializer.Instance.FromDocumentJson(json),
+            doc => TilesheetDefinitionSerializer.Instance.ToDocumentJson((TilesheetDefinitionDocument)doc),
+            path => TilesheetDefinitionSerializer.Instance.LoadDocument(path),
+            (path, doc) => TilesheetDefinitionSerializer.Instance.SaveDocument(path, (TilesheetDefinitionDocument)doc),
             (
                 doc, source, destination,
                 mappings, strict) => DefinitionReferenceRelocator.Relocate(
@@ -50,10 +50,10 @@ public sealed class ReferenceRelocationTests : IDisposable
         "gani" => new(
             "Key",
             AssetTypes.AnimationDefinition,
-            json => AnimationDefinitionSerializer.FromDocumentJson(json),
-            doc => AnimationDefinitionSerializer.ToDocumentJson((AnimationDefinitionDocument)doc),
-            path => AnimationDefinitionSerializer.LoadDocument(path),
-            (path, doc) => AnimationDefinitionSerializer.SaveDocument(path, (AnimationDefinitionDocument)doc),
+            json => AnimationDefinitionSerializer.Instance.FromDocumentJson(json),
+            doc => AnimationDefinitionSerializer.Instance.ToDocumentJson((AnimationDefinitionDocument)doc),
+            path => AnimationDefinitionSerializer.Instance.LoadDocument(path),
+            (path, doc) => AnimationDefinitionSerializer.Instance.SaveDocument(path, (AnimationDefinitionDocument)doc),
             (
                 doc, source, destination,
                 mappings, strict) => DefinitionReferenceRelocator.Relocate(
@@ -65,10 +65,10 @@ public sealed class ReferenceRelocationTests : IDisposable
         "gscn" => new(
             "ID",
             AssetTypes.SceneDefinition,
-            json => SceneDefinitionSerializer.FromDocumentJson(json),
-            doc => SceneDefinitionSerializer.ToDocumentJson((SceneDefinitionDocument)doc),
-            path => SceneDefinitionSerializer.LoadDocument(path),
-            (path, doc) => SceneDefinitionSerializer.SaveDocument(path, (SceneDefinitionDocument)doc),
+            json => SceneDefinitionSerializer.Instance.FromDocumentJson(json),
+            doc => SceneDefinitionSerializer.Instance.ToDocumentJson((SceneDefinitionDocument)doc),
+            path => SceneDefinitionSerializer.Instance.LoadDocument(path),
+            (path, doc) => SceneDefinitionSerializer.Instance.SaveDocument(path, (SceneDefinitionDocument)doc),
             (
                 doc, source, destination,
                 mappings, strict) => DefinitionReferenceRelocator.Relocate(
@@ -80,10 +80,10 @@ public sealed class ReferenceRelocationTests : IDisposable
         "gspr" => new(
             "Key",
             AssetTypes.SpriteDefinition,
-            json => SpriteDefinitionSerializer.FromDocumentJson(json),
-            doc => SpriteDefinitionSerializer.ToDocumentJson((SpriteDefinitionDocument)doc),
-            path => SpriteDefinitionSerializer.LoadDocument(path),
-            (path, doc) => SpriteDefinitionSerializer.SaveDocument(path, (SpriteDefinitionDocument)doc),
+            json => SpriteDefinitionSerializer.Instance.FromDocumentJson(json),
+            doc => SpriteDefinitionSerializer.Instance.ToDocumentJson((SpriteDefinitionDocument)doc),
+            path => SpriteDefinitionSerializer.Instance.LoadDocument(path),
+            (path, doc) => SpriteDefinitionSerializer.Instance.SaveDocument(path, (SpriteDefinitionDocument)doc),
             (
                 doc, source, destination,
                 mappings, strict) => DefinitionReferenceRelocator.Relocate(
@@ -95,10 +95,10 @@ public sealed class ReferenceRelocationTests : IDisposable
         "gsnd" => new(
             "Key",
             AssetTypes.AudioDefinition,
-            json => AudioDefinitionSerializer.FromDocumentJson(json),
-            doc => AudioDefinitionSerializer.ToDocumentJson((AudioDefinitionDocument)doc),
-            path => AudioDefinitionSerializer.LoadDocument(path),
-            (path, doc) => AudioDefinitionSerializer.SaveDocument(path, (AudioDefinitionDocument)doc),
+            json => AudioDefinitionSerializer.Instance.FromDocumentJson(json),
+            doc => AudioDefinitionSerializer.Instance.ToDocumentJson((AudioDefinitionDocument)doc),
+            path => AudioDefinitionSerializer.Instance.LoadDocument(path),
+            (path, doc) => AudioDefinitionSerializer.Instance.SaveDocument(path, (AudioDefinitionDocument)doc),
             (
                 doc, source, destination,
                 mappings, strict) => DefinitionReferenceRelocator.Relocate(
@@ -499,7 +499,7 @@ public sealed class ReferenceRelocationTests : IDisposable
 
         Assert.Equal("https://example.com/sound.wav", output.Definitions[0].Resources[0].SourceUri);
         Assert.Equal(".wav", output.Definitions[0].Resources[1].SourceExtension);
-        Assert.Empty(AudioDefinitionSerializer.ValidateDocument(output));
+        Assert.Empty(AudioDefinitionSerializer.Instance.ValidateDocument(output));
         Assert.Null(input.Definitions[0].Resources[1].SourceExtension);
     }
 
@@ -535,11 +535,11 @@ public sealed class ReferenceRelocationTests : IDisposable
 
     private static object Packed(string extension, AssetsFile archive) => extension switch
     {
-        "gts" => TilesheetDefinitionSerializer.LoadDocument(archive, "members.gts"),
-        "gani" => AnimationDefinitionSerializer.LoadDocument(archive, "members.gani"),
-        "gscn" => SceneDefinitionSerializer.LoadDocument(archive, "members.gscn"),
-        "gspr" => SpriteDefinitionSerializer.LoadDocument(archive, "members.gspr"),
-        "gsnd" => AudioDefinitionSerializer.LoadDocument(archive, "members.gsnd"),
+        "gts" => TilesheetDefinitionSerializer.Instance.LoadDocument(archive, "members.gts"),
+        "gani" => AnimationDefinitionSerializer.Instance.LoadDocument(archive, "members.gani"),
+        "gscn" => SceneDefinitionSerializer.Instance.LoadDocument(archive, "members.gscn"),
+        "gspr" => SpriteDefinitionSerializer.Instance.LoadDocument(archive, "members.gspr"),
+        "gsnd" => AudioDefinitionSerializer.Instance.LoadDocument(archive, "members.gsnd"),
         _ => throw new ArgumentException(extension)
     };
 
@@ -699,7 +699,7 @@ public sealed class ReferenceRelocationTests : IDisposable
             ]
         };
 
-        var before = TilesheetDefinitionSerializer.ToDocumentJson(input);
+        var before = TilesheetDefinitionSerializer.Instance.ToDocumentJson(input);
 
         var error = Assert.Throws<InvalidDataException>(() => DefinitionReferenceRelocator.Relocate(
             input,
@@ -708,7 +708,7 @@ public sealed class ReferenceRelocationTests : IDisposable
             [new(new(AssetTypes.Image, Full("first.png")), new(AssetTypes.Image, Full("new.png")))]));
 
         Assert.Contains("bad", error.Message);
-        Assert.Equal(before, TilesheetDefinitionSerializer.ToDocumentJson(input));
+        Assert.Equal(before, TilesheetDefinitionSerializer.Instance.ToDocumentJson(input));
     }
 
     /// <summary>Logical animation chains, frame coordinates, and sprite scene/layer identities survive relocation.</summary>

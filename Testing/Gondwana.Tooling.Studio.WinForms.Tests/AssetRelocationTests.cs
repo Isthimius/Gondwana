@@ -174,7 +174,7 @@ public sealed partial class CompositionTests
         };
 
         using (var bytes =
-               new MemoryStream(System.Text.Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.ToJson(sheet))))
+               new MemoryStream(System.Text.Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.Instance.ToJson(sheet))))
             archive.Add(AssetTypes.TilesheetDefinition, "tiles.gts", bytes);
 
         archive.Save();
@@ -184,7 +184,7 @@ public sealed partial class CompositionTests
         editor.SaveTo(target);
         Assert.Equal(target, editor.FilePath);
         Assert.Equal(original, File.ReadAllBytes(source));
-        var copied = TilesheetDefinitionSerializer.Load(editor.AssetsFile, "tiles.gts");
+        var copied = TilesheetDefinitionSerializer.Instance.Load(editor.AssetsFile, "tiles.gts");
         Assert.Equal(image, Path.GetFullPath(copied.Image.FilePath!, subdirectory));
         Assert.DoesNotContain(".gondwana-", copied.Image.FilePath);
     });

@@ -29,7 +29,7 @@ public sealed partial class CompositionTests
         using (var bitmap = new Bitmap(32, 32))
             bitmap.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
 
-        TilesheetDefinitionSerializer.SaveAll(
+        TilesheetDefinitionSerializer.Instance.SaveAll(
             gts,
             [
                 new() { Name = "other" },
@@ -52,7 +52,7 @@ public sealed partial class CompositionTests
                 }
             ]);
 
-        AnimationDefinitionSerializer.SaveAll(
+        AnimationDefinitionSerializer.Instance.SaveAll(
             gani,
             [
                 new() { Key = "other" },
@@ -83,7 +83,7 @@ public sealed partial class CompositionTests
 
             using var contents = new MemoryStream(
                 Encoding.UTF8.GetBytes(
-                    SceneDefinitionSerializer.ToDocumentJson(
+                    SceneDefinitionSerializer.Instance.ToDocumentJson(
                         new() { Definitions = [new() { ID = "other" }, scene] })));
 
             archive.Add(AssetTypes.SceneDefinition, sceneEntry, contents);
@@ -238,7 +238,7 @@ public sealed partial class CompositionTests
         using (var bitmap = new Bitmap(16, 16))
             bitmap.Save(image, System.Drawing.Imaging.ImageFormat.Png);
 
-        TilesheetDefinitionSerializer.SaveAll(
+        TilesheetDefinitionSerializer.Instance.SaveAll(
             gts,
             [
                 new()

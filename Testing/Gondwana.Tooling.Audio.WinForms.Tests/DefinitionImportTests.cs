@@ -37,20 +37,20 @@ public sealed class DefinitionImportTests
                 ]
             };
 
-            var second = AudioDefinitionSerializer.FromJson(AudioDefinitionSerializer.ToJson(first));
+            var second = AudioDefinitionSerializer.Instance.FromJson(AudioDefinitionSerializer.Instance.ToJson(first));
             second.Key = "second";
 
             File.WriteAllText(
                 sourcePath,
                 mode == 0
-                    ? AudioDefinitionSerializer.ToJson(first)
-                    : AudioDefinitionSerializer.ToDocumentJson(new() { Definitions = [second, first] }));
+                    ? AudioDefinitionSerializer.Instance.ToJson(first)
+                    : AudioDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [second, first] }));
 
             var originalBytes = File.ReadAllBytes(sourcePath);
             var document = AudioDocument.Create(destinationDirectory);
             document.RenameDefinition("shared");
             var original = document.Definition;
-            var originalJson = AudioDefinitionSerializer.ToJson(original);
+            var originalJson = AudioDefinitionSerializer.Instance.ToJson(original);
             IReadOnlyList<AudioDefinition>? loaded = null;
 
             int count = document.ImportDefinitions(
@@ -64,7 +64,7 @@ public sealed class DefinitionImportTests
             Assert.Equal(mode == 2 ? 2 : 1, count);
             Assert.True(document.IsDirty);
             Assert.Same(original, document.Definitions[0]);
-            Assert.Equal(originalJson, AudioDefinitionSerializer.ToJson(original));
+            Assert.Equal(originalJson, AudioDefinitionSerializer.Instance.ToJson(original));
             Assert.Same(document.Definitions[1], document.SelectedDefinition);
             Assert.Contains(document.Definitions, member => member.Key == "shared-2");
 
@@ -120,7 +120,7 @@ public sealed class DefinitionImportTests
         {
             var path = Path.Combine(root, "source.gsnd");
 
-            AudioDefinitionSerializer.SaveAll(
+            AudioDefinitionSerializer.Instance.SaveAll(
                 path,
                 [new AudioDefinition { Key = "shared" }, new AudioDefinition { Key = "shared-2" }]);
 

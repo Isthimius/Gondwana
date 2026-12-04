@@ -47,7 +47,7 @@ public sealed class SceneViewerLauncherTests : IDisposable
     {
         var scenePath = Path.Combine(_directory, "world.gscn");
 
-        SceneDefinitionSerializer.SaveAll(
+        SceneDefinitionSerializer.Instance.SaveAll(
             scenePath,
             [
                 new SceneDefinition { ID = "other" },
@@ -82,7 +82,7 @@ public sealed class SceneViewerLauncherTests : IDisposable
             Assert.True(File.Exists(secondSnapshot));
             Assert.EndsWith(".gscn", snapshot);
             Assert.Contains(Path.Combine("Gondwana", "SceneViewer"), snapshot);
-            var saved = SceneDefinitionSerializer.LoadAll(snapshot);
+            var saved = SceneDefinitionSerializer.Instance.LoadAll(snapshot);
             Assert.Equal(new[] { "other", "island-edited" }, saved.Select(scene => scene.ID));
             var reference = Assert.Single(saved[1].TilesheetSources);
 

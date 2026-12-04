@@ -112,14 +112,14 @@ public sealed partial class RuntimeAuthoringSeparationTests
     private static object[] Materialize(object[] definitions, bool document) => definitions[0] switch
     {
         AnimationDefinition animation => document
-            ? AnimationDefinitionSerializer.ToAllCycles(new() { Definitions = definitions.Cast<AnimationDefinition>().ToList() }).Cast<object>().ToArray()
-            : [AnimationDefinitionSerializer.ToCycle(animation)],
+            ? AnimationDefinitionSerializer.Instance.ToAllCycles(new() { Definitions = definitions.Cast<AnimationDefinition>().ToList() }).Cast<object>().ToArray()
+            : [AnimationDefinitionSerializer.Instance.ToCycle(animation)],
         SceneDefinition scene => document
-            ? SceneDefinitionSerializer.ToAllScenes(new() { Definitions = definitions.Cast<SceneDefinition>().ToList() }).Cast<object>().ToArray()
-            : [SceneDefinitionSerializer.ToScene(scene)],
+            ? SceneDefinitionSerializer.Instance.ToAllScenes(new() { Definitions = definitions.Cast<SceneDefinition>().ToList() }).Cast<object>().ToArray()
+            : [SceneDefinitionSerializer.Instance.ToScene(scene)],
         SpriteDefinition sprites => document
-            ? SpriteDefinitionSerializer.ToAllSprites(new() { Definitions = definitions.Cast<SpriteDefinition>().ToList() }).SelectMany(group => group).Cast<object>().ToArray()
-            : SpriteDefinitionSerializer.ToSprites(sprites).Cast<object>().ToArray(),
+            ? SpriteDefinitionSerializer.Instance.ToAllSprites(new() { Definitions = definitions.Cast<SpriteDefinition>().ToList() }).SelectMany(group => group).Cast<object>().ToArray()
+            : SpriteDefinitionSerializer.Instance.ToSprites(sprites).Cast<object>().ToArray(),
         _ => throw new ArgumentOutOfRangeException(nameof(definitions))
     };
 

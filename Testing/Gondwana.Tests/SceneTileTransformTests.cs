@@ -162,11 +162,11 @@ public sealed class SceneTileTransformTests
                 3),
             region.CollisionAdjust);
 
-        var definition = SceneDefinitionSerializer.FromJson(
-            SceneDefinitionSerializer.ToJson(SceneDefinitionSerializer.FromScene(scene)));
+        var definition = SceneDefinitionSerializer.Instance.FromJson(
+            SceneDefinitionSerializer.Instance.ToJson(SceneDefinitionSerializer.Instance.FromScene(scene)));
 
         Assert.Empty(SceneDefinitionValidator.Validate(definition));
-        using var restored = SceneDefinitionSerializer.ToScene(definition);
+        using var restored = SceneDefinitionSerializer.Instance.ToScene(definition);
         var loaded = restored.SceneLayers.Single()[0, 0]!;
         Assert.Equal(transform, loaded.Transform);
         Assert.Equal(tile.DrawLocationWorld, loaded.DrawLocationWorld);
@@ -174,7 +174,7 @@ public sealed class SceneTileTransformTests
 
         Assert.Equal(
             transform,
-            SceneDefinitionSerializer.FromScene(restored).Layers[0].Tiles.Single(t => t.X == 0 && t.Y == 0).Transform);
+            SceneDefinitionSerializer.Instance.FromScene(restored).Layers[0].Tiles.Single(t => t.X == 0 && t.Y == 0).Transform);
     }
 
     /// <summary>Verifies scaled artwork bounds and overhang-only queries across grid sizes.</summary>
@@ -224,7 +224,7 @@ public sealed class SceneTileTransformTests
     [Fact]
     public void OmittedTransformDefaultsToIdentityAndInvalidValuesFailValidation()
     {
-        var definition = SceneDefinitionSerializer.FromJson(
+        var definition = SceneDefinitionSerializer.Instance.FromJson(
             "{\"Layers\":[{\"Columns\":1,\"Rows\":1,\"TileWidth\":16,\"TileHeight\":16,\"Tiles\":[{\"X\":0,\"Y\":0}]}]}");
 
         Assert.Equal(TileTransform.Identity, definition.Layers[0].Tiles[0].Transform);
@@ -355,8 +355,8 @@ public sealed class SceneTileTransformTests
         Assert.Contains(layer[0, 0], layer.CoordinateSystem.GetSceneLayerTilesInPixelRange(layer, query, true));
         Assert.Empty(layer.CoordinateSystem.GetSceneLayerTilesInPixelRange(layer, query, false));
 
-        using var restored = SceneDefinitionSerializer.ToScene(
-            SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(scene)));
+        using var restored = SceneDefinitionSerializer.Instance.ToScene(
+            SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(scene)));
 
         var restoredLayer = restored.SceneLayers.Single();
 

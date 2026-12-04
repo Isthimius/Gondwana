@@ -167,7 +167,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
     public TilesheetDefinition LoadTilesheet(AuthoringResource resource, string? identity)
     {
         using var stream = Open(resource, AssetTypes.TilesheetDefinition);
-        return TilesheetDefinitionSerializer.Load(stream, identity);
+        return TilesheetDefinitionSerializer.Instance.Load(stream, identity);
     }
 
     /// <summary>Resolves a dragged frame against the exact persisted GTS member and its image.</summary>
@@ -253,7 +253,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
     public AnimationDefinition LoadAnimation(AuthoringResource resource, string? identity)
     {
         using var stream = Open(resource, AssetTypes.AnimationDefinition);
-        return AnimationDefinitionSerializer.Load(stream, identity);
+        return AnimationDefinitionSerializer.Instance.Load(stream, identity);
     }
 
     /// <summary>Resolves a saved animation and validates the tilesheet coordinates and image of each frame.</summary>
@@ -327,7 +327,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
         using var stream = Open(resource, AssetTypes.SpriteDefinition);
         using var reader = new StreamReader(stream);
 
-        return SpriteDefinitionSerializer.FromDocumentJson(reader.ReadToEnd(), resource.EntryName ?? resource.Path)
+        return SpriteDefinitionSerializer.Instance.FromDocumentJson(reader.ReadToEnd(), resource.EntryName ?? resource.Path)
             .Definitions;
     }
 
@@ -338,11 +338,11 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
 
         return resource.AssetType switch
         {
-            AssetTypes.TilesheetDefinition => TilesheetDefinitionSerializer.LoadAll(stream).Select(item => item.Name)
+            AssetTypes.TilesheetDefinition => TilesheetDefinitionSerializer.Instance.LoadAll(stream).Select(item => item.Name)
                 .ToArray(),
-            AssetTypes.AnimationDefinition => AnimationDefinitionSerializer.LoadAll(stream).Select(item => item.Key)
+            AssetTypes.AnimationDefinition => AnimationDefinitionSerializer.Instance.LoadAll(stream).Select(item => item.Key)
                 .ToArray(),
-            AssetTypes.SceneDefinition => SceneDefinitionSerializer.LoadAll(stream).Select(item => item.ID).ToArray(),
+            AssetTypes.SceneDefinition => SceneDefinitionSerializer.Instance.LoadAll(stream).Select(item => item.ID).ToArray(),
             _ => throw new InvalidDataException($"Unsupported resource type: {resource.AssetType}.")
         };
     }
@@ -355,7 +355,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
     public SceneDefinition LoadScene(AuthoringResource resource, string? identity)
     {
         using var stream = Open(resource, AssetTypes.SceneDefinition);
-        return SceneDefinitionSerializer.Load(stream, identity);
+        return SceneDefinitionSerializer.Instance.Load(stream, identity);
     }
 
     /// <summary>Decodes the selected image source without applying the tilesheet's alpha mask.</summary>

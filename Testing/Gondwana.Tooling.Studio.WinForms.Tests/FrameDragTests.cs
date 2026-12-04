@@ -32,7 +32,7 @@ public sealed partial class CompositionTests
 
             using var gts = new MemoryStream(
                 Encoding.UTF8.GetBytes(
-                    TilesheetDefinitionSerializer.ToDocumentJson(
+                    TilesheetDefinitionSerializer.Instance.ToDocumentJson(
                         new()
                         {
                             Definitions =

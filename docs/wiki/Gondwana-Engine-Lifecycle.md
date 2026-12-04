@@ -672,3 +672,8 @@ Shutdown
 ```
 
 That is the Gondwana lifecycle in practice: **host composes**, **engine cycles**, **events signal phase changes**, and **disposal shuts the whole graph down in order**.
+
+Native content conversion and persistence are available through `Engine.Instance.Serializers`
+(`Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio`). Managers own live resources.
+Independent authoring code uses each definition serializer's `.Instance` directly; serializer
+access does not require engine initialization. See [Native Content Serialization](https://github.com/Isthimius/Gondwana/wiki/Native-Content-Serialization).

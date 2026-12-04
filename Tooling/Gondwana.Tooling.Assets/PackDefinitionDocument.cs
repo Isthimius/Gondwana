@@ -41,11 +41,11 @@ internal sealed class PackDefinitionDocument
 
         object document = type switch
         {
-            AssetTypes.TilesheetDefinition => TilesheetDefinitionSerializer.FromDocumentJson(json, identity),
-            AssetTypes.AnimationDefinition => AnimationDefinitionSerializer.FromDocumentJson(json, identity),
-            AssetTypes.SceneDefinition => SceneDefinitionSerializer.FromDocumentJson(json, identity),
-            AssetTypes.SpriteDefinition => SpriteDefinitionSerializer.FromDocumentJson(json, identity),
-            AssetTypes.AudioDefinition => AudioDefinitionSerializer.FromDocumentJson(json, identity),
+            AssetTypes.TilesheetDefinition => TilesheetDefinitionSerializer.Instance.FromDocumentJson(json, identity),
+            AssetTypes.AnimationDefinition => AnimationDefinitionSerializer.Instance.FromDocumentJson(json, identity),
+            AssetTypes.SceneDefinition => SceneDefinitionSerializer.Instance.FromDocumentJson(json, identity),
+            AssetTypes.SpriteDefinition => SpriteDefinitionSerializer.Instance.FromDocumentJson(json, identity),
+            AssetTypes.AudioDefinition => AudioDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             _ => throw new ArgumentOutOfRangeException(nameof(type))
         };
 
@@ -203,11 +203,11 @@ internal sealed class PackDefinitionDocument
     {
         var errors = _document switch
         {
-            TilesheetDefinitionDocument document => TilesheetDefinitionSerializer.ValidateDocument(document),
-            AnimationDefinitionDocument document => AnimationDefinitionSerializer.ValidateDocument(document),
-            SceneDefinitionDocument document => SceneDefinitionSerializer.ValidateDocument(document),
-            SpriteDefinitionDocument document => SpriteDefinitionSerializer.ValidateDocument(document),
-            AudioDefinitionDocument document => AudioDefinitionSerializer.ValidateDocument(document),
+            TilesheetDefinitionDocument document => TilesheetDefinitionSerializer.Instance.ValidateDocument(document),
+            AnimationDefinitionDocument document => AnimationDefinitionSerializer.Instance.ValidateDocument(document),
+            SceneDefinitionDocument document => SceneDefinitionSerializer.Instance.ValidateDocument(document),
+            SpriteDefinitionDocument document => SpriteDefinitionSerializer.Instance.ValidateDocument(document),
+            AudioDefinitionDocument document => AudioDefinitionSerializer.Instance.ValidateDocument(document),
             _ => throw new InvalidOperationException("Unknown native document.")
         };
 
@@ -266,11 +266,11 @@ internal sealed class PackDefinitionDocument
 
         var json = _document switch
         {
-            TilesheetDefinitionDocument document => TilesheetDefinitionSerializer.ToDocumentJson(document),
-            AnimationDefinitionDocument document => AnimationDefinitionSerializer.ToDocumentJson(document),
-            SceneDefinitionDocument document => SceneDefinitionSerializer.ToDocumentJson(document),
-            SpriteDefinitionDocument document => SpriteDefinitionSerializer.ToDocumentJson(document),
-            AudioDefinitionDocument document => AudioDefinitionSerializer.ToDocumentJson(document),
+            TilesheetDefinitionDocument document => TilesheetDefinitionSerializer.Instance.ToDocumentJson(document),
+            AnimationDefinitionDocument document => AnimationDefinitionSerializer.Instance.ToDocumentJson(document),
+            SceneDefinitionDocument document => SceneDefinitionSerializer.Instance.ToDocumentJson(document),
+            SpriteDefinitionDocument document => SpriteDefinitionSerializer.Instance.ToDocumentJson(document),
+            AudioDefinitionDocument document => AudioDefinitionSerializer.Instance.ToDocumentJson(document),
             _ => throw new InvalidOperationException("Unknown native document.")
         };
 

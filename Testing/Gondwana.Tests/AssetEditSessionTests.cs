@@ -98,7 +98,7 @@ public sealed class AssetEditSessionTests : IDisposable
 
         var sheetPath = Path.Combine(_root, "tiles.gts");
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             sheetPath,
             new TilesheetDefinition
             {
@@ -420,7 +420,7 @@ public sealed class AssetEditSessionTests : IDisposable
         File.WriteAllBytes(image, [1]);
         var sheetPath = Path.Combine(_root, "tiles.gts");
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             sheetPath,
             new TilesheetDefinition { Name = "tiles", Image = new() { FilePath = "art.png" } });
 
@@ -455,14 +455,14 @@ public sealed class AssetEditSessionTests : IDisposable
         Assert.Single(source.GetAllEntries());
         edits.History.Redo();
         Assert.False(edits.History.IsDirty);
-        var definition = TilesheetDefinitionSerializer.Load(adopted, "nested/tiles.gts");
+        var definition = TilesheetDefinitionSerializer.Instance.Load(adopted, "nested/tiles.gts");
         Assert.Equal(image, Path.GetFullPath(definition.Image.FilePath!, Path.GetDirectoryName(destination)!));
         Assert.Equal(destination, edits.Archive.SourcePath);
     }
 
     private static byte[] SheetBytes(string image, bool invalidGeometry = false, string? archive = null) =>
         System.Text.Encoding.UTF8.GetBytes(
-            TilesheetDefinitionSerializer.ToJson(
+            TilesheetDefinitionSerializer.Instance.ToJson(
                 new TilesheetDefinition
                 {
                     Name = "tiles",
@@ -520,7 +520,7 @@ public sealed class AssetEditSessionTests : IDisposable
         edits.History.Undo();
         edits.History.Undo();
         edits.History.Redo(); // image is still absent, but its saved target must remain the adopted archive
-        var definition = TilesheetDefinitionSerializer.Load(saved, "tiles.gts");
+        var definition = TilesheetDefinitionSerializer.Instance.Load(saved, "tiles.gts");
         Assert.Equal(saved.SourcePath, Path.GetFullPath(definition.Image.AssetsFilePath!, _root));
         Assert.Null(saved.Get(AssetTypes.Image, "later.png"));
         edits.History.Redo();
@@ -654,7 +654,7 @@ public sealed class AssetEditSessionTests : IDisposable
         edits.AcceptSavedArchive(adopted);
         edits.History.Undo();
         edits.History.Redo();
-        var definition = TilesheetDefinitionSerializer.Load(adopted, "tiles.gts");
+        var definition = TilesheetDefinitionSerializer.Instance.Load(adopted, "tiles.gts");
         var resolved = Path.GetFullPath(definition.Image.AssetsFilePath!, _root);
         Assert.True(DefinitionReferenceDiscovery.Paths.Equals(adopted.SourcePath, resolved));
 

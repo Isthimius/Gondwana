@@ -518,7 +518,7 @@ public sealed class TilesheetRegistry : IDisposable
     /// <returns>The loaded runtime content.</returns>
     public IReadOnlyList<Tilesheet> LoadAllFromDefinitionFile(string gtsPath, bool trackProvenance) =>
         LoadAllDefinitions(
-            TilesheetDefinitionSerializer.LoadDocumentCore(gtsPath, trackProvenance: trackProvenance),
+            TilesheetDefinitionSerializer.Instance.LoadDocumentCore(gtsPath, trackProvenance: trackProvenance),
             Path.GetDirectoryName(Path.GetFullPath(gtsPath)),
             null,
             trackProvenance: trackProvenance);
@@ -562,7 +562,7 @@ public sealed class TilesheetRegistry : IDisposable
     /// <returns>The loaded runtime content.</returns>
     public IReadOnlyList<Tilesheet> LoadAllFromDefinitionAsset(AssetsFile assetsFile, string gtsEntryName, bool trackProvenance) =>
         LoadAllDefinitions(
-            TilesheetDefinitionSerializer.LoadDocumentCore(assetsFile, gtsEntryName, trackProvenance: trackProvenance),
+            TilesheetDefinitionSerializer.Instance.LoadDocumentCore(assetsFile, gtsEntryName, trackProvenance: trackProvenance),
             string.IsNullOrWhiteSpace(assetsFile.SourcePath)
                 ? null
                 : Path.GetDirectoryName(Path.GetFullPath(assetsFile.SourcePath)),
@@ -575,7 +575,7 @@ public sealed class TilesheetRegistry : IDisposable
         AssetsFile? archive,
         bool trackProvenance)
     {
-        var errors = TilesheetDefinitionSerializer.ValidateDocument(document);
+        var errors = TilesheetDefinitionSerializer.Instance.ValidateDocument(document);
 
         if (errors.Count != 0)
             throw new InvalidDataException(string.Join(Environment.NewLine, errors));

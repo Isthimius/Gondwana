@@ -69,9 +69,9 @@ public sealed class SceneGscnTests
         tile.SetCollisionProfile("EnemySensor");
         tile.EnableAnimator = true;
 
-        var definition = SceneDefinitionSerializer.FromScene(original);
-        var json = SceneDefinitionSerializer.ToJson(definition);
-        var jsonDefinition = SceneDefinitionSerializer.FromJson(json);
+        var definition = SceneDefinitionSerializer.Instance.FromScene(original);
+        var json = SceneDefinitionSerializer.Instance.ToJson(definition);
+        var jsonDefinition = SceneDefinitionSerializer.Instance.FromJson(json);
 
         Assert.Equal(SceneDefinitionSourceKind.Generated, definition.Source.Kind);
         Assert.DoesNotContain("$id", json);
@@ -80,7 +80,7 @@ public sealed class SceneGscnTests
         Assert.DoesNotContain("SceneLayerTileArray", json);
         Assert.DoesNotContain("\"CollisionsEnabled\"", json);
 
-        using var restored = SceneDefinitionSerializer.ToScene(jsonDefinition);
+        using var restored = SceneDefinitionSerializer.Instance.ToScene(jsonDefinition);
 
         Assert.Equal(original.ID, restored.ID);
         var restoredLayer = Assert.Single(restored.SceneLayers);
@@ -174,20 +174,20 @@ public sealed class SceneGscnTests
         else
             tile.TileAnimator.SetCurrentCycle(animationKey);
 
-        var definition = SceneDefinitionSerializer.FromScene(original);
+        var definition = SceneDefinitionSerializer.Instance.FromScene(original);
         var tileDefinition = Assert.Single(Assert.Single(definition.Layers).Tiles);
 
         Assert.True(tileDefinition.EnableAnimator);
         Assert.Equal(animationKey, tileDefinition.AnimationKey);
         Assert.Equal(startAnimation, tileDefinition.StartAnimation);
 
-        var json = SceneDefinitionSerializer.ToJson(definition);
+        var json = SceneDefinitionSerializer.Instance.ToJson(definition);
         Assert.Contains($"\"AnimationKey\": \"{animationKey}\"", json);
         Assert.DoesNotContain("\"CurrentCycle\"", json);
         Assert.DoesNotContain("\"Sequence\"", json);
 
-        using var restored = SceneDefinitionSerializer.ToScene(
-            SceneDefinitionSerializer.FromJson(json));
+        using var restored = SceneDefinitionSerializer.Instance.ToScene(
+            SceneDefinitionSerializer.Instance.FromJson(json));
 
         var restoredTile = Assert.Single(restored.SceneLayers)[0, 0]!;
         Assert.True(restoredTile.EnableAnimator);
@@ -267,7 +267,7 @@ public sealed class SceneGscnTests
             ]
         };
 
-        var exception = Assert.Throws<InvalidDataException>(() => SceneDefinitionSerializer.ToScene(definition));
+        var exception = Assert.Throws<InvalidDataException>(() => SceneDefinitionSerializer.Instance.ToScene(definition));
 
         Assert.Contains(key, exception.Message, StringComparison.Ordinal);
 
@@ -331,7 +331,7 @@ public sealed class SceneGscnTests
             ]
         };
 
-        using var scene = SceneDefinitionSerializer.ToScene(definition);
+        using var scene = SceneDefinitionSerializer.Instance.ToScene(definition);
         var tile = Assert.Single(scene.SceneLayers)[0, 0]!;
 
         Assert.Equal(frameAdjust, tile.AdjustCollisionArea);
@@ -367,7 +367,7 @@ public sealed class SceneGscnTests
             ]
         };
 
-        using var scene = SceneDefinitionSerializer.ToScene(definition);
+        using var scene = SceneDefinitionSerializer.Instance.ToScene(definition);
         var layer = Assert.Single(scene.SceneLayers);
 
         Assert.Null(layer[0, 0]!.Nickname);
@@ -393,8 +393,8 @@ public sealed class SceneGscnTests
             var path = Path.Combine(directory, "scene.gscn");
             var definition = new SceneDefinition();
 
-            SceneDefinitionSerializer.Save(path, definition);
-            var loaded = SceneDefinitionSerializer.Load(path);
+            SceneDefinitionSerializer.Instance.Save(path, definition);
+            var loaded = SceneDefinitionSerializer.Instance.Load(path);
 
             Assert.Equal(SceneDefinitionSourceKind.None, definition.Source.Kind);
             Assert.Equal(SceneDefinitionSourceKind.LooseDefinitionFile, loaded.Source.Kind);
@@ -482,8 +482,8 @@ public sealed class SceneGscnTests
             ]
         };
 
-        var json = SceneDefinitionSerializer.ToJson(definition);
-        var restored = SceneDefinitionSerializer.FromJson(json);
+        var json = SceneDefinitionSerializer.Instance.ToJson(definition);
+        var restored = SceneDefinitionSerializer.Instance.FromJson(json);
 
         var tilesheet = Assert.Single(restored.TilesheetSources);
         Assert.Equal("terrain", tilesheet.Tilesheet);
@@ -540,7 +540,7 @@ public sealed class SceneGscnTests
             ]
         };
 
-        using var scene = SceneDefinitionSerializer.ToScene(definition);
+        using var scene = SceneDefinitionSerializer.Instance.ToScene(definition);
 
         Assert.NotNull(scene);
     }
@@ -592,7 +592,7 @@ public sealed class SceneGscnTests
         using var scene = new Scene();
         scene.AddLayer(1, 1);
 
-        var json = SceneDefinitionSerializer.ToJson(scene);
+        var json = SceneDefinitionSerializer.Instance.ToJson(scene);
         var root = JObject.Parse(json);
 
         Assert.NotNull(root["Layers"]);

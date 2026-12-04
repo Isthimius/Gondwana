@@ -47,14 +47,14 @@ internal static class SceneViewerLauncher
         // Do not mutate the editor document or its packed provenance.
         var members = document.Definitions.Select(member =>
         {
-            var copy = SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(member));
+            var copy = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(member));
             copy.Source = SceneDefinitionSource.PackedDefinitionFile(packed.Path, packed.AssetEntryName!);
             return copy;
         });
 
         try
         {
-            SceneDefinitionSerializer.SaveAll(path, members);
+            SceneDefinitionSerializer.Instance.SaveAll(path, members);
             return path;
         }
         catch

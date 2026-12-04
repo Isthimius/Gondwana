@@ -52,8 +52,8 @@ public sealed class ImportPlan(ExternalImportRequest request)
             "GTS",
             definition,
             member => member.Name,
-            members => TilesheetDefinitionSerializer.ValidateDocument(new() { Definitions = members }),
-            members => TilesheetDefinitionSerializer.ToDocumentJson(new() { Definitions = members }));
+            members => TilesheetDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = members }),
+            members => TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = members }));
     }
 
     /// <summary>Adds an animation member to the output document at the provider-chosen filename.</summary>
@@ -71,8 +71,8 @@ public sealed class ImportPlan(ExternalImportRequest request)
             "GANI",
             definition,
             member => member.Key,
-            members => AnimationDefinitionSerializer.ValidateDocument(new() { Definitions = members }),
-            members => AnimationDefinitionSerializer.ToDocumentJson(new() { Definitions = members }));
+            members => AnimationDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = members }),
+            members => AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = members }));
     }
 
     /// <summary>Adds a scene member to the output document at the provider-chosen filename.</summary>
@@ -90,8 +90,8 @@ public sealed class ImportPlan(ExternalImportRequest request)
             "GSCN",
             definition,
             member => member.ID,
-            members => SceneDefinitionSerializer.ValidateDocument(new() { Definitions = members }),
-            members => SceneDefinitionSerializer.ToDocumentJson(new() { Definitions = members }));
+            members => SceneDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = members }),
+            members => SceneDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = members }));
     }
 
     /// <summary>Adds a sprite member to the output document at the provider-chosen filename.</summary>
@@ -109,8 +109,8 @@ public sealed class ImportPlan(ExternalImportRequest request)
             "GSPR",
             definition,
             member => member.Key,
-            members => SpriteDefinitionSerializer.ValidateDocument(new() { Definitions = members }),
-            members => SpriteDefinitionSerializer.ToDocumentJson(new() { Definitions = members }));
+            members => SpriteDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = members }),
+            members => SpriteDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = members }));
     }
 
     /// <summary>Adds an audio member to the output document at the provider-chosen filename.</summary>
@@ -128,8 +128,8 @@ public sealed class ImportPlan(ExternalImportRequest request)
             "GSND",
             definition,
             member => member.Key,
-            members => AudioDefinitionSerializer.ValidateDocument(new() { Definitions = members }),
-            members => AudioDefinitionSerializer.ToDocumentJson(new() { Definitions = members }));
+            members => AudioDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = members }),
+            members => AudioDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = members }));
     }
 
     /// <summary>Adds raw bytes without native-document grouping, validation, or serialization.</summary>
@@ -342,11 +342,11 @@ public sealed class ImportPlan(ExternalImportRequest request)
                 {
                     existingKeys = Path.GetExtension(file).ToLowerInvariant() switch
                     {
-                        ".gts" => TilesheetDefinitionSerializer.LoadAll(file).Select(member => "GTS:" + member.Name),
-                        ".gani" => AnimationDefinitionSerializer.LoadAll(file).Select(member => "GANI:" + member.Key),
-                        ".gscn" => SceneDefinitionSerializer.LoadAll(file).Select(member => "GSCN:" + member.ID),
-                        ".gspr" => SpriteDefinitionSerializer.LoadAll(file).Select(member => "GSPR:" + member.Key),
-                        ".gsnd" => AudioDefinitionSerializer.LoadAll(file).Select(member => "GSND:" + member.Key),
+                        ".gts" => TilesheetDefinitionSerializer.Instance.LoadAll(file).Select(member => "GTS:" + member.Name),
+                        ".gani" => AnimationDefinitionSerializer.Instance.LoadAll(file).Select(member => "GANI:" + member.Key),
+                        ".gscn" => SceneDefinitionSerializer.Instance.LoadAll(file).Select(member => "GSCN:" + member.ID),
+                        ".gspr" => SpriteDefinitionSerializer.Instance.LoadAll(file).Select(member => "GSPR:" + member.Key),
+                        ".gsnd" => AudioDefinitionSerializer.Instance.LoadAll(file).Select(member => "GSND:" + member.Key),
                         _ => []
                     };
                 }

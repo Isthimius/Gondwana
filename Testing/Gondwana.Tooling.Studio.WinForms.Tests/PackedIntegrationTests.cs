@@ -58,7 +58,7 @@ public sealed partial class CompositionTests
             var path = CreatePreviewArchive(root, "assets.gaf", Color.LimeGreen);
             var spritePath = Path.Combine(root, "actors.gspr");
 
-            SpriteDefinitionSerializer.Save(
+            SpriteDefinitionSerializer.Instance.Save(
                 spritePath,
                 new SpriteDefinition
                 {
@@ -164,7 +164,7 @@ public sealed partial class CompositionTests
             encrypted.Save();
 
         var loose = Path.Combine(root, "preview.gani");
-        AnimationDefinitionSerializer.Save(loose, PreviewAnimation("encrypted.gaf"));
+        AnimationDefinitionSerializer.Instance.Save(loose, PreviewAnimation("encrypted.gaf"));
         using var studio = Host(root);
         int prompts = 0;
 
@@ -284,7 +284,7 @@ public sealed partial class CompositionTests
             encrypted.Save();
 
         var loose = Path.Combine(root, "loose.gani");
-        AnimationDefinitionSerializer.Save(loose, PreviewAnimation("encrypted.gaf"));
+        AnimationDefinitionSerializer.Instance.Save(loose, PreviewAnimation("encrypted.gaf"));
 
         var packedDocument = new WorkspaceSessionDocument(
             Path.GetFullPath(path),

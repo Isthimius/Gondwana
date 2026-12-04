@@ -59,7 +59,7 @@ public sealed partial class AudioDocument
         path = Path.GetFullPath(path);
         var location = new AssetLocation(AssetTypes.AudioDefinition, path);
         var version = DocumentSourceVersion.Read(location);
-        var definitions = AudioDefinitionSerializer.LoadAll(path).ToList();
+        var definitions = AudioDefinitionSerializer.Instance.LoadAll(path).ToList();
         DocumentSourceSave.Verify(location, version);
 
         if (definitions.Count == 0)
@@ -168,7 +168,7 @@ public sealed partial class AudioDocument
     /// <summary>Validates all logical definitions and their document-level identities without loading runtime resources.</summary>
     /// <returns>The validation errors; an empty collection indicates that validation passed.</returns>
     public IReadOnlyList<string> Validate() =>
-        AudioDefinitionSerializer.ValidateDocument(new AudioDefinitionDocument { Definitions = _definitions });
+        AudioDefinitionSerializer.Instance.ValidateDocument(new AudioDefinitionDocument { Definitions = _definitions });
 
     /// <summary>Saves every logical member to a loose file, rebases dependencies, and adopts that file as the editing location.</summary>
     /// <param name="path">Destination path; missing parent directories are created and existing files may be overwritten.</param>
@@ -181,7 +181,7 @@ public sealed partial class AudioDocument
     public void Save(string path, bool allowInvalid = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var errors = AudioDefinitionSerializer.ValidateDocument(new() { Definitions = _definitions });
+        var errors = AudioDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = _definitions });
 
         if (!allowInvalid && errors.Count > 0)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
@@ -205,7 +205,7 @@ public sealed partial class AudioDocument
 
         var snapshots = _definitions.Select(member =>
         {
-            var clone = AudioDefinitionSerializer.FromJson(AudioDefinitionSerializer.ToJson(member));
+            var clone = AudioDefinitionSerializer.Instance.FromJson(AudioDefinitionSerializer.Instance.ToJson(member));
 
             clone.Source = PackedLocation is { } packed
                 ? AudioDefinitionSource.PackedDefinitionFile(packed.Path, packed.AssetEntryName!)
@@ -217,9 +217,9 @@ public sealed partial class AudioDocument
         var installed = DocumentSourceSave.Save(
             location,
             expected,
-            check => AudioDefinitionSerializer.SaveAll(path, snapshots, check));
+            check => AudioDefinitionSerializer.Instance.SaveAll(path, snapshots, check));
 
-        var saved = AudioDefinitionSerializer.LoadAll(path);
+        var saved = AudioDefinitionSerializer.Instance.LoadAll(path);
         DocumentSourceSave.Verify(location, installed);
         SourceVersion = installed;
 
@@ -344,7 +344,7 @@ public sealed partial class AudioDocument
     /// <returns>The new independent member.</returns>
     public AudioDefinition DuplicateDefinition()
     {
-        var definition = AudioDefinitionSerializer.FromJson(AudioDefinitionSerializer.ToJson(Definition));
+        var definition = AudioDefinitionSerializer.Instance.FromJson(AudioDefinitionSerializer.Instance.ToJson(Definition));
         definition.Source = Definition.Source;
         definition.Key = UniqueDefinitionIdentity(Definition.Key + "-copy");
         AddMembers([definition], "Duplicate audio definition");
@@ -421,11 +421,11 @@ public sealed partial class AudioDocument
         var imported = DefinitionImport.Prepare(
             path,
             Definitions,
-            AudioDefinitionSerializer.LoadAll,
+            AudioDefinitionSerializer.Instance.LoadAll,
             select,
             member =>
             {
-                var clone = AudioDefinitionSerializer.FromJson(AudioDefinitionSerializer.ToJson(member));
+                var clone = AudioDefinitionSerializer.Instance.FromJson(AudioDefinitionSerializer.Instance.ToJson(member));
 
                 foreach (var resource in clone.Resources ?? [])
                 {

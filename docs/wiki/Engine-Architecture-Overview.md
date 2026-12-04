@@ -118,3 +118,10 @@ GameHostBase
 
 ## Where to read next
 - [[Gondwana Engine Lifecycle]]
+
+### Native serialization access
+
+`Engine.Instance.Serializers` exposes the five stateless native definition serializer
+singletons. Managers own live resources; serializers convert and persist definitions.
+Independent authoring tools use each serializer's `.Instance` without initializing Engine.
+See [[Native Content Serialization]] for runtime and authoring examples.

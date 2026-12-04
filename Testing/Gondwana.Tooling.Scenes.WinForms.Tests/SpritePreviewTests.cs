@@ -93,7 +93,7 @@ public sealed partial class SceneEditorTests
                 ZOrder = 2
             };
 
-            SpriteDefinitionSerializer.SaveAll(
+            SpriteDefinitionSerializer.Instance.SaveAll(
                 Path.Combine(root, "actors.gspr"),
                 [new() { Key = "actors", Sprites = [back, front] }]);
 
@@ -135,7 +135,7 @@ public sealed partial class SceneEditorTests
             using (var bitmap = new Bitmap(32, 32))
                 bitmap.Save(Path.Combine(root, "atlas.png"));
 
-            TilesheetDefinitionSerializer.Save(
+            TilesheetDefinitionSerializer.Instance.Save(
                 Path.Combine(root, "atlas.gts"),
                 new TilesheetDefinition
                 {
@@ -171,7 +171,7 @@ public sealed partial class SceneEditorTests
             var front = Actor("plain", new(3, 3));
             var back = Actor("overhang", new(3, 3.25f));
 
-            SpriteDefinitionSerializer.Save(
+            SpriteDefinitionSerializer.Instance.Save(
                 Path.Combine(root, "actors.gspr"),
                 new SpriteDefinition
                 {

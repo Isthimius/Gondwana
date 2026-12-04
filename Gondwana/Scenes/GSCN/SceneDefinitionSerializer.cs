@@ -10,8 +10,13 @@ namespace Gondwana.Scenes.GSCN;
 /// <summary>
 /// Provides loading, saving, conversion, and materialization helpers for Gondwana scene (.gscn) files.
 /// </summary>
-public static partial class SceneDefinitionSerializer
+public sealed partial class SceneDefinitionSerializer
 {
+    /// <summary>Gets the stateless serializer shared by runtime and authoring workflows.</summary>
+    public static SceneDefinitionSerializer Instance { get; } = new();
+
+    private SceneDefinitionSerializer() { }
+
     private static readonly JsonSerializerSettings Settings = new()
     {
         Formatting = Formatting.Indented,
@@ -25,7 +30,7 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <returns>The resulting scene definition.</returns>
-    public static SceneDefinition Load(string filePath)
+    public SceneDefinition Load(string filePath)
     {
         return DefinitionDocumentJson.Select(LoadAll(filePath), definition => definition.ID);
     }
@@ -35,7 +40,7 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="stream">The stream supplying the serialized content. The stream remains open.</param>
     /// <returns>The resulting scene definition.</returns>
-    public static SceneDefinition Load(Stream stream)
+    public SceneDefinition Load(Stream stream)
     {
         return DefinitionDocumentJson.Select(LoadAll(stream), definition => definition.ID);
     }
@@ -46,7 +51,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="assetsFile">The assets file containing the requested entry.</param>
     /// <param name="entryName">The entry name inside the assets file.</param>
     /// <returns>The resulting scene definition.</returns>
-    public static SceneDefinition Load(AssetsFile assetsFile, string entryName)
+    public SceneDefinition Load(AssetsFile assetsFile, string entryName)
     {
         return DefinitionDocumentJson.Select(LoadAll(assetsFile, entryName), definition => definition.ID);
     }
@@ -56,7 +61,7 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <param name="definition">The persisted definition to process.</param>
-    public static void Save(string filePath, SceneDefinition definition)
+    public void Save(string filePath, SceneDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         SaveAll(filePath, [definition]);
@@ -67,7 +72,7 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <param name="scene">The scene.</param>
-    public static void Save(string filePath, Scene scene)
+    public void Save(string filePath, Scene scene)
     {
         ArgumentNullException.ThrowIfNull(scene);
         Save(filePath, FromScene(scene));
@@ -77,7 +82,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="filePath">The destination definition document.</param>
     /// <param name="scene">The runtime content to capture.</param>
     /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
-    public static void Save(string filePath, Scene scene, bool includeAuthoringReferences) =>
+    public void Save(string filePath, Scene scene, bool includeAuthoringReferences) =>
         Save(filePath, FromScene(scene, includeAuthoringReferences));
 
     /// <summary>
@@ -85,7 +90,7 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="json">The JSON text to deserialize.</param>
     /// <returns>The deserialized definition.</returns>
-    public static SceneDefinition FromJson(string json) =>
+    public SceneDefinition FromJson(string json) =>
         DefinitionDocumentJson.Select(FromDocumentJson(json).Definitions, definition => definition.ID);
 
     /// <summary>
@@ -93,7 +98,7 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The serialized JSON text.</returns>
-    public static string ToJson(SceneDefinition definition)
+    public string ToJson(SceneDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return JsonConvert.SerializeObject(definition, Settings);
@@ -104,14 +109,14 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="scene">The scene.</param>
     /// <returns>The resulting scene definition.</returns>
-    public static SceneDefinition FromScene(Scene scene) =>
+    public SceneDefinition FromScene(Scene scene) =>
         FromScene(scene, includeAuthoringReferences: true);
 
     /// <summary>Captures runtime state, optionally reconstructing physical authoring references from source fidelity.</summary>
     /// <param name="scene">The runtime content to capture, without modification.</param>
     /// <param name="includeAuthoringReferences">Whether to traverse dependency provenance for optional authoring sources.</param>
     /// <returns>A definition retaining all logical runtime dependencies.</returns>
-    public static SceneDefinition FromScene(Scene scene, bool includeAuthoringReferences)
+    public SceneDefinition FromScene(Scene scene, bool includeAuthoringReferences)
     {
         ArgumentNullException.ThrowIfNull(scene);
 
@@ -183,13 +188,13 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="scene">The scene.</param>
     /// <returns>The serialized JSON text.</returns>
-    public static string ToJson(Scene scene) => ToJson(FromScene(scene));
+    public string ToJson(Scene scene) => ToJson(FromScene(scene));
 
     /// <summary>Serializes captured runtime content, optionally reconstructing authoring references.</summary>
     /// <param name="scene">The runtime content to capture.</param>
     /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
     /// <returns>The runtime definition JSON.</returns>
-    public static string ToJson(Scene scene, bool includeAuthoringReferences) =>
+    public string ToJson(Scene scene, bool includeAuthoringReferences) =>
         ToJson(FromScene(scene, includeAuthoringReferences));
 
     /// <summary>
@@ -199,14 +204,14 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The resulting scene.</returns>
-    public static Scene ToScene(SceneDefinition definition) =>
+    public Scene ToScene(SceneDefinition definition) =>
         ToScene(definition, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="definition">The runtime definition to materialize.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Scene ToScene(SceneDefinition definition, bool trackProvenance)
+    public Scene ToScene(SceneDefinition definition, bool trackProvenance)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
@@ -260,14 +265,14 @@ public static partial class SceneDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <returns>The resulting scene.</returns>
-    public static Scene LoadScene(string filePath) =>
+    public Scene LoadScene(string filePath) =>
         LoadScene(filePath, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="filePath">The physical definition document path.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Scene LoadScene(string filePath, bool trackProvenance) =>
+    public Scene LoadScene(string filePath, bool trackProvenance) =>
         ToScene(
             LoadRuntimeDefinition(filePath, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
@@ -278,7 +283,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="assetsFile">The assets file containing the requested entry.</param>
     /// <param name="entryName">The entry name inside the assets file.</param>
     /// <returns>The resulting scene.</returns>
-    public static Scene LoadScene(AssetsFile assetsFile, string entryName) =>
+    public Scene LoadScene(AssetsFile assetsFile, string entryName) =>
         LoadScene(assetsFile, entryName, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
@@ -286,7 +291,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="entryName">The typed definition document entry name.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Scene LoadScene(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
+    public Scene LoadScene(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
         ToScene(
             LoadRuntimeDefinition(assetsFile, entryName, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);

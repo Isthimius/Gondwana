@@ -120,3 +120,8 @@ Use **current source and tests** when you need to answer:
 - Does this roadmap or wiki statement already exist in code?
 
 If a public-facing answer depends on an exact API signature, verify it against current source even if the wiki shows an example.
+
+Native content conversion and persistence are available through `Engine.Instance.Serializers`
+(`Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio`). Managers own live resources.
+Independent authoring code uses each definition serializer's `.Instance` directly; serializer
+access does not require engine initialization. See [Native Content Serialization](https://github.com/Isthimius/Gondwana/wiki/Native-Content-Serialization).

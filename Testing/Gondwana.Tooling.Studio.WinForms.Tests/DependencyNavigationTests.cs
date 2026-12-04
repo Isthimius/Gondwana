@@ -48,7 +48,7 @@ public sealed partial class CompositionTests
 
         File.WriteAllText(
             file,
-            TilesheetDefinitionSerializer.ToDocumentJson(
+            TilesheetDefinitionSerializer.Instance.ToDocumentJson(
                 new()
                 {
                     Definitions =
@@ -319,7 +319,7 @@ public sealed partial class CompositionTests
         File.WriteAllText(
             file,
             format == "gsnd"
-                ? AudioDefinitionSerializer.ToDocumentJson(
+                ? AudioDefinitionSerializer.Instance.ToDocumentJson(
                     new()
                     {
                         Definitions =
@@ -328,7 +328,7 @@ public sealed partial class CompositionTests
                             new() { Key = "second", Resources = [new() { Key = "new", FilePath = "new.wav" }] }
                         ]
                     })
-                : SpriteDefinitionSerializer.ToDocumentJson(
+                : SpriteDefinitionSerializer.Instance.ToDocumentJson(
                     new()
                     {
                         Definitions =

@@ -69,8 +69,8 @@ internal sealed class ViewerContentCatalog
                 using var stream = archive?.Get(type, source.Entry!);
 
                 var definitions = archive is null
-                    ? TilesheetDefinitionSerializer.LoadAll(source.Path)
-                    : TilesheetDefinitionSerializer.LoadAll(archive, source.Entry!);
+                    ? TilesheetDefinitionSerializer.Instance.LoadAll(source.Path)
+                    : TilesheetDefinitionSerializer.Instance.LoadAll(archive, source.Entry!);
 
                 foreach (var definition in definitions)
                     AddIdentity(_sheets, definition.Name, source);
@@ -78,8 +78,8 @@ internal sealed class ViewerContentCatalog
             else if (type == AssetTypes.AnimationDefinition)
             {
                 var definitions = archive is null
-                    ? AnimationDefinitionSerializer.LoadAll(source.Path)
-                    : AnimationDefinitionSerializer.LoadAll(archive, source.Entry!);
+                    ? AnimationDefinitionSerializer.Instance.LoadAll(source.Path)
+                    : AnimationDefinitionSerializer.Instance.LoadAll(archive, source.Entry!);
 
                 foreach (var definition in definitions)
                     AddIdentity(_animations, definition.Key, source);
@@ -87,8 +87,8 @@ internal sealed class ViewerContentCatalog
             else
             {
                 var definitions = archive is null
-                    ? SpriteDefinitionSerializer.LoadAll(source.Path)
-                    : SpriteDefinitionSerializer.LoadAll(archive, source.Entry!);
+                    ? SpriteDefinitionSerializer.Instance.LoadAll(source.Path)
+                    : SpriteDefinitionSerializer.Instance.LoadAll(archive, source.Entry!);
 
                 foreach (var definition in definitions)
                 {

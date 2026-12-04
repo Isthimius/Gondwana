@@ -21,22 +21,22 @@ public sealed partial class RuntimeAuthoringSeparationTests
     private static Format GetFormat(string format) => format switch
     {
         "gani" => new(
-            json => AnimationDefinitionSerializer.FromJson(json),
+            json => AnimationDefinitionSerializer.Instance.FromJson(json),
             value => AnimationDefinitionValidator.Validate((AnimationDefinition)value),
-            (path, value) => AnimationDefinitionSerializer.Save(path, (AnimationDefinition)value),
-            path => AnimationDefinitionSerializer.Load(path),
+            (path, value) => AnimationDefinitionSerializer.Instance.Save(path, (AnimationDefinition)value),
+            path => AnimationDefinitionSerializer.Instance.Load(path),
             value => ((AnimationDefinition)value).LoadStamp),
         "gscn" => new(
-            json => SceneDefinitionSerializer.FromJson(json),
+            json => SceneDefinitionSerializer.Instance.FromJson(json),
             value => SceneDefinitionValidator.Validate((SceneDefinition)value),
-            (path, value) => SceneDefinitionSerializer.Save(path, (SceneDefinition)value),
-            path => SceneDefinitionSerializer.Load(path),
+            (path, value) => SceneDefinitionSerializer.Instance.Save(path, (SceneDefinition)value),
+            path => SceneDefinitionSerializer.Instance.Load(path),
             value => ((SceneDefinition)value).LoadStamp),
         "gspr" => new(
-            json => SpriteDefinitionSerializer.FromJson(json),
+            json => SpriteDefinitionSerializer.Instance.FromJson(json),
             value => SpriteDefinitionValidator.Validate((SpriteDefinition)value),
-            (path, value) => SpriteDefinitionSerializer.Save(path, (SpriteDefinition)value),
-            path => SpriteDefinitionSerializer.Load(path),
+            (path, value) => SpriteDefinitionSerializer.Instance.Save(path, (SpriteDefinition)value),
+            path => SpriteDefinitionSerializer.Instance.Load(path),
             value => ((SpriteDefinition)value).LoadStamp),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };

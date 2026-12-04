@@ -30,9 +30,9 @@ public sealed partial class CompositionTests
 
         var json = format switch
         {
-            "gani" => AnimationDefinitionSerializer.ToDocumentJson(
+            "gani" => AnimationDefinitionSerializer.Instance.ToDocumentJson(
                 new() { Definitions = [PreviewAnimation("assets.gaf")] }),
-            "gspr" => SpriteDefinitionSerializer.ToDocumentJson(
+            "gspr" => SpriteDefinitionSerializer.Instance.ToDocumentJson(
                 new()
                 {
                     Definitions =
@@ -56,7 +56,7 @@ public sealed partial class CompositionTests
                         }
                     ]
                 }),
-            _ => AudioDefinitionSerializer.ToDocumentJson(
+            _ => AudioDefinitionSerializer.Instance.ToDocumentJson(
                 new()
                 {
                     Definitions =
@@ -445,15 +445,15 @@ public sealed partial class CompositionTests
 
     private static string NativeJson(string format, string first = "first") => format switch
     {
-        "gts" => TilesheetDefinitionSerializer.ToDocumentJson(
+        "gts" => TilesheetDefinitionSerializer.Instance.ToDocumentJson(
             new() { Definitions = [new() { Name = first }, new() { Name = "sibling" }] }),
-        "gani" => AnimationDefinitionSerializer.ToDocumentJson(
+        "gani" => AnimationDefinitionSerializer.Instance.ToDocumentJson(
             new() { Definitions = [new() { Key = first }, new() { Key = "sibling" }] }),
-        "gscn" => SceneDefinitionSerializer.ToDocumentJson(
+        "gscn" => SceneDefinitionSerializer.Instance.ToDocumentJson(
             new() { Definitions = [new() { ID = first }, new() { ID = "sibling" }] }),
-        "gspr" => SpriteDefinitionSerializer.ToDocumentJson(
+        "gspr" => SpriteDefinitionSerializer.Instance.ToDocumentJson(
             new() { Definitions = [new() { Key = first }, new() { Key = "sibling" }] }),
-        "gsnd" => AudioDefinitionSerializer.ToDocumentJson(
+        "gsnd" => AudioDefinitionSerializer.Instance.ToDocumentJson(
             new() { Definitions = [new() { Key = first }, new() { Key = "sibling" }] }),
         _ => throw new ArgumentException(format)
     };
@@ -771,7 +771,7 @@ public sealed partial class CompositionTests
 
                 using var externalEntry = new MemoryStream(
                     Encoding.UTF8.GetBytes(
-                        TilesheetDefinitionSerializer.ToDocumentJson(
+                        TilesheetDefinitionSerializer.Instance.ToDocumentJson(
                             new() { Definitions = [new() { Name = "external" }] })));
 
                 changed.Add(

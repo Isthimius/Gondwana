@@ -23,7 +23,7 @@ public sealed partial class CompositionTests
         Assert.Null(lease);
         Assert.True(tab.Document.Dirty());
         Assert.True(tab.Enabled);
-        Assert.Equal("original", TilesheetDefinitionSerializer.LoadAll(path)[0].Name);
+        Assert.Equal("original", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);
     });
 
     [Fact]
@@ -65,6 +65,6 @@ public sealed partial class CompositionTests
         Assert.Equal(accepted, tab.Document.AcceptedSource);
         Assert.Same(history, tab.Document.History);
         Assert.Equal("before", tab.Document.SelectedMember);
-        Assert.Equal("after", TilesheetDefinitionSerializer.LoadAll(path)[0].Name);
+        Assert.Equal("after", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);
     });
 }

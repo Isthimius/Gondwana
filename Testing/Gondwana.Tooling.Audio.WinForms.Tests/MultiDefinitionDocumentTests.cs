@@ -18,7 +18,7 @@ public sealed class MultiDefinitionDocumentTests
             var path = Path.Combine(root, "members.gsnd");
             var first = new AudioDefinition { Key = "first" };
             var second = new AudioDefinition { Key = "second" };
-            AudioDefinitionSerializer.SaveAll(path, [first, second]);
+            AudioDefinitionSerializer.Instance.SaveAll(path, [first, second]);
             var document = AudioDocument.Open(path);
             var original = document.Definition;
             document.SelectDefinition(document.Definitions[1]);
@@ -35,7 +35,7 @@ public sealed class MultiDefinitionDocumentTests
             document.Save(destination, allowInvalid: true);
             Assert.False(document.IsDirty);
             Assert.Same(original, document.SelectedDefinition);
-            Assert.Equal(3, AudioDefinitionSerializer.LoadAll(destination).Count);
+            Assert.Equal(3, AudioDefinitionSerializer.Instance.LoadAll(destination).Count);
             Assert.Equal("second", document.Definitions[1].Key);
         }
         finally

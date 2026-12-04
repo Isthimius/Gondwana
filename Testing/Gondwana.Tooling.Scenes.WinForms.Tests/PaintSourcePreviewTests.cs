@@ -193,7 +193,7 @@ public sealed partial class SceneEditorTests
     private static void AddPaintPreviewAnimation(SceneEditorControl editor, string root)
     {
         string path = Path.Combine(root, "paint.gani");
-        AnimationDefinitionSerializer.Save(path, new AnimationDefinition
+        AnimationDefinitionSerializer.Instance.Save(path, new AnimationDefinition
         {
             Key = "paint.cycle",
             CycleType = CycleType.Repeating,

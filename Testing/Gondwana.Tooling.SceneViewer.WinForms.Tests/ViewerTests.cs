@@ -186,19 +186,19 @@ public sealed partial class ViewerTests : IDisposable
     {
         WriteContent();
         var sheetPath = Path.Combine(_directory, "sheet.gts");
-        var sheet = TilesheetDefinitionSerializer.Load(sheetPath);
-        var unusedSheet = TilesheetDefinitionSerializer.FromJson(TilesheetDefinitionSerializer.ToJson(sheet));
+        var sheet = TilesheetDefinitionSerializer.Instance.Load(sheetPath);
+        var unusedSheet = TilesheetDefinitionSerializer.Instance.FromJson(TilesheetDefinitionSerializer.Instance.ToJson(sheet));
         unusedSheet.Name = "unused";
-        TilesheetDefinitionSerializer.SaveAll(sheetPath, [unusedSheet, sheet]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(sheetPath, [unusedSheet, sheet]);
         var animationPath = Path.Combine(_directory, "animation.gani");
-        var animation = AnimationDefinitionSerializer.Load(animationPath);
-        var unusedAnimation = AnimationDefinitionSerializer.FromJson(AnimationDefinitionSerializer.ToJson(animation));
+        var animation = AnimationDefinitionSerializer.Instance.Load(animationPath);
+        var unusedAnimation = AnimationDefinitionSerializer.Instance.FromJson(AnimationDefinitionSerializer.Instance.ToJson(animation));
         unusedAnimation.Key = "unused";
-        AnimationDefinitionSerializer.SaveAll(animationPath, [unusedAnimation, animation]);
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
-        var unusedScene = SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(definition));
+        AnimationDefinitionSerializer.Instance.SaveAll(animationPath, [unusedAnimation, animation]);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
+        var unusedScene = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(definition));
         unusedScene.ID = "unused";
-        SceneDefinitionSerializer.SaveAll(ScenePath, [unusedScene, definition]);
+        SceneDefinitionSerializer.Instance.SaveAll(ScenePath, [unusedScene, definition]);
         using var scene = new ViewerSceneLoader().Load(ScenePath, "viewer-test");
         Assert.Equal("viewer-test", scene.ID);
         Assert.Equal("walk", scene[0]![0, 0]!.TileAnimator.CurrentCycle.CycleKey);
@@ -229,9 +229,9 @@ public sealed partial class ViewerTests : IDisposable
     public void GaniOwnTilesheetsAreResolvedRelativeToGani()
     {
         WriteContent();
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources.Clear();
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.True(scene[0]![0, 0]!.EnableAnimator);
     }
@@ -247,28 +247,28 @@ public sealed partial class ViewerTests : IDisposable
 
         using (var archive = AssetsFile.LoadOrCreate(archivePath))
         {
-            var sheet = TilesheetDefinitionSerializer.Load(Path.Combine(_directory, "sheet.gts"));
+            var sheet = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(_directory, "sheet.gts"));
             sheet.Image = new TilesheetImageDefinition { AssetEntryName = "image" };
 
             using var sheetStream = new MemoryStream(
-                System.Text.Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.ToJson(sheet)));
+                System.Text.Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.Instance.ToJson(sheet)));
 
             archive.Add(AssetTypes.TilesheetDefinition, "sheet", sheetStream);
             archive.Add(AssetTypes.Image, Path.Combine(_directory, "image.png"), "image");
-            var animation = AnimationDefinitionSerializer.Load(Path.Combine(_directory, "animation.gani"));
+            var animation = AnimationDefinitionSerializer.Instance.Load(Path.Combine(_directory, "animation.gani"));
             animation.TilesheetSources = [AnimationTilesheetSourceDefinition.Packed("sheet", "content.gaf", "sheet")];
 
             using var animationStream = new MemoryStream(
-                System.Text.Encoding.UTF8.GetBytes(AnimationDefinitionSerializer.ToJson(animation)));
+                System.Text.Encoding.UTF8.GetBytes(AnimationDefinitionSerializer.Instance.ToJson(animation)));
 
             archive.Add(AssetTypes.AnimationDefinition, "walk", animationStream);
             archive.Save();
         }
 
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "content.gaf", "sheet")];
         definition.AnimationSources = [SceneAnimationSourceDefinition.Packed("walk", "content.gaf", "walk")];
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         File.Delete(Path.Combine(_directory, "sheet.gts"));
         File.Delete(Path.Combine(_directory, "animation.gani"));
         using var scene = new ViewerSceneLoader().Load(ScenePath);
@@ -295,15 +295,15 @@ public sealed partial class ViewerTests : IDisposable
     public void CrossCycleLinksAreWiredAfterRegistration()
     {
         WriteContent();
-        var first = AnimationDefinitionSerializer.Load(Path.Combine(_directory, "animation.gani"));
+        var first = AnimationDefinitionSerializer.Instance.Load(Path.Combine(_directory, "animation.gani"));
         first.NextCycleKey = "return";
-        AnimationDefinitionSerializer.Save(Path.Combine(_directory, "animation.gani"), first);
+        AnimationDefinitionSerializer.Instance.Save(Path.Combine(_directory, "animation.gani"), first);
         first.Key = "return";
         first.NextCycleKey = "walk";
-        AnimationDefinitionSerializer.Save(Path.Combine(_directory, "return.gani"), first);
-        var definition = SceneDefinitionSerializer.Load(ScenePath);
+        AnimationDefinitionSerializer.Instance.Save(Path.Combine(_directory, "return.gani"), first);
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.AnimationSources.Add(SceneAnimationSourceDefinition.Loose("return", "return.gani"));
-        SceneDefinitionSerializer.Save(ScenePath, definition);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         var cycle = Assert.Single(Cycle.GetAnimationCycles(), candidate => candidate.CycleKey == "walk");
         Assert.Equal("return", cycle.NextCycle.CycleKey);
@@ -318,9 +318,9 @@ public sealed partial class ViewerTests : IDisposable
     {
         WriteContent();
         File.Copy(Path.Combine(_directory, "sheet.gts"), Path.Combine(_directory, "other.gts"));
-        var animation = AnimationDefinitionSerializer.Load(Path.Combine(_directory, "animation.gani"));
+        var animation = AnimationDefinitionSerializer.Instance.Load(Path.Combine(_directory, "animation.gani"));
         animation.TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("sheet", "other.gts")];
-        AnimationDefinitionSerializer.Save(Path.Combine(_directory, "animation.gani"), animation);
+        AnimationDefinitionSerializer.Instance.Save(Path.Combine(_directory, "animation.gani"), animation);
         var error = Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath));
         Assert.Contains("Multiple loose GTS", error.Message);
         Assert.Contains("sheet.gts", error.Message);
@@ -336,7 +336,7 @@ public sealed partial class ViewerTests : IDisposable
         using (var stream = File.Create(Path.Combine(_directory, "image.png")))
             data.SaveTo(stream);
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             Path.Combine(_directory, "sheet.gts"),
             new TilesheetDefinition
             {
@@ -356,7 +356,7 @@ public sealed partial class ViewerTests : IDisposable
                 ]
             });
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             Path.Combine(_directory, "animation.gani"),
             new AnimationDefinition
             {
@@ -370,7 +370,7 @@ public sealed partial class ViewerTests : IDisposable
                 ]
             });
 
-        SceneDefinitionSerializer.Save(
+        SceneDefinitionSerializer.Instance.Save(
             ScenePath,
             new SceneDefinition
             {

@@ -30,7 +30,7 @@ public sealed partial class SpriteDocument
             archive.SourcePath ?? throw new ArgumentException("Archive requires a physical source path."));
 
         var directory = Path.GetDirectoryName(path)!;
-        var definitions = SpriteDefinitionSerializer.LoadAll(archive, entryName).ToList();
+        var definitions = SpriteDefinitionSerializer.Instance.LoadAll(archive, entryName).ToList();
 
         if (definitions.Count == 0)
             throw new InvalidDataException("Document contains no definitions.");
@@ -53,7 +53,7 @@ public sealed partial class SpriteDocument
     /// <summary>Serializes all members without rebasing or changing document state. The host validates before persistence.</summary>
     /// <returns>A new UTF-8 JSON byte array for the complete definition document.</returns>
     public byte[] SerializePacked() => Encoding.UTF8.GetBytes(
-        SpriteDefinitionSerializer.ToDocumentJson(new() { Definitions = _definitions }));
+        SpriteDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = _definitions }));
 
     /// <summary>Clears the dirty flag and raises <see cref="Changed"/> after the host persists the original packed entry.</summary>
     /// <remarks>Does not write the archive; call only after successful persistence.</remarks>

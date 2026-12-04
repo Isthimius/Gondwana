@@ -113,7 +113,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
                 }).ToList()
             };
 
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.ToDocumentJson(document)));
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.Instance.ToDocumentJson(document)));
             archive.Add(AssetTypes.TilesheetDefinition, "sheets", stream);
             var sheets = TilesheetRegistry.Instance.LoadAllFromDefinitionAsset(archive, "sheets", trackProvenance);
 
@@ -123,7 +123,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
 
                 foreach (var sheet in sheets)
                 {
-                    var captured = TilesheetDefinitionSerializer.FromTilesheet(sheet);
+                    var captured = TilesheetDefinitionSerializer.Instance.FromTilesheet(sheet);
                     Assert.Equal("image.png", captured.Image.AssetEntryName);
                     Assert.Equal(archive.SourcePath, Path.GetFullPath(captured.Image.AssetsFilePath!));
                     Assert.Equal(trackProvenance, sheet.DefinitionProvenance is not null);
@@ -247,7 +247,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
                 data.SaveTo(output);
 
             string path = Path.Combine(directory, "sheet.gts");
-            TilesheetDefinitionSerializer.Save(path, new TilesheetDefinition
+            TilesheetDefinitionSerializer.Instance.Save(path, new TilesheetDefinition
             {
                 Name = "media-opt-out",
                 Image = new() { FilePath = "image.png" },
@@ -256,7 +256,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
 
             using var sheet = TilesheetRegistry.Instance.LoadFromDefinitionFile(path, trackProvenance: false);
             Assert.Null(sheet.DefinitionProvenance);
-            Assert.Equal(image, Path.GetFullPath(TilesheetDefinitionSerializer.FromTilesheet(sheet).Image.FilePath!));
+            Assert.Equal(image, Path.GetFullPath(TilesheetDefinitionSerializer.Instance.FromTilesheet(sheet).Image.FilePath!));
             File.Delete(image);
             Assert.ThrowsAny<Exception>(() => TilesheetRegistry.Instance.LoadFromDefinitionFile(path, trackProvenance: false));
         }

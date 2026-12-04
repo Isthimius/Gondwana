@@ -1,5 +1,9 @@
 GANI is Gondwana's portable definition format for reusable tile animations.
 
+Game code accesses this serializer through `Engine.Instance.Serializers.Animations`.
+The direct `.Instance` examples below also support independent authoring tools without
+engine initialization. Both paths expose the same stateless serializer.
+
 ## Runtime and authoring boundaries
 
 `TilesheetSources` locate definitions for editors. They are optional authoring metadata,
@@ -9,7 +13,7 @@ are still validated and resolved normally.
 
 - `AnimationDefinitionValidator.ValidateRuntime(definition)` checks runtime structure only.
 - `ValidateAuthoring(definition)` checks optional source identities, kinds, and loose/packed locations.
-- `Validate(definition)` and `AnimationDefinitionSerializer.ValidateDocument(document)` combine both.
+- `Validate(definition)` and `AnimationDefinitionSerializer.Instance.ValidateDocument(document)` combine both.
   Structural validators do not open files; contextual checks remain in tooling.
 
 Direct and document materialization and `LoadAllCycles` use runtime validation. Runtime
@@ -20,7 +24,7 @@ structure checks. Both paths reject malformed JSON and invalid document envelope
 materialization still rejects missing runtime dependencies and invalid runtime data.
 
 ```csharp
-var definition = AnimationDefinitionSerializer.FromCycle(
+var definition = AnimationDefinitionSerializer.Instance.FromCycle(
     cycle,
     includeAuthoringReferences: false);
 ```
@@ -58,14 +62,14 @@ single `AssetTypes.AnimationDefinition` GAF entry. GAF remains a typed binary co
 loading or saving a document does not create entries for individual members.
 
 ```csharp
-var selected = AnimationDefinitionSerializer.Load("content.gani", "second");
-var definitions = AnimationDefinitionSerializer.LoadAll("content.gani");
-var document = AnimationDefinitionSerializer.LoadDocument("content.gani");
-AnimationDefinitionSerializer.SaveDocument("copy.gani", document);
-AnimationDefinitionSerializer.SaveAll("copy.gani", definitions);
+var selected = AnimationDefinitionSerializer.Instance.Load("content.gani", "second");
+var definitions = AnimationDefinitionSerializer.Instance.LoadAll("content.gani");
+var document = AnimationDefinitionSerializer.Instance.LoadDocument("content.gani");
+AnimationDefinitionSerializer.Instance.SaveDocument("copy.gani", document);
+AnimationDefinitionSerializer.Instance.SaveAll("copy.gani", definitions);
 
-var packed = AnimationDefinitionSerializer.Load(assetsFile, "content.gani", "second");
-var packedMembers = AnimationDefinitionSerializer.LoadAll(assetsFile, "content.gani");
+var packed = AnimationDefinitionSerializer.Instance.Load(assetsFile, "content.gani", "second");
+var packedMembers = AnimationDefinitionSerializer.Instance.LoadAll(assetsFile, "content.gani");
 ```
 
 `LoadDocument`, `LoadAll`, and member-selecting `Load` also accept readable streams and
@@ -86,7 +90,7 @@ The editor's **Definition** toolbar selects, adds, duplicates, removes, and rena
 Saving writes every member, and Save As rebases references for every member without
 modifying unrelated content. At least one member remains in an editable session.
 
-Use `AnimationDefinitionSerializer.LoadAllCycles` to materialize every member.
+Use `AnimationDefinitionSerializer.Instance.LoadAllCycles` to materialize every member.
 All cycles are created before next-cycle links are wired, including mutual references.
 
 Load-all operations roll back newly created runtime content if a member fails.
@@ -224,12 +228,12 @@ For authoring tools, GANI can also record where that logical tilesheet definitio
 ]
 ```
 
-`AnimationDefinitionSerializer.FromCycle()` records a GTS source location for each
+`AnimationDefinitionSerializer.Instance.FromCycle()` records a GTS source location for each
 distinct referenced tilesheet whose runtime definition matches its recorded
 provenance. Tilesheets without matching provenance are referenced by logical name
 only. `Save(path, cycle)` stores source paths relative to the destination GANI file.
 
-These source entries are **authoring/dependency metadata**. They help editors reopen the correct GTS definitions, but runtime materialization does not load those files. `AnimationDefinitionSerializer.ToCycle(...)` still resolves frame references through `TilesheetRegistry`.
+These source entries are **authoring/dependency metadata**. They help editors reopen the correct GTS definitions, but runtime materialization does not load those files. `AnimationDefinitionSerializer.Instance.ToCycle(...)` still resolves frame references through `TilesheetRegistry`.
 
 Relative source paths are interpreted from the containing GANI file.
 
@@ -371,13 +375,13 @@ Load a definition without creating a runtime cycle:
 using Gondwana.Drawing.Animation.GANI;
 
 AnimationDefinition definition =
-    AnimationDefinitionSerializer.Load("animations/water.gani");
+    AnimationDefinitionSerializer.Instance.Load("animations/water.gani");
 ```
 
 Save a definition:
 
 ```csharp
-AnimationDefinitionSerializer.Save(
+AnimationDefinitionSerializer.Instance.Save(
     "animations/water.gani",
     definition);
 ```
@@ -386,9 +390,9 @@ A runtime `Cycle` can also be converted directly:
 
 ```csharp
 AnimationDefinition definition =
-    AnimationDefinitionSerializer.FromCycle(cycle);
+    AnimationDefinitionSerializer.Instance.FromCycle(cycle);
 
-AnimationDefinitionSerializer.Save(
+AnimationDefinitionSerializer.Instance.Save(
     "animations/water.gani",
     cycle);
 ```
@@ -397,10 +401,10 @@ For in-memory workflows:
 
 ```csharp
 string json =
-    AnimationDefinitionSerializer.ToJson(definition);
+    AnimationDefinitionSerializer.Instance.ToJson(definition);
 
 AnimationDefinition restored =
-    AnimationDefinitionSerializer.FromJson(json);
+    AnimationDefinitionSerializer.Instance.FromJson(json);
 ```
 
 These methods use the GANI definition serializer settings.
@@ -415,7 +419,7 @@ Then:
 
 ```csharp
 Cycle cycle =
-    AnimationDefinitionSerializer.LoadCycle(
+    AnimationDefinitionSerializer.Instance.LoadCycle(
         "animations/water.gani");
 ```
 
@@ -423,7 +427,7 @@ or:
 
 ```csharp
 Cycle cycle =
-    AnimationDefinitionSerializer.ToCycle(definition);
+    AnimationDefinitionSerializer.Instance.ToCycle(definition);
 ```
 
 Materialization:
@@ -509,7 +513,7 @@ Load a packed definition with:
 
 ```csharp
 AnimationDefinition definition =
-    AnimationDefinitionSerializer.Load(
+    AnimationDefinitionSerializer.Instance.Load(
         assetsFile,
         "animations/world.water.gani");
 ```
@@ -518,7 +522,7 @@ Or materialize it directly:
 
 ```csharp
 Cycle cycle =
-    AnimationDefinitionSerializer.LoadCycle(
+    AnimationDefinitionSerializer.Instance.LoadCycle(
         assetsFile,
         "animations/world.water.gani");
 ```

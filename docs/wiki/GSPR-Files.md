@@ -1,5 +1,9 @@
 # GSPR sprite definitions
 
+Game code accesses this serializer through `Engine.Instance.Serializers.Sprites`.
+The direct `.Instance` examples below also support independent authoring tools without
+engine initialization. Both paths expose the same stateless serializer.
+
 ## Runtime and authoring boundaries
 
 `TilesheetSources`, `AnimationSources`, and `SceneSources` locate definitions for editors. They are optional authoring metadata,
@@ -9,7 +13,7 @@ are still validated and resolved normally.
 
 - `SpriteDefinitionValidator.ValidateRuntime(definition)` checks runtime structure only.
 - `ValidateAuthoring(definition)` checks optional source identities, kinds, and loose/packed locations.
-- `Validate(definition)` and `SpriteDefinitionSerializer.ValidateDocument(document)` combine both.
+- `Validate(definition)` and `SpriteDefinitionSerializer.Instance.ValidateDocument(document)` combine both.
   Structural validators do not open files; contextual checks remain in tooling.
 
 Direct and document materialization and `LoadAllSprites` use runtime validation. Runtime
@@ -20,7 +24,7 @@ structure checks. Both paths reject malformed JSON and invalid document envelope
 materialization still rejects missing runtime dependencies and invalid runtime data.
 
 ```csharp
-var definition = SpriteDefinitionSerializer.FromSprites(
+var definition = SpriteDefinitionSerializer.Instance.FromSprites(
     sprites,
     includeAuthoringReferences: false);
 ```
@@ -58,14 +62,14 @@ single `AssetTypes.SpriteDefinition` GAF entry. GAF remains a typed binary conta
 loading or saving a document does not create entries for individual members.
 
 ```csharp
-var selected = SpriteDefinitionSerializer.Load("content.gspr", "second");
-var definitions = SpriteDefinitionSerializer.LoadAll("content.gspr");
-var document = SpriteDefinitionSerializer.LoadDocument("content.gspr");
-SpriteDefinitionSerializer.SaveDocument("copy.gspr", document);
-SpriteDefinitionSerializer.SaveAll("copy.gspr", definitions);
+var selected = SpriteDefinitionSerializer.Instance.Load("content.gspr", "second");
+var definitions = SpriteDefinitionSerializer.Instance.LoadAll("content.gspr");
+var document = SpriteDefinitionSerializer.Instance.LoadDocument("content.gspr");
+SpriteDefinitionSerializer.Instance.SaveDocument("copy.gspr", document);
+SpriteDefinitionSerializer.Instance.SaveAll("copy.gspr", definitions);
 
-var packed = SpriteDefinitionSerializer.Load(assetsFile, "content.gspr", "second");
-var packedMembers = SpriteDefinitionSerializer.LoadAll(assetsFile, "content.gspr");
+var packed = SpriteDefinitionSerializer.Instance.Load(assetsFile, "content.gspr", "second");
+var packedMembers = SpriteDefinitionSerializer.Instance.LoadAll(assetsFile, "content.gspr");
 ```
 
 `LoadDocument`, `LoadAll`, and member-selecting `Load` also accept readable streams and
@@ -89,7 +93,7 @@ modifying unrelated content. At least one member remains in an editable session.
 Legacy roots without `Key` infer it from the filename or packed entry basename.
 Anonymous legacy JSON uses `sprite`; canonical document members must explicitly provide a key.
 
-Use `SpriteDefinitionSerializer.LoadAllSprites` to materialize every member.
+Use `SpriteDefinitionSerializer.Instance.LoadAllSprites` to materialize every member.
 
 Load-all operations roll back newly created runtime content if a member fails.
 For physical packaging, export, move, and deletion workflows, see [Assets Files](Assets-Files). These operations preserve logical member identities; [Reference Relocation](Reference-Relocation) describes scope and safety guarantees.
@@ -129,16 +133,16 @@ editable independently.
 ```csharp
 using Gondwana.Drawing.Sprites.GSPR;
 
-var definition = SpriteDefinitionSerializer.FromSprites(
+var definition = SpriteDefinitionSerializer.Instance.FromSprites(
     SpriteManager.Instance.AllSprites);
-SpriteDefinitionSerializer.Save("actors.gspr", definition);
+SpriteDefinitionSerializer.Instance.Save("actors.gspr", definition);
 
 // Parses data only; creates no runtime sprites.
-var loaded = SpriteDefinitionSerializer.Load("actors.gspr");
+var loaded = SpriteDefinitionSerializer.Instance.Load("actors.gspr");
 var errors = SpriteDefinitionValidator.Validate(loaded);
 
 // Required scenes, layers, and tilesheets must already exist.
-var sprites = SpriteDefinitionSerializer.ToSprites(loaded);
+var sprites = SpriteDefinitionSerializer.Instance.ToSprites(loaded);
 ```
 
 Materialization validates structure, resolves canonical dependencies, creates through SpriteManager, and applies authored state. Each sprite registers once. Failure removes and disposes previously created members of the incoming collection. RenderSize is explicit, independent of SizeNewSpritesToSceneLayer.
@@ -147,7 +151,7 @@ Validation rejects duplicate supplied GUIDs and nonempty nicknames, missing scen
 
 ## Shared authoring sources
 
-`SpriteDefinitionSerializer.FromSprites()` records GTS, GSCN, and GANI source
+`SpriteDefinitionSerializer.Instance.FromSprites()` records GTS, GSCN, and GANI source
 locations for referenced runtime dependencies when their definitions match the
 recorded provenance. Animation sources are collected from registered cycles,
 including `NextCycle` transitions, rather than per-sprite playback clones.

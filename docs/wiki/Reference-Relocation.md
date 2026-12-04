@@ -15,7 +15,7 @@ using Gondwana.Drawing.Tilesheets.GTS;
 
 var sourcePath = Path.GetFullPath("Content/terrain.gts");
 var destinationPath = Path.GetFullPath("Output/terrain.gts");
-var document = TilesheetDefinitionSerializer.LoadDocument(sourcePath);
+var document = TilesheetDefinitionSerializer.Instance.LoadDocument(sourcePath);
 
 var transformed = DefinitionReferenceRelocator.Relocate(
     document,
@@ -30,7 +30,7 @@ var transformed = DefinitionReferenceRelocator.Relocate(
 
 // A later workflow must create the referenced GAF entry and coordinate its commit.
 // This explicitly saves only the transformed definition document.
-TilesheetDefinitionSerializer.SaveDocument(destinationPath, transformed);
+TilesheetDefinitionSerializer.Instance.SaveDocument(destinationPath, transformed);
 ```
 
 Each format has a typed `Relocate` overload. All members are cloned and retained. Only matching physical dependencies are relocated. When the containing document moves, other dependencies are rebased to keep their original targets. When neither a reference nor its containing document changes location, its stored spelling is retained.

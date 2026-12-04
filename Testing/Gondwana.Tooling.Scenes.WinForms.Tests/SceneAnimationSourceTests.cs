@@ -45,9 +45,9 @@ public sealed class SceneAnimationSourceTests
         WithDirectory(root =>
         {
             var (gts, gani) = CreateAnimationSources(root, multipleDefinitions: true);
-            var animation = AnimationDefinitionSerializer.Load(gani);
+            var animation = AnimationDefinitionSerializer.Instance.Load(gani);
             animation.TilesheetSources[0].Tilesheet = "missing";
-            AnimationDefinitionSerializer.Save(gani, animation);
+            AnimationDefinitionSerializer.Instance.Save(gani, animation);
 
             using var source = SceneAnimationSource.Load(gani);
             Assert.Empty(source.Tilesheets);
@@ -100,13 +100,13 @@ public sealed class SceneAnimationSourceTests
         var terrain = Sheet("terrain");
 
         if (multipleDefinitions)
-            TilesheetDefinitionSerializer.SaveAll(gts, [Sheet("unrelated"), terrain]);
+            TilesheetDefinitionSerializer.Instance.SaveAll(gts, [Sheet("unrelated"), terrain]);
         else
-            TilesheetDefinitionSerializer.Save(gts, terrain);
+            TilesheetDefinitionSerializer.Instance.Save(gts, terrain);
 
         var gani = Path.Combine(root, "water.gani");
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             gani,
             new AnimationDefinition
             {

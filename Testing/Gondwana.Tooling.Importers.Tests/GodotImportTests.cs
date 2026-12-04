@@ -71,7 +71,7 @@ public sealed class GodotImportTests : IDisposable
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         Assert.Equal(multiple ? 3 : 2, result.WrittenFiles.Count);
         string file = multiple ? "terrain-source-2-animations.gani" : "terrain-animations.gani";
-        var members = AnimationDefinitionSerializer.LoadAll(Path.Combine(request.OutputDirectory, file));
+        var members = AnimationDefinitionSerializer.Instance.LoadAll(Path.Combine(request.OutputDirectory, file));
         Assert.Equal(2, members.Count);
 
         Assert.Equal(
@@ -83,7 +83,7 @@ public sealed class GodotImportTests : IDisposable
         Assert.Equal(new[] { 0, 1 }, gani.Frames.Select(f => f.XTile));
         Assert.Empty(AnimationDefinitionValidator.Validate(gani));
 
-        var gts = TilesheetDefinitionSerializer.Load(
+        var gts = TilesheetDefinitionSerializer.Instance.Load(
             Path.Combine(request.OutputDirectory, "terrain.gts"),
             multiple ? "terrain.source.2" : "terrain");
 
@@ -91,7 +91,7 @@ public sealed class GodotImportTests : IDisposable
 
         Assert.Equal(
             multiple ? 2 : 1,
-            TilesheetDefinitionSerializer.LoadAll(Path.Combine(request.OutputDirectory, "terrain.gts")).Count);
+            TilesheetDefinitionSerializer.Instance.LoadAll(Path.Combine(request.OutputDirectory, "terrain.gts")).Count);
 
         Assert.Empty(TilesheetDefinitionValidator.Validate(gts, 10, 4));
         Assert.Equal((3L, 1L), TilesheetDefinitionValidator.GridSize(gts.Regions[0]));
@@ -145,7 +145,7 @@ public sealed class GodotImportTests : IDisposable
         Assert.True(new GodotTilesetImporter().Import(request).Analysis.CanImport);
 
         Assert.All(
-            AnimationDefinitionSerializer.Load(
+            AnimationDefinitionSerializer.Instance.Load(
                 Path.Combine(request.OutputDirectory, "terrain-animations.gani"),
                 "terrain.tile.0.0").Frames,
             f => Assert.Equal(0.5, f.DurationSeconds));
@@ -204,7 +204,7 @@ public sealed class GodotImportTests : IDisposable
         var result = new GodotTilesetImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         Assert.Single(result.WrittenFiles);
-        var gts = TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "terrain.gts"));
+        var gts = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "terrain.gts"));
         Assert.Equal("terrain", gts.Name);
         var region = Assert.Single(gts.Regions);
 
@@ -245,7 +245,7 @@ public sealed class GodotImportTests : IDisposable
         var result = new GodotTilesetImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         Assert.Single(result.WrittenFiles); // Native Godot 3 TileSets do not produce GANI.
-        var gts = TilesheetDefinitionSerializer.Load(result.WrittenFiles[0]);
+        var gts = TilesheetDefinitionSerializer.Instance.Load(result.WrittenFiles[0]);
         var region = Assert.Single(gts.Regions);
         Assert.Equal((3L, 2L), TilesheetDefinitionValidator.GridSize(region));
         Assert.Equal(-1, region.RegionMargin.Right);
@@ -271,7 +271,7 @@ public sealed class GodotImportTests : IDisposable
         var result = new GodotTilesetImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         Assert.Equal("terrain.gts", Path.GetFileName(Assert.Single(result.WrittenFiles)));
-        var definitions = TilesheetDefinitionSerializer.LoadAll(result.WrittenFiles.Single()).ToArray();
+        var definitions = TilesheetDefinitionSerializer.Instance.LoadAll(result.WrittenFiles.Single()).ToArray();
 
         Assert.Equal(
             definitions.Select(d => d.Name),
@@ -303,7 +303,7 @@ public sealed class GodotImportTests : IDisposable
 
         Assert.Equal(
             "../nested/atlas.png",
-            TilesheetDefinitionSerializer.Load(result.WrittenFiles.Single()).Image.FilePath);
+            TilesheetDefinitionSerializer.Instance.Load(result.WrittenFiles.Single()).Image.FilePath);
     }
 
     /// <summary>
@@ -449,7 +449,7 @@ public sealed class GodotImportTests : IDisposable
                 4,
                 8,
                 6),
-            TilesheetDefinitionSerializer.Load(result.WrittenFiles.Single()).Regions[0].Area);
+            TilesheetDefinitionSerializer.Instance.Load(result.WrittenFiles.Single()).Regions[0].Area);
     }
 
     /// <summary>
@@ -505,7 +505,7 @@ public sealed class GodotImportTests : IDisposable
             new[] { "terrain-animations.gani", "terrain.gts" }.Order(),
             result.WrittenFiles.Select(Path.GetFileName).Order());
 
-        var gts = TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "terrain.gts"));
+        var gts = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "terrain.gts"));
         Assert.Equal(5, gts.Regions.Count); // Default atlas, three animation frames, one static tile.
 
         Assert.Equal(
@@ -546,7 +546,7 @@ public sealed class GodotImportTests : IDisposable
         Assert.Empty(TilesheetDefinitionValidator.Validate(gts, 16, 16));
 
         var animation =
-            AnimationDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "terrain-animations.gani"));
+            AnimationDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "terrain-animations.gani"));
 
         Assert.Equal("terrain.gts", Assert.Single(animation.TilesheetSources).GtsPath);
         Assert.Equal(new double?[] { 1, 2, 3 }, animation.Frames.Select(f => f.DurationSeconds));

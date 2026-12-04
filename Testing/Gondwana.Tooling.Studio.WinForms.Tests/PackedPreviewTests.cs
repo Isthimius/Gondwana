@@ -30,7 +30,7 @@ public sealed partial class CompositionTests
         var archive = CreatePreviewArchive(root, "assets.gaf", Color.LimeGreen);
         var sheet = PreviewSheet("terrain", packedImage ? "assets.gaf" : null);
         var loose = Path.Combine(root, "world.gts");
-        TilesheetDefinitionSerializer.Save(loose, sheet);
+        TilesheetDefinitionSerializer.Instance.Save(loose, sheet);
         using var packages = new AssetPackageCatalog();
         var resolver = new AuthoringResourceResolver(packages);
 
@@ -57,7 +57,7 @@ public sealed partial class CompositionTests
         var first = CreatePreviewArchive(root, "first.gaf", Color.LimeGreen);
         var second = CreatePreviewArchive(root, "second.gaf", Color.Blue);
         WritePreviewImage(Path.Combine(root, "atlas.png"), Color.Red);
-        TilesheetDefinitionSerializer.Save(Path.Combine(root, "world.gts"), PreviewSheet("terrain"));
+        TilesheetDefinitionSerializer.Instance.Save(Path.Combine(root, "world.gts"), PreviewSheet("terrain"));
         using var packages = new AssetPackageCatalog();
         var resolver = new AuthoringResourceResolver(packages);
 
@@ -100,7 +100,7 @@ public sealed partial class CompositionTests
         var archive = CreatePreviewArchive(content, "assets.gaf", Color.LimeGreen);
         var path = Path.Combine(root, "loose.gani");
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             path,
             PreviewAnimation(absoluteReference ? archive : Path.Combine("content", "assets.gaf")));
 
@@ -240,15 +240,15 @@ public sealed partial class CompositionTests
     {
         var archive = CreatePreviewArchive(root, "assets.gaf", Color.LimeGreen);
         var gts = Path.Combine(root, "loose.gts");
-        TilesheetDefinitionSerializer.Save(gts, PreviewSheet("terrain", "assets.gaf"));
+        TilesheetDefinitionSerializer.Instance.Save(gts, PreviewSheet("terrain", "assets.gaf"));
         var gani = Path.Combine(root, "loose.gani");
-        AnimationDefinitionSerializer.Save(gani, PreviewAnimation("assets.gaf"));
+        AnimationDefinitionSerializer.Instance.Save(gani, PreviewAnimation("assets.gaf"));
         var scene = PreviewScene("assets.gaf");
         var gscn = Path.Combine(root, "loose.gscn");
-        SceneDefinitionSerializer.Save(gscn, scene);
+        SceneDefinitionSerializer.Instance.Save(gscn, scene);
         var gspr = Path.Combine(root, "loose.gspr");
 
-        SpriteDefinitionSerializer.Save(
+        SpriteDefinitionSerializer.Instance.Save(
             gspr,
             new SpriteDefinition()
             {
@@ -348,7 +348,7 @@ public sealed partial class CompositionTests
 
             var animation = PreviewAnimation("missing.gaf");
             var path = Path.Combine(root, "water.gani");
-            AnimationDefinitionSerializer.Save(path, animation);
+            AnimationDefinitionSerializer.Instance.Save(path, animation);
             package.Add(AssetTypes.AnimationDefinition, path, "definitions/water.gani");
             package.Save();
         }
@@ -359,7 +359,7 @@ public sealed partial class CompositionTests
             [SceneAnimationSourceDefinition.Packed("water.flow", "animation.gaf", "definitions/water.gani")];
 
         var scenePath = Path.Combine(root, "scene.gscn");
-        SceneDefinitionSerializer.Save(scenePath, scene);
+        SceneDefinitionSerializer.Instance.Save(scenePath, scene);
         using var editor = new SceneEditorControl(SceneDocument.Open(scenePath));
         var preview = Private(Private(editor, "_preview"), "_renderer");
 
@@ -509,11 +509,11 @@ public sealed partial class CompositionTests
         // A packed GTS may use its own archive for images without serializing that path.
         sheet.Image = new() { AssetEntryName = "images/atlas.png" };
         var gts = Path.Combine(root, "world.gts");
-        TilesheetDefinitionSerializer.SaveAll(gts, [PreviewSheet("unrelated"), sheet]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(gts, [PreviewSheet("unrelated"), sheet]);
         var gani = Path.Combine(root, "water.gani");
-        AnimationDefinitionSerializer.SaveAll(gani, [new() { Key = "unrelated" }, PreviewAnimation(name)]);
+        AnimationDefinitionSerializer.Instance.SaveAll(gani, [new() { Key = "unrelated" }, PreviewAnimation(name)]);
         var gscn = Path.Combine(root, "island.gscn");
-        SceneDefinitionSerializer.SaveAll(gscn, [new() { ID = "unrelated" }, PreviewScene(name)]);
+        SceneDefinitionSerializer.Instance.SaveAll(gscn, [new() { ID = "unrelated" }, PreviewScene(name)]);
         var archive = Path.Combine(root, name);
 
         using var package = AssetsFile.LoadOrCreate(

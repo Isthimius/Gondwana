@@ -162,8 +162,8 @@ public sealed class TilesheetCollisionTypeTests : IDisposable
             ]
         };
 
-        var json = TilesheetDefinitionSerializer.ToJson(definition);
-        var jsonRoundTrip = TilesheetDefinitionSerializer.FromJson(json);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(definition);
+        var jsonRoundTrip = TilesheetDefinitionSerializer.Instance.FromJson(json);
         var jsonRegion = Assert.Single(jsonRoundTrip.Regions);
 
         Assert.Equal(TileCollisionType.Blocking, jsonRegion.CollisionType);
@@ -186,7 +186,7 @@ public sealed class TilesheetCollisionTypeTests : IDisposable
         Assert.True(runtimeRegion.TryGetFrameCollisionTypeOverride(2, 0, out var equalOverride));
         Assert.Equal(TileCollisionType.Blocking, equalOverride);
 
-        var serialized = TilesheetDefinitionSerializer.FromTilesheet(tilesheet);
+        var serialized = TilesheetDefinitionSerializer.Instance.FromTilesheet(tilesheet);
         var serializedRegion = Assert.Single(serialized.Regions);
 
         Assert.Null(serializedRegion.Frames[0].CollisionType);

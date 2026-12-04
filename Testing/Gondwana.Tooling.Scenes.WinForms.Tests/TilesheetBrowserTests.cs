@@ -82,7 +82,7 @@ public sealed partial class SceneEditorTests
         {
             var browser = Assert.IsType<TilesheetSourceBrowser>(tree.Parent);
             string path = Path.Combine(root, "terrain.gts");
-            var definition = TilesheetDefinitionSerializer.Load(path);
+            var definition = TilesheetDefinitionSerializer.Instance.Load(path);
             definition.Regions[0].Area = new Rectangle(0, 0, 576, 416);
             definition.Regions.Add(new() { Name = "empty" });
 
@@ -92,7 +92,7 @@ public sealed partial class SceneEditorTests
             if (missingImage)
                 definition.Image.FilePath = "missing.png";
 
-            TilesheetDefinitionSerializer.Save(path, definition);
+            TilesheetDefinitionSerializer.Instance.Save(path, definition);
             editor.Document.History.ResetSaved();
             editor.ReloadSources();
             Application.DoEvents();

@@ -23,7 +23,7 @@ public sealed partial class CompositionTests
         using (var bitmap = new Bitmap(32, 32))
             bitmap.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             Path.Combine(root, "atlas.gts"),
             new()
             {
@@ -59,7 +59,7 @@ public sealed partial class CompositionTests
 
             using var gani = new MemoryStream(
                 Encoding.UTF8.GetBytes(
-                    AnimationDefinitionSerializer.ToDocumentJson(
+                    AnimationDefinitionSerializer.Instance.ToDocumentJson(
                         new()
                         {
                             Definitions = [new() { Key = "other" }, definition]
