@@ -40,7 +40,7 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
         var definition = new TilesheetDefinition { Name = "Sheet" };
         using var stream = ToStream(definition);
 
-        var loaded = TilesheetDefinitionSerializer.Load(stream);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(stream);
 
         Assert.Equal(TilesheetDefinitionSourceKind.None, loaded.Source.Kind);
     }
@@ -60,7 +60,7 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
 
         using var stream = ToStream(definition);
 
-        var loaded = TilesheetDefinitionSerializer.Load(stream);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(stream);
 
         Assert.Equal("HeroSheet", loaded.Name);
         Assert.Equal("hero.png", loaded.Image.FilePath);
@@ -80,7 +80,7 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
     {
         var path = WriteGtsFile("test.gts", new TilesheetDefinition { Name = "Sheet" });
 
-        var definition = TilesheetDefinitionSerializer.Load(path);
+        var definition = TilesheetDefinitionSerializer.Instance.Load(path);
 
         Assert.Equal(TilesheetDefinitionSourceKind.LooseDefinitionFile, definition.Source.Kind);
         Assert.Equal(Path.GetFullPath(path), definition.Source.GtsFilePath);
@@ -101,7 +101,7 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
 
         var path = WriteGtsFile("pregenerated.gts", definition);
 
-        var loaded = TilesheetDefinitionSerializer.Load(path);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(path);
 
         Assert.Equal(TilesheetDefinitionSourceKind.Generated, loaded.Source.Kind);
     }
@@ -121,7 +121,7 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
 
         var path = WriteGtsFile("none-source.gts", definition);
 
-        var loaded = TilesheetDefinitionSerializer.Load(path);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(path);
 
         Assert.Equal(TilesheetDefinitionSourceKind.LooseDefinitionFile, loaded.Source.Kind);
         Assert.Equal(Path.GetFullPath(path), loaded.Source.GtsFilePath);
@@ -145,9 +145,9 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
 
         var path = GtsPath("saved-none.gts");
 
-        TilesheetDefinitionSerializer.Save(path, definition);
+        TilesheetDefinitionSerializer.Instance.Save(path, definition);
 
-        var loaded = TilesheetDefinitionSerializer.Load(path);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(path);
         Assert.Equal(TilesheetDefinitionSourceKind.LooseDefinitionFile, loaded.Source.Kind);
         Assert.Equal(Path.GetFullPath(path), loaded.Source.GtsFilePath);
     }
@@ -166,9 +166,9 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
 
         var path = GtsPath("saved-loose.gts");
 
-        TilesheetDefinitionSerializer.Save(path, original);
+        TilesheetDefinitionSerializer.Instance.Save(path, original);
 
-        var loaded = TilesheetDefinitionSerializer.Load(path);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(path);
         Assert.DoesNotContain("GtsFilePath", File.ReadAllText(path));
         Assert.Equal(TilesheetDefinitionSourceKind.LooseDefinitionFile, loaded.Source.Kind);
         Assert.Equal(Path.GetFullPath(path), loaded.Source.GtsFilePath);
@@ -188,9 +188,9 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
 
         var path = GtsPath("saved-generated.gts");
 
-        TilesheetDefinitionSerializer.Save(path, original);
+        TilesheetDefinitionSerializer.Instance.Save(path, original);
 
-        var loaded = TilesheetDefinitionSerializer.Load(path);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(path);
         Assert.Equal(TilesheetDefinitionSourceKind.Generated, loaded.Source.Kind);
     }
 
@@ -208,9 +208,9 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
 
         var path = GtsPath("saved-packed.gts");
 
-        TilesheetDefinitionSerializer.Save(path, original);
+        TilesheetDefinitionSerializer.Instance.Save(path, original);
 
-        var loaded = TilesheetDefinitionSerializer.Load(path);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(path);
         Assert.DoesNotContain("/data/assets.gaf", File.ReadAllText(path));
         Assert.Equal(TilesheetDefinitionSourceKind.LooseDefinitionFile, loaded.Source.Kind);
         Assert.Equal(Path.GetFullPath(path), loaded.Source.GtsFilePath);
@@ -227,7 +227,7 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
         var definition = new TilesheetDefinition { Name = "Sheet" };
         var path = GtsPath("created.gts");
 
-        TilesheetDefinitionSerializer.Save(path, definition);
+        TilesheetDefinitionSerializer.Instance.Save(path, definition);
 
         Assert.True(File.Exists(path));
     }
@@ -250,7 +250,7 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
 
         var path = GtsPath("no-mutate.gts");
 
-        TilesheetDefinitionSerializer.Save(path, definition);
+        TilesheetDefinitionSerializer.Instance.Save(path, definition);
 
         // The in-memory object should still report None; Save works on a clone.
         Assert.Equal(TilesheetDefinitionSourceKind.None, definition.Source.Kind);
@@ -264,14 +264,14 @@ public sealed class TilesheetDefinitionSerializerTests : IDisposable
 
     private static MemoryStream ToStream(TilesheetDefinition definition)
     {
-        var json = TilesheetDefinitionSerializer.ToJson(definition);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(definition);
         return new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
     }
 
     private string WriteGtsFile(string fileName, TilesheetDefinition definition)
     {
         var path = GtsPath(fileName);
-        var json = TilesheetDefinitionSerializer.ToJson(definition);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(definition);
         File.WriteAllText(path, json);
         return path;
     }

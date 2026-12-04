@@ -12,6 +12,40 @@ lifecycle; managers and registries own live resources; applications own gameplay
 | GSPR | Sprite placement, presentation, animation assignment, and collisions | `SpriteDefinitionSerializer` |
 | GSND | Audio sources and portable playback settings | `AudioDefinitionSerializer`, `AudioResourceManager` |
 
+## Serializer access
+
+Game code uses `Engine.Instance.Serializers`. Managers own live resources; serializers
+convert and persist native definitions. The facade exposes the actual stateless singleton
+serializers and has no lifecycle or disposal responsibilities.
+
+```csharp
+var serializers = Engine.Instance.Serializers;
+var tilesheet = serializers.Tilesheets.LoadTilesheet("content/terrain.gts");
+var cycle = serializers.Animations.LoadCycle("content/walk.gani");
+var scene = serializers.Scenes.LoadScene("content/level.gscn");
+var sprites = serializers.Sprites.LoadSprites("content/player.gspr");
+```
+
+Independent authoring tools use `SceneDefinitionSerializer.Instance` (and the corresponding
+singleton for each format). Obtaining serializers and manipulating definitions does not
+require Engine initialization. GTS runtime conveniences delegate to TilesheetRegistry;
+its existing ownership, member selection, provenance and rollback rules remain unchanged.
+There is no new GTS stream materializer or GAF serializer.
+
+The invocation syntax is a breaking change. Before:
+
+```csharp
+SceneDefinitionSerializer.Save(path, scene);
+```
+
+After:
+
+```csharp
+SceneDefinitionSerializer.Instance.Save(path, scene);
+// Game code can use the same instance through the facade:
+Engine.Instance.Serializers.Scenes.Save(path, scene);
+```
+
 ## Definition serialization boundaries
 
 Native definition serializers separate content from runtime orchestration:
@@ -75,11 +109,11 @@ Ordinary C# runtime objects can be exported without an editor. For existing runt
 variables `tilesheet`, `cycle`, `scene`, and `sprite`:
 
 ```csharp
-TilesheetDefinitionSerializer.Save("content/terrain.gts", tilesheet);
-AnimationDefinitionSerializer.Save("content/walk.gani", cycle);
-SceneDefinitionSerializer.Save("content/level.gscn", scene);
-SpriteDefinitionSerializer.Save("content/player.gspr", sprite);
-AudioDefinitionSerializer.Save("content/audio.gsnd", Engine.Instance.Managers.AudioResources);
+Engine.Instance.Serializers.Tilesheets.Save("content/terrain.gts", tilesheet);
+Engine.Instance.Serializers.Animations.Save("content/walk.gani", cycle);
+Engine.Instance.Serializers.Scenes.Save("content/level.gscn", scene);
+Engine.Instance.Serializers.Sprites.Save("content/player.gspr", sprite);
+Engine.Instance.Serializers.Audio.Save("content/audio.gsnd", Engine.Instance.Managers.AudioResources);
 ```
 
 A source-less runtime tilesheet bitmap is written as a PNG beside its GTS file.
@@ -98,11 +132,11 @@ registries, colliders, movement controllers, event bindings, and invalidation.
 Load required dependencies before materializing the objects that reference them:
 
 ```csharp
-var tilesheet = TilesheetRegistry.Instance.LoadFromDefinitionFile("content/terrain.gts");
-var cycle = AnimationDefinitionSerializer.LoadCycle("content/walk.gani");
-var scene = SceneDefinitionSerializer.LoadScene("content/level.gscn");
-var sprites = SpriteDefinitionSerializer.LoadSprites("content/player.gspr");
-var audio = AudioDefinitionSerializer.LoadIntoManager("content/audio.gsnd");
+var tilesheet = Engine.Instance.Serializers.Tilesheets.LoadTilesheet("content/terrain.gts");
+var cycle = Engine.Instance.Serializers.Animations.LoadCycle("content/walk.gani");
+var scene = Engine.Instance.Serializers.Scenes.LoadScene("content/level.gscn");
+var sprites = Engine.Instance.Serializers.Sprites.LoadSprites("content/player.gspr");
+var audio = Engine.Instance.Serializers.Audio.LoadIntoManager("content/audio.gsnd");
 ```
 
 Load any required GAF archives before their consumers. A single animation's different

@@ -27,9 +27,9 @@ public sealed partial class RuntimeAuthoringSeparationTests
         {
             captured = original[0] switch
             {
-                Cycle cycle => AnimationDefinitionSerializer.FromCycle(cycle, includeAuthoringReferences: false),
-                Scene scene => SceneDefinitionSerializer.FromScene(scene, includeAuthoringReferences: false),
-                Sprite sprite => SpriteDefinitionSerializer.FromSprites([sprite], includeAuthoringReferences: false),
+                Cycle cycle => AnimationDefinitionSerializer.Instance.FromCycle(cycle, includeAuthoringReferences: false),
+                Scene scene => SceneDefinitionSerializer.Instance.FromScene(scene, includeAuthoringReferences: false),
+                Sprite sprite => SpriteDefinitionSerializer.Instance.FromSprites([sprite], includeAuthoringReferences: false),
                 _ => throw new InvalidOperationException()
             };
         }
@@ -66,12 +66,12 @@ public sealed partial class RuntimeAuthoringSeparationTests
 
         try
         {
-            Assert.Throws<InvalidOperationException>(() => AnimationDefinitionSerializer.FromCycle(dependencies.Cycle));
-            Assert.Throws<InvalidOperationException>(() => SceneDefinitionSerializer.FromScene(dependencies.Scene));
-            Assert.Throws<InvalidOperationException>(() => SpriteDefinitionSerializer.FromSprites([sprite]));
-            var animation = AnimationDefinitionSerializer.FromCycle(dependencies.Cycle, includeAuthoringReferences: false);
-            var scene = SceneDefinitionSerializer.FromScene(dependencies.Scene, includeAuthoringReferences: false);
-            var sprites = SpriteDefinitionSerializer.FromSprites([sprite], includeAuthoringReferences: false);
+            Assert.Throws<InvalidOperationException>(() => AnimationDefinitionSerializer.Instance.FromCycle(dependencies.Cycle));
+            Assert.Throws<InvalidOperationException>(() => SceneDefinitionSerializer.Instance.FromScene(dependencies.Scene));
+            Assert.Throws<InvalidOperationException>(() => SpriteDefinitionSerializer.Instance.FromSprites([sprite]));
+            var animation = AnimationDefinitionSerializer.Instance.FromCycle(dependencies.Cycle, includeAuthoringReferences: false);
+            var scene = SceneDefinitionSerializer.Instance.FromScene(dependencies.Scene, includeAuthoringReferences: false);
+            var sprites = SpriteDefinitionSerializer.Instance.FromSprites([sprite], includeAuthoringReferences: false);
             Assert.Empty(animation.TilesheetSources);
             Assert.Empty(scene.TilesheetSources);
             Assert.Empty(sprites.TilesheetSources);
@@ -105,19 +105,19 @@ public sealed partial class RuntimeAuthoringSeparationTests
             dependencies.Sheet.PersistImageToFile(Path.Combine(directory, "image.png"));
             dependencies.Sheet.DefinitionProvenance = DefinitionProvenance.Capture(
                 Path.Combine(directory, "source.gts"), null, null,
-                () => TilesheetDefinitionSerializer.FromTilesheet(dependencies.Sheet));
+                () => TilesheetDefinitionSerializer.Instance.FromTilesheet(dependencies.Sheet));
 
             dependencies.Cycle.DefinitionProvenance = DefinitionProvenance.Capture(
                 Path.Combine(directory, "source.gani"), null, null,
-                () => AnimationDefinitionSerializer.FromCycle(dependencies.Cycle));
+                () => AnimationDefinitionSerializer.Instance.FromCycle(dependencies.Cycle));
 
             dependencies.Scene.DefinitionProvenance = DefinitionProvenance.Capture(
                 Path.Combine(directory, "source.gscn"), null, null,
-                () => SceneDefinitionSerializer.FromScene(dependencies.Scene));
+                () => SceneDefinitionSerializer.Instance.FromScene(dependencies.Scene));
 
-            var animation = AnimationDefinitionSerializer.FromCycle(dependencies.Cycle);
-            var scene = SceneDefinitionSerializer.FromScene(dependencies.Scene);
-            var sprites = SpriteDefinitionSerializer.FromSprites([sprite]);
+            var animation = AnimationDefinitionSerializer.Instance.FromCycle(dependencies.Cycle);
+            var scene = SceneDefinitionSerializer.Instance.FromScene(dependencies.Scene);
+            var sprites = SpriteDefinitionSerializer.Instance.FromSprites([sprite]);
             Assert.Single(animation.TilesheetSources);
             Assert.Single(scene.TilesheetSources);
             Assert.Single(scene.AnimationSources);
@@ -125,9 +125,9 @@ public sealed partial class RuntimeAuthoringSeparationTests
             Assert.Single(sprites.AnimationSources);
             Assert.Single(sprites.SceneSources);
 
-            var runtimeAnimation = AnimationDefinitionSerializer.FromCycle(dependencies.Cycle, false);
-            var runtimeScene = SceneDefinitionSerializer.FromScene(dependencies.Scene, false);
-            var runtimeSprites = SpriteDefinitionSerializer.FromSprites([sprite], false);
+            var runtimeAnimation = AnimationDefinitionSerializer.Instance.FromCycle(dependencies.Cycle, false);
+            var runtimeScene = SceneDefinitionSerializer.Instance.FromScene(dependencies.Scene, false);
+            var runtimeSprites = SpriteDefinitionSerializer.Instance.FromSprites([sprite], false);
 
             foreach (var (full, runtime) in new (object, object)[]
                      { (animation, runtimeAnimation), (scene, runtimeScene), (sprites, runtimeSprites) })
@@ -144,22 +144,22 @@ public sealed partial class RuntimeAuthoringSeparationTests
                 Assert.True(JToken.DeepEquals(expected, actual));
             }
 
-            Assert.Equal(AnimationDefinitionSerializer.ToJson(runtimeAnimation), AnimationDefinitionSerializer.ToJson(dependencies.Cycle, false));
-            Assert.Equal(SceneDefinitionSerializer.ToJson(runtimeScene), SceneDefinitionSerializer.ToJson(dependencies.Scene, false));
-            Assert.Equal(SpriteDefinitionSerializer.ToJson(runtimeSprites), SpriteDefinitionSerializer.ToJson([sprite], false));
+            Assert.Equal(AnimationDefinitionSerializer.Instance.ToJson(runtimeAnimation), AnimationDefinitionSerializer.Instance.ToJson(dependencies.Cycle, false));
+            Assert.Equal(SceneDefinitionSerializer.Instance.ToJson(runtimeScene), SceneDefinitionSerializer.Instance.ToJson(dependencies.Scene, false));
+            Assert.Equal(SpriteDefinitionSerializer.Instance.ToJson(runtimeSprites), SpriteDefinitionSerializer.Instance.ToJson([sprite], false));
             string gani = Path.Combine(directory, "out.gani");
             string gscn = Path.Combine(directory, "out.gscn");
             string gspr = Path.Combine(directory, "out.gspr");
-            AnimationDefinitionSerializer.Save(gani, dependencies.Cycle, false);
-            SceneDefinitionSerializer.Save(gscn, dependencies.Scene, false);
-            SpriteDefinitionSerializer.Save(gspr, sprite, false);
-            Assert.Empty(AnimationDefinitionSerializer.Load(gani).TilesheetSources);
-            Assert.Empty(SceneDefinitionSerializer.Load(gscn).AnimationSources);
-            Assert.Empty(SpriteDefinitionSerializer.Load(gspr).SceneSources);
-            Assert.True(JToken.DeepEquals(JObject.FromObject(animation), JObject.FromObject(AnimationDefinitionSerializer.FromCycle(dependencies.Cycle))));
-            Assert.True(JToken.DeepEquals(JObject.FromObject(scene), JObject.FromObject(SceneDefinitionSerializer.FromScene(dependencies.Scene))));
-            Assert.True(JToken.DeepEquals(JObject.FromObject(sprites), JObject.FromObject(SpriteDefinitionSerializer.FromSprites([sprite]))));
-            Assert.Equal(Path.Combine(directory, "image.png"), Path.GetFullPath(TilesheetDefinitionSerializer.FromTilesheet(dependencies.Sheet).Image.FilePath!));
+            AnimationDefinitionSerializer.Instance.Save(gani, dependencies.Cycle, false);
+            SceneDefinitionSerializer.Instance.Save(gscn, dependencies.Scene, false);
+            SpriteDefinitionSerializer.Instance.Save(gspr, sprite, false);
+            Assert.Empty(AnimationDefinitionSerializer.Instance.Load(gani).TilesheetSources);
+            Assert.Empty(SceneDefinitionSerializer.Instance.Load(gscn).AnimationSources);
+            Assert.Empty(SpriteDefinitionSerializer.Instance.Load(gspr).SceneSources);
+            Assert.True(JToken.DeepEquals(JObject.FromObject(animation), JObject.FromObject(AnimationDefinitionSerializer.Instance.FromCycle(dependencies.Cycle))));
+            Assert.True(JToken.DeepEquals(JObject.FromObject(scene), JObject.FromObject(SceneDefinitionSerializer.Instance.FromScene(dependencies.Scene))));
+            Assert.True(JToken.DeepEquals(JObject.FromObject(sprites), JObject.FromObject(SpriteDefinitionSerializer.Instance.FromSprites([sprite]))));
+            Assert.Equal(Path.Combine(directory, "image.png"), Path.GetFullPath(TilesheetDefinitionSerializer.Instance.FromTilesheet(dependencies.Sheet).Image.FilePath!));
         }
         finally
         {

@@ -32,7 +32,7 @@ public sealed partial class TilesheetDocument
             archive.SourcePath ?? throw new ArgumentException("Archive requires a physical source path."));
 
         var directory = Path.GetDirectoryName(path)!;
-        var definitions = TilesheetDefinitionSerializer.LoadAll(archive, entryName).ToList();
+        var definitions = TilesheetDefinitionSerializer.Instance.LoadAll(archive, entryName).ToList();
 
         if (definitions.Count == 0)
             throw new InvalidDataException("Document contains no definitions.");
@@ -52,7 +52,7 @@ public sealed partial class TilesheetDocument
     /// <summary>Serializes all members without rebasing or changing document state. The host validates before persistence.</summary>
     /// <returns>A new UTF-8 JSON byte array for the complete definition document.</returns>
     public byte[] SerializePacked() => Encoding.UTF8.GetBytes(
-        TilesheetDefinitionSerializer.ToDocumentJson(new() { Definitions = _definitions }));
+        TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = _definitions }));
 
     /// <summary>Clears the dirty flag and raises <see cref="Changed"/> after the host persists the original packed entry.</summary>
     /// <remarks>Does not write the archive; call only after successful persistence.</remarks>

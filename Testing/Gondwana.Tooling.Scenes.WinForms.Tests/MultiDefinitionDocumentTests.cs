@@ -18,7 +18,7 @@ public sealed class MultiDefinitionDocumentTests
             var path = Path.Combine(root, "members.gscn");
             var first = new SceneDefinition { ID = "first" };
             var second = new SceneDefinition { ID = "second" };
-            SceneDefinitionSerializer.SaveAll(path, [first, second]);
+            SceneDefinitionSerializer.Instance.SaveAll(path, [first, second]);
             var document = SceneDocument.Open(path);
             var original = document.Definition;
             document.SelectDefinition(document.Definitions[1]);
@@ -35,7 +35,7 @@ public sealed class MultiDefinitionDocumentTests
             document.Save(destination, allowInvalid: true);
             Assert.False(document.IsDirty);
             Assert.Same(original, document.SelectedDefinition);
-            Assert.Equal(3, SceneDefinitionSerializer.LoadAll(destination).Count);
+            Assert.Equal(3, SceneDefinitionSerializer.Instance.LoadAll(destination).Count);
             Assert.Equal("second", document.Definitions[1].ID);
         }
         finally

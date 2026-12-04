@@ -35,16 +35,16 @@ public sealed class SpriteGsprTests
         original.RenderSize = new Size(27, 39);
         original.Rotation = 17;
         original.NudgeX = 3;
-        var definition = SpriteDefinitionSerializer.FromSprites([original]);
+        var definition = SpriteDefinitionSerializer.Instance.FromSprites([original]);
         definition.TilesheetSources.Add(SpriteTilesheetSourceDefinition.Loose(sheet.Name, "does-not-exist.gts"));
         definition.SceneSources.Add(SpriteSceneSourceDefinition.Loose(scene.ID, "does-not-exist.gscn"));
-        var json = SpriteDefinitionSerializer.ToJson(definition);
+        var json = SpriteDefinitionSerializer.Instance.ToJson(definition);
         Assert.DoesNotContain("$id", json);
         Assert.DoesNotContain("Animator", json);
         var count = SpriteManager.Instance.AllSprites.Count;
-        var loaded = SpriteDefinitionSerializer.FromJson(json);
+        var loaded = SpriteDefinitionSerializer.Instance.FromJson(json);
         Assert.Equal(count, SpriteManager.Instance.AllSprites.Count);
-        var restored = Assert.Single(SpriteDefinitionSerializer.ToSprites(loaded));
+        var restored = Assert.Single(SpriteDefinitionSerializer.Instance.ToSprites(loaded));
 
         try
         {
@@ -95,7 +95,7 @@ public sealed class SpriteGsprTests
 
         definition.Sprites[1].SceneLayerId = "missing";
         var count = SpriteManager.Instance.AllSprites.Count;
-        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.ToSprites(definition));
+        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.Instance.ToSprites(definition));
         Assert.Equal(count, SpriteManager.Instance.AllSprites.Count);
     }
 }

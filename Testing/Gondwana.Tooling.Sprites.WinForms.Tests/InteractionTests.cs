@@ -33,7 +33,7 @@ public sealed partial class InteractionTests
 
         var gts = Path.Combine(directory, "actors.gts");
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             gts,
             new TilesheetDefinition
             {
@@ -55,7 +55,7 @@ public sealed partial class InteractionTests
 
         var gscn = Path.Combine(directory, "level.gscn");
 
-        SceneDefinitionSerializer.Save(
+        SceneDefinitionSerializer.Instance.Save(
             gscn,
             new SceneDefinition()
             {
@@ -207,7 +207,7 @@ public sealed partial class InteractionTests
     {
         var gani = Path.Combine(directory, "idle.gani");
 
-        AnimationDefinitionSerializer.SaveAll(
+        AnimationDefinitionSerializer.Instance.SaveAll(
             gani,
             [new AnimationDefinition { Key = "idle" }, new AnimationDefinition { Key = "(none)" }]);
 
@@ -289,7 +289,7 @@ public sealed partial class InteractionTests
 
         var sourcePath = Path.Combine(directory, "level.gscn");
 
-        SceneDefinitionSerializer.Save(
+        SceneDefinitionSerializer.Instance.Save(
             sourcePath,
             new SceneDefinition
             {
@@ -379,7 +379,7 @@ public sealed partial class InteractionTests
 
         var path = Path.Combine(directory, "tiles.gts");
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             path,
             new TilesheetDefinition
             {

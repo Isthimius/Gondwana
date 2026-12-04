@@ -489,7 +489,7 @@ public sealed partial class SceneEditorTests
             Assert.False(document.IsDirty);
             string gani = Path.Combine(root, "area.gani");
 
-            Gondwana.Drawing.Animation.GANI.AnimationDefinitionSerializer.Save(
+            Gondwana.Drawing.Animation.GANI.AnimationDefinitionSerializer.Instance.Save(
                 gani,
                 new Gondwana.Drawing.Animation.GANI.AnimationDefinition
                 {

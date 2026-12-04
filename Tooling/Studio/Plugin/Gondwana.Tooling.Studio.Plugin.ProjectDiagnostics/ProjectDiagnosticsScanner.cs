@@ -120,7 +120,7 @@ public sealed class ProjectDiagnosticsScanner
                     break;
 
                 case ".gts":
-                    foreach (var tilesheet in TilesheetDefinitionSerializer.LoadAll(path))
+                    foreach (var tilesheet in TilesheetDefinitionSerializer.Instance.LoadAll(path))
                     {
                         member = tilesheet.Name;
                         loaded = true;
@@ -145,7 +145,7 @@ public sealed class ProjectDiagnosticsScanner
                     break;
 
                 case ".gani":
-                    foreach (var animation in AnimationDefinitionSerializer.LoadAll(path))
+                    foreach (var animation in AnimationDefinitionSerializer.Instance.LoadAll(path))
                     {
                         member = animation.Key;
                         loaded = true;
@@ -169,7 +169,7 @@ public sealed class ProjectDiagnosticsScanner
                     break;
 
                 case ".gscn":
-                    foreach (var scene in SceneDefinitionSerializer.LoadAll(path))
+                    foreach (var scene in SceneDefinitionSerializer.Instance.LoadAll(path))
                     {
                         member = scene.ID;
                         loaded = true;
@@ -207,7 +207,7 @@ public sealed class ProjectDiagnosticsScanner
                     break;
 
                 case ".gspr":
-                    foreach (var sprites in SpriteDefinitionSerializer.LoadAll(path))
+                    foreach (var sprites in SpriteDefinitionSerializer.Instance.LoadAll(path))
                     {
                         member = sprites.Key;
                         loaded = true;
@@ -245,7 +245,7 @@ public sealed class ProjectDiagnosticsScanner
                     break;
 
                 case ".gsnd":
-                    foreach (var audio in AudioDefinitionSerializer.LoadAll(path))
+                    foreach (var audio in AudioDefinitionSerializer.Instance.LoadAll(path))
                     {
                         member = audio.Key;
                         loaded = true;

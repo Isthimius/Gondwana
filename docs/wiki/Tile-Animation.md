@@ -155,7 +155,7 @@ Load the referenced tilesheet first, then materialize the animation:
 using Gondwana.Drawing.Animation.GANI;
 
 Cycle water =
-    AnimationDefinitionSerializer.LoadCycle(
+    AnimationDefinitionSerializer.Instance.LoadCycle(
         "animations/world.water.gani");
 ```
 

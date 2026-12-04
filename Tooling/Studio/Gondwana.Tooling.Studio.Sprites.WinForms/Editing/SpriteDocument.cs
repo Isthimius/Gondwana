@@ -151,7 +151,7 @@ public sealed partial class SpriteDocument
         path = Path.GetFullPath(path);
         var location = new AssetLocation(AssetTypes.SpriteDefinition, path);
         var version = DocumentSourceVersion.Read(location);
-        var definitions = SpriteDefinitionSerializer.LoadAll(path).ToList();
+        var definitions = SpriteDefinitionSerializer.Instance.LoadAll(path).ToList();
         DocumentSourceSave.Verify(location, version);
 
         if (definitions.Count == 0)
@@ -189,8 +189,8 @@ public sealed partial class SpriteDocument
     /// <returns>The added mutable instance; the document is marked dirty.</returns>
     public SpriteInstanceDefinition DuplicateSprite(SpriteInstanceDefinition source)
     {
-        var sprite = SpriteDefinitionSerializer
-            .FromJson(SpriteDefinitionSerializer.ToJson(new() { Sprites = [source] })).Sprites[0];
+        var sprite = SpriteDefinitionSerializer.Instance
+            .FromJson(SpriteDefinitionSerializer.Instance.ToJson(new() { Sprites = [source] })).Sprites[0];
 
         sprite.Id = Guid.NewGuid();
         sprite.Nickname = UniqueName(source.Nickname ?? "sprite");
@@ -312,7 +312,7 @@ public sealed partial class SpriteDocument
     /// <summary>Validates all logical definitions and their document-level identities without loading runtime resources.</summary>
     /// <returns>The validation errors; an empty collection indicates that validation passed.</returns>
     public IReadOnlyList<string> Validate() =>
-        SpriteDefinitionSerializer.ValidateDocument(new SpriteDefinitionDocument { Definitions = _definitions });
+        SpriteDefinitionSerializer.Instance.ValidateDocument(new SpriteDefinitionDocument { Definitions = _definitions });
 
     /// <summary>
     /// Marks an untracked external mutation dirty and discards history. Use history-aware operations for authoring edits.
@@ -330,7 +330,7 @@ public sealed partial class SpriteDocument
     public void Save(string path, bool allowInvalid = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var errors = SpriteDefinitionSerializer.ValidateDocument(new() { Definitions = _definitions });
+        var errors = SpriteDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = _definitions });
 
         if (!allowInvalid && errors.Count > 0)
             throw new InvalidDataException(string.Join(Environment.NewLine, errors));
@@ -354,7 +354,7 @@ public sealed partial class SpriteDocument
 
         var snapshots = _definitions.Select(member =>
         {
-            var clone = SpriteDefinitionSerializer.FromJson(SpriteDefinitionSerializer.ToJson(member));
+            var clone = SpriteDefinitionSerializer.Instance.FromJson(SpriteDefinitionSerializer.Instance.ToJson(member));
 
             clone.Source = PackedLocation is { } packed
                 ? SpriteDefinitionSource.PackedDefinitionFile(packed.Path, packed.AssetEntryName!)
@@ -366,9 +366,9 @@ public sealed partial class SpriteDocument
         var installed = DocumentSourceSave.Save(
             location,
             expected,
-            check => SpriteDefinitionSerializer.SaveAll(path, snapshots, check));
+            check => SpriteDefinitionSerializer.Instance.SaveAll(path, snapshots, check));
 
-        var saved = SpriteDefinitionSerializer.LoadAll(path);
+        var saved = SpriteDefinitionSerializer.Instance.LoadAll(path);
         DocumentSourceSave.Verify(location, installed);
         SourceVersion = installed;
 
@@ -439,7 +439,7 @@ public sealed partial class SpriteDocument
     /// <returns>The independent copy, with new sprite GUIDs and nonempty nicknames suffixed by the new definition key.</returns>
     public SpriteDefinition DuplicateDefinition()
     {
-        var definition = SpriteDefinitionSerializer.FromJson(SpriteDefinitionSerializer.ToJson(Definition));
+        var definition = SpriteDefinitionSerializer.Instance.FromJson(SpriteDefinitionSerializer.Instance.ToJson(Definition));
         definition.Source = Definition.Source;
         definition.Key = UniqueDefinitionIdentity(Definition.Key + "-copy");
 
@@ -525,11 +525,11 @@ public sealed partial class SpriteDocument
         var imported = DefinitionImport.Prepare(
             path,
             Definitions,
-            SpriteDefinitionSerializer.LoadAll,
+            SpriteDefinitionSerializer.Instance.LoadAll,
             select,
             member =>
             {
-                var clone = SpriteDefinitionSerializer.FromJson(SpriteDefinitionSerializer.ToJson(member));
+                var clone = SpriteDefinitionSerializer.Instance.FromJson(SpriteDefinitionSerializer.Instance.ToJson(member));
 
                 foreach (var source in clone.TilesheetSources ?? [])
                 {

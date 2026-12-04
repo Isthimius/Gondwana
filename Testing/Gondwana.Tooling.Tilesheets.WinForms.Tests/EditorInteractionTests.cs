@@ -517,7 +517,7 @@ public sealed partial class EditorInteractionTests
     public void LoadedZeldaDefinition_ClickSelectsFramesInOtherRegions(string name) => RunSta(() =>
     {
         var document = TilesheetDocument.Open(Path.Combine(AppContext.BaseDirectory, "assets", name + ".gts"));
-        string before = TilesheetDefinitionSerializer.ToJson(document.Definition);
+        string before = TilesheetDefinitionSerializer.Instance.ToJson(document.Definition);
         using var editor = Show(document);
         var definitionGrid = Field<PropertyGrid>(editor.Editor, "_definitionProperties");
         var regionGrid = Field<PropertyGrid>(editor.Editor, "_regionProperties");
@@ -534,7 +534,7 @@ public sealed partial class EditorInteractionTests
         Assert.Equal(Point.Empty, viewport.SelectedFrame);
         var grid = Field<PropertyGrid>(editor.Editor, "_frameProperties");
         Assert.Contains(Items(grid), item => item.PropertyDescriptor?.Name == "XTile");
-        Assert.Equal(before, TilesheetDefinitionSerializer.ToJson(document.Definition));
+        Assert.Equal(before, TilesheetDefinitionSerializer.Instance.ToJson(document.Definition));
         Assert.False(document.IsDirty);
     });
 
@@ -667,7 +667,7 @@ public sealed partial class EditorInteractionTests
             try
             {
                 document.Save(output, editor.ImageSize);
-                var loaded = TilesheetDefinitionSerializer.Load(output);
+                var loaded = TilesheetDefinitionSerializer.Instance.Load(output);
                 Assert.Equal("Edited in the inspector", loaded.Name);
                 Assert.Equal(-7, loaded.Regions[0].Frames[0].CollisionAdjust!.Value.Left);
                 Assert.Equal(TileCollisionType.Blocking, loaded.Regions[0].Frames[0].CollisionType);
@@ -713,7 +713,7 @@ public sealed partial class EditorInteractionTests
 
             var output = Path.Combine(directory, "packed.gts");
             document.Save(output, editor.ImageSize);
-            var loaded = TilesheetDefinitionSerializer.Load(output);
+            var loaded = TilesheetDefinitionSerializer.Instance.Load(output);
 
             Assert.Null(loaded.Image.FilePath);
             Assert.Equal("images.gaf", loaded.Image.AssetsFilePath);

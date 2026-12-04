@@ -3,13 +3,13 @@ using Gondwana.Serialization;
 
 namespace Gondwana.Audio.GSND;
 
-public static partial class AudioDefinitionSerializer
+public sealed partial class AudioDefinitionSerializer
 {
     /// <summary>Reads a complete document, accepting historical singleton JSON.</summary>
     /// <param name="json">The JSON text.</param>
     /// <param name="sourceIdentity">Optional physical filename or entry name for legacy identity inference.</param>
     /// <returns>The complete definition document.</returns>
-    public static AudioDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) => new()
+    public AudioDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) => new()
     {
         Definitions = DefinitionDocumentJson.Read<AudioDefinition>(
             json,
@@ -27,7 +27,7 @@ public static partial class AudioDefinitionSerializer
     /// <summary>Serializes a complete document, omitting redundant physical self-origin paths.</summary>
     /// <param name="document">The complete document.</param>
     /// <returns>Canonical document JSON.</returns>
-    public static string ToDocumentJson(AudioDefinitionDocument document)
+    public string ToDocumentJson(AudioDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         DefinitionDocumentJson.Check(document.Definitions, definition => definition.Key);
@@ -37,10 +37,10 @@ public static partial class AudioDefinitionSerializer
     /// <summary>Loads every logical definition from a physical file.</summary>
     /// <param name="filePath">The physical document path.</param>
     /// <returns>The complete document with member-specific load stamps.</returns>
-    public static AudioDefinitionDocument LoadDocument(string filePath) =>
+    public AudioDefinitionDocument LoadDocument(string filePath) =>
         LoadDocumentCore(filePath, trackProvenance: true);
 
-    internal static AudioDefinitionDocument LoadDocumentCore(string filePath, bool trackProvenance)
+    internal AudioDefinitionDocument LoadDocumentCore(string filePath, bool trackProvenance)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var path = Path.GetFullPath(filePath);
@@ -62,7 +62,7 @@ public static partial class AudioDefinitionSerializer
     /// <summary>Loads a complete document from a stream without claiming physical provenance.</summary>
     /// <param name="stream">A readable stream, left open.</param>
     /// <returns>The complete document.</returns>
-    public static AudioDefinitionDocument LoadDocument(Stream stream)
+    public AudioDefinitionDocument LoadDocument(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
@@ -77,10 +77,10 @@ public static partial class AudioDefinitionSerializer
     /// <param name="assetsFile">The containing archive.</param>
     /// <param name="entryName">The physical document entry name.</param>
     /// <returns>The complete document with shared physical and distinct logical provenance.</returns>
-    public static AudioDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
+    public AudioDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
         LoadDocumentCore(assetsFile, entryName, trackProvenance: true);
 
-    internal static AudioDefinitionDocument LoadDocumentCore(AssetsFile assetsFile, string entryName, bool trackProvenance)
+    internal AudioDefinitionDocument LoadDocumentCore(AssetsFile assetsFile, string entryName, bool trackProvenance)
     {
         ArgumentNullException.ThrowIfNull(assetsFile);
         ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
@@ -111,7 +111,7 @@ public static partial class AudioDefinitionSerializer
     /// <summary>Validates the document identities and every member's format-specific data.</summary>
     /// <param name="document">The document to inspect.</param>
     /// <returns>Member-qualified diagnostics.</returns>
-    public static IReadOnlyList<string> ValidateDocument(AudioDefinitionDocument document)
+    public IReadOnlyList<string> ValidateDocument(AudioDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         return DefinitionDocumentJson.Validate(
@@ -124,7 +124,7 @@ public static partial class AudioDefinitionSerializer
     /// <summary>Saves all definitions, rebasing each member without changing the input objects.</summary>
     /// <param name="filePath">The destination physical path.</param>
     /// <param name="document">The entire document to save.</param>
-    public static void SaveDocument(string filePath, AudioDefinitionDocument document)
+    public void SaveDocument(string filePath, AudioDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         SaveAll(filePath, document.Definitions);
@@ -133,14 +133,14 @@ public static partial class AudioDefinitionSerializer
     /// <summary>Atomically saves all definitions, using the final destination for portable dependency paths.</summary>
     /// <param name="filePath">The destination physical path.</param>
     /// <param name="definitions">All logical definitions to persist.</param>
-    public static void SaveAll(string filePath, IEnumerable<AudioDefinition> definitions) =>
+    public void SaveAll(string filePath, IEnumerable<AudioDefinition> definitions) =>
         SaveAll(filePath, definitions, null);
 
     /// <summary>Saves with a pre-install check after preparation and staging. Throw to abort; the callback must not alter the staging file.</summary>
     /// <param name="filePath">Final destination used for reference rebasing.</param>
     /// <param name="definitions">All members to persist.</param>
     /// <param name="beforeInstall">Receives the sibling staging path immediately before atomic installation.</param>
-    public static void SaveAll(string filePath, IEnumerable<AudioDefinition> definitions, Action<string>? beforeInstall)
+    public void SaveAll(string filePath, IEnumerable<AudioDefinition> definitions, Action<string>? beforeInstall)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         ArgumentNullException.ThrowIfNull(definitions);
@@ -152,7 +152,7 @@ public static partial class AudioDefinitionSerializer
         DefinitionDocumentPersistence.WriteAtomic(path, json, beforeInstall);
     }
 
-    private static AudioDefinition PrepareDocumentMember(AudioDefinition definition, string path)
+    private AudioDefinition PrepareDocumentMember(AudioDefinition definition, string path)
     {
         var clone = ParseDefinition(ToJson(definition), null);
 
@@ -191,32 +191,32 @@ public static partial class AudioDefinitionSerializer
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="filePath">The document path.</param>
     /// <returns>All definitions.</returns>
-    public static IReadOnlyList<AudioDefinition> LoadAll(string filePath) => LoadDocument(filePath).Definitions;
+    public IReadOnlyList<AudioDefinition> LoadAll(string filePath) => LoadDocument(filePath).Definitions;
 
     /// <summary>Loads a logical member by its case-sensitive Key.</summary>
     /// <param name="filePath">The document path.</param>
     /// <param name="key">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
-    public static AudioDefinition Load(string filePath, string? key) =>
+    public AudioDefinition Load(string filePath, string? key) =>
         DefinitionDocumentJson.Select(LoadAll(filePath), definition => definition.Key, key);
 
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="stream">The readable stream, left open.</param>
     /// <returns>All definitions.</returns>
-    public static IReadOnlyList<AudioDefinition> LoadAll(Stream stream) => LoadDocument(stream).Definitions;
+    public IReadOnlyList<AudioDefinition> LoadAll(Stream stream) => LoadDocument(stream).Definitions;
 
     /// <summary>Loads a logical member by its case-sensitive Key.</summary>
     /// <param name="stream">The readable stream, left open.</param>
     /// <param name="key">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
-    public static AudioDefinition Load(Stream stream, string? key) =>
+    public AudioDefinition Load(Stream stream, string? key) =>
         DefinitionDocumentJson.Select(LoadAll(stream), definition => definition.Key, key);
 
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="assetsFile">The archive.</param>
     /// <param name="entryName">The document entry name.</param>
     /// <returns>All definitions.</returns>
-    public static IReadOnlyList<AudioDefinition> LoadAll(AssetsFile assetsFile, string entryName) =>
+    public IReadOnlyList<AudioDefinition> LoadAll(AssetsFile assetsFile, string entryName) =>
         LoadDocument(assetsFile, entryName).Definitions;
 
     /// <summary>Loads a logical member by its case-sensitive Key.</summary>
@@ -224,7 +224,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="entryName">The document entry name.</param>
     /// <param name="key">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
-    public static AudioDefinition Load(AssetsFile assetsFile, string entryName, string? key) =>
+    public AudioDefinition Load(AssetsFile assetsFile, string entryName, string? key) =>
         DefinitionDocumentJson.Select(LoadAll(assetsFile, entryName), definition => definition.Key, key);
 
     /// <summary>Loads one selected audio group using the manager's existing collision policy.</summary>
@@ -232,7 +232,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="key">The logical audio group key.</param>
     /// <param name="overwriteExisting">Whether existing resource keys are replaced.</param>
     /// <returns>The loaded or reused audio resources.</returns>
-    public static IReadOnlyList<AudioResource> LoadIntoManager(
+    public IReadOnlyList<AudioResource> LoadIntoManager(
         string filePath,
         string key,
         bool overwriteExisting = true) =>
@@ -244,7 +244,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
     /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
     /// <returns>The loaded runtime content.</returns>
-    public static IReadOnlyList<AudioResource> LoadIntoManager(
+    public IReadOnlyList<AudioResource> LoadIntoManager(
         string filePath,
         string key,
         bool overwriteExisting,
@@ -259,7 +259,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="filePath">The document path.</param>
     /// <param name="overwriteExisting">Whether existing resource keys are replaced.</param>
     /// <returns>One resource collection per logical definition, in document order.</returns>
-    public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
+    public IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
         string filePath,
         bool overwriteExisting = true) =>
         LoadAllIntoManager(filePath, overwriteExisting, trackProvenance: true);
@@ -269,7 +269,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
     /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
     /// <returns>The loaded runtime content.</returns>
-    public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
+    public IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
         string filePath,
         bool overwriteExisting,
         bool trackProvenance) =>
@@ -284,7 +284,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="key">The logical audio group key.</param>
     /// <param name="overwriteExisting">Whether existing resource keys are replaced.</param>
     /// <returns>The loaded or reused audio resources.</returns>
-    public static IReadOnlyList<AudioResource> LoadIntoManager(
+    public IReadOnlyList<AudioResource> LoadIntoManager(
         AssetsFile assetsFile,
         string entryName,
         string key,
@@ -298,7 +298,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
     /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
     /// <returns>The loaded runtime content.</returns>
-    public static IReadOnlyList<AudioResource> LoadIntoManager(
+    public IReadOnlyList<AudioResource> LoadIntoManager(
         AssetsFile assetsFile,
         string entryName,
         string key,
@@ -315,7 +315,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="entryName">The physical document entry.</param>
     /// <param name="overwriteExisting">Whether existing resource keys are replaced.</param>
     /// <returns>One resource collection per logical definition, in document order.</returns>
-    public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
+    public IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
         AssetsFile assetsFile,
         string entryName,
         bool overwriteExisting = true) =>
@@ -327,7 +327,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
     /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
     /// <returns>The loaded runtime content.</returns>
-    public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
+    public IReadOnlyList<IReadOnlyList<AudioResource>> LoadAllIntoManager(
         AssetsFile assetsFile,
         string entryName,
         bool overwriteExisting,
@@ -341,7 +341,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="document">The audio document.</param>
     /// <param name="overwriteExisting">Whether existing resource keys are replaced.</param>
     /// <returns>One result collection per member.</returns>
-    public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadDocumentIntoManager(
+    public IReadOnlyList<IReadOnlyList<AudioResource>> LoadDocumentIntoManager(
         AudioDefinitionDocument document,
         bool overwriteExisting = true) =>
         LoadDocumentIntoManager(document, overwriteExisting, trackProvenance: true);
@@ -351,7 +351,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
     /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
     /// <returns>The loaded runtime content.</returns>
-    public static IReadOnlyList<IReadOnlyList<AudioResource>> LoadDocumentIntoManager(
+    public IReadOnlyList<IReadOnlyList<AudioResource>> LoadDocumentIntoManager(
         AudioDefinitionDocument document,
         bool overwriteExisting,
         bool trackProvenance)
@@ -382,7 +382,7 @@ public static partial class AudioDefinitionSerializer
     /// <summary>Captures a single logical group's runtime resources without merging other groups.</summary>
     /// <param name="resources">The group's resources.</param>
     /// <returns>The runtime projection used for persistence and member-specific baseline comparison.</returns>
-    public static AudioDefinition FromResources(IEnumerable<AudioResource> resources)
+    public AudioDefinition FromResources(IEnumerable<AudioResource> resources)
     {
         ArgumentNullException.ThrowIfNull(resources);
 
@@ -394,13 +394,13 @@ public static partial class AudioDefinitionSerializer
         };
     }
 
-    private static AudioDefinition LoadRuntimeDefinition(string filePath, string? key = null, bool trackProvenance = true) =>
+    private AudioDefinition LoadRuntimeDefinition(string filePath, string? key = null, bool trackProvenance = true) =>
         DefinitionDocumentJson.Select(
             LoadDocumentCore(filePath, trackProvenance).Definitions,
             definition => definition.Key,
             key);
 
-    private static AudioDefinition LoadRuntimeDefinition(
+    private AudioDefinition LoadRuntimeDefinition(
         AssetsFile assetsFile,
         string entryName,
         string? key = null,

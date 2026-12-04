@@ -49,7 +49,7 @@ public sealed class SpotAssetPackageTests
         using var assets = AssetsFile.Load(packageStream, register: false);
         using var definitionStream = assets.Get(AssetTypes.TilesheetDefinition, name + ".gts");
         Assert.NotNull(definitionStream);
-        var definition = TilesheetDefinitionSerializer.Load(definitionStream);
+        var definition = TilesheetDefinitionSerializer.Instance.Load(definitionStream);
         Assert.Equal(name + ".png", definition.Image.AssetEntryName);
         Assert.True(string.IsNullOrEmpty(definition.Image.FilePath));
         Assert.True(string.IsNullOrEmpty(definition.Image.AssetsFilePath));

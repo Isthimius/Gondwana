@@ -44,7 +44,7 @@ public sealed partial class CompositionTests
             };
 
             using var bytes = new MemoryStream(
-                System.Text.Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.ToJson(sheet)));
+                System.Text.Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.Instance.ToJson(sheet)));
 
             archive.Add(AssetTypes.TilesheetDefinition, "tiles.gts", bytes);
             archive.Save();

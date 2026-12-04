@@ -91,9 +91,9 @@ public sealed class ProjectDiagnosticsTests : IDisposable
     public void ResolvesActualDefinitionRelationshipsRelativeToContainingFile()
     {
         Directory.CreateDirectory(FilePath("nested"));
-        TilesheetDefinitionSerializer.Save(FilePath("tiles.gts"), new TilesheetDefinition { Name = "tiles" });
+        TilesheetDefinitionSerializer.Instance.Save(FilePath("tiles.gts"), new TilesheetDefinition { Name = "tiles" });
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             FilePath("nested/walk.gani"),
             new AnimationDefinition
             {
@@ -101,7 +101,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
                 TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("tiles", "../tiles.gts")]
             });
 
-        SceneDefinitionSerializer.Save(
+        SceneDefinitionSerializer.Instance.Save(
             FilePath("scene.gscn"),
             new SceneDefinition
             {
@@ -109,7 +109,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
                 AnimationSources = [SceneAnimationSourceDefinition.Loose("walk", "nested/walk.gani")]
             });
 
-        SpriteDefinitionSerializer.Save(
+        SpriteDefinitionSerializer.Instance.Save(
             FilePath("player.gspr"),
             new SpriteDefinition
             {
@@ -133,7 +133,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
     [Fact]
     public void ReportsMissingMalformedAndUnsupportedReferences()
     {
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             FilePath("walk.gani"),
             new AnimationDefinition
             {
@@ -179,7 +179,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
             assets.Save();
         }
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             FilePath("walk.gani"),
             new AnimationDefinition
             {
@@ -191,7 +191,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
                 ]
             });
 
-        AudioDefinitionSerializer.Save(
+        AudioDefinitionSerializer.Instance.Save(
             FilePath("sound.gsnd"),
             new AudioDefinition
             {
@@ -245,7 +245,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
             assets.Save();
         }
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             FilePath("walk.gani"),
             new AnimationDefinition
             {
@@ -489,7 +489,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
     [Fact]
     public void SharedDocumentReportsEveryMember()
     {
-        AnimationDefinitionSerializer.SaveAll(
+        AnimationDefinitionSerializer.Instance.SaveAll(
             FilePath("shared.gani"),
             [
                 new AnimationDefinition

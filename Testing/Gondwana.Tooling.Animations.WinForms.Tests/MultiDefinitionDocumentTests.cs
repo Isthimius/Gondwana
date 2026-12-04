@@ -18,7 +18,7 @@ public sealed class MultiDefinitionDocumentTests
             var path = Path.Combine(root, "members.gani");
             var first = new AnimationDefinition { Key = "first" };
             var second = new AnimationDefinition { Key = "second" };
-            AnimationDefinitionSerializer.SaveAll(path, [first, second]);
+            AnimationDefinitionSerializer.Instance.SaveAll(path, [first, second]);
             var document = AnimationDocument.Open(path);
             var original = document.Definition;
             document.SelectDefinition(document.Definitions[1]);
@@ -35,7 +35,7 @@ public sealed class MultiDefinitionDocumentTests
             document.Save(destination, allowInvalid: true);
             Assert.False(document.IsDirty);
             Assert.Same(original, document.SelectedDefinition);
-            Assert.Equal(3, AnimationDefinitionSerializer.LoadAll(destination).Count);
+            Assert.Equal(3, AnimationDefinitionSerializer.Instance.LoadAll(destination).Count);
             Assert.Equal("second", document.Definitions[1].Key);
         }
         finally

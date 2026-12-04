@@ -74,7 +74,7 @@ public sealed partial class CompositionTests
             encrypted.Save();
 
         var loose = Path.Combine(root, "preview.gani");
-        AnimationDefinitionSerializer.Save(loose, PreviewAnimation("encrypted.gaf"));
+        AnimationDefinitionSerializer.Instance.Save(loose, PreviewAnimation("encrypted.gaf"));
         using var studio = Host(root);
         int prompts = 0;
         studio.AssetPassword = _ => ++prompts == 1 ? "wrong" : "secret";
@@ -154,10 +154,10 @@ public sealed partial class CompositionTests
                 source,
                 format switch
                 {
-                    "gani" => AnimationDefinitionSerializer.ToJson(animation),
-                    "gscn" => SceneDefinitionSerializer.ToJson(scene),
-                    "gspr" => SpriteDefinitionSerializer.ToJson(sprite),
-                    _ => AudioDefinitionSerializer.ToJson(audio)
+                    "gani" => AnimationDefinitionSerializer.Instance.ToJson(animation),
+                    "gscn" => SceneDefinitionSerializer.Instance.ToJson(scene),
+                    "gspr" => SpriteDefinitionSerializer.Instance.ToJson(sprite),
+                    _ => AudioDefinitionSerializer.Instance.ToJson(audio)
                 });
 
             using var studio = Host(root);

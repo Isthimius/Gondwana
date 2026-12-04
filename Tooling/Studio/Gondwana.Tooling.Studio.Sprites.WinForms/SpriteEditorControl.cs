@@ -504,7 +504,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         try
         {
             foreach (var path in paths)
-                foreach (var member in AnimationDefinitionSerializer.LoadAll(path))
+                foreach (var member in AnimationDefinitionSerializer.Instance.LoadAll(path))
                 {
                     LoadAnimation(path, member.Key);
                     Document.SetLooseAnimationSource(member.Key, path);
@@ -526,7 +526,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         if (_loadedAnimationPaths.Contains(memberPath))
             return;
 
-        var definition = AnimationDefinitionSerializer.Load(path, key);
+        var definition = AnimationDefinitionSerializer.Instance.Load(path, key);
         _loadedAnimationPaths.Add(memberPath);
         AddAnimationDefinition(definition, new AuthoringResource(fullPath, AssetTypes.AnimationDefinition));
     }
@@ -566,7 +566,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         try
         {
             foreach (var path in paths)
-                foreach (var member in SceneDefinitionSerializer.LoadAll(path))
+                foreach (var member in SceneDefinitionSerializer.Instance.LoadAll(path))
                 {
                     var scene = LoadScene(path, member.ID);
                     Document.SetLooseSceneSource(scene.ID, path);
@@ -582,7 +582,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private SceneDefinition LoadScene(string path, string? identity = null)
     {
-        var scene = SceneDefinitionSerializer.Load(path, identity);
+        var scene = SceneDefinitionSerializer.Instance.Load(path, identity);
 
         if (!_loadedScenePaths.Add(Path.GetFullPath(path) + " :: " + scene.ID))
             return scene;
@@ -613,7 +613,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         try
         {
             foreach (var path in paths)
-                foreach (var member in TilesheetDefinitionSerializer.LoadAll(path))
+                foreach (var member in TilesheetDefinitionSerializer.Instance.LoadAll(path))
                 {
                     var source = LoadTilesheet(path, member.Name);
                     Document.SetLooseTilesheetSource(source.Definition.Name, path);

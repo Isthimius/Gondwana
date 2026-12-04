@@ -298,7 +298,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         {
             bool changed = false;
 
-            foreach (var definition in TilesheetDefinitionSerializer.LoadAll(path))
+            foreach (var definition in TilesheetDefinitionSerializer.Instance.LoadAll(path))
                 changed |= AddTilesheetSourceCore(path, persistReference, definition.Name);
 
             return changed;
@@ -499,7 +499,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 try
                 {
                     var definition =
-                        TilesheetDefinitionSerializer.Load(path, tilesheet);
+                        TilesheetDefinitionSerializer.Instance.Load(path, tilesheet);
 
                     if (string.Equals(
                             definition.Name,

@@ -7,8 +7,13 @@ namespace Gondwana.Audio.GSND;
 /// <summary>
 /// Provides loading, saving, conversion, and materialization helpers for Gondwana audio (.gsnd) files.
 /// </summary>
-public static partial class AudioDefinitionSerializer
+public sealed partial class AudioDefinitionSerializer
 {
+    /// <summary>Gets the stateless serializer shared by runtime and authoring workflows.</summary>
+    public static AudioDefinitionSerializer Instance { get; } = new();
+
+    private AudioDefinitionSerializer() { }
+
     private static readonly JsonSerializerSettings Settings = new()
     {
         Formatting = Formatting.Indented,
@@ -22,7 +27,7 @@ public static partial class AudioDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <returns>The resulting audio definition.</returns>
-    public static AudioDefinition Load(string filePath)
+    public AudioDefinition Load(string filePath)
     {
         return DefinitionDocumentJson.Select(LoadAll(filePath), definition => definition.Key);
     }
@@ -32,7 +37,7 @@ public static partial class AudioDefinitionSerializer
     /// </summary>
     /// <param name="stream">The stream supplying the serialized content. The stream remains open.</param>
     /// <returns>The resulting audio definition.</returns>
-    public static AudioDefinition Load(Stream stream)
+    public AudioDefinition Load(Stream stream)
     {
         return DefinitionDocumentJson.Select(LoadAll(stream), definition => definition.Key);
     }
@@ -43,7 +48,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="assetsFile">The assets file containing the requested entry.</param>
     /// <param name="entryName">The entry name inside the assets file.</param>
     /// <returns>The resulting audio definition.</returns>
-    public static AudioDefinition Load(AssetsFile assetsFile, string entryName)
+    public AudioDefinition Load(AssetsFile assetsFile, string entryName)
     {
         return DefinitionDocumentJson.Select(LoadAll(assetsFile, entryName), definition => definition.Key);
     }
@@ -53,7 +58,7 @@ public static partial class AudioDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <param name="definition">The persisted definition to process.</param>
-    public static void Save(string filePath, AudioDefinition definition)
+    public void Save(string filePath, AudioDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         SaveAll(filePath, [definition]);
@@ -69,7 +74,7 @@ public static partial class AudioDefinitionSerializer
     /// the GSND file using new filenames that preserve existing media. The runtime resources
     /// and archive identities remain unchanged.
     /// </remarks>
-    public static void Save(string filePath, AudioResourceManager manager)
+    public void Save(string filePath, AudioResourceManager manager)
     {
         ArgumentNullException.ThrowIfNull(manager);
         var fullPath = Path.GetFullPath(filePath);
@@ -108,7 +113,7 @@ public static partial class AudioDefinitionSerializer
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The serialized JSON text.</returns>
-    public static string ToJson(AudioDefinition definition)
+    public string ToJson(AudioDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return JsonConvert.SerializeObject(definition, Settings);
@@ -119,7 +124,7 @@ public static partial class AudioDefinitionSerializer
     /// </summary>
     /// <param name="json">The JSON text to deserialize.</param>
     /// <returns>The deserialized definition.</returns>
-    public static AudioDefinition FromJson(string json) =>
+    public AudioDefinition FromJson(string json) =>
         DefinitionDocumentJson.Select(FromDocumentJson(json).Definitions, definition => definition.Key);
 
     /// <summary>
@@ -129,7 +134,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="baseDirectory">The base directory used to resolve or rebase relative paths.</param>
     /// <param name="makePathsRelative">Whether to store resource paths relative to the base directory.</param>
     /// <returns>The resulting audio definition.</returns>
-    public static AudioDefinition FromManager(
+    public AudioDefinition FromManager(
         AudioResourceManager manager,
         string? baseDirectory = null,
         bool makePathsRelative = false)
@@ -156,7 +161,7 @@ public static partial class AudioDefinitionSerializer
     /// </summary>
     /// <param name="resource">The resource.</param>
     /// <returns>The resulting audio resource definition.</returns>
-    public static AudioResourceDefinition FromResource(AudioResource resource)
+    public AudioResourceDefinition FromResource(AudioResource resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
 
@@ -202,7 +207,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="overwriteExisting">Whether to replace resources already registered under the same keys.</param>
     /// <param name="baseDirectory">An explicit dependency base, or null to use the actual load location followed by authoring source metadata.</param>
     /// <returns>The audio resources loaded or reused by the definition.</returns>
-    public static IReadOnlyList<AudioResource> LoadIntoManager(
+    public IReadOnlyList<AudioResource> LoadIntoManager(
         AudioDefinition definition,
         bool overwriteExisting = true,
         string? baseDirectory = null) =>
@@ -214,7 +219,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="baseDirectory">An explicit media directory, or null to use the actual load location followed by source metadata.</param>
     /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
     /// <returns>The loaded runtime content.</returns>
-    public static IReadOnlyList<AudioResource> LoadIntoManager(
+    public IReadOnlyList<AudioResource> LoadIntoManager(
         AudioDefinition definition,
         bool overwriteExisting,
         string? baseDirectory,
@@ -300,7 +305,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="filePath">The path of the definition file.</param>
     /// <param name="overwriteExisting">Whether to replace resources already registered under the same keys.</param>
     /// <returns>The audio resources loaded or reused by the definition.</returns>
-    public static IReadOnlyList<AudioResource> LoadIntoManager(
+    public IReadOnlyList<AudioResource> LoadIntoManager(
         string filePath,
         bool overwriteExisting = true) =>
         LoadIntoManager(filePath, overwriteExisting, trackProvenance: true);
@@ -310,7 +315,7 @@ public static partial class AudioDefinitionSerializer
     /// <param name="overwriteExisting">Whether to replace resources that have matching keys.</param>
     /// <param name="trackProvenance">Whether to retain optional provenance baselines.</param>
     /// <returns>The loaded runtime content.</returns>
-    public static IReadOnlyList<AudioResource> LoadIntoManager(string filePath, bool overwriteExisting, bool trackProvenance) =>
+    public IReadOnlyList<AudioResource> LoadIntoManager(string filePath, bool overwriteExisting, bool trackProvenance) =>
         LoadIntoManager(
             LoadRuntimeDefinition(filePath, trackProvenance: trackProvenance),
             overwriteExisting,

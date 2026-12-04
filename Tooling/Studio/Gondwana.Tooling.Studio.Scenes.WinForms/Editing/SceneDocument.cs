@@ -105,7 +105,7 @@ public sealed partial class SceneDocument
         path = Path.GetFullPath(path);
         var location = new AssetLocation(AssetTypes.SceneDefinition, path);
         var version = DocumentSourceVersion.Read(location);
-        var definitions = SceneDefinitionSerializer.LoadAll(path).ToList();
+        var definitions = SceneDefinitionSerializer.Instance.LoadAll(path).ToList();
         DocumentSourceSave.Verify(location, version);
 
         if (definitions.Count == 0)
@@ -368,7 +368,7 @@ public sealed partial class SceneDocument
     /// <summary>Validates all logical definitions and their document-level identities without loading runtime resources.</summary>
     /// <returns>The validation errors; an empty collection indicates that validation passed.</returns>
     public IReadOnlyList<string> Validate() =>
-        SceneDefinitionSerializer.ValidateDocument(new SceneDefinitionDocument { Definitions = _definitions });
+        SceneDefinitionSerializer.Instance.ValidateDocument(new SceneDefinitionDocument { Definitions = _definitions });
 
     /// <summary>Saves every logical member to a loose file, rebases dependencies, and adopts that file as the editing location.</summary>
     /// <param name="path">Destination path; missing parent directories are created and existing files may be overwritten.</param>
@@ -384,7 +384,7 @@ public sealed partial class SceneDocument
             throw new InvalidOperationException("Finish the current edit before saving.");
 
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var errors = SceneDefinitionSerializer.ValidateDocument(new() { Definitions = _definitions });
+        var errors = SceneDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = _definitions });
 
         if (!allowInvalid && errors.Count > 0)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
@@ -408,7 +408,7 @@ public sealed partial class SceneDocument
 
         var snapshots = _definitions.Select(member =>
         {
-            var clone = SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(member));
+            var clone = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(member));
 
             clone.Source = PackedLocation is { } packed
                 ? SceneDefinitionSource.PackedDefinitionFile(packed.Path, packed.AssetEntryName!)
@@ -420,9 +420,9 @@ public sealed partial class SceneDocument
         var installed = DocumentSourceSave.Save(
             location,
             expected,
-            check => SceneDefinitionSerializer.SaveAll(path, snapshots, check));
+            check => SceneDefinitionSerializer.Instance.SaveAll(path, snapshots, check));
 
-        var saved = SceneDefinitionSerializer.LoadAll(path);
+        var saved = SceneDefinitionSerializer.Instance.LoadAll(path);
         DocumentSourceSave.Verify(location, installed);
         SourceVersion = installed;
 
@@ -544,7 +544,7 @@ public sealed partial class SceneDocument
     public SceneDefinition DuplicateDefinition()
     {
         EditingContextChanging?.Invoke();
-        var definition = SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(Definition));
+        var definition = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(Definition));
         definition.Source = Definition.Source;
         definition.ID = UniqueDefinitionIdentity(Definition.ID + "-copy");
         AddMembers([definition], "Add definition");
@@ -624,11 +624,11 @@ public sealed partial class SceneDocument
         var imported = DefinitionImport.Prepare(
             path,
             Definitions,
-            SceneDefinitionSerializer.LoadAll,
+            SceneDefinitionSerializer.Instance.LoadAll,
             select,
             member =>
             {
-                var clone = SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(member));
+                var clone = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(member));
 
                 foreach (var source in clone.TilesheetSources ?? [])
                 {

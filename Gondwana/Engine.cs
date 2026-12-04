@@ -951,6 +951,9 @@ public sealed class Engine : IDisposable
     /// </remarks>
     public EngineManagers Managers { get; } = new();
 
+    /// <summary>Gets the native content serializers. Access does not initialize or own runtime resources.</summary>
+    public EngineSerializers Serializers { get; } = new();
+
     /// <summary>
     /// Gets the collection of input subsystems for keyboard, mouse, touch, and gamepad input.
     /// </summary>

@@ -56,7 +56,7 @@ internal sealed class SceneAnimationSource : IDisposable
 
         return new(
             new AuthoringResource(path, Gondwana.Assets.AssetTypes.AnimationDefinition),
-            AnimationDefinitionSerializer.Load(path, identity),
+            AnimationDefinitionSerializer.Instance.Load(path, identity),
             packages);
     }
 
@@ -143,7 +143,7 @@ internal sealed class SceneAnimationSource : IDisposable
     /// <param name="packages">Borrowed package cache, or null to create temporary caches during loading.</param>
     /// <returns>Independent source objects; the caller must dispose every returned source.</returns>
     public static IReadOnlyList<SceneAnimationSource> LoadAll(string path, AssetPackageCatalog? packages = null) =>
-        AnimationDefinitionSerializer.LoadAll(path).Select(definition => new SceneAnimationSource(
+        AnimationDefinitionSerializer.Instance.LoadAll(path).Select(definition => new SceneAnimationSource(
             new AuthoringResource(Path.GetFullPath(path), Gondwana.Assets.AssetTypes.AnimationDefinition),
             definition,
             packages)).ToList();

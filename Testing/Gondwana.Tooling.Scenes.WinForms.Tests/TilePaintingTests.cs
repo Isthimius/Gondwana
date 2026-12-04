@@ -22,7 +22,7 @@ public sealed partial class SceneEditorTests
         Assert.Equal(SceneEditorTool.Select, editor.ActiveTool);
         SelectPaintFrame(source);
         document.Save(Path.Combine(root, "scene.gscn"));
-        string before = SceneDefinitionSerializer.ToJson(document.Definition);
+        string before = SceneDefinitionSerializer.Instance.ToJson(document.Definition);
 
         foreach (var mode in new[] { "Paint", "Erase", "Select", "Select" })
         {
@@ -63,7 +63,7 @@ public sealed partial class SceneEditorTests
         Application.DoEvents();
         Assert.Empty(layer.Tiles);
         Assert.False(document.IsDirty);
-        Assert.Equal(before, SceneDefinitionSerializer.ToJson(document.Definition));
+        Assert.Equal(before, SceneDefinitionSerializer.Instance.ToJson(document.Definition));
         Assert.True(InvokeHistoryShortcut(editor, Keys.Control | Keys.Y));
         Application.DoEvents();
         tile = Assert.Single(layer.Tiles);
@@ -150,7 +150,7 @@ public sealed partial class SceneEditorTests
         Assert.False(document.IsDirty);
         string gani = Path.Combine(root, "flow.gani");
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             gani,
             new AnimationDefinition
             {
@@ -268,7 +268,7 @@ public sealed partial class SceneEditorTests
         {
             string gani = Path.Combine(root, "flow.gani");
 
-            AnimationDefinitionSerializer.Save(
+            AnimationDefinitionSerializer.Instance.Save(
                 gani,
                 new AnimationDefinition
                 {
@@ -325,7 +325,7 @@ public sealed partial class SceneEditorTests
         root) =>
     {
         string path = Path.Combine(root, "terrain.gts");
-        var definition = TilesheetDefinitionSerializer.Load(path);
+        var definition = TilesheetDefinitionSerializer.Instance.Load(path);
         definition.Regions[0].Name = regionName;
         // Imported files can deserialize without meeting the serializer's save validation rules.
         File.WriteAllText(path, JsonConvert.SerializeObject(definition));
@@ -490,12 +490,12 @@ public sealed partial class SceneEditorTests
             Assert.Equal((5, 6), (tile.X, tile.Y));
             Assert.Empty(upper.Tiles);
             Assert.Empty(otherLayer.Tiles);
-            string content = SceneDefinitionSerializer.ToJson(document.Definition);
+            string content = SceneDefinitionSerializer.Instance.ToJson(document.Definition);
             ClickPreview(preview, new(-10000, -10000));
-            Assert.Equal(content, SceneDefinitionSerializer.ToJson(document.Definition));
+            Assert.Equal(content, SceneDefinitionSerializer.Instance.ToJson(document.Definition));
             structure.SelectedNode!.Checked = false;
             ClickPreview(preview, new(100, 100));
-            Assert.Equal(content, SceneDefinitionSerializer.ToJson(document.Definition));
+            Assert.Equal(content, SceneDefinitionSerializer.Instance.ToJson(document.Definition));
             Assert.Empty(upper.Tiles);
             editor.SelectDefinition(other);
             Application.DoEvents();
@@ -595,7 +595,7 @@ public sealed partial class SceneEditorTests
                 using (var bitmap = new Bitmap(32, 32))
                     bitmap.Save(Path.Combine(root, "atlas.png"));
 
-                TilesheetDefinitionSerializer.Save(
+                TilesheetDefinitionSerializer.Instance.Save(
                     Path.Combine(root, "terrain.gts"),
                     new TilesheetDefinition
                     {

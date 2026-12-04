@@ -57,7 +57,7 @@ public sealed class GodotSceneImportTests : IDisposable
         var result = importer.Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         string scenePath = Path.Combine(request.OutputDirectory, name + ".gscn");
-        var scene = SceneDefinitionSerializer.Load(scenePath);
+        var scene = SceneDefinitionSerializer.Instance.Load(scenePath);
         Assert.Empty(SceneDefinitionValidator.Validate(scene));
         Assert.Equal(2, scene.Layers.Count);
         Assert.False(scene.Layers[0].Visible);
@@ -103,17 +103,17 @@ public sealed class GodotSceneImportTests : IDisposable
         {
             foreach (string gani in result.WrittenFiles.Where(f => f.EndsWith(".gani", StringComparison.Ordinal)))
             {
-                foreach (var animation in AnimationDefinitionSerializer.LoadAll(gani))
+                foreach (var animation in AnimationDefinitionSerializer.Instance.LoadAll(gani))
                 {
                     Assert.Equal(name + ".gts", Assert.Single(animation.TilesheetSources).GtsPath);
                     Assert.Equal(new double?[] { 0.25, 0.75 }, animation.Frames.Select(f => f.DurationSeconds));
                     Assert.Contains(scene.AnimationSources, s => s.AnimationKey == animation.Key);
                 }
 
-                cycles.AddRange(AnimationDefinitionSerializer.LoadAllCycles(gani));
+                cycles.AddRange(AnimationDefinitionSerializer.Instance.LoadAllCycles(gani));
             }
 
-            using var runtime = SceneDefinitionSerializer.LoadScene(scenePath);
+            using var runtime = SceneDefinitionSerializer.Instance.LoadScene(scenePath);
             var layer = runtime.SceneLayers[1];
             Assert.Equal(ground.OriginPx, layer.OriginPx);
             Assert.Equal(animated.Frame.Tilesheet, layer[0, 0]!.CurrentFrame.Tilesheet.Name);
@@ -128,7 +128,7 @@ public sealed class GodotSceneImportTests : IDisposable
 
             Assert.True(layer[0, 0]!.EnableAnimator);
             Assert.Equal(otherSource.Transform, layer[3, 3]!.Transform);
-            var roundTrip = SceneDefinitionSerializer.FromScene(runtime);
+            var roundTrip = SceneDefinitionSerializer.Instance.FromScene(runtime);
             Assert.Equal(ground.OriginPx, roundTrip.Layers[1].OriginPx);
             Assert.Equal(ground.Tiles.Count, roundTrip.Layers[1].Tiles.Count(t => t.Frame is not null));
         }
@@ -259,7 +259,7 @@ public sealed class GodotSceneImportTests : IDisposable
         File.WriteAllText(request.SourcePath, text.Replace("format=4", "format=3"));
         var result = new GodotSceneImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "layers.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "layers.gscn"));
         Assert.Equal(10, scene.Layers[1].Tiles.Count);
         Assert.Equal(new Point(9, -7), scene.Layers[1].OriginPx);
     }
@@ -279,7 +279,7 @@ public sealed class GodotSceneImportTests : IDisposable
         var result = new GodotSceneImporter().Import(Request());
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         Assert.Equal(2, Assert.Single(result.Analysis.Artifacts, a => a.Kind == "GTS").LogicalKeys.Count);
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(Request().OutputDirectory, "legacy.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(Request().OutputDirectory, "legacy.gscn"));
         Assert.Equal(3, scene.Layers.Count);
         Assert.Empty(scene.Layers[2].Tiles);
     }
@@ -301,7 +301,7 @@ public sealed class GodotSceneImportTests : IDisposable
         var result = importer.Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         string output = Path.Combine(request.OutputDirectory, "legacy.gscn");
-        var scene = SceneDefinitionSerializer.Load(output);
+        var scene = SceneDefinitionSerializer.Instance.Load(output);
         Assert.Empty(SceneDefinitionValidator.Validate(scene));
         Assert.Equal(new[] { "legacy.layer.1", "legacy.layer.0", "legacy.layer.2" }, scene.Layers.Select(l => l.ID));
         Assert.Single(scene.Layers[0].Tiles);
@@ -408,7 +408,7 @@ public sealed class GodotSceneImportTests : IDisposable
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         Assert.Contains(Path.Combine(directory, "images", "atlas.png"), result.Analysis.Dependencies);
 
-        var definitions = Gondwana.Drawing.Tilesheets.GTS.TilesheetDefinitionSerializer.LoadAll(
+        var definitions = Gondwana.Drawing.Tilesheets.GTS.TilesheetDefinitionSerializer.Instance.LoadAll(
             Path.Combine(Request().OutputDirectory, "legacy.gts"));
 
         Assert.All(definitions, d => Assert.Equal("../images/atlas.png", d.Image.FilePath));
@@ -426,12 +426,12 @@ public sealed class GodotSceneImportTests : IDisposable
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         Assert.Equal(2, result.Analysis.Artifacts.Count(a => a.Kind == "GANI"));
         Assert.All(result.Analysis.Artifacts.Where(a => a.Kind == "GANI"), a => Assert.Equal(2, a.LogicalKeys.Count));
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(Request().OutputDirectory, "legacy.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(Request().OutputDirectory, "legacy.gscn"));
         Assert.Equal(4, scene.AnimationSources.Count);
 
         foreach (var source in scene.AnimationSources)
         {
-            var animation = AnimationDefinitionSerializer.Load(
+            var animation = AnimationDefinitionSerializer.Instance.Load(
                 Path.Combine(Request().OutputDirectory, source.GaniPath!),
                 source.AnimationKey);
 

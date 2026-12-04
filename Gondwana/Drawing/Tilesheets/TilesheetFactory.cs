@@ -36,7 +36,7 @@ internal static class TilesheetFactory
             throw new FileNotFoundException($"GTS file not found: {fullPath}", fullPath);
 
         var definition = DefinitionDocumentJson.Select(
-            TilesheetDefinitionSerializer.LoadDocumentCore(fullPath, trackProvenance).Definitions,
+            TilesheetDefinitionSerializer.Instance.LoadDocumentCore(fullPath, trackProvenance).Definitions,
             definition => definition.Name,
             name);
         return FromDefinition(definition, Path.GetDirectoryName(fullPath), trackProvenance: trackProvenance);
@@ -130,7 +130,7 @@ internal static class TilesheetFactory
             if (trackProvenance)
                 tilesheet.DefinitionProvenance = definition.LoadStamp?.Materialized(
                     definition,
-                    () => TilesheetDefinitionSerializer.FromTilesheet(tilesheet));
+                    () => TilesheetDefinitionSerializer.Instance.FromTilesheet(tilesheet));
 
             return tilesheet;
         }
@@ -163,7 +163,7 @@ internal static class TilesheetFactory
         }
 
         var definition = DefinitionDocumentJson.Select(
-            TilesheetDefinitionSerializer.LoadDocumentCore(assetsFile, gtsEntryName, trackProvenance).Definitions,
+            TilesheetDefinitionSerializer.Instance.LoadDocumentCore(assetsFile, gtsEntryName, trackProvenance).Definitions,
             definition => definition.Name,
             name);
 

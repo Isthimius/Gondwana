@@ -90,7 +90,7 @@ public sealed partial class CompositionTests
         second.Image = first.Image;
         second.Mask = new() { Red = 50, Green = 205, Blue = 50, Alpha = 255 };
         string gts = Path.Combine(root, "multi.gts");
-        TilesheetDefinitionSerializer.SaveAll(gts, [first, second]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(gts, [first, second]);
         archive.Add(AssetTypes.TilesheetDefinition, gts, "multi");
         using var host = new Form { Opacity = 0, ShowInTaskbar = false };
         using var preview = new AssetPreviewControl();
@@ -317,7 +317,7 @@ public sealed partial class CompositionTests
     public void EnhancedPreviewGsndEditorProvidesPlayerWithoutDirtyingDocument() => RunSta(root =>
     {
         var path = Path.Combine(root, "sounds.gsnd");
-        AudioDefinitionSerializer.Save(path, new AudioDefinition
+        AudioDefinitionSerializer.Instance.Save(path, new AudioDefinition
         {
             Key = "sounds",
             Resources = [new() { Key = "sample", FilePath = "missing.wav" }]
@@ -339,7 +339,7 @@ public sealed partial class CompositionTests
     public void EnhancedPreviewGsndDropdownsChooseFirstDefinitionAndResourceWithoutPlayback() => RunSta(root =>
     {
         var gsnd = Path.Combine(root, "sounds.gsnd");
-        AudioDefinitionSerializer.SaveAll(gsnd,
+        AudioDefinitionSerializer.Instance.SaveAll(gsnd,
         [
             new AudioDefinition
             {

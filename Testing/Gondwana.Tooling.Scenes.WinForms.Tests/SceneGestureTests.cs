@@ -104,7 +104,7 @@ public sealed partial class SceneEditorTests
                 Assert.NotSame(layer.Tiles[0].Frame, layer.Tiles[1].Frame);
             }
 
-            string after = SceneDefinitionSerializer.ToJson(document.Definition);
+            string after = SceneDefinitionSerializer.Instance.ToJson(document.Definition);
             document.History.Undo();
             Application.DoEvents();
             Assert.Same(original, Assert.Single(layer.Tiles));
@@ -113,7 +113,7 @@ public sealed partial class SceneEditorTests
             Assert.False(document.History.CanUndo);
             document.History.Redo();
             Application.DoEvents();
-            Assert.Equal(after, SceneDefinitionSerializer.ToJson(document.Definition));
+            Assert.Equal(after, SceneDefinitionSerializer.Instance.ToJson(document.Definition));
             document.Save(Path.Combine(root, "completed.gscn"), allowInvalid: true);
             using var reopened = SceneDocument.Open(document.FilePath!);
 
@@ -340,7 +340,7 @@ public sealed partial class SceneEditorTests
     {
         string path = Path.Combine(root, "flow.gani");
 
-        AnimationDefinitionSerializer.Save(
+        AnimationDefinitionSerializer.Instance.Save(
             path,
             new AnimationDefinition
             {

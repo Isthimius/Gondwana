@@ -8,8 +8,13 @@ namespace Gondwana.Drawing.Animation.GANI;
 /// <summary>
 /// Provides loading, saving, conversion, and materialization helpers for Gondwana animation (.gani) files.
 /// </summary>
-public static partial class AnimationDefinitionSerializer
+public sealed partial class AnimationDefinitionSerializer
 {
+    /// <summary>Gets the stateless serializer shared by runtime and authoring workflows.</summary>
+    public static AnimationDefinitionSerializer Instance { get; } = new();
+
+    private AnimationDefinitionSerializer() { }
+
     private static readonly JsonSerializerSettings Settings = new()
     {
         Formatting = Formatting.Indented,
@@ -23,7 +28,7 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <returns>The resulting animation definition.</returns>
-    public static AnimationDefinition Load(string filePath)
+    public AnimationDefinition Load(string filePath)
     {
         return DefinitionDocumentJson.Select(
             LoadAll(filePath),
@@ -36,7 +41,7 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="stream">The stream supplying the serialized content. The stream remains open.</param>
     /// <returns>The resulting animation definition.</returns>
-    public static AnimationDefinition Load(Stream stream)
+    public AnimationDefinition Load(Stream stream)
     {
         return DefinitionDocumentJson.Select(
             LoadAll(stream),
@@ -50,7 +55,7 @@ public static partial class AnimationDefinitionSerializer
     /// <param name="assetsFile">The assets file containing the requested entry.</param>
     /// <param name="entryName">The entry name inside the assets file.</param>
     /// <returns>The resulting animation definition.</returns>
-    public static AnimationDefinition Load(AssetsFile assetsFile, string entryName)
+    public AnimationDefinition Load(AssetsFile assetsFile, string entryName)
     {
         return DefinitionDocumentJson.Select(
             LoadAll(assetsFile, entryName),
@@ -63,7 +68,7 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <param name="definition">The persisted definition to process.</param>
-    public static void Save(string filePath, AnimationDefinition definition)
+    public void Save(string filePath, AnimationDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         SaveAll(filePath, [definition]);
@@ -74,7 +79,7 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <param name="cycle">The cycle.</param>
-    public static void Save(string filePath, Cycle cycle)
+    public void Save(string filePath, Cycle cycle)
     {
         ArgumentNullException.ThrowIfNull(cycle);
         Save(filePath, FromCycle(cycle));
@@ -84,7 +89,7 @@ public static partial class AnimationDefinitionSerializer
     /// <param name="filePath">The destination definition document.</param>
     /// <param name="cycle">The runtime content to capture.</param>
     /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
-    public static void Save(string filePath, Cycle cycle, bool includeAuthoringReferences) =>
+    public void Save(string filePath, Cycle cycle, bool includeAuthoringReferences) =>
         Save(filePath, FromCycle(cycle, includeAuthoringReferences));
 
     /// <summary>
@@ -92,7 +97,7 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="json">The JSON text to deserialize.</param>
     /// <returns>The deserialized definition.</returns>
-    public static AnimationDefinition FromJson(string json) =>
+    public AnimationDefinition FromJson(string json) =>
         DefinitionDocumentJson.Select(
             FromDocumentJson(json).Definitions,
             definition => definition.Key,
@@ -103,7 +108,7 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The serialized JSON text.</returns>
-    public static string ToJson(AnimationDefinition definition)
+    public string ToJson(AnimationDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return JsonConvert.SerializeObject(definition, Settings);
@@ -114,14 +119,14 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="cycle">The cycle.</param>
     /// <returns>The resulting animation definition.</returns>
-    public static AnimationDefinition FromCycle(Cycle cycle) =>
+    public AnimationDefinition FromCycle(Cycle cycle) =>
         FromCycle(cycle, includeAuthoringReferences: true);
 
     /// <summary>Captures runtime state, optionally reconstructing physical authoring references from source fidelity.</summary>
     /// <param name="cycle">The runtime content to capture, without modification.</param>
     /// <param name="includeAuthoringReferences">Whether to traverse dependency provenance for optional authoring sources.</param>
     /// <returns>A definition retaining all logical runtime dependencies.</returns>
-    public static AnimationDefinition FromCycle(Cycle cycle, bool includeAuthoringReferences)
+    public AnimationDefinition FromCycle(Cycle cycle, bool includeAuthoringReferences)
     {
         ArgumentNullException.ThrowIfNull(cycle);
 
@@ -167,13 +172,13 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="cycle">The cycle.</param>
     /// <returns>The serialized JSON text.</returns>
-    public static string ToJson(Cycle cycle) => ToJson(FromCycle(cycle));
+    public string ToJson(Cycle cycle) => ToJson(FromCycle(cycle));
 
     /// <summary>Serializes captured runtime content, optionally reconstructing authoring references.</summary>
     /// <param name="cycle">The runtime content to capture.</param>
     /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
     /// <returns>The runtime definition JSON.</returns>
-    public static string ToJson(Cycle cycle, bool includeAuthoringReferences) =>
+    public string ToJson(Cycle cycle, bool includeAuthoringReferences) =>
         ToJson(FromCycle(cycle, includeAuthoringReferences));
 
     /// <summary>
@@ -184,14 +189,14 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The resulting cycle.</returns>
-    public static Cycle ToCycle(AnimationDefinition definition) =>
+    public Cycle ToCycle(AnimationDefinition definition) =>
         ToCycle(definition, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="definition">The runtime definition to materialize.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Cycle ToCycle(AnimationDefinition definition, bool trackProvenance)
+    public Cycle ToCycle(AnimationDefinition definition, bool trackProvenance)
     {
         var previous = Cycle._cycles.TryGetValue(definition.Key, out var existing)
             ? existing
@@ -224,14 +229,14 @@ public static partial class AnimationDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <returns>The resulting cycle.</returns>
-    public static Cycle LoadCycle(string filePath) =>
+    public Cycle LoadCycle(string filePath) =>
         LoadCycle(filePath, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="filePath">The physical definition document path.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Cycle LoadCycle(string filePath, bool trackProvenance) =>
+    public Cycle LoadCycle(string filePath, bool trackProvenance) =>
         ToCycle(
             LoadRuntimeDefinition(filePath, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
@@ -242,7 +247,7 @@ public static partial class AnimationDefinitionSerializer
     /// <param name="assetsFile">The assets file containing the requested entry.</param>
     /// <param name="entryName">The entry name inside the assets file.</param>
     /// <returns>The resulting cycle.</returns>
-    public static Cycle LoadCycle(AssetsFile assetsFile, string entryName) =>
+    public Cycle LoadCycle(AssetsFile assetsFile, string entryName) =>
         LoadCycle(assetsFile, entryName, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
@@ -250,12 +255,12 @@ public static partial class AnimationDefinitionSerializer
     /// <param name="entryName">The typed definition document entry name.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Cycle LoadCycle(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
+    public Cycle LoadCycle(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
         ToCycle(
             LoadRuntimeDefinition(assetsFile, entryName, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
 
-    internal static Cycle MaterializeCycle(AnimationDefinition definition)
+    internal Cycle MaterializeCycle(AnimationDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
@@ -286,7 +291,7 @@ public static partial class AnimationDefinitionSerializer
             definition.HideTileOnCycleEnd);
     }
 
-    internal static void ApplyNextCycle(
+    internal void ApplyNextCycle(
         Cycle cycle,
         AnimationDefinition definition,
         bool trackProvenance = true)
@@ -317,7 +322,7 @@ public static partial class AnimationDefinitionSerializer
             CaptureProvenance(cycle, definition);
     }
 
-    private static void CaptureProvenance(Cycle cycle, AnimationDefinition definition) =>
+    private void CaptureProvenance(Cycle cycle, AnimationDefinition definition) =>
         cycle.DefinitionProvenance = definition.LoadStamp?.Materialized(
             definition,
             () => FromCycle(cycle));

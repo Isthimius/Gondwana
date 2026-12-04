@@ -195,7 +195,7 @@ public sealed partial class CompositionTests
         var image = Path.Combine(root, "image.png");
         File.WriteAllBytes(image, [1, 2, 3]);
 
-        Gondwana.Drawing.Tilesheets.GTS.TilesheetDefinitionSerializer.SaveAll(
+        Gondwana.Drawing.Tilesheets.GTS.TilesheetDefinitionSerializer.Instance.SaveAll(
             path,
             [new() { Name = "sheet", Image = new() { FilePath = "image.png" } }]);
 
@@ -364,12 +364,12 @@ public sealed partial class CompositionTests
             bitmap.Save(media, System.Drawing.Imaging.ImageFormat.Png);
 
         var sheet = Path.Combine(root, "sheet.gts");
-        TilesheetDefinitionSerializer.SaveAll(sheet, [new() { Name = "sheet", Image = new() { FilePath = media } }]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(sheet, [new() { Name = "sheet", Image = new() { FilePath = media } }]);
         var path = Path.Combine(root, "source." + format);
 
         var json = format switch
         {
-            "gani" => AnimationDefinitionSerializer.ToDocumentJson(
+            "gani" => AnimationDefinitionSerializer.Instance.ToDocumentJson(
                 new()
                 {
                     Definitions =
@@ -382,7 +382,7 @@ public sealed partial class CompositionTests
                         }
                     ]
                 }),
-            "gscn" => SceneDefinitionSerializer.ToDocumentJson(
+            "gscn" => SceneDefinitionSerializer.Instance.ToDocumentJson(
                 new()
                 {
                     Definitions =
@@ -394,7 +394,7 @@ public sealed partial class CompositionTests
                         }
                     ]
                 }),
-            "gspr" => SpriteDefinitionSerializer.ToDocumentJson(
+            "gspr" => SpriteDefinitionSerializer.Instance.ToDocumentJson(
                 new()
                 {
                     Definitions =
@@ -406,7 +406,7 @@ public sealed partial class CompositionTests
                         }
                     ]
                 }),
-            _ => AudioDefinitionSerializer.ToDocumentJson(
+            _ => AudioDefinitionSerializer.Instance.ToDocumentJson(
                 new()
                 {
                     Definitions =
@@ -479,7 +479,7 @@ public sealed partial class CompositionTests
         var second = Path.Combine(root, "second.gts");
 
         foreach (var path in new[] { first, second })
-            TilesheetDefinitionSerializer.SaveAll(
+            TilesheetDefinitionSerializer.Instance.SaveAll(
                 path,
                 [
                     new() { Name = "first", Image = new() { FilePath = image } },
@@ -538,7 +538,7 @@ public sealed partial class CompositionTests
         var sheet = PreviewSheet("terrain");
         sheet.Image = new() { AssetsFilePath = archive, AssetEntryName = "images/atlas.png" };
         var path = Path.Combine(root, "packed-image.gts");
-        TilesheetDefinitionSerializer.SaveAll(path, [sheet]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(path, [sheet]);
         using var host = StandaloneHost(path, "gts");
         var monitor = StandaloneMonitor(host);
         var editor = (TilesheetEditorControl)StandaloneEditor(host, "gts");
@@ -598,7 +598,7 @@ public sealed partial class CompositionTests
         WritePreviewImage(image, Color.Red);
         var path = Path.Combine(root, "partial.gts");
 
-        TilesheetDefinitionSerializer.SaveAll(
+        TilesheetDefinitionSerializer.Instance.SaveAll(
             path,
             [new() { Name = "incomplete" }, new() { Name = "valid", Image = new() { FilePath = image } }]);
 
@@ -617,7 +617,7 @@ public sealed partial class CompositionTests
         var image = Path.Combine(root, "image.png");
         WritePreviewImage(image, Color.Red);
         var path = Path.Combine(root, "sheet.gts");
-        TilesheetDefinitionSerializer.SaveAll(path, [new() { Name = "sheet", Image = new() { FilePath = image } }]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(path, [new() { Name = "sheet", Image = new() { FilePath = image } }]);
         using var host = StandaloneHost(path, "gts");
         var monitor = StandaloneMonitor(host);
         var editor = (TilesheetEditorControl)StandaloneEditor(host, "gts");

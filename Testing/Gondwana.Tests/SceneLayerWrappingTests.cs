@@ -125,8 +125,8 @@ public sealed class SceneLayerWrappingTests
         layer.OriginPx = new(7, 9);
         layer[2, 3]!.Nickname = "preserved tile";
         layer[2, 3]!.Visible = false;
-        var json = SceneDefinitionSerializer.ToJson(scene);
-        using var restoredScene = SceneDefinitionSerializer.ToScene(SceneDefinitionSerializer.FromJson(json));
+        var json = SceneDefinitionSerializer.Instance.ToJson(scene);
+        using var restoredScene = SceneDefinitionSerializer.Instance.ToScene(SceneDefinitionSerializer.Instance.FromJson(json));
         var restored = Assert.Single(restoredScene.SceneLayers);
         Assert.Equal(new PointF(horizontal ? 3 : -1, vertical ? 3 : -1), restored.WrapGrid(new(-1, -1)));
         Assert.Equal(horizontal, restored.WrapHorizontally);

@@ -38,11 +38,11 @@ public sealed partial class ImportPipelineTests
 
     private static string[] ReadKeys(string kind, string path) => kind switch
     {
-        "GTS" => TilesheetDefinitionSerializer.LoadAll(path).Select(member => member.Name).ToArray(),
-        "GANI" => AnimationDefinitionSerializer.LoadAll(path).Select(member => member.Key).ToArray(),
-        "GSCN" => SceneDefinitionSerializer.LoadAll(path).Select(member => member.ID).ToArray(),
-        "GSPR" => SpriteDefinitionSerializer.LoadAll(path).Select(member => member.Key).ToArray(),
-        "GSND" => AudioDefinitionSerializer.LoadAll(path).Select(member => member.Key).ToArray(),
+        "GTS" => TilesheetDefinitionSerializer.Instance.LoadAll(path).Select(member => member.Name).ToArray(),
+        "GANI" => AnimationDefinitionSerializer.Instance.LoadAll(path).Select(member => member.Key).ToArray(),
+        "GSCN" => SceneDefinitionSerializer.Instance.LoadAll(path).Select(member => member.ID).ToArray(),
+        "GSPR" => SpriteDefinitionSerializer.Instance.LoadAll(path).Select(member => member.Key).ToArray(),
+        "GSND" => AudioDefinitionSerializer.Instance.LoadAll(path).Select(member => member.Key).ToArray(),
         _ => throw new ArgumentException(kind)
     };
 
@@ -357,20 +357,20 @@ public sealed partial class ImportPipelineTests
         var result = provider.Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         string Output(string filename) => Path.Combine(request.OutputDirectory, filename);
-        var animation = AnimationDefinitionSerializer.Load(Output("animations.gani"), "walk");
+        var animation = AnimationDefinitionSerializer.Instance.Load(Output("animations.gani"), "walk");
         Assert.Equal("run", animation.NextCycleKey);
         Assert.Equal("actors", animation.Frames[0].Tilesheet);
         Assert.Equal("actors", animation.TilesheetSources[0].Tilesheet);
         Assert.Equal("tiles.gts", animation.TilesheetSources[0].GtsPath);
-        Assert.Equal("../atlas.png", TilesheetDefinitionSerializer.Load(Output("tiles.gts"), "actors").Image.FilePath);
-        var scene = SceneDefinitionSerializer.Load(Output("scenes.gscn"));
+        Assert.Equal("../atlas.png", TilesheetDefinitionSerializer.Instance.Load(Output("tiles.gts"), "actors").Image.FilePath);
+        var scene = SceneDefinitionSerializer.Instance.Load(Output("scenes.gscn"));
         Assert.Equal("run", scene.AnimationSources[0].AnimationKey);
         Assert.Equal("animations.gani", scene.AnimationSources[0].GaniPath);
-        var sprites = SpriteDefinitionSerializer.Load(Output("sprites.gspr"));
+        var sprites = SpriteDefinitionSerializer.Instance.Load(Output("sprites.gspr"));
         Assert.Equal("level", sprites.SceneSources[0].SceneId);
         Assert.Equal("scenes.gscn", sprites.SceneSources[0].GscnPath);
         Assert.Equal("actors", sprites.TilesheetSources[0].Tilesheet);
-        Assert.Equal("../theme.ogg", AudioDefinitionSerializer.Load(Output("audio.gsnd")).Resources[0].FilePath);
+        Assert.Equal("../theme.ogg", AudioDefinitionSerializer.Instance.Load(Output("audio.gsnd")).Resources[0].FilePath);
         Assert.False(File.Exists(Path.Combine(request.OutputDirectory, "theme.ogg")));
     }
 
@@ -396,8 +396,8 @@ public sealed partial class ImportPipelineTests
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         Assert.Equal(2, result.WrittenFiles.Count);
         Assert.All(result.Analysis.Artifacts, artifact => Assert.Single(artifact.LogicalKeys));
-        Assert.Equal("terrain", TilesheetDefinitionSerializer.Load(result.WrittenFiles[0]).Name);
-        Assert.Equal("Terrain", TilesheetDefinitionSerializer.Load(result.WrittenFiles[1]).Name);
+        Assert.Equal("terrain", TilesheetDefinitionSerializer.Instance.Load(result.WrittenFiles[0]).Name);
+        Assert.Equal("Terrain", TilesheetDefinitionSerializer.Instance.Load(result.WrittenFiles[1]).Name);
     }
 
     /// <summary>Raw artifacts never merge with typed documents or change their byte content.</summary>

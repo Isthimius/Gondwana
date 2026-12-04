@@ -1,5 +1,9 @@
 # GSND Files
 
+Game code accesses this serializer through `Engine.Instance.Serializers.Audio`.
+The direct `.Instance` examples below also support independent authoring tools without
+engine initialization. Both paths expose the same stateless serializer.
+
 ## Runtime media and provenance
 
 Loose audio files, packed audio entries, and URI-backed media are runtime dependencies.
@@ -13,7 +17,7 @@ retaining actual directory/archive context for required media. Existing overload
 tracking, overwrite behavior, platform-specific backends, and document rollback. For example:
 
 ```csharp
-var resources = AudioDefinitionSerializer.LoadIntoManager(
+var resources = AudioDefinitionSerializer.Instance.LoadIntoManager(
     "audio.gsnd",
     overwriteExisting: true,
     trackProvenance: false);
@@ -45,14 +49,14 @@ single `AssetTypes.AudioDefinition` GAF entry. GAF remains a typed binary contai
 loading or saving a document does not create entries for individual members.
 
 ```csharp
-var selected = AudioDefinitionSerializer.Load("content.gsnd", "second");
-var definitions = AudioDefinitionSerializer.LoadAll("content.gsnd");
-var document = AudioDefinitionSerializer.LoadDocument("content.gsnd");
-AudioDefinitionSerializer.SaveDocument("copy.gsnd", document);
-AudioDefinitionSerializer.SaveAll("copy.gsnd", definitions);
+var selected = AudioDefinitionSerializer.Instance.Load("content.gsnd", "second");
+var definitions = AudioDefinitionSerializer.Instance.LoadAll("content.gsnd");
+var document = AudioDefinitionSerializer.Instance.LoadDocument("content.gsnd");
+AudioDefinitionSerializer.Instance.SaveDocument("copy.gsnd", document);
+AudioDefinitionSerializer.Instance.SaveAll("copy.gsnd", definitions);
 
-var packed = AudioDefinitionSerializer.Load(assetsFile, "content.gsnd", "second");
-var packedMembers = AudioDefinitionSerializer.LoadAll(assetsFile, "content.gsnd");
+var packed = AudioDefinitionSerializer.Instance.Load(assetsFile, "content.gsnd", "second");
+var packedMembers = AudioDefinitionSerializer.Instance.LoadAll(assetsFile, "content.gsnd");
 ```
 
 `LoadDocument`, `LoadAll`, and member-selecting `Load` also accept readable streams and
@@ -76,7 +80,7 @@ modifying unrelated content. At least one member remains in an editable session.
 Legacy roots without `Key` infer it from the filename or packed entry basename.
 Anonymous legacy JSON uses `audio`; canonical document members must explicitly provide a key.
 
-Use `AudioDefinitionSerializer.LoadAllIntoManager` to materialize every member.
+Use `AudioDefinitionSerializer.Instance.LoadAllIntoManager` to materialize every member.
 
 Load-all operations roll back newly created runtime content if a member fails.
 For physical packaging, export, move, and deletion workflows, see [Assets Files](Assets-Files). These operations preserve logical member identities; [Reference Relocation](Reference-Relocation) describes scope and safety guarantees.
@@ -242,13 +246,13 @@ Load a loose GSND file:
 
 ```csharp
 var definition =
-    AudioDefinitionSerializer.Load("content/audio.gsnd");
+    AudioDefinitionSerializer.Instance.Load("content/audio.gsnd");
 ```
 
 Save one:
 
 ```csharp
-AudioDefinitionSerializer.Save(
+AudioDefinitionSerializer.Instance.Save(
     "content/audio.gsnd",
     definition);
 ```
@@ -257,14 +261,14 @@ Capture the currently registered audio resources:
 
 ```csharp
 var definition =
-    AudioDefinitionSerializer.FromManager(
+    AudioDefinitionSerializer.Instance.FromManager(
         AudioResourceManager.Instance);
 ```
 
 Or save the manager directly:
 
 ```csharp
-AudioDefinitionSerializer.Save(
+AudioDefinitionSerializer.Instance.Save(
     "content/audio.gsnd",
     AudioResourceManager.Instance);
 ```
@@ -286,7 +290,7 @@ Creating live `AudioResource` objects does.
 After configuring the appropriate backend:
 
 ```csharp
-AudioDefinitionSerializer.LoadIntoManager(
+AudioDefinitionSerializer.Instance.LoadIntoManager(
     "content/audio.gsnd");
 ```
 

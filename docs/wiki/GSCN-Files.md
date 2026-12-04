@@ -1,5 +1,9 @@
 A `.gscn` file is a **Gondwana Scene definition**. It stores the persistent three-level scene graph — `Scene`, `SceneLayer`, and `SceneLayerTile` — without serializing runtime ownership back-references or embedding tilesheet object graphs.
 
+Game code accesses this serializer through `Engine.Instance.Serializers.Scenes`.
+The direct `.Instance` examples below also support independent authoring tools without
+engine initialization. Both paths expose the same stateless serializer.
+
 ## Runtime and authoring boundaries
 
 `TilesheetSources` and `AnimationSources` locate definitions for editors. They are optional authoring metadata,
@@ -9,7 +13,7 @@ are still validated and resolved normally.
 
 - `SceneDefinitionValidator.ValidateRuntime(definition)` checks runtime structure only.
 - `ValidateAuthoring(definition)` checks optional source identities, kinds, and loose/packed locations.
-- `Validate(definition)` and `SceneDefinitionSerializer.ValidateDocument(document)` combine both.
+- `Validate(definition)` and `SceneDefinitionSerializer.Instance.ValidateDocument(document)` combine both.
   Structural validators do not open files; contextual checks remain in tooling.
 
 Direct and document materialization and `LoadAllScenes` use runtime validation. Runtime
@@ -20,7 +24,7 @@ structure checks. Both paths reject malformed JSON and invalid document envelope
 materialization still rejects missing runtime dependencies and invalid runtime data.
 
 ```csharp
-var definition = SceneDefinitionSerializer.FromScene(
+var definition = SceneDefinitionSerializer.Instance.FromScene(
     scene,
     includeAuthoringReferences: false);
 ```
@@ -58,14 +62,14 @@ single `AssetTypes.SceneDefinition` GAF entry. GAF remains a typed binary contai
 loading or saving a document does not create entries for individual members.
 
 ```csharp
-var selected = SceneDefinitionSerializer.Load("content.gscn", "second");
-var definitions = SceneDefinitionSerializer.LoadAll("content.gscn");
-var document = SceneDefinitionSerializer.LoadDocument("content.gscn");
-SceneDefinitionSerializer.SaveDocument("copy.gscn", document);
-SceneDefinitionSerializer.SaveAll("copy.gscn", definitions);
+var selected = SceneDefinitionSerializer.Instance.Load("content.gscn", "second");
+var definitions = SceneDefinitionSerializer.Instance.LoadAll("content.gscn");
+var document = SceneDefinitionSerializer.Instance.LoadDocument("content.gscn");
+SceneDefinitionSerializer.Instance.SaveDocument("copy.gscn", document);
+SceneDefinitionSerializer.Instance.SaveAll("copy.gscn", definitions);
 
-var packed = SceneDefinitionSerializer.Load(assetsFile, "content.gscn", "second");
-var packedMembers = SceneDefinitionSerializer.LoadAll(assetsFile, "content.gscn");
+var packed = SceneDefinitionSerializer.Instance.Load(assetsFile, "content.gscn", "second");
+var packedMembers = SceneDefinitionSerializer.Instance.LoadAll(assetsFile, "content.gscn");
 ```
 
 `LoadDocument`, `LoadAll`, and member-selecting `Load` also accept readable streams and
@@ -86,7 +90,7 @@ The editor's **Definition** toolbar selects, adds, duplicates, removes, and rena
 Saving writes every member, and Save As rebases references for every member without
 modifying unrelated content. At least one member remains in an editable session.
 
-Use `SceneDefinitionSerializer.LoadAllScenes` to materialize every member.
+Use `SceneDefinitionSerializer.Instance.LoadAllScenes` to materialize every member.
 
 Load-all operations roll back newly created runtime content if a member fails.
 For physical packaging, export, move, and deletion workflows, see [Assets Files](Assets-Files). These operations preserve logical member identities; [Reference Relocation](Reference-Relocation) describes scope and safety guarantees.
@@ -306,7 +310,7 @@ For example:
 ]
 ```
 
-`SceneDefinitionSerializer.FromScene()` records GTS and GANI source locations for
+`SceneDefinitionSerializer.Instance.FromScene()` records GTS and GANI source locations for
 referenced runtime dependencies when their definitions match the recorded provenance.
 Animation sources include registered cycles reachable through `NextCycle` transitions,
 with duplicate and circular references handled once per key. Dependencies without
@@ -362,7 +366,7 @@ Save a runtime scene:
 ```csharp
 using Gondwana.Scenes.GSCN;
 
-SceneDefinitionSerializer.Save(
+SceneDefinitionSerializer.Instance.Save(
     "Content/Scenes/level1.gscn",
     scene);
 ```
@@ -370,7 +374,7 @@ SceneDefinitionSerializer.Save(
 Load and materialize a runtime scene:
 
 ```csharp
-Scene scene = SceneDefinitionSerializer.LoadScene(
+Scene scene = SceneDefinitionSerializer.Instance.LoadScene(
     "Content/Scenes/level1.gscn");
 ```
 
@@ -378,7 +382,7 @@ If tooling only needs the definition model:
 
 ```csharp
 SceneDefinition definition =
-    SceneDefinitionSerializer.Load(
+    SceneDefinitionSerializer.Instance.Load(
         "Content/Scenes/level1.gscn");
 ```
 
@@ -386,10 +390,10 @@ Convert without writing a file:
 
 ```csharp
 SceneDefinition definition =
-    SceneDefinitionSerializer.FromScene(scene);
+    SceneDefinitionSerializer.Instance.FromScene(scene);
 
 string json =
-    SceneDefinitionSerializer.ToJson(definition);
+    SceneDefinitionSerializer.Instance.ToJson(definition);
 ```
 
 A GSCN definition can also be stored in an `AssetsFile` using:
@@ -650,7 +654,7 @@ Build the Viewer in the editor's configuration, or deploy its complete output be
 Gondwana.Tooling.Studio.SceneViewer.WinForms.exe --scene "Content\Scenes\level1.gscn"
 ```
 
-The viewer resolves the saved GSCN's GTS and GANI dependencies (including GANI tilesheet sources) from local definitions with explicit authored source fallback, registers runtime content, and calls `SceneDefinitionSerializer.ToScene`. It also resolves the GTS frames and GANI cycles used by the discovered GSPR instances. Gondwana owns animation playback, frame transforms and associated geometry, layer projection, wrapping, parallax, and rendering. The viewer uses the current WinForms GPU host lifecycle.
+The viewer resolves the saved GSCN's GTS and GANI dependencies (including GANI tilesheet sources) from local definitions with explicit authored source fallback, registers runtime content, and calls `SceneDefinitionSerializer.Instance.ToScene`. It also resolves the GTS frames and GANI cycles used by the discovered GSPR instances. Gondwana owns animation playback, frame transforms and associated geometry, layer projection, wrapping, parallax, and rendering. The viewer uses the current WinForms GPU host lifecycle.
 
 WASD or arrows move the camera continuously; Shift accelerates; the mouse wheel changes runtime viewport zoom; Home resets position/zoom; Esc closes. The resizable window uses normal runtime presentation scaling.
 

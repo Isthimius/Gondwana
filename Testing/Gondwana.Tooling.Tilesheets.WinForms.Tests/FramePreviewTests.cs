@@ -103,7 +103,7 @@ public sealed partial class EditorInteractionTests
     public void FramePreview_FollowsSelectionAndReloadWithIndependentViewControls() => RunSta(() =>
     {
         var document = TilesheetDocument.Open(Path.Combine(AppContext.BaseDirectory, "assets", "forest.gts"));
-        string before = TilesheetDefinitionSerializer.ToJson(document.Definition);
+        string before = TilesheetDefinitionSerializer.Instance.ToJson(document.Definition);
         using var host = Show(document);
         var editor = host.Editor;
         var image = Field<ImageViewport>(editor, "_viewport");
@@ -152,7 +152,7 @@ public sealed partial class EditorInteractionTests
         Assert.DoesNotContain("Collision", preview.Overlays);
         Assert.Contains("Collision", image.Overlays);
         Assert.False(document.IsDirty);
-        Assert.Equal(before, TilesheetDefinitionSerializer.ToJson(document.Definition));
+        Assert.Equal(before, TilesheetDefinitionSerializer.Instance.ToJson(document.Definition));
 
         var previousImage = preview.Image;
         editor.ReloadImage();

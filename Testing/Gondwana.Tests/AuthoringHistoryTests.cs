@@ -25,8 +25,8 @@ public sealed class AuthoringHistoryTests : IDisposable
     public void ImportsUndoAsOneStepAndRestoreOriginalMemberSelection()
     {
         string gts = Path.Combine(_root, "import.gts"), gscn = Path.Combine(_root, "import.gscn");
-        TilesheetDefinitionSerializer.SaveAll(gts, [new() { Name = "a" }, new() { Name = "b" }]);
-        SceneDefinitionSerializer.SaveAll(gscn, [new() { ID = "a" }, new() { ID = "b" }]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(gts, [new() { Name = "a" }, new() { Name = "b" }]);
+        SceneDefinitionSerializer.Instance.SaveAll(gscn, [new() { ID = "a" }, new() { ID = "b" }]);
         using var tiles = TilesheetDocument.Create(_root);
         var originalTiles = tiles.Definition;
         Assert.Equal(2, tiles.ImportDefinitions(gts));
@@ -399,9 +399,9 @@ public sealed class AuthoringHistoryTests : IDisposable
             register: false);
 
         string json = format == "gts"
-            ? TilesheetDefinitionSerializer.ToJson(
+            ? TilesheetDefinitionSerializer.Instance.ToJson(
                 new() { Name = "tiles", Image = new() { AssetEntryName = "images/tile.png" } })
-            : SceneDefinitionSerializer.ToJson(new SceneDefinition { ID = "scene" });
+            : SceneDefinitionSerializer.Instance.ToJson(new SceneDefinition { ID = "scene" });
 
         using var bytes = new MemoryStream(Encoding.UTF8.GetBytes(json));
 

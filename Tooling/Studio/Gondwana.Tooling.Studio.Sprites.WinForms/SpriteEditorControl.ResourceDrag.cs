@@ -491,8 +491,8 @@ public sealed partial class SpriteEditorControl
 
         return cached is null || _sourceLoadWarnings.ContainsKey(cached) ||
                !_animationTilesheets.ContainsKey(animation.Key) ||
-               AnimationDefinitionSerializer.ToDocumentJson(new() { Definitions = [cached] }) !=
-               AnimationDefinitionSerializer.ToDocumentJson(new() { Definitions = [animation] });
+               AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached] }) !=
+               AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [animation] });
     }
 
     private static bool MatchesPreview(
@@ -501,8 +501,8 @@ public sealed partial class SpriteEditorControl
         TilesheetDefinition sheet) =>
         cached.Image is not null && new ResourceAddress(cached.Resource, cached.Definition.Name) ==
         address with { FieldPath = null } &&
-        TilesheetDefinitionSerializer.ToDocumentJson(new() { Definitions = [cached.Definition] }) ==
-        TilesheetDefinitionSerializer.ToDocumentJson(new() { Definitions = [sheet] });
+        TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached.Definition] }) ==
+        TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [sheet] });
 
     private void InstallTilesheetPreview(SpriteTilesheetSource sheet)
     {
@@ -590,8 +590,8 @@ public sealed partial class SpriteEditorControl
         var previous = _sceneDefinitions.FirstOrDefault(item => item.ID == scene.ID);
 
         if (previous is not null &&
-            SceneDefinitionSerializer.ToDocumentJson(new() { Definitions = [previous] }) ==
-            SceneDefinitionSerializer.ToDocumentJson(new() { Definitions = [scene] }))
+            SceneDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [previous] }) ==
+            SceneDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [scene] }))
             return;
 
         _sceneDefinitions.RemoveAll(item => item.ID == scene.ID);

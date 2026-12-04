@@ -181,7 +181,7 @@ public sealed partial class SceneEditorTests
         {
             string path = Path.Combine(root, "water.gani");
 
-            AnimationDefinitionSerializer.Save(
+            AnimationDefinitionSerializer.Instance.Save(
                 path,
                 new AnimationDefinition
                 {
@@ -250,8 +250,8 @@ public sealed partial class SceneEditorTests
             Assert.True(tile.EnableAnimator);
             Assert.True(tile.StartAnimation);
 
-            var restored = SceneDefinitionSerializer.FromJson(
-                SceneDefinitionSerializer.ToJson(document.Definition));
+            var restored = SceneDefinitionSerializer.Instance.FromJson(
+                SceneDefinitionSerializer.Instance.ToJson(document.Definition));
 
             var stored = Assert.Single(Assert.Single(restored.Layers).Tiles);
             Assert.Equal("water.flow", stored.AnimationKey);
@@ -452,7 +452,7 @@ public sealed partial class SceneEditorTests
             };
 
             string path = Path.Combine(root, "atlas.gts");
-            TilesheetDefinitionSerializer.Save(path, gts);
+            TilesheetDefinitionSerializer.Instance.Save(path, gts);
             using var source = SceneTilesheetSource.Load(path);
 
             var definition = new SceneDefinition
@@ -800,7 +800,7 @@ public sealed partial class SceneEditorTests
 
             document.Save(Path.Combine(root, "layers.gscn"), allowInvalid: true);
             Assert.False(document.IsDirty);
-            string original = SceneDefinitionSerializer.ToJson(document.Definition);
+            string original = SceneDefinitionSerializer.Instance.ToJson(document.Definition);
 
             using var editor = new SceneEditorControl(document);
             using var host = new Form { Size = new(1500, 950), Opacity = 0, ShowInTaskbar = false };
@@ -852,7 +852,7 @@ public sealed partial class SceneEditorTests
 
             Assert.True(first.Visible);
             Assert.True(second.Visible);
-            Assert.Equal(original, SceneDefinitionSerializer.ToJson(document.Definition));
+            Assert.Equal(original, SceneDefinitionSerializer.Instance.ToJson(document.Definition));
             Assert.False(document.IsDirty);
         }
         finally

@@ -419,19 +419,19 @@ public sealed partial class InteractionTests
             Add(
                 AssetTypes.TilesheetDefinition,
                 sheetEntry,
-                TilesheetDefinitionSerializer.ToDocumentJson(
+                TilesheetDefinitionSerializer.Instance.ToDocumentJson(
                     new() { Definitions = [new() { Name = "other" }, sheet] }));
 
             Add(
                 AssetTypes.AnimationDefinition,
                 animationEntry,
-                AnimationDefinitionSerializer.ToDocumentJson(
+                AnimationDefinitionSerializer.Instance.ToDocumentJson(
                     new() { Definitions = [new() { Key = "other" }, animation] }));
 
             Add(
                 AssetTypes.SceneDefinition,
                 sceneEntry,
-                SceneDefinitionSerializer.ToDocumentJson(new() { Definitions = [new() { ID = "other" }, scene] }));
+                SceneDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [new() { ID = "other" }, scene] }));
 
             archive.Save();
 
@@ -444,9 +444,9 @@ public sealed partial class InteractionTests
         else
         {
             image.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
-            TilesheetDefinitionSerializer.SaveAll(gts, [new() { Name = "other" }, sheet]);
-            AnimationDefinitionSerializer.SaveAll(gani, [new() { Key = "other" }, animation]);
-            SceneDefinitionSerializer.SaveAll(gscn, [new() { ID = "other" }, scene]);
+            TilesheetDefinitionSerializer.Instance.SaveAll(gts, [new() { Name = "other" }, sheet]);
+            AnimationDefinitionSerializer.Instance.SaveAll(gani, [new() { Key = "other" }, animation]);
+            SceneDefinitionSerializer.Instance.SaveAll(gscn, [new() { ID = "other" }, scene]);
         }
 
         ResourceAddress Address(

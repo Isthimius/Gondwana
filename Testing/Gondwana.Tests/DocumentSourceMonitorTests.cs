@@ -57,7 +57,7 @@ public sealed class DocumentSourceMonitorTests : IDisposable
             foreach (var (entryName, key) in new[] { ("first.gani", "first"), ("second.gani", secondKey) })
             {
                 var definitionPath = Path.Combine(_root, entryName);
-                AnimationDefinitionSerializer.SaveAll(definitionPath, [new() { Key = key }]);
+                AnimationDefinitionSerializer.Instance.SaveAll(definitionPath, [new() { Key = key }]);
                 using var bytes = new MemoryStream(File.ReadAllBytes(definitionPath));
                 archive.Add(AssetTypes.AnimationDefinition, entryName, bytes);
             }
@@ -67,7 +67,7 @@ public sealed class DocumentSourceMonitorTests : IDisposable
 
         Save("second");
         var owner = Loose("scene.gscn", AssetTypes.SceneDefinition);
-        SceneDefinitionSerializer.SaveAll(
+        SceneDefinitionSerializer.Instance.SaveAll(
             owner.Path,
             [
                 new()
@@ -230,7 +230,7 @@ public sealed class DocumentSourceMonitorTests : IDisposable
     public void OwnSaveUsesStagedHashAndDoesNotHideAdjacentExternalWrite()
     {
         var location = Loose();
-        TilesheetDefinitionSerializer.SaveAll(location.Path, [new() { Name = "old" }]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(location.Path, [new() { Name = "old" }]);
         using var monitor = Manual();
         var changes = new List<DocumentSourceChange>();
 
@@ -240,7 +240,7 @@ public sealed class DocumentSourceMonitorTests : IDisposable
             DocumentSourceRole.Primary,
             changes.Add);
 
-        source.Save(check => TilesheetDefinitionSerializer.SaveAll(location.Path, [new() { Name = "saved" }], check));
+        source.Save(check => TilesheetDefinitionSerializer.Instance.SaveAll(location.Path, [new() { Name = "saved" }], check));
         Assert.Equal(DocumentSourceChangeKind.Unchanged, source.Verify().Kind);
         Assert.Empty(changes);
         Write(location, "external");
@@ -248,7 +248,7 @@ public sealed class DocumentSourceMonitorTests : IDisposable
         Assert.Single(changes);
 
         Assert.Throws<DocumentSourceConflictException>(() => source.Save(check =>
-            TilesheetDefinitionSerializer.SaveAll(location.Path, [new() { Name = "overwrite" }], check)));
+            TilesheetDefinitionSerializer.Instance.SaveAll(location.Path, [new() { Name = "overwrite" }], check)));
 
         Assert.Equal("external", File.ReadAllText(location.Path));
     }
@@ -284,21 +284,21 @@ public sealed class DocumentSourceMonitorTests : IDisposable
                 switch (format)
                 {
                     case "gts":
-                        TilesheetDefinitionSerializer.SaveAll(
+                        TilesheetDefinitionSerializer.Instance.SaveAll(
                             location.Path,
                             Prepare(new TilesheetDefinition { Name = "new" }),
                             check);
 
                         break;
                     case "gani":
-                        AnimationDefinitionSerializer.SaveAll(
+                        AnimationDefinitionSerializer.Instance.SaveAll(
                             location.Path,
                             Prepare(new AnimationDefinition { Key = "new" }),
                             check);
 
                         break;
                     case "gscn":
-                        SceneDefinitionSerializer.SaveAll(
+                        SceneDefinitionSerializer.Instance.SaveAll(
                             location.Path,
                             Prepare(new SceneDefinition { ID = "new" }),
                             check);
@@ -378,7 +378,7 @@ public sealed class DocumentSourceMonitorTests : IDisposable
             location,
             absent,
             check =>
-                TilesheetDefinitionSerializer.SaveAll(
+                TilesheetDefinitionSerializer.Instance.SaveAll(
                     location.Path,
                     [new() { Name = "ours" }],
                     staging =>
@@ -395,7 +395,7 @@ public sealed class DocumentSourceMonitorTests : IDisposable
     public void FailedSavePreservesDirtyHistoryAndAcceptedVersion()
     {
         var location = Loose();
-        TilesheetDefinitionSerializer.SaveAll(location.Path, [new() { Name = "one" }]);
+        TilesheetDefinitionSerializer.Instance.SaveAll(location.Path, [new() { Name = "one" }]);
         var document = Tooling.Studio.Tilesheets.WinForms.Editing.TilesheetDocument.Open(location.Path);
         var accepted = document.SourceVersion;
         document.Definition.Name = "edited";

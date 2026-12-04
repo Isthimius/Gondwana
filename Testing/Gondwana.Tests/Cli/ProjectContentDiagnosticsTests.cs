@@ -53,10 +53,10 @@ public sealed partial class SemanticAssetPackTests
     {
         Content(true, false);
         var path = Path.Combine(Source, "cycles.gani");
-        var document = AnimationDefinitionSerializer.LoadDocument(path);
+        var document = AnimationDefinitionSerializer.Instance.LoadDocument(path);
         document.Definitions[0].NextCycleKey = "missing-cycle";
         document.Definitions[1].Frames[0].XTile = 999;
-        File.WriteAllText(path, AnimationDefinitionSerializer.ToDocumentJson(document));
+        File.WriteAllText(path, AnimationDefinitionSerializer.Instance.ToDocumentJson(document));
         File.WriteAllText(Path.Combine(Source, "broken.gspr"), "not JSON");
         File.Delete(Path.Combine(Source, "sound0.wav"));
         var ignored = Path.Combine(Source, "obj");
@@ -144,11 +144,11 @@ public sealed partial class SemanticAssetPackTests
     {
         Content(true, false);
         var path = Path.Combine(Source, "cycles.gani");
-        var document = AnimationDefinitionSerializer.LoadDocument(path);
+        var document = AnimationDefinitionSerializer.Instance.LoadDocument(path);
         document.Definitions[0].NextCycleKey = "WALK1";
-        File.WriteAllText(path, AnimationDefinitionSerializer.ToDocumentJson(document));
+        File.WriteAllText(path, AnimationDefinitionSerializer.Instance.ToDocumentJson(document));
         var duplicate = Path.Combine(Source, "duplicate.gani");
-        File.WriteAllText(duplicate, AnimationDefinitionSerializer.ToJson(document.Definitions[1]));
+        File.WriteAllText(duplicate, AnimationDefinitionSerializer.Instance.ToJson(document.Definitions[1]));
         var report = ProjectContentDiagnostics.Scan(Source);
         Assert.Contains(report.Problems, p => p.Kind == ReferenceProblemKind.Ambiguous && p.Message.Contains("WALK1"));
     }
@@ -183,14 +183,14 @@ public sealed partial class SemanticAssetPackTests
     {
         Content(true, false);
         string path = Path.Combine(Source, "cycles.gani");
-        var original = AnimationDefinitionSerializer.LoadDocument(path);
-        File.WriteAllText(path, AnimationDefinitionSerializer.ToJson(original.Definitions[0]));
-        File.WriteAllText(Path.Combine(Source, "next.gani"), AnimationDefinitionSerializer.ToJson(original.Definitions[1]));
+        var original = AnimationDefinitionSerializer.Instance.LoadDocument(path);
+        File.WriteAllText(path, AnimationDefinitionSerializer.Instance.ToJson(original.Definitions[0]));
+        File.WriteAllText(Path.Combine(Source, "next.gani"), AnimationDefinitionSerializer.Instance.ToJson(original.Definitions[1]));
         var report = ProjectContentDiagnostics.ScanTarget(Source, new(AssetTypes.AnimationDefinition, path));
         Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Problems.Select(p => p.Message)));
         Assert.Equal(3, report.CheckedDocumentCount);
         original.Definitions[1].NextCycleKey = "missing-next";
-        File.WriteAllText(Path.Combine(Source, "next.gani"), AnimationDefinitionSerializer.ToJson(original.Definitions[1]));
+        File.WriteAllText(Path.Combine(Source, "next.gani"), AnimationDefinitionSerializer.Instance.ToJson(original.Definitions[1]));
         report = ProjectContentDiagnostics.ScanTarget(Source, new(AssetTypes.AnimationDefinition, path));
         Assert.Contains(report.Problems, p => p.Message.Contains("missing-next"));
     }

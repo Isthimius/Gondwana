@@ -29,7 +29,7 @@ public sealed partial class CompositionTests
         using (var bitmap = new Bitmap(16, 16))
             bitmap.Save(Path.Combine(root, "atlas.png"));
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             Path.Combine(root, "atlas.gts"),
             new()
             {
@@ -103,11 +103,11 @@ public sealed partial class CompositionTests
 
             using var sprites = new MemoryStream(
                 Encoding.UTF8.GetBytes(
-                    SpriteDefinitionSerializer.ToDocumentJson(new() { Definitions = definitions.ToList() })));
+                    SpriteDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = definitions.ToList() })));
 
             using var scene = new MemoryStream(
                 Encoding.UTF8.GetBytes(
-                    SceneDefinitionSerializer.ToDocumentJson(new() { Definitions = scenes.ToList() })));
+                    SceneDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = scenes.ToList() })));
 
             archive.Add(AssetTypes.SpriteDefinition, spriteEntry, sprites);
             archive.Add(AssetTypes.SceneDefinition, sceneEntry, scene);
@@ -115,8 +115,8 @@ public sealed partial class CompositionTests
         }
         else
         {
-            SpriteDefinitionSerializer.SaveAll(gspr, definitions);
-            SceneDefinitionSerializer.SaveAll(gscn, scenes);
+            SpriteDefinitionSerializer.Instance.SaveAll(gspr, definitions);
+            SceneDefinitionSerializer.Instance.SaveAll(gscn, scenes);
         }
 
         using var studio = Host(root);
@@ -286,7 +286,7 @@ public sealed partial class CompositionTests
         Assert.False(editor.Document.IsDirty);
         Assert.True(AwaitUi(studio.SaveDocument(spriteTab)));
         Assert.False(spriteEditor.Document.IsDirty);
-        var saved = packed ? ReadPacked() : SpriteDefinitionSerializer.Load(gspr, "heroes");
+        var saved = packed ? ReadPacked() : SpriteDefinitionSerializer.Instance.Load(gspr, "heroes");
 
         Assert.Equal(
             ("city", "front", new PointF(2, 2)),
@@ -300,7 +300,7 @@ public sealed partial class CompositionTests
                 encrypt: false,
                 register: false);
 
-            return SpriteDefinitionSerializer.Load(archive, spriteEntry, "heroes");
+            return SpriteDefinitionSerializer.Instance.Load(archive, spriteEntry, "heroes");
         }
     });
 }

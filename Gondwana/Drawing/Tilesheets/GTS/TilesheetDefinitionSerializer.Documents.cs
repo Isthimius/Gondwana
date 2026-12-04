@@ -3,13 +3,13 @@ using Gondwana.Serialization;
 
 namespace Gondwana.Drawing.Tilesheets.GTS;
 
-public static partial class TilesheetDefinitionSerializer
+public sealed partial class TilesheetDefinitionSerializer
 {
     /// <summary>Reads a complete document, accepting historical singleton JSON.</summary>
     /// <param name="json">The JSON text.</param>
     /// <param name="sourceIdentity">Optional physical filename or entry name for legacy identity inference.</param>
     /// <returns>The complete definition document.</returns>
-    public static TilesheetDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) => new()
+    public TilesheetDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) => new()
     {
         Definitions = DefinitionDocumentJson.Read<TilesheetDefinition>(
             json,
@@ -20,7 +20,7 @@ public static partial class TilesheetDefinitionSerializer
     /// <summary>Serializes a complete document, omitting redundant physical self-origin paths.</summary>
     /// <param name="document">The complete document.</param>
     /// <returns>Canonical document JSON.</returns>
-    public static string ToDocumentJson(TilesheetDefinitionDocument document)
+    public string ToDocumentJson(TilesheetDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         DefinitionDocumentJson.Check(document.Definitions, definition => definition.Name);
@@ -30,10 +30,10 @@ public static partial class TilesheetDefinitionSerializer
     /// <summary>Loads every logical definition from a physical file.</summary>
     /// <param name="filePath">The physical document path.</param>
     /// <returns>The complete document with member-specific load stamps.</returns>
-    public static TilesheetDefinitionDocument LoadDocument(string filePath) =>
+    public TilesheetDefinitionDocument LoadDocument(string filePath) =>
         LoadDocumentCore(filePath, trackProvenance: true);
 
-    internal static TilesheetDefinitionDocument LoadDocumentCore(string filePath, bool trackProvenance)
+    internal TilesheetDefinitionDocument LoadDocumentCore(string filePath, bool trackProvenance)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var path = Path.GetFullPath(filePath);
@@ -57,7 +57,7 @@ public static partial class TilesheetDefinitionSerializer
     /// <summary>Loads a complete document from a stream without claiming physical provenance.</summary>
     /// <param name="stream">A readable stream, left open.</param>
     /// <returns>The complete document.</returns>
-    public static TilesheetDefinitionDocument LoadDocument(Stream stream)
+    public TilesheetDefinitionDocument LoadDocument(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
@@ -72,10 +72,10 @@ public static partial class TilesheetDefinitionSerializer
     /// <param name="assetsFile">The containing archive.</param>
     /// <param name="entryName">The physical document entry name.</param>
     /// <returns>The complete document with shared physical and distinct logical provenance.</returns>
-    public static TilesheetDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
+    public TilesheetDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
         LoadDocumentCore(assetsFile, entryName, trackProvenance: true);
 
-    internal static TilesheetDefinitionDocument LoadDocumentCore(AssetsFile assetsFile, string entryName, bool trackProvenance)
+    internal TilesheetDefinitionDocument LoadDocumentCore(AssetsFile assetsFile, string entryName, bool trackProvenance)
     {
         ArgumentNullException.ThrowIfNull(assetsFile);
         ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
@@ -106,7 +106,7 @@ public static partial class TilesheetDefinitionSerializer
     /// <summary>Validates the document identities and every member's format-specific data.</summary>
     /// <param name="document">The document to inspect.</param>
     /// <returns>Member-qualified diagnostics.</returns>
-    public static IReadOnlyList<string> ValidateDocument(TilesheetDefinitionDocument document)
+    public IReadOnlyList<string> ValidateDocument(TilesheetDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         return DefinitionDocumentJson.Validate(
@@ -119,7 +119,7 @@ public static partial class TilesheetDefinitionSerializer
     /// <summary>Saves all definitions, rebasing each member without changing the input objects.</summary>
     /// <param name="filePath">The destination physical path.</param>
     /// <param name="document">The entire document to save.</param>
-    public static void SaveDocument(string filePath, TilesheetDefinitionDocument document)
+    public void SaveDocument(string filePath, TilesheetDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         SaveAll(filePath, document.Definitions);
@@ -128,14 +128,14 @@ public static partial class TilesheetDefinitionSerializer
     /// <summary>Atomically saves all definitions, using the final destination for portable dependency paths.</summary>
     /// <param name="filePath">The destination physical path.</param>
     /// <param name="definitions">All logical definitions to persist.</param>
-    public static void SaveAll(string filePath, IEnumerable<TilesheetDefinition> definitions) =>
+    public void SaveAll(string filePath, IEnumerable<TilesheetDefinition> definitions) =>
         SaveAll(filePath, definitions, null);
 
     /// <summary>Saves with a pre-install check after preparation and staging. Throw to abort; the callback must not alter the staging file.</summary>
     /// <param name="filePath">Final destination used for reference rebasing.</param>
     /// <param name="definitions">All members to persist.</param>
     /// <param name="beforeInstall">Receives the sibling staging path immediately before atomic installation.</param>
-    public static void SaveAll(
+    public void SaveAll(
         string filePath,
         IEnumerable<TilesheetDefinition> definitions,
         Action<string>? beforeInstall)
@@ -150,7 +150,7 @@ public static partial class TilesheetDefinitionSerializer
         DefinitionDocumentPersistence.WriteAtomic(path, json, beforeInstall);
     }
 
-    private static TilesheetDefinition PrepareDocumentMember(TilesheetDefinition definition, string path)
+    private TilesheetDefinition PrepareDocumentMember(TilesheetDefinition definition, string path)
     {
         var clone = ParseDefinition(ToJson(definition), null);
         var origin = definition.Source.GtsFilePath ?? definition.Source.AssetsFilePath;
@@ -186,32 +186,32 @@ public static partial class TilesheetDefinitionSerializer
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="filePath">The document path.</param>
     /// <returns>All definitions.</returns>
-    public static IReadOnlyList<TilesheetDefinition> LoadAll(string filePath) => LoadDocument(filePath).Definitions;
+    public IReadOnlyList<TilesheetDefinition> LoadAll(string filePath) => LoadDocument(filePath).Definitions;
 
     /// <summary>Loads a logical member by its case-sensitive Name.</summary>
     /// <param name="filePath">The document path.</param>
     /// <param name="name">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
-    public static TilesheetDefinition Load(string filePath, string? name) =>
+    public TilesheetDefinition Load(string filePath, string? name) =>
         DefinitionDocumentJson.Select(LoadAll(filePath), definition => definition.Name, name);
 
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="stream">The readable stream, left open.</param>
     /// <returns>All definitions.</returns>
-    public static IReadOnlyList<TilesheetDefinition> LoadAll(Stream stream) => LoadDocument(stream).Definitions;
+    public IReadOnlyList<TilesheetDefinition> LoadAll(Stream stream) => LoadDocument(stream).Definitions;
 
     /// <summary>Loads a logical member by its case-sensitive Name.</summary>
     /// <param name="stream">The readable stream, left open.</param>
     /// <param name="name">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
-    public static TilesheetDefinition Load(Stream stream, string? name) =>
+    public TilesheetDefinition Load(Stream stream, string? name) =>
         DefinitionDocumentJson.Select(LoadAll(stream), definition => definition.Name, name);
 
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="assetsFile">The archive.</param>
     /// <param name="entryName">The document entry name.</param>
     /// <returns>All definitions.</returns>
-    public static IReadOnlyList<TilesheetDefinition> LoadAll(AssetsFile assetsFile, string entryName) =>
+    public IReadOnlyList<TilesheetDefinition> LoadAll(AssetsFile assetsFile, string entryName) =>
         LoadDocument(assetsFile, entryName).Definitions;
 
     /// <summary>Loads a logical member by its case-sensitive Name.</summary>
@@ -219,13 +219,13 @@ public static partial class TilesheetDefinitionSerializer
     /// <param name="entryName">The document entry name.</param>
     /// <param name="name">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
-    public static TilesheetDefinition Load(AssetsFile assetsFile, string entryName, string? name) =>
+    public TilesheetDefinition Load(AssetsFile assetsFile, string entryName, string? name) =>
         DefinitionDocumentJson.Select(LoadAll(assetsFile, entryName), definition => definition.Name, name);
 
     /// <summary>Loads the only definition in a typed GAF entry; fails for ambiguous documents.</summary>
     /// <param name="assetsFile">The archive.</param>
     /// <param name="entryName">The physical document entry.</param>
     /// <returns>The singleton definition.</returns>
-    public static TilesheetDefinition Load(AssetsFile assetsFile, string entryName) =>
+    public TilesheetDefinition Load(AssetsFile assetsFile, string entryName) =>
         Load(assetsFile, entryName, null);
 }

@@ -21,7 +21,7 @@ public sealed partial class AnimationEditorTests
         try
         {
             string path = CreateGts(directory);
-            var sheet = TilesheetDefinitionSerializer.Load(path);
+            var sheet = TilesheetDefinitionSerializer.Instance.Load(path);
             sheet.Regions[0].CollisionType = TileCollisionType.Blocking;
             sheet.Regions[0].Frames.Add(new TilesheetFrameDefinition
             {
@@ -29,7 +29,7 @@ public sealed partial class AnimationEditorTests
                 CollisionType = TileCollisionType.Trigger
             });
 
-            TilesheetDefinitionSerializer.Save(path, sheet);
+            TilesheetDefinitionSerializer.Instance.Save(path, sheet);
             using var document = AnimationDocument.Create(directory);
             document.Definition.CycleType = cycleType;
             document.Definition.ThrottleTime = 10;
@@ -151,7 +151,7 @@ public sealed partial class AnimationEditorTests
         try
         {
             string path = CreateGts(directory);
-            var sheet = TilesheetDefinitionSerializer.Load(path);
+            var sheet = TilesheetDefinitionSerializer.Instance.Load(path);
 
             if (missingImage)
                 sheet.Image.FilePath = "missing.png";
@@ -160,7 +160,7 @@ public sealed partial class AnimationEditorTests
             region.TileSize = new Size(8, 8);
             region.CollisionType = TileCollisionType.Blocking;
             sheet.Regions.Add(new TilesheetRegionDefinition { Name = "empty" });
-            TilesheetDefinitionSerializer.Save(path, sheet);
+            TilesheetDefinitionSerializer.Instance.Save(path, sheet);
             using var document = AnimationDocument.Create(directory);
             using var form = new Form { Opacity = 0, ShowInTaskbar = false, Size = new Size(1200, 800) };
             using var editor = new AnimationEditorControl(document);

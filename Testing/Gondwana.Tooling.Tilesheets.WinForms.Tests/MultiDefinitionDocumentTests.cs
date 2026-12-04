@@ -18,7 +18,7 @@ public sealed class MultiDefinitionDocumentTests
             var path = Path.Combine(root, "members.gts");
             var first = new TilesheetDefinition { Name = "first" };
             var second = new TilesheetDefinition { Name = "second" };
-            TilesheetDefinitionSerializer.SaveAll(path, [first, second]);
+            TilesheetDefinitionSerializer.Instance.SaveAll(path, [first, second]);
             var document = TilesheetDocument.Open(path);
             var original = document.Definition;
             document.SelectDefinition(document.Definitions[1]);
@@ -35,7 +35,7 @@ public sealed class MultiDefinitionDocumentTests
             document.Save(destination, allowInvalid: true);
             Assert.False(document.IsDirty);
             Assert.Same(original, document.SelectedDefinition);
-            Assert.Equal(3, TilesheetDefinitionSerializer.LoadAll(destination).Count);
+            Assert.Equal(3, TilesheetDefinitionSerializer.Instance.LoadAll(destination).Count);
             Assert.Equal("second", document.Definitions[1].Name);
         }
         finally

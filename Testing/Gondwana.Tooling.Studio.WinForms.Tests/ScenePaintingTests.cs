@@ -19,7 +19,7 @@ public sealed partial class CompositionTests
         using (var image = new Bitmap(16, 16))
             image.Save(Path.Combine(root, "paint.png"));
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             gts,
             new TilesheetDefinition
             {

@@ -186,7 +186,7 @@ internal sealed class SceneTilesheetSource : IDisposable
     /// <param name="packages">Borrowed package cache, or null to create temporary caches during loading.</param>
     /// <returns>Independent source objects; the caller must dispose every returned source.</returns>
     public static IReadOnlyList<SceneTilesheetSource> LoadAll(string path, AssetPackageCatalog? packages = null) =>
-        TilesheetDefinitionSerializer.LoadAll(path).Select(definition => new SceneTilesheetSource(
+        TilesheetDefinitionSerializer.Instance.LoadAll(path).Select(definition => new SceneTilesheetSource(
             new AuthoringResource(Path.GetFullPath(path), Gondwana.Assets.AssetTypes.TilesheetDefinition),
             definition,
             packages)).ToList();

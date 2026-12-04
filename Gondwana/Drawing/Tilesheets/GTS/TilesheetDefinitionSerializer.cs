@@ -8,8 +8,13 @@ namespace Gondwana.Drawing.Tilesheets.GTS;
 /// <summary>
 /// Provides loading and saving helpers for Gondwana tilesheet definition (.gts) files.
 /// </summary>
-public static partial class TilesheetDefinitionSerializer
+public sealed partial class TilesheetDefinitionSerializer
 {
+    /// <summary>Gets the stateless serializer shared by runtime and authoring workflows.</summary>
+    public static TilesheetDefinitionSerializer Instance { get; } = new();
+
+    private TilesheetDefinitionSerializer() { }
+
     private static readonly JsonSerializerSettings Settings = new()
     {
         Formatting = Formatting.Indented,
@@ -23,7 +28,7 @@ public static partial class TilesheetDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <returns>The resulting tilesheet definition.</returns>
-    public static TilesheetDefinition Load(string filePath)
+    public TilesheetDefinition Load(string filePath)
     {
         return DefinitionDocumentJson.Select(LoadAll(filePath), definition => definition.Name);
     }
@@ -33,7 +38,7 @@ public static partial class TilesheetDefinitionSerializer
     /// </summary>
     /// <param name="stream">The stream supplying the serialized content. The stream remains open.</param>
     /// <returns>The resulting tilesheet definition.</returns>
-    public static TilesheetDefinition Load(Stream stream)
+    public TilesheetDefinition Load(Stream stream)
     {
         return DefinitionDocumentJson.Select(LoadAll(stream), definition => definition.Name);
     }
@@ -43,7 +48,7 @@ public static partial class TilesheetDefinitionSerializer
     /// </summary>
     /// <param name="filePath">The path of the definition file.</param>
     /// <param name="definition">The persisted definition to process.</param>
-    public static void Save(string filePath, TilesheetDefinition definition)
+    public void Save(string filePath, TilesheetDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         SaveAll(filePath, [definition]);
@@ -54,7 +59,7 @@ public static partial class TilesheetDefinitionSerializer
     /// </summary>
     /// <param name="json">The JSON text to deserialize.</param>
     /// <returns>The deserialized definition.</returns>
-    public static TilesheetDefinition FromJson(string json) =>
+    public TilesheetDefinition FromJson(string json) =>
         DefinitionDocumentJson.Select(FromDocumentJson(json).Definitions, definition => definition.Name);
 
     /// <summary>
@@ -62,7 +67,7 @@ public static partial class TilesheetDefinitionSerializer
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The serialized JSON text.</returns>
-    public static string ToJson(TilesheetDefinition definition)
+    public string ToJson(TilesheetDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         return JsonConvert.SerializeObject(definition, Settings);
@@ -75,7 +80,7 @@ public static partial class TilesheetDefinitionSerializer
     /// <param name="baseDirectory">The base directory used to resolve or rebase relative paths.</param>
     /// <param name="makePathsRelative">Whether to store resource paths relative to the base directory.</param>
     /// <returns>The resulting tilesheet definition.</returns>
-    public static TilesheetDefinition FromTilesheet(
+    public TilesheetDefinition FromTilesheet(
         Tilesheet tilesheet,
         string? baseDirectory = null,
         bool makePathsRelative = false)
@@ -111,7 +116,7 @@ public static partial class TilesheetDefinitionSerializer
     /// bitmap is automatically persisted as a PNG beside the GTS file using the
     /// same base file name.
     /// </remarks>
-    public static void Save(
+    public void Save(
         string filePath,
         Tilesheet tilesheet,
         bool makePathsRelative = true)
@@ -145,7 +150,7 @@ public static partial class TilesheetDefinitionSerializer
     /// <param name="baseDirectory">The base directory used to resolve or rebase relative paths.</param>
     /// <param name="makePathsRelative">Whether to store resource paths relative to the base directory.</param>
     /// <returns>The serialized JSON text.</returns>
-    public static string ToJson(
+    public string ToJson(
         Tilesheet tilesheet,
         string? baseDirectory = null,
         bool makePathsRelative = false)

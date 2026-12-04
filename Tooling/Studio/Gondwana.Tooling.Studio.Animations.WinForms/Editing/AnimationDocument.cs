@@ -81,7 +81,7 @@ public sealed partial class AnimationDocument
         path = Path.GetFullPath(path);
         var location = new AssetLocation(AssetTypes.AnimationDefinition, path);
         var version = DocumentSourceVersion.Read(location);
-        var definitions = AnimationDefinitionSerializer.LoadAll(path).ToList();
+        var definitions = AnimationDefinitionSerializer.Instance.LoadAll(path).ToList();
         DocumentSourceSave.Verify(location, version);
 
         if (definitions.Count == 0)
@@ -126,7 +126,7 @@ public sealed partial class AnimationDocument
     /// <summary>Validates all logical definitions and their document-level identities without loading runtime resources.</summary>
     /// <returns>The validation errors; an empty collection indicates that validation passed.</returns>
     public IReadOnlyList<string> Validate() =>
-        AnimationDefinitionSerializer.ValidateDocument(new AnimationDefinitionDocument { Definitions = _definitions });
+        AnimationDefinitionSerializer.Instance.ValidateDocument(new AnimationDefinitionDocument { Definitions = _definitions });
 
     /// <summary>Replaces the selected definition's matching tilesheet sources with a loose reference and marks it dirty if changed.</summary>
     /// <param name="tilesheet">Nonempty, case-sensitive logical tilesheet name.</param>
@@ -228,7 +228,7 @@ public sealed partial class AnimationDocument
     public void Save(string path, bool allowInvalid = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var errors = AnimationDefinitionSerializer.ValidateDocument(new() { Definitions = _definitions });
+        var errors = AnimationDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = _definitions });
 
         if (!allowInvalid && errors.Count > 0)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
@@ -252,7 +252,7 @@ public sealed partial class AnimationDocument
 
         var snapshots = _definitions.Select(member =>
         {
-            var clone = AnimationDefinitionSerializer.FromJson(AnimationDefinitionSerializer.ToJson(member));
+            var clone = AnimationDefinitionSerializer.Instance.FromJson(AnimationDefinitionSerializer.Instance.ToJson(member));
 
             clone.Source = PackedLocation is { } packed
                 ? AnimationDefinitionSource.PackedDefinitionFile(packed.Path, packed.AssetEntryName!)
@@ -265,9 +265,9 @@ public sealed partial class AnimationDocument
         var installed = DocumentSourceSave.Save(
             location,
             expected,
-            check => AnimationDefinitionSerializer.SaveAll(path, snapshots, check));
+            check => AnimationDefinitionSerializer.Instance.SaveAll(path, snapshots, check));
 
-        var saved = AnimationDefinitionSerializer.LoadAll(path);
+        var saved = AnimationDefinitionSerializer.Instance.LoadAll(path);
         DocumentSourceSave.Verify(location, installed);
         SourceVersion = installed;
 
@@ -349,7 +349,7 @@ public sealed partial class AnimationDocument
     /// <returns>The new independent member.</returns>
     public AnimationDefinition DuplicateDefinition()
     {
-        var definition = AnimationDefinitionSerializer.FromJson(AnimationDefinitionSerializer.ToJson(Definition));
+        var definition = AnimationDefinitionSerializer.Instance.FromJson(AnimationDefinitionSerializer.Instance.ToJson(Definition));
         definition.Source = Definition.Source;
         definition.Key = UniqueDefinitionIdentity(Definition.Key + "-copy");
         AddMembers([definition], "Duplicate animation definition");
@@ -428,11 +428,11 @@ public sealed partial class AnimationDocument
         var imported = DefinitionImport.Prepare(
             path,
             Definitions,
-            AnimationDefinitionSerializer.LoadAll,
+            AnimationDefinitionSerializer.Instance.LoadAll,
             select,
             member =>
             {
-                var clone = AnimationDefinitionSerializer.FromJson(AnimationDefinitionSerializer.ToJson(member));
+                var clone = AnimationDefinitionSerializer.Instance.FromJson(AnimationDefinitionSerializer.Instance.ToJson(member));
 
                 foreach (var source in clone.TilesheetSources ?? [])
                 {

@@ -1,5 +1,9 @@
 A `.gts` file is a **Gondwana Tilesheet definition**. It stores the information Gondwana needs to reconstruct a [`Tilesheet`](Tilesheets): the image source, regions, frame geometry, rendering metadata, and collision metadata.
 
+Game code accesses this serializer through `Engine.Instance.Serializers.Tilesheets`.
+The direct `.Instance` examples below also support independent authoring tools without
+engine initialization. Both paths expose the same stateless serializer.
+
 ## Runtime media and provenance
 
 The image location is required runtime data, including a loose image path or packed image
@@ -35,14 +39,14 @@ single `AssetTypes.TilesheetDefinition` GAF entry. GAF remains a typed binary co
 loading or saving a document does not create entries for individual members.
 
 ```csharp
-var selected = TilesheetDefinitionSerializer.Load("content.gts", "second");
-var definitions = TilesheetDefinitionSerializer.LoadAll("content.gts");
-var document = TilesheetDefinitionSerializer.LoadDocument("content.gts");
-TilesheetDefinitionSerializer.SaveDocument("copy.gts", document);
-TilesheetDefinitionSerializer.SaveAll("copy.gts", definitions);
+var selected = TilesheetDefinitionSerializer.Instance.Load("content.gts", "second");
+var definitions = TilesheetDefinitionSerializer.Instance.LoadAll("content.gts");
+var document = TilesheetDefinitionSerializer.Instance.LoadDocument("content.gts");
+TilesheetDefinitionSerializer.Instance.SaveDocument("copy.gts", document);
+TilesheetDefinitionSerializer.Instance.SaveAll("copy.gts", definitions);
 
-var packed = TilesheetDefinitionSerializer.Load(assetsFile, "content.gts", "second");
-var packedMembers = TilesheetDefinitionSerializer.LoadAll(assetsFile, "content.gts");
+var packed = TilesheetDefinitionSerializer.Instance.Load(assetsFile, "content.gts", "second");
+var packedMembers = TilesheetDefinitionSerializer.Instance.LoadAll(assetsFile, "content.gts");
 ```
 
 `LoadDocument`, `LoadAll`, and member-selecting `Load` also accept readable streams and
@@ -233,7 +237,7 @@ If a tool only needs the definition model, it can stop before creating the runti
 ```csharp
 using Gondwana.Drawing.Tilesheets.GTS;
 
-TilesheetDefinition definition = TilesheetDefinitionSerializer.Load(
+TilesheetDefinition definition = TilesheetDefinitionSerializer.Instance.Load(
     "Content/Tilesheets/terrain.gts");
 
 foreach (TilesheetRegionDefinition region in definition.Regions)
@@ -372,7 +376,7 @@ The simplest runtime-to-GTS save is:
 ```csharp
 using Gondwana.Drawing.Tilesheets.GTS;
 
-TilesheetDefinitionSerializer.Save(
+TilesheetDefinitionSerializer.Instance.Save(
     "Content/Tilesheets/terrain.gts",
     terrain);
 ```
@@ -384,7 +388,7 @@ For an `AssetsFile`-backed tilesheet, the definition records the assets-file pat
 Path behavior is controlled by the optional argument:
 
 ```csharp
-TilesheetDefinitionSerializer.Save(
+TilesheetDefinitionSerializer.Instance.Save(
     "Content/Tilesheets/terrain.gts",
     terrain,
     makePathsRelative: false);
@@ -398,15 +402,15 @@ You can also convert without immediately writing a file:
 
 ```csharp
 TilesheetDefinition definition =
-    TilesheetDefinitionSerializer.FromTilesheet(terrain);
+    TilesheetDefinitionSerializer.Instance.FromTilesheet(terrain);
 
-string json = TilesheetDefinitionSerializer.ToJson(definition);
+string json = TilesheetDefinitionSerializer.Instance.ToJson(definition);
 ```
 
 Or serialize a runtime tilesheet relative to a chosen directory:
 
 ```csharp
-string json = TilesheetDefinitionSerializer.ToJson(
+string json = TilesheetDefinitionSerializer.Instance.ToJson(
     terrain,
     baseDirectory: "Content/Tilesheets",
     makePathsRelative: true);
@@ -429,7 +433,7 @@ There are two ways to make it serializable.
 ### Let GTS saving persist it automatically
 
 ```csharp
-TilesheetDefinitionSerializer.Save(
+TilesheetDefinitionSerializer.Instance.Save(
     "Content/Tilesheets/generated-terrain.gts",
     generated);
 ```
@@ -450,7 +454,7 @@ generated.PersistImageToFile(
     "Content/Images/generated-terrain.png");
 
 TilesheetDefinition definition =
-    TilesheetDefinitionSerializer.FromTilesheet(generated);
+    TilesheetDefinitionSerializer.Instance.FromTilesheet(generated);
 ```
 
 `PersistImageToFile` defaults to PNG at quality 100, creates missing directories, records the full image path on the tilesheet, and clears any previous `AssetIdentifier`.

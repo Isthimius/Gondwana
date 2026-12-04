@@ -252,7 +252,7 @@ public sealed class AsepriteImportTests
                 Assert.Equal(0, atlas.GetPixel(i * 2 + 1, 0).Alpha);
             }
 
-            var gani = AnimationDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "hero.gani"));
+            var gani = AnimationDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "hero.gani"));
 
             Assert.Equal(
                 direction is 1 or 3 ? new double?[] { 0.3, 0.2, 0.1 } : [0.1, 0.2, 0.3],
@@ -263,7 +263,7 @@ public sealed class AsepriteImportTests
 
             Assert.Empty(
                 TilesheetDefinitionValidator.Validate(
-                    TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "hero.gts")),
+                    TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "hero.gts")),
                     6,
                     1));
         }
@@ -288,7 +288,7 @@ public sealed class AsepriteImportTests
             var result = new AsepriteImporter().Import(request);
             Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
             var path = Assert.Single(Directory.GetFiles(request.OutputDirectory, "*.gani"));
-            var members = AnimationDefinitionSerializer.LoadAll(path);
+            var members = AnimationDefinitionSerializer.Instance.LoadAll(path);
             Assert.Equal(2, members.Count);
 
             Assert.Equal(
@@ -338,7 +338,7 @@ public sealed class AsepriteImportTests
                 Assert.Equal(0, atlas.GetPixel(frame * 2 + 1, 0).Alpha);
             }
 
-            Assert.NotNull(AnimationDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "hero.gani")));
+            Assert.NotNull(AnimationDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "hero.gani")));
         }
         finally
         {
@@ -404,7 +404,7 @@ public sealed class AsepriteImportTests
 
             var result = new AsepriteImporter().Import(new(source, Path.Combine(directory, "out")));
             Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
-            var gani = AnimationDefinitionSerializer.Load(result.WrittenFiles.Single(p => p.EndsWith(".gani")));
+            var gani = AnimationDefinitionSerializer.Instance.Load(result.WrittenFiles.Single(p => p.EndsWith(".gani")));
             Assert.Equal(expected, gani.Frames.Select(f => f.XTile));
             Assert.Equal(tags ? CycleType.Simple : CycleType.Repeating, gani.CycleType);
             Assert.Equal(tags ? "hero.walk" : "hero.all", gani.Key);

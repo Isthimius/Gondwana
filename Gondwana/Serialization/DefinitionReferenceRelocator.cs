@@ -37,7 +37,7 @@ public static class DefinitionReferenceRelocator
             relocations);
 
         var result =
-            TilesheetDefinitionSerializer.FromDocumentJson(TilesheetDefinitionSerializer.ToDocumentJson(document));
+            TilesheetDefinitionSerializer.Instance.FromDocumentJson(TilesheetDefinitionSerializer.Instance.ToDocumentJson(document));
 
         foreach (var member in result.Definitions)
         {
@@ -94,7 +94,7 @@ public static class DefinitionReferenceRelocator
             relocations);
 
         var result =
-            AnimationDefinitionSerializer.FromDocumentJson(AnimationDefinitionSerializer.ToDocumentJson(document));
+            AnimationDefinitionSerializer.Instance.FromDocumentJson(AnimationDefinitionSerializer.Instance.ToDocumentJson(document));
 
         foreach (var member in result.Definitions)
         {
@@ -157,7 +157,7 @@ public static class DefinitionReferenceRelocator
             destinationDocument,
             relocations);
 
-        var result = SceneDefinitionSerializer.FromDocumentJson(SceneDefinitionSerializer.ToDocumentJson(document));
+        var result = SceneDefinitionSerializer.Instance.FromDocumentJson(SceneDefinitionSerializer.Instance.ToDocumentJson(document));
 
         foreach (var member in result.Definitions)
         {
@@ -246,7 +246,7 @@ public static class DefinitionReferenceRelocator
             destinationDocument,
             relocations);
 
-        var result = SpriteDefinitionSerializer.FromDocumentJson(SpriteDefinitionSerializer.ToDocumentJson(document));
+        var result = SpriteDefinitionSerializer.Instance.FromDocumentJson(SpriteDefinitionSerializer.Instance.ToDocumentJson(document));
 
         foreach (var member in result.Definitions)
         {
@@ -361,7 +361,7 @@ public static class DefinitionReferenceRelocator
             destinationDocument,
             relocations);
 
-        var result = AudioDefinitionSerializer.FromDocumentJson(AudioDefinitionSerializer.ToDocumentJson(document));
+        var result = AudioDefinitionSerializer.Instance.FromDocumentJson(AudioDefinitionSerializer.Instance.ToDocumentJson(document));
 
         foreach (var member in result.Definitions)
         {

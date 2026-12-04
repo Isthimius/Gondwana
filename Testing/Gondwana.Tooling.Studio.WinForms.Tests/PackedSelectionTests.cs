@@ -180,7 +180,7 @@ public sealed partial class CompositionTests
         var scene = PreviewScene("assets.gaf");
         scene.TilesheetSources.Clear();
         scene.AnimationSources.Clear();
-        SceneDefinitionSerializer.Save(scenePath, scene);
+        SceneDefinitionSerializer.Instance.Save(scenePath, scene);
         using var scenes = new SceneEditorControl(SceneDocument.Open(scenePath), catalog);
         scenes.AddPackedTilesheetSource(gts);
         scenes.AddPackedAnimationSource(gani);
@@ -308,15 +308,15 @@ public sealed partial class CompositionTests
                 .Message);
 
         editor.AddPackedTilesheetSource(selection);
-        var before = AnimationDefinitionSerializer.ToJson(editor.Definition);
+        var before = AnimationDefinitionSerializer.Instance.ToJson(editor.Definition);
         var other = CreatePreviewArchive(root, "other.gaf", Color.Red);
 
         Assert.Throws<InvalidOperationException>(() =>
             editor.AddPackedTilesheetSource(selection with { Resource = selection.Resource with { Path = other } }));
 
-        TilesheetDefinitionSerializer.Save(Path.Combine(root, "world.gts"), PreviewSheet("terrain"));
+        TilesheetDefinitionSerializer.Instance.Save(Path.Combine(root, "world.gts"), PreviewSheet("terrain"));
         Assert.Throws<InvalidOperationException>(() => editor.AddTilesheetSource(Path.Combine(root, "world.gts")));
-        Assert.Equal(before, AnimationDefinitionSerializer.ToJson(editor.Definition));
+        Assert.Equal(before, AnimationDefinitionSerializer.Instance.ToJson(editor.Definition));
         AssertSourceImages(Private(editor, "_sources"), Color.LimeGreen);
     });
 

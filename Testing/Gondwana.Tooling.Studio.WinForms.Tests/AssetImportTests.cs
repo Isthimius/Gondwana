@@ -82,7 +82,7 @@ public sealed partial class CompositionTests
 
         var sheetPath = Path.Combine(directory, "tiles.gts");
 
-        TilesheetDefinitionSerializer.Save(
+        TilesheetDefinitionSerializer.Instance.Save(
             sheetPath,
             new TilesheetDefinition
             {
@@ -138,7 +138,7 @@ public sealed partial class CompositionTests
             register: false);
 
         Assert.Equal(4, saved.GetAllEntries().Count());
-        Assert.Equal("art.png", TilesheetDefinitionSerializer.Load(saved, "tiles.gts").Image.AssetEntryName);
+        Assert.Equal("art.png", TilesheetDefinitionSerializer.Instance.Load(saved, "tiles.gts").Image.AssetEntryName);
         Assert.True(saved.UseEncryption);
         document?.Close();
     });

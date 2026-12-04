@@ -136,7 +136,7 @@ public sealed class TilesheetDefinitionSourceTests
             Source = TilesheetDefinitionSource.None()
         };
 
-        var json = TilesheetDefinitionSerializer.ToJson(definition);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(definition);
 
         Assert.Contains("\"Kind\": 0", json);
     }
@@ -153,7 +153,7 @@ public sealed class TilesheetDefinitionSourceTests
             Source = TilesheetDefinitionSource.LooseDefinitionFile("/project/sheet.gts")
         };
 
-        var json = TilesheetDefinitionSerializer.ToJson(definition);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(definition);
 
         Assert.Contains("\"Kind\": 1", json);
         Assert.Contains("/project/sheet.gts", json);
@@ -171,7 +171,7 @@ public sealed class TilesheetDefinitionSourceTests
             Source = TilesheetDefinitionSource.PackedDefinitionFile("/project/assets.gaf", "sheet.gts")
         };
 
-        var json = TilesheetDefinitionSerializer.ToJson(definition);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(definition);
 
         Assert.Contains("\"Kind\": 2", json);
         Assert.Contains("/project/assets.gaf", json);
@@ -190,7 +190,7 @@ public sealed class TilesheetDefinitionSourceTests
             Source = TilesheetDefinitionSource.Generated()
         };
 
-        var json = TilesheetDefinitionSerializer.ToJson(definition);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(definition);
 
         Assert.Contains("\"Kind\": 3", json);
     }
@@ -207,8 +207,8 @@ public sealed class TilesheetDefinitionSourceTests
     {
         var original = new TilesheetDefinition { Name = "Sheet", Source = TilesheetDefinitionSource.None() };
 
-        var json = TilesheetDefinitionSerializer.ToJson(original);
-        var restored = TilesheetDefinitionSerializer.FromJson(json);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(original);
+        var restored = TilesheetDefinitionSerializer.Instance.FromJson(json);
 
         Assert.Equal(TilesheetDefinitionSourceKind.None, restored.Source.Kind);
     }
@@ -225,8 +225,8 @@ public sealed class TilesheetDefinitionSourceTests
             Source = TilesheetDefinitionSource.LooseDefinitionFile("/project/sheet.gts")
         };
 
-        var json = TilesheetDefinitionSerializer.ToJson(original);
-        var restored = TilesheetDefinitionSerializer.FromJson(json);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(original);
+        var restored = TilesheetDefinitionSerializer.Instance.FromJson(json);
 
         Assert.Equal(TilesheetDefinitionSourceKind.LooseDefinitionFile, restored.Source.Kind);
         Assert.Equal("/project/sheet.gts", restored.Source.GtsFilePath);
@@ -246,8 +246,8 @@ public sealed class TilesheetDefinitionSourceTests
             Source = TilesheetDefinitionSource.PackedDefinitionFile("/project/assets.gaf", "sheet.gts")
         };
 
-        var json = TilesheetDefinitionSerializer.ToJson(original);
-        var restored = TilesheetDefinitionSerializer.FromJson(json);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(original);
+        var restored = TilesheetDefinitionSerializer.Instance.FromJson(json);
 
         Assert.Equal(TilesheetDefinitionSourceKind.PackedDefinitionFile, restored.Source.Kind);
         Assert.Equal("/project/assets.gaf", restored.Source.AssetsFilePath);
@@ -263,8 +263,8 @@ public sealed class TilesheetDefinitionSourceTests
     {
         var original = new TilesheetDefinition { Name = "Sheet", Source = TilesheetDefinitionSource.Generated() };
 
-        var json = TilesheetDefinitionSerializer.ToJson(original);
-        var restored = TilesheetDefinitionSerializer.FromJson(json);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(original);
+        var restored = TilesheetDefinitionSerializer.Instance.FromJson(json);
 
         Assert.Equal(TilesheetDefinitionSourceKind.Generated, restored.Source.Kind);
         Assert.Null(restored.Source.GtsFilePath);

@@ -44,7 +44,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
                 gani,
                 null,
                 null,
-                () => AnimationDefinitionSerializer.FromCycle(cycle),
+                () => AnimationDefinitionSerializer.Instance.FromCycle(cycle),
                 key);
 
             using var scene = new Scene();
@@ -61,7 +61,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             layer[0, 0]!.EnableAnimator = true;
             layer[0, 0]!.TileAnimator.SetCurrentCycle(key);
 
-            var projected = SceneDefinitionSerializer.FromScene(scene);
+            var projected = SceneDefinitionSerializer.Instance.FromScene(scene);
             Assert.Equal(2, projected.TilesheetSources.Count);
 
             Assert.Equal(
@@ -74,8 +74,8 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             Assert.Equal("packed-tiles", packed.AssetEntryName);
             Assert.Equal(gani, Assert.Single(projected.AnimationSources).GaniPath);
 
-            SceneDefinitionSerializer.Save(output, scene);
-            var saved = SceneDefinitionSerializer.Load(output);
+            SceneDefinitionSerializer.Instance.Save(output, scene);
+            var saved = SceneDefinitionSerializer.Instance.Load(output);
             var outputDirectory = Path.GetDirectoryName(output)!;
 
             Assert.Equal(
@@ -116,7 +116,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
         layer[0, 0]!.CurrentFrame = modifiedSheet.GetFrame(0, 0);
         layer[1, 0]!.CurrentFrame = generatedSheet.GetFrame(0, 0);
 
-        var projected = SceneDefinitionSerializer.FromScene(scene);
+        var projected = SceneDefinitionSerializer.Instance.FromScene(scene);
         Assert.Empty(projected.TilesheetSources);
         Assert.Equal(2, projected.Layers.Single().Tiles.Count(t => t.Frame is not null));
     }
@@ -133,13 +133,13 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             0.1,
             $"cycle.{Guid.NewGuid():N}");
 
-        var source = Assert.Single(AnimationDefinitionSerializer.FromCycle(cycle).TilesheetSources);
+        var source = Assert.Single(AnimationDefinitionSerializer.Instance.FromCycle(cycle).TilesheetSources);
         Assert.Equal(AnimationTilesheetSourceKind.PackedDefinitionFile, source.Kind);
         Assert.Equal(archive, source.AssetsFilePath);
         Assert.Equal("terrain", source.AssetEntryName);
 
         sheet.DefaultRegion.TileSize = new Size(8, 8);
-        Assert.Empty(AnimationDefinitionSerializer.FromCycle(cycle).TilesheetSources);
+        Assert.Empty(AnimationDefinitionSerializer.Instance.FromCycle(cycle).TilesheetSources);
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             null,
             ganiArchive,
             "movement",
-            () => AnimationDefinitionSerializer.FromCycle(cycle),
+            () => AnimationDefinitionSerializer.Instance.FromCycle(cycle),
             key);
 
         using var scene = new Scene();
@@ -174,7 +174,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             gscn,
             null,
             null,
-            () => SceneDefinitionSerializer.FromScene(scene),
+            () => SceneDefinitionSerializer.Instance.FromScene(scene),
             scene.ID);
 
         var sprite = SpriteManager.Instance.CreateSprite(layer, sheet.GetFrame(0, 0), $"sprite-{Guid.NewGuid():N}");
@@ -182,7 +182,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
         try
         {
             sprite.TileAnimator.SetCurrentCycle(key);
-            var definition = SpriteDefinitionSerializer.FromSprites([sprite]);
+            var definition = SpriteDefinitionSerializer.Instance.FromSprites([sprite]);
             Assert.Equal(gts, Assert.Single(definition.TilesheetSources).GtsPath);
             Assert.Equal(gscn, Assert.Single(definition.SceneSources).GscnPath);
             var animation = Assert.Single(definition.AnimationSources);
@@ -215,14 +215,14 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             firstPath,
             null,
             null,
-            () => AnimationDefinitionSerializer.FromCycle(first),
+            () => AnimationDefinitionSerializer.Instance.FromCycle(first),
             firstKey);
 
         next.DefinitionProvenance = DefinitionProvenance.Capture(
             null,
             nextArchive,
             "next-cycle",
-            () => AnimationDefinitionSerializer.FromCycle(next),
+            () => AnimationDefinitionSerializer.Instance.FromCycle(next),
             nextKey);
 
         using var scene = new Scene();
@@ -240,7 +240,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             tile.TileAnimator.SetCurrentCycle(firstKey);
         }
 
-        var definition = SceneDefinitionSerializer.FromScene(scene);
+        var definition = SceneDefinitionSerializer.Instance.FromScene(scene);
         Assert.Equal(2, definition.AnimationSources.Count);
 
         Assert.Equal(
@@ -274,14 +274,14 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             firstPath,
             null,
             null,
-            () => AnimationDefinitionSerializer.FromCycle(first),
+            () => AnimationDefinitionSerializer.Instance.FromCycle(first),
             firstKey);
 
         next.DefinitionProvenance = DefinitionProvenance.Capture(
             nextPath,
             null,
             null,
-            () => AnimationDefinitionSerializer.FromCycle(next),
+            () => AnimationDefinitionSerializer.Instance.FromCycle(next),
             nextKey);
 
         using var scene = new Scene();
@@ -300,7 +300,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
         try
         {
             sprite.TileAnimator.SetCurrentCycle(firstKey);
-            var definition = SpriteDefinitionSerializer.FromSprites([sprite]);
+            var definition = SpriteDefinitionSerializer.Instance.FromSprites([sprite]);
             Assert.Equal(2, definition.AnimationSources.Count);
 
             Assert.Equal(
@@ -351,6 +351,6 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             loose,
             archive,
             entry,
-            () => TilesheetDefinitionSerializer.FromTilesheet(sheet),
+            () => TilesheetDefinitionSerializer.Instance.FromTilesheet(sheet),
             sheet.Name)!;
 }

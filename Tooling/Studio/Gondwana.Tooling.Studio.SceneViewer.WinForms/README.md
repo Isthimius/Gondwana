@@ -66,7 +66,7 @@ The background timing spans Gondwana's normal background phase from `BeforeBackg
 
 ## Runtime loading
 
-The viewer derives from `WinFormsGpuGameHost`, using the template's GPU surface and normal host lifecycle. It validates GSCN, resolves its `TilesheetSources` and `AnimationSources`, registers runtime tilesheets/cycles, and calls `SceneDefinitionSerializer.ToScene`. The content root is the directory containing the opened GSCN, independent of the process working directory.
+The viewer derives from `WinFormsGpuGameHost`, using the template's GPU surface and normal host lifecycle. It validates GSCN, resolves its `TilesheetSources` and `AnimationSources`, registers runtime tilesheets/cycles, and calls `SceneDefinitionSerializer.Instance.ToScene`. The content root is the directory containing the opened GSCN, independent of the process working directory.
 
 Loose sources resolve relative to the containing definition. Packed sources use the existing GAF definition loaders; filesystem references within packed definitions resolve relative to the archive's directory, as in the runtime GTS loader. Packed GTS image entries may refer to the same archive. Entry names and types are explicit. Missing archives are never created. Encrypted dependencies requiring a password are unsupported because GSCN source metadata has no password mechanism; the viewer does not guess passwords. Unreadable adjacent archives or malformed definitions fail with their source path.
 

@@ -102,7 +102,7 @@ public sealed class TilesheetEditorDocumentTests : IDisposable
         };
 
         string path = Path.Combine(_directory, "document.gts");
-        TilesheetDefinitionSerializer.Save(path, definition);
+        TilesheetDefinitionSerializer.Instance.Save(path, definition);
         return path;
     }
 
@@ -117,7 +117,7 @@ public sealed class TilesheetEditorDocumentTests : IDisposable
     {
         string path = WriteDefinition(packed);
         var document = TilesheetDocument.Open(path);
-        string before = TilesheetDefinitionSerializer.ToJson(document.Definition);
+        string before = TilesheetDefinitionSerializer.Instance.ToJson(document.Definition);
         var region = document.Definition.Regions[0];
         Assert.Null(document.FindFrame(region, 2, 1));
 
@@ -131,7 +131,7 @@ public sealed class TilesheetEditorDocumentTests : IDisposable
         _ = PropertyFields.Definition(document, document.MarkChanged).GetProperties();
         Assert.False(document.IsDirty);
         document.Save(path);
-        Assert.Equal(before, TilesheetDefinitionSerializer.ToJson(TilesheetDefinitionSerializer.Load(path)));
+        Assert.Equal(before, TilesheetDefinitionSerializer.Instance.ToJson(TilesheetDefinitionSerializer.Instance.Load(path)));
         Assert.Null(region.Frames[0].CollisionAdjust);
         Assert.Equal(region.CollisionAdjust, region.Frames[1].CollisionAdjust);
         Assert.Equal(TileCollisionType.None, region.Frames[2].CollisionType);
@@ -304,7 +304,7 @@ public sealed class TilesheetEditorDocumentTests : IDisposable
         var fields = PropertyFields.Definition(document, document.MarkChanged);
         fields.GetProperties()["Mask enabled"]!.SetValue(fields, false);
         document.Save(document.FilePath!);
-        var loaded = TilesheetDefinitionSerializer.Load(document.FilePath!);
+        var loaded = TilesheetDefinitionSerializer.Instance.Load(document.FilePath!);
         Assert.Null(loaded.Mask);
         Assert.True(loaded.PremultiplyAlpha);
     }
@@ -316,14 +316,14 @@ public sealed class TilesheetEditorDocumentTests : IDisposable
     public void FrameHitTest_SelectsOtherGtsRegionsWithoutChangingMetadata()
     {
         var document = TilesheetDocument.Open(WriteDefinition());
-        var before = TilesheetDefinitionSerializer.ToJson(document.Definition);
+        var before = TilesheetDefinitionSerializer.Instance.ToJson(document.Definition);
         var first = document.Definition.Regions[0];
         var second = document.Definition.Regions[1];
         var hit = FrameGeometry.HitTest(document.Definition, first, new PointF(113, 93));
         Assert.NotNull(hit);
         Assert.Same(second, hit.Value.Region);
         Assert.Equal(new Point(1, 1), hit.Value.Frame);
-        Assert.Equal(before, TilesheetDefinitionSerializer.ToJson(document.Definition));
+        Assert.Equal(before, TilesheetDefinitionSerializer.Instance.ToJson(document.Definition));
         Assert.False(document.IsDirty);
         Assert.Null(FrameGeometry.HitTest(document.Definition, first, new PointF(4, 5))); // margin
         Assert.Null(FrameGeometry.HitTest(document.Definition, first, new PointF(5, 7))); // padding

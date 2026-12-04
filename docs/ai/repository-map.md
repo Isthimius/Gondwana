@@ -153,3 +153,8 @@ The standalone GTS/GAF/GANI/GSND/GSCN/GSPR WinForms editors are reusable authori
 - `Directory.Build.props` and `Directory.Build.targets` — shared build/package configuration.
 - `global.json` and `version.json` — SDK/versioning configuration.
 - `docs/` — generated/reference documentation assets plus this AI routing layer.
+
+Native content conversion and persistence are available through `Engine.Instance.Serializers`
+(`Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio`). Managers own live resources.
+Independent authoring code uses each definition serializer's `.Instance` directly; serializer
+access does not require engine initialization. See [Native Content Serialization](https://github.com/Isthimius/Gondwana/wiki/Native-Content-Serialization).

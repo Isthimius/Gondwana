@@ -458,8 +458,8 @@ public sealed partial class SceneEditorControl
             var cached = FindAnimation(animation.Key);
 
             if (cached is null || cached.Diagnostics.Count != 0 ||
-                AnimationDefinitionSerializer.ToDocumentJson(new() { Definitions = [cached.Definition] }) !=
-                AnimationDefinitionSerializer.ToDocumentJson(new() { Definitions = [animation] }))
+                AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached.Definition] }) !=
+                AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [animation] }))
                 return new SceneAnimationSource(resource, animation, _packages);
         }
 
@@ -468,8 +468,8 @@ public sealed partial class SceneEditorControl
             var cached = FindTilesheet(sheet.Name);
 
             if (cached?.Image is null ||
-                TilesheetDefinitionSerializer.ToDocumentJson(new() { Definitions = [cached.Definition] }) !=
-                TilesheetDefinitionSerializer.ToDocumentJson(new() { Definitions = [sheet] }))
+                TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached.Definition] }) !=
+                TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [sheet] }))
                 return new SceneTilesheetSource(resource, sheet, _packages);
         }
 

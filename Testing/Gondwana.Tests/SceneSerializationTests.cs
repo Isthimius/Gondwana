@@ -30,10 +30,10 @@ public sealed class SceneSerializationTests
         tile.Nickname = "preserved tile";
         tile.Visible = false;
 
-        var json = SceneDefinitionSerializer.ToJson(scene);
+        var json = SceneDefinitionSerializer.Instance.ToJson(scene);
         Assert.DoesNotContain("$ref", json);
         Assert.DoesNotContain("parentSceneLayer", json);
-        using var restored = SceneDefinitionSerializer.ToScene(SceneDefinitionSerializer.FromJson(json));
+        using var restored = SceneDefinitionSerializer.Instance.ToScene(SceneDefinitionSerializer.Instance.FromJson(json));
 
         var restoredLayer = Assert.Single(restored.SceneLayers);
         Assert.Same(restored, restoredLayer.Scene);

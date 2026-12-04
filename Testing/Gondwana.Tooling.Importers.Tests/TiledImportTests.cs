@@ -161,7 +161,7 @@ public sealed class TiledImportTests : IDisposable
 
         var result = importer.Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "chunked.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "chunked.gscn"));
         Assert.Empty(SceneDefinitionValidator.Validate(scene));
         var layer = Assert.Single(scene.Layers);
         Assert.Equal(6, layer.Columns);
@@ -180,12 +180,12 @@ public sealed class TiledImportTests : IDisposable
         using var sheet = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance
             .LoadFromDefinitionFile(Path.Combine(request.OutputDirectory, "chunked.gts"), "terrain");
 
-        var cycles = AnimationDefinitionSerializer.LoadAllCycles(
+        var cycles = AnimationDefinitionSerializer.Instance.LoadAllCycles(
             Path.Combine(request.OutputDirectory, "terrain-animations.gani"));
 
         try
         {
-            using var runtime = SceneDefinitionSerializer.ToScene(scene);
+            using var runtime = SceneDefinitionSerializer.Instance.ToScene(scene);
             var loaded = Assert.Single(runtime.SceneLayers);
 
             Assert.Equal(
@@ -228,7 +228,7 @@ public sealed class TiledImportTests : IDisposable
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
 
         var layer = Assert.Single(
-            SceneDefinitionSerializer.Load(
+            SceneDefinitionSerializer.Instance.Load(
                 Path.Combine(request.OutputDirectory, "chunked.gscn")).Layers);
 
         Assert.Equal(new Point(1, 5), layer.OriginPx);
@@ -258,7 +258,7 @@ public sealed class TiledImportTests : IDisposable
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
 
         var layer = Assert.Single(
-            SceneDefinitionSerializer.Load(
+            SceneDefinitionSerializer.Instance.Load(
                 Path.Combine(request.OutputDirectory, "chunked.gscn")).Layers);
 
         Assert.Equal(2, layer.Columns);
@@ -272,8 +272,8 @@ public sealed class TiledImportTests : IDisposable
         using var sheet = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance
             .LoadFromDefinitionFile(Path.Combine(request.OutputDirectory, "chunked.gts"), "oversized");
 
-        using var runtime = SceneDefinitionSerializer.ToScene(
-            SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "chunked.gscn")));
+        using var runtime = SceneDefinitionSerializer.Instance.ToScene(
+            SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "chunked.gscn")));
 
         Assert.Equal(
             new Rectangle(
@@ -307,7 +307,7 @@ public sealed class TiledImportTests : IDisposable
         var request = new ExternalImportRequest(source, Path.Combine(directory, "output"));
         var result = new TiledMapImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "chunked.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "chunked.gscn"));
         Assert.Equal(2, scene.Layers.Count);
         Assert.Equal(new Point(2, 2), scene.Layers[0].OriginPx);
         Assert.Equal(new Point(-20, -16), scene.Layers[1].OriginPx);
@@ -327,7 +327,7 @@ public sealed class TiledImportTests : IDisposable
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
 
         var layer = Assert.Single(
-            SceneDefinitionSerializer.Load(
+            SceneDefinitionSerializer.Instance.Load(
                 Path.Combine(request.OutputDirectory, "chunked.gscn")).Layers);
 
         Assert.Equal(1, layer.Columns);
@@ -484,7 +484,7 @@ public sealed class TiledImportTests : IDisposable
         Assert.Contains(result.Analysis.Diagnostics, d => d.Code == "tiled.overhang");
 
         string gtsPath = Path.Combine(request.OutputDirectory, "oversized.gts");
-        var gts = TilesheetDefinitionSerializer.Load(gtsPath);
+        var gts = TilesheetDefinitionSerializer.Instance.Load(gtsPath);
         var region = Assert.Single(gts.Regions);
         Assert.Equal(new Size(frameWidth, frameHeight), region.TileSize);
 
@@ -498,7 +498,7 @@ public sealed class TiledImportTests : IDisposable
 
         Assert.Empty(TilesheetDefinitionValidator.Validate(gts, frameWidth, frameHeight));
 
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
         Assert.Empty(SceneDefinitionValidator.Validate(scene));
 
         Assert.Equal(
@@ -508,7 +508,7 @@ public sealed class TiledImportTests : IDisposable
         using var sheet = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance
             .LoadFromDefinitionFile(gtsPath, "oversized");
 
-        using var runtime = SceneDefinitionSerializer.ToScene(scene);
+        using var runtime = SceneDefinitionSerializer.Instance.ToScene(scene);
         var runtimeLayer = Assert.Single(runtime.SceneLayers);
         var tile = runtimeLayer[0, 0]!;
         Rectangle cell = LogicalCellBounds(runtimeLayer, orientation);
@@ -557,7 +557,7 @@ public sealed class TiledImportTests : IDisposable
 
         var result = new TiledMapImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
 
         Assert.All(
             Assert.Single(scene.Layers).Tiles,
@@ -609,7 +609,7 @@ public sealed class TiledImportTests : IDisposable
         var result = new TiledMapImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
 
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
 
         Assert.All(
             Assert.Single(scene.Layers).Tiles,
@@ -618,7 +618,7 @@ public sealed class TiledImportTests : IDisposable
         using var sheet = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance
             .LoadFromDefinitionFile(Path.Combine(request.OutputDirectory, "oversized.gts"), "oversized");
 
-        using var runtime = SceneDefinitionSerializer.ToScene(scene);
+        using var runtime = SceneDefinitionSerializer.Instance.ToScene(scene);
         var layer = Assert.Single(runtime.SceneLayers);
         var cell = LogicalCellBounds(layer, orientation);
 
@@ -692,7 +692,7 @@ public sealed class TiledImportTests : IDisposable
         var result = new TiledMapImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
 
-        var gts = TilesheetDefinitionSerializer.Load(
+        var gts = TilesheetDefinitionSerializer.Instance.Load(
             Path.Combine(request.OutputDirectory, "oversized.gts"));
 
         var region = Assert.Single(gts.Regions);
@@ -752,7 +752,7 @@ public sealed class TiledImportTests : IDisposable
         var result = new TiledMapImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         var gtsPath = Path.Combine(request.OutputDirectory, "oversized.gts");
-        var gts = TilesheetDefinitionSerializer.Load(gtsPath);
+        var gts = TilesheetDefinitionSerializer.Instance.Load(gtsPath);
 
         Assert.Equal(
             new Spacing(
@@ -764,12 +764,12 @@ public sealed class TiledImportTests : IDisposable
 
         Assert.Empty(TilesheetDefinitionValidator.Validate(gts, 40, 40));
 
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
 
         using var sheet = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance
             .LoadFromDefinitionFile(gtsPath, "oversized");
 
-        using var runtime = SceneDefinitionSerializer.ToScene(scene);
+        using var runtime = SceneDefinitionSerializer.Instance.ToScene(scene);
         var layer = Assert.Single(runtime.SceneLayers);
         var tile = layer[0, 0]!;
         Rectangle cell = LogicalCellBounds(layer, orientation);
@@ -850,14 +850,14 @@ public sealed class TiledImportTests : IDisposable
         Assert.Equal(2, analysis.Artifacts.Count);
         Assert.False(Directory.Exists(request.OutputDirectory));
         Assert.Equal(2, importer.Import(request).WrittenFiles.Count);
-        var gts = TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "terrain.gts"));
+        var gts = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "terrain.gts"));
         Assert.Equal("../atlas.png", gts.Image.FilePath);
         Assert.Equal(1, gts.Regions[0].RegionMargin.Left);
         Assert.Equal(0, gts.Regions[0].RegionMargin.Right);
         Assert.Equal(1, gts.Regions[0].TilePadding.Right);
         Assert.Equal((2L, 1L), TilesheetDefinitionValidator.GridSize(gts.Regions[0]));
         Assert.Empty(TilesheetDefinitionValidator.Validate(gts, 7, 4));
-        var gani = AnimationDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "terrain-animations.gani"));
+        var gani = AnimationDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "terrain-animations.gani"));
         Assert.Equal(new double?[] { 0.1, 0.25 }, gani.Frames.Select(f => f.DurationSeconds));
         Assert.Equal(new[] { 1, 0 }, gani.Frames.Select(f => f.XTile));
         Assert.Equal("terrain.gts", gani.TilesheetSources[0].GtsPath);
@@ -893,8 +893,8 @@ public sealed class TiledImportTests : IDisposable
         Assert.Equal(new[] { "terrain" }, gtsArtifact.LogicalKeys);
         var artifact = Assert.Single(result.Analysis.Artifacts, item => item.Kind == "GANI");
         Assert.Equal(new[] { "terrain.tile.0", "terrain.tile.1" }, artifact.LogicalKeys);
-        Assert.Equal(2, AnimationDefinitionSerializer.LoadAll(artifact.OutputPath).Count);
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "level.gscn"));
+        Assert.Equal(2, AnimationDefinitionSerializer.Instance.LoadAll(artifact.OutputPath).Count);
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "level.gscn"));
         Assert.Equal(2, scene.AnimationSources.Count);
 
         Assert.All(
@@ -902,7 +902,7 @@ public sealed class TiledImportTests : IDisposable
             source =>
             {
                 Assert.Equal("terrain-animations.gani", source.GaniPath);
-                var animation = AnimationDefinitionSerializer.Load(artifact.OutputPath, source.AnimationKey);
+                var animation = AnimationDefinitionSerializer.Instance.Load(artifact.OutputPath, source.AnimationKey);
                 Assert.Equal(source.AnimationKey, animation.Key);
                 Assert.Equal("level.gts", Assert.Single(animation.TilesheetSources).GtsPath);
             });
@@ -953,12 +953,12 @@ public sealed class TiledImportTests : IDisposable
         Assert.Equal(
             "level.gts",
             Assert.Single(
-                SceneDefinitionSerializer.Load(
+                SceneDefinitionSerializer.Instance.Load(
                     Path.Combine(output, "level.gscn")).TilesheetSources).GtsPath);
 
         Assert.Equal(
             "level.gts",
-            Assert.Single(AnimationDefinitionSerializer.Load(legacyGani).TilesheetSources).GtsPath);
+            Assert.Single(AnimationDefinitionSerializer.Instance.Load(legacyGani).TilesheetSources).GtsPath);
     }
 
     /// <summary>Tiled's single tile-local rectangle becomes a blocking GTS frame with exact signed insets.</summary>
@@ -1007,7 +1007,7 @@ public sealed class TiledImportTests : IDisposable
         Assert.False(Directory.Exists(request.OutputDirectory));
         var result = importer.Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
-        var gts = TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "oversized.gts"));
+        var gts = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "oversized.gts"));
         Assert.Empty(TilesheetDefinitionValidator.Validate(gts, 40, 40));
         var region = Assert.Single(gts.Regions);
         var frame = Assert.Single(region.Frames);
@@ -1047,7 +1047,7 @@ public sealed class TiledImportTests : IDisposable
         var result = new TiledMapImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         var gtsPath = Path.Combine(request.OutputDirectory, "oversized.gts");
-        var region = Assert.Single(TilesheetDefinitionSerializer.Load(gtsPath).Regions);
+        var region = Assert.Single(TilesheetDefinitionSerializer.Instance.Load(gtsPath).Regions);
 
         Assert.Equal(
             new Spacing(
@@ -1058,7 +1058,7 @@ public sealed class TiledImportTests : IDisposable
             region.Overhang);
 
         Assert.Equal(TileCollisionType.Blocking, Assert.Single(region.Frames).CollisionType);
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
         var nativeTile = Assert.Single(scene.Layers[0].Tiles.Where(t => t.X == 0 && t.Y == 0));
         Assert.Equal(TileCollisionType.Blocking, nativeTile.CollisionType);
 
@@ -1076,7 +1076,7 @@ public sealed class TiledImportTests : IDisposable
         using var sheet = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance
             .LoadFromDefinitionFile(gtsPath, "oversized");
 
-        using var runtime = SceneDefinitionSerializer.ToScene(scene);
+        using var runtime = SceneDefinitionSerializer.Instance.ToScene(scene);
         var tile = runtime.SceneLayers[0][0, 0]!;
         Assert.True(tile.CollisionsEnabled);
         Assert.Equal(TileCollisionType.Blocking, tile.CollisionType);
@@ -1117,12 +1117,12 @@ public sealed class TiledImportTests : IDisposable
         var request = new ExternalImportRequest(source, Path.Combine(directory, "output"));
         var result = new TiledMapImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "flipped.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "flipped.gscn"));
 
         using var sheet = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance
             .LoadFromDefinitionFile(Path.Combine(request.OutputDirectory, "flipped.gts"), "oversized");
 
-        using var runtime = SceneDefinitionSerializer.ToScene(scene);
+        using var runtime = SceneDefinitionSerializer.Instance.ToScene(scene);
         var tile = runtime.SceneLayers[0][0, 0]!;
         Assert.True(tile.CollisionsEnabled);
 
@@ -1161,11 +1161,11 @@ public sealed class TiledImportTests : IDisposable
         var request = new ExternalImportRequest(source, Path.Combine(directory, "output"));
         var result = new TiledMapImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
-        var gts = TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "animated-collision.gts"));
+        var gts = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "animated-collision.gts"));
         var frame = Assert.Single(Assert.Single(gts.Regions).Frames);
         Assert.Equal(0, frame.XTile);
         Assert.Equal(TileCollisionType.Blocking, frame.CollisionType);
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "animated-collision.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "animated-collision.gscn"));
         var tile = Assert.Single(Assert.Single(scene.Layers).Tiles);
         Assert.True(tile.StartAnimation);
         Assert.Equal(1, tile.Frame!.XTile);
@@ -1182,12 +1182,12 @@ public sealed class TiledImportTests : IDisposable
         using var sheet = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance
             .LoadFromDefinitionFile(Path.Combine(request.OutputDirectory, "animated-collision.gts"), "terrain");
 
-        var cycles = AnimationDefinitionSerializer.LoadAllCycles(
+        var cycles = AnimationDefinitionSerializer.Instance.LoadAllCycles(
             Path.Combine(request.OutputDirectory, "terrain-animations.gani"));
 
         try
         {
-            using var runtime = SceneDefinitionSerializer.ToScene(scene);
+            using var runtime = SceneDefinitionSerializer.Instance.ToScene(scene);
             var placed = runtime.SceneLayers[0][0, 0]!;
             Assert.True(placed.CollisionsEnabled);
 
@@ -1234,7 +1234,7 @@ public sealed class TiledImportTests : IDisposable
                 d.Severity == ExternalImportSeverity.Warning &&
                 d.Code == "tiled.collision.unsupported" && d.Message.Contains(reason));
 
-        var gts = TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "oversized.gts"));
+        var gts = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "oversized.gts"));
         Assert.Empty(Assert.Single(gts.Regions).Frames);
     }
 
@@ -1255,12 +1255,12 @@ public sealed class TiledImportTests : IDisposable
             d =>
                 d.Code == "tiled.collision.unsupported" && d.Message.Contains("scaling"));
 
-        var gts = TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "oversized.gts"));
+        var gts = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "oversized.gts"));
         Assert.Empty(Assert.Single(gts.Regions).Frames);
 
         Assert.All(
             Assert.Single(
-                SceneDefinitionSerializer.Load(
+                SceneDefinitionSerializer.Instance.Load(
                     Path.Combine(request.OutputDirectory, "oversized.gscn")).Layers).Tiles,
             tile => Assert.Equal(TileCollisionType.None, tile.CollisionType));
     }
@@ -1307,10 +1307,10 @@ public sealed class TiledImportTests : IDisposable
             Assert.Equal(SKColors.Red, atlas.GetPixel(0, 0));
         }
 
-        var gts = TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "terrain.gts"));
+        var gts = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "terrain.gts"));
         Assert.Equal("terrain-atlas.png", gts.Image.FilePath);
         Assert.Empty(TilesheetDefinitionValidator.Validate(gts, 7, 4));
-        var gani = AnimationDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "terrain-animations.gani"));
+        var gani = AnimationDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "terrain-animations.gani"));
         Assert.Equal("terrain.gts", Assert.Single(gani.TilesheetSources).GtsPath);
         byte[] original = File.ReadAllBytes(imagePath);
         Assert.True(importer.Import(request with { Overwrite = true }).Analysis.CanImport);
@@ -1340,14 +1340,14 @@ public sealed class TiledImportTests : IDisposable
         using (var atlas = SKBitmap.Decode(imagePath))
             Assert.Equal(SKColors.Red, atlas.GetPixel(0, 0));
 
-        var gts = TilesheetDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "world.gts"), "terrain");
+        var gts = TilesheetDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "world.gts"), "terrain");
         Assert.Equal("world-tileset-1-atlas.png", gts.Image.FilePath);
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "world.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "world.gscn"));
         Assert.Empty(SceneDefinitionValidator.Validate(scene));
         Assert.Equal("world.gts", Assert.Single(scene.TilesheetSources).GtsPath);
         Assert.True(Assert.Single(Assert.Single(scene.Layers).Tiles).StartAnimation);
 
-        var animation = AnimationDefinitionSerializer.Load(
+        var animation = AnimationDefinitionSerializer.Instance.Load(
             Path.Combine(request.OutputDirectory, "world-tileset-1-animations.gani"),
             "terrain.tile.0");
 
@@ -1559,17 +1559,17 @@ public sealed class TiledImportTests : IDisposable
 
         Assert.Equal(
             new[] { "terrain", "second" },
-            TilesheetDefinitionSerializer.LoadAll(gtsArtifact.OutputPath).Select(d => d.Name));
+            TilesheetDefinitionSerializer.Instance.LoadAll(gtsArtifact.OutputPath).Select(d => d.Name));
 
         Assert.Equal(
             "../atlas.png",
-            TilesheetDefinitionSerializer.Load(gtsArtifact.OutputPath, "terrain").Image.FilePath);
+            TilesheetDefinitionSerializer.Instance.Load(gtsArtifact.OutputPath, "terrain").Image.FilePath);
 
         Assert.Equal(
             "../atlas.png",
-            TilesheetDefinitionSerializer.Load(gtsArtifact.OutputPath, "second").Image.FilePath);
+            TilesheetDefinitionSerializer.Instance.Load(gtsArtifact.OutputPath, "second").Image.FilePath);
 
-        var scene = Gondwana.Scenes.GSCN.SceneDefinitionSerializer.Load(
+        var scene = Gondwana.Scenes.GSCN.SceneDefinitionSerializer.Instance.Load(
             Path.Combine(request.OutputDirectory, "level.gscn"));
 
         Assert.Empty(Gondwana.Scenes.GSCN.SceneDefinitionValidator.Validate(scene));
@@ -1578,7 +1578,7 @@ public sealed class TiledImportTests : IDisposable
 
         foreach (var animationSource in scene.AnimationSources)
         {
-            var animation = AnimationDefinitionSerializer.Load(
+            var animation = AnimationDefinitionSerializer.Instance.Load(
                 Path.Combine(request.OutputDirectory, animationSource.GaniPath!),
                 animationSource.AnimationKey);
 
@@ -1629,9 +1629,9 @@ public sealed class TiledImportTests : IDisposable
         var gtsArtifact = Assert.Single(result.Analysis.Artifacts, artifact => artifact.Kind == "GTS");
         Assert.Equal("mixed.gts", Path.GetFileName(gtsArtifact.OutputPath));
         Assert.Equal(new[] { "terrain", "decor" }, gtsArtifact.LogicalKeys);
-        Assert.Equal(2, TilesheetDefinitionSerializer.LoadAll(gtsArtifact.OutputPath).Count);
+        Assert.Equal(2, TilesheetDefinitionSerializer.Instance.LoadAll(gtsArtifact.OutputPath).Count);
 
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "mixed.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "mixed.gscn"));
         Assert.Empty(SceneDefinitionValidator.Validate(scene));
         Assert.Equal(new[] { "terrain", "decor" }, scene.TilesheetSources.Select(x => x.Tilesheet));
         Assert.All(scene.TilesheetSources, x => Assert.Equal("mixed.gts", x.GtsPath));
@@ -1645,7 +1645,7 @@ public sealed class TiledImportTests : IDisposable
 
         foreach (var animationSource in scene.AnimationSources)
         {
-            var animation = AnimationDefinitionSerializer.Load(
+            var animation = AnimationDefinitionSerializer.Instance.Load(
                 Path.Combine(request.OutputDirectory, animationSource.GaniPath!),
                 animationSource.AnimationKey);
 
@@ -1671,7 +1671,7 @@ public sealed class TiledImportTests : IDisposable
         Assert.Equal(
             "terrain.gts",
             Assert.Single(
-                    AnimationDefinitionSerializer.Load(
+                    AnimationDefinitionSerializer.Instance.Load(
                         Path.Combine(standaloneRequest.OutputDirectory, "terrain-animations.gani")).TilesheetSources)
                 .GtsPath);
     }
@@ -1766,9 +1766,9 @@ public sealed class TiledImportTests : IDisposable
         var result = new TiledMapImporter().Import(request);
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         Assert.DoesNotContain(result.Analysis.Diagnostics, d => d.Code.StartsWith("tiled.transform"));
-        var scene = SceneDefinitionSerializer.Load(Path.Combine(request.OutputDirectory, "transforms.gscn"));
+        var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "transforms.gscn"));
         Assert.Empty(SceneDefinitionValidator.Validate(scene));
-        scene = SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(scene));
+        scene = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(scene));
         var tiles = scene.Layers.Single().Tiles;
         Assert.Equal(expected, tiles.Select(tile => tile.Transform));
 
@@ -1776,12 +1776,12 @@ public sealed class TiledImportTests : IDisposable
             Path.Combine(request.OutputDirectory, "transforms.gts"),
             "terrain");
 
-        using var runtime = SceneDefinitionSerializer.ToScene(scene);
+        using var runtime = SceneDefinitionSerializer.Instance.ToScene(scene);
         Assert.Equal(expected, Enumerable.Range(0, 8).Select(x => runtime.SceneLayers.Single()[x, 0]!.Transform));
 
         Assert.Equal(
             expected,
-            SceneDefinitionSerializer.FromScene(runtime).Layers[0].Tiles.Select(tile => tile.Transform));
+            SceneDefinitionSerializer.Instance.FromScene(runtime).Layers[0].Tiles.Select(tile => tile.Transform));
 
         for (int i = 0; i < flags.Length; i++)
         {

@@ -68,13 +68,13 @@ public sealed class SpriteGsprPersistenceTests
             original.AdjustCollisionAreaByFrame = byFrame;
             original.CollisionTypeByFrame = byFrame;
             original.CollisionsEnabled = enabled;
-            var definition = SpriteDefinitionSerializer.FromSprite(original);
+            var definition = SpriteDefinitionSerializer.Instance.FromSprite(original);
             SpriteManager.Instance.SizeNewSpritesToSceneLayer = !oldDefault;
-            restored = SpriteDefinitionSerializer.ToSprite(definition);
+            restored = SpriteDefinitionSerializer.Instance.ToSprite(definition);
 
             Assert.Equal(
-                SpriteDefinitionSerializer.ToJson(new() { Sprites = [definition] }),
-                SpriteDefinitionSerializer.ToJson(SpriteDefinitionSerializer.FromSprites([restored])));
+                SpriteDefinitionSerializer.Instance.ToJson(new() { Sprites = [definition] }),
+                SpriteDefinitionSerializer.Instance.ToJson(SpriteDefinitionSerializer.Instance.FromSprites([restored])));
         }
         finally
         {
@@ -122,7 +122,7 @@ public sealed class SpriteGsprPersistenceTests
         try
         {
             SpriteManager.Instance.SizeNewSpritesToSceneLayer = sizeNewSpritesToSceneLayer;
-            sprite = SpriteDefinitionSerializer.ToSprite(entry);
+            sprite = SpriteDefinitionSerializer.Instance.ToSprite(entry);
 
             Assert.Equal(
                 sizeNewSpritesToSceneLayer ? new Size(layer.TileWidth, layer.TileHeight) : new Size(16, 16),
@@ -190,7 +190,7 @@ public sealed class SpriteGsprPersistenceTests
         }
 
         var before = SpriteManager.Instance.AllSprites.ToArray();
-        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.ToSprite(entry));
+        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.Instance.ToSprite(entry));
         Assert.Equal(before, SpriteManager.Instance.AllSprites);
     }
 
@@ -264,9 +264,9 @@ public sealed class SpriteGsprPersistenceTests
                 break;
         }
 
-        var before = SpriteDefinitionSerializer.ToJson(definition);
+        var before = SpriteDefinitionSerializer.Instance.ToJson(definition);
         Assert.NotEmpty(SpriteDefinitionValidator.Validate(definition));
-        Assert.Equal(before, SpriteDefinitionSerializer.ToJson(definition));
+        Assert.Equal(before, SpriteDefinitionSerializer.Instance.ToJson(definition));
     }
 
     /// <summary>
@@ -282,7 +282,7 @@ public sealed class SpriteGsprPersistenceTests
     [InlineData("{\"SceneSources\":[null]}")]
     [InlineData("{\"AnimationSources\":[null]}")]
     public void MalformedJsonFailsCleanly(string json) =>
-        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.FromJson(json));
+        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.Instance.FromJson(json));
 
     /// <summary>
     /// Verifies throwing creation callback rolls back whole incoming collection.
@@ -319,7 +319,7 @@ public sealed class SpriteGsprPersistenceTests
 
         try
         {
-            Assert.Throws<InvalidOperationException>(() => SpriteDefinitionSerializer.ToSprites(definition));
+            Assert.Throws<InvalidOperationException>(() => SpriteDefinitionSerializer.Instance.ToSprites(definition));
             Assert.Equal(before, SpriteManager.Instance.AllSprites);
         }
         finally
@@ -347,13 +347,13 @@ public sealed class SpriteGsprPersistenceTests
                 SpriteAnimationSourceDefinition.Loose("player.idle", "animations/idle.gani"));
 
             var path = Path.Combine(directory, "actors.gspr");
-            SpriteDefinitionSerializer.Save(path, definition);
-            var loaded = SpriteDefinitionSerializer.Load(path);
+            SpriteDefinitionSerializer.Instance.Save(path, definition);
+            var loaded = SpriteDefinitionSerializer.Instance.Load(path);
             Assert.Equal(SpriteDefinitionSourceKind.LooseDefinitionFile, loaded.Source.Kind);
             Assert.Equal(definition.Sprites.Select(sprite => sprite.Id), loaded.Sprites.Select(sprite => sprite.Id));
             var moved = Path.Combine(directory, "moved", "actors.gspr");
-            SpriteDefinitionSerializer.Save(moved, loaded);
-            var rebased = SpriteDefinitionSerializer.Load(moved);
+            SpriteDefinitionSerializer.Instance.Save(moved, loaded);
+            var rebased = SpriteDefinitionSerializer.Instance.Load(moved);
 
             Assert.Equal(
                 Path.Combine(directory, "actors.gts"),
@@ -376,12 +376,12 @@ public sealed class SpriteGsprPersistenceTests
 
             using var input = File.OpenRead(path);
             archive.Add(AssetTypes.SpriteDefinition, "actors.gspr", input);
-            var packed = SpriteDefinitionSerializer.Load(archive, "actors.gspr");
+            var packed = SpriteDefinitionSerializer.Instance.Load(archive, "actors.gspr");
             Assert.Equal(SpriteDefinitionSourceKind.PackedDefinitionFile, packed.Source.Kind);
             Assert.Equal("actors.gspr", packed.Source.AssetEntryName);
             Assert.Equal(2, packed.Sprites.Count);
             input.Position = 0;
-            Assert.Equal(2, SpriteDefinitionSerializer.Load(input).Sprites.Count);
+            Assert.Equal(2, SpriteDefinitionSerializer.Instance.Load(input).Sprites.Count);
             Assert.True(input.CanRead);
             Assert.Equal(11, (int)AssetTypes.SpriteDefinition);
             Assert.Equal(Enumerable.Range(0, 12), Enum.GetValues<AssetTypes>().Select(value => (int)value));

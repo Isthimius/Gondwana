@@ -201,7 +201,7 @@ public sealed class AssetAndTilesheetCommandTests : IDisposable
     public void Tilesheet_ValidAndMalformedFiles_ReturnAppropriateExitCodes()
     {
         var path = Path.Combine(root, "sheet.gts");
-        TilesheetDefinitionSerializer.Save(path, Definition());
+        TilesheetDefinitionSerializer.Instance.Save(path, Definition());
         Assert.Empty(TilesheetInspection.FromFile(path).Errors);
         Assert.Equal(0, Run("gts-validate", path));
         Assert.Equal(0, Run("gts-info", path));
@@ -254,7 +254,7 @@ public sealed class AssetAndTilesheetCommandTests : IDisposable
         Assert.Contains(errors, e => e.Contains("dimensions must be positive"));
         definition.Image.FilePath = "missing.png";
         var path = Path.Combine(root, "bad.gts");
-        TilesheetDefinitionSerializer.Save(path, definition);
+        TilesheetDefinitionSerializer.Instance.Save(path, definition);
         Assert.Contains(TilesheetInspection.FromFile(path).Errors, e => e.StartsWith("Image:"));
     }
 
@@ -304,7 +304,7 @@ public sealed class AssetAndTilesheetCommandTests : IDisposable
         {
             bundle.Add(AssetTypes.Image, Path.Combine(root, "image.png"), "image.png");
             var gts = Path.Combine(root, "packed.gts");
-            TilesheetDefinitionSerializer.Save(gts, definition);
+            TilesheetDefinitionSerializer.Instance.Save(gts, definition);
             bundle.Add(AssetTypes.TilesheetDefinition, gts, "packed.gts");
             bundle.Save();
         }
@@ -334,7 +334,7 @@ public sealed class AssetAndTilesheetCommandTests : IDisposable
                  })
         {
             definition.Image = image;
-            TilesheetDefinitionSerializer.Save(path, definition);
+            TilesheetDefinitionSerializer.Instance.Save(path, definition);
             var result = TilesheetInspection.FromFile(path);
             Assert.Null(result.Width);
             Assert.Contains(result.Errors, e => e.Contains("Unsafe asset path"));

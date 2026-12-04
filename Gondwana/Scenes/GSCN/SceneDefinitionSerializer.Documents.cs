@@ -3,13 +3,13 @@ using Gondwana.Serialization;
 
 namespace Gondwana.Scenes.GSCN;
 
-public static partial class SceneDefinitionSerializer
+public sealed partial class SceneDefinitionSerializer
 {
     /// <summary>Reads a complete document, accepting historical singleton JSON.</summary>
     /// <param name="json">The JSON text.</param>
     /// <param name="sourceIdentity">Optional physical filename or entry name for legacy identity inference.</param>
     /// <returns>The complete definition document.</returns>
-    public static SceneDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) =>
+    public SceneDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) =>
         ParseDocument(json, sourceIdentity, runtimeOnly: false);
 
     private static SceneDefinitionDocument ParseDocument(string json, string? sourceIdentity, bool runtimeOnly) => new()
@@ -23,7 +23,7 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Serializes a complete document, omitting redundant physical self-origin paths.</summary>
     /// <param name="document">The complete document.</param>
     /// <returns>Canonical document JSON.</returns>
-    public static string ToDocumentJson(SceneDefinitionDocument document)
+    public string ToDocumentJson(SceneDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         DefinitionDocumentJson.Check(document.Definitions, definition => definition.ID);
@@ -33,7 +33,7 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Loads every logical definition from a physical file.</summary>
     /// <param name="filePath">The physical document path.</param>
     /// <returns>The complete document with member-specific load stamps.</returns>
-    public static SceneDefinitionDocument LoadDocument(string filePath) =>
+    public SceneDefinitionDocument LoadDocument(string filePath) =>
         LoadDocumentCore(filePath, runtimeOnly: false);
 
     private static SceneDefinitionDocument LoadDocumentCore(string filePath, bool runtimeOnly, bool trackProvenance = true)
@@ -58,7 +58,7 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Loads a complete document from a stream without claiming physical provenance.</summary>
     /// <param name="stream">A readable stream, left open.</param>
     /// <returns>The complete document.</returns>
-    public static SceneDefinitionDocument LoadDocument(Stream stream) =>
+    public SceneDefinitionDocument LoadDocument(Stream stream) =>
         LoadDocumentCore(stream, runtimeOnly: false);
 
     private static SceneDefinitionDocument LoadDocumentCore(Stream stream, bool runtimeOnly)
@@ -76,7 +76,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="assetsFile">The containing archive.</param>
     /// <param name="entryName">The physical document entry name.</param>
     /// <returns>The complete document with shared physical and distinct logical provenance.</returns>
-    public static SceneDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
+    public SceneDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
         LoadDocumentCore(assetsFile, entryName, runtimeOnly: false);
 
     private static SceneDefinitionDocument LoadDocumentCore(
@@ -114,7 +114,7 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Validates the document identities and every member's format-specific data.</summary>
     /// <param name="document">The document to inspect.</param>
     /// <returns>Member-qualified diagnostics.</returns>
-    public static IReadOnlyList<string> ValidateDocument(SceneDefinitionDocument document) =>
+    public IReadOnlyList<string> ValidateDocument(SceneDefinitionDocument document) =>
         ValidateDocument(document, runtimeOnly: false);
 
     private static IReadOnlyList<string> ValidateDocument(SceneDefinitionDocument document, bool runtimeOnly)
@@ -132,7 +132,7 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Saves all definitions, rebasing each member without changing the input objects.</summary>
     /// <param name="filePath">The destination physical path.</param>
     /// <param name="document">The entire document to save.</param>
-    public static void SaveDocument(string filePath, SceneDefinitionDocument document)
+    public void SaveDocument(string filePath, SceneDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         SaveAll(filePath, document.Definitions);
@@ -141,14 +141,14 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Atomically saves all definitions, using the final destination for portable dependency paths.</summary>
     /// <param name="filePath">The destination physical path.</param>
     /// <param name="definitions">All logical definitions to persist.</param>
-    public static void SaveAll(string filePath, IEnumerable<SceneDefinition> definitions) =>
+    public void SaveAll(string filePath, IEnumerable<SceneDefinition> definitions) =>
         SaveAll(filePath, definitions, null);
 
     /// <summary>Saves with a pre-install check after preparation and staging. Throw to abort; the callback must not alter the staging file.</summary>
     /// <param name="filePath">Final destination used for reference rebasing.</param>
     /// <param name="definitions">All members to persist.</param>
     /// <param name="beforeInstall">Receives the sibling staging path immediately before atomic installation.</param>
-    public static void SaveAll(string filePath, IEnumerable<SceneDefinition> definitions, Action<string>? beforeInstall)
+    public void SaveAll(string filePath, IEnumerable<SceneDefinition> definitions, Action<string>? beforeInstall)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         ArgumentNullException.ThrowIfNull(definitions);
@@ -160,7 +160,7 @@ public static partial class SceneDefinitionSerializer
         DefinitionDocumentPersistence.WriteAtomic(path, json, beforeInstall);
     }
 
-    private static SceneDefinition PrepareDocumentMember(SceneDefinition definition, string path)
+    private SceneDefinition PrepareDocumentMember(SceneDefinition definition, string path)
     {
         var clone = ParseDefinition(ToJson(definition), null);
 
@@ -202,32 +202,32 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="filePath">The document path.</param>
     /// <returns>All definitions.</returns>
-    public static IReadOnlyList<SceneDefinition> LoadAll(string filePath) => LoadDocument(filePath).Definitions;
+    public IReadOnlyList<SceneDefinition> LoadAll(string filePath) => LoadDocument(filePath).Definitions;
 
     /// <summary>Loads a logical member by its case-sensitive ID.</summary>
     /// <param name="filePath">The document path.</param>
     /// <param name="sceneId">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
-    public static SceneDefinition Load(string filePath, string? sceneId) =>
+    public SceneDefinition Load(string filePath, string? sceneId) =>
         DefinitionDocumentJson.Select(LoadAll(filePath), definition => definition.ID, sceneId);
 
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="stream">The readable stream, left open.</param>
     /// <returns>All definitions.</returns>
-    public static IReadOnlyList<SceneDefinition> LoadAll(Stream stream) => LoadDocument(stream).Definitions;
+    public IReadOnlyList<SceneDefinition> LoadAll(Stream stream) => LoadDocument(stream).Definitions;
 
     /// <summary>Loads a logical member by its case-sensitive ID.</summary>
     /// <param name="stream">The readable stream, left open.</param>
     /// <param name="sceneId">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
-    public static SceneDefinition Load(Stream stream, string? sceneId) =>
+    public SceneDefinition Load(Stream stream, string? sceneId) =>
         DefinitionDocumentJson.Select(LoadAll(stream), definition => definition.ID, sceneId);
 
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="assetsFile">The archive.</param>
     /// <param name="entryName">The document entry name.</param>
     /// <returns>All definitions.</returns>
-    public static IReadOnlyList<SceneDefinition> LoadAll(AssetsFile assetsFile, string entryName) =>
+    public IReadOnlyList<SceneDefinition> LoadAll(AssetsFile assetsFile, string entryName) =>
         LoadDocument(assetsFile, entryName).Definitions;
 
     /// <summary>Loads a logical member by its case-sensitive ID.</summary>
@@ -235,14 +235,14 @@ public static partial class SceneDefinitionSerializer
     /// <param name="entryName">The document entry name.</param>
     /// <param name="sceneId">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
-    public static SceneDefinition Load(AssetsFile assetsFile, string entryName, string? sceneId) =>
+    public SceneDefinition Load(AssetsFile assetsFile, string entryName, string? sceneId) =>
         DefinitionDocumentJson.Select(LoadAll(assetsFile, entryName), definition => definition.ID, sceneId);
 
     /// <summary>Materializes the selected logical definition using registered dependencies.</summary>
     /// <param name="filePath">The document path.</param>
     /// <param name="identity">The logical identity; null requires a singleton.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Scene LoadScene(string filePath, string? identity) =>
+    public Scene LoadScene(string filePath, string? identity) =>
         LoadScene(filePath, identity, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
@@ -250,7 +250,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="identity">The logical member identity; null requires a singleton document.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Scene LoadScene(string filePath, string? identity, bool trackProvenance) =>
+    public Scene LoadScene(string filePath, string? identity, bool trackProvenance) =>
         ToScene(
             LoadRuntimeDefinition(filePath, identity, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
@@ -258,14 +258,14 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Materializes all document members, rolling back newly created content on failure.</summary>
     /// <param name="filePath">The document path.</param>
     /// <returns>The materialized members in document order.</returns>
-    public static IReadOnlyList<Scene> LoadAllScenes(string filePath) =>
+    public IReadOnlyList<Scene> LoadAllScenes(string filePath) =>
         LoadAllScenes(filePath, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="filePath">The physical definition document path.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static IReadOnlyList<Scene> LoadAllScenes(string filePath, bool trackProvenance) =>
+    public IReadOnlyList<Scene> LoadAllScenes(string filePath, bool trackProvenance) =>
         ToAllScenes(
             LoadDocumentCore(filePath, runtimeOnly: true, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
@@ -275,7 +275,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="entryName">The document entry.</param>
     /// <param name="identity">The logical identity; null requires a singleton.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Scene LoadScene(AssetsFile assetsFile, string entryName, string? identity) =>
+    public Scene LoadScene(AssetsFile assetsFile, string entryName, string? identity) =>
         LoadScene(assetsFile, entryName, identity, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
@@ -284,7 +284,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="identity">The logical member identity; null requires a singleton document.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Scene LoadScene(
+    public Scene LoadScene(
         AssetsFile assetsFile,
         string entryName,
         string? identity,
@@ -297,7 +297,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="assetsFile">The archive.</param>
     /// <param name="entryName">The document entry.</param>
     /// <returns>The materialized members in document order.</returns>
-    public static IReadOnlyList<Scene> LoadAllScenes(AssetsFile assetsFile, string entryName) =>
+    public IReadOnlyList<Scene> LoadAllScenes(AssetsFile assetsFile, string entryName) =>
         LoadAllScenes(assetsFile, entryName, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
@@ -305,7 +305,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="entryName">The typed definition document entry name.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static IReadOnlyList<Scene> LoadAllScenes(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
+    public IReadOnlyList<Scene> LoadAllScenes(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
         ToAllScenes(
             LoadDocumentCore(assetsFile, entryName, runtimeOnly: true, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
@@ -313,14 +313,14 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Materializes all members and rolls back new runtime content on failure.</summary>
     /// <param name="document">The document to materialize.</param>
     /// <returns>Runtime content in member order.</returns>
-    public static IReadOnlyList<Scene> ToAllScenes(SceneDefinitionDocument document) =>
+    public IReadOnlyList<Scene> ToAllScenes(SceneDefinitionDocument document) =>
         ToAllScenes(document, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="document">The complete definition document to materialize.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static IReadOnlyList<Scene> ToAllScenes(SceneDefinitionDocument document, bool trackProvenance)
+    public IReadOnlyList<Scene> ToAllScenes(SceneDefinitionDocument document, bool trackProvenance)
     {
         var errors = ValidateDocument(document, runtimeOnly: true);
 
@@ -371,7 +371,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="stream">The definition document stream.</param>
     /// <param name="identity">The logical member identity; null requires a singleton.</param>
     /// <returns>The materialized runtime content, using already registered dependencies.</returns>
-    public static Scene LoadScene(Stream stream, string? identity = null) =>
+    public Scene LoadScene(Stream stream, string? identity = null) =>
         LoadScene(stream, identity, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
@@ -379,7 +379,7 @@ public static partial class SceneDefinitionSerializer
     /// <param name="identity">The logical member identity; null requires a singleton document.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static Scene LoadScene(Stream stream, string? identity, bool trackProvenance) =>
+    public Scene LoadScene(Stream stream, string? identity, bool trackProvenance) =>
         ToScene(
             LoadRuntimeDefinition(stream, identity),
             trackProvenance: trackProvenance);
@@ -387,14 +387,14 @@ public static partial class SceneDefinitionSerializer
     /// <summary>Materializes all stream members using runtime validation and the existing rollback policy.</summary>
     /// <param name="stream">The definition document stream, left open.</param>
     /// <returns>The materialized members in document order.</returns>
-    public static IReadOnlyList<Scene> LoadAllScenes(Stream stream) =>
+    public IReadOnlyList<Scene> LoadAllScenes(Stream stream) =>
         LoadAllScenes(stream, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="stream">A readable stream, left open after loading.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public static IReadOnlyList<Scene> LoadAllScenes(Stream stream, bool trackProvenance) =>
+    public IReadOnlyList<Scene> LoadAllScenes(Stream stream, bool trackProvenance) =>
         ToAllScenes(
             LoadDocumentCore(stream, runtimeOnly: true),
             trackProvenance: trackProvenance);

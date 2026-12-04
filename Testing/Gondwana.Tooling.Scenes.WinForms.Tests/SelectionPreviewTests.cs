@@ -118,13 +118,13 @@ public sealed partial class SceneEditorTests
     public void AnimationBrowserGroupsDocumentMembersAndPreviewPlaybackDoesNotEditScene() => WithResourceDropEditor((editor, scene, root) =>
     {
         var (_, cycle) = CreateDropResources(root, false);
-        var definition = AnimationDefinitionSerializer.Load(cycle.Address.Location.Path, "water.flow");
+        var definition = AnimationDefinitionSerializer.Instance.Load(cycle.Address.Location.Path, "water.flow");
         definition.Frames.Add(new() { Tilesheet = "terrain", RegionName = "detail", XTile = 0, YTile = 0 });
         definition.ThrottleTime = 60;
         definition.CycleType = Gondwana.Drawing.Animation.CycleType.Repeating;
-        var second = AnimationDefinitionSerializer.FromJson(AnimationDefinitionSerializer.ToJson(definition));
+        var second = AnimationDefinitionSerializer.Instance.FromJson(AnimationDefinitionSerializer.Instance.ToJson(definition));
         second.Key = "water.other";
-        AnimationDefinitionSerializer.SaveDocument(cycle.Address.Location.Path, new() { Definitions = [definition, second] });
+        AnimationDefinitionSerializer.Instance.SaveDocument(cycle.Address.Location.Path, new() { Definitions = [definition, second] });
         editor.AddAnimationSources([cycle.Address.Location.Path]);
         Application.DoEvents();
         var tree = AnimationSourceTree(editor);
@@ -172,7 +172,7 @@ public sealed partial class SceneEditorTests
             atlas.Save(Path.Combine(root, "atlas.png"));
         }
 
-        var definition = AnimationDefinitionSerializer.Load(cycle.Address.Location.Path, "water.flow");
+        var definition = AnimationDefinitionSerializer.Instance.Load(cycle.Address.Location.Path, "water.flow");
         definition.Key = "beach_tileset.default.water.animation.preview";
         definition.Frames =
         [
@@ -181,7 +181,7 @@ public sealed partial class SceneEditorTests
             new() { Tilesheet = "terrain", RegionName = "detail", XTile = 0, YTile = 1 },
             new() { Tilesheet = "terrain", RegionName = "detail", XTile = 1, YTile = 1 }
         ];
-        AnimationDefinitionSerializer.Save(cycle.Address.Location.Path, definition);
+        AnimationDefinitionSerializer.Instance.Save(cycle.Address.Location.Path, definition);
         editor.AddAnimationSources([cycle.Address.Location.Path]);
         Application.DoEvents();
         var tree = AnimationSourceTree(editor);

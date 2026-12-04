@@ -45,20 +45,20 @@ public sealed class DefinitionImportTests
                 ]
             };
 
-            var second = SceneDefinitionSerializer.FromJson(SceneDefinitionSerializer.ToJson(first));
+            var second = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(first));
             second.ID = "second";
 
             File.WriteAllText(
                 sourcePath,
                 mode == 0
-                    ? SceneDefinitionSerializer.ToJson(first)
-                    : SceneDefinitionSerializer.ToDocumentJson(new() { Definitions = [second, first] }));
+                    ? SceneDefinitionSerializer.Instance.ToJson(first)
+                    : SceneDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [second, first] }));
 
             var originalBytes = File.ReadAllBytes(sourcePath);
             var document = SceneDocument.Create(destinationDirectory);
             document.RenameDefinition("shared");
             var original = document.Definition;
-            var originalJson = SceneDefinitionSerializer.ToJson(original);
+            var originalJson = SceneDefinitionSerializer.Instance.ToJson(original);
             IReadOnlyList<SceneDefinition>? loaded = null;
 
             int count = document.ImportDefinitions(
@@ -72,7 +72,7 @@ public sealed class DefinitionImportTests
             Assert.Equal(mode == 2 ? 2 : 1, count);
             Assert.True(document.IsDirty);
             Assert.Same(original, document.Definitions[0]);
-            Assert.Equal(originalJson, SceneDefinitionSerializer.ToJson(original));
+            Assert.Equal(originalJson, SceneDefinitionSerializer.Instance.ToJson(original));
             Assert.Same(document.Definitions[1], document.SelectedDefinition);
             Assert.Contains(document.Definitions, member => member.ID == "shared-2");
 
@@ -138,7 +138,7 @@ public sealed class DefinitionImportTests
         {
             var path = Path.Combine(root, "source.gscn");
 
-            SceneDefinitionSerializer.SaveAll(
+            SceneDefinitionSerializer.Instance.SaveAll(
                 path,
                 [new SceneDefinition { ID = "shared" }, new SceneDefinition { ID = "shared-2" }]);
 

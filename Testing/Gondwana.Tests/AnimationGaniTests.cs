@@ -54,8 +54,8 @@ public sealed class AnimationGaniTests : IDisposable
             cycleKey: "actor.walk",
             hideTileOnCycleEnd: true);
 
-        var definition = AnimationDefinitionSerializer.FromCycle(original);
-        var json = AnimationDefinitionSerializer.ToJson(definition);
+        var definition = AnimationDefinitionSerializer.Instance.FromCycle(original);
+        var json = AnimationDefinitionSerializer.Instance.ToJson(definition);
 
         Assert.Equal(AnimationDefinitionSourceKind.Generated, definition.Source.Kind);
         Assert.DoesNotContain("\"$id\"", json);
@@ -66,8 +66,8 @@ public sealed class AnimationGaniTests : IDisposable
 
         original.Dispose();
 
-        var restored = AnimationDefinitionSerializer.ToCycle(
-            AnimationDefinitionSerializer.FromJson(json));
+        var restored = AnimationDefinitionSerializer.Instance.ToCycle(
+            AnimationDefinitionSerializer.Instance.FromJson(json));
 
         Assert.Equal("actor.walk", restored.CycleKey);
         Assert.Equal(0.125, restored.ThrottleTime);
@@ -98,9 +98,9 @@ public sealed class AnimationGaniTests : IDisposable
         sequence.SetDurationSeconds(0, 0.1);
         sequence.SetDurationSeconds(2, 0.3);
         var original = new Cycle(sequence, 0.2, "mixed");
-        var definition = AnimationDefinitionSerializer.FromJson(AnimationDefinitionSerializer.ToJson(original));
+        var definition = AnimationDefinitionSerializer.Instance.FromJson(AnimationDefinitionSerializer.Instance.ToJson(original));
         original.Dispose();
-        var cycle = AnimationDefinitionSerializer.ToCycle(definition);
+        var cycle = AnimationDefinitionSerializer.Instance.ToCycle(definition);
         Assert.Null(definition.Frames[1].DurationSeconds);
         Assert.Equal(total, cycle.TotalCycleTime, 8);
         Assert.Equal(0.1, cycle.CurrentFrameDurationSeconds);
@@ -220,7 +220,7 @@ public sealed class AnimationGaniTests : IDisposable
             ]
         };
 
-        var cycle = AnimationDefinitionSerializer.ToCycle(definition);
+        var cycle = AnimationDefinitionSerializer.Instance.ToCycle(definition);
 
         Assert.Equal(CycleType.Repeating, cycle.Sequence.SequenceCycleType);
         Assert.Single(cycle.Sequence.FrameList);
@@ -239,16 +239,16 @@ public sealed class AnimationGaniTests : IDisposable
             Definitions = [new() { Key = "idle" }, new() { Key = "Idle" }]
         };
 
-        Assert.Throws<InvalidDataException>(() => AnimationDefinitionSerializer.ToDocumentJson(document));
+        Assert.Throws<InvalidDataException>(() => AnimationDefinitionSerializer.Instance.ToDocumentJson(document));
 
-        var json = AnimationDefinitionSerializer.ToDocumentJson(
+        var json = AnimationDefinitionSerializer.Instance.ToDocumentJson(
             new AnimationDefinitionDocument
             {
                 Definitions = [new() { Key = "idle" }]
             });
 
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
-        Assert.Equal("idle", AnimationDefinitionSerializer.Load(stream, "IDLE").Key);
+        Assert.Equal("idle", AnimationDefinitionSerializer.Instance.Load(stream, "IDLE").Key);
 
         var sheet = CreateTilesheet();
         using var cycle = new Cycle(new FrameSequence([sheet.GetFrame(0, 0)]), 0.1, "actor.idle");
@@ -284,8 +284,8 @@ public sealed class AnimationGaniTests : IDisposable
                 ]
             };
 
-            AnimationDefinitionSerializer.Save(path, definition);
-            var loaded = AnimationDefinitionSerializer.Load(path);
+            AnimationDefinitionSerializer.Instance.Save(path, definition);
+            var loaded = AnimationDefinitionSerializer.Instance.Load(path);
 
             Assert.Equal(AnimationDefinitionSourceKind.None, definition.Source.Kind);
             Assert.Equal(AnimationDefinitionSourceKind.LooseDefinitionFile, loaded.Source.Kind);
@@ -332,8 +332,8 @@ public sealed class AnimationGaniTests : IDisposable
             ]
         };
 
-        string json = AnimationDefinitionSerializer.ToJson(definition);
-        var restored = AnimationDefinitionSerializer.FromJson(json);
+        string json = AnimationDefinitionSerializer.Instance.ToJson(definition);
+        var restored = AnimationDefinitionSerializer.Instance.FromJson(json);
 
         Assert.Equal(2, restored.TilesheetSources.Count);
 
@@ -355,7 +355,7 @@ public sealed class AnimationGaniTests : IDisposable
         Assert.Equal("content.gaf", packed.AssetsFilePath);
         Assert.Equal("tilesheets/unused.gts", packed.AssetEntryName);
 
-        using var cycle = AnimationDefinitionSerializer.ToCycle(restored);
+        using var cycle = AnimationDefinitionSerializer.Instance.ToCycle(restored);
         Assert.Single(cycle.Sequence.FrameList);
         Assert.Same(sheet, cycle.Sequence[0].Tilesheet);
     }

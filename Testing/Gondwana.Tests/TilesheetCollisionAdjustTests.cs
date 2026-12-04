@@ -296,8 +296,8 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
             ]
         };
 
-        var json = TilesheetDefinitionSerializer.ToJson(definition);
-        var loaded = TilesheetDefinitionSerializer.FromJson(json);
+        var json = TilesheetDefinitionSerializer.Instance.ToJson(definition);
+        var loaded = TilesheetDefinitionSerializer.Instance.FromJson(json);
         var loadedRegion = Assert.Single(loaded.Regions);
 
         Assert.Equal(regionAdjust, loadedRegion.CollisionAdjust);
@@ -339,7 +339,7 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
         // Generate structurally valid GTS JSON using the real serializer, then
         // remove metadata that would not exist in an older definition file.
         var jsonObject = JObject.Parse(
-            TilesheetDefinitionSerializer.ToJson(definition));
+            TilesheetDefinitionSerializer.Instance.ToJson(definition));
 
         var regionObject = Assert.IsType<JObject>(
             jsonObject[nameof(TilesheetDefinition.Regions)]![0]);
@@ -353,7 +353,7 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
         regionObject.Remove(
             nameof(TilesheetRegionDefinition.Frames));
 
-        var loaded = TilesheetDefinitionSerializer.FromJson(
+        var loaded = TilesheetDefinitionSerializer.Instance.FromJson(
             jsonObject.ToString());
 
         var region = Assert.Single(loaded.Regions);
@@ -478,7 +478,7 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
                 4,
                 4));
 
-        var definition = TilesheetDefinitionSerializer.FromTilesheet(tilesheet);
+        var definition = TilesheetDefinitionSerializer.Instance.FromTilesheet(tilesheet);
         var serializedRegion = Assert.Single(definition.Regions);
 
         Assert.Equal(2, serializedRegion.Frames.Count);

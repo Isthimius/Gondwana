@@ -412,9 +412,9 @@ public sealed partial class SceneEditorTests
             var document = editor.Document;
             var layer = Assert.Single(document.Definition.Layers);
             string path = cycle.Address.Location.Path;
-            var animation = AnimationDefinitionSerializer.Load(path, cycle.Address.Member);
+            var animation = AnimationDefinitionSerializer.Instance.Load(path, cycle.Address.Member);
             animation.TilesheetSources.Clear();
-            AnimationDefinitionSerializer.SaveAll(path, [animation]);
+            AnimationDefinitionSerializer.Instance.SaveAll(path, [animation]);
             document.History.ResetSaved();
 
             var args = SceneDragAt(
@@ -436,7 +436,7 @@ public sealed partial class SceneEditorTests
             Application.DoEvents();
             document.History.ResetSaved();
             animation.Frames.Add(new() { Tilesheet = "terrain", RegionName = "detail", XTile = 99 });
-            AnimationDefinitionSerializer.SaveAll(path, [animation]);
+            AnimationDefinitionSerializer.Instance.SaveAll(path, [animation]);
 
             args = SceneDragAt(
                 preview,
@@ -455,7 +455,7 @@ public sealed partial class SceneEditorTests
             Assert.False(document.IsDirty);
 
             animation.Frames.RemoveAt(1);
-            AnimationDefinitionSerializer.SaveAll(path, [animation]);
+            AnimationDefinitionSerializer.Instance.SaveAll(path, [animation]);
 
             args = SceneDragAt(
                 preview,
@@ -607,10 +607,10 @@ public sealed partial class SceneEditorTests
             const string password = "locked";
             var (looseFrame, cycle) = CreateDropResources(root, packed: false);
             var (packedFrame, _) = CreateDropResources(Path.Combine(root, "packed"), packed: true, password: password);
-            var tilesheet = TilesheetDefinitionSerializer.Load(looseFrame.Address.Location.Path, "terrain");
+            var tilesheet = TilesheetDefinitionSerializer.Instance.Load(looseFrame.Address.Location.Path, "terrain");
             tilesheet.Name = "earlier";
-            TilesheetDefinitionSerializer.Save(looseFrame.Address.Location.Path, tilesheet);
-            var animation = AnimationDefinitionSerializer.Load(cycle.Address.Location.Path, cycle.Address.Member);
+            TilesheetDefinitionSerializer.Instance.Save(looseFrame.Address.Location.Path, tilesheet);
+            var animation = AnimationDefinitionSerializer.Instance.Load(cycle.Address.Location.Path, cycle.Address.Member);
             animation.Frames[0].Tilesheet = "earlier";
             animation.TilesheetSources[0].Tilesheet = "earlier";
             animation.Frames.Add(new() { Tilesheet = "terrain", RegionName = "detail" });
@@ -621,7 +621,7 @@ public sealed partial class SceneEditorTests
                     packedFrame.Address.Location.Path,
                     packedFrame.Address.Location.AssetEntryName!));
 
-            AnimationDefinitionSerializer.SaveAll(cycle.Address.Location.Path, [animation]);
+            AnimationDefinitionSerializer.Instance.SaveAll(cycle.Address.Location.Path, [animation]);
 
             string deleted = removeImage ? Path.Combine(root, "atlas.png") : looseFrame.Address.Location.Path;
 
@@ -747,7 +747,7 @@ public sealed partial class SceneEditorTests
             SelectPaintFrame(sourceTree, x: 1, y: 1);
             var oldSource = Assert.IsType<SceneTilesheetSource>(sourceTree.Nodes[0].Tag);
             string path = Path.Combine(root, "terrain.gts");
-            var saved = TilesheetDefinitionSerializer.Load(path, "terrain");
+            var saved = TilesheetDefinitionSerializer.Instance.Load(path, "terrain");
 
             saved.Regions.Add(
                 new()
@@ -761,7 +761,7 @@ public sealed partial class SceneEditorTests
                     TileSize = new(16, 16)
                 });
 
-            TilesheetDefinitionSerializer.Save(path, saved);
+            TilesheetDefinitionSerializer.Instance.Save(path, saved);
 
             var frame = new TilesheetFrameDrag(
                 new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, path), "terrain"),
@@ -946,7 +946,7 @@ public sealed partial class SceneEditorTests
 
             using var gts = new MemoryStream(
                 Encoding.UTF8.GetBytes(
-                    TilesheetDefinitionSerializer.ToDocumentJson(
+                    TilesheetDefinitionSerializer.Instance.ToDocumentJson(
                         new()
                         {
                             Definitions = [new() { Name = "other" }, tilesheet]
@@ -956,7 +956,7 @@ public sealed partial class SceneEditorTests
 
             using var gani = new MemoryStream(
                 Encoding.UTF8.GetBytes(
-                    AnimationDefinitionSerializer.ToDocumentJson(
+                    AnimationDefinitionSerializer.Instance.ToDocumentJson(
                         new()
                         {
                             Definitions = [new() { Key = "other" }, animation]
@@ -968,8 +968,8 @@ public sealed partial class SceneEditorTests
         else
         {
             image.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
-            TilesheetDefinitionSerializer.SaveAll(tilesheetPath, [new() { Name = "other" }, tilesheet]);
-            AnimationDefinitionSerializer.SaveAll(animationPath, [new() { Key = "other" }, animation]);
+            TilesheetDefinitionSerializer.Instance.SaveAll(tilesheetPath, [new() { Name = "other" }, tilesheet]);
+            AnimationDefinitionSerializer.Instance.SaveAll(animationPath, [new() { Key = "other" }, animation]);
         }
 
         return (

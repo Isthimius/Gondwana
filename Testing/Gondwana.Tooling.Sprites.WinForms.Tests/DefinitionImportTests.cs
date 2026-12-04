@@ -45,20 +45,20 @@ public sealed class DefinitionImportTests
                 ]
             };
 
-            var second = SpriteDefinitionSerializer.FromJson(SpriteDefinitionSerializer.ToJson(first));
+            var second = SpriteDefinitionSerializer.Instance.FromJson(SpriteDefinitionSerializer.Instance.ToJson(first));
             second.Key = "second";
 
             File.WriteAllText(
                 sourcePath,
                 mode == 0
-                    ? SpriteDefinitionSerializer.ToJson(first)
-                    : SpriteDefinitionSerializer.ToDocumentJson(new() { Definitions = [second, first] }));
+                    ? SpriteDefinitionSerializer.Instance.ToJson(first)
+                    : SpriteDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [second, first] }));
 
             var originalBytes = File.ReadAllBytes(sourcePath);
             var document = SpriteDocument.Create(destinationDirectory);
             document.RenameDefinition("shared");
             var original = document.Definition;
-            var originalJson = SpriteDefinitionSerializer.ToJson(original);
+            var originalJson = SpriteDefinitionSerializer.Instance.ToJson(original);
             IReadOnlyList<SpriteDefinition>? loaded = null;
 
             int count = document.ImportDefinitions(
@@ -72,7 +72,7 @@ public sealed class DefinitionImportTests
             Assert.Equal(mode == 2 ? 2 : 1, count);
             Assert.True(document.IsDirty);
             Assert.Same(original, document.Definitions[0]);
-            Assert.Equal(originalJson, SpriteDefinitionSerializer.ToJson(original));
+            Assert.Equal(originalJson, SpriteDefinitionSerializer.Instance.ToJson(original));
             Assert.Same(document.Definitions[1], document.SelectedDefinition);
             Assert.Contains(document.Definitions, member => member.Key == "shared-2");
 
@@ -138,7 +138,7 @@ public sealed class DefinitionImportTests
         {
             var path = Path.Combine(root, "source.gspr");
 
-            SpriteDefinitionSerializer.SaveAll(
+            SpriteDefinitionSerializer.Instance.SaveAll(
                 path,
                 [new SpriteDefinition { Key = "shared" }, new SpriteDefinition { Key = "shared-2" }]);
 

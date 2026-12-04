@@ -72,7 +72,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
             return;
         }
 
-        var restored = TilesheetDefinitionSerializer.FromJson(TilesheetDefinitionSerializer.ToJson(definition));
+        var restored = TilesheetDefinitionSerializer.Instance.FromJson(TilesheetDefinitionSerializer.Instance.ToJson(definition));
         using var sheet = TilesheetFactory.FromDefinition(restored);
         Assert.Equal(3, sheet.GetRegion(TilesheetRegion.DefaultRegionName)!.Columns);
         Assert.Equal((3L, 1L), TilesheetDefinitionValidator.GridSize(restored.Regions[0]));
@@ -140,7 +140,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
                 255),
             tolerance: 7);
 
-        var definition = TilesheetDefinitionSerializer.FromTilesheet(original);
+        var definition = TilesheetDefinitionSerializer.Instance.FromTilesheet(original);
         using var restored = TilesheetFactory.FromDefinition(definition);
 
         Assert.Equal(original.Name, restored.Name);
@@ -233,7 +233,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
         using var original = TilesheetFactory.FromImageFile("Premultiplied", imagePath);
         original.ApplyPremultiplyAlpha();
 
-        var definition = TilesheetDefinitionSerializer.FromTilesheet(original);
+        var definition = TilesheetDefinitionSerializer.Instance.FromTilesheet(original);
         using var restored = TilesheetFactory.FromDefinition(definition);
 
         Assert.True(definition.PremultiplyAlpha);
@@ -300,7 +300,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
             new SKBitmap(16, 16));
 
         var exception =
-            Assert.Throws<InvalidOperationException>(() => TilesheetDefinitionSerializer.FromTilesheet(tilesheet));
+            Assert.Throws<InvalidOperationException>(() => TilesheetDefinitionSerializer.Instance.FromTilesheet(tilesheet));
 
         Assert.Contains(
             "no ImageFilePath or AssetIdentifier",
@@ -336,7 +336,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
         Assert.Equal(24, persistedBitmap.Width);
         Assert.Equal(12, persistedBitmap.Height);
 
-        var definition = TilesheetDefinitionSerializer.FromTilesheet(tilesheet);
+        var definition = TilesheetDefinitionSerializer.Instance.FromTilesheet(tilesheet);
         Assert.Equal(Path.GetFullPath(imagePath).Replace('\\', '/'), definition.Image.FilePath);
     }
 
@@ -362,7 +362,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
         using var tilesheet = TilesheetFactory.FromBitmap("Terrain", bitmap);
         tilesheet.DefaultRegion.TileSize = new Size(16, 16);
 
-        TilesheetDefinitionSerializer.Save(gtsPath, tilesheet);
+        TilesheetDefinitionSerializer.Instance.Save(gtsPath, tilesheet);
 
         Assert.True(File.Exists(gtsPath));
         Assert.True(File.Exists(expectedImagePath));
@@ -371,7 +371,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
             Path.GetFullPath(expectedImagePath),
             tilesheet.ImageFilePath);
 
-        var definition = TilesheetDefinitionSerializer.Load(gtsPath);
+        var definition = TilesheetDefinitionSerializer.Instance.Load(gtsPath);
         Assert.Equal("terrain.png", definition.Image.FilePath);
 
         using var restored = TilesheetFactory.FromDefinition(
@@ -397,7 +397,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
             "Existing Source",
             sourceImagePath);
 
-        TilesheetDefinitionSerializer.Save(gtsPath, tilesheet);
+        TilesheetDefinitionSerializer.Instance.Save(gtsPath, tilesheet);
 
         Assert.False(File.Exists(siblingImagePath));
 
@@ -405,7 +405,7 @@ public sealed class TilesheetGtsParityTests : IDisposable
             Path.GetFullPath(sourceImagePath),
             tilesheet.ImageFilePath);
 
-        var definition = TilesheetDefinitionSerializer.Load(gtsPath);
+        var definition = TilesheetDefinitionSerializer.Instance.Load(gtsPath);
 
         Assert.Equal(
             Path.GetRelativePath(

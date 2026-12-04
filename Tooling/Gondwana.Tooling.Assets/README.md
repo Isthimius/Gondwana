@@ -31,7 +31,7 @@ using var registration = monitor.Register(location, document.SourceVersion!,
     DocumentSourceRole.Primary, change => QueueHostNotification(change));
 
 // For hosts using the serializers directly:
-registration.Save(check => TilesheetDefinitionSerializer.SaveAll(
+registration.Save(check => TilesheetDefinitionSerializer.Instance.SaveAll(
     location.Path, definitions, check));
 ```
 
