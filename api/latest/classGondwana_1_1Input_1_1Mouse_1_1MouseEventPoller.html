@@ -149,7 +149,7 @@ Events</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Provides centralized polling and event management for mouse input, including button presses, cursor movement, and scroll wheel activity. This singleton class monitors mouse state and raises events with comprehensive information including button states, position data, scroll deltas, and keyboard modifier states, with support for event throttling and pause functionality. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00012">12</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00013">13</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="ac77c420dc9b67228818a8561f671cc92" name="ac77c420dc9b67228818a8561f671cc92"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac77c420dc9b67228818a8561f671cc92">&#9670;&#160;</a></span>Dispose()</h2>
@@ -168,7 +168,7 @@ Events</h2></td></tr>
 
 <p>Releases the current platform adapter when it supports disposal. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00251">251</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00255">255</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -208,7 +208,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00036">36</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00037">37</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -237,7 +237,7 @@ Events</h2></td></tr>
 
 <p>Disposes and clears the current singleton instance. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00052">52</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00053">53</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -275,7 +275,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00231">231</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00235">235</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -321,7 +321,7 @@ Events</h2></td></tr>
 
 <p>Gets the mouse adapter currently in use, which provides access to the underlying mouse hardware state including cursor position, pressed buttons, and scroll wheel data. Returns <code>null</code> if no adapter has been configured. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00077">77</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00078">78</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -347,7 +347,7 @@ Events</h2></td></tr>
 
 <p>Gets a read-only dictionary containing the current state of all monitored mouse buttons, including whether each button is down, was just pressed, or was just released. This provides direct access to button states outside of event handling, useful for polling-based input checks in game loops or update methods. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00107">107</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00108">108</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -373,7 +373,7 @@ Events</h2></td></tr>
 
 <p>Gets the current mouse event configuration, which controls movement tracking, throttling intervals, and pause state. Returns <code>null</code> if mouse monitoring has been stopped or not yet configured. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00083">83</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00084">84</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -399,7 +399,7 @@ Events</h2></td></tr>
 
 <p>Gets the current state of keyboard modifier keys (Shift, Ctrl, Alt) at the time of the last poll. If no adapter is configured, returns KeyboardModifierState.None. This allows mouse event handlers to detect modified mouse operations like Ctrl+Click or Shift+Drag. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00098">98</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00099">99</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -425,7 +425,7 @@ Events</h2></td></tr>
 
 <p>Gets the current position of the mouse cursor in screen or client coordinates. If no adapter is configured, returns the default Point value (0, 0). This property provides convenient access to the cursor position without requiring direct access to the adapter. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00091">91</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00092">92</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -451,7 +451,7 @@ Events</h2></td></tr>
 
 <p>Gets the singleton instance of the <a class="el" href="classGondwana_1_1Input_1_1Mouse_1_1MouseEventPoller.html" title="Provides centralized polling and event management for mouse input, including button presses,...">MouseEventPoller</a> class. This instance is created through the <a class="el" href="#a863a32be78e3091effe86a1fdf090ddc" title="Initializes the singleton instance of the MouseEventPoller with the specified mouse adapter and optio...">Initialize</a> method and provides centralized access to mouse event polling functionality throughout the application. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00019">19</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00020">20</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -477,7 +477,7 @@ Events</h2></td></tr>
 
 <p>Gets the most recent scroll wheel delta value captured during the last poll. Positive values indicate upward scrolling, negative values indicate downward scrolling, and 0 indicates no scrolling. This provides direct access to scroll state outside of event handling. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00115">115</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00119">119</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -496,7 +496,7 @@ Events</h2></td></tr>
 
 <p>Occurs when mouse input is detected and the configuration allows the event to be raised based on throttling settings. This event provides comprehensive mouse state information including button states (with press/release transitions), cursor position (current and previous), scroll wheel delta, and keyboard modifier states. Subscribe to this event to handle all mouse input in your application. </p>
 
-<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00065">65</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MouseEventPoller_8cs_source.html#l00066">66</a> of file <a class="el" href="MouseEventPoller_8cs_source.html">MouseEventPoller.cs</a>.</p>
 
 </div>
 </div>

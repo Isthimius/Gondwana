@@ -149,14 +149,14 @@ Properties</h2></td></tr>
 <tr class="memitem:ae61a5949ac433da31117ce1aabd2b7a9" id="r_ae61a5949ac433da31117ce1aabd2b7a9"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae61a5949ac433da31117ce1aabd2b7a9">CurrentFrameIdx</a><code> [get]</code></td></tr>
 <tr class="memdesc:ae61a5949ac433da31117ce1aabd2b7a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the zero-based index of the current frame in the sequence.  <br /></td></tr>
 <tr class="memitem:a8d47cb0a92bf0dabf64f3d56907838b9" id="r_a8d47cb0a92bf0dabf64f3d56907838b9"><td class="memItemLeft" align="right" valign="top">IList&lt; <a class="el" href="structGondwana_1_1Drawing_1_1Frame.html">Frame</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8d47cb0a92bf0dabf64f3d56907838b9">FrameList</a><code> [get]</code></td></tr>
-<tr class="memdesc:a8d47cb0a92bf0dabf64f3d56907838b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a read-only view of the list of frames in the sequence.  <br /></td></tr>
+<tr class="memdesc:a8d47cb0a92bf0dabf64f3d56907838b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a cached read-only frame snapshot. AddFrame and RemoveFrame edit this sequence; earlier snapshots and playback copies retain their frame order and timing.  <br /></td></tr>
 <tr class="memitem:ad248cada0db997035783080fdd3859ce" id="r_ad248cada0db997035783080fdd3859ce"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structGondwana_1_1Drawing_1_1Frame.html">Frame</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad248cada0db997035783080fdd3859ce">this[int frameIdx]</a><code> [get]</code></td></tr>
 <tr class="memdesc:ad248cada0db997035783080fdd3859ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the frame at the specified index in the sequence.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Represents a sequence of animation frames that can be cycled through using different animation patterns. </p>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00009">9</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00010">10</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a96f583d8b111d25f4d2b8468ff23a00a" name="a96f583d8b111d25f4d2b8468ff23a00a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a96f583d8b111d25f4d2b8468ff23a00a">&#9670;&#160;</a></span>FrameSequence() <span class="overload">[1/2]</span></h2>
@@ -181,7 +181,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00072">72</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00074">74</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -208,7 +208,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00086">86</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00088">88</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -237,7 +237,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The added <a class="el" href="structGondwana_1_1Drawing_1_1Frame.html" title="Represents the source Tilesheet and its coordinates to render on a destination.">Frame</a></dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00199">199</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00209">209</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -276,7 +276,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The newly created and added <a class="el" href="structGondwana_1_1Drawing_1_1Frame.html" title="Represents the source Tilesheet and its coordinates to render on a destination.">Frame</a></dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00184">184</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00194">194</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -321,7 +321,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The newly created and added <a class="el" href="structGondwana_1_1Drawing_1_1Frame.html" title="Represents the source Tilesheet and its coordinates to render on a destination.">Frame</a></dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00163">163</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00173">173</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -369,7 +369,7 @@ Properties</h2></td></tr>
 <p>Returns an enumerator that iterates through the frame sequence. </p>
 <dl class="section return"><dt>Returns</dt><dd>An IEnumerator for the frame sequence</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00323">323</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00359">359</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -391,7 +391,7 @@ Properties</h2></td></tr>
 <p>Returns a strongly-typed enumerator that iterates through the frame sequence. </p>
 <dl class="section return"><dt>Returns</dt><dd>An IEnumerator&lt;Frame&gt; for the frame sequence</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00333">333</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00369">369</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -418,7 +418,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00212">212</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00226">226</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -439,7 +439,7 @@ Properties</h2></td></tr>
 
 <p>Resets the sequence to its initial state, starting from the first frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00229">229</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00259">259</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -471,7 +471,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00031">31</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00033">33</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -490,7 +490,7 @@ Properties</h2></td></tr>
 
 <p>The type of cycle pattern used when animating through the frame sequence. </p>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00016">16</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00017">17</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -517,7 +517,7 @@ Properties</h2></td></tr>
 
 <p>Gets the frame currently active in the animation sequence. </p>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00124">124</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00127">127</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -543,7 +543,7 @@ Properties</h2></td></tr>
 
 <p>Gets the zero-based index of the current frame in the sequence. </p>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00138">138</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00141">141</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -569,7 +569,7 @@ Properties</h2></td></tr>
 
 <p>Gets a value indicating whether the animation cycle has finished playing through the sequence. </p>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00102">102</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00105">105</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -595,7 +595,7 @@ Properties</h2></td></tr>
 
 <p>Gets the total number of frames in the sequence. </p>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00110">110</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00113">113</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -619,9 +619,9 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets a read-only view of the list of frames in the sequence. </p>
+<p>Gets a cached read-only frame snapshot. AddFrame and RemoveFrame edit this sequence; earlier snapshots and playback copies retain their frame order and timing. </p>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00146">146</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00150">150</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>
@@ -654,7 +654,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The <a class="el" href="structGondwana_1_1Drawing_1_1Frame.html" title="Represents the source Tilesheet and its coordinates to render on a destination.">Frame</a> at the specified index</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00310">310</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="FrameSequence_8cs_source.html#l00346">346</a> of file <a class="el" href="FrameSequence_8cs_source.html">FrameSequence.cs</a>.</p>
 
 </div>
 </div>

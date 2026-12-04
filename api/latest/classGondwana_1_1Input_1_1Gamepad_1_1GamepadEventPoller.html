@@ -125,7 +125,7 @@ Properties</h2></td></tr>
 <tr class="memitem:a43d0b16c381493cea5c49979a0d0271b" id="r_a43d0b16c381493cea5c49979a0d0271b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a43d0b16c381493cea5c49979a0d0271b">PauseAllInput</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a43d0b16c381493cea5c49979a0d0271b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a value indicating whether all input processing is globally paused. When set to <code>true</code>, the poller will not raise any button events regardless of individual button configuration pause states. This provides a convenient way to temporarily disable all gamepad input, such as when a game is paused or a modal dialog is displayed.  <br /></td></tr>
 <tr class="memitem:ad12cfe9b7b155630f3d9f9cbf61a591b" id="r_ad12cfe9b7b155630f3d9f9cbf61a591b"><td class="memItemLeft" align="right" valign="top">IReadOnlyDictionary&lt; string, IReadOnlyDictionary&lt; string, <a class="el" href="classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html">GamepadButtonEventConfiguration</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad12cfe9b7b155630f3d9f9cbf61a591b">AllButtonConfigsByGamepadId</a><code> [get]</code></td></tr>
-<tr class="memdesc:ad12cfe9b7b155630f3d9f9cbf61a591b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a read-only view of all button configurations organized by gamepad ID. The outer dictionary maps gamepad IDs to inner dictionaries, where each inner dictionary maps button identifiers to their respective <a class="el" href="classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html" title="Represents the configuration for gamepad button events, including button identification and timing co...">GamepadButtonEventConfiguration</a> instances. This property is useful for inspecting the current monitoring state of all gamepads and buttons.  <br /></td></tr>
+<tr class="memdesc:ad12cfe9b7b155630f3d9f9cbf61a591b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a detached outer dictionary of live read-only button-configuration views, organized by gamepad ID. The outer dictionary maps gamepad IDs to inner dictionaries, where each inner dictionary maps button identifiers to their respective <a class="el" href="classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html" title="Represents the configuration for gamepad button events, including button identification and timing co...">GamepadButtonEventConfiguration</a> instances. <a class="el" href="namespaceGondwana_1_1Configuration.html">Configuration</a> objects remain editable. Use the poller's monitoring APIs to change membership.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-events" class="groupheader"><a id="events" name="events"></a>
 Events</h2></td></tr>
@@ -135,7 +135,7 @@ Events</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Provides centralized polling and event management for gamepad button inputs across multiple gamepad devices. This singleton class monitors registered buttons on connected gamepads and raises events when buttons are pressed, with support for event throttling and pause states at both global and per-button levels. </p>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00008">8</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00009">9</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a8ba162b2728d8986a5fd5caf987b1cd5" name="a8ba162b2728d8986a5fd5caf987b1cd5"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a8ba162b2728d8986a5fd5caf987b1cd5">&#9670;&#160;</a></span>Initialize()</h2>
@@ -168,7 +168,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00039">39</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00040">40</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -212,7 +212,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00160">160</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00161">161</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -239,7 +239,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00205">205</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00206">206</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -271,7 +271,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00189">189</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00190">190</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -298,7 +298,7 @@ Events</h2></td></tr>
 
 <p>Gets the collection of gamepad adapters currently being monitored by this poller. Each adapter represents a physical or virtual gamepad device and provides access to its current state. </p>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00072">72</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00073">73</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -322,9 +322,9 @@ Events</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets a read-only view of all button configurations organized by gamepad ID. The outer dictionary maps gamepad IDs to inner dictionaries, where each inner dictionary maps button identifiers to their respective <a class="el" href="classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html" title="Represents the configuration for gamepad button events, including button identification and timing co...">GamepadButtonEventConfiguration</a> instances. This property is useful for inspecting the current monitoring state of all gamepads and buttons. </p>
+<p>Gets a detached outer dictionary of live read-only button-configuration views, organized by gamepad ID. The outer dictionary maps gamepad IDs to inner dictionaries, where each inner dictionary maps button identifiers to their respective <a class="el" href="classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html" title="Represents the configuration for gamepad button events, including button identification and timing co...">GamepadButtonEventConfiguration</a> instances. <a class="el" href="namespaceGondwana_1_1Configuration.html">Configuration</a> objects remain editable. Use the poller's monitoring APIs to change membership. </p>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00217">217</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00218">218</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -350,7 +350,7 @@ Events</h2></td></tr>
 
 <p>Gets the singleton instance of the <a class="el" href="classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html" title="Provides centralized polling and event management for gamepad button inputs across multiple gamepad d...">GamepadEventPoller</a> class. This instance is created automatically on first access and can be reinitialized using the <a class="el" href="#a8ba162b2728d8986a5fd5caf987b1cd5" title="Initializes the singleton instance of the GamepadEventPoller with the specified gamepad adapters....">Initialize(IEnumerable&lt;IGamepadAdapter&gt;?)</a> method. </p>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00018">18</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00019">19</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -376,7 +376,7 @@ Events</h2></td></tr>
 
 <p>Gets or sets a value indicating whether all input processing is globally paused. When set to <code>true</code>, the poller will not raise any button events regardless of individual button configuration pause states. This provides a convenient way to temporarily disable all gamepad input, such as when a game is paused or a modal dialog is displayed. </p>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00080">80</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00081">81</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -395,7 +395,7 @@ Events</h2></td></tr>
 
 <p>Occurs when a monitored gamepad button is pressed and the button's configuration allows the event to be raised based on throttling settings. Subscribe to this event to handle gamepad button down input in your application. </p>
 
-<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00087">87</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GamepadEventPoller_8cs_source.html#l00088">88</a> of file <a class="el" href="GamepadEventPoller_8cs_source.html">GamepadEventPoller.cs</a>.</p>
 
 </div>
 </div>

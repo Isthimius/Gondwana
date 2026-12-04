@@ -258,8 +258,8 @@ Properties</h2></td></tr>
 <tr class="memdesc:a955c97ce0efc99fc1aa24f5faa9fc0b0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets extra scrollable space after the final laid-out line.  <br /></td></tr>
 <tr class="memitem:ae187fd0edce91e848615ccd4c6ac8c72" id="r_ae187fd0edce91e848615ccd4c6ac8c72"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae187fd0edce91e848615ccd4c6ac8c72">Text</a><code> [get]</code></td></tr>
 <tr class="memdesc:ae187fd0edce91e848615ccd4c6ac8c72"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the current raw text content.  <br /></td></tr>
-<tr class="memitem:ac9830c61b758722087c406040cfc4eab" id="r_ac9830c61b758722087c406040cfc4eab"><td class="memItemLeft" align="right" valign="top">List&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac9830c61b758722087c406040cfc4eab">Lines</a><code> [get]</code></td></tr>
-<tr class="memdesc:ac9830c61b758722087c406040cfc4eab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the laid-out lines (after wrapping and paragraph processing).  <br /></td></tr>
+<tr class="memitem:a2cc2e3a22fd2db69ab3c02dd895536d8" id="r_a2cc2e3a22fd2db69ab3c02dd895536d8"><td class="memItemLeft" align="right" valign="top">ReadOnlyCollection&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2cc2e3a22fd2db69ab3c02dd895536d8">Lines</a><code> [get]</code></td></tr>
+<tr class="memdesc:a2cc2e3a22fd2db69ab3c02dd895536d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a cached live read-only view of laid-out lines.  <br /></td></tr>
 <tr class="memitem:adc94f261534f4e63cef86ad80a1e0ba2" id="r_adc94f261534f4e63cef86ad80a1e0ba2"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adc94f261534f4e63cef86ad80a1e0ba2">LineHeight</a><code> [get]</code></td></tr>
 <tr class="memdesc:adc94f261534f4e63cef86ad80a1e0ba2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the measured line height (in pixels) used for drawing.  <br /></td></tr>
 <tr class="memitem:a5e938a5792ee751a7089db68ea79f7f9" id="r_a5e938a5792ee751a7089db68ea79f7f9"><td class="memItemLeft" align="right" valign="top">SKColor&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5e938a5792ee751a7089db68ea79f7f9">ForeColor</a><code> [get]</code></td></tr>
@@ -404,7 +404,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Horizontal alignment (left/center/right) and vertical alignment (top/center/bottom) are applied per frame. Optional background fill, shadow, and outline can be enabled for readability. When a minimum font size is specified, the control will step down from the requested size until the text fits within the height or the minimum is reached. </p>
 <p>// Centered, wrapped headline with shadow and outline var headline = new TextBlock(surface, new Rectangle(0, 0, 640, 140)) .SetText("Gondwana welcomes you\n- render boldly.") .SetFont(SKTypeface.Default, 28f, minSize: 16f) .SetColors(SKColors.White, SKColors.Transparent) .SetAlignment(SKTextAlign.Center, <a class="el" href="#a82f5089eaccee407c611cde6e92cf28aa4f1f6016fc9f3f2353c0cc7c67b292bd" title="Center text vertically within the inner content area.">TextBlock.VerticalAlign.Center</a>) .EnableWrapping(true) .SetMaxLines(3) .UseShadow(true) .UseOutline(true); </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00043">43</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00044">44</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a1a5790cc5eebe65731a0f50061e04873" name="a1a5790cc5eebe65731a0f50061e04873"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1a5790cc5eebe65731a0f50061e04873">&#9670;&#160;</a></span>PulseWave</h2>
@@ -426,7 +426,7 @@ Additional Inherited Members</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01323">1323</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01327">1327</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -454,7 +454,7 @@ Additional Inherited Members</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01335">1335</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01339">1339</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -480,7 +480,7 @@ Additional Inherited Members</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00048">48</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00049">49</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -531,7 +531,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00171">171</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00172">172</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -575,7 +575,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00195">195</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00196">196</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -613,7 +613,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#ad239dc0e99d67621d35385086d91e98f">Gondwana.Drawing.Direct.DirectDrawingBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01356">1356</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01360">1360</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -641,7 +641,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00527">527</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00528">528</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -663,7 +663,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Measures the maximum vertical scroll offset required to expose all currently laid-out text. </p>
 <dl class="section return"><dt>Returns</dt><dd>The maximum scroll offset in the text block's native coordinate units, or zero when the laid-out text fits within the available content height. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00279">279</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00280">280</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -703,7 +703,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00868">868</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00869">869</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -754,7 +754,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00556">556</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00557">557</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -782,7 +782,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00678">678</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00679">679</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -804,7 +804,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Stops any active reveal animation and shows the full text immediately. </p>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00691">691</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00692">692</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -837,7 +837,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00453">453</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00454">454</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -901,7 +901,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00430">430</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00431">431</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -940,7 +940,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00414">414</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00415">415</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -968,7 +968,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00540">540</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00541">541</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1001,7 +1001,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00336">336</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00337">337</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1040,7 +1040,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00665">665</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00666">666</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1086,7 +1086,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Call this after <a class="el" href="#a84f54c79d304723a0c3e362aaae5998e" title="Enables or disables drawing a drop shadow behind the text (parameters are configured via SetShadow(fl...">UseShadow(bool)</a> to fine-tune the offset, opacity, and blur strength of the text shadow. This method sets the internal paint values and marks the text block as dirty so it will be redrawn on the next render pass. </p>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> instance for method chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00496">496</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00497">497</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1114,7 +1114,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00356">356</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00357">357</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1142,7 +1142,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00378">378</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00379">379</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1193,7 +1193,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00596">596</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00597">597</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1238,7 +1238,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00629">629</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00630">630</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1260,7 +1260,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Stops text color pulsing and restores the base foreground color. </p>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00579">579</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00580">580</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1297,7 +1297,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html#a156e583528d8e747636d70e4972b81db">Gondwana.Drawing.Direct.DirectDrawingMovableBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00722">722</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00723">723</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1325,7 +1325,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00515">515</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00516">516</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1353,7 +1353,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00466">466</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00467">467</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1380,7 +1380,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the horizontal alignment used when drawing lines. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01280">1280</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01284">1284</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1406,7 +1406,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the vertical alignment used when drawing lines. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01283">1283</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01287">1287</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1432,7 +1432,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the configured background color. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01244">1244</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01248">1248</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1458,7 +1458,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the requested font size (before any auto-shrink adjustments). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01247">1247</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01251">1251</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1484,7 +1484,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the configured foreground (text) color. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01241">1241</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01245">1245</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1510,7 +1510,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the horizontal padding (in pixels) on both left and right sides of the text. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00219">219</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00220">220</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1536,12 +1536,12 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the measured line height (in pixels) used for drawing. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01238">1238</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01242">1242</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
-<a id="ac9830c61b758722087c406040cfc4eab" name="ac9830c61b758722087c406040cfc4eab"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac9830c61b758722087c406040cfc4eab">&#9670;&#160;</a></span>Lines</h2>
+<a id="a2cc2e3a22fd2db69ab3c02dd895536d8" name="a2cc2e3a22fd2db69ab3c02dd895536d8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2cc2e3a22fd2db69ab3c02dd895536d8">&#9670;&#160;</a></span>Lines</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1550,7 +1550,7 @@ Additional Inherited Members</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">List&lt;string&gt; Gondwana.Drawing.Direct.TextBlock.Lines</td>
+          <td class="memname">ReadOnlyCollection&lt;string&gt; Gondwana.Drawing.Direct.TextBlock.Lines</td>
         </tr>
       </table>
   </td>
@@ -1560,9 +1560,10 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets the laid-out lines (after wrapping and paragraph processing). </p>
+<p>Gets a cached live read-only view of laid-out lines. </p>
+<p>Use SetText to edit content. Lines are recalculated during drawing or measurement.</p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01235">1235</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01237">1237</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1588,7 +1589,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets a scale factor applied to the computed line height (1.0 = natural spacing). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00214">214</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00215">215</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1614,7 +1615,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the optional maximum number of lines to draw (or null for no limit). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01262">1262</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01266">1266</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1640,7 +1641,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the optional minimum font size used by auto-shrink (or null if disabled). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01250">1250</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01254">1254</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1666,7 +1667,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether an outline stroke is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01256">1256</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01260">1260</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1692,7 +1693,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether punctuation pauses are enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01307">1307</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01311">1311</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1718,7 +1719,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the starting color for the pulse effect. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01289">1289</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01293">1293</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1744,7 +1745,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the pulse period in seconds. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01295">1295</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01299">1299</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1770,7 +1771,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether color pulsing is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01286">1286</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01290">1290</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1796,7 +1797,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the ending color for the pulse effect. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01292">1292</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01296">1296</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1822,7 +1823,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the pulse waveform currently in use. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01298">1298</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01302">1302</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1848,7 +1849,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the long punctuation pause duration (seconds) used for '.', '!', '?'. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01310">1310</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01314">1314</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1874,7 +1875,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the short punctuation pause duration (seconds) used for ',', ';', ':'. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01313">1313</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01317">1317</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1900,7 +1901,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the currently resolved (effective) foreground color used for drawing. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01316">1316</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01320">1320</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1926,7 +1927,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the shadow opacity (0-255). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01274">1274</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01278">1278</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1952,7 +1953,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the blur radius for the shadow (sigma, in pixels). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01277">1277</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01281">1281</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -1978,7 +1979,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the horizontal shadow offset (in pixels). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01268">1268</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01272">1272</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2004,7 +2005,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the vertical shadow offset (in pixels). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01271">1271</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01275">1275</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2030,7 +2031,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether a drop shadow is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01265">1265</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01269">1269</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2056,7 +2057,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the current raw text content. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01232">1232</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01233">1233</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2082,7 +2083,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the active text reveal mode. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01301">1301</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01305">1305</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2108,7 +2109,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the configured reveal rate (characters/sec or words/sec depending on mode). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01304">1304</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01308">1308</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2134,7 +2135,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the configured typeface (or null to use SKTypeface.Default). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01253">1253</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01257">1257</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2160,7 +2161,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the vertical padding (in pixels) on both top and bottom sides of the text. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00224">224</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00225">225</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2187,7 +2188,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Gets or sets extra scrollable space after the final laid-out line. </p>
 <p>Applied only when the text already exceeds the available height. This lets dense diagnostics and log views move the final glyph descent clear of the clip edge. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00256">256</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00257">257</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2214,7 +2215,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Gets or sets the vertical text-content scroll offset in native pixels. </p>
 <p>The offset is applied after text layout and is clipped to this text block's bounds. Use <a class="el" href="#aa461433b0bceb80747e9f43719c52723" title="Measures the maximum vertical scroll offset required to expose all currently laid-out text.">MeasureMaximumVerticalScrollOffsetPx</a> to determine the valid upper bound. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00233">233</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00234">234</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2240,7 +2241,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether word wrapping is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01259">1259</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l01263">1263</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2259,7 +2260,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Raised once when the reveal completes. Argument is the full text content. Note: when the final chunk is revealed this class will raise TextRevealed first, then TextRevealComplete. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00073">73</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00074">74</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>
@@ -2277,7 +2278,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Raised whenever the revealed text portion advances. The argument is the cumulative text currently revealed (substring from start to visible character count). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00066">66</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8cs_source.html#l00067">67</a> of file <a class="el" href="TextBlock_8cs_source.html">TextBlock.cs</a>.</p>
 
 </div>
 </div>

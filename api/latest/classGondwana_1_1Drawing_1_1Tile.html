@@ -147,8 +147,10 @@ Protected Attributes</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
-<tr class="memitem:ac3ae883651077bbeed079cd372670fcd" id="r_ac3ae883651077bbeed079cd372670fcd"><td class="memItemLeft" align="right" valign="top">static List&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html">Tile</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac3ae883651077bbeed079cd372670fcd">TilesAnimating</a> = new()<code> [get]</code></td></tr>
-<tr class="memdesc:ac3ae883651077bbeed079cd372670fcd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the collection of all tiles that are currently animating in the scene.  <br /></td></tr>
+<tr class="memitem:a213ff25c3b5ac17212bdd22f96b4fe6d" id="r_a213ff25c3b5ac17212bdd22f96b4fe6d"><td class="memItemLeft" align="right" valign="top">static ReadOnlyCollection&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html">Tile</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a213ff25c3b5ac17212bdd22f96b4fe6d">TilesAnimating</a> = _tilesAnimating.AsReadOnly()<code> [get]</code></td></tr>
+<tr class="memdesc:a213ff25c3b5ac17212bdd22f96b4fe6d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a live read-only view of active animation membership, in registration order.  <br /></td></tr>
+<tr class="memitem:af0d065791ffed4beaba8d54710cd27b3" id="r_af0d065791ffed4beaba8d54710cd27b3"><td class="memItemLeft" align="right" valign="top">static int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af0d065791ffed4beaba8d54710cd27b3">ActiveAnimationCount</a><code> [get]</code></td></tr>
+<tr class="memdesc:af0d065791ffed4beaba8d54710cd27b3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the number of active animation registrations.  <br /></td></tr>
 <tr class="memitem:af2c80d03dc7693f9ea706e9d426e30b0" id="r_af2c80d03dc7693f9ea706e9d426e30b0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af2c80d03dc7693f9ea706e9d426e30b0">IsPositionFixed</a><code> [get]</code></td></tr>
 <tr class="memdesc:af2c80d03dc7693f9ea706e9d426e30b0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets whether the tile occupies a fixed position in its layer.  <br /></td></tr>
 <tr class="memitem:aa018700bb26077b44c54a8c0e5f18aaa" id="r_aa018700bb26077b44c54a8c0e5f18aaa"><td class="memItemLeft" align="right" valign="top">Rectangle&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa018700bb26077b44c54a8c0e5f18aaa">DrawLocationWorld</a><code> [get]</code></td></tr>
@@ -199,7 +201,7 @@ Properties</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Represents an abstract base class for drawable tiles in the <a class="el" href="namespaceGondwana.html">Gondwana</a> engine. Provides core functionality for rendering, animation, collision detection, and scene layer integration. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00016">16</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00017">17</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a2ecd2b0efa88c81ae5a4f14fc5134f9a" name="a2ecd2b0efa88c81ae5a4f14fc5134f9a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2ecd2b0efa88c81ae5a4f14fc5134f9a">&#9670;&#160;</a></span>AttachCollider()</h2>
@@ -232,7 +234,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00496">496</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00557">557</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -260,7 +262,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A negative value, zero, or a positive value when this tile sorts before, with, or after the other tile. A null tile sorts after this instance.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00516">516</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00577">577</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -295,7 +297,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00394">394</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00455">455</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -324,7 +326,7 @@ Properties</h2></td></tr>
 
 <p>Detaches the current collider from its scene-layer registry without otherwise changing this tile's collision settings. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00482">482</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00543">543</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -355,7 +357,7 @@ Properties</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aa3c760f6aeae24f2a907da2f254cc84a">Gondwana.Drawing.Sprites.Sprite</a>, and <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#ac490b192f3edded07f16146e1a5dbb31">Gondwana.Scenes.SceneLayerTile</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00585">585</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00646">646</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -494,7 +496,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00366">366</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00427">427</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -521,7 +523,7 @@ Properties</h2></td></tr>
 
 <p>The collider. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00062">62</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00121">121</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -547,11 +549,37 @@ Properties</h2></td></tr>
 
 <p>The pause animation. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00057">57</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00116">116</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
 <a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
+<a id="af0d065791ffed4beaba8d54710cd27b3" name="af0d065791ffed4beaba8d54710cd27b3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af0d065791ffed4beaba8d54710cd27b3">&#9670;&#160;</a></span>ActiveAnimationCount</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int Gondwana.Drawing.Tile.ActiveAnimationCount</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gets the number of active animation registrations. </p>
+
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00036">36</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+
+</div>
+</div>
 <a id="acf06592c3e663726e5b7b93effe52bdc" name="acf06592c3e663726e5b7b93effe52bdc"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#acf06592c3e663726e5b7b93effe52bdc">&#9670;&#160;</a></span>AdjustCollisionArea</h2>
 
@@ -574,7 +602,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the collision adjustment used to derive <a class="el" href="#a39985eb5adff013e78446f18336963e9" title="Gets the effective collision area in world coordinates.">CollisionArea</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00278">278</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00339">339</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -601,7 +629,7 @@ Properties</h2></td></tr>
 <p>Gets or sets whether frame changes replace the tile's collision adjustment with the newly selected frame's adjustment. </p>
 <p>The default is <code>false</code>, which keeps the collision area static across animation frames after the initial frame supplies its default value. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00263">263</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00324">324</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -627,7 +655,7 @@ Properties</h2></td></tr>
 
 <p>Gets the collision shape associated with this tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00228">228</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00289">289</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -655,7 +683,7 @@ Properties</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollisionEntity.html#a8a58a26477c003e9519fe88eb57c24f7">Gondwana.Physics.Collisions.ICollisionEntity</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00233">233</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00294">294</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -681,7 +709,7 @@ Properties</h2></td></tr>
 
 <p>Gets the scene-level collision profile currently associated with this tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00321">321</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00382">382</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -707,7 +735,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether this tile participates in collision detection. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00330">330</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00391">391</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -733,7 +761,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the tile's collision behavior. This is initialized from the first assigned frame and may subsequently be overridden per tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00292">292</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00353">353</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -759,7 +787,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether frame changes replace this tile's collision type with the newly selected frame's effective collision type. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00306">306</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00367">367</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -785,7 +813,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the current frame. The initial frame supplies the tile's default collision adjustment and collision type. Later frame changes update those values only when their corresponding by-frame options are enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00176">176</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00237">237</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -811,7 +839,7 @@ Properties</h2></td></tr>
 
 <p>Gets the tile drawing bounds in world pixels. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00088">88</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00149">149</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -837,7 +865,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether scene-layer fog applies to this tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00239">239</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00300">300</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -865,7 +893,7 @@ Properties</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Drawing_1_1IDrawable.html#ae2a09ae0aeb04bce1333130f416584fb">Gondwana.Drawing.IDrawable</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00107">107</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00168">168</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -891,7 +919,7 @@ Properties</h2></td></tr>
 
 <p>Gets whether the tile occupies a fixed position in its layer. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00083">83</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00144">144</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -919,7 +947,7 @@ Properties</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Drawing_1_1IDrawable.html#adc6a54d355d7b2a76c3dc69c4bf13a82">Gondwana.Drawing.IDrawable</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00112">112</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00173">173</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -945,7 +973,7 @@ Properties</h2></td></tr>
 
 <p>Gets the tile outline vertices in world pixels. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00252">252</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00313">313</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -971,7 +999,7 @@ Properties</h2></td></tr>
 
 <p>Gets the current frame's visual overhang beyond its tile bounds. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00169">169</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00230">230</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -997,7 +1025,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether animation is paused. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00223">223</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00284">284</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -1023,7 +1051,7 @@ Properties</h2></td></tr>
 
 <p>Gets the scene layer that owns this tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00098">98</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00159">159</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -1049,7 +1077,7 @@ Properties</h2></td></tr>
 
 <p>Gets the position in scene-layer grid coordinates. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00093">93</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00154">154</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -1075,12 +1103,12 @@ Properties</h2></td></tr>
 
 <p>Gets the animator associated with this tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00218">218</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00279">279</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
-<a id="ac3ae883651077bbeed079cd372670fcd" name="ac3ae883651077bbeed079cd372670fcd"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac3ae883651077bbeed079cd372670fcd">&#9670;&#160;</a></span>TilesAnimating</h2>
+<a id="a213ff25c3b5ac17212bdd22f96b4fe6d" name="a213ff25c3b5ac17212bdd22f96b4fe6d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a213ff25c3b5ac17212bdd22f96b4fe6d">&#9670;&#160;</a></span>TilesAnimating</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1089,7 +1117,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">List&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Tile.html">Tile</a>&gt; Gondwana.Drawing.Tile.TilesAnimating = new()</td>
+          <td class="memname">ReadOnlyCollection&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Tile.html">Tile</a>&gt; Gondwana.Drawing.Tile.TilesAnimating = _tilesAnimating.AsReadOnly()</td>
         </tr>
       </table>
   </td>
@@ -1099,9 +1127,10 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets the collection of all tiles that are currently animating in the scene. </p>
+<p>Gets a live read-only view of active animation membership, in registration order. </p>
+<p>Use the tile's animator to start or stop playback. Inspect and mutate animations on the engine thread. Registrations added during an update are first advanced on the next update. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00023">23</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00033">33</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -1127,7 +1156,7 @@ Properties</h2></td></tr>
 
 <p>Gets the custom typed values associated with this object. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00358">358</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00419">419</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -1155,7 +1184,7 @@ Properties</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Drawing_1_1IDrawable.html#a843ab6717c0e6887cf9d18f6240d6c2d">Gondwana.Drawing.IDrawable</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00117">117</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00178">178</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -1183,7 +1212,7 @@ Properties</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Drawing_1_1IDrawable.html#afe2fb2cda22db383aa386dc3c97af76c">Gondwana.Drawing.IDrawable</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00130">130</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00191">191</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>

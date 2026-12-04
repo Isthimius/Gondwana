@@ -120,6 +120,12 @@ Inheritance diagram for Gondwana.Drawing.Direct.Particles.ParticleSurface:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
+<tr class="memitem:af8958bcae9974db986ba5ccaf8558ca8" id="r_af8958bcae9974db986ba5ccaf8558ca8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af8958bcae9974db986ba5ccaf8558ca8">AddEmitter</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter.html">ParticleEmitter</a> emitter)</td></tr>
+<tr class="memdesc:af8958bcae9974db986ba5ccaf8558ca8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds an emitter at the end of the emission order. The emitter remains editable.  <br /></td></tr>
+<tr class="memitem:ae8fa976cb7a2995482894ca83ab10287" id="r_ae8fa976cb7a2995482894ca83ab10287"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae8fa976cb7a2995482894ca83ab10287">RemoveEmitter</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter.html">ParticleEmitter</a> emitter)</td></tr>
+<tr class="memdesc:ae8fa976cb7a2995482894ca83ab10287"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes the first matching emitter without changing already emitted particles.  <br /></td></tr>
+<tr class="memitem:a6741b0e1032a6ee8e155c53d4fe9ffd8" id="r_a6741b0e1032a6ee8e155c53d4fe9ffd8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6741b0e1032a6ee8e155c53d4fe9ffd8">ClearEmitters</a> ()</td></tr>
+<tr class="memdesc:a6741b0e1032a6ee8e155c53d4fe9ffd8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes all emitters without changing already emitted particles.  <br /></td></tr>
 <tr class="memitem:a3014d74e9496c42565d7a977ef6a9d90" id="r_a3014d74e9496c42565d7a977ef6a9d90"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3014d74e9496c42565d7a977ef6a9d90">ParticleSurface</a> (<a class="el" href="classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html">RenderSurfaceHostBase</a> renderSurfaceHost, <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> sceneLayer, <a class="el" href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Rectangle</a>? worldBounds, string? nickname=null, int maxParticles=2000, SKBitmap? particleSprite=null)</td></tr>
 <tr class="memdesc:a3014d74e9496c42565d7a977ef6a9d90"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes a new instance of the <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html" title="A flexible particle system for effects like smoke, sparks, fire, or snow, implemented as a DirectDraw...">ParticleSurface</a> class for scene layer rendering with world-space coordinate bounds.  <br /></td></tr>
 <tr class="memitem:a107de8a9168c91d203b3de67f4d34c43" id="r_a107de8a9168c91d203b3de67f4d34c43"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a107de8a9168c91d203b3de67f4d34c43">ParticleSurface</a> (<a class="el" href="classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html">RenderSurfaceHostBase</a> renderSurfaceHost, <a class="el" href="classGondwana_1_1Rendering_1_1Views_1_1View.html">View</a> view, <a class="el" href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Rectangle</a>? screenBounds, string? nickname=null, int maxParticles=2000, SKBitmap? particleSprite=null)</td></tr>
@@ -165,11 +171,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a4471bb0951bdc229324127f0b545bfb2 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase" id="r_a4471bb0951bdc229324127f0b545bfb2"><td class="memItemLeft" align="right" valign="top">override int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#a4471bb0951bdc229324127f0b545bfb2">GetHashCode</a> ()</td></tr>
 <tr class="memdesc:a4471bb0951bdc229324127f0b545bfb2 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns a hash code for this direct drawing.  <br /></td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
-Public Attributes</h2></td></tr>
-<tr class="memitem:a2ae9cafdbfc0d58eff70c92c40348e1a" id="r_a2ae9cafdbfc0d58eff70c92c40348e1a"><td class="memItemLeft" align="right" valign="top">readonly List&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter.html">ParticleEmitter</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2ae9cafdbfc0d58eff70c92c40348e1a">Emitters</a> = new()</td></tr>
-<tr class="memdesc:a2ae9cafdbfc0d58eff70c92c40348e1a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Collection of particle emitters this system updates and renders. Add multiple emitters (e.g., sparks + smoke) to layer effects.  <br /></td></tr>
-</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:a20056eedc80de1146bb183ce93af0179" id="r_a20056eedc80de1146bb183ce93af0179"><td class="memItemLeft" align="right" valign="top">override void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a20056eedc80de1146bb183ce93af0179">Dispose</a> (bool disposing)</td></tr>
@@ -187,6 +188,8 @@ Protected Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
+<tr class="memitem:aadc926ea454cb0330b8208f61eed7919" id="r_aadc926ea454cb0330b8208f61eed7919"><td class="memItemLeft" align="right" valign="top">ReadOnlyCollection&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter.html">ParticleEmitter</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aadc926ea454cb0330b8208f61eed7919">Emitters</a><code> [get]</code></td></tr>
+<tr class="memdesc:aadc926ea454cb0330b8208f61eed7919"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a cached live read-only view of particle emitters in emission order. Use AddEmitter, RemoveEmitter and ClearEmitters to edit membership on the engine thread.  <br /></td></tr>
 <tr class="memitem:a53d57b6aac168cdc9d29050ebd6b832f" id="r_a53d57b6aac168cdc9d29050ebd6b832f"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a53d57b6aac168cdc9d29050ebd6b832f">ActiveParticleCount</a><code> [get]</code></td></tr>
 <tr class="memdesc:a53d57b6aac168cdc9d29050ebd6b832f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the current number of active (alive) particles being simulated.  <br /></td></tr>
 <tr class="memitem:a85f67929b08a959d9d39b1fafcc68cf4" id="r_a85f67929b08a959d9d39b1fafcc68cf4"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a85f67929b08a959d9d39b1fafcc68cf4">GlobalEmitScale</a> = 1f<code> [get, set]</code></td></tr>
@@ -318,12 +321,12 @@ Additional Inherited Members</h2></td></tr>
 <div class="line">};</div>
 <div class="line"> </div>
 <div class="line"><span class="comment">// Register emitters</span></div>
-<div class="line">particles.Emitters.Add(sparks);</div>
-<div class="line">particles.Emitters.Add(smoke);</div>
+<div class="line">particles.AddEmitter(sparks);</div>
+<div class="line">particles.AddEmitter(smoke);</div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter_html"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter.html">Gondwana.Drawing.Direct.Particles.ParticleEmitter</a></div><div class="ttdoc">Configures how particles are spawned over time at a given location.</div><div class="ttdef"><b>Definition</b> <a href="ParticleEmitter_8cs_source.html#l00092">ParticleEmitter.cs:93</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1Drawing_1_1Direct_1_1Particles_html_af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e"><div class="ttname"><a href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Gondwana.Drawing.Direct.Particles.ParticleSpawnDistribution.Rectangle</a></div><div class="ttdeci">@ Rectangle</div><div class="ttdoc">Particles are spawned uniformly within a rectangular area. This is the default distribution.</div><div class="ttdef"><b>Definition</b> <a href="ParticleSpawnDistribution_8cs_source.html#l00011">ParticleSpawnDistribution.cs:11</a></div></div>
 </div><!-- fragment --> 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00075">75</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00076">76</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a3014d74e9496c42565d7a977ef6a9d90" name="a3014d74e9496c42565d7a977ef6a9d90"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3014d74e9496c42565d7a977ef6a9d90">&#9670;&#160;</a></span>ParticleSurface() <span class="overload">[1/2]</span></h2>
@@ -377,7 +380,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00218">218</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00238">238</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
@@ -433,11 +436,38 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00248">248</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00268">268</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="af8958bcae9974db986ba5ccaf8558ca8" name="af8958bcae9974db986ba5ccaf8558ca8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af8958bcae9974db986ba5ccaf8558ca8">&#9670;&#160;</a></span>AddEmitter()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Gondwana.Drawing.Direct.Particles.ParticleSurface.AddEmitter </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter.html">ParticleEmitter</a></td>          <td class="paramname"><span class="paramname"><em>emitter</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Adds an emitter at the end of the emission order. The emitter remains editable. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">emitter</td><td>The emitter to add.</td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00098">98</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+
+</div>
+</div>
 <a id="a47d4eed4bc338e884bacd36843cad999" name="a47d4eed4bc338e884bacd36843cad999"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a47d4eed4bc338e884bacd36843cad999">&#9670;&#160;</a></span>Burst()</h2>
 
@@ -477,6 +507,25 @@ Additional Inherited Members</h2></td></tr>
 </div><!-- fragment --> 
 </div>
 </div>
+<a id="a6741b0e1032a6ee8e155c53d4fe9ffd8" name="a6741b0e1032a6ee8e155c53d4fe9ffd8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6741b0e1032a6ee8e155c53d4fe9ffd8">&#9670;&#160;</a></span>ClearEmitters()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Gondwana.Drawing.Direct.Particles.ParticleSurface.ClearEmitters </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Removes all emitters without changing already emitted particles. </p>
+
+</div>
+</div>
 <a id="a20056eedc80de1146bb183ce93af0179" name="a20056eedc80de1146bb183ce93af0179"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a20056eedc80de1146bb183ce93af0179">&#9670;&#160;</a></span>Dispose()</h2>
 
@@ -510,7 +559,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#ad239dc0e99d67621d35385086d91e98f">Gondwana.Drawing.Direct.DirectDrawingBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00293">293</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00313">313</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
@@ -560,7 +609,33 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00429">429</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00449">449</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+
+</div>
+</div>
+<a id="ae8fa976cb7a2995482894ca83ab10287" name="ae8fa976cb7a2995482894ca83ab10287"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae8fa976cb7a2995482894ca83ab10287">&#9670;&#160;</a></span>RemoveEmitter()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Drawing.Direct.Particles.ParticleSurface.RemoveEmitter </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter.html">ParticleEmitter</a></td>          <td class="paramname"><span class="paramname"><em>emitter</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Removes the first matching emitter without changing already emitted particles. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">emitter</td><td>The emitter to remove.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Whether an emitter was removed.</dd></dl>
 
 </div>
 </div>
@@ -597,26 +672,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html#a156e583528d8e747636d70e4972b81db">Gondwana.Drawing.Direct.DirectDrawingMovableBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00310">310</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
-
-</div>
-</div>
-<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
-<a id="a2ae9cafdbfc0d58eff70c92c40348e1a" name="a2ae9cafdbfc0d58eff70c92c40348e1a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2ae9cafdbfc0d58eff70c92c40348e1a">&#9670;&#160;</a></span>Emitters</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">readonly List&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter.html">ParticleEmitter</a>&gt; Gondwana.Drawing.Direct.Particles.ParticleSurface.Emitters = new()</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Collection of particle emitters this system updates and renders. Add multiple emitters (e.g., sparks + smoke) to layer effects. </p>
-
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00090">90</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00330">330</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
@@ -643,7 +699,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the current number of active (alive) particles being simulated. </p>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00095">95</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00115">115</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
@@ -669,7 +725,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the horizontal culling margin, in pixels, beyond the bounds of the viewport to keep elements active. </p>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00178">178</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00198">198</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
@@ -695,7 +751,33 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the vertical culling margin, in pixels, beyond the bounds of the viewport to keep elements active. </p>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00183">183</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00203">203</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+
+</div>
+</div>
+<a id="aadc926ea454cb0330b8208f61eed7919" name="aadc926ea454cb0330b8208f61eed7919"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aadc926ea454cb0330b8208f61eed7919">&#9670;&#160;</a></span>Emitters</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">ReadOnlyCollection&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleEmitter.html">ParticleEmitter</a>&gt; Gondwana.Drawing.Direct.Particles.ParticleSurface.Emitters</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gets a cached live read-only view of particle emitters in emission order. Use AddEmitter, RemoveEmitter and ClearEmitters to edit membership on the engine thread. </p>
+
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00091">91</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
@@ -733,7 +815,7 @@ Additional Inherited Members</h2></td></tr>
 <div class="line">particles.GlobalColorTint = particles.GlobalColorTint.WithAlpha(</div>
 <div class="line">    (<span class="keywordtype">byte</span>)MathF.Max(0, particles.GlobalColorTint.Alpha - 200 * deltaTime));</div>
 </div><!-- fragment --> 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00160">160</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00180">180</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
@@ -773,7 +855,7 @@ Additional Inherited Members</h2></td></tr>
 <div class="line">particles.GlobalEmitScale = MathF.Max(0f,</div>
 <div class="line">    particles.GlobalEmitScale - 0.5f * deltaTime); <span class="comment">// fade out in ~2s</span></div>
 </div><!-- fragment --> 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00129">129</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00149">149</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
@@ -799,7 +881,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the horizontal component of gravity, measured in pixels per second squared. Default is 0 (no horizontal gravity). </p>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00166">166</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00186">186</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>
@@ -825,7 +907,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the gravitational acceleration along the Y-axis, measured in pixels per second squared. Default is 400 (downward). </p>
 
-<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00172">172</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ParticleSurface_8cs_source.html#l00192">192</a> of file <a class="el" href="ParticleSurface_8cs_source.html">ParticleSurface.cs</a>.</p>
 
 </div>
 </div>

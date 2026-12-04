@@ -47,7 +47,7 @@ var classGondwana_1_1Drawing_1_1Direct_1_1TextBlock =
     [ "ForeColor", "classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#a5e938a5792ee751a7089db68ea79f7f9", null ],
     [ "HorizontalPadding", "classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#a34b030cbc1c2cb02b7018546f027c662", null ],
     [ "LineHeight", "classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#adc94f261534f4e63cef86ad80a1e0ba2", null ],
-    [ "Lines", "classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#ac9830c61b758722087c406040cfc4eab", null ],
+    [ "Lines", "classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#a2cc2e3a22fd2db69ab3c02dd895536d8", null ],
     [ "LineSpacingMultiplier", "classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#a8b60c8922204ff195a2cadc269f633d5", null ],
     [ "MaxLines", "classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#ab2b902ec12168ec364e67aa01b9412bc", null ],
     [ "MinFontSize", "classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#a699761c196675370cd092dd88b538979", null ],

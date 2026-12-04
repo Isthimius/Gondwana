@@ -127,7 +127,7 @@ Properties</h2></td></tr>
 <tr class="memitem:af38f2890cf6a5f13fbf023a873a733e9" id="r_af38f2890cf6a5f13fbf023a873a733e9"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af38f2890cf6a5f13fbf023a873a733e9">SceneLayer</a><code> [get]</code></td></tr>
 <tr class="memdesc:af38f2890cf6a5f13fbf023a873a733e9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the scene layer where lights are drawn.  <br /></td></tr>
 <tr class="memitem:a31652a267817ef9818a2a86bddb41190" id="r_a31652a267817ef9818a2a86bddb41190"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html">DirectRadialLight</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a31652a267817ef9818a2a86bddb41190">Lights</a><code> [get]</code></td></tr>
-<tr class="memdesc:a31652a267817ef9818a2a86bddb41190"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the lights owned by this layer.  <br /></td></tr>
+<tr class="memdesc:a31652a267817ef9818a2a86bddb41190"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a cached live read-only view of lights owned by this layer, in insertion order.  <br /></td></tr>
 <tr class="memitem:a2632aa57a71027cc2c73cf76e4289b8d" id="r_a2632aa57a71027cc2c73cf76e4289b8d"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2632aa57a71027cc2c73cf76e4289b8d">DefaultZOrder</a> = 10_000<code> [get, set]</code></td></tr>
 <tr class="memdesc:a2632aa57a71027cc2c73cf76e4289b8d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the Z-order assigned to newly-created lights.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -143,7 +143,7 @@ Events</h2></td></tr>
 <p>This is intentionally not a new <a class="el" href="#af38f2890cf6a5f13fbf023a873a733e9" title="Gets the scene layer where lights are drawn.">SceneLayer</a> type. Each light is still a bounded <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html" title="Draws a bounded, radial light effect as a scene-layer direct drawing.">DirectRadialLight</a> registered with <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingManager.html" title="Manages the lifecycle, registration, and retrieval of all direct drawing objects in the Gondwana engi...">DirectDrawingManager</a>, so the existing scene-layer drawable query can include only lights whose world bounds intersect the dirty world rect. </p>
 <p>Use this class when a game wants a clear logical owner for torch/lamp lights without changing the renderer's composition model. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00022">22</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00023">23</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="af2d6987264671a92f1ea9fecd37a3ebf" name="af2d6987264671a92f1ea9fecd37a3ebf"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af2d6987264671a92f1ea9fecd37a3ebf">&#9670;&#160;</a></span>DirectLightLayer()</h2>
@@ -173,7 +173,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00041">41</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00042">42</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -219,7 +219,7 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The radial light added to the light layer.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00075">75</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00078">78</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -240,7 +240,7 @@ Events</h2></td></tr>
 
 <p>Disposes every light owned by this layer. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00123">123</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00126">126</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -261,7 +261,7 @@ Events</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00132">132</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00135">135</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -289,7 +289,7 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if the entry was found and removed; otherwise, <code>false</code>.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00110">110</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00113">113</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -316,7 +316,7 @@ Events</h2></td></tr>
 
 <p>Gets or sets the Z-order assigned to newly-created lights. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00065">65</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00068">68</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -340,9 +340,9 @@ Events</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets the lights owned by this layer. </p>
+<p>Gets a cached live read-only view of lights owned by this layer, in insertion order. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00060">60</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00061">61</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -368,7 +368,7 @@ Events</h2></td></tr>
 
 <p>Gets the render surface host used by lights created from this owner. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00050">50</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00051">51</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -394,7 +394,7 @@ Events</h2></td></tr>
 
 <p>Gets the scene layer where lights are drawn. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00055">55</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00056">56</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -413,7 +413,7 @@ Events</h2></td></tr>
 
 <p>Occurs after a light has been added to this owner. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00029">29</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00030">30</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>
@@ -431,7 +431,7 @@ Events</h2></td></tr>
 
 <p>Occurs before a light is disposed and removed from this owner. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00034">34</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectLightLayer_8cs_source.html#l00035">35</a> of file <a class="el" href="DirectLightLayer_8cs_source.html">DirectLightLayer.cs</a>.</p>
 
 </div>
 </div>

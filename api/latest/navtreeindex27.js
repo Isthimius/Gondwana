@@ -1,5 +1,15 @@
 var NAVTREEINDEX27 =
 {
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a2d6d51d277805b8a661b023b6c5a9837":[0,0,0,3,2,0,1,94],
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a2db1aac436f604c1d6f9e3e93df6a7dd":[0,0,0,3,2,0,1,93],
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a358cfe58715d680d9ab09f82e4010cbc":[0,0,0,3,2,0,1,101],
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a37bcd6ce593bf05b8717559ff8c27a62":[0,0,0,3,2,0,1,57],
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a37f438df6a6d5ba4c17ef8ca58562f00":[0,0,0,3,2,0,1,67],
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a3a144014ebb167532263bd99b76c72b3":[0,0,0,3,2,0,1,87],
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a4314bbf1a297c4b03a5246a71c9c93b6":[0,0,0,3,2,0,1,82],
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a453fb623e752c5993f65bc410fd74fe5":[0,0,0,3,2,0,1,91],
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a46488357d35623a323380c3fff01f9b3":[0,0,0,3,2,0,1,86],
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a47489eb597b7db34caa24b1fc78fc839":[0,0,0,3,2,0,1,69],
 "namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a4787509ad9f9d747a81a30e9dde3d4a7":[0,0,0,3,2,0,1,70],
 "namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a47c04ca3c0a603c91e15a6b343dac601":[0,0,0,3,2,0,1,16],
 "namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a49c46f6d84c8d55a8ab230f676c2454c":[0,0,0,3,2,0,1,40],
@@ -239,15 +249,5 @@ var NAVTREEINDEX27 =
 "namespaceGondwana_1_1Input_1_1Touch.html#aa34fb204d0b222197d7adec72b13924b":[0,0,0,11,4,7],
 "namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837":[0,0,0,11,4,6],
 "namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837a0157fbb99be9622bdaa6e544270c0622":[0,0,0,11,4,6,3],
-"namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837a5146a957bfa51752bd6020691fda598e":[0,0,0,11,4,6,2],
-"namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837a7b81520329371177ede3ccbc307bc85d":[0,0,0,11,4,6,0],
-"namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837a95bfdefaaf01553cbf21ccd942855c69":[0,0,0,11,4,6,1],
-"namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837aa149e85a44aeec9140e92733d9ed694e":[0,0,0,11,4,6,4],
-"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html":[0,0,0,11,4,0],
-"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#a2618e09d93b4f70dcc496cb140b8ed62":[0,0,0,11,4,0,8],
-"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#a2618e09d93b4f70dcc496cb140b8ed62a0157fbb99be9622bdaa6e544270c0622":[0,0,0,11,4,0,8,2],
-"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#a2618e09d93b4f70dcc496cb140b8ed62a7b81520329371177ede3ccbc307bc85d":[0,0,0,11,4,0,8,0],
-"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#a2618e09d93b4f70dcc496cb140b8ed62aff0a3b7f3daef040faf89a88fdac01b7":[0,0,0,11,4,0,8,1],
-"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#ac89a5051928081046ddb6e64f6cf563f":[0,0,0,11,4,0,7],
-"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#ac89a5051928081046ddb6e64f6cf563fa1e4ddf6f135e4c639929b4633c29d4f2":[0,0,0,11,4,0,7,2]
+"namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837a5146a957bfa51752bd6020691fda598e":[0,0,0,11,4,6,2]
 };

@@ -106,6 +106,8 @@ $(function(){initNavTree('classGondwana_1_1Physics_1_1Collisions_1_1ColliderRegi
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a1d15cb71c25e095480fff2d06171d658" id="r_a1d15cb71c25e095480fff2d06171d658"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1d15cb71c25e095480fff2d06171d658">QueryInstances</a> (in <a class="el" href="structGondwana_1_1Physics_1_1Collisions_1_1Aabb.html">Aabb</a> area, int layerMask, int collidesWithMask, List&lt; <a class="el" href="namespaceGondwana_1_1Physics_1_1Collisions.html#a9164fb25257c4f83c88af67c8357cb24">ColliderInstance</a> &gt; results, <a class="el" href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollider.html">ICollider</a>? ignore=null)</td></tr>
 <tr class="memdesc:a1d15cb71c25e095480fff2d06171d658"><td class="mdescLeft">&#160;</td><td class="mdescRight">Queries canonical colliders with translated bounds for every overlapping wrapped instance. Collision masks and the ignored collider apply to canonical identities.  <br /></td></tr>
+<tr class="memitem:adc6768eeb1dea2880857d4b5751be1b5" id="r_adc6768eeb1dea2880857d4b5751be1b5"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adc6768eeb1dea2880857d4b5751be1b5">ColliderRegistry</a> ()</td></tr>
+<tr class="memdesc:adc6768eeb1dea2880857d4b5751be1b5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates an empty engine-thread collider registry.  <br /></td></tr>
 <tr class="memitem:ae0a7c7157a4b3de27964a1e9fdc8b78c" id="r_ae0a7c7157a4b3de27964a1e9fdc8b78c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae0a7c7157a4b3de27964a1e9fdc8b78c">Register</a> (<a class="el" href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollider.html">ICollider</a> collider)</td></tr>
 <tr class="memdesc:ae0a7c7157a4b3de27964a1e9fdc8b78c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Registers a collider with the registry. The collider is added to either the static or dynamic collection based on its <a class="el" href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollider.html#ac34911281e14e9fd7cdcfc747a749f14" title="True for static, non-moving colliders (walls, tiles, etc.). False for dynamic objects (player,...">ICollider.IsStatic</a> property.  <br /></td></tr>
 <tr class="memitem:a23a47a1ea8f247cc13a2a0833e2f72ab" id="r_a23a47a1ea8f247cc13a2a0833e2f72ab"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a23a47a1ea8f247cc13a2a0833e2f72ab">Unregister</a> (<a class="el" href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollider.html">ICollider</a> collider)</td></tr>
@@ -116,15 +118,37 @@ Public Member Functions</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:af06d6eb4d66c7390dc7d7a380b16a805" id="r_af06d6eb4d66c7390dc7d7a380b16a805"><td class="memItemLeft" align="right" valign="top">IEnumerable&lt; <a class="el" href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollider.html">ICollider</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af06d6eb4d66c7390dc7d7a380b16a805">StaticColliders</a><code> [get]</code></td></tr>
-<tr class="memdesc:af06d6eb4d66c7390dc7d7a380b16a805"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the collection of static colliders registered in this registry.  <br /></td></tr>
+<tr class="memdesc:af06d6eb4d66c7390dc7d7a380b16a805"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a live read-only view of static colliders. Enumerate on the engine thread.  <br /></td></tr>
 <tr class="memitem:a32b9797ab926ae5676ffe54ce83fda5d" id="r_a32b9797ab926ae5676ffe54ce83fda5d"><td class="memItemLeft" align="right" valign="top">IEnumerable&lt; <a class="el" href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollider.html">ICollider</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a32b9797ab926ae5676ffe54ce83fda5d">DynamicColliders</a><code> [get]</code></td></tr>
-<tr class="memdesc:a32b9797ab926ae5676ffe54ce83fda5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the collection of dynamic colliders registered in this registry.  <br /></td></tr>
+<tr class="memdesc:a32b9797ab926ae5676ffe54ce83fda5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a live read-only view of dynamic colliders. Enumerate on the engine thread.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Manages registration and querying of colliders, separating them into static and dynamic collections for efficient collision detection. </p>
 
-<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00007">7</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
-</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00009">9</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
+</div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
+<a id="adc6768eeb1dea2880857d4b5751be1b5" name="adc6768eeb1dea2880857d4b5751be1b5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adc6768eeb1dea2880857d4b5751be1b5">&#9670;&#160;</a></span>ColliderRegistry()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">Gondwana.Physics.Collisions.ColliderRegistry.ColliderRegistry </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Creates an empty engine-thread collider registry. </p>
+
+<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00078">78</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="acee90e372b12fc86f1ef6a1789b130a4" name="acee90e372b12fc86f1ef6a1789b130a4"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#acee90e372b12fc86f1ef6a1789b130a4">&#9670;&#160;</a></span>QueryAabb()</h2>
 
@@ -171,7 +195,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00129">129</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00138">138</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
 
 </div>
 </div>
@@ -221,7 +245,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00020">20</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00022">22</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
 
 </div>
 </div>
@@ -254,7 +278,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00091">91</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00100">100</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
 
 </div>
 </div>
@@ -281,7 +305,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00107">107</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00116">116</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
 
 </div>
 </div>
@@ -306,9 +330,9 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets the collection of dynamic colliders registered in this registry. </p>
+<p>Gets a live read-only view of dynamic colliders. Enumerate on the engine thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00083">83</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00092">92</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
 
 </div>
 </div>
@@ -332,9 +356,9 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets the collection of static colliders registered in this registry. </p>
+<p>Gets a live read-only view of static colliders. Enumerate on the engine thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00078">78</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ColliderRegistry_8cs_source.html#l00087">87</a> of file <a class="el" href="ColliderRegistry_8cs_source.html">ColliderRegistry.cs</a>.</p>
 
 </div>
 </div>

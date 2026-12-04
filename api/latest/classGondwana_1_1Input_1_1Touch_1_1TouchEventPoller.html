@@ -132,7 +132,6 @@ Properties</h2></td></tr>
 <tr class="memitem:a9e2c9f3ef59448404293f7a4b1ddcf5d" id="r_a9e2c9f3ef59448404293f7a4b1ddcf5d"><td class="memItemLeft" align="right" valign="top">static ? <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1TouchEventPoller.html">TouchEventPoller</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9e2c9f3ef59448404293f7a4b1ddcf5d">Instance</a><code> [get]</code></td></tr>
 <tr class="memdesc:a9e2c9f3ef59448404293f7a4b1ddcf5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the singleton instance of the <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1TouchEventPoller.html" title="Provides centralized polling and event management for touch input. This singleton class monitors touc...">TouchEventPoller</a> class. This instance is created through the <a class="el" href="#ac3557d3968ca3399ad796672fe604a90" title="Initializes the singleton instance of the TouchEventPoller with the specified touch adapter and optio...">Initialize</a> method and provides centralized access to touch event polling functionality throughout the application.  <br /></td></tr>
 <tr class="memitem:ae33814f35dfd008279c544f89cefdb9b" id="r_ae33814f35dfd008279c544f89cefdb9b"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="namespaceGondwana_1_1Input_1_1Touch.html#aa34fb204d0b222197d7adec72b13924b">TouchPoint</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae33814f35dfd008279c544f89cefdb9b">ActiveTouches</a><code> [get]</code></td></tr>
-<tr class="memdesc:ae33814f35dfd008279c544f89cefdb9b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the list of touch contact points that are currently active (in contact with the surface). This list is updated before each event is raised and reflects the state at the time of the last pointer action. An empty list indicates no fingers are currently in contact.  <br /></td></tr>
 <tr class="memitem:ab6d7301df6ba7c7d5adf446907dc856c" id="r_ab6d7301df6ba7c7d5adf446907dc856c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="interfaceGondwana_1_1Input_1_1Touch_1_1ITouchAdapter.html">ITouchAdapter</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab6d7301df6ba7c7d5adf446907dc856c">Adapter</a><code> [get]</code></td></tr>
 <tr class="memdesc:ab6d7301df6ba7c7d5adf446907dc856c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the touch adapter currently in use, which provides access to the underlying touch state including active contacts and ended contacts. Returns <code>null</code> if no adapter has been configured.  <br /></td></tr>
 <tr class="memitem:a2e0ba852a9166222712a38200948a01c" id="r_a2e0ba852a9166222712a38200948a01c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Input_1_1Touch_1_1TouchEventConfiguration.html">TouchEventConfiguration</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2e0ba852a9166222712a38200948a01c">Configuration</a><code> [get]</code></td></tr>
@@ -183,7 +182,7 @@ Events</h2></td></tr>
 
 <p>Releases recognizers and the current platform adapter. </p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00300">300</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00303">303</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -284,7 +283,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00270">270</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00273">273</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -305,7 +304,7 @@ Events</h2></td></tr>
 
 <p>Stops monitoring touch input by clearing the configuration. After calling this method, touch events will no longer be raised until <a class="el" href="#a9374cc6b8ca39d73c6c7a8c5f832ab8b" title="Starts or reconfigures touch input monitoring with the specified settings. This method creates a new ...">StartMonitoringTouch</a> is called again. </p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00282">282</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00285">285</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -329,12 +328,12 @@ Events</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-
 <p>Gets the list of touch contact points that are currently active (in contact with the surface). This list is updated before each event is raised and reflects the state at the time of the last pointer action. An empty list indicates no fingers are currently in contact. </p>
+<p>Returns a read-only snapshot replaced by polling; captured membership stays stable.</p>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Input_1_1Touch_1_1ITouchInput.html#a2ac3d2b2d2a4d89e0f83b338e761ed97">Gondwana.Input.Touch.ITouchInput</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00071">71</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00072">72</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -360,7 +359,7 @@ Events</h2></td></tr>
 
 <p>Gets the touch adapter currently in use, which provides access to the underlying touch state including active contacts and ended contacts. Returns <code>null</code> if no adapter has been configured. </p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00078">78</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00079">79</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -386,7 +385,7 @@ Events</h2></td></tr>
 
 <p>Gets the current touch event configuration, which controls movement-event throttling and pause state. Returns <code>null</code> if touch monitoring has been stopped or not yet configured. </p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00084">84</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00085">85</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -438,7 +437,7 @@ Events</h2></td></tr>
 
 <p>Gets the pinch gesture recognizer used by this poller. </p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00128">128</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00129">129</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -464,7 +463,7 @@ Events</h2></td></tr>
 
 <p>Gets the swipe gesture recognizer used by this poller. Adjust <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a4cac4780bcd33199ab7644d7204c1427" title="Gets or sets the minimum average speed, in pixels per second, that a touch must reach when it ends in...">SwipeGestureRecognizer.MinimumSwipeSpeedPixelsPerSecond</a> to tune swipe detection thresholds. </p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00123">123</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00124">124</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -490,7 +489,7 @@ Events</h2></td></tr>
 
 <p>Gets the tap gesture recognizer used by this poller. Adjust <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1TapGestureRecognizer.html#a03c1a64cfd152ef62199652b2f059947" title="Gets or sets the maximum duration in seconds that a touch may last to still be considered a tap....">TapGestureRecognizer.MaxTapDurationSeconds</a> and <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1TapGestureRecognizer.html#ac53940b26c1a50142ea253bfc62b19b5" title="Gets or sets the maximum distance in pixels that a touch may travel from its start position to still ...">TapGestureRecognizer.MaxTapMovementPixels</a> to tune tap detection thresholds. </p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00116">116</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00117">117</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -509,7 +508,7 @@ Events</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00087">87</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00088">88</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -527,7 +526,7 @@ Events</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00093">93</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00094">94</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -546,7 +545,7 @@ Events</h2></td></tr>
 <p>Occurs when any recognized gesture — tap, swipe, or pinch — is detected. Inspect <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1GestureEventArgs.html#aa0e9fd6091fc1abaee83ff4e35c4836d" title="Gets a value indicating whether this event represents a tap gesture. When true, Tap is non-null.">GestureEventArgs.IsTap</a>, <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1GestureEventArgs.html#a9b7418cf0b9c23c921dce08f71fa55ea" title="Gets a value indicating whether this event represents a swipe gesture. When true, Swipe is non-null.">GestureEventArgs.IsSwipe</a>, or <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1GestureEventArgs.html#a3a4c78cbdd8ce2aa643bc23b617b6cd8" title="Gets a value indicating whether this event represents a pinch or spread gesture. When true,...">GestureEventArgs.IsPinch</a> to determine the gesture kind, then access the corresponding property (<a class="el" href="classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1GestureEventArgs.html#a1fc15a62a73021cb4000c47a7cefe58a" title="Gets data specific to a tap gesture, or null when GestureType is not GestureType.Tap.">GestureEventArgs.Tap</a>, <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1GestureEventArgs.html#a11da7136852c4d264f610077ed8b94cf" title="Gets data specific to a swipe gesture, or null when GestureType is not GestureType....">GestureEventArgs.Swipe</a>, or <a class="el" href="classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1GestureEventArgs.html#a96b1d779f63b19f3fb02b2e17e929329" title="Gets data specific to a pinch or spread gesture, or null when GestureType is not GestureType....">GestureEventArgs.Pinch</a>) for the specific data. </p>
 <p>The internal gesture recognizers (<a class="el" href="#ab9e2646ef78763655b60d696a5a94d2b" title="Gets the tap gesture recognizer used by this poller. Adjust TapGestureRecognizer.MaxTapDurationSecond...">TapRecognizer</a>, <a class="el" href="#af34255dddbb529c9fc5428f9bb8555bf" title="Gets the swipe gesture recognizer used by this poller. Adjust SwipeGestureRecognizer....">SwipeRecognizer</a>, <a class="el" href="#a741302b23df78e86aded0c55b56665aa" title="Gets the pinch gesture recognizer used by this poller.">PinchRecognizer</a>) are owned by this poller instance. They subscribe to this poller's own touch events and their lifetime is bound to the lifetime of this instance — when the instance is replaced via <a class="el" href="#ac3557d3968ca3399ad796672fe604a90" title="Initializes the singleton instance of the TouchEventPoller with the specified touch adapter and optio...">Initialize</a> the entire object graph (poller + recognizers + subscriptions) becomes unreachable and is collected together. </p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00109">109</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00110">110</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>
@@ -564,7 +563,7 @@ Events</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00090">90</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TouchEventPoller_8cs_source.html#l00091">91</a> of file <a class="el" href="TouchEventPoller_8cs_source.html">TouchEventPoller.cs</a>.</p>
 
 </div>
 </div>

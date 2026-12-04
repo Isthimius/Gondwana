@@ -1,5 +1,15 @@
 var NAVTREEINDEX28 =
 {
+"namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837a7b81520329371177ede3ccbc307bc85d":[0,0,0,11,4,6,0],
+"namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837a95bfdefaaf01553cbf21ccd942855c69":[0,0,0,11,4,6,1],
+"namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837aa149e85a44aeec9140e92733d9ed694e":[0,0,0,11,4,6,4],
+"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html":[0,0,0,11,4,0],
+"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#a2618e09d93b4f70dcc496cb140b8ed62":[0,0,0,11,4,0,8],
+"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#a2618e09d93b4f70dcc496cb140b8ed62a0157fbb99be9622bdaa6e544270c0622":[0,0,0,11,4,0,8,2],
+"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#a2618e09d93b4f70dcc496cb140b8ed62a7b81520329371177ede3ccbc307bc85d":[0,0,0,11,4,0,8,0],
+"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#a2618e09d93b4f70dcc496cb140b8ed62aff0a3b7f3daef040faf89a88fdac01b7":[0,0,0,11,4,0,8,1],
+"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#ac89a5051928081046ddb6e64f6cf563f":[0,0,0,11,4,0,7],
+"namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#ac89a5051928081046ddb6e64f6cf563fa1e4ddf6f135e4c639929b4633c29d4f2":[0,0,0,11,4,0,7,2],
 "namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#ac89a5051928081046ddb6e64f6cf563fa73cf2f244bc0cb0d205b99c04fa13978":[0,0,0,11,4,0,7,0],
 "namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#ac89a5051928081046ddb6e64f6cf563fa78076ce792c4640bf99c598c92bd69e7":[0,0,0,11,4,0,7,1],
 "namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#afb1f79297125aec78556c8dd6ffa27f6":[0,0,0,11,4,0,9],
@@ -239,15 +249,5 @@ var NAVTREEINDEX28 =
 "structGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1Particle.html#ae381032a87aa7d1c48f16a3258628ce2":[1,0,0,6,2,1,0,3],
 "structGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1Particle.html#af611a4e00454b0d63cbf312a082b3429":[0,0,0,6,3,1,0,10],
 "structGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1Particle.html#af611a4e00454b0d63cbf312a082b3429":[1,0,0,6,2,1,0,10],
-"structGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1Particle.html#afd5b512bb2081bca87998318d89e3bca":[0,0,0,6,3,1,0,13],
-"structGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1Particle.html#afd5b512bb2081bca87998318d89e3bca":[1,0,0,6,2,1,0,13],
-"structGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1Particle.html#afdd93a418c2576292c14e75bbf214180":[0,0,0,6,3,1,0,7],
-"structGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1Particle.html#afdd93a418c2576292c14e75bbf214180":[1,0,0,6,2,1,0,7],
-"structGondwana_1_1Drawing_1_1Frame.html":[0,0,0,6,6],
-"structGondwana_1_1Drawing_1_1Frame.html":[1,0,0,6,5],
-"structGondwana_1_1Drawing_1_1Frame.html#a081ebf55d354a981277f0927a15fc883":[0,0,0,6,6,14],
-"structGondwana_1_1Drawing_1_1Frame.html#a081ebf55d354a981277f0927a15fc883":[1,0,0,6,5,14],
-"structGondwana_1_1Drawing_1_1Frame.html#a23eb14c77e89048d5b74b822b62b31da":[0,0,0,6,6,3],
-"structGondwana_1_1Drawing_1_1Frame.html#a23eb14c77e89048d5b74b822b62b31da":[1,0,0,6,5,3],
-"structGondwana_1_1Drawing_1_1Frame.html#a269d23cba68b8097b42ffd0d034b54ec":[0,0,0,6,6,1]
+"structGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1Particle.html#afd5b512bb2081bca87998318d89e3bca":[0,0,0,6,3,1,0,13]
 };
