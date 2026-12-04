@@ -22,6 +22,7 @@ var classGondwana_1_1Engine =
     [ "IsRunning", "classGondwana_1_1Engine.html#a792f37da86d34e4777fa59a91964ab28", null ],
     [ "Managers", "classGondwana_1_1Engine.html#a93f6aa01595d787e0eb33e4995afc760", null ],
     [ "Profiler", "classGondwana_1_1Engine.html#a4a105772389ea8e28e1fe436a4bd12c9", null ],
+    [ "Serializers", "classGondwana_1_1Engine.html#aceac52b4035bbcde3635547c2d91d23a", null ],
     [ "TotalSecondsEngineRunning", "classGondwana_1_1Engine.html#aff8192ad9f289084c19ebbf7ba1d743b", null ],
     [ "TotalTicksEngineRunning", "classGondwana_1_1Engine.html#a1f43c5236ee7f4625e54bb4098a05353", null ],
     [ "UiDispatcher", "classGondwana_1_1Engine.html#ab77dee07cb432a785afea9b92c28c4b4", null ],

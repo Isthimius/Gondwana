@@ -17,6 +17,7 @@ var annotated_dup =
         [ "GSND", "namespaceGondwana_1_1Audio_1_1GSND.html", [
           [ "AudioDefinition", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinition.html", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinition" ],
           [ "AudioDefinitionDocument", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionDocument.html", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionDocument" ],
+          [ "AudioDefinitionSerializer", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer" ],
           [ "AudioDefinitionSource", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSource.html", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSource" ],
           [ "AudioResourceDefinition", "classGondwana_1_1Audio_1_1GSND_1_1AudioResourceDefinition.html", "classGondwana_1_1Audio_1_1GSND_1_1AudioResourceDefinition" ]
         ] ],
@@ -102,6 +103,7 @@ var annotated_dup =
           [ "GANI", "namespaceGondwana_1_1Drawing_1_1Animation_1_1GANI.html", [
             [ "AnimationDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition" ],
             [ "AnimationDefinitionDocument", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionDocument.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionDocument" ],
+            [ "AnimationDefinitionSerializer", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer" ],
             [ "AnimationDefinitionSource", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSource.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSource" ],
             [ "AnimationFrameDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationFrameDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationFrameDefinition" ],
             [ "AnimationTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationTilesheetSourceDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationTilesheetSourceDefinition" ]
@@ -152,6 +154,7 @@ var annotated_dup =
             [ "SpriteAnimationSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteAnimationSourceDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteAnimationSourceDefinition" ],
             [ "SpriteDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinition" ],
             [ "SpriteDefinitionDocument", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionDocument.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionDocument" ],
+            [ "SpriteDefinitionSerializer", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSerializer.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSerializer" ],
             [ "SpriteDefinitionSource", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource" ],
             [ "SpriteFrameDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition" ],
             [ "SpriteInstanceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteInstanceDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteInstanceDefinition" ],
@@ -167,6 +170,7 @@ var annotated_dup =
           [ "GTS", "namespaceGondwana_1_1Drawing_1_1Tilesheets_1_1GTS.html", [
             [ "TilesheetDefinition", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinition.html", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinition" ],
             [ "TilesheetDefinitionDocument", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionDocument.html", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionDocument" ],
+            [ "TilesheetDefinitionSerializer", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer" ],
             [ "TilesheetDefinitionSource", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSource.html", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSource" ],
             [ "TilesheetFrameDefinition", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetFrameDefinition.html", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetFrameDefinition" ],
             [ "TilesheetImageDefinition", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetImageDefinition.html", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetImageDefinition" ],
@@ -304,6 +308,7 @@ var annotated_dup =
           [ "SceneCollisionProfileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneCollisionProfileDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneCollisionProfileDefinition" ],
           [ "SceneDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition" ],
           [ "SceneDefinitionDocument", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinitionDocument.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinitionDocument" ],
+          [ "SceneDefinitionSerializer", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinitionSerializer.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinitionSerializer" ],
           [ "SceneDefinitionSource", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinitionSource.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinitionSource" ],
           [ "SceneFrameDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneFrameDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneFrameDefinition" ],
           [ "SceneLayerDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition" ],
@@ -420,6 +425,7 @@ var annotated_dup =
       [ "EngineDispatcher", "classGondwana_1_1EngineDispatcher.html", "classGondwana_1_1EngineDispatcher" ],
       [ "EngineInputSystems", "classGondwana_1_1EngineInputSystems.html", "classGondwana_1_1EngineInputSystems" ],
       [ "EngineManagers", "classGondwana_1_1EngineManagers.html", "classGondwana_1_1EngineManagers" ],
+      [ "EngineSerializers", "classGondwana_1_1EngineSerializers.html", "classGondwana_1_1EngineSerializers" ],
       [ "IEngineDispatcher", "interfaceGondwana_1_1IEngineDispatcher.html", "interfaceGondwana_1_1IEngineDispatcher" ],
       [ "IUiDispatcher", "interfaceGondwana_1_1IUiDispatcher.html", "interfaceGondwana_1_1IUiDispatcher" ],
       [ "TypedValueBag", "classGondwana_1_1TypedValueBag.html", "classGondwana_1_1TypedValueBag" ],

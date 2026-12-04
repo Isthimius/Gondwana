@@ -27,6 +27,7 @@ var namespaceGondwana =
     [ "EngineDispatcher", "classGondwana_1_1EngineDispatcher.html", "classGondwana_1_1EngineDispatcher" ],
     [ "EngineInputSystems", "classGondwana_1_1EngineInputSystems.html", "classGondwana_1_1EngineInputSystems" ],
     [ "EngineManagers", "classGondwana_1_1EngineManagers.html", "classGondwana_1_1EngineManagers" ],
+    [ "EngineSerializers", "classGondwana_1_1EngineSerializers.html", "classGondwana_1_1EngineSerializers" ],
     [ "IEngineDispatcher", "interfaceGondwana_1_1IEngineDispatcher.html", "interfaceGondwana_1_1IEngineDispatcher" ],
     [ "IUiDispatcher", "interfaceGondwana_1_1IUiDispatcher.html", "interfaceGondwana_1_1IUiDispatcher" ],
     [ "TypedValueBag", "classGondwana_1_1TypedValueBag.html", "classGondwana_1_1TypedValueBag" ],

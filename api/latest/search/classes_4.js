@@ -8,5 +8,6 @@ var searchData=
   ['enginedispatcher_5',['EngineDispatcher',['../classGondwana_1_1EngineDispatcher.html',1,'Gondwana']]],
   ['engineinputsystems_6',['EngineInputSystems',['../classGondwana_1_1EngineInputSystems.html',1,'Gondwana']]],
   ['enginemanagers_7',['EngineManagers',['../classGondwana_1_1EngineManagers.html',1,'Gondwana']]],
-  ['eraseeffect_8',['EraseEffect',['../classGondwana_1_1Effects_1_1EraseEffect.html',1,'Gondwana::Effects']]]
+  ['engineserializers_8',['EngineSerializers',['../classGondwana_1_1EngineSerializers.html',1,'Gondwana']]],
+  ['eraseeffect_9',['EraseEffect',['../classGondwana_1_1Effects_1_1EraseEffect.html',1,'Gondwana::Effects']]]
 ];

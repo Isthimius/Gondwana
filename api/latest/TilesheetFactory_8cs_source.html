@@ -128,7 +128,7 @@ $(function(){initNavTree('TilesheetFactory_8cs_source.html','',''); });
 <div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>            <span class="keywordflow">throw</span> <span class="keyword">new</span> FileNotFoundException($<span class="stringliteral">&quot;GTS file not found: {fullPath}&quot;</span>, fullPath);</div>
 <div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span> </div>
 <div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>        var definition = DefinitionDocumentJson.Select(</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>            TilesheetDefinitionSerializer.LoadDocumentCore(fullPath, trackProvenance).Definitions,</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>            TilesheetDefinitionSerializer.Instance.LoadDocumentCore(fullPath, trackProvenance).Definitions,</div>
 <div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>            definition =&gt; definition.Name,</div>
 <div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>            name);</div>
 <div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>        <span class="keywordflow">return</span> FromDefinition(definition, Path.GetDirectoryName(fullPath), trackProvenance: trackProvenance);</div>
@@ -216,7 +216,7 @@ $(function(){initNavTree('TilesheetFactory_8cs_source.html','',''); });
 <div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>            <span class="keywordflow">if</span> (trackProvenance)</div>
 <div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>                tilesheet.DefinitionProvenance = definition.LoadStamp?.Materialized(</div>
 <div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>                    definition,</div>
-<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>                    () =&gt; TilesheetDefinitionSerializer.FromTilesheet(tilesheet));</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>                    () =&gt; TilesheetDefinitionSerializer.Instance.FromTilesheet(tilesheet));</div>
 <div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span> </div>
 <div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>            <span class="keywordflow">return</span> tilesheet;</div>
 <div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>        }</div>
@@ -243,7 +243,7 @@ $(function(){initNavTree('TilesheetFactory_8cs_source.html','',''); });
 <div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>        }</div>
 <div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span> </div>
 <div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>        var definition = DefinitionDocumentJson.Select(</div>
-<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>            TilesheetDefinitionSerializer.LoadDocumentCore(assetsFile, gtsEntryName, trackProvenance).Definitions,</div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>            TilesheetDefinitionSerializer.Instance.LoadDocumentCore(assetsFile, gtsEntryName, trackProvenance).Definitions,</div>
 <div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>            definition =&gt; definition.Name,</div>
 <div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>            name);</div>
 <div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span> </div>

@@ -163,6 +163,8 @@ Properties</h2></td></tr>
 <tr class="memdesc:ad8821f813581b2d22fabbb4c9c7c3cb2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the current engine configuration settings.  <br /></td></tr>
 <tr class="memitem:a93f6aa01595d787e0eb33e4995afc760" id="r_a93f6aa01595d787e0eb33e4995afc760"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1EngineManagers.html">EngineManagers</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a93f6aa01595d787e0eb33e4995afc760">Managers</a> = new()<code> [get]</code></td></tr>
 <tr class="memdesc:a93f6aa01595d787e0eb33e4995afc760"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the collection of resource managers for audio, SVG, sprites, fonts, tilesheets, and direct drawing.  <br /></td></tr>
+<tr class="memitem:aceac52b4035bbcde3635547c2d91d23a" id="r_aceac52b4035bbcde3635547c2d91d23a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1EngineSerializers.html">EngineSerializers</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aceac52b4035bbcde3635547c2d91d23a">Serializers</a> = new()<code> [get]</code></td></tr>
+<tr class="memdesc:aceac52b4035bbcde3635547c2d91d23a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the native content serializers. Access does not initialize or own runtime resources.  <br /></td></tr>
 <tr class="memitem:a8cbd2e084b892eb8fd53fb4c75d2ee77" id="r_a8cbd2e084b892eb8fd53fb4c75d2ee77"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1EngineInputSystems.html">EngineInputSystems</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8cbd2e084b892eb8fd53fb4c75d2ee77">Input</a> = new()<code> [get]</code></td></tr>
 <tr class="memdesc:a8cbd2e084b892eb8fd53fb4c75d2ee77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the collection of input subsystems for keyboard, mouse, touch, and gamepad input.  <br /></td></tr>
 <tr class="memitem:aab46d0dc7d179dc508a5bc35460fa61f" id="r_aab46d0dc7d179dc508a5bc35460fa61f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aab46d0dc7d179dc508a5bc35460fa61f">IsDisposed</a> = false<code> [get]</code></td></tr>
@@ -239,7 +241,7 @@ Raising the <a class="el" href="#a00b0e4f9d003fbb6e1711f8fadc33bb8" title="Raise
 </ul>
 <p>After disposal, the engine instance should not be used. To restart the engine, a new application session is required. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l01439">1439</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l01442">1442</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -735,7 +737,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>This property provides centralized access to input event pollers and managers for keyboard, mouse, touch, and gamepad devices. Use the nested properties to access specific subsystems such as <a class="el" href="classGondwana_1_1EngineInputSystems.html#a42a45d1dff05513a565d6c760e96b75a" title="Gets the keyboard event polling subsystem, if initialized.">EngineInputSystems.KeyboardEventPoller</a>, <a class="el" href="classGondwana_1_1EngineInputSystems.html#a201f7fdd1abc5ef419a9391f06805119" title="Gets the mouse event polling subsystem, if initialized.">EngineInputSystems.MouseEventPoller</a>, <a class="el" href="classGondwana_1_1EngineInputSystems.html#a6cb1806f9ed4e915bfae5a82570e6f5f" title="Gets the touch event polling subsystem, if initialized.">EngineInputSystems.TouchEventPoller</a>, <a class="el" href="classGondwana_1_1EngineInputSystems.html#ac9312622d39edeaf6df5ff5c318fc6d2" title="Gets the gamepad event polling subsystem, if initialized.">EngineInputSystems.GamepadEventPoller</a>, and <a class="el" href="classGondwana_1_1EngineInputSystems.html#ae10f8d42f3de55ff3bc18e57d5d93c94" title="Gets or sets the gamepad manager responsible for handling gamepad input.">EngineInputSystems.GamepadManager</a>. </p>
 <p><a class="el" href="namespaceGondwana_1_1Input.html">Input</a> adapters must be provided during <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a> for the corresponding input subsystems to become available. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00973">973</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00976">976</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -791,7 +793,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p><code>true</code> if <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose</a> has completed; otherwise, <code>false</code>.</p>
 <p>Once this property is <code>true</code>, the engine instance should not be used further. All managed resources have been released and subsystems have been shut down. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00983">983</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00986">986</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -819,7 +821,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p><code>true</code> if disposal is in progress; otherwise, <code>false</code>.</p>
 <p>This property is set to <code>true</code> at the start of <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose</a> and can be used by subsystems to detect when cleanup is underway. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00993">993</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00996">996</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -987,6 +989,32 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Each consumer owns a disposable collection request. Queries return detached data.</p>
 
 <p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00243">243</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+
+</div>
+</div>
+<a id="aceac52b4035bbcde3635547c2d91d23a" name="aceac52b4035bbcde3635547c2d91d23a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aceac52b4035bbcde3635547c2d91d23a">&#9670;&#160;</a></span>Serializers</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1EngineSerializers.html">EngineSerializers</a> Gondwana.Engine.Serializers = new()</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gets the native content serializers. Access does not initialize or own runtime resources. </p>
+
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00955">955</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
