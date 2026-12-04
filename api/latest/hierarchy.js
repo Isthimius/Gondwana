@@ -6,8 +6,10 @@ var hierarchy =
     [ "Gondwana.Drawing.Animation.GANI.AnimationDefinitionSerializer", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationDefinitionSource", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSource.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationFrameDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationFrameDefinition.html", null ],
+    [ "Gondwana.Drawing.Animation.AnimationManager", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationManager.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationTilesheetSourceDefinition.html", null ],
     [ "Gondwana.Assets.AssetLocation", "classGondwana_1_1Assets_1_1AssetLocation.html", null ],
+    [ "Gondwana.Assets.AssetManager", "classGondwana_1_1Assets_1_1AssetManager.html", null ],
     [ "Gondwana.Assets.AssetsFileIdentifier", "classGondwana_1_1Assets_1_1AssetsFileIdentifier.html", null ],
     [ "Gondwana.Audio.GSND.AudioDefinition", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinition.html", null ],
     [ "Gondwana.Audio.GSND.AudioDefinitionDocument", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionDocument.html", null ],
@@ -345,6 +347,7 @@ var hierarchy =
       [ "Gondwana.WinForms.Rendering.WinFormGpuRenderSurfaceAdapter", "classGondwana_1_1WinForms_1_1Rendering_1_1WinFormGpuRenderSurfaceAdapter.html", null ]
     ] ],
     [ "Gondwana.Rendering.RenderSurfaceAdapterResizedEventArgs", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterResizedEventArgs.html", null ],
+    [ "Gondwana.Rendering.RenderSurfaceHostRegistry", "classGondwana_1_1Rendering_1_1RenderSurfaceHostRegistry.html", null ],
     [ "Gondwana.Drawing.Direct.DirectDarknessOverlay.RevealSource", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay_1_1RevealSource.html", null ],
     [ "Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.RevealSource", "classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneAnimationSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneAnimationSourceDefinition.html", null ],
@@ -356,6 +359,7 @@ var hierarchy =
     [ "Gondwana.Scenes.GSCN.SceneFrameDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneFrameDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneLayerDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneLayerTileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html", null ],
+    [ "Gondwana.Scenes.SceneManager", "classGondwana_1_1Scenes_1_1SceneManager.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneTilesheetSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition.html", null ],
     [ "Gondwana.Physics.Movement.Scripted.ScriptedMovement", "structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html", null ],
     [ "global.SkiaSharpViews.Blazor.SKGLView", null, [
@@ -378,6 +382,7 @@ var hierarchy =
     [ "Gondwana.Drawing.Tilesheets.GTS.TilesheetImageDefinition", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetImageDefinition.html", null ],
     [ "Gondwana.Drawing.Tilesheets.GTS.TilesheetMaskDefinition", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetMaskDefinition.html", null ],
     [ "Gondwana.Drawing.Tilesheets.GTS.TilesheetRegionDefinition", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetRegionDefinition.html", null ],
+    [ "Gondwana.Timers.TimerManager", "classGondwana_1_1Timers_1_1TimerManager.html", null ],
     [ "UserControl", null, [
       [ "Gondwana.WinForms.Rendering.WinFormBitmapRenderSurfaceControl", "classGondwana_1_1WinForms_1_1Rendering_1_1WinFormBitmapRenderSurfaceControl.html", null ],
       [ "Gondwana.WinForms.Rendering.WinFormGpuRenderSurfaceControl", "classGondwana_1_1WinForms_1_1Rendering_1_1WinFormGpuRenderSurfaceControl.html", null ]

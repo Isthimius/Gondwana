@@ -21,10 +21,11 @@ var searchData=
   ['tilesheetregiondefinition_18',['TilesheetRegionDefinition',['../classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetRegionDefinition.html',1,'Gondwana::Drawing::Tilesheets::GTS']]],
   ['tilesheetregistry_19',['TilesheetRegistry',['../classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegistry.html',1,'Gondwana::Drawing::Tilesheets']]],
   ['timer_20',['Timer',['../classGondwana_1_1Timers_1_1Timer.html',1,'Gondwana::Timers']]],
-  ['toastwidget_21',['ToastWidget',['../classGondwana_1_1Widgets_1_1Overlays_1_1ToastWidget.html',1,'Gondwana::Widgets::Overlays']]],
-  ['tooltipwidget_22',['TooltipWidget',['../classGondwana_1_1Widgets_1_1Overlays_1_1TooltipWidget.html',1,'Gondwana::Widgets::Overlays']]],
-  ['toucheventargs_23',['TouchEventArgs',['../classGondwana_1_1Input_1_1Touch_1_1TouchEventArgs.html',1,'Gondwana::Input::Touch']]],
-  ['toucheventconfiguration_24',['TouchEventConfiguration',['../classGondwana_1_1Input_1_1Touch_1_1TouchEventConfiguration.html',1,'Gondwana::Input::Touch']]],
-  ['toucheventpoller_25',['TouchEventPoller',['../classGondwana_1_1Input_1_1Touch_1_1TouchEventPoller.html',1,'Gondwana::Input::Touch']]],
-  ['typedvaluebag_26',['TypedValueBag',['../classGondwana_1_1TypedValueBag.html',1,'Gondwana']]]
+  ['timermanager_21',['TimerManager',['../classGondwana_1_1Timers_1_1TimerManager.html',1,'Gondwana::Timers']]],
+  ['toastwidget_22',['ToastWidget',['../classGondwana_1_1Widgets_1_1Overlays_1_1ToastWidget.html',1,'Gondwana::Widgets::Overlays']]],
+  ['tooltipwidget_23',['TooltipWidget',['../classGondwana_1_1Widgets_1_1Overlays_1_1TooltipWidget.html',1,'Gondwana::Widgets::Overlays']]],
+  ['toucheventargs_24',['TouchEventArgs',['../classGondwana_1_1Input_1_1Touch_1_1TouchEventArgs.html',1,'Gondwana::Input::Touch']]],
+  ['toucheventconfiguration_25',['TouchEventConfiguration',['../classGondwana_1_1Input_1_1Touch_1_1TouchEventConfiguration.html',1,'Gondwana::Input::Touch']]],
+  ['toucheventpoller_26',['TouchEventPoller',['../classGondwana_1_1Input_1_1Touch_1_1TouchEventPoller.html',1,'Gondwana::Input::Touch']]],
+  ['typedvaluebag_27',['TypedValueBag',['../classGondwana_1_1TypedValueBag.html',1,'Gondwana']]]
 ];

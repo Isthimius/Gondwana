@@ -1,6 +1,7 @@
 var namespaceGondwana_1_1Timers =
 [
     [ "Timer", "classGondwana_1_1Timers_1_1Timer.html", "classGondwana_1_1Timers_1_1Timer" ],
+    [ "TimerManager", "classGondwana_1_1Timers_1_1TimerManager.html", "classGondwana_1_1Timers_1_1TimerManager" ],
     [ "TimerCycles", "namespaceGondwana_1_1Timers.html#ae9d007991e00874a718658b6a05bd255", [
       [ "Once", "namespaceGondwana_1_1Timers.html#ae9d007991e00874a718658b6a05bd255ae1a9dc9f23534e63de9df0d540ac1611", null ],
       [ "Repeating", "namespaceGondwana_1_1Timers.html#ae9d007991e00874a718658b6a05bd255aece811c1c51ed3c4d0d8c8d0439d7d1a", null ]

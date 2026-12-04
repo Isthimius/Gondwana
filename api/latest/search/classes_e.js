@@ -8,6 +8,7 @@ var searchData=
   ['rendersurfacehost_2d1_2dg_5',['RenderSurfaceHost-1-g',['../classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html',1,'Gondwana::Rendering']]],
   ['rendersurfacehostbase_6',['RenderSurfaceHostBase',['../classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html',1,'Gondwana::Rendering']]],
   ['rendersurfacehostbindeventargs_7',['RenderSurfaceHostBindEventArgs',['../classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html',1,'Gondwana::Rendering']]],
-  ['revealsource_8',['RevealSource',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay_1_1RevealSource.html',1,'Gondwana.Drawing.Direct.DirectDarknessOverlay.RevealSource'],['../classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html',1,'Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.RevealSource']]],
-  ['runtimeprofiler_9',['RuntimeProfiler',['../classGondwana_1_1Diagnostics_1_1RuntimeProfiler.html',1,'Gondwana::Diagnostics']]]
+  ['rendersurfacehostregistry_8',['RenderSurfaceHostRegistry',['../classGondwana_1_1Rendering_1_1RenderSurfaceHostRegistry.html',1,'Gondwana::Rendering']]],
+  ['revealsource_9',['RevealSource',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay_1_1RevealSource.html',1,'Gondwana.Drawing.Direct.DirectDarknessOverlay.RevealSource'],['../classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html',1,'Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.RevealSource']]],
+  ['runtimeprofiler_10',['RuntimeProfiler',['../classGondwana_1_1Diagnostics_1_1RuntimeProfiler.html',1,'Gondwana::Diagnostics']]]
 ];

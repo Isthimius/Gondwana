@@ -129,17 +129,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a835d902d5621935b14b107c41acd8da2" id="r_a835d902d5621935b14b107c41acd8da2"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a835d902d5621935b14b107c41acd8da2">Dispose</a> ()</td></tr>
 <tr class="memdesc:a835d902d5621935b14b107c41acd8da2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases all resources used by the <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> and removes it from the global scene collection.  <br /></td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
-Static Public Member Functions</h2></td></tr>
-<tr class="memitem:a3bfd84bc99318882a818cf42b412b8f7" id="r_a3bfd84bc99318882a818cf42b412b8f7"><td class="memItemLeft" align="right" valign="top">static ? <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3bfd84bc99318882a818cf42b412b8f7">GetSceneByID</a> (string id)</td></tr>
-<tr class="memdesc:a3bfd84bc99318882a818cf42b412b8f7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves a scene from the global scene collection by its unique identifier.  <br /></td></tr>
-<tr class="memitem:a502473d36ee77cf3f30976cba983f20c" id="r_a502473d36ee77cf3f30976cba983f20c"><td class="memItemLeft" align="right" valign="top">static List&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a502473d36ee77cf3f30976cba983f20c">GetAllSceneIDs</a> ()</td></tr>
-<tr class="memdesc:a502473d36ee77cf3f30976cba983f20c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a list of unique identifiers for all active scenes in the global scene collection.  <br /></td></tr>
-<tr class="memitem:a84fc6e38f58c395022be56d7be3beede" id="r_a84fc6e38f58c395022be56d7be3beede"><td class="memItemLeft" align="right" valign="top">static ReadOnlyCollection&lt; <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a84fc6e38f58c395022be56d7be3beede">GetAllScenes</a> ()</td></tr>
-<tr class="memdesc:a84fc6e38f58c395022be56d7be3beede"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a read-only collection of all active scenes in the global scene collection.  <br /></td></tr>
-<tr class="memitem:a7a5c7f8b4fd1c27a1d18f3fece7a5afd" id="r_a7a5c7f8b4fd1c27a1d18f3fece7a5afd"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7a5c7f8b4fd1c27a1d18f3fece7a5afd">ClearAllScenes</a> ()</td></tr>
-<tr class="memdesc:a7a5c7f8b4fd1c27a1d18f3fece7a5afd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Disposes all active scenes in the global scene collection, releasing all resources.  <br /></td></tr>
-</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:a155a4a7e74613e760d25a43ca23d6903" id="r_a155a4a7e74613e760d25a43ca23d6903"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a155a4a7e74613e760d25a43ca23d6903">OnSceneLayerAdded</a> (<a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> sceneLayer)</td></tr>
@@ -189,7 +178,7 @@ Events</h2></td></tr>
 <div class="textblock"><p>Represents a game scene containing multiple layers of tiles, sprites, and game objects. A scene organizes content into layers with independent coordinate systems, parallax scrolling, and z-ordering, providing a complete environment for rendering and gameplay. </p>
 <p>The <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> class is the primary container for organizing game content into manageable layers. Each scene can contain multiple <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> instances, each with its own coordinate system, tile grid, and rendering properties. </p>
 <p><a class="el" href="namespaceGondwana_1_1Scenes.html">Scenes</a> maintain a collision world for physics interactions, support native definition capture, and provide extensible metadata storage through a <a class="el" href="#a3c07cfde0626504539b47c4015ae587c" title="Gets the extensible value bag for storing arbitrary scene-specific metadata.">ValueBag</a>. </p>
-<p>All scenes are automatically tracked in a global collection accessible via static methods such as <a class="el" href="#a84fc6e38f58c395022be56d7be3beede" title="Gets a read-only collection of all active scenes in the global scene collection.">GetAllScenes</a> and <a class="el" href="#a3bfd84bc99318882a818cf42b412b8f7" title="Retrieves a scene from the global scene collection by its unique identifier.">GetSceneByID</a>. </p>
+<p>All scenes are automatically tracked in a global collection accessible via static methods such as <a class="el" href="classGondwana_1_1Scenes_1_1SceneManager.html#ac435baac69cbcedb34be88a1c5862582" title="Gets a read-only collection of all active scenes in the global scene collection.">SceneManager.GetAll</a> and <a class="el" href="classGondwana_1_1Scenes_1_1SceneManager.html#a8ac600aeed6650a41260dae5d06427ba" title="Retrieves the first scene whose current ID matches, using case-sensitive comparison.">SceneManager.Get</a>. </p>
 
 <p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00032">32</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
@@ -310,37 +299,6 @@ Events</h2></td></tr>
 
 </div>
 </div>
-<a id="a7a5c7f8b4fd1c27a1d18f3fece7a5afd" name="a7a5c7f8b4fd1c27a1d18f3fece7a5afd"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7a5c7f8b4fd1c27a1d18f3fece7a5afd">&#9670;&#160;</a></span>ClearAllScenes()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Gondwana.Scenes.Scene.ClearAllScenes </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Disposes all active scenes in the global scene collection, releasing all resources. </p>
-<p>This method iterates through all active scenes and calls <a class="el" href="#a835d902d5621935b14b107c41acd8da2" title="Releases all resources used by the Scene and removes it from the global scene collection.">Dispose</a> on each one, effectively clearing the entire scene collection. This is typically used during engine shutdown or when resetting the application state. </p>
-<p>After calling this method, all scene references become invalid and should not be used. New scenes can be created after clearing. </p>
-
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00874">874</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
-
-</div>
-</div>
 <a id="a835d902d5621935b14b107c41acd8da2" name="a835d902d5621935b14b107c41acd8da2"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a835d902d5621935b14b107c41acd8da2">&#9670;&#160;</a></span>Dispose()</h2>
 
@@ -383,64 +341,6 @@ Clearing all event subscriptions </li>
 
 </div>
 </div>
-<a id="a502473d36ee77cf3f30976cba983f20c" name="a502473d36ee77cf3f30976cba983f20c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a502473d36ee77cf3f30976cba983f20c">&#9670;&#160;</a></span>GetAllSceneIDs()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">List&lt; string &gt; Gondwana.Scenes.Scene.GetAllSceneIDs </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets a list of unique identifiers for all active scenes in the global scene collection. </p>
-<dl class="section return"><dt>Returns</dt><dd>A List&lt;T&gt; of scene ID strings.</dd></dl>
-<p>This method returns the IDs of all scenes that have been created and not yet disposed. It excludes null entries and provides a snapshot of active scene identifiers at the time of the call. </p>
-
-</div>
-</div>
-<a id="a84fc6e38f58c395022be56d7be3beede" name="a84fc6e38f58c395022be56d7be3beede"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a84fc6e38f58c395022be56d7be3beede">&#9670;&#160;</a></span>GetAllScenes()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">ReadOnlyCollection&lt; <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a> &gt; Gondwana.Scenes.Scene.GetAllScenes </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets a read-only collection of all active scenes in the global scene collection. </p>
-<dl class="section return"><dt>Returns</dt><dd>A ReadOnlyCollection&lt;T&gt; containing all active <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> instances. </dd></dl>
-<p>This method provides access to all scenes that have been created and not yet disposed. The collection includes all scenes except the singleton <a class="el" href="#a98e66a9feac69e867a1a0b0ba172642f" title="Gets the singleton empty scene instance.">Empty</a> scene. Changes to the underlying collection (such as creating or disposing scenes) will be reflected in subsequent calls to this method. </p>
-
-</div>
-</div>
 <a id="ac090c4952ede7665ad957ce4f65e47f5" name="ac090c4952ede7665ad957ce4f65e47f5"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac090c4952ede7665ad957ce4f65e47f5">&#9670;&#160;</a></span>GetEnumerator()</h2>
 
@@ -459,41 +359,6 @@ Clearing all event subscriptions </li>
 <p>Returns an enumerator that iterates through the scene's layers. </p>
 <dl class="section return"><dt>Returns</dt><dd>An IEnumerator for iterating through <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html" title="Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...">SceneLayer</a> instances.</dd></dl>
 <p>This method enables enumeration of scene layers using non-generic enumerator interfaces, supporting scenarios where type information is not available at compile time. For type-safe enumeration, the generic IEnumerable&lt;T&gt;.GetEnumerator is preferred. </p>
-
-</div>
-</div>
-<a id="a3bfd84bc99318882a818cf42b412b8f7" name="a3bfd84bc99318882a818cf42b412b8f7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3bfd84bc99318882a818cf42b412b8f7">&#9670;&#160;</a></span>GetSceneByID()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">? <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a> Gondwana.Scenes.Scene.GetSceneByID </td>
-          <td>(</td>
-          <td class="paramtype">string</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Retrieves a scene from the global scene collection by its unique identifier. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">id</td><td>The unique ID of the scene to retrieve.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a> with the matching ID, or <code>null</code> if no scene with that ID exists. </dd></dl>
-<p>This method searches the global collection of all active scenes. <a class="el" href="namespaceGondwana_1_1Scenes.html">Scenes</a> are automatically added to this collection when created and removed when disposed. </p>
 
 </div>
 </div>
@@ -859,7 +724,7 @@ Raises the <a class="el" href="#a270894db366b87f8a329ee484e75c7d8" title="Occurs
 <p>This scene is useful as a default value or placeholder when a valid scene is not available, avoiding null reference checks throughout the codebase. Attempting to add layers to this scene will throw an InvalidOperationException. </p>
 <p>The empty scene is not included in the global scene collection and cannot be disposed. </p>
 
-<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00905">905</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Scene_8cs_source.html#l00839">839</a> of file <a class="el" href="Scene_8cs_source.html">Scene.cs</a>.</p>
 
 </div>
 </div>

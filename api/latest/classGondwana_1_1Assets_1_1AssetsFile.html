@@ -129,8 +129,6 @@ Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
-<tr class="memitem:a0060f58868c35c0db7f24e3618a72afc" id="r_a0060f58868c35c0db7f24e3618a72afc"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0060f58868c35c0db7f24e3618a72afc">ClearAll</a> ()</td></tr>
-<tr class="memdesc:a0060f58868c35c0db7f24e3618a72afc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases all assets held by the application and clears the internal collection of asset files.  <br /></td></tr>
 <tr class="memitem:a2beea2fa23c72caa8d55ae359dc34e36" id="r_a2beea2fa23c72caa8d55ae359dc34e36"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2beea2fa23c72caa8d55ae359dc34e36">Validate</a> (string path, string? password=null, bool testData=true)</td></tr>
 <tr class="memdesc:a2beea2fa23c72caa8d55ae359dc34e36"><td class="mdescLeft">&#160;</td><td class="mdescRight">Strictly validates an existing bundle's entry keys and archive integrity. Unlike runtime loading, rejects unrecognized and duplicate entries.  <br /></td></tr>
 <tr class="memitem:aadcdc298f95ac3f58ab46793667d3363" id="r_aadcdc298f95ac3f58ab46793667d3363"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html">AssetsFile</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aadcdc298f95ac3f58ab46793667d3363">LoadOrCreate</a> (string path, string? password=null, bool encrypt=false)</td></tr>
@@ -146,8 +144,6 @@ Static Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
-<tr class="memitem:aa5fec607a0437f5c00bf2188625538f9" id="r_aa5fec607a0437f5c00bf2188625538f9"><td class="memItemLeft" align="right" valign="top">static IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html">AssetsFile</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa5fec607a0437f5c00bf2188625538f9">AllAssetsFiles</a> = _allAssetsFiles.AsReadOnly()<code> [get]</code></td></tr>
-<tr class="memdesc:aa5fec607a0437f5c00bf2188625538f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a read-only list of registered <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html" title="Represents an asset file used by the engine, providing functionality to load, manage,...">AssetsFile</a> instances.  <br /></td></tr>
 <tr class="memitem:a213f251f4ca110270f0433a2ffb209bf" id="r_a213f251f4ca110270f0433a2ffb209bf"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a213f251f4ca110270f0433a2ffb209bf">FilePath</a> = string.Empty<code> [get]</code></td></tr>
 <tr class="memdesc:a213f251f4ca110270f0433a2ffb209bf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the file path associated with the current instance.  <br /></td></tr>
 <tr class="memitem:a3efb1643fabaa10f3c97325a2cab57f3" id="r_a3efb1643fabaa10f3c97325a2cab57f3"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3efb1643fabaa10f3c97325a2cab57f3">Password</a><code> [get]</code></td></tr>
@@ -161,7 +157,7 @@ Properties</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Represents an asset file used by the engine, providing functionality to load, manage, and save assets. </p>
-<p>The <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html" title="Represents an asset file used by the engine, providing functionality to load, manage,...">AssetsFile</a> class allows for the creation, loading, and management of asset files used by the engine. It supports encryption, asset retrieval by type and name, and saving assets to a zip file. Instances are registered by default and can be accessed via the static <a class="el" href="#aa5fec607a0437f5c00bf2188625538f9" title="Gets a read-only list of registered AssetsFile instances.">AllAssetsFiles</a> property. </p>
+<p>The <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html" title="Represents an asset file used by the engine, providing functionality to load, manage,...">AssetsFile</a> class allows for the creation, loading, and management of asset files used by the engine. It supports encryption, asset retrieval by type and name, and saving assets to a zip file. Instances are registered by default and can be accessed via <a class="el" href="classGondwana_1_1Assets_1_1AssetManager.html#a67c71a3047f4506facc65123851057c5" title="Returns the cached live read-only view in registration order.">AssetManager.GetAll</a>. </p>
 
 <p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00015">15</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
@@ -200,7 +196,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00390">390</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00377">377</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -239,7 +235,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00370">370</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00357">357</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -285,36 +281,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00412">412</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
-
-</div>
-</div>
-<a id="a0060f58868c35c0db7f24e3618a72afc" name="a0060f58868c35c0db7f24e3618a72afc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0060f58868c35c0db7f24e3618a72afc">&#9670;&#160;</a></span>ClearAll()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Gondwana.Assets.AssetsFile.ClearAll </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Releases all assets held by the application and clears the internal collection of asset files. </p>
-
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00027">27</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00399">399</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -335,7 +302,7 @@ Properties</h2></td></tr>
 
 <p>Releases all resources used by the <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html" title="Represents an asset file used by the engine, providing functionality to load, manage,...">AssetsFile</a> instance. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00564">564</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00551">551</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -369,7 +336,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A Stream containing the asset data if a match is found; otherwise, <code>null</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00476">476</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00463">463</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -391,7 +358,7 @@ Properties</h2></td></tr>
 <p>Retrieves all entries from the asset file. </p>
 <dl class="section return"><dt>Returns</dt><dd>An IEnumerable&lt;T&gt; containing all entries in the asset file.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00510">510</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00497">497</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -501,7 +468,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The buffered archive, owned by the caller.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00178">178</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00165">165</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -543,7 +510,7 @@ Properties</h2></td></tr>
   <table class="params">
     <tr><td class="paramname">stream</td><td>The stream containing the GAF archive.</td></tr>
     <tr><td class="paramname">password</td><td>The optional archive password.</td></tr>
-    <tr><td class="paramname">register</td><td>Whether to add this instance to <a class="el" href="#aa5fec607a0437f5c00bf2188625538f9" title="Gets a read-only list of registered AssetsFile instances.">AllAssetsFiles</a>.</td></tr>
+    <tr><td class="paramname">register</td><td>Whether to add this instance to <a class="el" href="classGondwana_1_1Assets_1_1AssetManager.html#a67c71a3047f4506facc65123851057c5" title="Returns the cached live read-only view in registration order.">AssetManager.GetAll</a>.</td></tr>
   </table>
   </dd>
 </dl>
@@ -594,13 +561,13 @@ Properties</h2></td></tr>
     <tr><td class="paramname">path</td><td>The asset file path to load or create.</td></tr>
     <tr><td class="paramname">password</td><td>The optional archive password.</td></tr>
     <tr><td class="paramname">encrypt</td><td>Whether saves use encryption.</td></tr>
-    <tr><td class="paramname">register</td><td>Whether to add this instance to <a class="el" href="#aa5fec607a0437f5c00bf2188625538f9" title="Gets a read-only list of registered AssetsFile instances.">AllAssetsFiles</a>.</td></tr>
+    <tr><td class="paramname">register</td><td>Whether to add this instance to <a class="el" href="classGondwana_1_1Assets_1_1AssetManager.html#a67c71a3047f4506facc65123851057c5" title="Returns the cached live read-only view in registration order.">AssetManager.GetAll</a>.</td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The loaded or newly created package, owned by the caller.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00102">102</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00089">89</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -683,7 +650,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00441">441</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00428">428</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -704,7 +671,7 @@ Properties</h2></td></tr>
 
 <p>Saves the current set of entries to a zip file at the specified file path. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00519">519</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00506">506</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -750,37 +717,11 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00048">48</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00033">33</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
 <a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
-<a id="aa5fec607a0437f5c00bf2188625538f9" name="aa5fec607a0437f5c00bf2188625538f9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa5fec607a0437f5c00bf2188625538f9">&#9670;&#160;</a></span>AllAssetsFiles</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html">AssetsFile</a>&gt; Gondwana.Assets.AssetsFile.AllAssetsFiles = _allAssetsFiles.AsReadOnly()</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel get">get</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets a read-only list of registered <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html" title="Represents an asset file used by the engine, providing functionality to load, manage,...">AssetsFile</a> instances. </p>
-
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00022">22</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
-
-</div>
-</div>
 <a id="a213f251f4ca110270f0433a2ffb209bf" name="a213f251f4ca110270f0433a2ffb209bf"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a213f251f4ca110270f0433a2ffb209bf">&#9670;&#160;</a></span>FilePath</h2>
 
@@ -803,7 +744,7 @@ Properties</h2></td></tr>
 
 <p>Gets the file path associated with the current instance. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00211">211</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00198">198</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -829,7 +770,7 @@ Properties</h2></td></tr>
 
 <p>Gets the password associated with the current instance. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00216">216</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00203">203</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -856,7 +797,7 @@ Properties</h2></td></tr>
 <p>Gets the archive's reconstructible origin, including an optional stream origin. </p>
 <p>File-backed archives use FilePath. Anonymous streams have no source path.</p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00225">225</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00212">212</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -890,7 +831,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A readable stream if found; otherwise, <code>null</code>.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00463">463</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00450">450</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -916,7 +857,7 @@ Properties</h2></td></tr>
 
 <p>Gets a value indicating whether encryption is enabled for the current operation. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00221">221</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00208">208</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>

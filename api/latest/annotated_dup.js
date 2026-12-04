@@ -3,6 +3,7 @@ var annotated_dup =
     [ "Gondwana", "namespaceGondwana.html", [
       [ "Assets", "namespaceGondwana_1_1Assets.html", [
         [ "AssetLocation", "classGondwana_1_1Assets_1_1AssetLocation.html", "classGondwana_1_1Assets_1_1AssetLocation" ],
+        [ "AssetManager", "classGondwana_1_1Assets_1_1AssetManager.html", "classGondwana_1_1Assets_1_1AssetManager" ],
         [ "AssetsFile", "classGondwana_1_1Assets_1_1AssetsFile.html", "classGondwana_1_1Assets_1_1AssetsFile" ],
         [ "AssetsFileEntry", "classGondwana_1_1Assets_1_1AssetsFileEntry.html", "classGondwana_1_1Assets_1_1AssetsFileEntry" ],
         [ "AssetsFileIdentifier", "classGondwana_1_1Assets_1_1AssetsFileIdentifier.html", "classGondwana_1_1Assets_1_1AssetsFileIdentifier" ],
@@ -108,6 +109,7 @@ var annotated_dup =
             [ "AnimationFrameDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationFrameDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationFrameDefinition" ],
             [ "AnimationTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationTilesheetSourceDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationTilesheetSourceDefinition" ]
           ] ],
+          [ "AnimationManager", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationManager.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationManager" ],
           [ "Animator", "classGondwana_1_1Drawing_1_1Animation_1_1Animator.html", "classGondwana_1_1Drawing_1_1Animation_1_1Animator" ],
           [ "AnimatorEventArgs", "classGondwana_1_1Drawing_1_1Animation_1_1AnimatorEventArgs.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimatorEventArgs" ],
           [ "Cycle", "classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html", "classGondwana_1_1Drawing_1_1Animation_1_1Cycle" ],
@@ -300,7 +302,8 @@ var annotated_dup =
         [ "RenderSurfaceAdapterResizedEventArgs", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterResizedEventArgs.html", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterResizedEventArgs" ],
         [ "RenderSurfaceHost< TBackbuffer >", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g" ],
         [ "RenderSurfaceHostBase", "classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html", "classGondwana_1_1Rendering_1_1RenderSurfaceHostBase" ],
-        [ "RenderSurfaceHostBindEventArgs", "classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html", "classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs" ]
+        [ "RenderSurfaceHostBindEventArgs", "classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs.html", "classGondwana_1_1Rendering_1_1RenderSurfaceHostBindEventArgs" ],
+        [ "RenderSurfaceHostRegistry", "classGondwana_1_1Rendering_1_1RenderSurfaceHostRegistry.html", "classGondwana_1_1Rendering_1_1RenderSurfaceHostRegistry" ]
       ] ],
       [ "Scenes", "namespaceGondwana_1_1Scenes.html", [
         [ "GSCN", "namespaceGondwana_1_1Scenes_1_1GSCN.html", [
@@ -317,10 +320,12 @@ var annotated_dup =
         ] ],
         [ "Scene", "classGondwana_1_1Scenes_1_1Scene.html", "classGondwana_1_1Scenes_1_1Scene" ],
         [ "SceneLayer", "classGondwana_1_1Scenes_1_1SceneLayer.html", "classGondwana_1_1Scenes_1_1SceneLayer" ],
-        [ "SceneLayerTile", "classGondwana_1_1Scenes_1_1SceneLayerTile.html", "classGondwana_1_1Scenes_1_1SceneLayerTile" ]
+        [ "SceneLayerTile", "classGondwana_1_1Scenes_1_1SceneLayerTile.html", "classGondwana_1_1Scenes_1_1SceneLayerTile" ],
+        [ "SceneManager", "classGondwana_1_1Scenes_1_1SceneManager.html", "classGondwana_1_1Scenes_1_1SceneManager" ]
       ] ],
       [ "Timers", "namespaceGondwana_1_1Timers.html", [
-        [ "Timer", "classGondwana_1_1Timers_1_1Timer.html", "classGondwana_1_1Timers_1_1Timer" ]
+        [ "Timer", "classGondwana_1_1Timers_1_1Timer.html", "classGondwana_1_1Timers_1_1Timer" ],
+        [ "TimerManager", "classGondwana_1_1Timers_1_1TimerManager.html", "classGondwana_1_1Timers_1_1TimerManager" ]
       ] ],
       [ "Video", "namespaceGondwana_1_1Video.html", [
         [ "Widgets", "namespaceGondwana_1_1Video_1_1Widgets.html", [

@@ -12,7 +12,7 @@ var searchData=
   ['pauseallkeyevents_9',['PauseAllKeyEvents',['../classGondwana_1_1Input_1_1Keyboard_1_1KeyboardEventPoller.html#a1ed51464f2db3bd405771f760d913d35',1,'Gondwana::Input::Keyboard::KeyboardEventPoller']]],
   ['pauseanimation_10',['PauseAnimation',['../classGondwana_1_1Drawing_1_1Tile.html#a6d1b82d253d8c1f4b21f43ac41487884',1,'Gondwana::Drawing::Tile']]],
   ['paused_11',['Paused',['../classGondwana_1_1Timers_1_1Timer.html#a0aca9f4ad50d89a9f3bb55ae4d711941',1,'Gondwana::Timers::Timer']]],
-  ['pausedall_12',['PausedAll',['../classGondwana_1_1Timers_1_1Timer.html#a37d6b97bf404e3f01d6c8aec19762d2a',1,'Gondwana::Timers::Timer']]],
+  ['pausedall_12',['PausedAll',['../classGondwana_1_1Timers_1_1TimerManager.html#a2592a9ecfb190d88f85a63bb0e3cc805',1,'Gondwana::Timers::TimerManager']]],
   ['phase_13',['Phase',['../classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1PinchedEventArgs.html#a6a2aa7f7ee21a09efecf9d70b66d21c8',1,'Gondwana::Input::Touch::Gestures::PinchedEventArgs']]],
   ['pinch_14',['Pinch',['../classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1GestureEventArgs.html#a96b1d779f63b19f3fb02b2e17e929329',1,'Gondwana::Input::Touch::Gestures::GestureEventArgs']]],
   ['pinchrecognizer_15',['PinchRecognizer',['../classGondwana_1_1Input_1_1Touch_1_1TouchEventPoller.html#a741302b23df78e86aded0c55b56665aa',1,'Gondwana::Input::Touch::TouchEventPoller']]],

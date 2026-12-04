@@ -109,6 +109,8 @@ Classes</h2></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Provides utility methods for working with the system's high-resolution timer. <br /></td></tr>
 <tr class="memitem:Timer" id="r_Timer"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Timers_1_1Timer.html">Timer</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Represents a high-resolution timer that can trigger events at specified intervals and supports various timer types and cycles. This class is designed to be used within the <a class="el" href="namespaceGondwana.html">Gondwana</a> engine.  <a href="classGondwana_1_1Timers_1_1Timer.html#details">More...</a><br /></td></tr>
+<tr class="memitem:TimerManager" id="r_TimerManager"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Timers_1_1TimerManager.html">TimerManager</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Owns timer registration, global pause and coordinated timer dispatch.  <a href="classGondwana_1_1Timers_1_1TimerManager.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
@@ -139,7 +141,7 @@ Enumerations</h2></td></tr>
 <table class="fieldtable">
 <tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="ae9d007991e00874a718658b6a05bd255ae1a9dc9f23534e63de9df0d540ac1611" name="ae9d007991e00874a718658b6a05bd255ae1a9dc9f23534e63de9df0d540ac1611"></a>Once&#160;</td><td class="fielddoc"><p>The timer executes only once. After the first Timer.Tick event is raised, the timer is automatically disposed and removed from the active timer collection. This is useful for delayed one-time actions or deferred execution scenarios. </p>
 </td></tr>
-<tr><td class="fieldname"><a id="ae9d007991e00874a718658b6a05bd255aece811c1c51ed3c4d0d8c8d0439d7d1a" name="ae9d007991e00874a718658b6a05bd255aece811c1c51ed3c4d0d8c8d0439d7d1a"></a>Repeating&#160;</td><td class="fielddoc"><p>The timer executes repeatedly at its configured interval. The Timer.Tick event is raised each time the interval elapses, and the timer continues executing until it is explicitly removed via Timer.Remove or Timer.Dispose. This is useful for periodic updates, polling operations, or recurring game logic. </p>
+<tr><td class="fieldname"><a id="ae9d007991e00874a718658b6a05bd255aece811c1c51ed3c4d0d8c8d0439d7d1a" name="ae9d007991e00874a718658b6a05bd255aece811c1c51ed3c4d0d8c8d0439d7d1a"></a>Repeating&#160;</td><td class="fielddoc"><p>The timer executes repeatedly at its configured interval. The Timer.Tick event is raised each time the interval elapses, and the timer continues executing until it is explicitly removed via <a class="el" href="classGondwana_1_1Timers_1_1TimerManager.html#a5126c270d06edab95af671a8597fa780" title="Removes the timer associated with the specified timer ID and releases its resources.">TimerManager.Remove</a> or Timer.Dispose. This is useful for periodic updates, polling operations, or recurring game logic. </p>
 </td></tr>
 </table>
 

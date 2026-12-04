@@ -1,5 +1,15 @@
 var NAVTREEINDEX1 =
 {
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionDocument.html":[1,0,0,1,1,1],
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionDocument.html#a852ab10148ac340a68910cc95686108e":[0,0,0,1,1,1,0],
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionDocument.html#a852ab10148ac340a68910cc95686108e":[1,0,0,1,1,1,0],
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html":[0,0,0,1,1,2],
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html":[1,0,0,1,1,2],
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html#a012eb4207273bbccedf8384f3ae28b28":[0,0,0,1,1,2,37],
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html#a012eb4207273bbccedf8384f3ae28b28":[1,0,0,1,1,2,37],
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html#a01e5946c329b734d27a8be893b730fca":[0,0,0,1,1,2,38],
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html#a01e5946c329b734d27a8be893b730fca":[1,0,0,1,1,2,38],
+"classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html#a060957704230cb45f1a274fbd586453d":[0,0,0,1,1,2,7],
 "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html#a060957704230cb45f1a274fbd586453d":[1,0,0,1,1,2,7],
 "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html#a06feeecee01804e8f04e388bf587081b":[0,0,0,1,1,2,17],
 "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionSerializer.html#a06feeecee01804e8f04e388bf587081b":[1,0,0,1,1,2,17],
@@ -239,15 +249,5 @@ var NAVTREEINDEX1 =
 "classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html":[1,0,0,2,2,0],
 "classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a29013bdadcdcbe04deaa2e07ec9971bc":[0,0,0,2,2,0,2],
 "classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a29013bdadcdcbe04deaa2e07ec9971bc":[1,0,0,2,2,0,2],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a52478cc0af5599ef219349358e3859a7":[0,0,0,2,2,0,1],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a52478cc0af5599ef219349358e3859a7":[1,0,0,2,2,0,1],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a6d93ab9a3874d15f89cde8967b2f9f18":[0,0,0,2,2,0,0],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a6d93ab9a3874d15f89cde8967b2f9f18":[1,0,0,2,2,0,0],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a72837ce25fce45447d195312c37114b0":[0,0,0,2,2,0,3],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a72837ce25fce45447d195312c37114b0":[1,0,0,2,2,0,3],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceControl.html":[0,0,0,2,2,1],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceControl.html":[1,0,0,2,2,1],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceControl.html#a3e60b47dcdfee6fda36b6b1b56e3ddbf":[0,0,0,2,2,1,0],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceControl.html#a3e60b47dcdfee6fda36b6b1b56e3ddbf":[1,0,0,2,2,1,0],
-"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceControl.html#a4475962009e3e6f926da810b4348013e":[0,0,0,2,2,1,1]
+"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a52478cc0af5599ef219349358e3859a7":[0,0,0,2,2,0,1]
 };
