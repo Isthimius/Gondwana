@@ -111,6 +111,7 @@ materialization resolves canonical cycles internally, while game-facing
 materialization restores the prior canonical object references and case-insensitive keys.
 GSPR rollback uses SpriteManager's internal immediate cleanup so partially created sprites
 leave no animation, collision or composite membership behind. Existing sprites survive.
+The previous manager provenance is restored even when a rollback disposal callback throws.
 
 Native DTO/document lists remain intentionally editable. File formats, EngineSerializers,
 serializer singleton access, authoring references and provenance behavior are unchanged.

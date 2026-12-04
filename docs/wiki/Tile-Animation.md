@@ -254,7 +254,8 @@ For static terrain, leave it disabled. Enable it only for cells that actually an
 `Tile.TilesAnimating` is a cached **live read-only view**, and
 `Tile.ActiveAnimationCount` reports current membership. Start and stop animations through
 `TileAnimator.StartAnimation`, `StopAnimation`, or `IsCycling`. Disposing an animator or its
-tile removes its registration. Normal sprite disposal remains deferred until the sprite sweep.
+tile removes its registration. Requesting sprite disposal prevents animation starts and further
+frame callbacks immediately; membership and resource cleanup remain deferred until the sprite sweep.
 Inspect this view on the engine thread; it does not make concurrent enumeration safe.
 
 Each update visits registrations present at its start, in registration order. A callback may

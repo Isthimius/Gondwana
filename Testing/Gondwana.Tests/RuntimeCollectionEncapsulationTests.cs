@@ -11,6 +11,7 @@ using Gondwana.Extensibility;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering;
 using Gondwana.Scenes;
+using Gondwana.Serialization;
 using Gondwana.Timers;
 using SkiaSharp;
 
@@ -167,6 +168,125 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         Assert.False(SpriteManager.Instance.Contains(first));
         Assert.False(SpriteManager.Instance.Contains(second));
         Assert.True(SpriteManager.Instance.Contains(retained));
+    }
+
+    [Fact]
+    public void DocumentRollbackRestoresProvenanceWhenDisposalThrows()
+    {
+        var manager = SpriteManager.Instance;
+        var serializer = SpriteDefinitionSerializer.Instance;
+        var existing = CreateSprite();
+        var previous = manager.DefinitionProvenance;
+        var baseline = DefinitionProvenance.Capture(
+            Path.Combine(Path.GetTempPath(), "retained-sprites.gspr"), null, null,
+            () => serializer.FromSprites([existing]));
+        var first = serializer.FromSprite(existing);
+        first.Id = Guid.NewGuid();
+        first.Nickname = "created-before-rollback";
+        var definition = new SpriteDefinition { Key = "first", Sprites = [first] };
+        definition.LoadStamp = new DefinitionLoadStamp(
+            definition, filePath: Path.Combine(Path.GetTempPath(), "rollback-sprites.gspr"),
+            definitionIdentity: definition.Key);
+        var failing = serializer.FromSprite(existing);
+        failing.Id = Guid.NewGuid();
+        failing.Nickname = "failed-materialization";
+        failing.AnimationKey = "missing-collection-animation";
+        var document = new SpriteDefinitionDocument
+        {
+            Definitions = [definition, new SpriteDefinition { Key = "second", Sprites = [failing] }]
+        };
+        var created = new List<Sprite>();
+        var disposalError = new InvalidOperationException("disposal callback");
+        DefinitionProvenance? materializedProvenance = null;
+
+        void Track(Sprite sprite)
+        {
+            created.Add(sprite);
+
+            if (sprite.Nickname == first.Nickname)
+                sprite.Disposing += _ => throw disposalError;
+            else
+                materializedProvenance = manager.DefinitionProvenance;
+        }
+
+        manager.DefinitionProvenance = baseline;
+        manager.SpriteCreated += Track;
+
+        try
+        {
+            var error = Assert.Throws<AggregateException>(() => serializer.ToAllSprites(document));
+            Assert.Same(disposalError, Assert.Single(error.Flatten().InnerExceptions));
+            Assert.NotNull(materializedProvenance);
+            Assert.NotSame(baseline, materializedProvenance);
+            Assert.Same(baseline, manager.DefinitionProvenance);
+            Assert.True(manager.Contains(existing));
+            Assert.Equal(2, created.Count);
+
+            foreach (var sprite in created)
+            {
+                Assert.False(manager.Contains(sprite));
+                Assert.True(sprite.IsDisposed);
+            }
+        }
+        finally
+        {
+            manager.SpriteCreated -= Track;
+            manager.DefinitionProvenance = previous;
+
+            foreach (var sprite in created)
+                manager.RemoveImmediately(sprite);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThrowingDisposalSubscribersCannotPreventCompositeCleanup(bool deferred)
+    {
+        var sprite = CreateSprite();
+        var retained = CreateSprite();
+        sprite.CollisionsEnabled = true;
+        var cycle = CreateCycle("disposal-subscribers");
+        sprite.TileAnimator.StartAnimation(cycle.CycleKey);
+        var callbacks = new List<string>();
+        var firstError = new InvalidOperationException("first");
+        var secondError = new InvalidOperationException("second");
+        sprite.Disposing += _ =>
+        {
+            callbacks.Add("first");
+            throw firstError;
+        };
+
+        var composite = new CompositeSprite(sprite, retained);
+        sprite.Disposing += _ =>
+        {
+            callbacks.Add("second");
+            throw secondError;
+        };
+
+        sprite.Disposing += _ => callbacks.Add("last");
+        Exception? error;
+
+        if (deferred)
+        {
+            sprite.Dispose();
+            error = Record.Exception(() => SpriteManager.Instance.MoveSprites(HighResTimer.GetCurrentTick()));
+        }
+        else
+        {
+            error = Record.Exception(() => SpriteManager.Instance.RemoveImmediately(sprite));
+        }
+
+        Assert.Same(retained, Assert.Single(composite.Children));
+        Assert.Equal(new[] { "first", "second", "last" }, callbacks);
+        var errors = Assert.IsType<AggregateException>(error).Flatten().InnerExceptions;
+        Assert.Equal(new[] { firstError, secondError }, errors);
+        Assert.True(sprite.IsDisposed);
+        Assert.Null(sprite.Collider);
+        Assert.False(SpriteManager.Instance.Contains(sprite));
+        Assert.DoesNotContain(Tile.TilesAnimating, tile => ReferenceEquals(tile, sprite));
+        Assert.False(SpriteManager.Instance.RemoveImmediately(sprite));
+        Assert.Equal(3, callbacks.Count);
     }
 
     [Fact]

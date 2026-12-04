@@ -590,6 +590,10 @@ using a cached membership snapshot in entry order, rebuilt only after membership
 on the next pass. Serializer rollback uses internal immediate cleanup, including animation,
 collision and composite relationships; normal game-facing removal remains deferred.
 
+Disposal subscribers run in registration order even if an earlier subscriber throws.
+Cleanup finishes before callback failures are reported as an `AggregateException`, so
+composite children can still detach. Repeated disposal does not invoke subscribers again.
+
 ### Find by nickname
 
 ```csharp

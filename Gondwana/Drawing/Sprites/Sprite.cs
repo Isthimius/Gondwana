@@ -32,6 +32,10 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// <summary>
     /// Occurs when disposal begins.
     /// </summary>
+    /// <remarks>
+    /// Subscribers run in registration order. Callback failures are collected and reported as
+    /// an AggregateException after all subscribers and resource cleanup have completed.
+    /// </remarks>
     public event Action<Sprite>? Disposing;
 
     internal SceneLayer _sceneLayer;
@@ -545,10 +549,21 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
         _disposed = true;
         _pendingDispose = true;
         GC.SuppressFinalize(this);
+        List<Exception>? errors = null;
 
         try
         {
-            Disposing?.Invoke(this);
+            foreach (var subscriber in Delegate.EnumerateInvocationList(Disposing))
+            {
+                try
+                {
+                    subscriber(this);
+                }
+                catch (Exception ex)
+                {
+                    (errors ??= new()).Add(ex);
+                }
+            }
         }
         finally
         {
@@ -560,6 +575,9 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
             Disposing = null;
             base.Dispose();
         }
+
+        if (errors is not null)
+            throw new AggregateException("Sprite disposal callbacks failed.", errors);
     }
 
     private void InvalidateVisualChange(Rectangle oldBounds, Rectangle newBounds)

@@ -1,3 +1,4 @@
+using Gondwana.Drawing.Sprites;
 using Gondwana.Timers;
 
 namespace Gondwana.Drawing.Animation;
@@ -34,6 +35,8 @@ public class Animator : IDisposable
     private int _playbackVersion;
     private Cycle _currentCycle;
     private long LastTick = EngineSimulationClock.GetCurrentTick();
+
+    private bool IsParentDisposalRequested => parent.IsDisposed || parent is Sprite { _pendingDispose: true };
 
     #endregion private/internal fields
 
@@ -131,7 +134,7 @@ public class Animator : IDisposable
     /// </summary>
     public void StartAnimation()
     {
-        if (!_disposed && !parent.IsDisposed && CurrentCycle != null && CurrentCycle.Sequence.FrameCount != 0)
+        if (!_disposed && !IsParentDisposalRequested && CurrentCycle != null && CurrentCycle.Sequence.FrameCount != 0)
         {
             cycling = true;
             _playbackVersion++;
@@ -185,7 +188,7 @@ public class Animator : IDisposable
 
     internal void CycleAnimation(long currentTick)
     {
-        if (!cycling || _disposed || CurrentCycle is null)
+        if (!cycling || _disposed || IsParentDisposalRequested || CurrentCycle is null)
             return;
 
         if (CurrentCycle.Sequence.FrameCount == 0)
@@ -217,13 +220,13 @@ public class Animator : IDisposable
             // cycle the frame and set the sprite image; this will add it to RefreshQueue
             parent.CurrentFrame = CurrentCycle.Sequence.AdvanceFrame();
 
-            if (_playbackVersion != version || !cycling)
+            if (_playbackVersion != version || !cycling || IsParentDisposalRequested)
                 return;
 
             // raise the event
             Cycled?.Invoke(new AnimatorEventArgs(parent, this));
 
-            if (_playbackVersion != version || !cycling)
+            if (_playbackVersion != version || !cycling || IsParentDisposalRequested)
                 return;
 
             // if terminating cycle is done, stop the animation
