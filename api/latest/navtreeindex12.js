@@ -1,15 +1,5 @@
 var NAVTREEINDEX12 =
 {
-"classGondwana_1_1Effects_1_1ZoomOutEffect.html":[1,0,0,7,14],
-"classGondwana_1_1Effects_1_1ZoomOutEffect.html#a376f63f2ab2ee5ddc2462785cb112362":[0,0,0,7,14,0],
-"classGondwana_1_1Effects_1_1ZoomOutEffect.html#a376f63f2ab2ee5ddc2462785cb112362":[1,0,0,7,14,0],
-"classGondwana_1_1Engine.html":[0,0,0,23],
-"classGondwana_1_1Engine.html":[1,0,0,20],
-"classGondwana_1_1Engine.html#a00078dddd49aef40c79cbbf1493da5f4":[0,0,0,23,9],
-"classGondwana_1_1Engine.html#a00078dddd49aef40c79cbbf1493da5f4":[1,0,0,20,9],
-"classGondwana_1_1Engine.html#a00b0e4f9d003fbb6e1711f8fadc33bb8":[0,0,0,23,32],
-"classGondwana_1_1Engine.html#a00b0e4f9d003fbb6e1711f8fadc33bb8":[1,0,0,20,32],
-"classGondwana_1_1Engine.html#a058f31467a42fe376b0955967931e476":[0,0,0,23,30],
 "classGondwana_1_1Engine.html#a058f31467a42fe376b0955967931e476":[1,0,0,20,30],
 "classGondwana_1_1Engine.html#a05f34bbf4f3447085ce2c4c78e740316":[0,0,0,23,3],
 "classGondwana_1_1Engine.html#a05f34bbf4f3447085ce2c4c78e740316":[1,0,0,20,3],
@@ -249,5 +239,15 @@ var NAVTREEINDEX12 =
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html":[1,0,0,10,0,2],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html#a23551251c63d2857c93050ee6151c1af":[0,0,0,11,0,2,1],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html#a23551251c63d2857c93050ee6151c1af":[1,0,0,10,0,2,1],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html#a49d9abf84d8f82557a8440fb2eed60f9":[0,0,0,11,0,2,0]
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html#a49d9abf84d8f82557a8440fb2eed60f9":[0,0,0,11,0,2,0],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html#a49d9abf84d8f82557a8440fb2eed60f9":[1,0,0,10,0,2,0],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html":[0,0,0,11,0,3],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html":[1,0,0,10,0,3],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a288a290095d7a9f4cbbfac2f0329f4bb":[0,0,0,11,0,3,3],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a288a290095d7a9f4cbbfac2f0329f4bb":[1,0,0,10,0,3,3],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a31fdf8c47ede5aa3c31983891733c856":[0,0,0,11,0,3,6],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a31fdf8c47ede5aa3c31983891733c856":[1,0,0,10,0,3,6],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a37b8d8dc38a85154e4efe646b5636612":[0,0,0,11,0,3,0],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a37b8d8dc38a85154e4efe646b5636612":[1,0,0,10,0,3,0],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a43d0b16c381493cea5c49979a0d0271b":[0,0,0,11,0,3,5]
 };

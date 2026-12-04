@@ -32,6 +32,10 @@ var hierarchy =
     [ "Control", null, [
       [ "Gondwana.Avalonia.Rendering.AvaloniaBitmapRenderSurfaceControl", "classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceControl.html", null ]
     ] ],
+    [ "Gondwana.Drawing.Direct.DirectDarknessRevealSource", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessRevealSource.html", [
+      [ "Gondwana.Drawing.Direct.DirectDarknessOverlay.RevealSource", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay_1_1RevealSource.html", null ],
+      [ "Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.RevealSource", "classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html", null ]
+    ] ],
     [ "Gondwana.Effects.DisplayEffect", "classGondwana_1_1Effects_1_1DisplayEffect.html", [
       [ "Gondwana.Effects.EarthquakeEffect", "classGondwana_1_1Effects_1_1EarthquakeEffect.html", null ],
       [ "Gondwana.Effects.FadeEffect", "classGondwana_1_1Effects_1_1FadeEffect.html", [
@@ -104,7 +108,10 @@ var hierarchy =
     ] ],
     [ "IComparable", null, [
       [ "Gondwana.Drawing.Direct.DirectDrawingBase", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html", [
-        [ "Gondwana.Drawing.Direct.DirectDarknessOverlay", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay.html", null ],
+        [ "Gondwana.Drawing.Direct.DirectDarknessOverlayBase< TSource >", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html", [
+          [ "Gondwana.Drawing.Direct.DirectDarknessOverlay", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay.html", null ],
+          [ "Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay", "classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.html", null ]
+        ] ],
         [ "Gondwana.Drawing.Direct.DirectDrawingMovableBase", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html", [
           [ "Gondwana.Drawing.Direct.DirectImage", "classGondwana_1_1Drawing_1_1Direct_1_1DirectImage.html", null ],
           [ "Gondwana.Drawing.Direct.DirectRectangle", "classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html", null ],
@@ -121,8 +128,7 @@ var hierarchy =
           [ "Gondwana.Drawing.Direct.Particles.ParticleSurface", "classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html", null ],
           [ "Gondwana.Drawing.Direct.TextBlock", "classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html", null ]
         ] ],
-        [ "Gondwana.Drawing.Direct.DirectRadialLight", "classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html", null ],
-        [ "Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay", "classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.html", null ]
+        [ "Gondwana.Drawing.Direct.DirectRadialLight", "classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html", null ]
       ] ],
       [ "Gondwana.Drawing.Tile", "classGondwana_1_1Drawing_1_1Tile.html", null ]
     ] ],
@@ -348,8 +354,6 @@ var hierarchy =
     ] ],
     [ "Gondwana.Rendering.RenderSurfaceAdapterResizedEventArgs", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterResizedEventArgs.html", null ],
     [ "Gondwana.Rendering.RenderSurfaceHostRegistry", "classGondwana_1_1Rendering_1_1RenderSurfaceHostRegistry.html", null ],
-    [ "Gondwana.Drawing.Direct.DirectDarknessOverlay.RevealSource", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay_1_1RevealSource.html", null ],
-    [ "Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.RevealSource", "classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneAnimationSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneAnimationSourceDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneCollisionProfileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneCollisionProfileDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition.html", null ],

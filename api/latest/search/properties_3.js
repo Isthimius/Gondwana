@@ -1,7 +1,7 @@
 var searchData=
 [
-  ['darknesscolor_0',['DarknessColor',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay.html#aacf00633c77bfaafec4f16b0b57886cc',1,'Gondwana.Drawing.Direct.DirectDarknessOverlay.DarknessColor'],['../classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.html#abfaddce792a2295b3f86b3fb4339352a',1,'Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.DarknessColor']]],
-  ['darknessopacity_1',['DarknessOpacity',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay.html#a142e6cb4f29645445688b899f364443f',1,'Gondwana.Drawing.Direct.DirectDarknessOverlay.DarknessOpacity'],['../classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.html#a348cae0603b76bd98218ff725f7e9887',1,'Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.DarknessOpacity']]],
+  ['darknesscolor_0',['DarknessColor',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#aa3ec307c80260baa4e11b1649b24ea71',1,'Gondwana::Drawing::Direct::DirectDarknessOverlayBase-1-g']]],
+  ['darknessopacity_1',['DarknessOpacity',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a3b39c400741d2099b2df2d4d72bfc530',1,'Gondwana::Drawing::Direct::DirectDarknessOverlayBase-1-g']]],
   ['darknessworldbounds_2',['DarknessWorldBounds',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.html#a5076794d136d0508389c95a6ec5fa91e',1,'Gondwana::Drawing::Direct::DirectSceneLayerDarknessOverlay']]],
   ['data_3',['Data',['../classGondwana_1_1Assets_1_1AssetsFileIdentifier.html#a6f355ca0a323eb3207d461d80d45e28b',1,'Gondwana::Assets::AssetsFileIdentifier']]],
   ['deadzonepx_4',['DeadZonePx',['../classGondwana_1_1Rendering_1_1Views_1_1Camera.html#a3b236c3250296087727f389e5961f86a',1,'Gondwana::Rendering::Views::Camera']]],

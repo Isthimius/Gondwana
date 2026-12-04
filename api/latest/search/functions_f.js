@@ -41,10 +41,11 @@ var searchData=
   ['profilerwidget_38',['ProfilerWidget',['../classGondwana_1_1Widgets_1_1Hud_1_1ProfilerWidget.html#a00ed3c1b9eed2132ab747f984576404d',1,'Gondwana::Widgets::Hud::ProfilerWidget']]],
   ['profilerwidgetextensioncontext_39',['ProfilerWidgetExtensionContext',['../classGondwana_1_1Widgets_1_1Hud_1_1ProfilerWidgetExtensionContext.html#a650054ac9dec9048eabcab1f2af32b3e',1,'Gondwana::Widgets::Hud::ProfilerWidgetExtensionContext']]],
   ['progressbarwidget_40',['ProgressBarWidget',['../classGondwana_1_1Widgets_1_1Controls_1_1ProgressBarWidget.html#aa53a2c71441aa03460eed8f51369be0e',1,'Gondwana.Widgets.Controls.ProgressBarWidget.ProgressBarWidget(RenderSurfaceHostBase renderSurfaceHost, View view, Rectangle bounds, float value=0f, WidgetOrientation orientation=WidgetOrientation.Horizontal, string? nickname=null)'],['../classGondwana_1_1Widgets_1_1Controls_1_1ProgressBarWidget.html#a1ee8c0a616e9e9a3d55c1c44579ad63b',1,'Gondwana.Widgets.Controls.ProgressBarWidget.ProgressBarWidget(RenderSurfaceHostBase renderSurfaceHost, SceneLayer sceneLayer, Rectangle bounds, float value=0f, WidgetOrientation orientation=WidgetOrientation.Horizontal, string? nickname=null)']]],
-  ['publish_41',['Publish',['../classGondwana_1_1Video_1_1VideoFramePresenter.html#aeba41a269d9f6b311c084044e0c69784',1,'Gondwana::Video::VideoFramePresenter']]],
-  ['pulseborder_42',['PulseBorder',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#adeb285a1ff90fd5c7ba970f1c6c26813',1,'Gondwana::Drawing::Direct::DirectRectangle']]],
-  ['pulseby_43',['PulseBy',['../classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a3778b20a48b8eee1a04c0dd3d9aac288',1,'Gondwana::Drawing::Sprites::Sprite']]],
-  ['pulsecolor_44',['PulseColor',['../classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#adea146bff87658bfd3b3e383664ca1f6',1,'Gondwana::Drawing::Direct::TextBlock']]],
-  ['pulsefill_45',['PulseFill',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#aa160982417cd8c658e820211741f0030',1,'Gondwana::Drawing::Direct::DirectRectangle']]],
-  ['pulseto_46',['PulseTo',['../classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#ac2ebb697c9b81542117ad1eccf6cbe5b',1,'Gondwana::Drawing::Sprites::Sprite']]]
+  ['projectrevealsource_41',['ProjectRevealSource',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a4c4424224db3dcef09520873ab12d17c',1,'Gondwana::Drawing::Direct::DirectDarknessOverlayBase-1-g']]],
+  ['publish_42',['Publish',['../classGondwana_1_1Video_1_1VideoFramePresenter.html#aeba41a269d9f6b311c084044e0c69784',1,'Gondwana::Video::VideoFramePresenter']]],
+  ['pulseborder_43',['PulseBorder',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#adeb285a1ff90fd5c7ba970f1c6c26813',1,'Gondwana::Drawing::Direct::DirectRectangle']]],
+  ['pulseby_44',['PulseBy',['../classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a3778b20a48b8eee1a04c0dd3d9aac288',1,'Gondwana::Drawing::Sprites::Sprite']]],
+  ['pulsecolor_45',['PulseColor',['../classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#adea146bff87658bfd3b3e383664ca1f6',1,'Gondwana::Drawing::Direct::TextBlock']]],
+  ['pulsefill_46',['PulseFill',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#aa160982417cd8c658e820211741f0030',1,'Gondwana::Drawing::Direct::DirectRectangle']]],
+  ['pulseto_47',['PulseTo',['../classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#ac2ebb697c9b81542117ad1eccf6cbe5b',1,'Gondwana::Drawing::Sprites::Sprite']]]
 ];

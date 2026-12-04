@@ -1,15 +1,5 @@
 var NAVTREEINDEX25 =
 {
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGameHostBase.html#ab52bbffe873a02c850fe640cfc5aa7cd":[1,0,0,18,0,1,6],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGameHostBase.html#ae4fc87f019ce1f31f488ed477c7b79f0":[0,0,0,21,0,1,0],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGameHostBase.html#ae4fc87f019ce1f31f488ed477c7b79f0":[1,0,0,18,0,1,0],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html":[0,0,0,21,0,2],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html":[1,0,0,18,0,2],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a096e836807fa848e6cc7727fd96dc15b":[0,0,0,21,0,2,2],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a096e836807fa848e6cc7727fd96dc15b":[1,0,0,18,0,2,2],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a2e530bb0d0ae1e78b57434fdf9d49506":[0,0,0,21,0,2,0],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a2e530bb0d0ae1e78b57434fdf9d49506":[1,0,0,18,0,2,0],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a4fc985c76ece2a9ec3a6e3eb3bdccbe8":[0,0,0,21,0,2,1],
 "classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a4fc985c76ece2a9ec3a6e3eb3bdccbe8":[1,0,0,18,0,2,1],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html":[0,0,0,21,1,0,0,0],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html":[1,0,0,18,1,0,0,0],
@@ -249,5 +239,15 @@ var NAVTREEINDEX25 =
 "interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#a69c9d28ce8569596a3c4904440ce7fdd":[1,0,0,1,7,2],
 "interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#a74397ee02caf664e6573ae68c63201bb":[0,0,0,1,7,0],
 "interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#a74397ee02caf664e6573ae68c63201bb":[1,0,0,1,7,0],
-"interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#a7b2e8e4e5d37469ceb741e970588a537":[0,0,0,1,7,9]
+"interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#a7b2e8e4e5d37469ceb741e970588a537":[0,0,0,1,7,9],
+"interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#a7b2e8e4e5d37469ceb741e970588a537":[1,0,0,1,7,9],
+"interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#afd2f06b44b62dc6765034410594bab60":[0,0,0,1,7,1],
+"interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#afd2f06b44b62dc6765034410594bab60":[1,0,0,1,7,1],
+"interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#afd78664e414d8a2c2725e8f0b6d7729b":[0,0,0,1,7,4],
+"interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#afd78664e414d8a2c2725e8f0b6d7729b":[1,0,0,1,7,4],
+"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html":[0,0,0,4,2],
+"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html":[1,0,0,4,2],
+"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#a8e12f4727d5a2ddd340b94714eefe3ab":[0,0,0,4,2,2],
+"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#a8e12f4727d5a2ddd340b94714eefe3ab":[1,0,0,4,2,2],
+"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#a9e9db0d7a43b1bab97e459a632a9c0b5":[0,0,0,4,2,1]
 };

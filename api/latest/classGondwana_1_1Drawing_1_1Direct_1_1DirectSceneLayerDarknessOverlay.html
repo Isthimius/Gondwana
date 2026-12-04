@@ -107,9 +107,10 @@ Inheritance diagram for Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay:
  <div class="center">
   <img src="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.png" usemap="#Gondwana_2EDrawing_2EDirect_2EDirectSceneLayerDarknessOverlay_map" alt=""/>
   <map id="Gondwana_2EDrawing_2EDirect_2EDirectSceneLayerDarknessOverlay_map" name="Gondwana_2EDrawing_2EDirect_2EDirectSceneLayerDarknessOverlay_map">
-<area href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html" title="Provides the base implementation for direct drawing objects that can be rendered to the backbuffer wi..." alt="Gondwana.Drawing.Direct.DirectDrawingBase" shape="rect" coords="377,112,744,136"/>
-<area href="interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectDrawable.html" title="Represents any drawable object (movable or static) that can render directly to a RenderSurfaceHost,..." alt="Gondwana.Drawing.Direct.IDirectDrawable" shape="rect" coords="188,56,555,80"/>
-<area href="interfaceGondwana_1_1Drawing_1_1IDrawable.html" title="Represents an object that can be drawn on a visual surface, with properties for visibility and stacki..." alt="Gondwana.Drawing.IDrawable" shape="rect" coords="0,0,367,24"/>
+<area href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html" title="Shares darkness rendering, reveal tracking, and resource cleanup between the view and scene-layer dar..." alt="Gondwana.Drawing.Direct.DirectDarknessOverlayBase&lt; TSource &gt;" shape="rect" coords="408,168,806,192"/>
+<area href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html" title="Provides the base implementation for direct drawing objects that can be rendered to the backbuffer wi..." alt="Gondwana.Drawing.Direct.DirectDrawingBase" shape="rect" coords="408,112,806,136"/>
+<area href="interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectDrawable.html" title="Represents any drawable object (movable or static) that can render directly to a RenderSurfaceHost,..." alt="Gondwana.Drawing.Direct.IDirectDrawable" shape="rect" coords="204,56,602,80"/>
+<area href="interfaceGondwana_1_1Drawing_1_1IDrawable.html" title="Represents an object that can be drawn on a visual surface, with properties for visibility and stacki..." alt="Gondwana.Drawing.IDrawable" shape="rect" coords="0,0,398,24"/>
   </map>
 </div></div>
 <table class="memberdecls">
@@ -122,18 +123,6 @@ Classes</h2></td></tr>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a0593fb21e768944174b87369544769dd" id="r_a0593fb21e768944174b87369544769dd"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0593fb21e768944174b87369544769dd">DirectSceneLayerDarknessOverlay</a> (<a class="el" href="classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html">RenderSurfaceHostBase</a> renderSurfaceHost, <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> sceneLayer, Rectangle worldBounds, string? nickname=null)</td></tr>
 <tr class="memdesc:a0593fb21e768944174b87369544769dd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes a new scene-layer darkness/fog overlay.  <br /></td></tr>
-<tr class="memitem:ae32b007dc5edffb21a9a9bc35b8931eb" id="r_ae32b007dc5edffb21a9a9bc35b8931eb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae32b007dc5edffb21a9a9bc35b8931eb">AddRevealSource</a> (PointF centerWorldPx, float radiusWorldPx, string? nickname=null)</td></tr>
-<tr class="memdesc:ae32b007dc5edffb21a9a9bc35b8931eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a new manually controlled reveal source in world-space.  <br /></td></tr>
-<tr class="memitem:a06d198ebd4bc3e3f0efa7d4582d21a67" id="r_a06d198ebd4bc3e3f0efa7d4582d21a67"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a06d198ebd4bc3e3f0efa7d4582d21a67">TrackLight</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html">DirectRadialLight</a> light, float radiusScale=1f, float intensityScale=1f, bool trackIntensity=true, string? nickname=null)</td></tr>
-<tr class="memdesc:a06d198ebd4bc3e3f0efa7d4582d21a67"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a reveal source that automatically tracks a <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html" title="Draws a bounded, radial light effect as a scene-layer direct drawing.">DirectRadialLight</a> on this same SceneLayer.  <br /></td></tr>
-<tr class="memitem:a77399ebf9b6c1665e229bafbf0ba285b" id="r_a77399ebf9b6c1665e229bafbf0ba285b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a77399ebf9b6c1665e229bafbf0ba285b">TrackLightLayer</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectLightLayer.html">DirectLightLayer</a> lightLayer, float radiusScale=1f, float intensityScale=1f, bool trackIntensity=true)</td></tr>
-<tr class="memdesc:a77399ebf9b6c1665e229bafbf0ba285b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tracks every current and future light in a <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectLightLayer.html" title="Convenience owner for a group of scene-layer radial lights.">DirectLightLayer</a> attached to this same SceneLayer.  <br /></td></tr>
-<tr class="memitem:ad3e18ab2ba9067b212b2fd10cdf6fb24" id="r_ad3e18ab2ba9067b212b2fd10cdf6fb24"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad3e18ab2ba9067b212b2fd10cdf6fb24">UntrackLight</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html">DirectRadialLight</a> light)</td></tr>
-<tr class="memdesc:ad3e18ab2ba9067b212b2fd10cdf6fb24"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stops tracking a specific light and removes its reveal source.  <br /></td></tr>
-<tr class="memitem:a1b3d1a195300201f26f53f801394549a" id="r_a1b3d1a195300201f26f53f801394549a"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1b3d1a195300201f26f53f801394549a">RemoveRevealSource</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a> source)</td></tr>
-<tr class="memdesc:a1b3d1a195300201f26f53f801394549a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes a reveal source from this overlay.  <br /></td></tr>
-<tr class="memitem:a42e31e99d8e296280adc67d12f1fb9cc" id="r_a42e31e99d8e296280adc67d12f1fb9cc"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a42e31e99d8e296280adc67d12f1fb9cc">ClearRevealSources</a> ()</td></tr>
-<tr class="memdesc:a42e31e99d8e296280adc67d12f1fb9cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes all reveal sources and stops all automatic tracking.  <br /></td></tr>
 <tr class="memitem:a9e4e743488e5188a1a7826f56b263cc8" id="r_a9e4e743488e5188a1a7826f56b263cc8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.html">DirectSceneLayerDarknessOverlay</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9e4e743488e5188a1a7826f56b263cc8">SetDarknessWorldBounds</a> (Rectangle worldBounds)</td></tr>
 <tr class="memdesc:a9e4e743488e5188a1a7826f56b263cc8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Fluent helper to set the darkness/fog world bounds.  <br /></td></tr>
 <tr class="memitem:aa57fd0fd508b3c59147667f8da3c4a3a" id="r_aa57fd0fd508b3c59147667f8da3c4a3a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.html">DirectSceneLayerDarknessOverlay</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa57fd0fd508b3c59147667f8da3c4a3a">SetDarknessColor</a> (Color color)</td></tr>
@@ -146,6 +135,19 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:afefc24004b9782b8d2f5d0fa544e5205"><td class="mdescLeft">&#160;</td><td class="mdescRight">Fluent helper to set the midpoint radius ratio.  <br /></td></tr>
 <tr class="memitem:a15816989f8198d1a6ffe155a7ee4750b" id="r_a15816989f8198d1a6ffe155a7ee4750b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.html">DirectSceneLayerDarknessOverlay</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a15816989f8198d1a6ffe155a7ee4750b">SetMidpointStrength</a> (float strength)</td></tr>
 <tr class="memdesc:a15816989f8198d1a6ffe155a7ee4750b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Fluent helper to set the midpoint reveal strength.  <br /></td></tr>
+<tr class="inherit_header pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html">Gondwana.Drawing.Direct.DirectDarknessOverlayBase&lt; TSource &gt;</a></td></tr>
+<tr class="memitem:af59b16fb5c9cab38593deff96102486a inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_af59b16fb5c9cab38593deff96102486a"><td class="memItemLeft" align="right" valign="top">TSource&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#af59b16fb5c9cab38593deff96102486a">AddRevealSource</a> (PointF centerWorldPx, float radiusWorldPx, string? nickname=null)</td></tr>
+<tr class="memdesc:af59b16fb5c9cab38593deff96102486a inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a new manually controlled reveal source in world-space.  <br /></td></tr>
+<tr class="memitem:a440229b678f649a9684d51feeb4b7271 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a440229b678f649a9684d51feeb4b7271"><td class="memItemLeft" align="right" valign="top">TSource&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a440229b678f649a9684d51feeb4b7271">TrackLight</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html">DirectRadialLight</a> light, float radiusScale=1f, float intensityScale=1f, bool trackIntensity=true, string? nickname=null)</td></tr>
+<tr class="memdesc:a440229b678f649a9684d51feeb4b7271 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a reveal source that automatically tracks a <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html" title="Draws a bounded, radial light effect as a scene-layer direct drawing.">DirectRadialLight</a>.  <br /></td></tr>
+<tr class="memitem:a2b1e3dd59d14cc8ab302d6459c98be10 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a2b1e3dd59d14cc8ab302d6459c98be10"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a2b1e3dd59d14cc8ab302d6459c98be10">TrackLightLayer</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectLightLayer.html">DirectLightLayer</a> lightLayer, float radiusScale=1f, float intensityScale=1f, bool trackIntensity=true)</td></tr>
+<tr class="memdesc:a2b1e3dd59d14cc8ab302d6459c98be10 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tracks every current and future light in a <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectLightLayer.html" title="Convenience owner for a group of scene-layer radial lights.">DirectLightLayer</a>.  <br /></td></tr>
+<tr class="memitem:a646001faa5d78915c2e64bf61c3a0580 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a646001faa5d78915c2e64bf61c3a0580"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a646001faa5d78915c2e64bf61c3a0580">UntrackLight</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html">DirectRadialLight</a> light)</td></tr>
+<tr class="memdesc:a646001faa5d78915c2e64bf61c3a0580 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stops tracking a specific light and removes its reveal source.  <br /></td></tr>
+<tr class="memitem:a9746a4ad7e2c888858940801c7c96b89 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a9746a4ad7e2c888858940801c7c96b89"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a9746a4ad7e2c888858940801c7c96b89">RemoveRevealSource</a> (TSource source)</td></tr>
+<tr class="memdesc:a9746a4ad7e2c888858940801c7c96b89 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes a reveal source from this overlay.  <br /></td></tr>
+<tr class="memitem:a894b948fd14fbafd9358f8f6afb32e5c inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a894b948fd14fbafd9358f8f6afb32e5c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a894b948fd14fbafd9358f8f6afb32e5c">ClearRevealSources</a> ()</td></tr>
+<tr class="memdesc:a894b948fd14fbafd9358f8f6afb32e5c inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes all reveal sources and stops all automatic tracking.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html">Gondwana.Drawing.Direct.DirectDrawingBase</a></td></tr>
 <tr class="memitem:ae959d8a569f2f225afce49860a7ea618 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase" id="r_ae959d8a569f2f225afce49860a7ea618"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html">DirectDrawingBase</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#ae959d8a569f2f225afce49860a7ea618">SetOpacity</a> (float opacity)</td></tr>
 <tr class="memdesc:ae959d8a569f2f225afce49860a7ea618 inherit pub_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Instantly sets the opacity to the specified value without animation.  <br /></td></tr>
@@ -182,9 +184,19 @@ Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
-<tr class="memitem:a8a7abf3797b3ddc619dd5ad530916d19" id="r_a8a7abf3797b3ddc619dd5ad530916d19"><td class="memItemLeft" align="right" valign="top">override void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8a7abf3797b3ddc619dd5ad530916d19">OnDraw</a> (<a class="el" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html">BackbufferBase</a> backbuffer, RectangleF destRectScreen)</td></tr>
-<tr class="memitem:ac9352ed6c7ef4ff3c70d2cea9ef061d6" id="r_ac9352ed6c7ef4ff3c70d2cea9ef061d6"><td class="memItemLeft" align="right" valign="top">override void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac9352ed6c7ef4ff3c70d2cea9ef061d6">Dispose</a> (bool disposing)</td></tr>
-<tr class="memdesc:ac9352ed6c7ef4ff3c70d2cea9ef061d6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases resources used by this <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html" title="Provides the base implementation for direct drawing objects that can be rendered to the backbuffer wi...">DirectDrawingBase</a> instance.<dl class="params"><dt>Parameters</dt><dd>
+<tr class="memitem:a8a7abf3797b3ddc619dd5ad530916d19" id="r_a8a7abf3797b3ddc619dd5ad530916d19"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a32239a329825da551b39bd4e983589f2">override</a> void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8a7abf3797b3ddc619dd5ad530916d19">OnDraw</a> (<a class="el" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html">BackbufferBase</a> backbuffer, RectangleF destRectScreen)</td></tr>
+<tr class="memitem:a2a0ddb94adbd6091a101f98c2edb1e9c" id="r_a2a0ddb94adbd6091a101f98c2edb1e9c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a32239a329825da551b39bd4e983589f2">override</a> <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2a0ddb94adbd6091a101f98c2edb1e9c">CreateRevealSource</a> (PointF centerWorldPx, float radiusWorldPx, string? nickname)</td></tr>
+<tr class="memitem:ab115bf7705789a6fec3bf3053af39335" id="r_ab115bf7705789a6fec3bf3053af39335"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a32239a329825da551b39bd4e983589f2">override</a> bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab115bf7705789a6fec3bf3053af39335">CanTrackLayer</a> (<a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a>? sceneLayer)</td></tr>
+<tr class="memitem:a32239a329825da551b39bd4e983589f2" id="r_a32239a329825da551b39bd4e983589f2"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a32239a329825da551b39bd4e983589f2">override</a> (PointF <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a125afae0a1d4bf9332421210736438ef">Center</a>, float Radius) <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a4c4424224db3dcef09520873ab12d17c">ProjectRevealSource</a>(<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a> source</td></tr>
+<tr class="inherit_header pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html">Gondwana.Drawing.Direct.DirectDarknessOverlayBase&lt; TSource &gt;</a></td></tr>
+<tr class="memitem:a04bf88490848b2ccbbb04168fcc13237 inherit pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a04bf88490848b2ccbbb04168fcc13237"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a04bf88490848b2ccbbb04168fcc13237">DirectDarknessOverlayBase</a> (<a class="el" href="classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html">RenderSurfaceHostBase</a> renderSurfaceHost, <a class="el" href="namespaceGondwana_1_1Drawing_1_1Direct.html#a8700c7fb68e73aae545e0fb474b37e31">DirectDrawingMode</a> mode, <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a>? sceneLayer, <a class="el" href="classGondwana_1_1Rendering_1_1Views_1_1View.html">View</a>? view, Rectangle? screenBounds, Rectangle? worldBounds, string? nickname)</td></tr>
+<tr class="memitem:aefe54aa4ea836c7079372ad7f3c467e4 inherit pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_aefe54aa4ea836c7079372ad7f3c467e4"><td class="memItemLeft" align="right" valign="top">TSource&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#aefe54aa4ea836c7079372ad7f3c467e4">CreateRevealSource</a> (PointF centerWorldPx, float radiusWorldPx, string? nickname)</td></tr>
+<tr class="memitem:acd083aa0aaaf8ee657f3947a4de09e51 inherit pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_acd083aa0aaaf8ee657f3947a4de09e51"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#acd083aa0aaaf8ee657f3947a4de09e51">CanTrackLayer</a> (<a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a>? sceneLayer)</td></tr>
+<tr class="memitem:a4c4424224db3dcef09520873ab12d17c inherit pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a4c4424224db3dcef09520873ab12d17c"><td class="memItemLeft" align="right" valign="top">PointF float Radius&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a4c4424224db3dcef09520873ab12d17c">ProjectRevealSource</a> (TSource source, RectangleF destRectScreen)</td></tr>
+<tr class="memitem:a30aee3146097b1f41a85e1a244e42365 inherit pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a30aee3146097b1f41a85e1a244e42365"><td class="memItemLeft" align="right" valign="top">override void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a30aee3146097b1f41a85e1a244e42365">OnDraw</a> (<a class="el" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html">BackbufferBase</a> backbuffer, RectangleF destRectScreen)</td></tr>
+<tr class="memitem:ad009ef491a3d676d755a1c71b0d4dba1 inherit pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_ad009ef491a3d676d755a1c71b0d4dba1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#ad009ef491a3d676d755a1c71b0d4dba1">RebuildDarknessPaint</a> ()</td></tr>
+<tr class="memitem:a22bd376748db276417c99e01c59055d9 inherit pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a22bd376748db276417c99e01c59055d9"><td class="memItemLeft" align="right" valign="top">override void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a22bd376748db276417c99e01c59055d9">Dispose</a> (bool disposing)</td></tr>
+<tr class="memdesc:a22bd376748db276417c99e01c59055d9 inherit pro_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases resources used by this <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html" title="Provides the base implementation for direct drawing objects that can be rendered to the backbuffer wi...">DirectDrawingBase</a> instance.<dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">disposing</td><td><code>true</code> to release both managed and unmanaged resources; <code>false</code> to release only unmanaged resources (called from finalizer). </td></tr>
   </table>
@@ -207,20 +219,21 @@ Clears all event handlers to prevent memory leaks. </li>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
-<tr class="memitem:a72dabb27e4bd5783e7b249960e66c5fa" id="r_a72dabb27e4bd5783e7b249960e66c5fa"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a72dabb27e4bd5783e7b249960e66c5fa">RevealSources</a><code> [get]</code></td></tr>
-<tr class="memdesc:a72dabb27e4bd5783e7b249960e66c5fa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a cached live read-only view of reveal sources, in insertion order.  <br /></td></tr>
 <tr class="memitem:a5076794d136d0508389c95a6ec5fa91e" id="r_a5076794d136d0508389c95a6ec5fa91e"><td class="memItemLeft" align="right" valign="top">Rectangle&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5076794d136d0508389c95a6ec5fa91e">DarknessWorldBounds</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a5076794d136d0508389c95a6ec5fa91e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the world-space region affected by the darkness/fog.  <br /></td></tr>
-<tr class="memitem:abfaddce792a2295b3f86b3fb4339352a" id="r_abfaddce792a2295b3f86b3fb4339352a"><td class="memItemLeft" align="right" valign="top">Color&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abfaddce792a2295b3f86b3fb4339352a">DarknessColor</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:abfaddce792a2295b3f86b3fb4339352a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the tint color of the overlay.  <br /></td></tr>
-<tr class="memitem:a348cae0603b76bd98218ff725f7e9887" id="r_a348cae0603b76bd98218ff725f7e9887"><td class="memItemLeft" align="right" valign="top">byte&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a348cae0603b76bd98218ff725f7e9887">DarknessOpacity</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:a348cae0603b76bd98218ff725f7e9887"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the opacity of the darkness overlay.  <br /></td></tr>
-<tr class="memitem:a70444e5d468dee6f5edafbb1fbbb5d2b" id="r_a70444e5d468dee6f5edafbb1fbbb5d2b"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a70444e5d468dee6f5edafbb1fbbb5d2b">InnerClearRadiusRatio</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:a70444e5d468dee6f5edafbb1fbbb5d2b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the radius ratio that remains fully revealed before falloff begins.  <br /></td></tr>
-<tr class="memitem:aa3939d8daf4b4dd842e9de8afe829162" id="r_aa3939d8daf4b4dd842e9de8afe829162"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa3939d8daf4b4dd842e9de8afe829162">MidpointRadiusRatio</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:aa3939d8daf4b4dd842e9de8afe829162"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the radius ratio of the midpoint alpha stop used for reveal falloff.  <br /></td></tr>
-<tr class="memitem:a675cb316d31825d17468c7c2bebaef55" id="r_a675cb316d31825d17468c7c2bebaef55"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a675cb316d31825d17468c7c2bebaef55">MidpointStrength</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:a675cb316d31825d17468c7c2bebaef55"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the removal strength at the midpoint stop.  <br /></td></tr>
+<tr class="inherit_header properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td colspan="2" onclick="javascript:dynsection.toggleInherit('properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Properties inherited from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html">Gondwana.Drawing.Direct.DirectDarknessOverlayBase&lt; TSource &gt;</a></td></tr>
+<tr class="memitem:a521305a37ffefcc3de334f3768a5187d inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a521305a37ffefcc3de334f3768a5187d"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; TSource &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a521305a37ffefcc3de334f3768a5187d">RevealSources</a><code> [get]</code></td></tr>
+<tr class="memdesc:a521305a37ffefcc3de334f3768a5187d inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a cached live read-only view of reveal sources used by this overlay, in insertion order.  <br /></td></tr>
+<tr class="memitem:aa3ec307c80260baa4e11b1649b24ea71 inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_aa3ec307c80260baa4e11b1649b24ea71"><td class="memItemLeft" align="right" valign="top">Color&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#aa3ec307c80260baa4e11b1649b24ea71">DarknessColor</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:aa3ec307c80260baa4e11b1649b24ea71 inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the tint color of the overlay.  <br /></td></tr>
+<tr class="memitem:a3b39c400741d2099b2df2d4d72bfc530 inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a3b39c400741d2099b2df2d4d72bfc530"><td class="memItemLeft" align="right" valign="top">byte&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a3b39c400741d2099b2df2d4d72bfc530">DarknessOpacity</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a3b39c400741d2099b2df2d4d72bfc530 inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the opacity of the darkness overlay.  <br /></td></tr>
+<tr class="memitem:aa9038ffe6fc9dc7c6f724888dda5b922 inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_aa9038ffe6fc9dc7c6f724888dda5b922"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#aa9038ffe6fc9dc7c6f724888dda5b922">InnerClearRadiusRatio</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:aa9038ffe6fc9dc7c6f724888dda5b922 inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the radius ratio that remains fully revealed before falloff begins.  <br /></td></tr>
+<tr class="memitem:aa5175b0513be5c2d8ac0bef454c9a34c inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_aa5175b0513be5c2d8ac0bef454c9a34c"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#aa5175b0513be5c2d8ac0bef454c9a34c">MidpointRadiusRatio</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:aa5175b0513be5c2d8ac0bef454c9a34c inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the radius ratio of the midpoint alpha stop used for reveal falloff.  <br /></td></tr>
+<tr class="memitem:acb9b85b4fd934d9eb2b6ed22659ea50b inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_acb9b85b4fd934d9eb2b6ed22659ea50b"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#acb9b85b4fd934d9eb2b6ed22659ea50b">MidpointStrength</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:acb9b85b4fd934d9eb2b6ed22659ea50b inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the removal strength at the midpoint stop.  <br /></td></tr>
 <tr class="inherit_header properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Properties inherited from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html">Gondwana.Drawing.Direct.DirectDrawingBase</a></td></tr>
 <tr class="memitem:a3a1c304b55d725c4f002a15556ab79cc inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase" id="r_a3a1c304b55d725c4f002a15556ab79cc"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#a3a1c304b55d725c4f002a15556ab79cc">HideWhenFullyTransparent</a> = true<code> [get, set]</code></td></tr>
 <tr class="memdesc:a3a1c304b55d725c4f002a15556ab79cc inherit properties_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a value indicating whether this direct drawing should be automatically hidden when its opacity reaches zero during fade transitions.  <br /></td></tr>
@@ -271,6 +284,8 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memdesc:a1171b1097232c7778431e1b0c0415195 inherit pub_static_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Determines whether the Z-order of the left direct drawing is greater than the right.  <br /></td></tr>
 <tr class="memitem:a6e74ad9dc76b60051ce501b48a36cb8e inherit pub_static_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase" id="r_a6e74ad9dc76b60051ce501b48a36cb8e"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#a6e74ad9dc76b60051ce501b48a36cb8e">operator&gt;=</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html">DirectDrawingBase</a>? left, <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html">DirectDrawingBase</a>? right)</td></tr>
 <tr class="memdesc:a6e74ad9dc76b60051ce501b48a36cb8e inherit pub_static_methods_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Determines whether the Z-order of the left direct drawing is greater than or equal to the right.  <br /></td></tr>
+<tr class="inherit_header pro_attribs_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Attributes inherited from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html">Gondwana.Drawing.Direct.DirectDarknessOverlayBase&lt; TSource &gt;</a></td></tr>
+<tr class="memitem:a125afae0a1d4bf9332421210736438ef inherit pro_attribs_classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" id="r_a125afae0a1d4bf9332421210736438ef"><td class="memItemLeft" align="right" valign="top">PointF&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#a125afae0a1d4bf9332421210736438ef">Center</a></td></tr>
 <tr class="inherit_header pro_attribs_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Attributes inherited from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html">Gondwana.Drawing.Direct.DirectDrawingBase</a></td></tr>
 <tr class="memitem:a832738f21474bf7f3e6df3f62be90f4f inherit pro_attribs_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase" id="r_a832738f21474bf7f3e6df3f62be90f4f"><td class="memItemLeft" align="right" valign="top">readonly <a class="el" href="classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html">RenderSurfaceHostBase</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#a832738f21474bf7f3e6df3f62be90f4f">_renderSurfaceHost</a></td></tr>
 <tr class="memdesc:a832738f21474bf7f3e6df3f62be90f4f inherit pro_attribs_classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">The render surface host that manages this direct drawing's rendering pipeline.  <br /></td></tr>
@@ -299,7 +314,7 @@ Additional Inherited Members</h2></td></tr>
 <p>The overlay darkens only its own <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#abe9d1f20a5271daf8d6a926fe41b10ec" title="Gets or sets the world-space bounds of this direct drawing in pixels.">DirectDrawingBase.WorldBounds</a> and only participates in the render pass of its own <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#ab464e191526e772a9cf74077c7f36f55" title="Gets the scene layer to which this direct drawing is attached, or null if the drawing is in view mode...">SceneLayer</a>. It can track <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html" title="Draws a bounded, radial light effect as a scene-layer direct drawing.">DirectRadialLight</a> instances from that same layer, but it intentionally refuses lights from other layers. That keeps this helper modular and avoids introducing cross-layer light spill, shadows, or bouncing. </p>
 <p>This class is useful for world effects such as swamp fog, dust clouds, magical darkness regions, poison haze, room-local darkness, and other atmosphere that should be visible to every view that can see that part of the layer. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00032">32</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00029">29</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a0593fb21e768944174b87369544769dd" name="a0593fb21e768944174b87369544769dd"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a0593fb21e768944174b87369544769dd">&#9670;&#160;</a></span>DirectSceneLayerDarknessOverlay()</h2>
@@ -341,19 +356,47 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00058">58</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00038">38</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="ae32b007dc5edffb21a9a9bc35b8931eb" name="ae32b007dc5edffb21a9a9bc35b8931eb"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae32b007dc5edffb21a9a9bc35b8931eb">&#9670;&#160;</a></span>AddRevealSource()</h2>
+<a id="ab115bf7705789a6fec3bf3053af39335" name="ab115bf7705789a6fec3bf3053af39335"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab115bf7705789a6fec3bf3053af39335">&#9670;&#160;</a></span>CanTrackLayer()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a> Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.AddRevealSource </td>
+          <td class="memname"><a class="el" href="#a32239a329825da551b39bd4e983589f2">override</a> bool Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.CanTrackLayer </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a>?</td>          <td class="paramname"><span class="paramname"><em>sceneLayer</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a2a0ddb94adbd6091a101f98c2edb1e9c" name="a2a0ddb94adbd6091a101f98c2edb1e9c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2a0ddb94adbd6091a101f98c2edb1e9c">&#9670;&#160;</a></span>CreateRevealSource()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a32239a329825da551b39bd4e983589f2">override</a> <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a> Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.CreateRevealSource </td>
           <td>(</td>
           <td class="paramtype">PointF</td>          <td class="paramname"><span class="paramname"><em>centerWorldPx</em></span>, </td>
         </tr>
@@ -365,89 +408,15 @@ Additional Inherited Members</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">string?</td>          <td class="paramname"><span class="paramname"><em>nickname</em></span><span class="paramdefsep"> = </span><span class="paramdefval">null</span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Adds a new manually controlled reveal source in world-space. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">centerWorldPx</td><td>The center in world pixels.</td></tr>
-    <tr><td class="paramname">radiusWorldPx</td><td>The radius in world pixels.</td></tr>
-    <tr><td class="paramname">nickname</td><td>An optional name used to identify the object.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The reveal source added to this overlay.</dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00192">192</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="a42e31e99d8e296280adc67d12f1fb9cc" name="a42e31e99d8e296280adc67d12f1fb9cc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a42e31e99d8e296280adc67d12f1fb9cc">&#9670;&#160;</a></span>ClearRevealSources()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.ClearRevealSources </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Removes all reveal sources and stops all automatic tracking. </p>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00349">349</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="ac9352ed6c7ef4ff3c70d2cea9ef061d6" name="ac9352ed6c7ef4ff3c70d2cea9ef061d6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac9352ed6c7ef4ff3c70d2cea9ef061d6">&#9670;&#160;</a></span>Dispose()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">override void Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.Dispose </td>
-          <td>(</td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>disposing</em></span></td><td>)</td>
-          <td></td>
+          <td class="paramtype">string?</td>          <td class="paramname"><span class="paramname"><em>nickname</em></span>&#160;)</td>
         </tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
-
-<p>Releases resources used by this <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html" title="Provides the base implementation for direct drawing objects that can be rendered to the backbuffer wi...">DirectDrawingBase</a> instance.<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">disposing</td><td><code>true</code> to release both managed and unmanaged resources; <code>false</code> to release only unmanaged resources (called from finalizer). </td></tr>
-  </table>
-  </dd>
-</dl>
-When <em>disposing</em>  is <code>true</code>, this method: </p><ul>
-<li>
-Marks affected regions as dirty by calling ForceRefresh. </li>
-<li>
-Raises the <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#a911321b64ad973d2ed9d3e9b39f2fc4d" title="Occurs when this direct drawing is being disposed.">Disposing</a> event. </li>
-<li>
-Clears all event handlers to prevent memory leaks. </li>
-</ul>
- </p>
-
-<p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#ad239dc0e99d67621d35385086d91e98f">Gondwana.Drawing.Direct.DirectDrawingBase</a>.</p>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00618">618</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
@@ -461,7 +430,7 @@ Clears all event handlers to prevent memory leaks. </li>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">override void Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.OnDraw </td>
+          <td class="memname"><a class="el" href="#a32239a329825da551b39bd4e983589f2">override</a> void Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.OnDraw </td>
           <td>(</td>
           <td class="paramtype"><a class="el" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html">BackbufferBase</a></td>          <td class="paramname"><span class="paramname"><em>backbuffer</em></span>, </td>
         </tr>
@@ -480,35 +449,36 @@ Clears all event handlers to prevent memory leaks. </li>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00436">436</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00132">132</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
-<a id="a1b3d1a195300201f26f53f801394549a" name="a1b3d1a195300201f26f53f801394549a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1b3d1a195300201f26f53f801394549a">&#9670;&#160;</a></span>RemoveRevealSource()</h2>
+<a id="a32239a329825da551b39bd4e983589f2" name="a32239a329825da551b39bd4e983589f2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a32239a329825da551b39bd4e983589f2">&#9670;&#160;</a></span>override()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">bool Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.RemoveRevealSource </td>
+          <td class="memname">Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.override </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a></td>          <td class="paramname"><span class="paramname"><em>source</em></span></td><td>)</td>
+          <td class="paramtype">PointF</td>          <td class="paramname"><span class="paramname"><em>Center</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>Radius</em></span>&#160;)</td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
-
-<p>Removes a reveal source from this overlay. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">source</td><td>The source.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd><code>true</code> if the entry was found and removed; otherwise, <code>false</code>.</dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00328">328</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
@@ -536,7 +506,7 @@ Clears all event handlers to prevent memory leaks. </li>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>This instance for fluent chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00385">385</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00081">81</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
@@ -564,7 +534,7 @@ Clears all event handlers to prevent memory leaks. </li>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>This instance for fluent chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00396">396</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00092">92</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
@@ -592,7 +562,7 @@ Clears all event handlers to prevent memory leaks. </li>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>This instance for fluent chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00374">374</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00070">70</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
@@ -620,7 +590,7 @@ Clears all event handlers to prevent memory leaks. </li>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>This instance for fluent chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00407">407</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00103">103</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
@@ -648,7 +618,7 @@ Clears all event handlers to prevent memory leaks. </li>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>This instance for fluent chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00418">418</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00114">114</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
@@ -676,188 +646,11 @@ Clears all event handlers to prevent memory leaks. </li>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>This instance for fluent chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00429">429</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="a06d198ebd4bc3e3f0efa7d4582d21a67" name="a06d198ebd4bc3e3f0efa7d4582d21a67"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a06d198ebd4bc3e3f0efa7d4582d21a67">&#9670;&#160;</a></span>TrackLight()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a> Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.TrackLight </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html">DirectRadialLight</a></td>          <td class="paramname"><span class="paramname"><em>light</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>radiusScale</em></span><span class="paramdefsep"> = </span><span class="paramdefval">1f</span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>intensityScale</em></span><span class="paramdefsep"> = </span><span class="paramdefval">1f</span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>trackIntensity</em></span><span class="paramdefsep"> = </span><span class="paramdefval">true</span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">string?</td>          <td class="paramname"><span class="paramname"><em>nickname</em></span><span class="paramdefsep"> = </span><span class="paramdefval">null</span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Adds a reveal source that automatically tracks a <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html" title="Draws a bounded, radial light effect as a scene-layer direct drawing.">DirectRadialLight</a> on this same SceneLayer. </p>
-<p>Tracking is idempotent per light. If this overlay already tracks <em>light</em> , this method returns the existing <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html" title="Represents a single world-space reveal source used by a DirectSceneLayerDarknessOverlay.">RevealSource</a> and leaves the existing tracking options unchanged. To change those options, call <a class="el" href="#ad3e18ab2ba9067b212b2fd10cdf6fb24" title="Stops tracking a specific light and removes its reveal source.">UntrackLight</a> and then call <a class="el" href="#a06d198ebd4bc3e3f0efa7d4582d21a67" title="Adds a reveal source that automatically tracks a DirectRadialLight on this same SceneLayer.">TrackLight</a> again. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">light</td><td>The light.</td></tr>
-    <tr><td class="paramname">radiusScale</td><td>The multiplier applied to the reveal radius.</td></tr>
-    <tr><td class="paramname">intensityScale</td><td>The multiplier applied to the reveal intensity.</td></tr>
-    <tr><td class="paramname">trackIntensity</td><td>Whether reveal intensity follows the light intensity.</td></tr>
-    <tr><td class="paramname">nickname</td><td>An optional name used to identify the object.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The reveal source linked to the supplied light.</dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00220">220</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="a77399ebf9b6c1665e229bafbf0ba285b" name="a77399ebf9b6c1665e229bafbf0ba285b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a77399ebf9b6c1665e229bafbf0ba285b">&#9670;&#160;</a></span>TrackLightLayer()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.TrackLightLayer </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectLightLayer.html">DirectLightLayer</a></td>          <td class="paramname"><span class="paramname"><em>lightLayer</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>radiusScale</em></span><span class="paramdefsep"> = </span><span class="paramdefval">1f</span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>intensityScale</em></span><span class="paramdefsep"> = </span><span class="paramdefval">1f</span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>trackIntensity</em></span><span class="paramdefsep"> = </span><span class="paramdefval">true</span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Tracks every current and future light in a <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectLightLayer.html" title="Convenience owner for a group of scene-layer radial lights.">DirectLightLayer</a> attached to this same SceneLayer. </p>
-<p>Tracking is idempotent per light layer. Calling this method again for the same layer leaves the original tracking options in place. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">lightLayer</td><td>The light layer.</td></tr>
-    <tr><td class="paramname">radiusScale</td><td>The multiplier applied to the reveal radius.</td></tr>
-    <tr><td class="paramname">intensityScale</td><td>The multiplier applied to the reveal intensity.</td></tr>
-    <tr><td class="paramname">trackIntensity</td><td>Whether reveal intensity follows the light intensity.</td></tr>
-  </table>
-  </dd>
-</dl>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00271">271</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="ad3e18ab2ba9067b212b2fd10cdf6fb24" name="ad3e18ab2ba9067b212b2fd10cdf6fb24"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad3e18ab2ba9067b212b2fd10cdf6fb24">&#9670;&#160;</a></span>UntrackLight()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">bool Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.UntrackLight </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRadialLight.html">DirectRadialLight</a></td>          <td class="paramname"><span class="paramname"><em>light</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Stops tracking a specific light and removes its reveal source. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">light</td><td>The light.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd><code>true</code> if the light was being tracked and was removed; otherwise, <code>false</code>.</dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00312">312</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00125">125</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>
 <a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
-<a id="abfaddce792a2295b3f86b3fb4339352a" name="abfaddce792a2295b3f86b3fb4339352a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abfaddce792a2295b3f86b3fb4339352a">&#9670;&#160;</a></span>DarknessColor</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">Color Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.DarknessColor</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets or sets the tint color of the overlay. </p>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00095">95</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="a348cae0603b76bd98218ff725f7e9887" name="a348cae0603b76bd98218ff725f7e9887"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a348cae0603b76bd98218ff725f7e9887">&#9670;&#160;</a></span>DarknessOpacity</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">byte Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.DarknessOpacity</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets or sets the opacity of the darkness overlay. </p>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00112">112</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
 <a id="a5076794d136d0508389c95a6ec5fa91e" name="a5076794d136d0508389c95a6ec5fa91e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5076794d136d0508389c95a6ec5fa91e">&#9670;&#160;</a></span>DarknessWorldBounds</h2>
 
@@ -880,111 +673,7 @@ Clears all event handlers to prevent memory leaks. </li>
 
 <p>Gets or sets the world-space region affected by the darkness/fog. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00086">86</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="a70444e5d468dee6f5edafbb1fbbb5d2b" name="a70444e5d468dee6f5edafbb1fbbb5d2b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a70444e5d468dee6f5edafbb1fbbb5d2b">&#9670;&#160;</a></span>InnerClearRadiusRatio</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">float Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.InnerClearRadiusRatio</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets or sets the radius ratio that remains fully revealed before falloff begins. </p>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00129">129</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="aa3939d8daf4b4dd842e9de8afe829162" name="aa3939d8daf4b4dd842e9de8afe829162"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa3939d8daf4b4dd842e9de8afe829162">&#9670;&#160;</a></span>MidpointRadiusRatio</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">float Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.MidpointRadiusRatio</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets or sets the radius ratio of the midpoint alpha stop used for reveal falloff. </p>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00151">151</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="a675cb316d31825d17468c7c2bebaef55" name="a675cb316d31825d17468c7c2bebaef55"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a675cb316d31825d17468c7c2bebaef55">&#9670;&#160;</a></span>MidpointStrength</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">float Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.MidpointStrength</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets or sets the removal strength at the midpoint stop. </p>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00170">170</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
-
-</div>
-</div>
-<a id="a72dabb27e4bd5783e7b249960e66c5fa" name="a72dabb27e4bd5783e7b249960e66c5fa"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a72dabb27e4bd5783e7b249960e66c5fa">&#9670;&#160;</a></span>RevealSources</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay_1_1RevealSource.html">RevealSource</a>&gt; Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.RevealSources</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets a cached live read-only view of reveal sources, in insertion order. </p>
-
-<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00079">79</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html#l00059">59</a> of file <a class="el" href="DirectSceneLayerDarknessOverlay_8cs_source.html">DirectSceneLayerDarknessOverlay.cs</a>.</p>
 
 </div>
 </div>

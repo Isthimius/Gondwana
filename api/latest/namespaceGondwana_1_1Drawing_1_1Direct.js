@@ -4,6 +4,8 @@ var namespaceGondwana_1_1Drawing_1_1Direct =
     [ "Particles", "namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html", "namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles" ],
     [ "DirectComposite", "classGondwana_1_1Drawing_1_1Direct_1_1DirectComposite.html", "classGondwana_1_1Drawing_1_1Direct_1_1DirectComposite" ],
     [ "DirectDarknessOverlay", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay.html", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay" ],
+    [ "DirectDarknessOverlayBase< TSource >", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g" ],
+    [ "DirectDarknessRevealSource", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessRevealSource.html", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessRevealSource" ],
     [ "DirectDrawingBase", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase" ],
     [ "DirectDrawingManager", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingManager.html", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingManager" ],
     [ "DirectDrawingMovableBase", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase" ],

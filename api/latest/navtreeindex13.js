@@ -1,15 +1,5 @@
 var NAVTREEINDEX13 =
 {
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonEventConfiguration.html#a49d9abf84d8f82557a8440fb2eed60f9":[1,0,0,10,0,2,0],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html":[0,0,0,11,0,3],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html":[1,0,0,10,0,3],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a288a290095d7a9f4cbbfac2f0329f4bb":[0,0,0,11,0,3,3],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a288a290095d7a9f4cbbfac2f0329f4bb":[1,0,0,10,0,3,3],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a31fdf8c47ede5aa3c31983891733c856":[0,0,0,11,0,3,6],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a31fdf8c47ede5aa3c31983891733c856":[1,0,0,10,0,3,6],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a37b8d8dc38a85154e4efe646b5636612":[0,0,0,11,0,3,0],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a37b8d8dc38a85154e4efe646b5636612":[1,0,0,10,0,3,0],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a43d0b16c381493cea5c49979a0d0271b":[0,0,0,11,0,3,5],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a43d0b16c381493cea5c49979a0d0271b":[1,0,0,10,0,3,5],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a90c4c2fc0dc5eaff2d2a19dc3d2d2770":[0,0,0,11,0,3,1],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a90c4c2fc0dc5eaff2d2a19dc3d2d2770":[1,0,0,10,0,3,1],
@@ -249,5 +239,15 @@ var NAVTREEINDEX13 =
 "classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html#a396177a730e7427139758a52c72f5c6c":[1,0,0,10,3,0,3,1],
 "classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html#aad36e5731f290528c1e90430b193e710":[0,0,0,11,4,0,3,0],
 "classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html#aad36e5731f290528c1e90430b193e710":[1,0,0,10,3,0,3,0],
-"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html#ad84dd97d51c176b7ab65c8ebc955b1a3":[0,0,0,11,4,0,3,3]
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html#ad84dd97d51c176b7ab65c8ebc955b1a3":[0,0,0,11,4,0,3,3],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html#ad84dd97d51c176b7ab65c8ebc955b1a3":[1,0,0,10,3,0,3,3],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html#af81c05913828c90226ed8cfd5b38e9e3":[0,0,0,11,4,0,3,4],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html#af81c05913828c90226ed8cfd5b38e9e3":[1,0,0,10,3,0,3,4],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1TapGestureRecognizer.html":[0,0,0,11,4,0,5],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1TapGestureRecognizer.html":[1,0,0,10,3,0,5],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1TapGestureRecognizer.html#a03c1a64cfd152ef62199652b2f059947":[0,0,0,11,4,0,5,2],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1TapGestureRecognizer.html#a03c1a64cfd152ef62199652b2f059947":[1,0,0,10,3,0,5,2],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1TapGestureRecognizer.html#a2e3ecbba7f6f0e78512283636ead4dde":[0,0,0,11,4,0,5,4],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1TapGestureRecognizer.html#a2e3ecbba7f6f0e78512283636ead4dde":[1,0,0,10,3,0,5,4],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1TapGestureRecognizer.html#ac53940b26c1a50142ea253bfc62b19b5":[0,0,0,11,4,0,5,3]
 };

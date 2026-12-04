@@ -30,7 +30,7 @@ var searchData=
   ['addmenu_27',['AddMenu',['../classGondwana_1_1Widgets_1_1Menus_1_1MenuBarWidget.html#a5b05dd60668d9159ec61749200d9d65f',1,'Gondwana::Widgets::Menus::MenuBarWidget']]],
   ['addradioitem_28',['AddRadioItem',['../classGondwana_1_1Widgets_1_1Menus_1_1MenuDropDownWidget.html#aa63f925b58562a5e547ac038540fd286',1,'Gondwana::Widgets::Menus::MenuDropDownWidget']]],
   ['addregion_29',['AddRegion',['../classGondwana_1_1Drawing_1_1Tilesheets_1_1Tilesheet.html#ae6b3276bf6285bfd33fe4c7efa8b90dc',1,'Gondwana::Drawing::Tilesheets::Tilesheet']]],
-  ['addrevealsource_30',['AddRevealSource',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlay.html#a163778d1e61527f51e36475042eac2d5',1,'Gondwana.Drawing.Direct.DirectDarknessOverlay.AddRevealSource()'],['../classGondwana_1_1Drawing_1_1Direct_1_1DirectSceneLayerDarknessOverlay.html#ae32b007dc5edffb21a9a9bc35b8931eb',1,'Gondwana.Drawing.Direct.DirectSceneLayerDarknessOverlay.AddRevealSource()']]],
+  ['addrevealsource_30',['AddRevealSource',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDarknessOverlayBase-1-g.html#af59b16fb5c9cab38593deff96102486a',1,'Gondwana::Drawing::Direct::DirectDarknessOverlayBase-1-g']]],
   ['addseparator_31',['AddSeparator',['../classGondwana_1_1Widgets_1_1Menus_1_1MenuDropDownWidget.html#ad44710d8ecbad537489cd178c82ee4a5',1,'Gondwana::Widgets::Menus::MenuDropDownWidget']]],
   ['addsubmenu_32',['AddSubMenu',['../classGondwana_1_1Widgets_1_1Menus_1_1MenuDropDownWidget.html#a2dc60908de59a95becbf001882a02d04',1,'Gondwana::Widgets::Menus::MenuDropDownWidget']]],
   ['addtab_33',['AddTab',['../classGondwana_1_1Widgets_1_1Controls_1_1TabControlWidget.html#a2d39f41b2a3df9706a436ba537f3813c',1,'Gondwana::Widgets::Controls::TabControlWidget']]],
