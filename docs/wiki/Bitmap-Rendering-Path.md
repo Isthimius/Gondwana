@@ -65,7 +65,7 @@ Do not assume "bitmap" always means "background engine thread"; browser timer-dr
 When foreground rendering is due, `Engine.DoForegroundTasks(tick)` updates DirectDrawing state and renders every non-GL host directly:
 
 ```csharp
-foreach (var surface in RenderSurfaceHostRegistry.All)
+foreach (var surface in Engine.Instance.Managers.RenderSurfaces.All)
 {
     if (!surface.Backbuffer.IsGlThreadRendered)
         surface.RenderToBackbuffer(tick);
@@ -75,7 +75,7 @@ foreach (var surface in RenderSurfaceHostRegistry.All)
 After rendering, Gondwana performs a second pass to present those same non-GL hosts:
 
 ```csharp
-foreach (var surface in RenderSurfaceHostRegistry.All)
+foreach (var surface in Engine.Instance.Managers.RenderSurfaces.All)
 {
     if (!surface.Backbuffer.IsGlThreadRendered)
         surface.PresentBackbufferToAdapter();

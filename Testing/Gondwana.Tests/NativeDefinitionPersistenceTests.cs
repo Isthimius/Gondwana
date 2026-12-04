@@ -16,7 +16,6 @@ using Gondwana.Scenes.GSCN;
 using Gondwana.Serialization;
 using Gondwana.Timers;
 using SkiaSharp;
-using Timer = Gondwana.Timers.Timer;
 
 namespace Gondwana.Tests;
 
@@ -47,11 +46,11 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             SpriteManager.Instance.RemoveImmediately(sprite);
         }
 
-        Scene.ClearAllScenes();
-        Cycle.ClearAllAnimationCycles();
+        SceneManager.Instance.Clear();
+        AnimationManager.Instance.ClearCycles();
         TilesheetRegistry.Instance.Clear();
         AudioResourceManager.Instance.Clear();
-        AssetsFile.ClearAll();
+        AssetManager.Instance.Clear();
     }
 
     /// <inheritdoc/>
@@ -218,7 +217,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
     public void EditingDefinitionBeforeMaterializationDoesNotPreserveItsOldSource()
     {
         CreatePackage();
-        var definition = AnimationDefinitionSerializer.Instance.Load(AssetsFile.AllAssetsFiles[0], "walk.gani");
+        var definition = AnimationDefinitionSerializer.Instance.Load(AssetManager.Instance.GetAll()[0], "walk.gani");
         definition.ThrottleTime = .6;
         var cycle = AnimationDefinitionSerializer.Instance.ToCycle(definition);
         Assert.Null(cycle.DefinitionProvenance);
@@ -317,7 +316,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         var path = Path.Combine(_root, "saves", "generated.gscn");
         SceneDefinitionSerializer.Instance.Save(path, scene);
         var id = scene.ID;
-        Scene.ClearAllScenes();
+        SceneManager.Instance.Clear();
         using var restored = SceneDefinitionSerializer.Instance.LoadScene(path);
         Assert.Equal(id, restored.ID);
     }
@@ -392,7 +391,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
     public void RuntimeDocumentsLoadAllAndRollback(bool packed)
     {
         CreatePackage();
-        var archive = Assert.Single(AssetsFile.AllAssetsFiles);
+        var archive = Assert.Single(AssetManager.Instance.GetAll());
         var sheet = TilesheetDefinitionSerializer.Instance.Load(archive, "terrain.gts");
         sheet.Image.AssetsFilePath = ArchivePath;
         var otherSheet = TilesheetDefinitionSerializer.Instance.FromJson(TilesheetDefinitionSerializer.Instance.ToJson(sheet));
@@ -456,9 +455,9 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
 
         animations.Definitions[1].NextCycleKey = "missing";
         Assert.ThrowsAny<Exception>(() => AnimationDefinitionSerializer.Instance.ToAllCycles(animations));
-        Assert.True(Cycle.TryGetRegisteredCycle("walk", out var restoredWalk));
+        Assert.True(AnimationManager.Instance.TryGetRegisteredCycle("walk", out var restoredWalk));
         Assert.Same(cycles[0], restoredWalk);
-        Assert.True(Cycle.TryGetRegisteredCycle("run", out var restoredRun));
+        Assert.True(AnimationManager.Instance.TryGetRegisteredCycle("run", out var restoredRun));
         Assert.Same(cycles[1], restoredRun);
         otherSheet.Image.AssetEntryName = "missing.png";
         TilesheetDefinitionSerializer.Instance.SaveDocument(PathFor("gts"), sheets);
@@ -486,7 +485,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         sprite.RenderSize = new Size(24, 30);
         sprite.CollisionsEnabled = true;
         sprite.CollisionType = TileCollisionType.Blocking;
-        sprite.TileAnimator.CurrentCycle = Cycle.GetAnimationCycle("walk")!;
+        sprite.TileAnimator.CurrentCycle = AnimationManager.Instance.GetCycle("walk")!;
         sprite.TileAnimator.StartAnimation();
         var id = sprite.Id;
         string PathFor(string extension) => Path.Combine(_root, "saves", "generated." + extension);
@@ -522,7 +521,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         Assert.Contains(restoredLayer[0, 0]!.Collider, restoredLayer.ColliderRegistry.StaticColliders);
         Assert.Equal("walk", restored.TileAnimator.CurrentCycle!.CycleKey);
         Assert.NotSame(restoredCycle, restored.TileAnimator.CurrentCycle);
-        Assert.Contains(restored, Gondwana.Drawing.Tile.TilesAnimating);
+        Assert.Contains(restored, Gondwana.Drawing.Animation.AnimationManager.Instance.AnimatingTiles);
         Assert.NotNull(restored.DefinitionProvenance);
     }
 
@@ -538,7 +537,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         var events = new List<string>();
         var thread = Environment.CurrentManagedThreadId;
         var sheet = engine.Managers.Tilesheets.GetOrNull("terrain")!;
-        var scene = Assert.Single(Scene.GetAllScenes());
+        var scene = Assert.Single(SceneManager.Instance.GetAll());
         var sprite = Assert.Single(engine.Managers.Sprites.AllSprites);
         var audio = engine.Managers.AudioResources.Get("music")!;
 
@@ -547,7 +546,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             // The production engine is one-shot. Isolate its manager disposal flag for this fresh test engine.
             audioDisposed.SetValue(engine.Managers.AudioResources, false);
             engine.ValueBag.Set(key, 7);
-            Timer.Add("cleanup", TimerType.PreCycle, TimerCycles.Repeating, 1);
+            TimerManager.Instance.Add("cleanup", TimerType.PreCycle, TimerCycles.Repeating, 1);
             engine.Disposing += () =>
             {
                 Assert.Equal(thread, Environment.CurrentManagedThreadId);
@@ -558,20 +557,20 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
 
             sheet.Disposed += _ =>
             {
-                Assert.Empty(AssetsFile.AllAssetsFiles);
+                Assert.Empty(AssetManager.Instance.GetAll());
                 events.Add("tilesheet");
             };
 
             scene.SceneDisposing += _ =>
             {
                 Assert.Empty(engine.Managers.Tilesheets.GetAll());
-                Assert.Equal(0, Cycle.Count);
+                Assert.Equal(0, AnimationManager.Instance.CycleCount);
                 events.Add("scene");
             };
 
             audio.Disposed += (_, _) =>
             {
-                Assert.Empty(Scene.GetAllScenes());
+                Assert.Empty(SceneManager.Instance.GetAll());
                 Assert.True(sprite._pendingDispose);
                 events.Add("audio");
             };
@@ -587,11 +586,11 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             engine.Dispose();
 
             Assert.Equal(["disposing", "tilesheet", "scene", "audio", "disposed"], events);
-            Assert.Equal(0, Timer.Count);
-            Assert.Empty(AssetsFile.AllAssetsFiles);
+            Assert.Equal(0, TimerManager.Instance.Count);
+            Assert.Empty(AssetManager.Instance.GetAll());
             Assert.Empty(engine.Managers.Tilesheets.GetAll());
-            Assert.Equal(0, Cycle.Count);
-            Assert.Empty(Scene.GetAllScenes());
+            Assert.Equal(0, AnimationManager.Instance.CycleCount);
+            Assert.Empty(SceneManager.Instance.GetAll());
             Assert.All(engine.Managers.Sprites.AllSprites, item => Assert.True(item._pendingDispose));
             Assert.Empty(engine.Managers.AudioResources.GetAll());
             Assert.False(engine.ValueBag.TryGet(key, out _));

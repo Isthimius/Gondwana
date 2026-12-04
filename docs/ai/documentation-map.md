@@ -64,6 +64,10 @@ Do not assume the CPU bitmap and GPU paths use the same invalidation or presenta
 
 ## Collection ownership and animation
 
+- **Engine Architecture Overview** — independent managers, facade properties and static API migration.
+- **Timers and Engine Timing** — TimerManager ownership, clock domains and callback replacement.
+- **Assets Files** — registered versus detached archive ownership.
+
 - **Tile Animation** — active membership, callback ordering, canonical cycles versus playback
   clones, and copy-on-write frame editing.
 - **Sprites** — snapshot inspection, deferred removal, movement and disposal callbacks.

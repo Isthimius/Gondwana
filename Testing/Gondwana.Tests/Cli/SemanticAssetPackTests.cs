@@ -40,11 +40,11 @@ public sealed partial class SemanticAssetPackTests : IDisposable
             SpriteManager.Instance.RemoveImmediately(sprite);
         }
 
-        Scene.ClearAllScenes();
-        Cycle.ClearAllAnimationCycles();
+        SceneManager.Instance.Clear();
+        AnimationManager.Instance.ClearCycles();
         TilesheetRegistry.Instance.Clear();
         AudioResourceManager.Instance.Clear();
-        AssetsFile.ClearAll();
+        AssetManager.Instance.Clear();
     }
 
     private static int Run(params string[] args)

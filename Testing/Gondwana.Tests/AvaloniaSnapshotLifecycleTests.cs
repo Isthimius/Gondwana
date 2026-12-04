@@ -25,14 +25,14 @@ public sealed class AvaloniaSnapshotLifecycleTests
         host.ProduceRenderFrameSnapshot(1);
         control.Deinitialize();
         Assert.Same(scene, host.Scene);
-        Assert.Contains(host, RenderSurfaceHostRegistry.All);
+        Assert.Contains(host, RenderSurfaceHostRegistry.Instance.All);
 
         // Recording requires no GL surface, even while the context is unavailable.
         host.ProduceRenderFrameSnapshot(2);
         Assert.Equal(2, host.FrameMailbox.Counters.Published);
         Assert.Equal(1, host.FrameMailbox.Counters.Dropped);
         control.Dispose();
-        Assert.DoesNotContain(host, RenderSurfaceHostRegistry.All);
+        Assert.DoesNotContain(host, RenderSurfaceHostRegistry.Instance.All);
         Assert.Equal(0, host.FrameMailbox.Counters.InUse);
         control.Deinitialize(); // permanent shutdown and deinit are order-independent
     }

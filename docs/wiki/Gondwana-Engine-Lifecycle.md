@@ -235,7 +235,7 @@ Cycle()
   → IEnginePlugin.OnPreCycle
   → DoBackgroundTasks
        → BeforeBackgroundTasksExecute
-       → Timer.RaiseTimerEvents(PreCycle)
+       → Managers.Timers.RaiseEvents(PreCycle)
        → Keyboard poll
        → Mouse poll
        → Touch poll
@@ -255,7 +255,7 @@ Cycle()
             → RenderSurfaceHost.RenderToBackbuffer (CPU-backed surfaces; includes RenderBackbufferPostScene and IEnginePlugin.OnPostRenderCanvas if scene was drawn)
             → PresentBackbufferToAdapter (CPU-backed surfaces)
             → AfterFrameRender
-            → Timer.RaiseTimerEvents(PostCycle)
+            → Managers.Timers.RaiseEvents(PostCycle)
        → IEnginePlugin.OnPostFrameRender
   → [if CPS sampling is enabled]
        → CalculateCPS
@@ -689,3 +689,18 @@ Native content conversion and persistence are available through `Engine.Instance
 (`Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio`). Managers own live resources.
 Independent authoring code uses each definition serializer's `.Instance` directly; serializer
 access does not require engine initialization. See [Native Content Serialization](https://github.com/Isthimius/Gondwana/wiki/Native-Content-Serialization).
+
+## Manager coordination and cleanup
+
+Engine coordinates managers explicitly. Background order remains pre-cycle timers, input,
+animations, sprite movement, scene-layer collisions, then cameras. Foreground work retains
+effects, direct drawing, GPU snapshots, bitmap rendering/presentation and frame events before
+post-cycle timers. EngineManagers provides access only.
+
+Cleanup still clears timers, registered archives, tilesheets, canonical cycles, scenes, sprites
+(deferred), audio resources and Engine.ValueBag in that order. Hosts and detached archives
+remain independently owned. Scene disposal detaches layers; retained layers still require
+individual disposal to release their tiles. Tile/layer disposal and the sprite sweep remove
+active animations through their normal lifecycle; canonical cleanup does not blindly erase
+active membership. These existing lifetime responsibilities are unchanged. See
+[[Engine Architecture Overview]] for ownership and API migration.

@@ -214,7 +214,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
         var animation = result.Definitions.Single(d => d.Format == "GANI");
         Assert.Null(animation.References[0].Problem);
         Assert.Contains("entry not found", animation.References[1].Problem);
-        Assert.DoesNotContain(AssetsFile.AllAssetsFiles, a => a.FilePath == FilePath("assets.gaf"));
+        Assert.DoesNotContain(AssetManager.Instance.GetAll(), a => a.FilePath == FilePath("assets.gaf"));
         var audio = result.Definitions.Single(d => d.Format == "GSND");
         Assert.Contains("not found", audio.References[0].Problem);
         Assert.Null(audio.References[1].Problem);

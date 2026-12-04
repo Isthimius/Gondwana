@@ -9,28 +9,13 @@ namespace Gondwana.Assets;
 /// <remarks>
 /// The <see cref="AssetsFile"/> class allows for the creation, loading, and management of
 /// asset files used by the engine. It supports encryption, asset retrieval by type and name, and saving assets
-/// to a zip file. Instances are registered by default and can be accessed via the static
-/// <see cref="AllAssetsFiles"/> property.
+/// to a zip file. Instances are registered by default and can be accessed via
+/// <see cref="AssetManager.GetAll"/>.
 /// </remarks>
 public sealed class AssetsFile : IDisposable
 {
-    private static readonly List<AssetsFile> _allAssetsFiles = new();
-
-    /// <summary>
-    /// Gets a read-only list of registered <see cref="AssetsFile"/> instances.
-    /// </summary>
-    public static IReadOnlyList<AssetsFile> AllAssetsFiles { get; } = _allAssetsFiles.AsReadOnly();
-
-    /// <summary>
-    /// Releases all assets held by the application and clears the internal collection of asset files.
-    /// </summary>
-    public static void ClearAll()
-    {
-        foreach (var assetFile in _allAssetsFiles.ToList())
-            assetFile.Dispose();
-    }
-
     private ZipFile? _zipFile;
+    private readonly bool _registered;
 
     // In-memory source of truth.
     // Each entry stores its complete bytes independently of any live ZipFile handle.
@@ -71,8 +56,10 @@ public sealed class AssetsFile : IDisposable
 
     private AssetsFile(bool register)
     {
+        _registered = register;
+
         if (register)
-            _allAssetsFiles.Add(this);
+            AssetManager.Instance.Register(this);
     }
 
     /// <summary>
@@ -97,7 +84,7 @@ public sealed class AssetsFile : IDisposable
     /// <param name="path">The asset file path to load or create.</param>
     /// <param name="password">The optional archive password.</param>
     /// <param name="encrypt">Whether saves use encryption.</param>
-    /// <param name="register">Whether to add this instance to <see cref="AllAssetsFiles"/>.</param>
+    /// <param name="register">Whether to add this instance to <see cref="AssetManager.GetAll"/>.</param>
     /// <returns>The loaded or newly created package, owned by the caller.</returns>
     public static AssetsFile LoadOrCreate(
         string path,
@@ -141,7 +128,7 @@ public sealed class AssetsFile : IDisposable
     /// </remarks>
     /// <param name="stream">The stream containing the GAF archive.</param>
     /// <param name="password">The optional archive password.</param>
-    /// <param name="register">Whether to add this instance to <see cref="AllAssetsFiles"/>.</param>
+    /// <param name="register">Whether to add this instance to <see cref="AssetManager.GetAll"/>.</param>
     /// <returns>The loaded package, owned by the caller.</returns>
     public static AssetsFile Load(Stream stream, string? password = null, bool register = true)
         => Load(
@@ -567,6 +554,8 @@ public sealed class AssetsFile : IDisposable
         _zipFile = null;
         _isLoaded = false;
         _zipEntries.Clear();
-        _allAssetsFiles.Remove(this);
+
+        if (_registered)
+            AssetManager.Instance.Unregister(this);
     }
 }

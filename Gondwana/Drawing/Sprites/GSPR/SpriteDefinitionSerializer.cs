@@ -369,7 +369,7 @@ public sealed partial class SpriteDefinitionSerializer
         {
             foreach (var entry in definition.Sprites)
             {
-                var scenes = Scene.GetAllScenes().Where(scene => scene.ID == entry.SceneId).Take(2).ToArray();
+                var scenes = SceneManager.Instance.GetAll().Where(scene => scene.ID == entry.SceneId).Take(2).ToArray();
 
                 if (scenes.Length != 1)
                     throw new InvalidDataException(
@@ -422,8 +422,8 @@ public sealed partial class SpriteDefinitionSerializer
 
                 if (!string.IsNullOrWhiteSpace(entry.AnimationKey))
                 {
-                    // Cycle.GetAnimationCycle returns a per-sprite clone with independent playback state.
-                    var cycle = Cycle.GetAnimationCycle(entry.AnimationKey)
+                    // AnimationManager.Instance.GetCycle returns a per-sprite clone with independent playback state.
+                    var cycle = AnimationManager.Instance.GetCycle(entry.AnimationKey)
                                 ?? throw new InvalidDataException(
                                     $"Sprite '{entry.Nickname}': animation '{entry.AnimationKey}' is not registered.");
 

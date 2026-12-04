@@ -125,3 +125,56 @@ GameHostBase
 singletons. Managers own live resources; serializers convert and persist definitions.
 Independent authoring tools use each serializer's `.Instance` without initializing Engine.
 See [[Native Content Serialization]] for runtime and authoring examples.
+
+## Runtime objects, managers, serializers, and Engine
+
+Use `Engine.Instance.Managers` as the game-facing entry point to independent subsystem
+singletons. This facade owns no registry state and performs no lifecycle work. Studio,
+CLI, importers, serializers and constructors use direct singleton access without creating
+or initializing Engine. Existing audio, sprite, direct drawing, tilesheet, font and SVG
+managers retain their identities. Managers remain process-wide, not per-Engine runtimes.
+
+| Runtime membership | Facade property | Independent owner |
+| --- | --- | --- |
+| Global scenes | `Managers.Scenes` | `SceneManager.Instance` |
+| Canonical cycles and active animations | `Managers.Animations` | `AnimationManager.Instance` |
+| Registered archives | `Managers.Assets` | `AssetManager.Instance` |
+| Timers and global pause | `Managers.Timers` | `TimerManager.Instance` |
+| Render hosts | `Managers.RenderSurfaces` | `RenderSurfaceHostRegistry.Instance` |
+
+Runtime objects retain individual state, behavior and disposal. Scene-local layers and
+collision registries stay scene-owned. Serializers own definition conversion, persistence,
+provenance and materialization; Engine owns subsystem ordering, clocks and shutdown.
+This change adds no dependency injection, separate runtimes or automatic dependency loading.
+
+### Migrating global static APIs
+
+The former global management APIs on runtime object types have been removed. Here,
+`managers` means `Engine.Instance.Managers`; tools use the independent manager directly.
+
+| Previous API | Replacement |
+| --- | --- |
+| `Scene.GetSceneByID(id)` | `managers.Scenes.Get(id)` |
+| `Scene.GetAllSceneIDs()` / `Scene.GetAllScenes()` | `managers.Scenes.GetIDs()` / `managers.Scenes.GetAll()` |
+| `Scene.ClearAllScenes()` | `managers.Scenes.Clear()` |
+| `Cycle.Count` / `Cycle.GetAnimationCycleKeys()` | `managers.Animations.CycleCount` / `managers.Animations.GetCycleKeys()` |
+| `Cycle.GetAnimationCycles()` | `managers.Animations.GetCycles()` (canonical references) |
+| `Cycle.GetAnimationCycle(key)` | `managers.Animations.GetCycle(key)` (playback clone, or null) |
+| `Cycle.ClearAnimationCycle(key)` / `Cycle.ClearAllAnimationCycles()` | `managers.Animations.RemoveCycle(key)` / `managers.Animations.ClearCycles()` |
+| `Tile.TilesAnimating` / `Tile.ActiveAnimationCount` | `managers.Animations.AnimatingTiles` / `managers.Animations.ActiveAnimationCount` |
+| `AssetsFile.AllAssetsFiles` / `AssetsFile.ClearAll()` | `managers.Assets.GetAll()` / `managers.Assets.Clear()` |
+| `Timer.Add`, `Get`, `Remove`, `Count`, `TimerIDs`, `PausedAll` | Same members on `managers.Timers` |
+| `Timer.ClearAll()` | `managers.Timers.Clear()` |
+| `RenderSurfaceHostRegistry.All` | `managers.RenderSurfaces.All` |
+
+`new Scene()`, `Scene.Empty`, `new Cycle(...)`, `Cycle.Clone()`, animator playback APIs,
+individual disposal, and `AssetsFile.LoadOrCreate`, `Load` and `Validate` remain.
+`managers.Assets.LoadOrCreate(...)` is a registered-archive convenience. The retained
+factories with `register: false` serve independently owned authoring archives.
+
+Scene/archive enumeration and `Animations.AnimatingTiles` are cached live read-only views.
+Cycle lists/keys, scene IDs and timer IDs are detached snapshots. Canonical cycle objects
+remain editable; playback clones have independent state. Render-host `All` is a cached
+read-only membership snapshot republished only when membership changes. Engine-thread
+collections gain no locks; timers retain ConcurrentDictionary synchronization and render
+hosts retain their registration lock. Application callbacks never run under those locks.

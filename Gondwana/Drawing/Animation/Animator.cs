@@ -88,7 +88,7 @@ public class Animator : IDisposable
             if (value is null)
             {
                 cycling = false;
-                Tile.UnregisterAnimation(parent);
+                AnimationManager.Instance.UnregisterAnimation(parent);
             }
         }
     }
@@ -123,7 +123,7 @@ public class Animator : IDisposable
     /// <returns>The cycle that was set as the current cycle.</returns>
     public Cycle SetCurrentCycle(string cycleKey)
     {
-        CurrentCycle = Cycle.GetAnimationCycle(cycleKey);
+        CurrentCycle = AnimationManager.Instance.GetCycle(cycleKey);
         return CurrentCycle;
     }
 
@@ -138,7 +138,7 @@ public class Animator : IDisposable
         {
             cycling = true;
             _playbackVersion++;
-            Tile.RegisterAnimation(parent);
+            AnimationManager.Instance.RegisterAnimation(parent);
 
             if (Started != null)
                 Started(new AnimatorEventArgs(parent, this));
@@ -151,7 +151,7 @@ public class Animator : IDisposable
     /// <param name="cycleKey">The key identifying the animation cycle to play.</param>
     public void StartAnimation(string cycleKey)
     {
-        CurrentCycle = Cycle.GetAnimationCycle(cycleKey);
+        CurrentCycle = AnimationManager.Instance.GetCycle(cycleKey);
         StartAnimation();
     }
 
@@ -170,7 +170,7 @@ public class Animator : IDisposable
             var stoppedCycle = CurrentCycle;
             stoppedCycle?.Sequence.StopCycle();
 
-            Tile.UnregisterAnimation(parent);
+            AnimationManager.Instance.UnregisterAnimation(parent);
 
             if (Stopped != null)
                 Stopped(new AnimatorEventArgs(parent, this));
@@ -260,7 +260,7 @@ public class Animator : IDisposable
         _disposed = true;
         cycling = false;
         _playbackVersion++;
-        Tile.UnregisterAnimation(parent);
+        AnimationManager.Instance.UnregisterAnimation(parent);
         Started = null;
         Stopped = null;
         Cycled = null;

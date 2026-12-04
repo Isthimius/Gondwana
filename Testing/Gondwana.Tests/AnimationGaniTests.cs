@@ -19,13 +19,13 @@ public sealed class AnimationGaniTests : IDisposable
     /// </summary>
     public AnimationGaniTests()
     {
-        Cycle.ClearAllAnimationCycles();
+        AnimationManager.Instance.ClearCycles();
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        Cycle.ClearAllAnimationCycles();
+        AnimationManager.Instance.ClearCycles();
 
         foreach (var tilesheet in _tilesheets)
             tilesheet.Dispose();
@@ -252,7 +252,7 @@ public sealed class AnimationGaniTests : IDisposable
 
         var sheet = CreateTilesheet();
         using var cycle = new Cycle(new FrameSequence([sheet.GetFrame(0, 0)]), 0.1, "actor.idle");
-        Assert.Equal("actor.idle", Cycle.GetAnimationCycle("ACTOR.IDLE")!.CycleKey);
+        Assert.Equal("actor.idle", AnimationManager.Instance.GetCycle("ACTOR.IDLE")!.CycleKey);
     }
 
     /// <summary>

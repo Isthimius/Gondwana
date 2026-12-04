@@ -35,9 +35,9 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
     {
         var tile = Start(0);
         tile.TileAnimator.StartAnimation();
-        Assert.Single(Tile.TilesAnimating, candidate => ReferenceEquals(candidate, tile));
+        Assert.Single(AnimationManager.Instance.AnimatingTiles, candidate => ReferenceEquals(candidate, tile));
         tile.Dispose();
-        Assert.DoesNotContain(Tile.TilesAnimating, candidate => ReferenceEquals(candidate, tile));
+        Assert.DoesNotContain(AnimationManager.Instance.AnimatingTiles, candidate => ReferenceEquals(candidate, tile));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
         Advance(0.11);
 
         Assert.Equal(1, secondFrames);
-        Assert.DoesNotContain(Tile.TilesAnimating, candidate => ReferenceEquals(candidate, first));
+        Assert.DoesNotContain(AnimationManager.Instance.AnimatingTiles, candidate => ReferenceEquals(candidate, first));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
         Advance(0.11);
 
         Assert.Equal(0, addedFrames);
-        Assert.Contains(added, Tile.TilesAnimating);
+        Assert.Contains(added, AnimationManager.Instance.AnimatingTiles);
         Advance(0.12);
         Assert.Equal(1, addedFrames);
     }
@@ -85,7 +85,7 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
         Advance(0.11);
 
         Assert.Equal(1, lastFrames);
-        Assert.DoesNotContain(Tile.TilesAnimating, candidate => ReferenceEquals(candidate, removed));
+        Assert.DoesNotContain(AnimationManager.Instance.AnimatingTiles, candidate => ReferenceEquals(candidate, removed));
     }
 
     [Fact]
@@ -104,14 +104,14 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
 
         Assert.Equal(1, frames);
         Assert.True(tile.TileAnimator.IsCycling);
-        Assert.Single(Tile.TilesAnimating, candidate => ReferenceEquals(candidate, tile));
+        Assert.Single(AnimationManager.Instance.AnimatingTiles, candidate => ReferenceEquals(candidate, tile));
     }
 
     [Fact]
     public void StoppedCallbackCanRestartWithAnotherCycleWithoutBeingOverwritten()
     {
         var tile = Start(0);
-        var replacement = Cycle.GetAnimationCycle(_cycle.CycleKey);
+        var replacement = AnimationManager.Instance.GetCycle(_cycle.CycleKey);
         tile.TileAnimator.Stopped += _ =>
         {
             tile.TileAnimator.CurrentCycle = replacement;
@@ -122,7 +122,7 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
 
         Assert.Same(replacement, tile.TileAnimator.CurrentCycle);
         Assert.True(tile.TileAnimator.IsCycling);
-        Assert.Single(Tile.TilesAnimating, candidate => ReferenceEquals(candidate, tile));
+        Assert.Single(AnimationManager.Instance.AnimatingTiles, candidate => ReferenceEquals(candidate, tile));
         Advance(0.11);
         Assert.Equal(1, replacement.Sequence.CurrentFrameIdx);
     }
@@ -179,7 +179,7 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
     public void CallbackCycleReassignmentEndsTheCurrentCatchUp(bool clear)
     {
         var tile = Start(0);
-        var replacement = Cycle.GetAnimationCycle(_cycle.CycleKey);
+        var replacement = AnimationManager.Instance.GetCycle(_cycle.CycleKey);
         int frames = 0;
         tile.TileAnimator.Cycled += _ =>
         {
@@ -208,7 +208,7 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
         tile.TileAnimator.StartAnimation();
         Assert.Equal(1, frames);
         Assert.False(tile.TileAnimator.IsCycling);
-        Assert.DoesNotContain(Tile.TilesAnimating, item => ReferenceEquals(item, tile));
+        Assert.DoesNotContain(AnimationManager.Instance.AnimatingTiles, item => ReferenceEquals(item, tile));
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
             Assert.Equal(1, disposed);
             Assert.True(sprite.IsDisposed);
             Assert.False(SpriteManager.Instance.Contains(sprite));
-            Assert.DoesNotContain(Tile.TilesAnimating, tile => ReferenceEquals(tile, sprite));
+            Assert.DoesNotContain(AnimationManager.Instance.AnimatingTiles, tile => ReferenceEquals(tile, sprite));
         }
         finally
         {
@@ -318,17 +318,17 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
     public void InspectionIsReadOnlyAndSteadyAdvancementDoesNotAllocate()
     {
         var tile = Start(0);
-        var view = Tile.TilesAnimating;
+        var view = AnimationManager.Instance.AnimatingTiles;
         Assert.Throws<NotSupportedException>(() => ((IList<Tile>)view).Remove(tile));
-        Assert.Same(view, Tile.TilesAnimating);
+        Assert.Same(view, AnimationManager.Instance.AnimatingTiles);
 
         for (int i = 0; i < 100; i++)
-            Tile.AdvanceAnimations(0);
+            AnimationManager.Instance.Update(0);
 
         long before = GC.GetAllocatedBytesForCurrentThread();
 
         for (int i = 0; i < 10_000; i++)
-            Tile.AdvanceAnimations(0);
+            AnimationManager.Instance.Update(0);
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         tile.TileAnimator.StopAnimation();
@@ -355,7 +355,7 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
     {
         long tick = (long)(seconds * HighResTimer.TicksPerSecond);
 
-        Tile.AdvanceAnimations(tick);
+        AnimationManager.Instance.Update(tick);
     }
 
     public void Dispose()

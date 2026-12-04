@@ -31,7 +31,7 @@ public abstract class RenderSurfaceHostBase : IDisposable
     protected RenderSurfaceHostBase()
     {
         Effects = new EffectsManager(this);
-        RenderSurfaceHostRegistry.Register(this);
+        RenderSurfaceHostRegistry.Instance.Register(this);
     }
 
     /// <summary>
@@ -481,6 +481,6 @@ public abstract class RenderSurfaceHostBase : IDisposable
             Effects.Dispose();
         }
 
-        RenderSurfaceHostRegistry.Unregister(this);
+        RenderSurfaceHostRegistry.Instance.Unregister(this);
     }
 }

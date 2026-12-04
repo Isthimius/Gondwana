@@ -107,7 +107,7 @@ its compression, encryption, entry addressing, and asset-type values are unchang
 
 Serializers use the existing owners to register and roll back runtime content. GANI
 materialization resolves canonical cycles internally, while game-facing
-`Cycle.GetAnimationCycle` continues to return playback clones. Failed single or multi-cycle
+`Engine.Instance.Managers.Animations.GetCycle` continues to return playback clones. Failed single or multi-cycle
 materialization restores the prior canonical object references and case-insensitive keys.
 GSPR rollback uses SpriteManager's internal immediate cleanup so partially created sprites
 leave no animation, collision or composite membership behind. Existing sprites survive.
@@ -207,3 +207,15 @@ existing behavior.
 
 Applications define save-game DTOs and reconstruction rules. See [[Game State Files]] for
 an application-owned save model and the distinction between content and gameplay progress.
+
+## Managers during materialization
+
+Serializers use independent managers without constructing Engine. Parsing definition DTOs does
+not register runtime objects; materializing scenes/cycles retains automatic registration. GANI
+canonical lookup and exact-instance rollback use AnimationManager. GSCN/GSPR use SceneManager
+and AnimationManager; GTS/GSND and provenance enumerate AssetManager's registered archives.
+Physical archive identity, named/anonymous streams and detached authoring ownership remain intact.
+
+EngineSerializers, native formats, optional references/provenance, loose/packed documents,
+multi-definition rollback and capture equivalence are unchanged. Dependencies are not loaded
+automatically. See [[Engine Architecture Overview]] for the object/manager/serializer boundary.

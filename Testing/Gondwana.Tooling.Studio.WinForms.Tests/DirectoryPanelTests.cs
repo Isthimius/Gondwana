@@ -42,7 +42,7 @@ public sealed partial class CompositionTests
         }
 
         var before = Directory.GetFiles(directory).ToDictionary(path => path, File.ReadAllBytes);
-        var registered = AssetsFile.AllAssetsFiles.ToArray();
+        var registered = AssetManager.Instance.GetAll().ToArray();
         using var panel = new DirectoryPanel(_ => { });
         panel.SetDirectory(directory);
         WaitForArchives(panel);
@@ -106,7 +106,7 @@ public sealed partial class CompositionTests
 
         Assert.Equal(2, sameNames.Length);
         Assert.NotEqual(sameNames[0], sameNames[1]);
-        Assert.Equal(registered, AssetsFile.AllAssetsFiles);
+        Assert.Equal(registered, AssetManager.Instance.GetAll());
         Assert.Equal(before.Keys.Order(), Directory.GetFiles(directory).Order());
 
         foreach (var file in before)

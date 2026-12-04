@@ -45,7 +45,7 @@ public sealed partial class CompositionTests
         WritePreviewImage(Path.Combine(root, "atlas.png"), Color.Blue);
         archive.Add(AssetTypes.Image, Path.Combine(root, "atlas.png"), "images/atlas.png");
         archive.Add(AssetTypes.Misc, "images/atlas", () => new MemoryStream([1, 2]));
-        var registrations = AssetsFile.AllAssetsFiles.ToArray();
+        var registrations = AssetManager.Instance.GetAll().ToArray();
         var sheetRegistrations = Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance.Names.ToArray();
 
         using (var session = PreviewSession(archive, AssetTypes.TilesheetDefinition, "definitions/world.gts"))
@@ -62,7 +62,7 @@ public sealed partial class CompositionTests
         using var stillOpen = archive[AssetTypes.Image, "images/atlas.png"];
         Assert.NotNull(stillOpen);
         Assert.Equal(saved, File.ReadAllBytes(path));
-        Assert.Equal(registrations, AssetsFile.AllAssetsFiles);
+        Assert.Equal(registrations, AssetManager.Instance.GetAll());
         Assert.Equal(sheetRegistrations, Gondwana.Drawing.Tilesheets.TilesheetRegistry.Instance.Names);
     });
 

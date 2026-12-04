@@ -29,7 +29,7 @@ If two sources conflict about current behavior, follow the precedence in `AGENTS
 
 - [`repository-map.md`](repository-map.md) — where the major runtime, adapter, demo, test, and tooling areas live.
 - [`documentation-map.md`](documentation-map.md) — which wiki topics explain a subsystem or concept.
-- [`runtime-collection-inventory.md`](runtime-collection-inventory.md) — collection owners, consumers, view/snapshot contracts and encapsulation decisions.
+- [`runtime-collection-inventory.md`](runtime-collection-inventory.md) — collection owners, registry migration, consumers, view/snapshot contracts and lifecycle decisions.
 - [`implementation-workflow.md`](implementation-workflow.md) — the preferred investigation, implementation, testing, and demo workflow.
 - [`studio-command-console.md`](studio-command-console.md) — planned command console phases and cross-session engineering handoff.
 

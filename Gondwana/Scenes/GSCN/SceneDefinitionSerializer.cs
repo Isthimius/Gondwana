@@ -506,7 +506,7 @@ public sealed partial class SceneDefinitionSerializer
 
         if (animationKey is not null)
         {
-            var cycle = Cycle.GetAnimationCycle(animationKey)
+            var cycle = AnimationManager.Instance.GetCycle(animationKey)
                         ?? throw new InvalidDataException(
                             $"GSCN references animation '{animationKey}', but no matching GANI/cycle is registered.");
 

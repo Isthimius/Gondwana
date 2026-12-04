@@ -23,7 +23,7 @@ public sealed class DefinitionDocumentTests : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        AssetsFile.ClearAll();
+        AssetManager.Instance.Clear();
         Directory.Delete(_root, true);
     }
 

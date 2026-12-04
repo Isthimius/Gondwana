@@ -121,7 +121,7 @@ world.torch
 
 ## Editing sequences and inspecting cycles
 
-`Cycle.GetAnimationCycle(key)` returns a playback clone with independent cursor and timing
+`Engine.Instance.Managers.Animations.GetCycle(key)` returns a playback clone with independent cursor and timing
 state. Keys are case-insensitive. `GetAnimationCycles()` returns a **detached mutable list**
 of the registered canonical objects; changing that list does not change registration.
 `GetAnimationCycleKeys()` likewise returns detached keys. Construction registers or replaces
@@ -251,8 +251,8 @@ For static terrain, leave it disabled. Enable it only for cells that actually an
 
 ## How animation advances
 
-`Tile.TilesAnimating` is a cached **live read-only view**, and
-`Tile.ActiveAnimationCount` reports current membership. Start and stop animations through
+`Engine.Instance.Managers.Animations.AnimatingTiles` is a cached **live read-only view**, and
+`Engine.Instance.Managers.Animations.ActiveAnimationCount` reports current membership. Start and stop animations through
 `TileAnimator.StartAnimation`, `StopAnimation`, or `IsCycling`. Disposing an animator or its
 tile removes its registration. Requesting sprite disposal prevents animation starts and further
 frame callbacks immediately; membership and resource cleanup remain deferred until the sprite sweep.
@@ -265,11 +265,11 @@ ones stopped and re-registered during the update, wait until the next update. A 
 disposal or cycle reassignment ends that animator's current catch-up pass. Reentrant updates
 are ignored. This traversal does not allocate or copy the active collection each update.
 
-When an animation starts, the owning tile is added to Gondwana's active `Tile.TilesAnimating` collection. During the engine update cycle, Gondwana advances each active tile's animator using the simulation clock.
+When an animation starts, the owning tile is added to Gondwana's active `Engine.Instance.Managers.Animations.AnimatingTiles` collection. During the engine update cycle, Gondwana advances each active tile's animator using the simulation clock.
 
 ```mermaid
 flowchart TD
-    E[Engine cycle] --> L[Active Tile.TilesAnimating]
+    E[Engine cycle] --> L[Active Engine.Instance.Managers.Animations.AnimatingTiles]
     L --> A[Animator.CycleAnimation]
     A -->|throttle elapsed| F[Advance FrameSequence]
     F --> C[Assign Tile.CurrentFrame]
@@ -380,3 +380,18 @@ Visual frames can change without changing collision bounds. Opt into `AdjustColl
 - [[Sprites]] — movable `Tile` objects
 - [[Timers and Engine Timing]] — simulation timing and engine cycles
 - [[Collision Detection]] — collision behavior and frame-dependent collision metadata
+
+## AnimationManager ownership
+
+`Engine.Instance.Managers.Animations` and `AnimationManager.Instance` expose the same independent
+singleton. It owns separate canonical and active registries. `new Cycle(...)` registers a
+canonical definition; clones do not register. Disposing a replaced cycle or playback clone
+cannot remove its replacement. GANI rollback restores exact previous canonical instances.
+`GetCycles()` returns a detached list of canonical references; `GetCycle(key)` returns a
+playback clone or null. Cycle identities remain case-insensitive.
+
+`ClearCycles()` disposes canonical definitions without clearing active playback. Tiles and
+animators manage active membership through start, stop and disposal. Cursor/boundary traversal
+preserves callback removal and reentry behavior without per-update copying; new or restarted
+registrations wait until the next pass. Both registries retain engine-thread access. See
+[[Engine Architecture Overview]] for the static API migration table.

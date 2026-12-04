@@ -163,7 +163,7 @@ public sealed partial class ViewerTests
 
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.True(Assert.Single(SpriteManager.Instance.AllSprites).TileAnimator.IsCycling);
-        var first = Assert.Single(Cycle.GetAnimationCycles(), candidate => candidate.CycleKey == "walk");
+        var first = Assert.Single(AnimationManager.Instance.GetCycles(), candidate => candidate.CycleKey == "walk");
         Assert.Equal("return", first.NextCycle.CycleKey);
         Assert.Same(first, first.NextCycle.NextCycle);
     }

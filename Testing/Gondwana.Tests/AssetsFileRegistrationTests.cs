@@ -62,7 +62,7 @@ public sealed class AssetsFileRegistrationTests
         try
         {
             using var runtime = AssetsFile.LoadOrCreate(path);
-            Assert.Contains(runtime, AssetsFile.AllAssetsFiles);
+            Assert.Contains(runtime, AssetManager.Instance.GetAll());
 
             using var authoring = AssetsFile.LoadOrCreate(
                 path,
@@ -70,11 +70,11 @@ public sealed class AssetsFileRegistrationTests
                 false,
                 register: false);
 
-            Assert.DoesNotContain(authoring, AssetsFile.AllAssetsFiles);
+            Assert.DoesNotContain(authoring, AssetManager.Instance.GetAll());
             authoring.Dispose();
-            Assert.Contains(runtime, AssetsFile.AllAssetsFiles);
+            Assert.Contains(runtime, AssetManager.Instance.GetAll());
             runtime.Dispose();
-            Assert.DoesNotContain(runtime, AssetsFile.AllAssetsFiles);
+            Assert.DoesNotContain(runtime, AssetManager.Instance.GetAll());
         }
         finally
         {
@@ -94,7 +94,7 @@ public sealed class AssetsFileRegistrationTests
         {
             File.WriteAllText(path, "not a zip archive");
             Assert.ThrowsAny<Exception>(() => AssetsFile.LoadOrCreate(path));
-            Assert.DoesNotContain(AssetsFile.AllAssetsFiles, package => package.FilePath == path);
+            Assert.DoesNotContain(AssetManager.Instance.GetAll(), package => package.FilePath == path);
         }
         finally
         {
@@ -131,7 +131,7 @@ public sealed class AssetsFileRegistrationTests
 
             using (loaded)
             {
-                Assert.DoesNotContain(loaded, AssetsFile.AllAssetsFiles);
+                Assert.DoesNotContain(loaded, AssetManager.Instance.GetAll());
                 using var entry = Assert.IsType<MemoryStream>(loaded.Get(AssetTypes.Image, "sprite.bin"));
                 Assert.Equal([1, 2, 3, 4], ((MemoryStream)entry).ToArray());
             }
@@ -149,11 +149,11 @@ public sealed class AssetsFileRegistrationTests
     public void FailedStreamLoadDoesNotLeaveRegisteredPackage()
     {
         using var stream = new MemoryStream("not a zip archive"u8.ToArray());
-        var before = AssetsFile.AllAssetsFiles.ToArray();
+        var before = AssetManager.Instance.GetAll().ToArray();
 
         Assert.ThrowsAny<Exception>(() => AssetsFile.Load(stream));
 
-        Assert.Equal(before, AssetsFile.AllAssetsFiles);
+        Assert.Equal(before, AssetManager.Instance.GetAll());
     }
 }
 

@@ -25,7 +25,7 @@ public sealed class SpriteAnimationGsprTests
             "cycle-clone-" + Guid.NewGuid(),
             hideTileOnCycleEnd: true);
 
-        var copy = Cycle.GetAnimationCycle(registered.CycleKey);
+        var copy = AnimationManager.Instance.GetCycle(registered.CycleKey);
         Assert.NotNull(copy);
         Assert.NotSame(registered, copy);
         Assert.True(copy.HideTileOnCycleEnd);

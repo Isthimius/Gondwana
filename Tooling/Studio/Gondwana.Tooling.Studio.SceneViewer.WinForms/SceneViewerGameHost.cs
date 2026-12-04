@@ -1,6 +1,7 @@
 using Gondwana.Configuration;
 using Gondwana.Diagnostics;
 using Gondwana.Drawing;
+using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Input.Keyboard;
 using Gondwana.Rendering.Views;
@@ -341,7 +342,7 @@ internal sealed class SceneViewerGameHost(
     {
         _animationsPaused = !_animationsPaused;
 
-        foreach (Tile tile in Tile.TilesAnimating.ToArray())
+        foreach (Tile tile in AnimationManager.Instance.AnimatingTiles.ToArray())
             tile.PauseAnimation = _animationsPaused;
 
         if (_diagnosticsWidget?.Visible == true)

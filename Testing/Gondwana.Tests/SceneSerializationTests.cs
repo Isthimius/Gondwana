@@ -51,7 +51,7 @@ public sealed class SceneSerializationTests
     public void SceneConstruction_RegistersOnlyRuntimeScenes()
     {
         using var scene = new Scene();
-        Assert.Contains(scene, Scene.GetAllScenes());
-        Assert.DoesNotContain(Scene.Empty, Scene.GetAllScenes());
+        Assert.Contains(scene, SceneManager.Instance.GetAll());
+        Assert.DoesNotContain(Scene.Empty, SceneManager.Instance.GetAll());
     }
 }

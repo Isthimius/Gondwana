@@ -329,7 +329,7 @@ public sealed partial class AudioDefinitionSerializer
     {
         var assetsPath = ResolveReferencePath(definition.AssetsFilePath!, baseDirectory);
 
-        var assetsFile = AssetsFile.AllAssetsFiles.FirstOrDefault(file => !string.IsNullOrWhiteSpace(file.SourcePath) &&
+        var assetsFile = AssetManager.Instance.GetAll().FirstOrDefault(file => !string.IsNullOrWhiteSpace(file.SourcePath) &&
                                                                           string.Equals(
                                                                               Path.GetFullPath(file.SourcePath),
                                                                               Path.GetFullPath(assetsPath),

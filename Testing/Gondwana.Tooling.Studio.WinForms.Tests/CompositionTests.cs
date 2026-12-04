@@ -202,7 +202,7 @@ public sealed partial class CompositionTests
     [Fact]
     public void EncryptedAssetToolbarSaveAsAdoptsPathWithoutRegisteringRuntimeAssets() => RunSta(directory =>
     {
-        var registry = AssetsFile.AllAssetsFiles.ToArray();
+        var registry = AssetManager.Instance.GetAll().ToArray();
         var source = Path.Combine(directory, "source.gaf");
 
         using (var assets = AssetsFile.LoadOrCreate(
@@ -228,7 +228,7 @@ public sealed partial class CompositionTests
         Assert.Equal(destination, editor.FilePath);
         Assert.False(editor.IsDirty);
         Assert.Same(document, studio.OpenDocument(destination));
-        Assert.Equal(registry, AssetsFile.AllAssetsFiles);
+        Assert.Equal(registry, AssetManager.Instance.GetAll());
 
         using (var saved = AssetsFile.LoadOrCreate(
                    destination,
@@ -242,10 +242,10 @@ public sealed partial class CompositionTests
         }
 
         Assert.ThrowsAny<Exception>(() => AssetsFile.LoadOrCreate(destination));
-        Assert.Equal(registry, AssetsFile.AllAssetsFiles);
+        Assert.Equal(registry, AssetManager.Instance.GetAll());
         document.Close();
         Assert.Null(editor.SaveRequested);
-        Assert.Equal(registry, AssetsFile.AllAssetsFiles);
+        Assert.Equal(registry, AssetManager.Instance.GetAll());
     });
 
     /// <summary>

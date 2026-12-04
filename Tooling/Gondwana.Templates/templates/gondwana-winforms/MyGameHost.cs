@@ -88,6 +88,8 @@ internal sealed class MyGameHost : WinFormsGameHost
     #region LoadContent overrides
 
     // TODO: Load non-tilesheet assets such as audio, fonts, and data files.
+    // Engine.Managers.Assets.LoadOrCreate(...) loads a registered archive.
+    // Engine.Managers also exposes Scenes, Animations, Timers and RenderSurfaces.
     /// <inheritdoc/>
     protected override void LoadAssets()
     {

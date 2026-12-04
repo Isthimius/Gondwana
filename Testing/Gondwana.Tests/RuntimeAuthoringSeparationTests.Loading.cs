@@ -148,12 +148,12 @@ public sealed partial class RuntimeAuthoringSeparationTests
             invalid["Sprites"]![0]!["SceneLayerId"] = "missing";
 
         var definitions = new[] { DeserializeMember(format, valid), DeserializeMember(format, invalid) };
-        int sceneCount = Gondwana.Scenes.Scene.GetAllScenes().Count;
+        int sceneCount = Gondwana.Scenes.SceneManager.Instance.GetAll().Count;
         int spriteCount = Gondwana.Drawing.Sprites.SpriteManager.Instance.Count;
-        int cycleCount = Gondwana.Drawing.Animation.Cycle.Count;
+        int cycleCount = Gondwana.Drawing.Animation.AnimationManager.Instance.CycleCount;
         Assert.Throws<InvalidDataException>(() => Materialize(definitions, document: true));
-        Assert.Equal(sceneCount, Gondwana.Scenes.Scene.GetAllScenes().Count);
+        Assert.Equal(sceneCount, Gondwana.Scenes.SceneManager.Instance.GetAll().Count);
         Assert.Equal(spriteCount, Gondwana.Drawing.Sprites.SpriteManager.Instance.Count);
-        Assert.Equal(cycleCount, Gondwana.Drawing.Animation.Cycle.Count);
+        Assert.Equal(cycleCount, Gondwana.Drawing.Animation.AnimationManager.Instance.CycleCount);
     }
 }
