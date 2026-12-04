@@ -66,7 +66,8 @@ public static partial class AudioDefinitionSerializer
     /// <param name="manager">The manager.</param>
     /// <remarks>
     /// Audio from anonymous stream-backed archives is copied into a media directory beside
-    /// the GSND file. The runtime resources and archive identities remain unchanged.
+    /// the GSND file using new filenames that preserve existing media. The runtime resources
+    /// and archive identities remain unchanged.
     /// </remarks>
     public static void Save(string filePath, AudioResourceManager manager)
     {
@@ -82,15 +83,14 @@ public static partial class AudioDefinitionSerializer
             var directory = Path.ChangeExtension(fullPath, ".audio");
             Directory.CreateDirectory(directory);
 
-            for (int i = 0; i < anonymousAudio.Count; i++)
+            foreach (var resource in anonymousAudio)
             {
-                var resource = anonymousAudio[i];
                 var runtime = manager.Get(resource.Key)!;
                 var extension = Path.GetExtension(runtime.SourceExtension ?? ".wav");
-                var mediaPath = Path.Combine(directory, $"{i}{extension}");
+                var mediaPath = Path.Combine(directory, $"{Guid.NewGuid():N}{extension}");
 
                 using (var source = runtime.AssetIdentifier!.Data)
-                using (var output = File.Create(mediaPath))
+                using (var output = new FileStream(mediaPath, FileMode.CreateNew, FileAccess.Write))
                     source.CopyTo(output);
 
                 resource.SourceKind = AudioResourceSourceKind.LooseFile;

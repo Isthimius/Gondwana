@@ -273,7 +273,8 @@ AudioDefinitionSerializer.Save(
 
 Saving the manager also exports media from anonymous stream-backed archives into a
 sibling `.audio` directory. GSND stores relative loose-file references to those copies;
-the runtime resources and archive identities are unchanged. Required media is persisted
+each export creates new media filenames so previously referenced loose media is preserved.
+The runtime resources and archive identities are unchanged. Required media is persisted
 by this runtime save overload, not by `FromManager` or definition-only conversion.
 
 ## Materializing runtime audio

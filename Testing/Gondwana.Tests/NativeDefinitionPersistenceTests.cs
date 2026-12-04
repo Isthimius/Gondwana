@@ -258,6 +258,46 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         Assert.True(File.Exists(sound.SourceFilePath));
     }
 
+    /// <summary>Repeated exports preserve media still referenced by previously loaded loose resources.</summary>
+    [Fact]
+    public void AnonymousStreamAudioResavePreservesExistingLooseMedia()
+    {
+        void LoadAnonymousSound(string name, byte[] bytes)
+        {
+            var path = Path.Combine(_root, "assets", name + ".gaf");
+
+            using (var archive = AssetsFile.LoadOrCreate(path))
+            {
+                using var data = new MemoryStream(bytes);
+                archive.Add(AssetTypes.Audio, name, data);
+                archive.Save();
+            }
+
+            using var source = File.OpenRead(path);
+            var anonymous = AssetsFile.Load(source);
+            AudioResourceManager.Instance.LoadFromEngineAssetsFile(anonymous);
+        }
+
+        byte[] originalBytes = [1, 2, 3, 4];
+        byte[] addedBytes = [5, 6, 7, 8];
+        var destination = Path.Combine(_root, "saves", "audio.gsnd");
+        LoadAnonymousSound("z.wav", originalBytes);
+        AudioDefinitionSerializer.Save(destination, AudioResourceManager.Instance);
+        Clear();
+        AudioDefinitionSerializer.LoadIntoManager(destination);
+        var originalMediaPath = AudioResourceManager.Instance.Get("z.wav")!.SourceFilePath!;
+
+        LoadAnonymousSound("a.wav", addedBytes);
+        AudioDefinitionSerializer.Save(destination, AudioResourceManager.Instance);
+        Assert.Equal(originalBytes, File.ReadAllBytes(originalMediaPath));
+        Clear();
+        AudioDefinitionSerializer.LoadIntoManager(destination);
+
+        Assert.Equal(2, AudioResourceManager.Instance.GetAll().Count);
+        Assert.Equal(originalBytes, AudioResourceManager.Instance.Get("z.wav")!.OriginalBytes);
+        Assert.Equal(addedBytes, AudioResourceManager.Instance.Get("a.wav")!.OriginalBytes);
+    }
+
     /// <summary>
     /// Verifies generated scene identities are captured and survive native export.
     /// </summary>
