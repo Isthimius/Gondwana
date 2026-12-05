@@ -105,7 +105,7 @@ Engine *-- TypedValueBag : ValueBag
 Engine *-- RuntimeProfiler : Profiler
 Engine --> EngineConfiguration : Configuration
 Engine --> EngineDispatcher : IEngineDispatcher
-Engine --> UiDispatcher : IUiDispatcher (when configured)
+Engine --> UiDispatcher
 EngineManagers --> SceneManager
 EngineManagers --> AnimationManager
 EngineManagers --> AssetManager
