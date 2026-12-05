@@ -52,7 +52,7 @@ A View determines:
 - projection, zoom, and per-layer transforms; and
 - View-bound DirectDrawings rendered above scene layers.
 
-For each View, Gondwana renders visible SceneLayers in order, then View overlays. Post-scene surface hooks and engine-plugin canvas hooks run after normal scene composition and before the frame is finalized.
+For each View, Gondwana renders visible SceneLayers in order, then View overlays. Layer virtual queries delegate drawable selection and ordering to static `SceneLayerRenderQuery`; SceneLayer retains fixed-grid snapshot eligibility and the renderer can use its existing streaming fast path. Post-scene surface hooks and engine-plugin canvas hooks run after normal scene composition and before the frame is finalized.
 
 The major divergence is **how Gondwana decides what portion of the scene to redraw**.
 
@@ -89,7 +89,7 @@ emitter membership uses `AddEmitter`, `RemoveEmitter` and `ClearEmitters`; see [
 
 On the normal desktop engine loop, `Engine.Cycle()` performs simulation/background work and then, when the foreground interval is due, enters `DoForegroundTasks(tick)`.
 
-Typical simulation work includes input polling, timers, animation advancement, sprite movement, collision handling, and camera updates.
+The loop drains `EngineDispatcher`, then refreshes gamepad hardware state on its cadence. Each simulation cycle raises `SimulationUpdating`, invokes the plugin pre-cycle hook, and enters background work: `BeforeBackgroundTasksExecute`, pre-cycle timers, keyboard/mouse/touch/gamepad polling, `Managers.Animations.Update`, `Managers.Sprites.MoveSprites`, scene-layer collision resolution, camera updates, and `AfterBackgroundTasksExecute`. A due frame runs next; cycle counters and the plugin post-cycle hook follow.
 
 Foreground work performs the rendering-state update and then treats CPU and GPU surfaces differently:
 
@@ -98,12 +98,16 @@ flowchart TD
     A["Engine.Cycle()"] --> B["Simulation / background work"]
     B --> C{"Foreground frame due?"}
     C -- No --> A
-    C -- Yes --> D["DirectDrawingManager.UpdateAll(tick)"]
+    C -- Yes --> P["Plugin pre-frame / BeforeFrameRender"]
+    P --> FX["Update surface Effects"]
+    FX --> D["Managers.DirectDrawings.UpdateAll(tick)"]
     D --> S["Desktop GPU hosts: record and publish snapshot"]
     S --> E["Bitmap hosts: render now"]
     E --> F["Bitmap hosts: present snapshot"]
     F --> G["AfterFrameRender"]
     G --> H["Desktop GL adapters request platform repaint"]
+    H --> T["Managers.Timers.RaiseEvents(PostCycle, tick)"]
+    T --> PF["Plugin post-frame"]
 ```
 
 Bitmap hosts are rendered and presented directly by the engine foreground pass.

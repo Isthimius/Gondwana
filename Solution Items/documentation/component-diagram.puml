@@ -3,7 +3,8 @@ title Gondwana - Project Components and Direct Dependencies
 ' ProjectReference edges, simplified to architectural dependencies.
 skinparam componentStyle rectangle
 skinparam shadowing false
-skinparam linetype ortho
+skinparam linetype polyline
+skinparam ranksep 60
 left to right direction
 
 package "Runtime libraries" {
@@ -37,15 +38,19 @@ package "Tooling / authoring" {
 }
 
 Hosting --> Core
+Hosting --> Widgets
 WinForms --> Core
 Avalonia --> Core
 Blazor --> Core
 Blazor --> Widgets
 Widgets --> Core
+WFHost --> Core
 WFHost --> Hosting
 WFHost --> WinForms
+AvHost --> Core
 AvHost --> Hosting
 AvHost --> Avalonia
+BlHost --> Core
 BlHost --> Hosting
 BlHost --> Blazor
 

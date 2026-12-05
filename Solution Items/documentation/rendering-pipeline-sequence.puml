@@ -17,23 +17,29 @@ participant "Desktop GPU adapter\n(GL paint callback)" as GL
 participant "GpuBackbuffer" as GPU
 
 == Simulation cycle ==
+Engine -> Engine : EngineDispatcher.Drain() in loop / Tick driver
 Engine -> Sim : RefreshGamepads (hardware cadence)
+Engine -> Engine : SimulationUpdating(simulationDelta)
 Engine -> Sim : Plugin pre-cycle
 Engine -> Sim : BeforeBackgroundTasksExecute
-Engine -> Sim : PreCycle timers, input pollers
-Engine -> Sim : Animations, movement, collisions, cameras
+Engine -> Sim : Managers.Timers.RaiseEvents(PreCycle, tick)
+Engine -> Sim : Keyboard / mouse / touch / gamepad pollers
+Engine -> Sim : Managers.Animations.Update(tick)
+Engine -> Sim : Managers.Sprites.MoveSprites(tick)
+Engine -> Sim : Managers.Scenes.GetAll(): layer collisions
+Engine -> Host : Managers.RenderSurfaces.All: camera updates
 Engine -> Sim : AfterBackgroundTasksExecute
 
 alt Foreground render due
   Engine -> Draw : Plugin pre-frame / BeforeFrameRender
   Engine -> Draw : Update Effects for each surface
-  Engine -> Draw : DirectDrawingManager.UpdateAll(tick)
+  Engine -> Draw : Managers.DirectDrawings.UpdateAll(tick)
   loop Each desktop GPU surface
     Engine -> Host : ProduceRenderFrameSnapshot(tick)
     Host -> Mail : TryBeginBuild()
     alt Free slot
       Mail --> Host : build slot
-      Host -> Recorder : Start / record full scene
+      Host -> Recorder : record full scene; layer virtual queries\ndelegate to static SceneLayerRenderQuery
       Recorder --> Host : immutable SKPicture commands
       Host -> Mail : Publish(slot, RenderFrameSnapshot)
       note right of Mail
@@ -58,7 +64,7 @@ alt Foreground render due
     Host -> CPU : ClearDirtyRectangle / BeginFrame()
   end
   Engine -> GL : AfterFrameRender triggers repaint request
-  Engine -> Sim : PostCycle timers
+  Engine -> Sim : Managers.Timers.RaiseEvents(PostCycle, tick)
   Engine -> Sim : Plugin post-frame
 end
 Engine -> Sim : CPS / plugin post-cycle

@@ -1,0 +1,94 @@
+@startuml runtime-registry-ownership-diagram
+title Gondwana - Runtime Membership and Local Ownership
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+class Engine
+class EngineManagers <<facade>>
+Engine *-- EngineManagers
+package "Independent singletons" {
+ class SceneManager
+ class AnimationManager
+ class AssetManager
+ class TimerManager
+ class RenderSurfaceHostRegistry
+ class AudioResourceManager
+ class DirectDrawingManager
+ class FontManager
+ class SpriteManager
+ class TilesheetRegistry
+ class SvgResourceManager
+}
+EngineManagers --> SceneManager : Scenes
+EngineManagers --> AnimationManager : Animations
+EngineManagers --> AssetManager : Assets
+EngineManagers --> TimerManager : Timers
+EngineManagers --> RenderSurfaceHostRegistry : RenderSurfaces
+EngineManagers --> AudioResourceManager : AudioResources
+EngineManagers --> DirectDrawingManager : DirectDrawings
+EngineManagers --> FontManager : Fonts
+EngineManagers --> SpriteManager : Sprites
+EngineManagers --> TilesheetRegistry : Tilesheets
+EngineManagers --> SvgResourceManager : SvgResources
+class Scene
+class SceneLayer
+class CollisionGroupRegistry
+class CollisionProfileRegistry
+class ColliderRegistry
+class Cycle
+class "Tile / Animator playback" as Playback
+class "AssetsFile (registered)" as Archive
+class "AssetsFile (detached)" as Detached
+class Timer
+class RenderSurfaceHostBase
+class AudioResource
+interface IDirectDrawable
+class SKTypeface
+class Sprite
+class Tilesheet
+class SvgResource
+SceneManager --> Scene : membership / Clear disposes
+Scene *-- SceneLayer : local layers
+Scene *-- CollisionGroupRegistry
+Scene *-- CollisionProfileRegistry
+SceneLayer *-- ColliderRegistry
+AnimationManager --> Cycle : canonical definitions / ClearCycles disposes
+AnimationManager --> Playback : active tile membership / Update
+Playback --> Cycle : per-object playback clone
+AssetManager --> Archive : registered archives / Clear disposes
+TimerManager --> Timer : Add / replacement / dispatch
+RenderSurfaceHostRegistry --> RenderSurfaceHostBase : membership only
+AudioResourceManager --> AudioResource : resources
+DirectDrawingManager --> IDirectDrawable : drawings / update coordination
+FontManager --> SKTypeface : cached fonts
+SpriteManager --> Sprite : sprites / movement
+TilesheetRegistry --> Tilesheet : tilesheets
+SvgResourceManager --> SvgResource : SVG resources
+note bottom of EngineManagers
+ Facade holds references, no registry state or lifecycle.
+ Each manager exposes .Instance; access does not initialize Engine.
+ Arrows denote references/membership, not exclusive lifetime ownership.
+ Filled diamonds denote local composition.
+ Membership changes go through owner APIs and object lifecycle;
+ inspection uses each owner's read-only views or snapshots.
+end note
+note right of Scene
+ Creation registers scenes (except Scene.Empty);
+ disposal unregisters them. Scene-local resources
+ are not separate global registries.
+end note
+note bottom of Detached
+ Caller-owned; not in AssetManager.
+ Creating/loading a registered archive registers it;
+ detached loading does not. Disposal unregisters registered archives.
+end note
+note right of Timer
+ Add registers; replacing a key does not dispose the old timer.
+ Dispose cannot unregister a replacement at the same key.
+end note
+note right of RenderSurfaceHostBase
+ Hosts register/unregister through their lifecycle.
+ Registry does not own host disposal.
+end note
+@enduml

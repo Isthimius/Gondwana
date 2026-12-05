@@ -1,0 +1,95 @@
+@startuml direct-drawing-class-diagram
+title Gondwana - DirectDrawing Types and Collaborators
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+interface IDrawable
+interface IDirectDrawable
+interface IDirectCompositeChild
+interface IDirectCompositeContainer
+interface IMovable
+class DirectDrawingManager <<singleton>>
+abstract class DirectDrawingBase
+abstract class DirectDrawingMovableBase
+abstract class "DirectShapeBase<TShape>" as Shape
+class "DirectLine / DirectPolyline / DirectPolygon\nDirectEllipse / DirectPath" as Primitives <<group>>
+class DirectRectangle
+class DirectImage
+class DirectSvg
+class TextBlock
+class ImageInstanceLayer
+class ParticleSurface
+class MovementController
+class DirectComposite
+class ColorPulse <<internal struct>>
+class DirectRectangleImageFill <<internal static>>
+class DirectRadialLight
+class DirectLightLayer
+abstract class "DirectDarknessOverlayBase<TSource>" as Darkness
+abstract class DirectDarknessRevealSource
+class DirectDarknessOverlay
+class DirectSceneLayerDarknessOverlay
+class "DirectDarknessOverlay.RevealSource" as ViewSource
+class "DirectSceneLayerDarknessOverlay.RevealSource" as LayerSource
+IDrawable <|-- IDirectDrawable
+IDirectDrawable <|-- IDirectCompositeChild
+IMovable <|-- IDirectCompositeChild
+IDirectDrawable <|.. DirectDrawingBase
+IDirectCompositeChild <|.. DirectDrawingMovableBase
+IDirectCompositeChild <|.. DirectComposite
+IDirectCompositeContainer <|.. DirectComposite
+DirectDrawingManager --> IDirectDrawable : registered membership / UpdateAll
+DirectDrawingBase <|-- DirectDrawingMovableBase
+DirectDrawingMovableBase <|-- Shape
+Shape <|-- Primitives
+DirectDrawingMovableBase <|-- DirectRectangle
+DirectDrawingMovableBase <|-- DirectImage
+DirectDrawingMovableBase <|-- DirectSvg
+DirectDrawingMovableBase <|-- TextBlock
+DirectDrawingMovableBase <|-- ImageInstanceLayer
+DirectDrawingMovableBase <|-- ParticleSurface
+DirectDrawingMovableBase *-- MovementController
+DirectComposite *-- MovementController
+DirectComposite --> IDirectCompositeChild : groups / propagates transforms
+DirectRectangle *-- ColorPulse : fill and border values
+TextBlock *-- ColorPulse : text value
+DirectRectangle ..> DirectRectangleImageFill : stateless image-fill operations
+DirectDrawingBase <|-- DirectRadialLight
+DirectDrawingBase <|-- Darkness
+Darkness <|-- DirectDarknessOverlay : TSource = own RevealSource
+Darkness <|-- DirectSceneLayerDarknessOverlay : TSource = own RevealSource
+Darkness *-- DirectDarknessRevealSource : typed source list
+DirectDarknessRevealSource <|-- ViewSource
+DirectDarknessRevealSource <|-- LayerSource
+DirectLightLayer *-- DirectRadialLight : owns / disposes
+Darkness --> DirectLightLayer : observes; does not dispose
+Darkness --> DirectRadialLight : tracks; does not dispose
+note bottom of DirectDrawingBase
+ View mode: screen bounds and view binding.
+ SceneLayer mode: world bounds and layer binding.
+ Animation partial contains fade/reveal state and advancement;
+ it is part of this class, not a separate runtime object.
+end note
+note bottom of TextBlock
+ Layout and Reveal partials are the same runtime class.
+ Owns layout cache, reveal state, paint and invalidation.
+ ColorPulse callers retain timing and resolved paint.
+end note
+note bottom of DirectRectangleImageFill
+ Fill images/bitmaps are borrowed; callers own their disposal.
+ Rectangle owns and disposes paints and the cached shader;
+ it retains the recording safety guard. Helper holds no resource state.
+end note
+note bottom of Darkness
+ Public generic base; TSource : DirectDarknessRevealSource.
+ Owns reveal sources, tracking subscriptions and mask rendering.
+ View overlay: viewport sizing and screen projection.
+ Layer overlay: world bounds and layer-relative projection.
+ Concrete nested RevealSource types preserve typed APIs.
+end note
+note bottom of DirectComposite
+ Lifecycle participant, not a DirectDrawingBase subclass.
+ Groups children without rendering pixels itself.
+end note
+@enduml

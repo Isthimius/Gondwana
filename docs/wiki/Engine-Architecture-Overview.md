@@ -14,7 +14,7 @@ For audio, start with [[Audio]] and `Gondwana/Audio`: the core owns
 
 ![Gondwana component dependencies](diagrams/component-diagram.svg)
 
-For the core class diagram and other rendering diagrams, see [[Architecture Diagrams]].
+The engine orchestrates work through manager and serializer facades. Their subsystem singletons remain independently accessible; the facades do not own registry state. See [[Architecture Diagrams]] for the core class, serialization, and rendering views.
 
 ---
 
@@ -41,6 +41,14 @@ For optional contributor-side C# formatting, run `./Tooling/scripts/Format-Code.
 ---
 
 # 🗺️ Reading Order
+
+## Runtime membership and ownership
+
+[![Runtime registry ownership](diagrams/runtime-registry-ownership-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/runtime-registry-ownership-diagram.svg)
+
+[View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/runtime-registry-ownership-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/runtime-registry-ownership-diagram.puml)
+
+Global scene membership is separate from each scene's layers and collision registries. AnimationManager also keeps canonical cycles separate from active tile playback; registration does not imply exclusive lifetime ownership of every tracked object.
 
 ## 1. Get the Big Picture First
 

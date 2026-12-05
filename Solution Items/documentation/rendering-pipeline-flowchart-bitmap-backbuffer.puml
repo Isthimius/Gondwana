@@ -13,7 +13,7 @@ start
 :Frame due at TargetFPS (or no throttle);
 :BeforeFrameRender;
 :Update surface effects;
-:Update DirectDrawings;
+:Managers.DirectDrawings.UpdateAll(tick);
 :RenderSurfaceHost.RenderToBackbuffer(tick);
 :BitmapBackbuffer.BeginFrame();
 :RenderBackbufferBegin;
@@ -40,6 +40,7 @@ else (no)
     :Collect dirty screen regions from layer RefreshQueues;
     :Clip to view, excluding blocking higher views;
     :Apply view presentation effects;
+    :Layer virtual drawable queries delegate\nto static SceneLayerRenderQuery;
     :Draw visible layers back-to-front,\nscene tiles, sprites, and layer drawings (if any);
     :Draw view overlays (also with zero visible layers);
     :Clear consumed layer RefreshQueues;
@@ -59,7 +60,7 @@ endif
 :Clear backbuffer dirty rectangle;
 :BitmapBackbuffer.BeginFrame()\n(prepare for next frame);
 :AfterFrameRender;
-:PostCycle timers;
+:Managers.Timers.RaiseEvents(PostCycle, tick);
 stop
 
 |Desktop UI thread|

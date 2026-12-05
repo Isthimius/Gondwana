@@ -1,265 +1,176 @@
 @startuml core-class-diagram
-title Gondwana Core - Principal Types and Relationships
-' Curated architectural class diagram, not an exhaustive API reference.
-' Checked against master: 2026-12-03.
+title Gondwana Core - Principal Types and Ownership Boundaries
+' Curated against current source, 2026-12-04; details live in focused diagrams.
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 hide empty members
 left to right direction
-
-package "Engine and configuration" {
-  class Engine <<singleton>> {
-    +{static} Instance : Engine
-    +ValueBag : TypedValueBag
-    +Configuration : EngineConfiguration
-    +Managers : EngineManagers
-    +Serializers : EngineSerializers
-    +Input : EngineInputSystems
-    +Initialize(...)
-    +Start()
-    +Start(uiContext)
-    +StartTimerDriven(uiContext)
-    +Tick()
-    +Stop()
-  }
-  class EngineConfiguration {
-    +TargetFPS
-    +VSync
-    +MsaaSampleCount
-    +RenderScale
-    +RenderScalingFilter
-    +TimerDrivenSimulationRate
-  }
-  class EngineManagers {
-    +AudioResources
-    +DirectDrawings
-    +Sprites
-    +Tilesheets
-    +SvgResources
-  }
-  class EngineSerializers {
-    +Tilesheets : TilesheetDefinitionSerializer
-    +Animations : AnimationDefinitionSerializer
-    +Scenes : SceneDefinitionSerializer
-    +Sprites : SpriteDefinitionSerializer
-    +Audio : AudioDefinitionSerializer
-  }
-
-  class EngineInputSystems {
-    +KeyboardEventPoller
-    +MouseEventPoller
-    +GamepadEventPoller
-    +TouchEventPoller
-    +GamepadManager
-  }
-  class TypedValueBag
-  interface IUiDispatcher
-  interface IEngineDispatcher
-  class UiDispatcher
-  class EngineDispatcher
+package "Engine orchestration" {
+ class Engine <<singleton>>
+ class EngineManagers <<facade>> {
+  +Scenes : SceneManager
+  +Animations : AnimationManager
+  +Assets : AssetManager
+  +Timers : TimerManager
+  +RenderSurfaces : RenderSurfaceHostRegistry
+  +AudioResources : AudioResourceManager
+  +DirectDrawings : DirectDrawingManager
+  +Fonts : FontManager
+  +Sprites : SpriteManager
+  +Tilesheets : TilesheetRegistry
+  +SvgResources : SvgResourceManager
+ }
+ class EngineSerializers <<facade>> {
+  +Tilesheets : TilesheetDefinitionSerializer
+  +Animations : AnimationDefinitionSerializer
+  +Scenes : SceneDefinitionSerializer
+  +Sprites : SpriteDefinitionSerializer
+  +Audio : AudioDefinitionSerializer
+ }
+ class EngineInputSystems
+ class EngineConfiguration
+ class TypedValueBag
+ class RuntimeProfiler
+ class EngineDispatcher
+ class UiDispatcher
 }
-
-package "Rendering" {
-  abstract class RenderSurfaceHostBase {
-    +Backbuffer : BackbufferBase
-    +Scene : Scene
-    +ViewManager : ViewManager
-    +Effects : EffectsManager
-    +GlRenderAndSnapshot()
-    +GlRenderToCanvas(destination)
-  }
-  class "RenderSurfaceHost<TBackbuffer>" as RenderSurfaceHost {
-    +Bind(scene, limitCameraToWorldBoundPx)
-    +RedrawDirtyRectangleOnly
-    ~ProduceRenderFrameSnapshot(tick)
-    ~RenderToBackbuffer(tick)
-    ~PresentBackbufferToAdapter()
-  }
-  abstract class RenderSurfaceAdapterBase {
-    +Width
-    +Height
-    +Presentation
-    +Present(image, src, dest)
-  }
-  abstract class BackbufferBase {
-    +Width
-    +Height
-    +Canvas
-    +ClearColor
-    +IsGlThreadRendered
-    #RequestResize(width, height)
-    #BeginFrame()
-    #EndFrame()
-    #Snapshot()
-  }
-  class BitmapBackbuffer
-  class GpuBackbuffer {
-    +VSync
-    +MsaaSampleCount
-    +EnsureInitialized(context)
-    +Initialize(context, width, height)
-    +RecordFrame()
-  }
-  class RecordingBackbuffer <<internal>>
-  class RenderFrameMailbox <<internal>> {
-    ~TryBeginBuild()
-    ~Publish(slot, frame)
-    ~TryAcquire()
-    ~Release(slot)
-  }
-  class RenderFrameSnapshot <<internal>> {
-    ~Width
-    ~Height
-    ~Replay(canvas)
-  }
-  class RenderSurfaceHostRegistry <<static>>
-  class ViewManager {
-    +Views
-    +UpdateCameras(deltaSeconds)
-  }
-  class View {
-    +Camera : Camera
-    +Viewport : Viewport
-    +ScreenPxToWorldPx(layer, point)
-    +WorldPxToScreenPx(layer, point)
-    +ScreenPxToGrid(layer, point)
-  }
-  class Camera {
-    +PositionPx
-    +PanTo(...)
-    +Follow(...)
-  }
-  class Viewport {
-    +TargetRectPx
-    +Zoom
-    +ScreenOffsetPx
-  }
-  class EffectsManager
+package "Independent singleton registries" {
+ class SceneManager <<singleton>>
+ class AnimationManager <<singleton>> {
+  canonical cycles
+  active tile playback membership
+ }
+ class AssetManager <<singleton>>
+ class TimerManager <<singleton>>
+ class RenderSurfaceHostRegistry <<singleton>>
+ class "Other independent managers" as OtherManagers <<group>> {
+  AudioResourceManager: AudioResource
+  DirectDrawingManager: IDirectDrawable
+  FontManager: SKTypeface
+  SpriteManager: Sprite
+  TilesheetRegistry: Tilesheet
+  SvgResourceManager: SvgResource
+ }
+ class AssetsFile
+ class Timer
 }
-
-package "Scene, drawing and animation" {
-  class Scene {
-    +SceneLayers
-    +VisibleSceneLayers
-    +FullRefreshNeeded
-  }
-  class SceneLayer {
-    +Parallax
-    +CoordinateSystem
-    +ColliderRegistry
-    +CollisionResolver
-  }
-  abstract class Tile {
-    +CurrentFrame : Frame
-    +TileAnimator : Animator
-  }
-  class SceneLayerTile
-  class Sprite {
-    +Movement : MovementController
-    +TranslateWorldPx(dx, dy)
-  }
-  class SpriteManager
-  class Frame <<struct>> {
-    +Tilesheet
-    +RegionName
-    +XTile
-    +YTile
-    +Overhang : Spacing
-    +TilePadding : Spacing
-  }
-  class Tilesheet {
-    +Name
-    +Regions
-    +GetRegion(name)
-    +GetFrame(regionName, x, y)
-  }
-  class TilesheetRegion {
-    +Area
-    +TileSize
-    +TilePadding
-    +RegionMargin
-    +Overhang
-  }
-  class TilesheetRegistry
-  class Animator {
-    +CurrentCycle : Cycle
-    +StartAnimation(...)
-    +CycleAnimation(tick)
-  }
-  class Cycle {
-    +CycleKey
-    +Sequence : FrameSequence
-    +ThrottleTime
-  }
-  class FrameSequence
-  class MovementController
-  class DirectDrawingManager {
-    +UpdateAll(tick)
-  }
-  abstract class DirectDrawingBase {
-    +Visible
-    +ZOrder
-    +Update(tick)
-  }
-  class DirectLightLayer
-  class DirectRadialLight
-  class DirectDarknessOverlay
+package "Scene and animation" {
+ class Scene
+ class SceneLayer {
+  -_sceneLayerTileArray : SceneLayerTile[,]
+  ~GetDrawablesInWorldRect(...)
+  ~IsFixedGridSnapshotFastPathEligible
+ }
+ class CollisionGroupRegistry
+ class CollisionProfileRegistry
+ class ColliderRegistry
+ class CollisionResolver <<internal>>
+ class RefreshQueue <<internal>>
+ interface ISceneLayerCoordinates <<internal>>
+ class SceneLayerRenderQuery <<internal static>>
+ abstract class Tile
+ class SceneLayerTile
+ class Sprite
+ class Animator
+ class Cycle
+ class Tilesheet
 }
-
-package "Collision model" {
-  interface ICollisionEntity
-  interface ICollisionMovableEntity
-  interface IMovableOnSceneLayer
-  interface ICollider
-  class ColliderRegistry
-  class CollisionResolver
+package "Principal drawings (full hierarchy in focused diagram)" {
+ abstract class DirectDrawingBase
+ abstract class DirectDrawingMovableBase
+ abstract class "DirectShapeBase<TShape>" as Shape
+ class DirectRectangle
+ class TextBlock
+ abstract class "DirectDarknessOverlayBase<TSource>" as Darkness
+ class DirectDarknessOverlay
+ class DirectSceneLayerDarknessOverlay
+ abstract class DirectDarknessRevealSource
 }
-
-Engine *-- TypedValueBag
-Engine *-- EngineManagers
-Engine *-- EngineSerializers
-Engine *-- EngineInputSystems
-Engine --> EngineConfiguration
-Engine --> RenderSurfaceHostRegistry
-UiDispatcher ..|> IUiDispatcher
-EngineDispatcher ..|> IEngineDispatcher
-
-RenderSurfaceHostBase <|-- RenderSurfaceHost
-RenderSurfaceHost *-- BackbufferBase
-RenderSurfaceHost *-- ViewManager
-RenderSurfaceHost --> RenderSurfaceAdapterBase
-RenderSurfaceHost --> Scene
-RenderSurfaceHostBase *-- EffectsManager
-RenderSurfaceHostRegistry o-- RenderSurfaceHostBase
-BackbufferBase <|-- BitmapBackbuffer
-BackbufferBase <|-- GpuBackbuffer
-BackbufferBase <|-- RecordingBackbuffer
-RenderSurfaceHostBase --> RenderFrameMailbox : desktop GPU
-RenderFrameMailbox o-- RenderFrameSnapshot
-ViewManager *-- View
-View *-- Camera
-View *-- Viewport
-
+package "Rendering composition" {
+ abstract class RenderSurfaceHostBase
+ class "RenderSurfaceHost<TBackbuffer>" as Host
+ class ViewManager
+ class View
+ class Camera
+ class Viewport
+ abstract class BackbufferBase
+ class BitmapBackbuffer
+ class GpuBackbuffer
+ class EffectsManager
+}
+Engine *-- EngineManagers : Managers
+Engine *-- EngineSerializers : Serializers
+Engine *-- EngineInputSystems : Input
+Engine *-- TypedValueBag : ValueBag
+Engine *-- RuntimeProfiler : Profiler
+Engine --> EngineConfiguration : Configuration
+Engine --> EngineDispatcher : IEngineDispatcher
+Engine --> UiDispatcher
+EngineManagers --> SceneManager
+EngineManagers --> AnimationManager
+EngineManagers --> AssetManager
+EngineManagers --> TimerManager
+EngineManagers --> RenderSurfaceHostRegistry
+EngineManagers --> OtherManagers : same singleton instances
+OtherManagers --> DirectDrawingBase : DirectDrawingManager (via IDirectDrawable)
+SceneManager --> Scene : membership / Clear disposes
+AnimationManager --> Cycle : canonical registration
+AnimationManager --> Tile : active playback membership
+AssetManager --> AssetsFile : registered archives only
+TimerManager --> Timer : registration / dispatch
+RenderSurfaceHostRegistry --> RenderSurfaceHostBase : membership, not disposal
 Scene *-- SceneLayer
-SceneLayer *-- SceneLayerTile
+Scene *-- CollisionGroupRegistry
+Scene *-- CollisionProfileRegistry
+SceneLayer *-- SceneLayerTile : private grid
+SceneLayer *-- ColliderRegistry
+SceneLayer *-- CollisionResolver
+SceneLayer *-- RefreshQueue
+SceneLayer --> ISceneLayerCoordinates : coordinate delegation
+SceneLayer ..> SceneLayerRenderQuery : stateless selection / ordering
 Tile <|-- SceneLayerTile
 Tile <|-- Sprite
 Tile *-- Animator
-Tile --> Frame
-Frame --> Tilesheet
-Tilesheet *-- TilesheetRegion
-TilesheetRegistry o-- Tilesheet
-Animator --> Cycle
-Cycle --> FrameSequence
-Sprite *-- MovementController
-SpriteManager o-- Sprite
-DirectDrawingManager o-- DirectDrawingBase
-DirectDrawingBase <|-- DirectRadialLight
-DirectDrawingBase <|-- DirectDarknessOverlay
-DirectLightLayer "1" *-- "0..*" DirectRadialLight : owns / disposes
-SceneLayer *-- ColliderRegistry
-SceneLayer *-- CollisionResolver
-Sprite ..|> IMovableOnSceneLayer
-Sprite ..|> ICollisionMovableEntity
-ICollisionMovableEntity --|> ICollisionEntity
+Animator --> Cycle : playback clone
+Tile --> Tilesheet : through CurrentFrame
+DirectDrawingBase <|-- DirectDrawingMovableBase
+DirectDrawingMovableBase <|-- Shape
+DirectDrawingMovableBase <|-- DirectRectangle
+DirectDrawingMovableBase <|-- TextBlock
+DirectDrawingBase <|-- Darkness
+Darkness <|-- DirectDarknessOverlay
+Darkness <|-- DirectSceneLayerDarknessOverlay
+Darkness *-- DirectDarknessRevealSource : typed sources
+RenderSurfaceHostBase <|-- Host
+Host --> Scene : bound scene
+Host *-- ViewManager
+Host *-- BackbufferBase
+RenderSurfaceHostBase *-- EffectsManager
+ViewManager *-- View
+View *-- Camera
+View *-- Viewport
+BackbufferBase <|-- BitmapBackbuffer
+BackbufferBase <|-- GpuBackbuffer
+note bottom of EngineManagers
+ References independent singletons; owns no registry state or lifecycle.
+ OtherManagers is a visual group, not a runtime type.
+ Membership is distinct from exclusive resource lifetime ownership.
+ Full resource and lifetime map: runtime-registry-ownership-diagram.
+end note
+note bottom of EngineSerializers
+ Five stateless singleton serializers, each independently accessible via .Instance.
+ Convert runtime objects to/from native definitions; managers retain resources.
+ Materialization uses supported registries and logical dependencies.
+ Authoring needs no Engine initialization. See native-content-serialization-diagram.
+end note
+note bottom of SceneLayer
+ Fixed-grid eligibility and invalidation stay here.
+ Virtual queries delegate to a static helper, not an owned service.
+end note
+note bottom of Darkness
+ TSource : DirectDarknessRevealSource.
+ Concrete overlays use their own nested RevealSource type.
+ View overlay projects to screen; layer overlay projects world bounds.
+ Partial files are parts of their containing runtime classes.
+end note
 @enduml

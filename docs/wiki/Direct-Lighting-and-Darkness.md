@@ -1707,3 +1707,7 @@ Use `DirectSceneLayerDarknessOverlay` when you want bounded fog/darkness that ph
 Use `TrackLight` or `TrackLightLayer` when you want the glow and reveal hole to stay synchronized automatically.
 
 The system is deliberately DirectDrawing-based, modular, and renderer-friendly. It gives Gondwana a practical first lighting/darkness workflow without turning the engine into a full lighting engine before it needs to be one. Cross-layer light spill, shadows, wall occlusion, and light bouncing remain intentionally out of scope.
+
+## Implementation relationships
+
+The [DirectDrawing hierarchy diagram](Architecture-Diagrams#directdrawing-hierarchy) shows `DirectDarknessOverlayBase<TSource>`, the two concrete overlays and their nested `RevealSource` types. The base owns reveal sources and tracking subscriptions. Tracked lights and light layers are observed, not disposed by an overlay; `DirectLightLayer` owns and disposes its lights.

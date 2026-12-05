@@ -20,8 +20,9 @@ flowchart LR
     D --> E[Request platform repaint]
     E --> F[GL acquires newest completed snapshot]
     F --> G[Replay into GpuBackbuffer]
-    G --> H[GPU snapshot and platform blit]
-    H --> I[Release frame ownership]
+    G --> H[GPU backbuffer snapshot]
+    H --> I[Release mailbox slot in finally]
+    I --> J[Platform blit and RecordFrame]
 ```
 
 The Engine does not wait for each visual frame to be drawn. GL does not acquire the broad simulation gate for ordinary replay and never traverses the live scene. CPU query, sorting, and command recording still cost time on the Engine thread; this change does not eliminate that work.

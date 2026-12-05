@@ -13,10 +13,16 @@ start
 repeat
   :Run simulation / background work;
   if (Foreground frame due?) then (yes)
-    :Update surface effects and DirectDrawings;
+    :Update surface effects;
+    :Managers.DirectDrawings.UpdateAll(tick);
     :TryBeginBuild() in 3-slot mailbox;
     if (Free slot available?) then (yes)
       :Resolve views, scene, layers,\nvisibility, animation and geometry;
+      :General layer queries delegate to SceneLayerRenderQuery;
+      note right
+        Fixed-grid eligibility stays on SceneLayer.
+        Renderer retains its existing streaming fast path.
+      end note
       :Record immutable SKPicture commands\nwith RecordingBackbuffer;
       :Publish RenderFrameSnapshot;
       :Recycle previously published, unacquired frame;

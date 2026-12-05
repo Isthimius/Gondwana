@@ -86,31 +86,11 @@ That panel remains at the same screen location even while the camera moves throu
 
 The DirectDrawing system is built around a small set of interfaces and base classes.
 
-```text
-IDirectDrawable
-    |
-    +-- DirectDrawingBase
-    |       |
-    |       +-- DirectDrawingMovableBase
-    |               |
-    |               +-- DirectRectangle
-    |               +-- DirectShapeBase<TShape>
-    |               |       +-- DirectLine
-    |               |       +-- DirectPolyline
-    |               |       +-- DirectPolygon
-    |               |       +-- DirectEllipse
-    |               |       +-- DirectPath
-    |               +-- DirectImage
-    |               +-- DirectSvg
-    |               +-- TextBlock
-    |               +-- ImageInstanceLayer
-    |               +-- ParticleSurface
-    |
-    +-- IDirectCompositeChild
-            |
-            +-- DirectDrawingMovableBase
-            +-- DirectComposite
-```
+[![DirectDrawing hierarchy](diagrams/direct-drawing-class-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/direct-drawing-class-diagram.svg)
+
+[View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/direct-drawing-class-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/direct-drawing-class-diagram.puml)
+
+`IDirectDrawable` extends `IDrawable` and `IDisposable`. `DirectDrawingMovableBase` adds `IDirectCompositeChild` and a `MovementController`; `DirectComposite` implements the child and container contracts directly. The generic darkness base shares mask rendering and tracking, while its concrete overlays retain view- and scene-layer-specific projection.
 
 `DirectComposite` is slightly different from the normal drawing classes: it participates in the DirectDrawing lifecycle but does not itself render pixels. Instead, it manages other direct drawings as a group.
 
