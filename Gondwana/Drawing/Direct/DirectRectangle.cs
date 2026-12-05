@@ -620,13 +620,14 @@ public class DirectRectangle : DirectDrawingMovableBase
     }
 
     /// <summary>
-    /// Stops all active color pulsing animations (fill and border), reverting to static colors.
+    /// Stops all active color pulsing animations (fill and border).
     /// </summary>
     /// <returns>This <see cref="DirectRectangle"/> instance for method chaining.</returns>
     /// <remarks>
     /// <para>
-    /// After calling this method, the rectangle's fill and border colors are restored to the values
-    /// set by <see cref="SetColor"/> and <see cref="SetBorderColor"/>. The pulse animation state
+    /// The fill retains its current paint color. The border returns to the explicit color set by
+    /// <see cref="SetBorderColor"/>, or matches the current fill when no border color is set.
+    /// Call <see cref="SetColor"/> after stopping to apply a specific fill color. The pulse animation state
     /// (period, wave type, colors) is preserved but disabled, so you can re-enable it later by
     /// calling <see cref="PulseFill"/> or <see cref="PulseBorder"/> again.
     /// </para>
@@ -638,7 +639,7 @@ public class DirectRectangle : DirectDrawingMovableBase
     {
         _fillPulse.Stop();
         _borderPulse.Stop();
-        RebuildPaints(); // restore fill/border to SetColor/SetBorderColor values
+        RebuildPaints(); // restore the configured border or match the retained fill
         ForceRefresh();
         return this;
     }

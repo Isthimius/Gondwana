@@ -278,17 +278,19 @@ public sealed class TextBlockRevealCharacterizationTests
     }
 
     [Fact]
-    public void ReplacingWordRevealTextRetainsOriginalBoundaries()
+    public void ReplacingWordRevealTextRebuildsBoundariesAndCompletesSafely()
     {
-        // Existing defect documented in docs/ai/text-block-refactor-findings.md.
         using var fixture = new TextBlockTestFixture();
         var text = fixture.Text;
+        var events = CaptureEvents(text);
         text.SetText("one two").StartWordReveal(16f, enablePauses: false);
         text.Update(Tick(0));
         text.Update(Tick(1));
         text.SetText("x");
         text.Update(Tick(2));
-        Assert.Throws<IndexOutOfRangeException>(() => text.Update(Tick(3)));
+        text.Update(Tick(3));
+        Assert.Equal(new[] { "reveal:one ", "complete:x" }, events);
+        Assert.Equal(TextBlock.TextRevealMode.None, text.TextRevealModeValue);
     }
 
     private static List<string> CaptureEvents(TextBlock text)

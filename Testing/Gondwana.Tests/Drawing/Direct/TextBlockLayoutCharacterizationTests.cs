@@ -45,13 +45,13 @@ public sealed class TextBlockLayoutCharacterizationTests
     [Theory]
     [InlineData("WW WW")]
     [InlineData("WW\nWW")]
-    public void ManualRevealCountsLaidOutCharactersAcrossLines(string content)
+    public void ManualRevealCountsOriginalCharactersAcrossLines(string content)
     {
         using var fixture = new TextBlockTestFixture();
         using var reference = new TextBlockTestFixture();
         var size = new Size((int)MathF.Ceiling(Measure("WW")) + 1, 100);
         fixture.Text.SetSize(size).SetText(content).RevealSetCount(3);
-        reference.Text.SetSize(size).SetText("WW\nW");
+        reference.Text.SetSize(size).SetText("WW");
         Assert.Equal(reference.Render(), fixture.Render());
         Assert.Equal(new[] { "WW", "WW" }, fixture.Text.Lines);
     }
@@ -133,9 +133,8 @@ public sealed class TextBlockLayoutCharacterizationTests
     [Theory]
     [InlineData(DirectDrawingMode.SceneLayer)]
     [InlineData(DirectDrawingMode.View)]
-    public void ZoomRebuildsWorldLayoutAndReturningToOneRetainsTheExistingCache(DirectDrawingMode mode)
+    public void ZoomRebuildsWorldLayoutAndReturningToOneRestoresNativeMetrics(DirectDrawingMode mode)
     {
-        // The world-mode return-to-one cache behavior is an existing documented defect.
         using var fixture = new TextBlockTestFixture(mode);
         fixture.Text.SetText("A");
         fixture.Render();
@@ -144,24 +143,23 @@ public sealed class TextBlockLayoutCharacterizationTests
         float zoomedHeight = fixture.Text.LineHeight;
         Assert.Equal(mode == DirectDrawingMode.SceneLayer ? nativeHeight * 2f : nativeHeight, zoomedHeight);
         fixture.Render();
-        Assert.Equal(zoomedHeight, fixture.Text.LineHeight);
+        Assert.Equal(nativeHeight, fixture.Text.LineHeight);
         fixture.Text.SetText("A");
         fixture.Render();
         Assert.Equal(nativeHeight, fixture.Text.LineHeight);
     }
 
     [Fact]
-    public void AutoShrinkDrawStopsAboveMinimumWhileMeasurementReachesMinimum()
+    public void AutoShrinkDrawAndMeasurementBothReachMinimum()
     {
-        // Existing minimum-size stopping behavior is documented separately from this refactor.
         using var fixture = new TextBlockTestFixture();
         fixture.Text.SetSize(new Size(100, 1)).SetText("W").SetFont(SKTypeface.Default, 20f, minSize: 10f);
         fixture.Render();
-        Assert.Equal(NaturalLineHeight(11f), fixture.Text.LineHeight);
+        Assert.Equal(NaturalLineHeight(10f), fixture.Text.LineHeight);
         fixture.Text.MeasureMaximumVerticalScrollOffsetPx();
         Assert.Equal(NaturalLineHeight(10f), fixture.Text.LineHeight);
         fixture.Render();
-        Assert.Equal(NaturalLineHeight(11f), fixture.Text.LineHeight);
+        Assert.Equal(NaturalLineHeight(10f), fixture.Text.LineHeight);
         Assert.Equal(20f, fixture.Text.FontSize);
     }
 
