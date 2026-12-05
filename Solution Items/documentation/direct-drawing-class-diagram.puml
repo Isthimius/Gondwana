@@ -77,9 +77,9 @@ note bottom of TextBlock
  ColorPulse callers retain timing and resolved paint.
 end note
 note bottom of DirectRectangleImageFill
- Rectangle owns image resources and cached paint/shader,
- including recording safety and disposal.
- Helper holds no resource state.
+ Fill images/bitmaps are borrowed; callers own their disposal.
+ Rectangle owns and disposes paints and the cached shader;
+ it retains the recording safety guard. Helper holds no resource state.
 end note
 note bottom of Darkness
  Public generic base; TSource : DirectDarknessRevealSource.
