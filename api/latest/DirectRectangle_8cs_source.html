@@ -370,398 +370,398 @@ $(function(){initNavTree('DirectRectangle_8cs_source.html','',''); });
 <div class="line"><a id="l00620" name="l00620"></a><span class="lineno">  620</span>    }</div>
 </div>
 <div class="line"><a id="l00621" name="l00621"></a><span class="lineno">  621</span></div>
-<div class="foldopen" id="foldopen00637" data-start="{" data-end="}">
-<div class="line"><a id="l00637" name="l00637"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a311c1cda35145755c37eb74c627fecc5">  637</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a311c1cda35145755c37eb74c627fecc5">StopPulses</a>()</div>
-<div class="line"><a id="l00638" name="l00638"></a><span class="lineno">  638</span>    {</div>
-<div class="line"><a id="l00639" name="l00639"></a><span class="lineno">  639</span>        _fillPulse.Stop();</div>
-<div class="line"><a id="l00640" name="l00640"></a><span class="lineno">  640</span>        _borderPulse.Stop();</div>
-<div class="line"><a id="l00641" name="l00641"></a><span class="lineno">  641</span>        RebuildPaints(); <span class="comment">// restore fill/border to SetColor/SetBorderColor values</span></div>
-<div class="line"><a id="l00642" name="l00642"></a><span class="lineno">  642</span>        ForceRefresh();</div>
-<div class="line"><a id="l00643" name="l00643"></a><span class="lineno">  643</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
-<div class="line"><a id="l00644" name="l00644"></a><span class="lineno">  644</span>    }</div>
+<div class="foldopen" id="foldopen00638" data-start="{" data-end="}">
+<div class="line"><a id="l00638" name="l00638"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a311c1cda35145755c37eb74c627fecc5">  638</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a311c1cda35145755c37eb74c627fecc5">StopPulses</a>()</div>
+<div class="line"><a id="l00639" name="l00639"></a><span class="lineno">  639</span>    {</div>
+<div class="line"><a id="l00640" name="l00640"></a><span class="lineno">  640</span>        _fillPulse.Stop();</div>
+<div class="line"><a id="l00641" name="l00641"></a><span class="lineno">  641</span>        _borderPulse.Stop();</div>
+<div class="line"><a id="l00642" name="l00642"></a><span class="lineno">  642</span>        RebuildPaints(); <span class="comment">// restore the configured border or match the retained fill</span></div>
+<div class="line"><a id="l00643" name="l00643"></a><span class="lineno">  643</span>        ForceRefresh();</div>
+<div class="line"><a id="l00644" name="l00644"></a><span class="lineno">  644</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
+<div class="line"><a id="l00645" name="l00645"></a><span class="lineno">  645</span>    }</div>
 </div>
-<div class="line"><a id="l00645" name="l00645"></a><span class="lineno">  645</span></div>
-<div class="foldopen" id="foldopen00683" data-start="{" data-end="}">
-<div class="line"><a id="l00683" name="l00683"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a669165cb610647b5a58d5a189119a4b4">  683</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a669165cb610647b5a58d5a189119a4b4">SetFillPattern</a>(</div>
-<div class="line"><a id="l00684" name="l00684"></a><span class="lineno">  684</span>        SKBitmap bitmap,</div>
-<div class="line"><a id="l00685" name="l00685"></a><span class="lineno">  685</span>        SKShaderTileMode tileX = SKShaderTileMode.Repeat,</div>
-<div class="line"><a id="l00686" name="l00686"></a><span class="lineno">  686</span>        SKShaderTileMode tileY = SKShaderTileMode.Repeat,</div>
-<div class="line"><a id="l00687" name="l00687"></a><span class="lineno">  687</span>        <span class="keywordtype">float</span> scale = 1f,</div>
-<div class="line"><a id="l00688" name="l00688"></a><span class="lineno">  688</span>        SKPoint? offsetPx = <span class="keyword">null</span>,</div>
-<div class="line"><a id="l00689" name="l00689"></a><span class="lineno">  689</span>        SKFilterQuality filterQuality = SKFilterQuality.None)</div>
-<div class="line"><a id="l00690" name="l00690"></a><span class="lineno">  690</span>    {</div>
-<div class="line"><a id="l00691" name="l00691"></a><span class="lineno">  691</span>        ArgumentNullException.ThrowIfNull(bitmap);</div>
-<div class="line"><a id="l00692" name="l00692"></a><span class="lineno">  692</span> </div>
-<div class="line"><a id="l00693" name="l00693"></a><span class="lineno">  693</span>        scale = <span class="keywordtype">float</span>.IsFinite(scale) &amp;&amp; scale &gt; 0f</div>
-<div class="line"><a id="l00694" name="l00694"></a><span class="lineno">  694</span>            ? scale</div>
-<div class="line"><a id="l00695" name="l00695"></a><span class="lineno">  695</span>            : <span class="keywordflow">throw</span> <span class="keyword">new</span> ArgumentOutOfRangeException(</div>
-<div class="line"><a id="l00696" name="l00696"></a><span class="lineno">  696</span>                nameof(scale),</div>
-<div class="line"><a id="l00697" name="l00697"></a><span class="lineno">  697</span>                <span class="stringliteral">&quot;Pattern scale must be finite and greater than zero.&quot;</span>);</div>
-<div class="line"><a id="l00698" name="l00698"></a><span class="lineno">  698</span> </div>
-<div class="line"><a id="l00699" name="l00699"></a><span class="lineno">  699</span>        var m = SKMatrix.CreateScale(scale, scale);</div>
-<div class="line"><a id="l00700" name="l00700"></a><span class="lineno">  700</span> </div>
-<div class="line"><a id="l00701" name="l00701"></a><span class="lineno">  701</span>        <span class="keywordflow">if</span> (offsetPx is { } o)</div>
-<div class="line"><a id="l00702" name="l00702"></a><span class="lineno">  702</span>            m = m.PostConcat(SKMatrix.CreateTranslation(o.X, o.Y));</div>
-<div class="line"><a id="l00703" name="l00703"></a><span class="lineno">  703</span> </div>
-<div class="line"><a id="l00704" name="l00704"></a><span class="lineno">  704</span>        SKShader newShader = SKShader.CreateBitmap(</div>
-<div class="line"><a id="l00705" name="l00705"></a><span class="lineno">  705</span>            bitmap,</div>
-<div class="line"><a id="l00706" name="l00706"></a><span class="lineno">  706</span>            tileX,</div>
-<div class="line"><a id="l00707" name="l00707"></a><span class="lineno">  707</span>            tileY,</div>
-<div class="line"><a id="l00708" name="l00708"></a><span class="lineno">  708</span>            m);</div>
-<div class="line"><a id="l00709" name="l00709"></a><span class="lineno">  709</span> </div>
-<div class="line"><a id="l00710" name="l00710"></a><span class="lineno">  710</span>        _fillPaint.Shader = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l00711" name="l00711"></a><span class="lineno">  711</span>        _fillShader?.Dispose();</div>
-<div class="line"><a id="l00712" name="l00712"></a><span class="lineno">  712</span>        _fillShader = newShader;</div>
-<div class="line"><a id="l00713" name="l00713"></a><span class="lineno">  713</span> </div>
-<div class="line"><a id="l00714" name="l00714"></a><span class="lineno">  714</span>        _fillImage = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l00715" name="l00715"></a><span class="lineno">  715</span>        _fillBitmap = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l00716" name="l00716"></a><span class="lineno">  716</span> </div>
-<div class="line"><a id="l00717" name="l00717"></a><span class="lineno">  717</span>        _fillPaint.Shader = _fillShader;</div>
-<div class="line"><a id="l00718" name="l00718"></a><span class="lineno">  718</span>        _fillPaint.FilterQuality = filterQuality; <span class="comment">// or Low/Medium/High</span></div>
-<div class="line"><a id="l00719" name="l00719"></a><span class="lineno">  719</span> </div>
-<div class="line"><a id="l00720" name="l00720"></a><span class="lineno">  720</span>        <span class="comment">// Ensure we&#39;re in filled mode for visibility</span></div>
-<div class="line"><a id="l00721" name="l00721"></a><span class="lineno">  721</span>        _isFilled = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00722" name="l00722"></a><span class="lineno">  722</span>        ForceRefresh();</div>
-<div class="line"><a id="l00723" name="l00723"></a><span class="lineno">  723</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
-<div class="line"><a id="l00724" name="l00724"></a><span class="lineno">  724</span>    }</div>
+<div class="line"><a id="l00646" name="l00646"></a><span class="lineno">  646</span></div>
+<div class="foldopen" id="foldopen00684" data-start="{" data-end="}">
+<div class="line"><a id="l00684" name="l00684"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a669165cb610647b5a58d5a189119a4b4">  684</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a669165cb610647b5a58d5a189119a4b4">SetFillPattern</a>(</div>
+<div class="line"><a id="l00685" name="l00685"></a><span class="lineno">  685</span>        SKBitmap bitmap,</div>
+<div class="line"><a id="l00686" name="l00686"></a><span class="lineno">  686</span>        SKShaderTileMode tileX = SKShaderTileMode.Repeat,</div>
+<div class="line"><a id="l00687" name="l00687"></a><span class="lineno">  687</span>        SKShaderTileMode tileY = SKShaderTileMode.Repeat,</div>
+<div class="line"><a id="l00688" name="l00688"></a><span class="lineno">  688</span>        <span class="keywordtype">float</span> scale = 1f,</div>
+<div class="line"><a id="l00689" name="l00689"></a><span class="lineno">  689</span>        SKPoint? offsetPx = <span class="keyword">null</span>,</div>
+<div class="line"><a id="l00690" name="l00690"></a><span class="lineno">  690</span>        SKFilterQuality filterQuality = SKFilterQuality.None)</div>
+<div class="line"><a id="l00691" name="l00691"></a><span class="lineno">  691</span>    {</div>
+<div class="line"><a id="l00692" name="l00692"></a><span class="lineno">  692</span>        ArgumentNullException.ThrowIfNull(bitmap);</div>
+<div class="line"><a id="l00693" name="l00693"></a><span class="lineno">  693</span> </div>
+<div class="line"><a id="l00694" name="l00694"></a><span class="lineno">  694</span>        scale = <span class="keywordtype">float</span>.IsFinite(scale) &amp;&amp; scale &gt; 0f</div>
+<div class="line"><a id="l00695" name="l00695"></a><span class="lineno">  695</span>            ? scale</div>
+<div class="line"><a id="l00696" name="l00696"></a><span class="lineno">  696</span>            : <span class="keywordflow">throw</span> <span class="keyword">new</span> ArgumentOutOfRangeException(</div>
+<div class="line"><a id="l00697" name="l00697"></a><span class="lineno">  697</span>                nameof(scale),</div>
+<div class="line"><a id="l00698" name="l00698"></a><span class="lineno">  698</span>                <span class="stringliteral">&quot;Pattern scale must be finite and greater than zero.&quot;</span>);</div>
+<div class="line"><a id="l00699" name="l00699"></a><span class="lineno">  699</span> </div>
+<div class="line"><a id="l00700" name="l00700"></a><span class="lineno">  700</span>        var m = SKMatrix.CreateScale(scale, scale);</div>
+<div class="line"><a id="l00701" name="l00701"></a><span class="lineno">  701</span> </div>
+<div class="line"><a id="l00702" name="l00702"></a><span class="lineno">  702</span>        <span class="keywordflow">if</span> (offsetPx is { } o)</div>
+<div class="line"><a id="l00703" name="l00703"></a><span class="lineno">  703</span>            m = m.PostConcat(SKMatrix.CreateTranslation(o.X, o.Y));</div>
+<div class="line"><a id="l00704" name="l00704"></a><span class="lineno">  704</span> </div>
+<div class="line"><a id="l00705" name="l00705"></a><span class="lineno">  705</span>        SKShader newShader = SKShader.CreateBitmap(</div>
+<div class="line"><a id="l00706" name="l00706"></a><span class="lineno">  706</span>            bitmap,</div>
+<div class="line"><a id="l00707" name="l00707"></a><span class="lineno">  707</span>            tileX,</div>
+<div class="line"><a id="l00708" name="l00708"></a><span class="lineno">  708</span>            tileY,</div>
+<div class="line"><a id="l00709" name="l00709"></a><span class="lineno">  709</span>            m);</div>
+<div class="line"><a id="l00710" name="l00710"></a><span class="lineno">  710</span> </div>
+<div class="line"><a id="l00711" name="l00711"></a><span class="lineno">  711</span>        _fillPaint.Shader = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l00712" name="l00712"></a><span class="lineno">  712</span>        _fillShader?.Dispose();</div>
+<div class="line"><a id="l00713" name="l00713"></a><span class="lineno">  713</span>        _fillShader = newShader;</div>
+<div class="line"><a id="l00714" name="l00714"></a><span class="lineno">  714</span> </div>
+<div class="line"><a id="l00715" name="l00715"></a><span class="lineno">  715</span>        _fillImage = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l00716" name="l00716"></a><span class="lineno">  716</span>        _fillBitmap = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l00717" name="l00717"></a><span class="lineno">  717</span> </div>
+<div class="line"><a id="l00718" name="l00718"></a><span class="lineno">  718</span>        _fillPaint.Shader = _fillShader;</div>
+<div class="line"><a id="l00719" name="l00719"></a><span class="lineno">  719</span>        _fillPaint.FilterQuality = filterQuality; <span class="comment">// or Low/Medium/High</span></div>
+<div class="line"><a id="l00720" name="l00720"></a><span class="lineno">  720</span> </div>
+<div class="line"><a id="l00721" name="l00721"></a><span class="lineno">  721</span>        <span class="comment">// Ensure we&#39;re in filled mode for visibility</span></div>
+<div class="line"><a id="l00722" name="l00722"></a><span class="lineno">  722</span>        _isFilled = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00723" name="l00723"></a><span class="lineno">  723</span>        ForceRefresh();</div>
+<div class="line"><a id="l00724" name="l00724"></a><span class="lineno">  724</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
+<div class="line"><a id="l00725" name="l00725"></a><span class="lineno">  725</span>    }</div>
 </div>
-<div class="line"><a id="l00725" name="l00725"></a><span class="lineno">  725</span></div>
-<div class="foldopen" id="foldopen00742" data-start="{" data-end="}">
-<div class="line"><a id="l00742" name="l00742"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ac390bba823fd40d46c2516c9dc168382">  742</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ac390bba823fd40d46c2516c9dc168382">SetFillImage</a>(</div>
-<div class="line"><a id="l00743" name="l00743"></a><span class="lineno">  743</span>        SKBitmap bitmap,</div>
-<div class="line"><a id="l00744" name="l00744"></a><span class="lineno">  744</span>        <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751">ImageFillMode</a> mode = <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751">ImageFillMode</a>.Stretch,</div>
-<div class="line"><a id="l00745" name="l00745"></a><span class="lineno">  745</span>        <span class="keywordtype">float</span> scale = 1f,</div>
-<div class="line"><a id="l00746" name="l00746"></a><span class="lineno">  746</span>        SKPoint? offsetPx = <span class="keyword">null</span>,</div>
-<div class="line"><a id="l00747" name="l00747"></a><span class="lineno">  747</span>        SKFilterQuality filterQuality = SKFilterQuality.Medium)</div>
-<div class="line"><a id="l00748" name="l00748"></a><span class="lineno">  748</span>    {</div>
-<div class="line"><a id="l00749" name="l00749"></a><span class="lineno">  749</span>        ArgumentNullException.ThrowIfNull(bitmap);</div>
-<div class="line"><a id="l00750" name="l00750"></a><span class="lineno">  750</span> </div>
-<div class="line"><a id="l00751" name="l00751"></a><span class="lineno">  751</span>        SetFillImageCore(</div>
-<div class="line"><a id="l00752" name="l00752"></a><span class="lineno">  752</span>            image: <span class="keyword">null</span>,</div>
-<div class="line"><a id="l00753" name="l00753"></a><span class="lineno">  753</span>            bitmap: bitmap,</div>
-<div class="line"><a id="l00754" name="l00754"></a><span class="lineno">  754</span>            mode: mode,</div>
-<div class="line"><a id="l00755" name="l00755"></a><span class="lineno">  755</span>            scale: scale,</div>
-<div class="line"><a id="l00756" name="l00756"></a><span class="lineno">  756</span>            offsetPx: offsetPx,</div>
-<div class="line"><a id="l00757" name="l00757"></a><span class="lineno">  757</span>            filterQuality: filterQuality);</div>
-<div class="line"><a id="l00758" name="l00758"></a><span class="lineno">  758</span> </div>
-<div class="line"><a id="l00759" name="l00759"></a><span class="lineno">  759</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
-<div class="line"><a id="l00760" name="l00760"></a><span class="lineno">  760</span>    }</div>
+<div class="line"><a id="l00726" name="l00726"></a><span class="lineno">  726</span></div>
+<div class="foldopen" id="foldopen00743" data-start="{" data-end="}">
+<div class="line"><a id="l00743" name="l00743"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ac390bba823fd40d46c2516c9dc168382">  743</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ac390bba823fd40d46c2516c9dc168382">SetFillImage</a>(</div>
+<div class="line"><a id="l00744" name="l00744"></a><span class="lineno">  744</span>        SKBitmap bitmap,</div>
+<div class="line"><a id="l00745" name="l00745"></a><span class="lineno">  745</span>        <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751">ImageFillMode</a> mode = <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751">ImageFillMode</a>.Stretch,</div>
+<div class="line"><a id="l00746" name="l00746"></a><span class="lineno">  746</span>        <span class="keywordtype">float</span> scale = 1f,</div>
+<div class="line"><a id="l00747" name="l00747"></a><span class="lineno">  747</span>        SKPoint? offsetPx = <span class="keyword">null</span>,</div>
+<div class="line"><a id="l00748" name="l00748"></a><span class="lineno">  748</span>        SKFilterQuality filterQuality = SKFilterQuality.Medium)</div>
+<div class="line"><a id="l00749" name="l00749"></a><span class="lineno">  749</span>    {</div>
+<div class="line"><a id="l00750" name="l00750"></a><span class="lineno">  750</span>        ArgumentNullException.ThrowIfNull(bitmap);</div>
+<div class="line"><a id="l00751" name="l00751"></a><span class="lineno">  751</span> </div>
+<div class="line"><a id="l00752" name="l00752"></a><span class="lineno">  752</span>        SetFillImageCore(</div>
+<div class="line"><a id="l00753" name="l00753"></a><span class="lineno">  753</span>            image: <span class="keyword">null</span>,</div>
+<div class="line"><a id="l00754" name="l00754"></a><span class="lineno">  754</span>            bitmap: bitmap,</div>
+<div class="line"><a id="l00755" name="l00755"></a><span class="lineno">  755</span>            mode: mode,</div>
+<div class="line"><a id="l00756" name="l00756"></a><span class="lineno">  756</span>            scale: scale,</div>
+<div class="line"><a id="l00757" name="l00757"></a><span class="lineno">  757</span>            offsetPx: offsetPx,</div>
+<div class="line"><a id="l00758" name="l00758"></a><span class="lineno">  758</span>            filterQuality: filterQuality);</div>
+<div class="line"><a id="l00759" name="l00759"></a><span class="lineno">  759</span> </div>
+<div class="line"><a id="l00760" name="l00760"></a><span class="lineno">  760</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
+<div class="line"><a id="l00761" name="l00761"></a><span class="lineno">  761</span>    }</div>
 </div>
-<div class="line"><a id="l00761" name="l00761"></a><span class="lineno">  761</span></div>
-<div class="foldopen" id="foldopen00778" data-start="{" data-end="}">
-<div class="line"><a id="l00778" name="l00778"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a7766a108382e01e6962e1a9ea076f88b">  778</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a7766a108382e01e6962e1a9ea076f88b">SetFillImage</a>(</div>
-<div class="line"><a id="l00779" name="l00779"></a><span class="lineno">  779</span>        SKImage image,</div>
-<div class="line"><a id="l00780" name="l00780"></a><span class="lineno">  780</span>        <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751">ImageFillMode</a> mode = <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751">ImageFillMode</a>.Stretch,</div>
-<div class="line"><a id="l00781" name="l00781"></a><span class="lineno">  781</span>        <span class="keywordtype">float</span> scale = 1f,</div>
-<div class="line"><a id="l00782" name="l00782"></a><span class="lineno">  782</span>        SKPoint? offsetPx = <span class="keyword">null</span>,</div>
-<div class="line"><a id="l00783" name="l00783"></a><span class="lineno">  783</span>        SKFilterQuality filterQuality = SKFilterQuality.Medium)</div>
-<div class="line"><a id="l00784" name="l00784"></a><span class="lineno">  784</span>    {</div>
-<div class="line"><a id="l00785" name="l00785"></a><span class="lineno">  785</span>        ArgumentNullException.ThrowIfNull(image);</div>
-<div class="line"><a id="l00786" name="l00786"></a><span class="lineno">  786</span> </div>
-<div class="line"><a id="l00787" name="l00787"></a><span class="lineno">  787</span>        SetFillImageCore(</div>
-<div class="line"><a id="l00788" name="l00788"></a><span class="lineno">  788</span>            image: image,</div>
-<div class="line"><a id="l00789" name="l00789"></a><span class="lineno">  789</span>            bitmap: <span class="keyword">null</span>,</div>
-<div class="line"><a id="l00790" name="l00790"></a><span class="lineno">  790</span>            mode: mode,</div>
-<div class="line"><a id="l00791" name="l00791"></a><span class="lineno">  791</span>            scale: scale,</div>
-<div class="line"><a id="l00792" name="l00792"></a><span class="lineno">  792</span>            offsetPx: offsetPx,</div>
-<div class="line"><a id="l00793" name="l00793"></a><span class="lineno">  793</span>            filterQuality: filterQuality);</div>
-<div class="line"><a id="l00794" name="l00794"></a><span class="lineno">  794</span> </div>
-<div class="line"><a id="l00795" name="l00795"></a><span class="lineno">  795</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
-<div class="line"><a id="l00796" name="l00796"></a><span class="lineno">  796</span>    }</div>
+<div class="line"><a id="l00762" name="l00762"></a><span class="lineno">  762</span></div>
+<div class="foldopen" id="foldopen00779" data-start="{" data-end="}">
+<div class="line"><a id="l00779" name="l00779"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a7766a108382e01e6962e1a9ea076f88b">  779</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a7766a108382e01e6962e1a9ea076f88b">SetFillImage</a>(</div>
+<div class="line"><a id="l00780" name="l00780"></a><span class="lineno">  780</span>        SKImage image,</div>
+<div class="line"><a id="l00781" name="l00781"></a><span class="lineno">  781</span>        <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751">ImageFillMode</a> mode = <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751">ImageFillMode</a>.Stretch,</div>
+<div class="line"><a id="l00782" name="l00782"></a><span class="lineno">  782</span>        <span class="keywordtype">float</span> scale = 1f,</div>
+<div class="line"><a id="l00783" name="l00783"></a><span class="lineno">  783</span>        SKPoint? offsetPx = <span class="keyword">null</span>,</div>
+<div class="line"><a id="l00784" name="l00784"></a><span class="lineno">  784</span>        SKFilterQuality filterQuality = SKFilterQuality.Medium)</div>
+<div class="line"><a id="l00785" name="l00785"></a><span class="lineno">  785</span>    {</div>
+<div class="line"><a id="l00786" name="l00786"></a><span class="lineno">  786</span>        ArgumentNullException.ThrowIfNull(image);</div>
+<div class="line"><a id="l00787" name="l00787"></a><span class="lineno">  787</span> </div>
+<div class="line"><a id="l00788" name="l00788"></a><span class="lineno">  788</span>        SetFillImageCore(</div>
+<div class="line"><a id="l00789" name="l00789"></a><span class="lineno">  789</span>            image: image,</div>
+<div class="line"><a id="l00790" name="l00790"></a><span class="lineno">  790</span>            bitmap: <span class="keyword">null</span>,</div>
+<div class="line"><a id="l00791" name="l00791"></a><span class="lineno">  791</span>            mode: mode,</div>
+<div class="line"><a id="l00792" name="l00792"></a><span class="lineno">  792</span>            scale: scale,</div>
+<div class="line"><a id="l00793" name="l00793"></a><span class="lineno">  793</span>            offsetPx: offsetPx,</div>
+<div class="line"><a id="l00794" name="l00794"></a><span class="lineno">  794</span>            filterQuality: filterQuality);</div>
+<div class="line"><a id="l00795" name="l00795"></a><span class="lineno">  795</span> </div>
+<div class="line"><a id="l00796" name="l00796"></a><span class="lineno">  796</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
+<div class="line"><a id="l00797" name="l00797"></a><span class="lineno">  797</span>    }</div>
 </div>
-<div class="line"><a id="l00797" name="l00797"></a><span class="lineno">  797</span></div>
-<div class="foldopen" id="foldopen00802" data-start="{" data-end="}">
-<div class="line"><a id="l00802" name="l00802"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#afad1efdf2f9f5e8aa9fad202473788c6">  802</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#afad1efdf2f9f5e8aa9fad202473788c6">ClearFillImage</a>()</div>
-<div class="line"><a id="l00803" name="l00803"></a><span class="lineno">  803</span>    {</div>
-<div class="line"><a id="l00804" name="l00804"></a><span class="lineno">  804</span>        _fillImage = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l00805" name="l00805"></a><span class="lineno">  805</span>        _fillBitmap = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l00806" name="l00806"></a><span class="lineno">  806</span>        ForceRefresh();</div>
-<div class="line"><a id="l00807" name="l00807"></a><span class="lineno">  807</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
-<div class="line"><a id="l00808" name="l00808"></a><span class="lineno">  808</span>    }</div>
+<div class="line"><a id="l00798" name="l00798"></a><span class="lineno">  798</span></div>
+<div class="foldopen" id="foldopen00803" data-start="{" data-end="}">
+<div class="line"><a id="l00803" name="l00803"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#afad1efdf2f9f5e8aa9fad202473788c6">  803</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#afad1efdf2f9f5e8aa9fad202473788c6">ClearFillImage</a>()</div>
+<div class="line"><a id="l00804" name="l00804"></a><span class="lineno">  804</span>    {</div>
+<div class="line"><a id="l00805" name="l00805"></a><span class="lineno">  805</span>        _fillImage = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l00806" name="l00806"></a><span class="lineno">  806</span>        _fillBitmap = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l00807" name="l00807"></a><span class="lineno">  807</span>        ForceRefresh();</div>
+<div class="line"><a id="l00808" name="l00808"></a><span class="lineno">  808</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
+<div class="line"><a id="l00809" name="l00809"></a><span class="lineno">  809</span>    }</div>
 </div>
-<div class="line"><a id="l00809" name="l00809"></a><span class="lineno">  809</span></div>
-<div class="foldopen" id="foldopen00823" data-start="{" data-end="}">
-<div class="line"><a id="l00823" name="l00823"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ae15c4f69e1706ba944838f4ab16715ad">  823</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ae15c4f69e1706ba944838f4ab16715ad">ClearFillPattern</a>()</div>
-<div class="line"><a id="l00824" name="l00824"></a><span class="lineno">  824</span>    {</div>
-<div class="line"><a id="l00825" name="l00825"></a><span class="lineno">  825</span>        _fillPaint.Shader = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l00826" name="l00826"></a><span class="lineno">  826</span>        _fillShader?.<a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abe6cc2ae40b89ec2448711065d4f172c">Dispose</a>();</div>
-<div class="line"><a id="l00827" name="l00827"></a><span class="lineno">  827</span>        _fillShader = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l00828" name="l00828"></a><span class="lineno">  828</span>        ForceRefresh();</div>
-<div class="line"><a id="l00829" name="l00829"></a><span class="lineno">  829</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
-<div class="line"><a id="l00830" name="l00830"></a><span class="lineno">  830</span>    }</div>
+<div class="line"><a id="l00810" name="l00810"></a><span class="lineno">  810</span></div>
+<div class="foldopen" id="foldopen00824" data-start="{" data-end="}">
+<div class="line"><a id="l00824" name="l00824"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ae15c4f69e1706ba944838f4ab16715ad">  824</a></span>    <span class="keyword">public</span> DirectRectangle <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ae15c4f69e1706ba944838f4ab16715ad">ClearFillPattern</a>()</div>
+<div class="line"><a id="l00825" name="l00825"></a><span class="lineno">  825</span>    {</div>
+<div class="line"><a id="l00826" name="l00826"></a><span class="lineno">  826</span>        _fillPaint.Shader = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l00827" name="l00827"></a><span class="lineno">  827</span>        _fillShader?.<a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abe6cc2ae40b89ec2448711065d4f172c">Dispose</a>();</div>
+<div class="line"><a id="l00828" name="l00828"></a><span class="lineno">  828</span>        _fillShader = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l00829" name="l00829"></a><span class="lineno">  829</span>        ForceRefresh();</div>
+<div class="line"><a id="l00830" name="l00830"></a><span class="lineno">  830</span>        <span class="keywordflow">return</span> <span class="keyword">this</span>;</div>
+<div class="line"><a id="l00831" name="l00831"></a><span class="lineno">  831</span>    }</div>
 </div>
-<div class="line"><a id="l00831" name="l00831"></a><span class="lineno">  831</span></div>
-<div class="foldopen" id="foldopen00859" data-start="{" data-end="}">
-<div class="line"><a id="l00859" name="l00859"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a801c259d59c101239fd5947109e542f1">  859</a></span>    <span class="keyword">public</span> <span class="keyword">override</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a801c259d59c101239fd5947109e542f1">Update</a>(<span class="keywordtype">long</span> tick)</div>
-<div class="line"><a id="l00860" name="l00860"></a><span class="lineno">  860</span>    {</div>
-<div class="line"><a id="l00861" name="l00861"></a><span class="lineno">  861</span>        <span class="keywordflow">if</span> (tick &lt;= <a class="code hl_variable" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#a4599d3cd99c7ec5ede8d1bf0c3155068">_lastTick</a>)</div>
-<div class="line"><a id="l00862" name="l00862"></a><span class="lineno">  862</span>            <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00863" name="l00863"></a><span class="lineno">  863</span> </div>
-<div class="line"><a id="l00864" name="l00864"></a><span class="lineno">  864</span>        <span class="comment">// no previous tick assume first frame, so skip dt-based updates</span></div>
-<div class="line"><a id="l00865" name="l00865"></a><span class="lineno">  865</span>        <span class="keywordflow">if</span> (_pulseLastTick &gt; 0)</div>
-<div class="line"><a id="l00866" name="l00866"></a><span class="lineno">  866</span>        {</div>
-<div class="line"><a id="l00867" name="l00867"></a><span class="lineno">  867</span>            <span class="keywordtype">float</span> dt = HighResTimer.GetDuration(_pulseLastTick, tick);</div>
-<div class="line"><a id="l00868" name="l00868"></a><span class="lineno">  868</span>            _timeSec += dt;</div>
-<div class="line"><a id="l00869" name="l00869"></a><span class="lineno">  869</span>        }</div>
-<div class="line"><a id="l00870" name="l00870"></a><span class="lineno">  870</span> </div>
-<div class="line"><a id="l00871" name="l00871"></a><span class="lineno">  871</span>        _pulseLastTick = tick;</div>
-<div class="line"><a id="l00872" name="l00872"></a><span class="lineno">  872</span> </div>
-<div class="line"><a id="l00873" name="l00873"></a><span class="lineno">  873</span>        <span class="keywordtype">bool</span> changed = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00874" name="l00874"></a><span class="lineno">  874</span> </div>
-<div class="line"><a id="l00875" name="l00875"></a><span class="lineno">  875</span>        <span class="keywordflow">if</span> (_fillPulse.Enabled)</div>
-<div class="line"><a id="l00876" name="l00876"></a><span class="lineno">  876</span>        {</div>
-<div class="line"><a id="l00877" name="l00877"></a><span class="lineno">  877</span>            var c = _fillPulse.GetColor(_timeSec);</div>
-<div class="line"><a id="l00878" name="l00878"></a><span class="lineno">  878</span> </div>
-<div class="line"><a id="l00879" name="l00879"></a><span class="lineno">  879</span>            <span class="keywordflow">if</span> (_fillPaint.Color != c)</div>
-<div class="line"><a id="l00880" name="l00880"></a><span class="lineno">  880</span>            {</div>
-<div class="line"><a id="l00881" name="l00881"></a><span class="lineno">  881</span>                _fillPaint.Color = c;</div>
-<div class="line"><a id="l00882" name="l00882"></a><span class="lineno">  882</span>                changed = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00883" name="l00883"></a><span class="lineno">  883</span>            }</div>
-<div class="line"><a id="l00884" name="l00884"></a><span class="lineno">  884</span>        }</div>
-<div class="line"><a id="l00885" name="l00885"></a><span class="lineno">  885</span> </div>
-<div class="line"><a id="l00886" name="l00886"></a><span class="lineno">  886</span>        <span class="keywordflow">if</span> (_borderPulse.Enabled)</div>
-<div class="line"><a id="l00887" name="l00887"></a><span class="lineno">  887</span>        {</div>
-<div class="line"><a id="l00888" name="l00888"></a><span class="lineno">  888</span>            var c = _borderPulse.GetColor(_timeSec);</div>
-<div class="line"><a id="l00889" name="l00889"></a><span class="lineno">  889</span> </div>
-<div class="line"><a id="l00890" name="l00890"></a><span class="lineno">  890</span>            <span class="keywordflow">if</span> (_strokePaint.Color != c)</div>
-<div class="line"><a id="l00891" name="l00891"></a><span class="lineno">  891</span>            {</div>
-<div class="line"><a id="l00892" name="l00892"></a><span class="lineno">  892</span>                _strokePaint.Color = c; <span class="comment">// paint-only override</span></div>
-<div class="line"><a id="l00893" name="l00893"></a><span class="lineno">  893</span>                ForceRefresh();</div>
-<div class="line"><a id="l00894" name="l00894"></a><span class="lineno">  894</span>            }</div>
-<div class="line"><a id="l00895" name="l00895"></a><span class="lineno">  895</span>        }</div>
-<div class="line"><a id="l00896" name="l00896"></a><span class="lineno">  896</span> </div>
-<div class="line"><a id="l00897" name="l00897"></a><span class="lineno">  897</span>        <span class="keywordflow">if</span> (changed)</div>
-<div class="line"><a id="l00898" name="l00898"></a><span class="lineno">  898</span>        {</div>
-<div class="line"><a id="l00899" name="l00899"></a><span class="lineno">  899</span>            _needsRebuildPaints = <span class="keyword">false</span>; <span class="comment">// we already set paints directly</span></div>
-<div class="line"><a id="l00900" name="l00900"></a><span class="lineno">  900</span>            ForceRefresh(); <span class="comment">// request redraw</span></div>
-<div class="line"><a id="l00901" name="l00901"></a><span class="lineno">  901</span>        }</div>
-<div class="line"><a id="l00902" name="l00902"></a><span class="lineno">  902</span> </div>
-<div class="line"><a id="l00903" name="l00903"></a><span class="lineno">  903</span>        base.Update(tick);</div>
-<div class="line"><a id="l00904" name="l00904"></a><span class="lineno">  904</span>    }</div>
+<div class="line"><a id="l00832" name="l00832"></a><span class="lineno">  832</span></div>
+<div class="foldopen" id="foldopen00860" data-start="{" data-end="}">
+<div class="line"><a id="l00860" name="l00860"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a801c259d59c101239fd5947109e542f1">  860</a></span>    <span class="keyword">public</span> <span class="keyword">override</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a801c259d59c101239fd5947109e542f1">Update</a>(<span class="keywordtype">long</span> tick)</div>
+<div class="line"><a id="l00861" name="l00861"></a><span class="lineno">  861</span>    {</div>
+<div class="line"><a id="l00862" name="l00862"></a><span class="lineno">  862</span>        <span class="keywordflow">if</span> (tick &lt;= <a class="code hl_variable" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#a4599d3cd99c7ec5ede8d1bf0c3155068">_lastTick</a>)</div>
+<div class="line"><a id="l00863" name="l00863"></a><span class="lineno">  863</span>            <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00864" name="l00864"></a><span class="lineno">  864</span> </div>
+<div class="line"><a id="l00865" name="l00865"></a><span class="lineno">  865</span>        <span class="comment">// no previous tick assume first frame, so skip dt-based updates</span></div>
+<div class="line"><a id="l00866" name="l00866"></a><span class="lineno">  866</span>        <span class="keywordflow">if</span> (_pulseLastTick &gt; 0)</div>
+<div class="line"><a id="l00867" name="l00867"></a><span class="lineno">  867</span>        {</div>
+<div class="line"><a id="l00868" name="l00868"></a><span class="lineno">  868</span>            <span class="keywordtype">float</span> dt = HighResTimer.GetDuration(_pulseLastTick, tick);</div>
+<div class="line"><a id="l00869" name="l00869"></a><span class="lineno">  869</span>            _timeSec += dt;</div>
+<div class="line"><a id="l00870" name="l00870"></a><span class="lineno">  870</span>        }</div>
+<div class="line"><a id="l00871" name="l00871"></a><span class="lineno">  871</span> </div>
+<div class="line"><a id="l00872" name="l00872"></a><span class="lineno">  872</span>        _pulseLastTick = tick;</div>
+<div class="line"><a id="l00873" name="l00873"></a><span class="lineno">  873</span> </div>
+<div class="line"><a id="l00874" name="l00874"></a><span class="lineno">  874</span>        <span class="keywordtype">bool</span> changed = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00875" name="l00875"></a><span class="lineno">  875</span> </div>
+<div class="line"><a id="l00876" name="l00876"></a><span class="lineno">  876</span>        <span class="keywordflow">if</span> (_fillPulse.Enabled)</div>
+<div class="line"><a id="l00877" name="l00877"></a><span class="lineno">  877</span>        {</div>
+<div class="line"><a id="l00878" name="l00878"></a><span class="lineno">  878</span>            var c = _fillPulse.GetColor(_timeSec);</div>
+<div class="line"><a id="l00879" name="l00879"></a><span class="lineno">  879</span> </div>
+<div class="line"><a id="l00880" name="l00880"></a><span class="lineno">  880</span>            <span class="keywordflow">if</span> (_fillPaint.Color != c)</div>
+<div class="line"><a id="l00881" name="l00881"></a><span class="lineno">  881</span>            {</div>
+<div class="line"><a id="l00882" name="l00882"></a><span class="lineno">  882</span>                _fillPaint.Color = c;</div>
+<div class="line"><a id="l00883" name="l00883"></a><span class="lineno">  883</span>                changed = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00884" name="l00884"></a><span class="lineno">  884</span>            }</div>
+<div class="line"><a id="l00885" name="l00885"></a><span class="lineno">  885</span>        }</div>
+<div class="line"><a id="l00886" name="l00886"></a><span class="lineno">  886</span> </div>
+<div class="line"><a id="l00887" name="l00887"></a><span class="lineno">  887</span>        <span class="keywordflow">if</span> (_borderPulse.Enabled)</div>
+<div class="line"><a id="l00888" name="l00888"></a><span class="lineno">  888</span>        {</div>
+<div class="line"><a id="l00889" name="l00889"></a><span class="lineno">  889</span>            var c = _borderPulse.GetColor(_timeSec);</div>
+<div class="line"><a id="l00890" name="l00890"></a><span class="lineno">  890</span> </div>
+<div class="line"><a id="l00891" name="l00891"></a><span class="lineno">  891</span>            <span class="keywordflow">if</span> (_strokePaint.Color != c)</div>
+<div class="line"><a id="l00892" name="l00892"></a><span class="lineno">  892</span>            {</div>
+<div class="line"><a id="l00893" name="l00893"></a><span class="lineno">  893</span>                _strokePaint.Color = c; <span class="comment">// paint-only override</span></div>
+<div class="line"><a id="l00894" name="l00894"></a><span class="lineno">  894</span>                ForceRefresh();</div>
+<div class="line"><a id="l00895" name="l00895"></a><span class="lineno">  895</span>            }</div>
+<div class="line"><a id="l00896" name="l00896"></a><span class="lineno">  896</span>        }</div>
+<div class="line"><a id="l00897" name="l00897"></a><span class="lineno">  897</span> </div>
+<div class="line"><a id="l00898" name="l00898"></a><span class="lineno">  898</span>        <span class="keywordflow">if</span> (changed)</div>
+<div class="line"><a id="l00899" name="l00899"></a><span class="lineno">  899</span>        {</div>
+<div class="line"><a id="l00900" name="l00900"></a><span class="lineno">  900</span>            _needsRebuildPaints = <span class="keyword">false</span>; <span class="comment">// we already set paints directly</span></div>
+<div class="line"><a id="l00901" name="l00901"></a><span class="lineno">  901</span>            ForceRefresh(); <span class="comment">// request redraw</span></div>
+<div class="line"><a id="l00902" name="l00902"></a><span class="lineno">  902</span>        }</div>
+<div class="line"><a id="l00903" name="l00903"></a><span class="lineno">  903</span> </div>
+<div class="line"><a id="l00904" name="l00904"></a><span class="lineno">  904</span>        base.Update(tick);</div>
+<div class="line"><a id="l00905" name="l00905"></a><span class="lineno">  905</span>    }</div>
 </div>
-<div class="line"><a id="l00905" name="l00905"></a><span class="lineno">  905</span></div>
-<div class="foldopen" id="foldopen00933" data-start="{" data-end="}">
-<div class="line"><a id="l00933" name="l00933"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a265f814e017a8e9659cfcceaed953cce">  933</a></span>    <span class="keyword">protected</span> <span class="keyword">override</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a265f814e017a8e9659cfcceaed953cce">OnDraw</a>(<a class="code hl_class" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html">BackbufferBase</a> backbuffer, RectangleF destRectScreen)</div>
-<div class="line"><a id="l00934" name="l00934"></a><span class="lineno">  934</span>    {</div>
-<div class="line"><a id="l00935" name="l00935"></a><span class="lineno">  935</span>        <span class="keywordflow">if</span> (backbuffer is RecordingBackbuffer &amp;&amp; _fillImage?.IsTextureBacked == <span class="keyword">true</span>)</div>
-<div class="line"><a id="l00936" name="l00936"></a><span class="lineno">  936</span>            <span class="keywordflow">throw</span> <span class="keyword">new</span> NotSupportedException(</div>
-<div class="line"><a id="l00937" name="l00937"></a><span class="lineno">  937</span>                <span class="stringliteral">&quot;Desktop frame recording requires a CPU image, not a context-bound texture.&quot;</span>);</div>
-<div class="line"><a id="l00938" name="l00938"></a><span class="lineno">  938</span> </div>
-<div class="line"><a id="l00939" name="l00939"></a><span class="lineno">  939</span>        var canvas = backbuffer.<a class="code hl_property" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html#aec9089b369950756218d786c83a59af5">Canvas</a>;</div>
-<div class="line"><a id="l00940" name="l00940"></a><span class="lineno">  940</span> </div>
-<div class="line"><a id="l00941" name="l00941"></a><span class="lineno">  941</span>        <span class="keywordflow">if</span> (_needsRebuildPaints)</div>
-<div class="line"><a id="l00942" name="l00942"></a><span class="lineno">  942</span>            RebuildPaints();</div>
-<div class="line"><a id="l00943" name="l00943"></a><span class="lineno">  943</span> </div>
-<div class="line"><a id="l00944" name="l00944"></a><span class="lineno">  944</span>        var fillRect = destRectScreen.ToSKRect();</div>
-<div class="line"><a id="l00945" name="l00945"></a><span class="lineno">  945</span>        var strokeRect = fillRect;</div>
-<div class="line"><a id="l00946" name="l00946"></a><span class="lineno">  946</span> </div>
-<div class="line"><a id="l00947" name="l00947"></a><span class="lineno">  947</span>        <span class="keywordtype">bool</span> willDrawStroke = !_isFilled || _borderColor.HasValue || _strokePaint.StrokeWidth &gt; 0.01f;</div>
-<div class="line"><a id="l00948" name="l00948"></a><span class="lineno">  948</span>        <span class="keywordtype">float</span> half = _strokePaint.StrokeWidth * 0.5f;</div>
-<div class="line"><a id="l00949" name="l00949"></a><span class="lineno">  949</span> </div>
-<div class="line"><a id="l00950" name="l00950"></a><span class="lineno">  950</span>        <span class="comment">// 1) APPLY STROKE ALIGNMENT (use HALF the width; path is centered)</span></div>
-<div class="line"><a id="l00951" name="l00951"></a><span class="lineno">  951</span>        <span class="keywordflow">if</span> (willDrawStroke &amp;&amp; _strokeAlign != <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Center)</div>
-<div class="line"><a id="l00952" name="l00952"></a><span class="lineno">  952</span>        {</div>
-<div class="line"><a id="l00953" name="l00953"></a><span class="lineno">  953</span>            <span class="keywordflow">if</span> (_strokeAlign == <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Inside)</div>
-<div class="line"><a id="l00954" name="l00954"></a><span class="lineno">  954</span>                strokeRect.Inflate(-half, -half);</div>
-<div class="line"><a id="l00955" name="l00955"></a><span class="lineno">  955</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (_strokeAlign == <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Outside)</div>
-<div class="line"><a id="l00956" name="l00956"></a><span class="lineno">  956</span>                strokeRect.Inflate(half, half);</div>
-<div class="line"><a id="l00957" name="l00957"></a><span class="lineno">  957</span>        }</div>
-<div class="line"><a id="l00958" name="l00958"></a><span class="lineno">  958</span> </div>
-<div class="line"><a id="l00959" name="l00959"></a><span class="lineno">  959</span>        <span class="comment">// 1.5) corner radius for the stroke path, adjusted to keep the inner/outer arcs aligned to the fill</span></div>
-<div class="line"><a id="l00960" name="l00960"></a><span class="lineno">  960</span>        <span class="keywordtype">float</span> strokeCornerRadius;</div>
-<div class="line"><a id="l00961" name="l00961"></a><span class="lineno">  961</span> </div>
-<div class="line"><a id="l00962" name="l00962"></a><span class="lineno">  962</span>        <span class="keywordflow">switch</span> (_strokeAlign)</div>
-<div class="line"><a id="l00963" name="l00963"></a><span class="lineno">  963</span>        {</div>
-<div class="line"><a id="l00964" name="l00964"></a><span class="lineno">  964</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Outside:</div>
-<div class="line"><a id="l00965" name="l00965"></a><span class="lineno">  965</span>                strokeCornerRadius = MathF.Max(0f, _cornerRadius - half);</div>
-<div class="line"><a id="l00966" name="l00966"></a><span class="lineno">  966</span>                <span class="keywordflow">break</span>;</div>
-<div class="line"><a id="l00967" name="l00967"></a><span class="lineno">  967</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Inside:</div>
-<div class="line"><a id="l00968" name="l00968"></a><span class="lineno">  968</span>                strokeCornerRadius = _cornerRadius + half;</div>
-<div class="line"><a id="l00969" name="l00969"></a><span class="lineno">  969</span>                <span class="keywordflow">break</span>;</div>
-<div class="line"><a id="l00970" name="l00970"></a><span class="lineno">  970</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Center:</div>
-<div class="line"><a id="l00971" name="l00971"></a><span class="lineno">  971</span>            <span class="keywordflow">default</span>:</div>
-<div class="line"><a id="l00972" name="l00972"></a><span class="lineno">  972</span>                strokeCornerRadius = _cornerRadius;</div>
-<div class="line"><a id="l00973" name="l00973"></a><span class="lineno">  973</span>                <span class="keywordflow">break</span>;</div>
-<div class="line"><a id="l00974" name="l00974"></a><span class="lineno">  974</span>        }</div>
-<div class="line"><a id="l00975" name="l00975"></a><span class="lineno">  975</span> </div>
-<div class="line"><a id="l00976" name="l00976"></a><span class="lineno">  976</span>        <span class="comment">// 2) Dash for stroke only</span></div>
-<div class="line"><a id="l00977" name="l00977"></a><span class="lineno">  977</span>        _strokePaint.PathEffect = _dashPattern is { Length: &gt; 0 }</div>
-<div class="line"><a id="l00978" name="l00978"></a><span class="lineno">  978</span>            ? SKPathEffect.CreateDash(_dashPattern, 0)</div>
-<div class="line"><a id="l00979" name="l00979"></a><span class="lineno">  979</span>            : <span class="keyword">null</span>;</div>
-<div class="line"><a id="l00980" name="l00980"></a><span class="lineno">  980</span> </div>
-<div class="line"><a id="l00981" name="l00981"></a><span class="lineno">  981</span>        <span class="comment">// 3) Draw fill (unmodified rect)</span></div>
-<div class="line"><a id="l00982" name="l00982"></a><span class="lineno">  982</span>        <span class="keywordflow">if</span> (_isFilled)</div>
-<div class="line"><a id="l00983" name="l00983"></a><span class="lineno">  983</span>        {</div>
-<div class="line"><a id="l00984" name="l00984"></a><span class="lineno">  984</span>            <span class="keywordflow">if</span> (_fillImage is not <span class="keyword">null</span> || _fillBitmap is not <span class="keyword">null</span>)</div>
-<div class="line"><a id="l00985" name="l00985"></a><span class="lineno">  985</span>            {</div>
-<div class="line"><a id="l00986" name="l00986"></a><span class="lineno">  986</span>                DirectRectangleImageFill.Draw(</div>
-<div class="line"><a id="l00987" name="l00987"></a><span class="lineno">  987</span>                    canvas,</div>
-<div class="line"><a id="l00988" name="l00988"></a><span class="lineno">  988</span>                    fillRect,</div>
-<div class="line"><a id="l00989" name="l00989"></a><span class="lineno">  989</span>                    _fillImage,</div>
-<div class="line"><a id="l00990" name="l00990"></a><span class="lineno">  990</span>                    _fillBitmap,</div>
-<div class="line"><a id="l00991" name="l00991"></a><span class="lineno">  991</span>                    _imageFillMode,</div>
-<div class="line"><a id="l00992" name="l00992"></a><span class="lineno">  992</span>                    _imageScale,</div>
-<div class="line"><a id="l00993" name="l00993"></a><span class="lineno">  993</span>                    _imageOffsetPx,</div>
-<div class="line"><a id="l00994" name="l00994"></a><span class="lineno">  994</span>                    _cornerRadius,</div>
-<div class="line"><a id="l00995" name="l00995"></a><span class="lineno">  995</span>                    _imagePaint);</div>
-<div class="line"><a id="l00996" name="l00996"></a><span class="lineno">  996</span>            }</div>
-<div class="line"><a id="l00997" name="l00997"></a><span class="lineno">  997</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (_cornerRadius &gt; 0)</div>
-<div class="line"><a id="l00998" name="l00998"></a><span class="lineno">  998</span>            {</div>
-<div class="line"><a id="l00999" name="l00999"></a><span class="lineno">  999</span>                canvas.DrawRoundRect(</div>
-<div class="line"><a id="l01000" name="l01000"></a><span class="lineno"> 1000</span>                    fillRect,</div>
-<div class="line"><a id="l01001" name="l01001"></a><span class="lineno"> 1001</span>                    strokeCornerRadius,</div>
+<div class="line"><a id="l00906" name="l00906"></a><span class="lineno">  906</span></div>
+<div class="foldopen" id="foldopen00934" data-start="{" data-end="}">
+<div class="line"><a id="l00934" name="l00934"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a265f814e017a8e9659cfcceaed953cce">  934</a></span>    <span class="keyword">protected</span> <span class="keyword">override</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a265f814e017a8e9659cfcceaed953cce">OnDraw</a>(<a class="code hl_class" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html">BackbufferBase</a> backbuffer, RectangleF destRectScreen)</div>
+<div class="line"><a id="l00935" name="l00935"></a><span class="lineno">  935</span>    {</div>
+<div class="line"><a id="l00936" name="l00936"></a><span class="lineno">  936</span>        <span class="keywordflow">if</span> (backbuffer is RecordingBackbuffer &amp;&amp; _fillImage?.IsTextureBacked == <span class="keyword">true</span>)</div>
+<div class="line"><a id="l00937" name="l00937"></a><span class="lineno">  937</span>            <span class="keywordflow">throw</span> <span class="keyword">new</span> NotSupportedException(</div>
+<div class="line"><a id="l00938" name="l00938"></a><span class="lineno">  938</span>                <span class="stringliteral">&quot;Desktop frame recording requires a CPU image, not a context-bound texture.&quot;</span>);</div>
+<div class="line"><a id="l00939" name="l00939"></a><span class="lineno">  939</span> </div>
+<div class="line"><a id="l00940" name="l00940"></a><span class="lineno">  940</span>        var canvas = backbuffer.<a class="code hl_property" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html#aec9089b369950756218d786c83a59af5">Canvas</a>;</div>
+<div class="line"><a id="l00941" name="l00941"></a><span class="lineno">  941</span> </div>
+<div class="line"><a id="l00942" name="l00942"></a><span class="lineno">  942</span>        <span class="keywordflow">if</span> (_needsRebuildPaints)</div>
+<div class="line"><a id="l00943" name="l00943"></a><span class="lineno">  943</span>            RebuildPaints();</div>
+<div class="line"><a id="l00944" name="l00944"></a><span class="lineno">  944</span> </div>
+<div class="line"><a id="l00945" name="l00945"></a><span class="lineno">  945</span>        var fillRect = destRectScreen.ToSKRect();</div>
+<div class="line"><a id="l00946" name="l00946"></a><span class="lineno">  946</span>        var strokeRect = fillRect;</div>
+<div class="line"><a id="l00947" name="l00947"></a><span class="lineno">  947</span> </div>
+<div class="line"><a id="l00948" name="l00948"></a><span class="lineno">  948</span>        <span class="keywordtype">bool</span> willDrawStroke = !_isFilled || _borderColor.HasValue || _strokePaint.StrokeWidth &gt; 0.01f;</div>
+<div class="line"><a id="l00949" name="l00949"></a><span class="lineno">  949</span>        <span class="keywordtype">float</span> half = _strokePaint.StrokeWidth * 0.5f;</div>
+<div class="line"><a id="l00950" name="l00950"></a><span class="lineno">  950</span> </div>
+<div class="line"><a id="l00951" name="l00951"></a><span class="lineno">  951</span>        <span class="comment">// 1) APPLY STROKE ALIGNMENT (use HALF the width; path is centered)</span></div>
+<div class="line"><a id="l00952" name="l00952"></a><span class="lineno">  952</span>        <span class="keywordflow">if</span> (willDrawStroke &amp;&amp; _strokeAlign != <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Center)</div>
+<div class="line"><a id="l00953" name="l00953"></a><span class="lineno">  953</span>        {</div>
+<div class="line"><a id="l00954" name="l00954"></a><span class="lineno">  954</span>            <span class="keywordflow">if</span> (_strokeAlign == <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Inside)</div>
+<div class="line"><a id="l00955" name="l00955"></a><span class="lineno">  955</span>                strokeRect.Inflate(-half, -half);</div>
+<div class="line"><a id="l00956" name="l00956"></a><span class="lineno">  956</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (_strokeAlign == <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Outside)</div>
+<div class="line"><a id="l00957" name="l00957"></a><span class="lineno">  957</span>                strokeRect.Inflate(half, half);</div>
+<div class="line"><a id="l00958" name="l00958"></a><span class="lineno">  958</span>        }</div>
+<div class="line"><a id="l00959" name="l00959"></a><span class="lineno">  959</span> </div>
+<div class="line"><a id="l00960" name="l00960"></a><span class="lineno">  960</span>        <span class="comment">// 1.5) corner radius for the stroke path, adjusted to keep the inner/outer arcs aligned to the fill</span></div>
+<div class="line"><a id="l00961" name="l00961"></a><span class="lineno">  961</span>        <span class="keywordtype">float</span> strokeCornerRadius;</div>
+<div class="line"><a id="l00962" name="l00962"></a><span class="lineno">  962</span> </div>
+<div class="line"><a id="l00963" name="l00963"></a><span class="lineno">  963</span>        <span class="keywordflow">switch</span> (_strokeAlign)</div>
+<div class="line"><a id="l00964" name="l00964"></a><span class="lineno">  964</span>        {</div>
+<div class="line"><a id="l00965" name="l00965"></a><span class="lineno">  965</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Outside:</div>
+<div class="line"><a id="l00966" name="l00966"></a><span class="lineno">  966</span>                strokeCornerRadius = MathF.Max(0f, _cornerRadius - half);</div>
+<div class="line"><a id="l00967" name="l00967"></a><span class="lineno">  967</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00968" name="l00968"></a><span class="lineno">  968</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Inside:</div>
+<div class="line"><a id="l00969" name="l00969"></a><span class="lineno">  969</span>                strokeCornerRadius = _cornerRadius + half;</div>
+<div class="line"><a id="l00970" name="l00970"></a><span class="lineno">  970</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00971" name="l00971"></a><span class="lineno">  971</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a>.Center:</div>
+<div class="line"><a id="l00972" name="l00972"></a><span class="lineno">  972</span>            <span class="keywordflow">default</span>:</div>
+<div class="line"><a id="l00973" name="l00973"></a><span class="lineno">  973</span>                strokeCornerRadius = _cornerRadius;</div>
+<div class="line"><a id="l00974" name="l00974"></a><span class="lineno">  974</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00975" name="l00975"></a><span class="lineno">  975</span>        }</div>
+<div class="line"><a id="l00976" name="l00976"></a><span class="lineno">  976</span> </div>
+<div class="line"><a id="l00977" name="l00977"></a><span class="lineno">  977</span>        <span class="comment">// 2) Dash for stroke only</span></div>
+<div class="line"><a id="l00978" name="l00978"></a><span class="lineno">  978</span>        _strokePaint.PathEffect = _dashPattern is { Length: &gt; 0 }</div>
+<div class="line"><a id="l00979" name="l00979"></a><span class="lineno">  979</span>            ? SKPathEffect.CreateDash(_dashPattern, 0)</div>
+<div class="line"><a id="l00980" name="l00980"></a><span class="lineno">  980</span>            : <span class="keyword">null</span>;</div>
+<div class="line"><a id="l00981" name="l00981"></a><span class="lineno">  981</span> </div>
+<div class="line"><a id="l00982" name="l00982"></a><span class="lineno">  982</span>        <span class="comment">// 3) Draw fill (unmodified rect)</span></div>
+<div class="line"><a id="l00983" name="l00983"></a><span class="lineno">  983</span>        <span class="keywordflow">if</span> (_isFilled)</div>
+<div class="line"><a id="l00984" name="l00984"></a><span class="lineno">  984</span>        {</div>
+<div class="line"><a id="l00985" name="l00985"></a><span class="lineno">  985</span>            <span class="keywordflow">if</span> (_fillImage is not <span class="keyword">null</span> || _fillBitmap is not <span class="keyword">null</span>)</div>
+<div class="line"><a id="l00986" name="l00986"></a><span class="lineno">  986</span>            {</div>
+<div class="line"><a id="l00987" name="l00987"></a><span class="lineno">  987</span>                DirectRectangleImageFill.Draw(</div>
+<div class="line"><a id="l00988" name="l00988"></a><span class="lineno">  988</span>                    canvas,</div>
+<div class="line"><a id="l00989" name="l00989"></a><span class="lineno">  989</span>                    fillRect,</div>
+<div class="line"><a id="l00990" name="l00990"></a><span class="lineno">  990</span>                    _fillImage,</div>
+<div class="line"><a id="l00991" name="l00991"></a><span class="lineno">  991</span>                    _fillBitmap,</div>
+<div class="line"><a id="l00992" name="l00992"></a><span class="lineno">  992</span>                    _imageFillMode,</div>
+<div class="line"><a id="l00993" name="l00993"></a><span class="lineno">  993</span>                    _imageScale,</div>
+<div class="line"><a id="l00994" name="l00994"></a><span class="lineno">  994</span>                    _imageOffsetPx,</div>
+<div class="line"><a id="l00995" name="l00995"></a><span class="lineno">  995</span>                    _cornerRadius,</div>
+<div class="line"><a id="l00996" name="l00996"></a><span class="lineno">  996</span>                    _imagePaint);</div>
+<div class="line"><a id="l00997" name="l00997"></a><span class="lineno">  997</span>            }</div>
+<div class="line"><a id="l00998" name="l00998"></a><span class="lineno">  998</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (_cornerRadius &gt; 0)</div>
+<div class="line"><a id="l00999" name="l00999"></a><span class="lineno">  999</span>            {</div>
+<div class="line"><a id="l01000" name="l01000"></a><span class="lineno"> 1000</span>                canvas.DrawRoundRect(</div>
+<div class="line"><a id="l01001" name="l01001"></a><span class="lineno"> 1001</span>                    fillRect,</div>
 <div class="line"><a id="l01002" name="l01002"></a><span class="lineno"> 1002</span>                    strokeCornerRadius,</div>
-<div class="line"><a id="l01003" name="l01003"></a><span class="lineno"> 1003</span>                    _fillPaint);</div>
-<div class="line"><a id="l01004" name="l01004"></a><span class="lineno"> 1004</span>            }</div>
-<div class="line"><a id="l01005" name="l01005"></a><span class="lineno"> 1005</span>            <span class="keywordflow">else</span></div>
-<div class="line"><a id="l01006" name="l01006"></a><span class="lineno"> 1006</span>            {</div>
-<div class="line"><a id="l01007" name="l01007"></a><span class="lineno"> 1007</span>                canvas.DrawRect(fillRect, _fillPaint);</div>
-<div class="line"><a id="l01008" name="l01008"></a><span class="lineno"> 1008</span>            }</div>
-<div class="line"><a id="l01009" name="l01009"></a><span class="lineno"> 1009</span>        }</div>
-<div class="line"><a id="l01010" name="l01010"></a><span class="lineno"> 1010</span> </div>
-<div class="line"><a id="l01011" name="l01011"></a><span class="lineno"> 1011</span>        <span class="comment">// 4) Draw stroke on its aligned rect (pure/opaque so it stays white)</span></div>
-<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"> 1012</span>        <span class="keywordflow">if</span> (willDrawStroke)</div>
-<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>        {</div>
-<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>            var prevBlend = _strokePaint.BlendMode;</div>
-<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>            var prevColor = _strokePaint.Color;</div>
-<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>            var prevAA = _strokePaint.IsAntialias;</div>
-<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span> </div>
-<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span>            _strokePaint.IsAntialias = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span>            _strokePaint.BlendMode = SKBlendMode.Src;</div>
-<div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span> </div>
-<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>            <span class="comment">// If pulsing, keep color from Update(),</span></div>
-<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span>            <span class="comment">// else use base border color (or previous).</span></div>
-<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>            var strokeColor = _borderPulse.Enabled</div>
-<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>                ? _strokePaint.Color</div>
-<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>                : (_borderColor ?? prevColor);</div>
-<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span> </div>
-<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span>            _strokePaint.Color = strokeColor.WithAlpha(255);</div>
-<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span> </div>
-<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span>            <span class="keywordflow">if</span> (_cornerRadius &gt; 0)</div>
-<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span>                canvas.DrawRoundRect(</div>
-<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>                    strokeRect,</div>
-<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span>                    _cornerRadius,</div>
+<div class="line"><a id="l01003" name="l01003"></a><span class="lineno"> 1003</span>                    strokeCornerRadius,</div>
+<div class="line"><a id="l01004" name="l01004"></a><span class="lineno"> 1004</span>                    _fillPaint);</div>
+<div class="line"><a id="l01005" name="l01005"></a><span class="lineno"> 1005</span>            }</div>
+<div class="line"><a id="l01006" name="l01006"></a><span class="lineno"> 1006</span>            <span class="keywordflow">else</span></div>
+<div class="line"><a id="l01007" name="l01007"></a><span class="lineno"> 1007</span>            {</div>
+<div class="line"><a id="l01008" name="l01008"></a><span class="lineno"> 1008</span>                canvas.DrawRect(fillRect, _fillPaint);</div>
+<div class="line"><a id="l01009" name="l01009"></a><span class="lineno"> 1009</span>            }</div>
+<div class="line"><a id="l01010" name="l01010"></a><span class="lineno"> 1010</span>        }</div>
+<div class="line"><a id="l01011" name="l01011"></a><span class="lineno"> 1011</span> </div>
+<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"> 1012</span>        <span class="comment">// 4) Draw stroke on its aligned rect (pure/opaque so it stays white)</span></div>
+<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>        <span class="keywordflow">if</span> (willDrawStroke)</div>
+<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>        {</div>
+<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>            var prevBlend = _strokePaint.BlendMode;</div>
+<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>            var prevColor = _strokePaint.Color;</div>
+<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span>            var prevAA = _strokePaint.IsAntialias;</div>
+<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span> </div>
+<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span>            _strokePaint.IsAntialias = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span>            _strokePaint.BlendMode = SKBlendMode.Src;</div>
+<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span> </div>
+<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span>            <span class="comment">// If pulsing, keep color from Update(),</span></div>
+<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>            <span class="comment">// else use base border color (or previous).</span></div>
+<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>            var strokeColor = _borderPulse.Enabled</div>
+<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>                ? _strokePaint.Color</div>
+<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>                : (_borderColor ?? prevColor);</div>
+<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span> </div>
+<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span>            _strokePaint.Color = strokeColor.WithAlpha(255);</div>
+<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span> </div>
+<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span>            <span class="keywordflow">if</span> (_cornerRadius &gt; 0)</div>
+<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>                canvas.DrawRoundRect(</div>
+<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span>                    strokeRect,</div>
 <div class="line"><a id="l01033" name="l01033"></a><span class="lineno"> 1033</span>                    _cornerRadius,</div>
-<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>                    _strokePaint);</div>
-<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span>            <span class="keywordflow">else</span></div>
-<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>                canvas.DrawRect(strokeRect, _strokePaint);</div>
-<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span> </div>
-<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span>            _strokePaint.IsAntialias = prevAA;</div>
-<div class="line"><a id="l01039" name="l01039"></a><span class="lineno"> 1039</span>            _strokePaint.BlendMode = prevBlend;</div>
-<div class="line"><a id="l01040" name="l01040"></a><span class="lineno"> 1040</span>            _strokePaint.Color = prevColor;</div>
-<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"> 1041</span>            _strokePaint.StrokeJoin = SKStrokeJoin.Round;</div>
-<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span>            _strokePaint.StrokeCap = SKStrokeCap.Round;</div>
-<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"> 1043</span>        }</div>
-<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>    }</div>
+<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>                    _cornerRadius,</div>
+<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span>                    _strokePaint);</div>
+<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>            <span class="keywordflow">else</span></div>
+<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span>                canvas.DrawRect(strokeRect, _strokePaint);</div>
+<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span> </div>
+<div class="line"><a id="l01039" name="l01039"></a><span class="lineno"> 1039</span>            _strokePaint.IsAntialias = prevAA;</div>
+<div class="line"><a id="l01040" name="l01040"></a><span class="lineno"> 1040</span>            _strokePaint.BlendMode = prevBlend;</div>
+<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"> 1041</span>            _strokePaint.Color = prevColor;</div>
+<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span>            _strokePaint.StrokeJoin = SKStrokeJoin.Round;</div>
+<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"> 1043</span>            _strokePaint.StrokeCap = SKStrokeCap.Round;</div>
+<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>        }</div>
+<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span>    }</div>
 </div>
-<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span></div>
-<div class="foldopen" id="foldopen01047" data-start="{" data-end="}">
-<div class="line"><a id="l01047" name="l01047"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abe6cc2ae40b89ec2448711065d4f172c"> 1047</a></span>    <span class="keyword">protected</span> <span class="keyword">override</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abe6cc2ae40b89ec2448711065d4f172c">Dispose</a>(<span class="keywordtype">bool</span> disposing)</div>
-<div class="line"><a id="l01048" name="l01048"></a><span class="lineno"> 1048</span>    {</div>
-<div class="line"><a id="l01049" name="l01049"></a><span class="lineno"> 1049</span>        <span class="keywordflow">if</span> (disposing &amp;&amp; !_resourcesDisposed)</div>
-<div class="line"><a id="l01050" name="l01050"></a><span class="lineno"> 1050</span>        {</div>
-<div class="line"><a id="l01051" name="l01051"></a><span class="lineno"> 1051</span>            _resourcesDisposed = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"> 1052</span>            _fillPaint.Shader = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l01053" name="l01053"></a><span class="lineno"> 1053</span>            _fillShader?.Dispose();</div>
-<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"> 1054</span>            _fillShader = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span>            _fillPaint.Dispose();</div>
-<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span>            _strokePaint.Dispose();</div>
-<div class="line"><a id="l01057" name="l01057"></a><span class="lineno"> 1057</span>            _imagePaint.Dispose();</div>
-<div class="line"><a id="l01058" name="l01058"></a><span class="lineno"> 1058</span>        }</div>
-<div class="line"><a id="l01059" name="l01059"></a><span class="lineno"> 1059</span> </div>
-<div class="line"><a id="l01060" name="l01060"></a><span class="lineno"> 1060</span>        base.Dispose(disposing);</div>
-<div class="line"><a id="l01061" name="l01061"></a><span class="lineno"> 1061</span>    }</div>
+<div class="line"><a id="l01046" name="l01046"></a><span class="lineno"> 1046</span></div>
+<div class="foldopen" id="foldopen01048" data-start="{" data-end="}">
+<div class="line"><a id="l01048" name="l01048"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abe6cc2ae40b89ec2448711065d4f172c"> 1048</a></span>    <span class="keyword">protected</span> <span class="keyword">override</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abe6cc2ae40b89ec2448711065d4f172c">Dispose</a>(<span class="keywordtype">bool</span> disposing)</div>
+<div class="line"><a id="l01049" name="l01049"></a><span class="lineno"> 1049</span>    {</div>
+<div class="line"><a id="l01050" name="l01050"></a><span class="lineno"> 1050</span>        <span class="keywordflow">if</span> (disposing &amp;&amp; !_resourcesDisposed)</div>
+<div class="line"><a id="l01051" name="l01051"></a><span class="lineno"> 1051</span>        {</div>
+<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"> 1052</span>            _resourcesDisposed = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l01053" name="l01053"></a><span class="lineno"> 1053</span>            _fillPaint.Shader = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"> 1054</span>            _fillShader?.Dispose();</div>
+<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span>            _fillShader = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span>            _fillPaint.Dispose();</div>
+<div class="line"><a id="l01057" name="l01057"></a><span class="lineno"> 1057</span>            _strokePaint.Dispose();</div>
+<div class="line"><a id="l01058" name="l01058"></a><span class="lineno"> 1058</span>            _imagePaint.Dispose();</div>
+<div class="line"><a id="l01059" name="l01059"></a><span class="lineno"> 1059</span>        }</div>
+<div class="line"><a id="l01060" name="l01060"></a><span class="lineno"> 1060</span> </div>
+<div class="line"><a id="l01061" name="l01061"></a><span class="lineno"> 1061</span>        base.Dispose(disposing);</div>
+<div class="line"><a id="l01062" name="l01062"></a><span class="lineno"> 1062</span>    }</div>
 </div>
-<div class="line"><a id="l01062" name="l01062"></a><span class="lineno"> 1062</span> </div>
-<div class="line"><a id="l01063" name="l01063"></a><span class="lineno"> 1063</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> SetFillImageCore(</div>
-<div class="line"><a id="l01064" name="l01064"></a><span class="lineno"> 1064</span>        SKImage? image,</div>
-<div class="line"><a id="l01065" name="l01065"></a><span class="lineno"> 1065</span>        SKBitmap? bitmap,</div>
-<div class="line"><a id="l01066" name="l01066"></a><span class="lineno"> 1066</span>        ImageFillMode mode,</div>
-<div class="line"><a id="l01067" name="l01067"></a><span class="lineno"> 1067</span>        <span class="keywordtype">float</span> scale,</div>
-<div class="line"><a id="l01068" name="l01068"></a><span class="lineno"> 1068</span>        SKPoint? offsetPx,</div>
-<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"> 1069</span>        SKFilterQuality filterQuality)</div>
-<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>    {</div>
-<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>        <span class="keywordflow">if</span> (!<span class="keywordtype">float</span>.IsFinite(scale) || scale &lt;= 0f)</div>
-<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>            <span class="keywordflow">throw</span> <span class="keyword">new</span> ArgumentOutOfRangeException(nameof(scale), <span class="stringliteral">&quot;Image scale must be finite and greater than zero.&quot;</span>);</div>
-<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span> </div>
-<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span>        <span class="keywordflow">if</span> (!Enum.IsDefined(mode))</div>
-<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>            <span class="keywordflow">throw</span> <span class="keyword">new</span> ArgumentOutOfRangeException(nameof(mode));</div>
-<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span> </div>
-<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span>        _fillPaint.Shader = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>        _fillShader?.Dispose();</div>
-<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>        _fillShader = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span> </div>
-<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>        _fillImage = image;</div>
-<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>        _fillBitmap = bitmap;</div>
-<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>        _imageFillMode = mode;</div>
-<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span>        _imageScale = scale;</div>
-<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span>        _imageOffsetPx = offsetPx ?? SKPoint.Empty;</div>
-<div class="line"><a id="l01086" name="l01086"></a><span class="lineno"> 1086</span>        _imagePaint.FilterQuality = filterQuality;</div>
-<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"> 1087</span>        _isFilled = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span> </div>
-<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span>        ForceRefresh();</div>
-<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span>    }</div>
-<div class="line"><a id="l01091" name="l01091"></a><span class="lineno"> 1091</span></div>
-<div class="line"><a id="l01095" name="l01095"></a><span class="lineno"> 1095</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> RebuildPaints()</div>
-<div class="line"><a id="l01096" name="l01096"></a><span class="lineno"> 1096</span>    {</div>
-<div class="line"><a id="l01097" name="l01097"></a><span class="lineno"> 1097</span>        <span class="comment">// Ensure styles/AA set</span></div>
-<div class="line"><a id="l01098" name="l01098"></a><span class="lineno"> 1098</span>        _fillPaint.IsAntialias = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l01099" name="l01099"></a><span class="lineno"> 1099</span>        _fillPaint.Style = SKPaintStyle.Fill;</div>
-<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"> 1100</span> </div>
-<div class="line"><a id="l01101" name="l01101"></a><span class="lineno"> 1101</span>        _strokePaint.IsAntialias = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"> 1102</span>        _strokePaint.Style = SKPaintStyle.Stroke;</div>
-<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"> 1103</span> </div>
-<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span>        <span class="comment">// Only rebuild stroke color if not pulsing border</span></div>
-<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span>        <span class="keywordflow">if</span> (!_borderPulse.Enabled)</div>
-<div class="line"><a id="l01106" name="l01106"></a><span class="lineno"> 1106</span>        {</div>
-<div class="line"><a id="l01107" name="l01107"></a><span class="lineno"> 1107</span>            <span class="comment">// If border color set, use it for stroke; else match fill/base color</span></div>
-<div class="line"><a id="l01108" name="l01108"></a><span class="lineno"> 1108</span>            <span class="keywordflow">if</span> (_borderColor.HasValue)</div>
-<div class="line"><a id="l01109" name="l01109"></a><span class="lineno"> 1109</span>            {</div>
-<div class="line"><a id="l01110" name="l01110"></a><span class="lineno"> 1110</span>                _ = _strokePaint.Color; <span class="comment">// preserve alpha if you want; otherwise:</span></div>
-<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span>                _strokePaint.Color = _borderColor.Value;</div>
-<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>            }</div>
-<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span>            <span class="keywordflow">else</span></div>
-<div class="line"><a id="l01114" name="l01114"></a><span class="lineno"> 1114</span>            {</div>
-<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span>                _strokePaint.Color = _fillPaint.Color; <span class="comment">// same as fill if no explicit border</span></div>
-<div class="line"><a id="l01116" name="l01116"></a><span class="lineno"> 1116</span>            }</div>
-<div class="line"><a id="l01117" name="l01117"></a><span class="lineno"> 1117</span> </div>
-<div class="line"><a id="l01118" name="l01118"></a><span class="lineno"> 1118</span>            _needsRebuildPaints = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l01119" name="l01119"></a><span class="lineno"> 1119</span>        }</div>
-<div class="line"><a id="l01120" name="l01120"></a><span class="lineno"> 1120</span>    }</div>
-<div class="line"><a id="l01121" name="l01121"></a><span class="lineno"> 1121</span></div>
-<div class="foldopen" id="foldopen01129" data-start="{" data-end="};">
-<div class="line"><a id="l01129" name="l01129"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e"> 1129</a></span>    <span class="keyword">public</span> <span class="keyword">enum</span> <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a></div>
-<div class="line"><a id="l01130" name="l01130"></a><span class="lineno"> 1130</span>    {</div>
-<div class="line"><a id="l01135" name="l01135"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea9b6d3000134648fc9f1e71094ae0847d"> 1135</a></span>        <a class="code hl_enumvalue" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea9b6d3000134648fc9f1e71094ae0847d">Inside</a>,</div>
-<div class="line"><a id="l01136" name="l01136"></a><span class="lineno"> 1136</span></div>
-<div class="line"><a id="l01141" name="l01141"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea76fbf0ccd7fcd64879c2ff2119dc15a4"> 1141</a></span>        <a class="code hl_enumvalue" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea76fbf0ccd7fcd64879c2ff2119dc15a4">Outside</a>,</div>
-<div class="line"><a id="l01142" name="l01142"></a><span class="lineno"> 1142</span></div>
-<div class="line"><a id="l01147" name="l01147"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea4f1f6016fc9f3f2353c0cc7c67b292bd"> 1147</a></span>        <a class="code hl_enumvalue" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751a4f1f6016fc9f3f2353c0cc7c67b292bd">Center</a></div>
-<div class="line"><a id="l01148" name="l01148"></a><span class="lineno"> 1148</span>    }</div>
+<div class="line"><a id="l01063" name="l01063"></a><span class="lineno"> 1063</span> </div>
+<div class="line"><a id="l01064" name="l01064"></a><span class="lineno"> 1064</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> SetFillImageCore(</div>
+<div class="line"><a id="l01065" name="l01065"></a><span class="lineno"> 1065</span>        SKImage? image,</div>
+<div class="line"><a id="l01066" name="l01066"></a><span class="lineno"> 1066</span>        SKBitmap? bitmap,</div>
+<div class="line"><a id="l01067" name="l01067"></a><span class="lineno"> 1067</span>        ImageFillMode mode,</div>
+<div class="line"><a id="l01068" name="l01068"></a><span class="lineno"> 1068</span>        <span class="keywordtype">float</span> scale,</div>
+<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"> 1069</span>        SKPoint? offsetPx,</div>
+<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>        SKFilterQuality filterQuality)</div>
+<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>    {</div>
+<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>        <span class="keywordflow">if</span> (!<span class="keywordtype">float</span>.IsFinite(scale) || scale &lt;= 0f)</div>
+<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span>            <span class="keywordflow">throw</span> <span class="keyword">new</span> ArgumentOutOfRangeException(nameof(scale), <span class="stringliteral">&quot;Image scale must be finite and greater than zero.&quot;</span>);</div>
+<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span> </div>
+<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>        <span class="keywordflow">if</span> (!Enum.IsDefined(mode))</div>
+<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>            <span class="keywordflow">throw</span> <span class="keyword">new</span> ArgumentOutOfRangeException(nameof(mode));</div>
+<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span> </div>
+<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>        _fillPaint.Shader = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>        _fillShader?.Dispose();</div>
+<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>        _fillShader = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span> </div>
+<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>        _fillImage = image;</div>
+<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>        _fillBitmap = bitmap;</div>
+<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span>        _imageFillMode = mode;</div>
+<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span>        _imageScale = scale;</div>
+<div class="line"><a id="l01086" name="l01086"></a><span class="lineno"> 1086</span>        _imageOffsetPx = offsetPx ?? SKPoint.Empty;</div>
+<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"> 1087</span>        _imagePaint.FilterQuality = filterQuality;</div>
+<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span>        _isFilled = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span> </div>
+<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span>        ForceRefresh();</div>
+<div class="line"><a id="l01091" name="l01091"></a><span class="lineno"> 1091</span>    }</div>
+<div class="line"><a id="l01092" name="l01092"></a><span class="lineno"> 1092</span></div>
+<div class="line"><a id="l01096" name="l01096"></a><span class="lineno"> 1096</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> RebuildPaints()</div>
+<div class="line"><a id="l01097" name="l01097"></a><span class="lineno"> 1097</span>    {</div>
+<div class="line"><a id="l01098" name="l01098"></a><span class="lineno"> 1098</span>        <span class="comment">// Ensure styles/AA set</span></div>
+<div class="line"><a id="l01099" name="l01099"></a><span class="lineno"> 1099</span>        _fillPaint.IsAntialias = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"> 1100</span>        _fillPaint.Style = SKPaintStyle.Fill;</div>
+<div class="line"><a id="l01101" name="l01101"></a><span class="lineno"> 1101</span> </div>
+<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"> 1102</span>        _strokePaint.IsAntialias = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"> 1103</span>        _strokePaint.Style = SKPaintStyle.Stroke;</div>
+<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span> </div>
+<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span>        <span class="comment">// Only rebuild stroke color if not pulsing border</span></div>
+<div class="line"><a id="l01106" name="l01106"></a><span class="lineno"> 1106</span>        <span class="keywordflow">if</span> (!_borderPulse.Enabled)</div>
+<div class="line"><a id="l01107" name="l01107"></a><span class="lineno"> 1107</span>        {</div>
+<div class="line"><a id="l01108" name="l01108"></a><span class="lineno"> 1108</span>            <span class="comment">// If border color set, use it for stroke; else match fill/base color</span></div>
+<div class="line"><a id="l01109" name="l01109"></a><span class="lineno"> 1109</span>            <span class="keywordflow">if</span> (_borderColor.HasValue)</div>
+<div class="line"><a id="l01110" name="l01110"></a><span class="lineno"> 1110</span>            {</div>
+<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span>                _ = _strokePaint.Color; <span class="comment">// preserve alpha if you want; otherwise:</span></div>
+<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>                _strokePaint.Color = _borderColor.Value;</div>
+<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span>            }</div>
+<div class="line"><a id="l01114" name="l01114"></a><span class="lineno"> 1114</span>            <span class="keywordflow">else</span></div>
+<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span>            {</div>
+<div class="line"><a id="l01116" name="l01116"></a><span class="lineno"> 1116</span>                _strokePaint.Color = _fillPaint.Color; <span class="comment">// same as fill if no explicit border</span></div>
+<div class="line"><a id="l01117" name="l01117"></a><span class="lineno"> 1117</span>            }</div>
+<div class="line"><a id="l01118" name="l01118"></a><span class="lineno"> 1118</span> </div>
+<div class="line"><a id="l01119" name="l01119"></a><span class="lineno"> 1119</span>            _needsRebuildPaints = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01120" name="l01120"></a><span class="lineno"> 1120</span>        }</div>
+<div class="line"><a id="l01121" name="l01121"></a><span class="lineno"> 1121</span>    }</div>
+<div class="line"><a id="l01122" name="l01122"></a><span class="lineno"> 1122</span></div>
+<div class="foldopen" id="foldopen01130" data-start="{" data-end="};">
+<div class="line"><a id="l01130" name="l01130"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e"> 1130</a></span>    <span class="keyword">public</span> <span class="keyword">enum</span> <a class="code hl_enumeration" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">StrokeAlign</a></div>
+<div class="line"><a id="l01131" name="l01131"></a><span class="lineno"> 1131</span>    {</div>
+<div class="line"><a id="l01136" name="l01136"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea9b6d3000134648fc9f1e71094ae0847d"> 1136</a></span>        <a class="code hl_enumvalue" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea9b6d3000134648fc9f1e71094ae0847d">Inside</a>,</div>
+<div class="line"><a id="l01137" name="l01137"></a><span class="lineno"> 1137</span></div>
+<div class="line"><a id="l01142" name="l01142"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea76fbf0ccd7fcd64879c2ff2119dc15a4"> 1142</a></span>        <a class="code hl_enumvalue" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea76fbf0ccd7fcd64879c2ff2119dc15a4">Outside</a>,</div>
+<div class="line"><a id="l01143" name="l01143"></a><span class="lineno"> 1143</span></div>
+<div class="line"><a id="l01148" name="l01148"></a><span class="lineno"><a class="line" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea4f1f6016fc9f3f2353c0cc7c67b292bd"> 1148</a></span>        <a class="code hl_enumvalue" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751a4f1f6016fc9f3f2353c0cc7c67b292bd">Center</a></div>
+<div class="line"><a id="l01149" name="l01149"></a><span class="lineno"> 1149</span>    }</div>
 </div>
-<div class="line"><a id="l01149" name="l01149"></a><span class="lineno"> 1149</span>}</div>
+<div class="line"><a id="l01150" name="l01150"></a><span class="lineno"> 1150</span>}</div>
 </div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase_html_a45228a4aba8bc2629472cb6560b8d554"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#a45228a4aba8bc2629472cb6560b8d554">Gondwana.Drawing.Direct.DirectDrawingBase.View</a></div><div class="ttdeci">View? View</div><div class="ttdoc">Gets the view to which this direct drawing is attached, or null if the drawing is in scene-layer mode...</div><div class="ttdef"><b>Definition</b> <a href="DirectDrawingBase_8cs_source.html#l00238">DirectDrawingBase.cs:238</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase_html_a4599d3cd99c7ec5ede8d1bf0c3155068"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#a4599d3cd99c7ec5ede8d1bf0c3155068">Gondwana.Drawing.Direct.DirectDrawingBase._lastTick</a></div><div class="ttdeci">long _lastTick</div><div class="ttdoc">The last engine tick value used for delta-time calculations in Update.</div><div class="ttdef"><b>Definition</b> <a href="DirectDrawingBase_8cs_source.html#l00077">DirectDrawingBase.cs:77</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase_html_ab464e191526e772a9cf74077c7f36f55"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#ab464e191526e772a9cf74077c7f36f55">Gondwana.Drawing.Direct.DirectDrawingBase.SceneLayer</a></div><div class="ttdeci">SceneLayer? SceneLayer</div><div class="ttdoc">Gets the scene layer to which this direct drawing is attached, or null if the drawing is in view mode...</div><div class="ttdef"><b>Definition</b> <a href="DirectDrawingBase_8cs_source.html#l00224">DirectDrawingBase.cs:224</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase_html_a4d10b2bba4ecae5961ae1e39dc2f3c0e"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html#a4d10b2bba4ecae5961ae1e39dc2f3c0e">Gondwana.Drawing.Direct.DirectDrawingMovableBase.DirectDrawingMovableBase</a></div><div class="ttdeci">DirectDrawingMovableBase(RenderSurfaceHostBase renderSurfaceHost, DirectDrawingMode mode, SceneLayer? sceneLayer, View? view, Rectangle? screenBounds, Rectangle? worldBounds, string? name=null)</div><div class="ttdoc">Initializes a new instance of the DirectDrawingMovableBase class with integrated movement capabilitie...</div><div class="ttdef"><b>Definition</b> <a href="DirectDrawingMovableBase_8cs_source.html#l00077">DirectDrawingMovableBase.cs:77</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a265f814e017a8e9659cfcceaed953cce"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a265f814e017a8e9659cfcceaed953cce">Gondwana.Drawing.Direct.DirectRectangle.OnDraw</a></div><div class="ttdeci">override void OnDraw(BackbufferBase backbuffer, RectangleF destRectScreen)</div><div class="ttdoc">Renders the rectangle to the backbuffer with all configured properties and effects applied.</div><div class="ttdef"><b>Definition</b> <a href="#l00933">DirectRectangle.cs:933</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a265f814e017a8e9659cfcceaed953cce"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a265f814e017a8e9659cfcceaed953cce">Gondwana.Drawing.Direct.DirectRectangle.OnDraw</a></div><div class="ttdeci">override void OnDraw(BackbufferBase backbuffer, RectangleF destRectScreen)</div><div class="ttdoc">Renders the rectangle to the backbuffer with all configured properties and effects applied.</div><div class="ttdef"><b>Definition</b> <a href="#l00934">DirectRectangle.cs:934</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a280411ef2d97d45a032015ae9d480541"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a280411ef2d97d45a032015ae9d480541">Gondwana.Drawing.Direct.DirectRectangle.SetFilled</a></div><div class="ttdeci">DirectRectangle SetFilled(bool isFilled)</div><div class="ttdoc">Sets whether the rectangle interior is filled with the base color (or pattern).</div><div class="ttdef"><b>Definition</b> <a href="#l00343">DirectRectangle.cs:343</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a311c1cda35145755c37eb74c627fecc5"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a311c1cda35145755c37eb74c627fecc5">Gondwana.Drawing.Direct.DirectRectangle.StopPulses</a></div><div class="ttdeci">DirectRectangle StopPulses()</div><div class="ttdoc">Stops all active color pulsing animations (fill and border), reverting to static colors.</div><div class="ttdef"><b>Definition</b> <a href="#l00637">DirectRectangle.cs:637</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a311c1cda35145755c37eb74c627fecc5"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a311c1cda35145755c37eb74c627fecc5">Gondwana.Drawing.Direct.DirectRectangle.StopPulses</a></div><div class="ttdeci">DirectRectangle StopPulses()</div><div class="ttdoc">Stops all active color pulsing animations (fill and border).</div><div class="ttdef"><b>Definition</b> <a href="#l00638">DirectRectangle.cs:638</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a36855013b12b50df0947f4b2e248b62f"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a36855013b12b50df0947f4b2e248b62f">Gondwana.Drawing.Direct.DirectRectangle.ClearDashPattern</a></div><div class="ttdeci">DirectRectangle ClearDashPattern()</div><div class="ttdoc">Removes any existing dash pattern, reverting to a solid stroke.</div><div class="ttdef"><b>Definition</b> <a href="#l00450">DirectRectangle.cs:450</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a476370d59eb61805c4431a509d494ee9"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a476370d59eb61805c4431a509d494ee9">Gondwana.Drawing.Direct.DirectRectangle.SetBorderColor</a></div><div class="ttdeci">DirectRectangle SetBorderColor(Color color)</div><div class="ttdoc">Sets a distinct border (stroke) color, independent of the fill color.</div><div class="ttdef"><b>Definition</b> <a href="#l00276">DirectRectangle.cs:276</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a539cd00ff56cd777ffea4ab41303bc1e"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">Gondwana.Drawing.Direct.DirectRectangle.StrokeAlign</a></div><div class="ttdeci">StrokeAlign</div><div class="ttdoc">Defines how the stroke (outline) is positioned relative to the rectangle&#39;s boundary.</div><div class="ttdef"><b>Definition</b> <a href="#l01129">DirectRectangle.cs:1130</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a539cd00ff56cd777ffea4ab41303bc1ea76fbf0ccd7fcd64879c2ff2119dc15a4"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea76fbf0ccd7fcd64879c2ff2119dc15a4">Gondwana.Drawing.Direct.DirectRectangle.StrokeAlign.Outside</a></div><div class="ttdeci">@ Outside</div><div class="ttdoc">Draws the stroke entirely outside the rectangle&#39;s bounds. The inner edge of the stroke aligns with th...</div><div class="ttdef"><b>Definition</b> <a href="#l01141">DirectRectangle.cs:1141</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a539cd00ff56cd777ffea4ab41303bc1ea9b6d3000134648fc9f1e71094ae0847d"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea9b6d3000134648fc9f1e71094ae0847d">Gondwana.Drawing.Direct.DirectRectangle.StrokeAlign.Inside</a></div><div class="ttdeci">@ Inside</div><div class="ttdoc">Draws the stroke entirely inside the rectangle&#39;s bounds. The outer edge of the stroke aligns with the...</div><div class="ttdef"><b>Definition</b> <a href="#l01135">DirectRectangle.cs:1135</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a539cd00ff56cd777ffea4ab41303bc1e"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e">Gondwana.Drawing.Direct.DirectRectangle.StrokeAlign</a></div><div class="ttdeci">StrokeAlign</div><div class="ttdoc">Defines how the stroke (outline) is positioned relative to the rectangle&#39;s boundary.</div><div class="ttdef"><b>Definition</b> <a href="#l01130">DirectRectangle.cs:1131</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a539cd00ff56cd777ffea4ab41303bc1ea76fbf0ccd7fcd64879c2ff2119dc15a4"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea76fbf0ccd7fcd64879c2ff2119dc15a4">Gondwana.Drawing.Direct.DirectRectangle.StrokeAlign.Outside</a></div><div class="ttdeci">@ Outside</div><div class="ttdoc">Draws the stroke entirely outside the rectangle&#39;s bounds. The inner edge of the stroke aligns with th...</div><div class="ttdef"><b>Definition</b> <a href="#l01142">DirectRectangle.cs:1142</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a539cd00ff56cd777ffea4ab41303bc1ea9b6d3000134648fc9f1e71094ae0847d"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1ea9b6d3000134648fc9f1e71094ae0847d">Gondwana.Drawing.Direct.DirectRectangle.StrokeAlign.Inside</a></div><div class="ttdeci">@ Inside</div><div class="ttdoc">Draws the stroke entirely inside the rectangle&#39;s bounds. The outer edge of the stroke aligns with the...</div><div class="ttdef"><b>Definition</b> <a href="#l01136">DirectRectangle.cs:1136</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a55e1d5bcd285d4e74ddd4adb3b79c006"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a55e1d5bcd285d4e74ddd4adb3b79c006">Gondwana.Drawing.Direct.DirectRectangle.SetDashPattern</a></div><div class="ttdeci">DirectRectangle SetDashPattern(float dashLength, float gapLength)</div><div class="ttdoc">Sets a simple repeating dash pattern using dash and gap lengths, in pixels.</div><div class="ttdef"><b>Definition</b> <a href="#l00429">DirectRectangle.cs:429</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a577cf46c75069fe87bad6c68a95f227f"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a577cf46c75069fe87bad6c68a95f227f">Gondwana.Drawing.Direct.DirectRectangle.SetColor</a></div><div class="ttdeci">DirectRectangle SetColor(Color color)</div><div class="ttdoc">Sets the base color used for both fill and stroke (unless a distinct border color is specified).</div><div class="ttdef"><b>Definition</b> <a href="#l00243">DirectRectangle.cs:243</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a6450dd2544dc00adcebb45a84ef81f20"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a6450dd2544dc00adcebb45a84ef81f20">Gondwana.Drawing.Direct.DirectRectangle.SetStrokeWidth</a></div><div class="ttdeci">DirectRectangle SetStrokeWidth(float width)</div><div class="ttdoc">Sets the width (thickness) of the rectangle&#39;s stroke (outline) in pixels.</div><div class="ttdef"><b>Definition</b> <a href="#l00369">DirectRectangle.cs:369</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a669165cb610647b5a58d5a189119a4b4"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a669165cb610647b5a58d5a189119a4b4">Gondwana.Drawing.Direct.DirectRectangle.SetFillPattern</a></div><div class="ttdeci">DirectRectangle SetFillPattern(SKBitmap bitmap, SKShaderTileMode tileX=SKShaderTileMode.Repeat, SKShaderTileMode tileY=SKShaderTileMode.Repeat, float scale=1f, SKPoint? offsetPx=null, SKFilterQuality filterQuality=SKFilterQuality.None)</div><div class="ttdoc">Sets the rectangle&#39;s fill to use a tiled bitmap pattern instead of a solid color.</div><div class="ttdef"><b>Definition</b> <a href="#l00683">DirectRectangle.cs:683</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a669165cb610647b5a58d5a189119a4b4"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a669165cb610647b5a58d5a189119a4b4">Gondwana.Drawing.Direct.DirectRectangle.SetFillPattern</a></div><div class="ttdeci">DirectRectangle SetFillPattern(SKBitmap bitmap, SKShaderTileMode tileX=SKShaderTileMode.Repeat, SKShaderTileMode tileY=SKShaderTileMode.Repeat, float scale=1f, SKPoint? offsetPx=null, SKFilterQuality filterQuality=SKFilterQuality.None)</div><div class="ttdoc">Sets the rectangle&#39;s fill to use a tiled bitmap pattern instead of a solid color.</div><div class="ttdef"><b>Definition</b> <a href="#l00684">DirectRectangle.cs:684</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a6819eb1c1fd6aeea32d6a58500147ea3"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a6819eb1c1fd6aeea32d6a58500147ea3">Gondwana.Drawing.Direct.DirectRectangle.SetAlpha</a></div><div class="ttdeci">DirectRectangle SetAlpha(int alpha)</div><div class="ttdoc">Sets the alpha (transparency) channel of the base color.</div><div class="ttdef"><b>Definition</b> <a href="#l00303">DirectRectangle.cs:303</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a7766a108382e01e6962e1a9ea076f88b"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a7766a108382e01e6962e1a9ea076f88b">Gondwana.Drawing.Direct.DirectRectangle.SetFillImage</a></div><div class="ttdeci">DirectRectangle SetFillImage(SKImage image, ImageFillMode mode=ImageFillMode.Stretch, float scale=1f, SKPoint? offsetPx=null, SKFilterQuality filterQuality=SKFilterQuality.Medium)</div><div class="ttdoc">Fills the rectangle with an image using the requested scaling or repeat behavior.</div><div class="ttdef"><b>Definition</b> <a href="#l00778">DirectRectangle.cs:778</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a7766a108382e01e6962e1a9ea076f88b"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a7766a108382e01e6962e1a9ea076f88b">Gondwana.Drawing.Direct.DirectRectangle.SetFillImage</a></div><div class="ttdeci">DirectRectangle SetFillImage(SKImage image, ImageFillMode mode=ImageFillMode.Stretch, float scale=1f, SKPoint? offsetPx=null, SKFilterQuality filterQuality=SKFilterQuality.Medium)</div><div class="ttdoc">Fills the rectangle with an image using the requested scaling or repeat behavior.</div><div class="ttdef"><b>Definition</b> <a href="#l00779">DirectRectangle.cs:779</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a7b16e32a441c1836ad9c5489404df1df"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a7b16e32a441c1836ad9c5489404df1df">Gondwana.Drawing.Direct.DirectRectangle.SetCornerRadius</a></div><div class="ttdeci">DirectRectangle SetCornerRadius(float radius)</div><div class="ttdoc">Sets the radius for rounded corners in pixels.</div><div class="ttdef"><b>Definition</b> <a href="#l00400">DirectRectangle.cs:400</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a7b4450fd0728c0c50e35519a03584224"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a7b4450fd0728c0c50e35519a03584224">Gondwana.Drawing.Direct.DirectRectangle.DirectRectangle</a></div><div class="ttdeci">DirectRectangle(Color color, RenderSurfaceHostBase renderSurfaceHost, SceneLayer sceneLayer, Rectangle worldBounds, string? nickname=null)</div><div class="ttdoc">Initializes a new instance of the DirectRectangle class for scene-layer (world-space) rendering.</div><div class="ttdef"><b>Definition</b> <a href="#l00171">DirectRectangle.cs:171</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a801c259d59c101239fd5947109e542f1"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a801c259d59c101239fd5947109e542f1">Gondwana.Drawing.Direct.DirectRectangle.Update</a></div><div class="ttdeci">override void Update(long tick)</div><div class="ttdoc">Performs per-frame update logic, including pulse animation advancement and physics integration.</div><div class="ttdef"><b>Definition</b> <a href="#l00859">DirectRectangle.cs:859</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_a801c259d59c101239fd5947109e542f1"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a801c259d59c101239fd5947109e542f1">Gondwana.Drawing.Direct.DirectRectangle.Update</a></div><div class="ttdeci">override void Update(long tick)</div><div class="ttdoc">Performs per-frame update logic, including pulse animation advancement and physics integration.</div><div class="ttdef"><b>Definition</b> <a href="#l00860">DirectRectangle.cs:860</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_aa160982417cd8c658e820211741f0030"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#aa160982417cd8c658e820211741f0030">Gondwana.Drawing.Direct.DirectRectangle.PulseFill</a></div><div class="ttdeci">DirectRectangle PulseFill(Color from, Color to, float periodSec, bool enabled=true, bool triangle=false)</div><div class="ttdoc">Initiates an animated color transition (pulse) for the rectangle&#39;s fill between two colors.</div><div class="ttdef"><b>Definition</b> <a href="#l00560">DirectRectangle.cs:560</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_ab359dcb7b9f47a80622a071b9ec519e3"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ab359dcb7b9f47a80622a071b9ec519e3">Gondwana.Drawing.Direct.DirectRectangle.SetBlendMode</a></div><div class="ttdeci">DirectRectangle SetBlendMode(SKBlendMode mode)</div><div class="ttdoc">Sets the blend mode used when rendering this rectangle onto the canvas.</div><div class="ttdef"><b>Definition</b> <a href="#l00481">DirectRectangle.cs:481</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_abb215c806adc4c504524cca236740751"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751">Gondwana.Drawing.Direct.DirectRectangle.ImageFillMode</a></div><div class="ttdeci">ImageFillMode</div><div class="ttdoc">Defines how an image fills the rectangle interior.</div><div class="ttdef"><b>Definition</b> <a href="#l00072">DirectRectangle.cs:73</a></div></div>
@@ -771,13 +771,13 @@ $(function(){initNavTree('DirectRectangle_8cs_source.html','',''); });
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_abb215c806adc4c504524cca236740751a7020426cfb0a204051be4b3053d2acc8"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751a7020426cfb0a204051be4b3053d2acc8">Gondwana.Drawing.Direct.DirectRectangle.ImageFillMode.Repeat</a></div><div class="ttdeci">@ Repeat</div><div class="ttdoc">Repeats the image as tiles across the rectangle.</div><div class="ttdef"><b>Definition</b> <a href="#l00090">DirectRectangle.cs:90</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_abb215c806adc4c504524cca236740751adb3e3f51c9107e26c9bccf9a188ce2ed"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751adb3e3f51c9107e26c9bccf9a188ce2ed">Gondwana.Drawing.Direct.DirectRectangle.ImageFillMode.Fill</a></div><div class="ttdeci">@ Fill</div><div class="ttdoc">Covers the rectangle while preserving aspect ratio and clips any overflow.</div><div class="ttdef"><b>Definition</b> <a href="#l00081">DirectRectangle.cs:81</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_abb215c806adc4c504524cca236740751afbb09a82eafab60150d0996e8fe46560"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751afbb09a82eafab60150d0996e8fe46560">Gondwana.Drawing.Direct.DirectRectangle.ImageFillMode.Stretch</a></div><div class="ttdeci">@ Stretch</div><div class="ttdoc">Stretches the image to the full rectangle without preserving aspect ratio.</div><div class="ttdef"><b>Definition</b> <a href="#l00075">DirectRectangle.cs:75</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_abe6cc2ae40b89ec2448711065d4f172c"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abe6cc2ae40b89ec2448711065d4f172c">Gondwana.Drawing.Direct.DirectRectangle.Dispose</a></div><div class="ttdeci">override void Dispose(bool disposing)</div><div class="ttdoc">Releases resources used by this DirectDrawingBase instance.When disposing  is true,...</div><div class="ttdef"><b>Definition</b> <a href="#l01047">DirectRectangle.cs:1047</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_ac390bba823fd40d46c2516c9dc168382"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ac390bba823fd40d46c2516c9dc168382">Gondwana.Drawing.Direct.DirectRectangle.SetFillImage</a></div><div class="ttdeci">DirectRectangle SetFillImage(SKBitmap bitmap, ImageFillMode mode=ImageFillMode.Stretch, float scale=1f, SKPoint? offsetPx=null, SKFilterQuality filterQuality=SKFilterQuality.Medium)</div><div class="ttdoc">Fills the rectangle with a bitmap using the requested scaling or repeat behavior.</div><div class="ttdef"><b>Definition</b> <a href="#l00742">DirectRectangle.cs:742</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_abe6cc2ae40b89ec2448711065d4f172c"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abe6cc2ae40b89ec2448711065d4f172c">Gondwana.Drawing.Direct.DirectRectangle.Dispose</a></div><div class="ttdeci">override void Dispose(bool disposing)</div><div class="ttdoc">Releases resources used by this DirectDrawingBase instance.When disposing  is true,...</div><div class="ttdef"><b>Definition</b> <a href="#l01048">DirectRectangle.cs:1048</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_ac390bba823fd40d46c2516c9dc168382"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ac390bba823fd40d46c2516c9dc168382">Gondwana.Drawing.Direct.DirectRectangle.SetFillImage</a></div><div class="ttdeci">DirectRectangle SetFillImage(SKBitmap bitmap, ImageFillMode mode=ImageFillMode.Stretch, float scale=1f, SKPoint? offsetPx=null, SKFilterQuality filterQuality=SKFilterQuality.Medium)</div><div class="ttdoc">Fills the rectangle with a bitmap using the requested scaling or repeat behavior.</div><div class="ttdef"><b>Definition</b> <a href="#l00743">DirectRectangle.cs:743</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_acf4a2ff6040e82f45563929a218e2f17"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#acf4a2ff6040e82f45563929a218e2f17">Gondwana.Drawing.Direct.DirectRectangle.DirectRectangle</a></div><div class="ttdeci">DirectRectangle(Color color, RenderSurfaceHostBase renderSurfaceHost, View view, Rectangle screenBounds, string? nickname=null)</div><div class="ttdoc">Initializes a new instance of the DirectRectangle class for view (screen-space) rendering.</div><div class="ttdef"><b>Definition</b> <a href="#l00209">DirectRectangle.cs:209</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_adeb285a1ff90fd5c7ba970f1c6c26813"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#adeb285a1ff90fd5c7ba970f1c6c26813">Gondwana.Drawing.Direct.DirectRectangle.PulseBorder</a></div><div class="ttdeci">DirectRectangle PulseBorder(Color from, Color to, float periodSec, bool enabled=true, bool triangle=false)</div><div class="ttdoc">Initiates an animated color transition (pulse) for the rectangle&#39;s border between two colors.</div><div class="ttdef"><b>Definition</b> <a href="#l00606">DirectRectangle.cs:606</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_ae15c4f69e1706ba944838f4ab16715ad"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ae15c4f69e1706ba944838f4ab16715ad">Gondwana.Drawing.Direct.DirectRectangle.ClearFillPattern</a></div><div class="ttdeci">DirectRectangle ClearFillPattern()</div><div class="ttdoc">Removes the current pattern fill and reverts to solid color rendering.</div><div class="ttdef"><b>Definition</b> <a href="#l00823">DirectRectangle.cs:823</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_ae15c4f69e1706ba944838f4ab16715ad"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ae15c4f69e1706ba944838f4ab16715ad">Gondwana.Drawing.Direct.DirectRectangle.ClearFillPattern</a></div><div class="ttdeci">DirectRectangle ClearFillPattern()</div><div class="ttdoc">Removes the current pattern fill and reverts to solid color rendering.</div><div class="ttdef"><b>Definition</b> <a href="#l00824">DirectRectangle.cs:824</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_af803e07d9f776a2285b48bd31125b371"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#af803e07d9f776a2285b48bd31125b371">Gondwana.Drawing.Direct.DirectRectangle.SetStrokeAlign</a></div><div class="ttdeci">DirectRectangle SetStrokeAlign(StrokeAlign align)</div><div class="ttdoc">Sets how the rectangle&#39;s stroke is positioned relative to its bounds.</div><div class="ttdef"><b>Definition</b> <a href="#l00524">DirectRectangle.cs:524</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_afad1efdf2f9f5e8aa9fad202473788c6"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#afad1efdf2f9f5e8aa9fad202473788c6">Gondwana.Drawing.Direct.DirectRectangle.ClearFillImage</a></div><div class="ttdeci">DirectRectangle ClearFillImage()</div><div class="ttdoc">Removes the current bitmap or image fill and returns to solid-color filling.</div><div class="ttdef"><b>Definition</b> <a href="#l00802">DirectRectangle.cs:802</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle_html_afad1efdf2f9f5e8aa9fad202473788c6"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#afad1efdf2f9f5e8aa9fad202473788c6">Gondwana.Drawing.Direct.DirectRectangle.ClearFillImage</a></div><div class="ttdeci">DirectRectangle ClearFillImage()</div><div class="ttdoc">Removes the current bitmap or image fill and returns to solid-color filling.</div><div class="ttdef"><b>Definition</b> <a href="#l00803">DirectRectangle.cs:803</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase_html"><div class="ttname"><a href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html">Gondwana.Rendering.Backbuffers.BackbufferBase</a></div><div class="ttdoc">Represents a base class for managing a graphical backbuffer, and is the in-memory surface where rende...</div><div class="ttdef"><b>Definition</b> <a href="BackbufferBase_8cs_source.html#l00019">BackbufferBase.cs:20</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase_html_aec9089b369950756218d786c83a59af5"><div class="ttname"><a href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html#aec9089b369950756218d786c83a59af5">Gondwana.Rendering.Backbuffers.BackbufferBase.Canvas</a></div><div class="ttdeci">SKCanvas Canvas</div><div class="ttdoc">Gets the SkiaSharp canvas used for drawing operations on this backbuffer.</div><div class="ttdef"><b>Definition</b> <a href="BackbufferBase_8cs_source.html#l00061">BackbufferBase.cs:61</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Rendering_1_1RenderSurfaceHostBase_html"><div class="ttname"><a href="classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html">Gondwana.Rendering.RenderSurfaceHostBase</a></div><div class="ttdoc">Represents a base class for hosting a render surface, providing functionality for managing rendering ...</div><div class="ttdef"><b>Definition</b> <a href="RenderSurfaceHostBase_8cs_source.html#l00014">RenderSurfaceHostBase.cs:15</a></div></div>

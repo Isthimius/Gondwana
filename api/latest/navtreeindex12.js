@@ -1,7 +1,5 @@
 var NAVTREEINDEX12 =
 {
-"classGondwana_1_1Engine.html#a058f31467a42fe376b0955967931e476":[1,0,0,20,30],
-"classGondwana_1_1Engine.html#a05f34bbf4f3447085ce2c4c78e740316":[0,0,0,23,3],
 "classGondwana_1_1Engine.html#a05f34bbf4f3447085ce2c4c78e740316":[1,0,0,20,3],
 "classGondwana_1_1Engine.html#a08989e24f246c1fd799f09adba783e08":[0,0,0,23,1],
 "classGondwana_1_1Engine.html#a08989e24f246c1fd799f09adba783e08":[1,0,0,20,1],
@@ -249,5 +247,7 @@ var NAVTREEINDEX12 =
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a31fdf8c47ede5aa3c31983891733c856":[1,0,0,10,0,3,6],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a37b8d8dc38a85154e4efe646b5636612":[0,0,0,11,0,3,0],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a37b8d8dc38a85154e4efe646b5636612":[1,0,0,10,0,3,0],
-"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a43d0b16c381493cea5c49979a0d0271b":[0,0,0,11,0,3,5]
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a43d0b16c381493cea5c49979a0d0271b":[0,0,0,11,0,3,5],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a43d0b16c381493cea5c49979a0d0271b":[1,0,0,10,0,3,5],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadEventPoller.html#a90c4c2fc0dc5eaff2d2a19dc3d2d2770":[0,0,0,11,0,3,1]
 };

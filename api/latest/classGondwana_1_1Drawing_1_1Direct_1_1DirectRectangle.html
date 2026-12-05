@@ -175,7 +175,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:adeb285a1ff90fd5c7ba970f1c6c26813" id="r_adeb285a1ff90fd5c7ba970f1c6c26813"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html">DirectRectangle</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adeb285a1ff90fd5c7ba970f1c6c26813">PulseBorder</a> (Color from, Color to, float periodSec, bool enabled=true, bool triangle=false)</td></tr>
 <tr class="memdesc:adeb285a1ff90fd5c7ba970f1c6c26813"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initiates an animated color transition (pulse) for the rectangle's border between two colors.  <br /></td></tr>
 <tr class="memitem:a311c1cda35145755c37eb74c627fecc5" id="r_a311c1cda35145755c37eb74c627fecc5"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html">DirectRectangle</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a311c1cda35145755c37eb74c627fecc5">StopPulses</a> ()</td></tr>
-<tr class="memdesc:a311c1cda35145755c37eb74c627fecc5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stops all active color pulsing animations (fill and border), reverting to static colors.  <br /></td></tr>
+<tr class="memdesc:a311c1cda35145755c37eb74c627fecc5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stops all active color pulsing animations (fill and border).  <br /></td></tr>
 <tr class="memitem:a669165cb610647b5a58d5a189119a4b4" id="r_a669165cb610647b5a58d5a189119a4b4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html">DirectRectangle</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a669165cb610647b5a58d5a189119a4b4">SetFillPattern</a> (SKBitmap bitmap, SKShaderTileMode tileX=SKShaderTileMode.Repeat, SKShaderTileMode tileY=SKShaderTileMode.Repeat, float scale=1f, SKPoint? offsetPx=null, SKFilterQuality filterQuality=SKFilterQuality.None)</td></tr>
 <tr class="memdesc:a669165cb610647b5a58d5a189119a4b4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the rectangle's fill to use a tiled bitmap pattern instead of a solid color.  <br /></td></tr>
 <tr class="memitem:ac390bba823fd40d46c2516c9dc168382" id="r_ac390bba823fd40d46c2516c9dc168382"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html">DirectRectangle</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac390bba823fd40d46c2516c9dc168382">SetFillImage</a> (SKBitmap bitmap, <a class="el" href="#abb215c806adc4c504524cca236740751">ImageFillMode</a> mode=ImageFillMode.Stretch, float scale=1f, SKPoint? offsetPx=null, SKFilterQuality filterQuality=SKFilterQuality.Medium)</td></tr>
@@ -425,7 +425,7 @@ Physics-based movement via inherited <a class="el" href="classGondwana_1_1Drawin
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l01129">1129</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l01130">1130</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>
@@ -589,7 +589,7 @@ Physics-based movement via inherited <a class="el" href="classGondwana_1_1Drawin
 <p>Removes the current bitmap or image fill and returns to solid-color filling. </p>
 <dl class="section return"><dt>Returns</dt><dd>This rectangle for fluent configuration.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00802">802</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00803">803</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>
@@ -613,7 +613,7 @@ Physics-based movement via inherited <a class="el" href="classGondwana_1_1Drawin
 <p>After calling this method, the rectangle's fill will use the solid color set by <a class="el" href="#a577cf46c75069fe87bad6c68a95f227f" title="Sets the base color used for both fill and stroke (unless a distinct border color is specified).">SetColor</a> instead of the tiled bitmap pattern. The pattern shader is disposed to free resources. </p>
 <p>The affected screen regions are automatically marked as dirty to trigger rerendering on the next frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00823">823</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00824">824</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>
@@ -658,7 +658,7 @@ Clears all event handlers to prevent memory leaks. </li>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html#ad239dc0e99d67621d35385086d91e98f">Gondwana.Drawing.Direct.DirectDrawingBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l01047">1047</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l01048">1048</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>
@@ -714,7 +714,7 @@ Draws the stroke (border) with opaque rendering to avoid blend artifacts. </li>
 <p>The stroke is rendered using SKBlendMode.Src (source replace) mode with full opacity to ensure crisp borders without color blending artifacts, regardless of the configured blend mode. This is restored after the stroke is drawn. </p>
 <p>Do not call this method directly from game code. To trigger a redraw, call DirectDrawingBase.ForceRefresh or modify properties that affect appearance. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00933">933</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00934">934</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>
@@ -766,7 +766,7 @@ Draws the stroke (border) with opaque rendering to avoid blend artifacts. </li>
 <dl class="section return"><dt>Returns</dt><dd>This <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html" title="Renders a configurable rectangle with support for fill, border, rounded corners, dash patterns,...">DirectRectangle</a> instance for method chaining.</dd></dl>
 <p>The border pulse creates a smooth color transition that repeats continuously. The color interpolates from <em>from</em>  to <em>to</em>  and back, creating an attention-grabbing effect useful for selection indicators, focus outlines, or warning borders. </p>
 <p>The animation is updated each frame via <a class="el" href="#a801c259d59c101239fd5947109e542f1" title="Performs per-frame update logic, including pulse animation advancement and physics integration.">Update</a> and uses high-resolution timing for smooth, consistent animation regardless of frame rate. </p>
-<p>To stop all pulsing (fill and border), call <a class="el" href="#a311c1cda35145755c37eb74c627fecc5" title="Stops all active color pulsing animations (fill and border), reverting to static colors.">StopPulses</a>. Disabling via <em>enabled</em>  = <code>false</code> stops the animation but preserves the settings for later re-enabling. </p>
+<p>To stop all pulsing (fill and border), call <a class="el" href="#a311c1cda35145755c37eb74c627fecc5" title="Stops all active color pulsing animations (fill and border).">StopPulses</a>. Disabling via <em>enabled</em>  = <code>false</code> stops the animation but preserves the settings for later re-enabling. </p>
 
 <p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00606">606</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
@@ -820,7 +820,7 @@ Draws the stroke (border) with opaque rendering to avoid blend artifacts. </li>
 <dl class="section return"><dt>Returns</dt><dd>This <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html" title="Renders a configurable rectangle with support for fill, border, rounded corners, dash patterns,...">DirectRectangle</a> instance for method chaining.</dd></dl>
 <p>The fill pulse creates a smooth color transition that repeats continuously. The color interpolates from <em>from</em>  to <em>to</em>  and back, creating an attention-grabbing effect useful for alerts, health indicators, or animated UI elements. </p>
 <p>The animation is updated each frame via <a class="el" href="#a801c259d59c101239fd5947109e542f1" title="Performs per-frame update logic, including pulse animation advancement and physics integration.">Update</a> and uses high-resolution timing for smooth, consistent animation regardless of frame rate. </p>
-<p>To stop all pulsing (fill and border), call <a class="el" href="#a311c1cda35145755c37eb74c627fecc5" title="Stops all active color pulsing animations (fill and border), reverting to static colors.">StopPulses</a>. Disabling via <em>enabled</em>  = <code>false</code> stops the animation but preserves the settings for later re-enabling. </p>
+<p>To stop all pulsing (fill and border), call <a class="el" href="#a311c1cda35145755c37eb74c627fecc5" title="Stops all active color pulsing animations (fill and border).">StopPulses</a>. Disabling via <em>enabled</em>  = <code>false</code> stops the animation but preserves the settings for later re-enabling. </p>
 
 <p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00560">560</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
@@ -923,7 +923,7 @@ SKBlendMode.Plus – Additive blending; great for light or energy effects. </li>
 <dl class="section return"><dt>Returns</dt><dd>This <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html" title="Renders a configurable rectangle with support for fill, border, rounded corners, dash patterns,...">DirectRectangle</a> instance for method chaining.</dd></dl>
 <p>When a border color is set, the stroke uses this color instead of the base color set by <a class="el" href="#a577cf46c75069fe87bad6c68a95f227f" title="Sets the base color used for both fill and stroke (unless a distinct border color is specified).">SetColor</a>. This allows for rectangles with different fill and outline colors, such as a white panel with a dark border. </p>
 <p>The border color has its own alpha channel, independent of the fill's alpha. To remove the distinct border color and revert to using the base color, call <a class="el" href="#a577cf46c75069fe87bad6c68a95f227f" title="Sets the base color used for both fill and stroke (unless a distinct border color is specified).">SetColor</a> again without setting a border color, or set the border color to match the base color. </p>
-<p>The affected screen regions are automatically marked as dirty to trigger rerendering on the next frame. If border pulsing is active, calling this method will not affect the pulsing animation until <a class="el" href="#a311c1cda35145755c37eb74c627fecc5" title="Stops all active color pulsing animations (fill and border), reverting to static colors.">StopPulses</a> is called. </p>
+<p>The affected screen regions are automatically marked as dirty to trigger rerendering on the next frame. If border pulsing is active, calling this method will not affect the pulsing animation until <a class="el" href="#a311c1cda35145755c37eb74c627fecc5" title="Stops all active color pulsing animations (fill and border).">StopPulses</a> is called. </p>
 
 <p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00276">276</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
@@ -953,7 +953,7 @@ SKBlendMode.Plus – Additive blending; great for light or energy effects. </li>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>This <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html" title="Renders a configurable rectangle with support for fill, border, rounded corners, dash patterns,...">DirectRectangle</a> instance for method chaining.</dd></dl>
 <p>This color is used for the fill when <a class="el" href="#a280411ef2d97d45a032015ae9d480541" title="Sets whether the rectangle interior is filled with the base color (or pattern).">SetFilled</a> is true, and for the stroke (border) unless a distinct border color has been set via <a class="el" href="#a476370d59eb61805c4431a509d494ee9" title="Sets a distinct border (stroke) color, independent of the fill color.">SetBorderColor</a>. </p>
-<p>The affected screen regions are automatically marked as dirty to trigger rerendering on the next frame. If color pulsing is active, calling this method will not affect the pulsing animation until <a class="el" href="#a311c1cda35145755c37eb74c627fecc5" title="Stops all active color pulsing animations (fill and border), reverting to static colors.">StopPulses</a> is called. </p>
+<p>The affected screen regions are automatically marked as dirty to trigger rerendering on the next frame. If color pulsing is active, calling this method will not affect the pulsing animation until <a class="el" href="#a311c1cda35145755c37eb74c627fecc5" title="Stops all active color pulsing animations (fill and border).">StopPulses</a> is called. </p>
 
 <p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00243">243</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
@@ -1106,7 +1106,7 @@ SKBlendMode.Plus – Additive blending; great for light or energy effects. </li>
 <dl class="section return"><dt>Returns</dt><dd>This rectangle for fluent configuration.</dd></dl>
 <p>The bitmap is clipped to the rectangle, including rounded corners. This method automatically enables filled mode. Call <a class="el" href="#afad1efdf2f9f5e8aa9fad202473788c6" title="Removes the current bitmap or image fill and returns to solid-color filling.">ClearFillImage</a> to return to the configured solid-color fill. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00742">742</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00743">743</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>
@@ -1158,7 +1158,7 @@ SKBlendMode.Plus – Additive blending; great for light or energy effects. </li>
 <dl class="section return"><dt>Returns</dt><dd>This rectangle for fluent configuration.</dd></dl>
 <p>The image is clipped to the rectangle, including rounded corners. This method automatically enables filled mode. Call <a class="el" href="#afad1efdf2f9f5e8aa9fad202473788c6" title="Removes the current bitmap or image fill and returns to solid-color filling.">ClearFillImage</a> to return to the configured solid-color fill. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00778">778</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00779">779</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>
@@ -1221,7 +1221,7 @@ SKBlendMode.Plus – Additive blending; great for light or energy effects. </li>
 <p>This method automatically enables filled mode (<a class="el" href="#a280411ef2d97d45a032015ae9d480541" title="Sets whether the rectangle interior is filled with the base color (or pattern).">SetFilled</a>(true)) to make the pattern visible. The affected screen regions are automatically marked as dirty to trigger rerendering on the next frame. </p>
 <p>To remove the pattern and return to solid color fill, call <a class="el" href="#ae15c4f69e1706ba944838f4ab16715ad" title="Removes the current pattern fill and reverts to solid color rendering.">ClearFillPattern</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00683">683</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00684">684</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>
@@ -1310,12 +1310,12 @@ SKBlendMode.Plus – Additive blending; great for light or energy effects. </li>
       </table>
 </div><div class="memdoc">
 
-<p>Stops all active color pulsing animations (fill and border), reverting to static colors. </p>
+<p>Stops all active color pulsing animations (fill and border). </p>
 <dl class="section return"><dt>Returns</dt><dd>This <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html" title="Renders a configurable rectangle with support for fill, border, rounded corners, dash patterns,...">DirectRectangle</a> instance for method chaining.</dd></dl>
-<p>After calling this method, the rectangle's fill and border colors are restored to the values set by <a class="el" href="#a577cf46c75069fe87bad6c68a95f227f" title="Sets the base color used for both fill and stroke (unless a distinct border color is specified).">SetColor</a> and <a class="el" href="#a476370d59eb61805c4431a509d494ee9" title="Sets a distinct border (stroke) color, independent of the fill color.">SetBorderColor</a>. The pulse animation state (period, wave type, colors) is preserved but disabled, so you can re-enable it later by calling <a class="el" href="#aa160982417cd8c658e820211741f0030" title="Initiates an animated color transition (pulse) for the rectangle&#39;s fill between two colors.">PulseFill</a> or <a class="el" href="#adeb285a1ff90fd5c7ba970f1c6c26813" title="Initiates an animated color transition (pulse) for the rectangle&#39;s border between two colors.">PulseBorder</a> again. </p>
+<p>The fill retains its current paint color. The border returns to the explicit color set by <a class="el" href="#a476370d59eb61805c4431a509d494ee9" title="Sets a distinct border (stroke) color, independent of the fill color.">SetBorderColor</a>, or matches the current fill when no border color is set. Call <a class="el" href="#a577cf46c75069fe87bad6c68a95f227f" title="Sets the base color used for both fill and stroke (unless a distinct border color is specified).">SetColor</a> after stopping to apply a specific fill color. The pulse animation state (period, wave type, colors) is preserved but disabled, so you can re-enable it later by calling <a class="el" href="#aa160982417cd8c658e820211741f0030" title="Initiates an animated color transition (pulse) for the rectangle&#39;s fill between two colors.">PulseFill</a> or <a class="el" href="#adeb285a1ff90fd5c7ba970f1c6c26813" title="Initiates an animated color transition (pulse) for the rectangle&#39;s border between two colors.">PulseBorder</a> again. </p>
 <p>The affected screen regions are automatically marked as dirty to trigger rerendering on the next frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00637">637</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00638">638</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>
@@ -1368,7 +1368,7 @@ Calls <code>base.Update(tick)</code> to perform physics integration and fade/rev
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingMovableBase.html#a156e583528d8e747636d70e4972b81db">Gondwana.Drawing.Direct.DirectDrawingMovableBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00859">859</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="DirectRectangle_8cs_source.html#l00860">860</a> of file <a class="el" href="DirectRectangle_8cs_source.html">DirectRectangle.cs</a>.</p>
 
 </div>
 </div>

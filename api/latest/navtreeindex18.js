@@ -1,7 +1,5 @@
 var NAVTREEINDEX18 =
 {
-"classGondwana_1_1Timers_1_1Timer.html#ab35c08b756eb3f813af1daf2ec76ab15":[1,0,0,15,0,1],
-"classGondwana_1_1Timers_1_1Timer.html#ab77c85a918876971373c12ff567a8d75":[0,0,0,18,0,5],
 "classGondwana_1_1Timers_1_1Timer.html#ab77c85a918876971373c12ff567a8d75":[1,0,0,15,0,5],
 "classGondwana_1_1Timers_1_1TimerManager.html":[0,0,0,18,1],
 "classGondwana_1_1Timers_1_1TimerManager.html":[1,0,0,15,1],
@@ -249,5 +247,7 @@ var NAVTREEINDEX18 =
 "classGondwana_1_1Widgets_1_1ContainerWidget.html#afc5437c3d45ddc75ac23bcc9141e5542":[1,0,0,17,6,7],
 "classGondwana_1_1Widgets_1_1Controls_1_1ButtonWidget.html":[0,0,0,20,0,0],
 "classGondwana_1_1Widgets_1_1Controls_1_1ButtonWidget.html":[1,0,0,17,0,0],
-"classGondwana_1_1Widgets_1_1Controls_1_1ButtonWidget.html#a0459486c7934477966baa6d38baf387c":[0,0,0,20,0,0,12]
+"classGondwana_1_1Widgets_1_1Controls_1_1ButtonWidget.html#a0459486c7934477966baa6d38baf387c":[0,0,0,20,0,0,12],
+"classGondwana_1_1Widgets_1_1Controls_1_1ButtonWidget.html#a0459486c7934477966baa6d38baf387c":[1,0,0,17,0,0,12],
+"classGondwana_1_1Widgets_1_1Controls_1_1ButtonWidget.html#a09e48f117951255a7a7463c198471e73":[0,0,0,20,0,0,4]
 };

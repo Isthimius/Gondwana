@@ -1,7 +1,5 @@
 var NAVTREEINDEX26 =
 {
-"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#a9e9db0d7a43b1bab97e459a632a9c0b5":[1,0,0,4,2,1],
-"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#ab78db0a407c5c8e5cb213be4ce2fa749":[0,0,0,4,2,0],
 "interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#ab78db0a407c5c8e5cb213be4ce2fa749":[1,0,0,4,2,0],
 "interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeChild.html":[0,0,0,6,3,22],
 "interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeChild.html":[1,0,0,6,2,22],
@@ -249,5 +247,7 @@ var NAVTREEINDEX26 =
 "interfaceGondwana_1_1Widgets_1_1Controls_1_1IExternalUriLauncher.html":[1,0,0,17,0,4],
 "interfaceGondwana_1_1Widgets_1_1Controls_1_1IExternalUriLauncher.html#a839fa411677e0fef00eb8e0ffc58cfff":[0,0,0,20,0,4,0],
 "interfaceGondwana_1_1Widgets_1_1Controls_1_1IExternalUriLauncher.html#a839fa411677e0fef00eb8e0ffc58cfff":[1,0,0,17,0,4,0],
-"namespaceGondwana.html":[0,0,0]
+"namespaceGondwana.html":[0,0,0],
+"namespaceGondwana.html#aaea774e0d5709f3c95b3bb8e843c97e3":[0,0,0,32],
+"namespaceGondwana_1_1Assets.html":[0,0,0,0]
 };

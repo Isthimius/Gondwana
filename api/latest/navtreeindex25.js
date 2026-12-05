@@ -1,7 +1,5 @@
 var NAVTREEINDEX25 =
 {
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a4fc985c76ece2a9ec3a6e3eb3bdccbe8":[1,0,0,18,0,2,1],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html":[0,0,0,21,1,0,0,0],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html":[1,0,0,18,1,0,0,0],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a146f581f289ea39a6b0cbfc20d8c1bb2":[0,0,0,21,1,0,0,0,2],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a146f581f289ea39a6b0cbfc20d8c1bb2":[1,0,0,18,1,0,0,0,2],
@@ -249,5 +247,7 @@ var NAVTREEINDEX25 =
 "interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html":[1,0,0,4,2],
 "interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#a8e12f4727d5a2ddd340b94714eefe3ab":[0,0,0,4,2,2],
 "interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#a8e12f4727d5a2ddd340b94714eefe3ab":[1,0,0,4,2,2],
-"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#a9e9db0d7a43b1bab97e459a632a9c0b5":[0,0,0,4,2,1]
+"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#a9e9db0d7a43b1bab97e459a632a9c0b5":[0,0,0,4,2,1],
+"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#a9e9db0d7a43b1bab97e459a632a9c0b5":[1,0,0,4,2,1],
+"interfaceGondwana_1_1Configuration_1_1IEngineConfigurationStore.html#ab78db0a407c5c8e5cb213be4ce2fa749":[0,0,0,4,2,0]
 };
