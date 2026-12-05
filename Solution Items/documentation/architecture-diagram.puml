@@ -2,9 +2,11 @@
 ' SVG output: docs/wiki/diagrams/architecture-diagram.svg (generated from this source).
 ' Rerender using the source-gated wiki diagram workflow.
 title Gondwana Game Engine - Runtime Architecture
-' Source: master, 2026-12-03. Logical architecture; not a literal call graph.
+' Source: master, 2026-12-04. Logical architecture; not a literal call graph.
 skinparam componentStyle rectangle
-skinparam linetype ortho
+skinparam linetype polyline
+skinparam nodesep 45
+skinparam ranksep 70
 skinparam shadowing false
 left to right direction
 
@@ -38,10 +40,13 @@ package "Gondwana core" {
   [GpuBackbuffer\nGPU full-surface rendering] as GPU
   [RenderFrameSnapshot\n3-slot RenderFrameMailbox\nDESKTOP GPU ONLY] as Mailbox
   [DirectDrawingManager\nEffectsManager] as Presentation
-  [Native definitions\nEngineConfiguration] as Persistence
+  [EngineManagers facade\nindependent manager / registry singletons] as Managers
+  [EngineSerializers facade\nindependent native definition serializers] as Persistence
+  [EngineConfiguration / TypedValueBag\nRuntimeProfiler / dispatchers] as Services
 }
 
 Game --> HostBase : application lifecycle
+Game --> Content : game behavior / world state
 WinHosts --|> HostBase
 AvHosts --|> HostBase
 WebHosts --|> HostBase
@@ -51,8 +56,12 @@ AvHosts --> AvAdapter : bind
 WebHosts --> WebAdapter : bind
 
 Engine --> Simulation : advance
-Engine --> Content : update state
-Engine --> Persistence : load / save / configure
+Engine --> Managers : coordinate runtime membership
+Managers --> Content : registered resources
+Engine --> Services : configure / observe / dispatch
+Game --> Persistence : explicit content loading / capture
+[Authoring tools] --> Persistence : independent singleton access
+Persistence --> Content : capture / materialize
 Engine --> Presentation : foreground updates
 Widgets --> Engine : depends on core
 Engine --> Surface : foreground rendering
@@ -77,6 +86,7 @@ note right of Mailbox
   in the desktop replay callback.
 end note
 note bottom of WebHosts
+  Managers and serializers remain independently accessible.
   Blazor drives Engine.Tick() from browser frames
   using StartTimerDriven(). Browser GPU painting
   renders synchronously: no desktop mailbox.

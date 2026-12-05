@@ -139,3 +139,14 @@ Native content conversion and persistence are available through `Engine.Instance
 (`Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio`). Managers own live resources.
 Independent authoring code uses each definition serializer's `.Instance` directly; serializer
 access does not require engine initialization. See [Native Content Serialization](https://github.com/Isthimius/Gondwana/wiki/Native-Content-Serialization).
+
+## Architecture diagram routes
+
+- [Architecture Diagrams](../wiki/Architecture-Diagrams.md) — human-facing gallery of all eleven active diagrams.
+- [PlantUML sources](../../Solution%20Items/documentation/) — authoritative top-level `.puml` files; `old/` is historical.
+- [Generated SVGs](../wiki/diagrams/) — render with the existing `Tooling/scripts/plantuml-wiki/render.py`; do not hand-edit.
+- [Runtime registry ownership](../../Solution%20Items/documentation/runtime-registry-ownership-diagram.puml) — independent manager singletons, membership and scene-local ownership.
+- [Native content serialization](../../Solution%20Items/documentation/native-content-serialization-diagram.puml) — serializers, definitions, runtime objects and loose/packed storage.
+- [DirectDrawing hierarchy](../../Solution%20Items/documentation/direct-drawing-class-diagram.puml) — drawing interfaces, composition, movement and darkness overlays.
+
+The source-gated diagram workflow regenerates SVGs on feature branches; wiki-sync publishes them after merge. Use current code and tests to validate diagram relationships.

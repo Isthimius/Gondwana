@@ -269,7 +269,8 @@ When an animation starts, the owning tile is added to Gondwana's active `Engine.
 
 ```mermaid
 flowchart TD
-    E[Engine cycle] --> L[Active Engine.Instance.Managers.Animations.AnimatingTiles]
+    E[Engine cycle] --> M[Managers.Animations.Update]
+    M --> L[Active tile playback membership]
     L --> A[Animator.CycleAnimation]
     A -->|throttle elapsed| F[Advance FrameSequence]
     F --> C[Assign Tile.CurrentFrame]

@@ -74,3 +74,11 @@ and `Count` excludes Scene.Empty. Access retains the engine-thread contract.
 layers; it does not dispose those detached layers. Owners must dispose retained layers to
 dispose their grid tiles and unregister their animations. Independent tools use
 `SceneManager.Instance`. See [[Engine Architecture Overview]] for the API migration table.
+
+## Drawable queries and local ownership
+
+A Scene owns its layers, collision groups, and collision profiles. Each SceneLayer owns its private fixed-tile grid, collider registry, collision resolver, and refresh queue. Coordinate conversions delegate to its coordinate-system implementation.
+
+The layer's virtual drawable-query entry points delegate selection and ordering to internal static `SceneLayerRenderQuery`. This helper combines grid tiles, sprites, and layer drawings without owning their collections. Fixed-grid snapshot eligibility and its invalidation remain on SceneLayer; bitmap dirty-region rendering and GPU full-frame recording retain their existing behavior.
+
+See the [core class diagram](Architecture-Diagrams#core-class-relationships) and [runtime registry ownership diagram](Architecture-Diagrams#runtime-registry-ownership).

@@ -361,7 +361,7 @@ The actual thread depends on how the engine is hosted:
 
 Do not assume that a timer callback is always a UI callback or always a background callback. Use the host's dispatching mechanism when touching thread-affine controls, and keep gameplay mutations consistent with the engine's normal ownership rules.
 
-The static registry uses a concurrent collection, so adding and removing timers is safe across threads. Individual timer instances and application state modified by handlers are not automatically thread-safe.
+`TimerManager.Instance` owns the registry and uses a concurrent collection, so adding and removing timers is safe across threads. Individual timer instances and application state modified by handlers are not automatically thread-safe.
 
 Exceptions raised by a `Tick` handler are not isolated by `Timer`. An unhandled exception can escape into the engine cycle. Catch exceptions only where the application can handle them meaningfully; otherwise allow the normal application-level error policy to report and stop on a genuinely invalid state.
 

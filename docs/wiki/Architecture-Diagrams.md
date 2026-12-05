@@ -28,6 +28,30 @@ Selected engine, scene, rendering, input, and drawing APIs.
 
 [View or edit the PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/core-class-diagram.puml)
 
+## Runtime registry ownership
+
+All eleven independent managers, controlled membership, playback versus canonical cycles, and scene-local lifetime boundaries.
+
+[![Runtime registry ownership](diagrams/runtime-registry-ownership-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/runtime-registry-ownership-diagram.svg)
+
+[View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/runtime-registry-ownership-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/runtime-registry-ownership-diagram.puml)
+
+## Native content serialization
+
+The five independent serializers, six native formats, runtime capture/materialization, and shared authoring definitions.
+
+[![Native content serialization](diagrams/native-content-serialization-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/native-content-serialization-diagram.svg)
+
+[View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/native-content-serialization-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/native-content-serialization-diagram.puml)
+
+## DirectDrawing hierarchy
+
+Drawable interfaces, movement, composition, shared helpers, and the generic darkness-overlay hierarchy.
+
+[![DirectDrawing hierarchy](diagrams/direct-drawing-class-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/direct-drawing-class-diagram.svg)
+
+[View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/direct-drawing-class-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/direct-drawing-class-diagram.puml)
+
 ## Platform hosting
 
 Platform hosts, rendering adapters, and frame drivers.

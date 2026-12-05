@@ -14,24 +14,26 @@ repeat
   :EngineDispatcher.Drain();
   :Read current tick and delta;
   :RefreshGamepads on hardware cadence;
+  :SimulationUpdating(simulationDelta);
   :Plugin pre-cycle callback;
   :BeforeBackgroundTasksExecute;
-  :PreCycle timers; 
+  :Managers.Timers.RaiseEvents(PreCycle, tick);
   :Poll keyboard / mouse / touch / gamepad events;
-  :Advance tile animations and sprite movement;
-  :Resolve collisions for scene layers;
-  :Update view cameras;
+  :Managers.Animations.Update(tick);
+  :Managers.Sprites.MoveSprites(tick);
+  :Managers.Scenes.GetAll()\nresolve each layer CollisionResolver;
+  :Managers.RenderSurfaces.All\nupdate view cameras;
   :AfterBackgroundTasksExecute;
   if (Foreground render due?) then (yes)
     :Plugin pre-frame callback;
     :BeforeFrameRender;
     :Update Effects for all surfaces;
-    :DirectDrawingManager.UpdateAll;
+    :Managers.DirectDrawings.UpdateAll(tick);
     :Publish desktop GPU RenderFrameSnapshot\nfor eligible surfaces;
     :Render bitmap backbuffers on engine thread;
     :Present bitmap backbuffers via UI adapters;
     :AfterFrameRender (request desktop GPU repaint);
-    :PostCycle timers;
+    :Managers.Timers.RaiseEvents(PostCycle, tick);
     :Plugin post-frame callback;
   endif
   :Update engine FPS / CPS counters as due;

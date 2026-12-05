@@ -87,10 +87,13 @@ The overall bitmap foreground flow is therefore:
 ```mermaid
 flowchart TD
     A["Foreground frame due"] --> B["BeforeFrameRender"]
-    B --> C["DirectDrawingManager.UpdateAll(tick)"]
-    C --> D["Render non-GL hosts"]
+    B --> FX["Update surface Effects"]
+    FX --> C["Managers.DirectDrawings.UpdateAll(tick)"]
+    C --> GPU["Record eligible desktop GPU snapshots"]
+    GPU --> D["Render non-GL hosts"]
     D --> E["Present non-GL hosts"]
     E --> F["AfterFrameRender"]
+    F --> T["Managers.Timers.RaiseEvents(PostCycle, tick)"]
 ```
 
 GPU hosts are skipped here because their Scene rendering must happen from the owning GL/WebGL callback.

@@ -12,6 +12,14 @@ lifecycle; managers and registries own live resources; applications own gameplay
 | GSPR | Sprite placement, presentation, animation assignment, and collisions | `SpriteDefinitionSerializer` |
 | GSND | Audio sources and portable playback settings | `AudioDefinitionSerializer`, `AudioResourceManager` |
 
+## Content flow
+
+[![Native content serialization](diagrams/native-content-serialization-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/native-content-serialization-diagram.svg)
+
+[View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/native-content-serialization-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/native-content-serialization-diagram.puml)
+
+The arrows distinguish runtime conversion, logical dependency resolution, and physical storage. GAF is a container for definitions and media, while the same native definitions serve game code and authoring tools.
+
 ## Serializer access
 
 Game code uses `Engine.Instance.Serializers`. Managers own live resources; serializers
