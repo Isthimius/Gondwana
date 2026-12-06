@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Drawing;
+using System.Numerics;
 using Gondwana.Drawing.Animation;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering.Views;
@@ -11,7 +12,8 @@ using Gondwana.Timers;
 namespace Gondwana.Drawing.Sprites;
 
 /// <summary>
-/// Manages the lifecycle, lookup, and per-frame updates of all active <see cref="Sprite"/> instances.
+/// Manages reusable sprite templates and the lifecycle, lookup, and per-frame updates of
+/// active <see cref="Sprite"/> instances.
 /// </summary>
 public sealed class SpriteManager : IDisposable
 {
@@ -24,6 +26,9 @@ public sealed class SpriteManager : IDisposable
     /// </summary>
     /// <value>The shared <see cref="SpriteManager"/> instance.</value>
     public static SpriteManager Instance => _instance.Value;
+
+    private readonly Dictionary<string, SpriteTemplate> _templates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _templateLock = new();
 
     private readonly List<Sprite> _spriteList = new();
     private readonly object _spriteListLock = new();
@@ -71,6 +76,36 @@ public sealed class SpriteManager : IDisposable
             return _spriteList.Contains(sprite);
     }
 
+    /// <summary>Gets a read-only snapshot of registered templates, separate from live sprites.</summary>
+    public ReadOnlyCollection<SpriteTemplate> AllTemplates
+    {
+        get
+        {
+            lock (_templateLock)
+                return new List<SpriteTemplate>(_templates.Values).AsReadOnly();
+        }
+    }
+
+    /// <summary>Gets the number of registered templates.</summary>
+    public int TemplateCount
+    {
+        get
+        {
+            lock (_templateLock)
+                return _templates.Count;
+        }
+    }
+
+    /// <summary>Determines whether this exact template instance is registered.</summary>
+    /// <param name="template">The template to inspect.</param>
+    public bool ContainsTemplate(SpriteTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+
+        lock (_templateLock)
+            return _templates.TryGetValue(template.Key, out var registered) && ReferenceEquals(registered, template);
+    }
+
     /// <summary>
     /// Gets or sets a value indicating whether new sprites should be automatically sized to their scene layer.
     /// </summary>
@@ -96,6 +131,67 @@ public sealed class SpriteManager : IDisposable
 
     #region public methods
 
+    /// <summary>Creates and registers a reusable, scene-independent sprite template.</summary>
+    /// <param name="key">The unique template key, compared case-insensitively.</param>
+    /// <returns>The registered template, ready for configuration.</returns>
+    /// <exception cref="InvalidOperationException">A template already has the supplied key.</exception>
+    public SpriteTemplate CreateTemplate(string key)
+    {
+        var template = new SpriteTemplate(key);
+
+        lock (_templateLock)
+        {
+            if (!_templates.TryAdd(template.Key, template))
+                throw new InvalidOperationException($"Sprite template '{key}' is already registered.");
+        }
+
+        return template;
+    }
+
+    /// <summary>Gets the registered template for a key, or null if none exists.</summary>
+    /// <param name="key">The template key, compared case-insensitively.</param>
+    public SpriteTemplate? GetTemplate(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        lock (_templateLock)
+            return _templates.GetValueOrDefault(key);
+    }
+
+    /// <summary>Unregisters a template without changing sprites already created from it.</summary>
+    /// <param name="key">The template key, compared case-insensitively.</param>
+    /// <returns>Whether a template was removed.</returns>
+    public bool RemoveTemplate(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        lock (_templateLock)
+            return _templates.Remove(key);
+    }
+
+    /// <summary>Unregisters this exact template instance, without removing a replacement.</summary>
+    /// <param name="template">The template to remove.</param>
+    /// <returns>Whether the instance was removed.</returns>
+    public bool RemoveTemplate(SpriteTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+
+        lock (_templateLock)
+        {
+            if (!_templates.TryGetValue(template.Key, out var registered) || !ReferenceEquals(registered, template))
+                return false;
+
+            return _templates.Remove(template.Key);
+        }
+    }
+
+    /// <summary>Unregisters all templates without changing any existing sprites.</summary>
+    public void ClearTemplates()
+    {
+        lock (_templateLock)
+            _templates.Clear();
+    }
+
     /// <summary>
     /// Creates a new sprite on the specified scene layer with the given frame.
     /// </summary>
@@ -118,6 +214,118 @@ public sealed class SpriteManager : IDisposable
 
         var sprite = new Sprite(sceneLayer, frame, profileName);
         sprite.Nickname = id;
+        PublishCreatedSprite(sprite);
+        return sprite;
+    }
+
+    /// <summary>
+    /// Creates a live sprite from reusable initial configuration at a position on a scene layer.
+    /// </summary>
+    /// <param name="template">The registered configuration to copy.</param>
+    /// <param name="sceneLayer">The destination scene layer.</param>
+    /// <param name="position">The initial position in the destination layer's grid coordinates.</param>
+    /// <param name="id">The optional nickname of the new sprite, independent of the template key.</param>
+    /// <returns>A new, independently configurable sprite.</returns>
+    /// <remarks>
+    /// The template must be registered with this manager; the sprite does not retain it. Animation keys are resolved
+    /// through the animation manager, and collision profiles are resolved in the destination
+    /// scene. SpriteCreated is raised after configuration and optional animation startup.
+    /// </remarks>
+    public Sprite CreateSprite(
+        SpriteTemplate template,
+        SceneLayer sceneLayer,
+        Vector2 position,
+        string? id = null)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(sceneLayer);
+
+        if (!ContainsTemplate(template))
+            throw new InvalidOperationException($"Sprite template '{template.Key}' is not registered.");
+
+        if (!float.IsFinite(position.X) || !float.IsFinite(position.Y))
+            throw new ArgumentOutOfRangeException(nameof(position), "Position must be finite.");
+
+        if (!float.IsFinite(template.Rotation))
+            throw new ArgumentOutOfRangeException(nameof(template), "Template rotation must be finite.");
+
+        if (template.RenderSize.Width < 0 || template.RenderSize.Height < 0)
+            throw new ArgumentOutOfRangeException(nameof(template), "Template render size must be nonnegative.");
+
+        if (!Enum.IsDefined(template.HorizAlign) || !Enum.IsDefined(template.VertAlign))
+            throw new ArgumentException("Template alignment is invalid.", nameof(template));
+
+        if (template.CollisionType is { } type && !Enum.IsDefined(type))
+            throw new ArgumentException("Template collision type is invalid.", nameof(template));
+
+        if (template.AnimationKey is not null && string.IsNullOrWhiteSpace(template.AnimationKey))
+            throw new ArgumentException("Template animation key cannot be blank.", nameof(template));
+
+        if (template.StartAnimation && template.AnimationKey is null)
+            throw new ArgumentException("Starting animation requires a template animation key.", nameof(template));
+
+        Cycle? cycle = null;
+
+        if (template.AnimationKey is { } key)
+        {
+            cycle = AnimationManager.Instance.GetCycle(key)
+                    ?? throw new InvalidOperationException($"Animation cycle '{key}' is not registered.");
+
+            if (template.StartAnimation && cycle.Sequence.FrameCount == 0)
+                throw new InvalidOperationException($"Animation cycle '{key}' has no frames.");
+
+            cycle.Sequence.Reset();
+        }
+
+        var profileName = string.IsNullOrWhiteSpace(template.CollisionProfileName)
+            ? DefaultCollisionProfile
+            : template.CollisionProfileName;
+
+        var sprite = new Sprite(sceneLayer, template.Frame, profileName);
+
+        try
+        {
+            sprite.Nickname = id;
+            sprite.SetPosition(position);
+            sprite.Visible = template.Visible;
+            sprite.ZOrder = template.ZOrder;
+            sprite.Rotation = template.Rotation;
+            sprite.HorizAlign = template.HorizAlign;
+            sprite.VertAlign = template.VertAlign;
+            sprite.NudgeX = template.NudgeX;
+            sprite.NudgeY = template.NudgeY;
+
+            if (!template.RenderSize.IsEmpty)
+                sprite.RenderSize = template.RenderSize;
+
+            sprite.EnableFog = template.EnableFog;
+
+            if (template.AdjustCollisionArea is { } adjustment)
+                sprite.AdjustCollisionArea = adjustment;
+
+            if (template.CollisionType is { } collisionType)
+                sprite.CollisionType = collisionType;
+
+            sprite.AdjustCollisionAreaByFrame = template.AdjustCollisionAreaByFrame;
+            sprite.CollisionTypeByFrame = template.CollisionTypeByFrame;
+
+            if (template.CollisionsEnabled is { } enabled)
+                sprite.CollisionsEnabled = enabled;
+
+            if (cycle is not null)
+            {
+                sprite.TileAnimator.CurrentCycle = cycle;
+
+                if (template.StartAnimation)
+                    sprite.TileAnimator.StartAnimation();
+            }
+        }
+        catch
+        {
+            RemoveImmediately(sprite);
+            throw;
+        }
+
         PublishCreatedSprite(sprite);
         return sprite;
     }
@@ -181,10 +389,11 @@ public sealed class SpriteManager : IDisposable
     }
 
     /// <summary>
-    /// Removes and disposes all sprites currently managed by the sprite manager.
+    /// Unregisters all templates and removes and disposes all managed sprites.
     /// </summary>
     public void Clear()
     {
+        ClearTemplates();
         DefinitionProvenance = null;
         List<Sprite> tempSprites;
 
@@ -551,7 +760,7 @@ public sealed class SpriteManager : IDisposable
     #endregion internal methods
 
     /// <summary>
-    /// Releases all sprites currently managed by this instance.
+    /// Releases all sprites and template registrations currently managed by this instance.
     /// </summary>
     public void Dispose()
     {
