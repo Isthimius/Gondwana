@@ -323,7 +323,15 @@ internal static class AdventureWorld
         new(30, "Secret chamber", 6, 1, 6, 3, 0xff8c58b8, BuildWalls(BelowCastle))
     ];
 
+    // Room geometry is fixed, so resolve the bat's fallback destination only once per room.
+    // Preserve FindOpenPosition's default collision rules, including the closed secret wall.
+    private static readonly Vector2[] BatDefaultDestinations = Rooms
+        .Select(room => FindOpenPosition(room.Id, new Vector2(480, 360)))
+        .ToArray();
+
     internal static Room GetRoom(int id) => Rooms[id - 1];
+
+    internal static Vector2 GetBatDefaultDestination(int room) => BatDefaultDestinations[room - 1];
 
     internal static bool IsCastle(int room) => room is 15 or 16 or 17;
 

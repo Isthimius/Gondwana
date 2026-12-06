@@ -31,7 +31,8 @@ internal sealed class AdventureGameHost : WinFormsGpuGameHost
             ((int)Keys.V, "v"),
             ((int)Keys.Space, "space"),
             ((int)Keys.P, "p"),
-            ((int)Keys.R, "r"));
+            ((int)Keys.R, "r"),
+            ((int)Keys.F3, "f3"));
 
     protected override void OnEngineInitialized()
     {

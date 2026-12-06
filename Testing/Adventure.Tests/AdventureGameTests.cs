@@ -117,6 +117,22 @@ public sealed class AdventureGameTests
     }
 
     [Fact]
+    public void CachedBatDestinationsMatchOriginalOpenPositionSearchForEveryRoom()
+    {
+        var preferred = new Vector2(480, 360);
+        Assert.True(AdventureWorld.IsBlocked(5, preferred));
+        Assert.False(AdventureWorld.IsBlocked(2, preferred));
+
+        foreach (var room in AdventureWorld.Rooms)
+        {
+            Vector2 expected = AdventureWorld.FindOpenPosition(room.Id, preferred);
+            Vector2 cached = AdventureWorld.GetBatDefaultDestination(room.Id);
+            Assert.Equal(expected, cached);
+            Assert.False(AdventureWorld.IsBlocked(room.Id, cached));
+        }
+    }
+
+    [Fact]
     public void ItemsAndDragonsStartOnOpenFloor()
     {
         var game = new AdventureGame(1);
