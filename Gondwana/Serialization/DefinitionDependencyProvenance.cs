@@ -2,8 +2,8 @@ using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Drawing.Tilesheets.GTS;
-using Gondwana.Scenes;
-using Gondwana.Scenes.GSCN;
+using Gondwana.Drawing.Sprites;
+using Gondwana.Drawing.Sprites.GSPR;
 
 namespace Gondwana.Serialization;
 
@@ -52,12 +52,12 @@ internal static class DefinitionDependencyProvenance
         }
     }
 
-    internal static DefinitionProvenance? ForScene(Scene? scene)
+    internal static DefinitionProvenance? ForTemplate(SpriteTemplate template)
     {
-        var provenance = scene?.DefinitionProvenance;
+        var provenance = template.DefinitionProvenance;
 
         return provenance is not null &&
-               provenance.MatchesSource(SceneDefinitionSerializer.Instance.FromScene(scene!))
+               provenance.MatchesSource(SpriteDefinitionSerializer.Instance.FromTemplate(template))
             ? provenance
             : null;
     }

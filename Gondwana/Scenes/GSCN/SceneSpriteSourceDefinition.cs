@@ -1,14 +1,14 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
-namespace Gondwana.Drawing.Sprites.GSPR;
+namespace Gondwana.Scenes.GSCN;
 
 /// <summary>
-/// Identifies how a GSPR definition can locate one of its logical GSCN dependencies
+/// Identifies how a GSCN definition can locate one of its logical GSPR dependencies
 /// for authoring and tooling purposes.
 /// </summary>
 [JsonConverter(typeof(StringEnumConverter))]
-public enum SpriteSceneSourceKind
+public enum SceneSpriteSourceKind
 {
     /// <summary>
     /// The definition is stored in a loose file.
@@ -22,25 +22,25 @@ public enum SpriteSceneSourceKind
 }
 
 /// <summary>
-/// Describes an authoring-time source for a logical scene referenced by a GSPR definition.
-/// Runtime sprite materialization resolves scene identities against already loaded scenes.
+/// Describes an authoring-time source for a logical template key referenced by a GSCN definition.
+/// Runtime scene materialization continues to resolve sprites through SpriteManager.
 /// </summary>
-public sealed class SpriteSceneSourceDefinition
+public sealed class SceneSpriteSourceDefinition
 {
     /// <summary>
-    /// Gets or sets the identifier of the referenced scene.
+    /// Gets or sets the lookup key of the referenced sprite.
     /// </summary>
-    public string SceneId { get; set; } = string.Empty;
+    public string TemplateKey { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the kind.
     /// </summary>
-    public SpriteSceneSourceKind Kind { get; set; } = SpriteSceneSourceKind.LooseDefinitionFile;
+    public SceneSpriteSourceKind Kind { get; set; } = SceneSpriteSourceKind.LooseDefinitionFile;
 
     /// <summary>
-    /// Gets or sets the path to the loose GSCN scene definition.
+    /// Gets or sets the path to the loose GSPR sprite definition.
     /// </summary>
-    public string? GscnPath { get; set; }
+    public string? GsprPath { get; set; }
 
     /// <summary>
     /// Gets or sets the path to the containing assets file.
@@ -55,42 +55,42 @@ public sealed class SpriteSceneSourceDefinition
     /// <summary>
     /// Creates a reference to a definition stored in a loose file.
     /// </summary>
-    /// <param name="sceneId">The scene id.</param>
-    /// <param name="gscnPath">The path to the loose GSCN scene definition.</param>
+    /// <param name="templateKey">The lookup key of the sprite.</param>
+    /// <param name="gsprPath">The path to the loose GSPR sprite definition.</param>
     /// <returns>A reference to the loose definition file.</returns>
-    public static SpriteSceneSourceDefinition Loose(string sceneId, string gscnPath)
+    public static SceneSpriteSourceDefinition Loose(string templateKey, string gsprPath)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sceneId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(gscnPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(templateKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(gsprPath);
 
         return new()
         {
-            SceneId = sceneId,
-            Kind = SpriteSceneSourceKind.LooseDefinitionFile,
-            GscnPath = gscnPath
+            TemplateKey = templateKey,
+            Kind = SceneSpriteSourceKind.LooseDefinitionFile,
+            GsprPath = gsprPath
         };
     }
 
     /// <summary>
     /// Creates a reference to a definition stored inside an assets file.
     /// </summary>
-    /// <param name="sceneId">The scene id.</param>
+    /// <param name="templateKey">The lookup key of the sprite.</param>
     /// <param name="assetsFilePath">The path to the assets file.</param>
     /// <param name="assetEntryName">The entry name inside the assets file.</param>
     /// <returns>A reference to the packed definition entry.</returns>
-    public static SpriteSceneSourceDefinition Packed(
-        string sceneId,
+    public static SceneSpriteSourceDefinition Packed(
+        string templateKey,
         string assetsFilePath,
         string assetEntryName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sceneId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(templateKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(assetsFilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(assetEntryName);
 
         return new()
         {
-            SceneId = sceneId,
-            Kind = SpriteSceneSourceKind.PackedDefinitionFile,
+            TemplateKey = templateKey,
+            Kind = SceneSpriteSourceKind.PackedDefinitionFile,
             AssetsFilePath = assetsFilePath,
             AssetEntryName = assetEntryName
         };

@@ -120,13 +120,30 @@ public sealed partial class SceneDefinitionSerializer
     private static IReadOnlyList<string> ValidateDocument(SceneDefinitionDocument document, bool runtimeOnly)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return DefinitionDocumentJson.Validate(
+        var errors = DefinitionDocumentJson.Validate(
             document.Definitions,
             definition => definition.ID,
             definition => runtimeOnly
                 ? SceneDefinitionValidator.ValidateRuntime(definition)
                 : SceneDefinitionValidator.Validate(definition),
-            "Scene");
+            "Scene").ToList();
+
+        var ids = new HashSet<Guid>();
+
+        foreach (var scene in document.Definitions ?? [])
+        {
+            var sceneIds = (scene?.Layers ?? []).SelectMany(layer => layer?.Sprites ?? [])
+                .Where(sprite => sprite is not null && sprite.Id != Guid.Empty)
+                .Select(sprite => sprite.Id).Distinct();
+
+            foreach (var id in sceneIds)
+            {
+                if (!ids.Add(id))
+                    errors.Add($"Scene '{scene!.ID}': duplicate sprite Id '{id}' across scenes.");
+            }
+        }
+
+        return errors;
     }
 
     /// <summary>Saves all definitions, rebasing each member without changing the input objects.</summary>
@@ -192,6 +209,12 @@ public sealed partial class SceneDefinitionSerializer
         foreach (var source in clone.AnimationSources)
         {
             source.GaniPath = RebasePath(source.GaniPath);
+            source.AssetsFilePath = RebasePath(source.AssetsFilePath);
+        }
+
+        foreach (var source in clone.SpriteSources)
+        {
+            source.GsprPath = RebasePath(source.GsprPath);
             source.AssetsFilePath = RebasePath(source.AssetsFilePath);
         }
 
@@ -336,10 +359,9 @@ public sealed partial class SceneDefinitionSerializer
 
             return created;
         }
-        catch
+        catch (Exception failure)
         {
-            foreach (var item in created)
-                item.Dispose();
+            RollbackScenes(created, failure);
 
             throw;
         }

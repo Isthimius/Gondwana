@@ -5,7 +5,6 @@ using Gondwana.Drawing.Animation;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering.Views;
 using Gondwana.Scenes;
-using Gondwana.Serialization;
 using Gondwana.SkiaSharp;
 using Gondwana.Timers;
 
@@ -17,8 +16,6 @@ namespace Gondwana.Drawing.Sprites;
 /// </summary>
 public sealed class SpriteManager : IDisposable
 {
-    internal DefinitionProvenance? DefinitionProvenance { get; set; }
-
     private static readonly Lazy<SpriteManager> _instance = new(() => new SpriteManager());
 
     /// <summary>
@@ -227,7 +224,7 @@ public sealed class SpriteManager : IDisposable
     /// <param name="id">The optional nickname of the new sprite, independent of the template key.</param>
     /// <returns>A new, independently configurable sprite.</returns>
     /// <remarks>
-    /// The template must be registered with this manager; the sprite does not retain it. Animation keys are resolved
+    /// The template must be registered with this manager; the sprite retains its identity and copies its settings. Animation keys are resolved
     /// through the animation manager, and collision profiles are resolved in the destination
     /// scene. SpriteCreated is raised after configuration and optional animation startup.
     /// </remarks>
@@ -243,80 +240,99 @@ public sealed class SpriteManager : IDisposable
         if (!ContainsTemplate(template))
             throw new InvalidOperationException($"Sprite template '{template.Key}' is not registered.");
 
+        return CreateConfiguredSprite(template, template.Frame, template, sceneLayer, position, id);
+    }
+
+    internal Sprite CreateConfiguredSprite(
+        ISpriteSettings settings,
+        Frame frame,
+        SpriteTemplate? origin,
+        SceneLayer sceneLayer,
+        Vector2 position,
+        string? nickname,
+        Guid instanceId = default,
+        bool isPlacement = false)
+    {
         if (!float.IsFinite(position.X) || !float.IsFinite(position.Y))
             throw new ArgumentOutOfRangeException(nameof(position), "Position must be finite.");
 
-        if (!float.IsFinite(template.Rotation))
-            throw new ArgumentOutOfRangeException(nameof(template), "Template rotation must be finite.");
+        if (!float.IsFinite(settings.Rotation))
+            throw new ArgumentOutOfRangeException(nameof(settings), "Template rotation must be finite.");
 
-        if (template.RenderSize.Width < 0 || template.RenderSize.Height < 0)
-            throw new ArgumentOutOfRangeException(nameof(template), "Template render size must be nonnegative.");
+        if (settings.RenderSize.Width < 0 || settings.RenderSize.Height < 0)
+            throw new ArgumentOutOfRangeException(nameof(settings), "Template render size must be nonnegative.");
 
-        if (!Enum.IsDefined(template.HorizAlign) || !Enum.IsDefined(template.VertAlign))
-            throw new ArgumentException("Template alignment is invalid.", nameof(template));
+        if (!Enum.IsDefined(settings.HorizAlign) || !Enum.IsDefined(settings.VertAlign))
+            throw new ArgumentException("Template alignment is invalid.", nameof(settings));
 
-        if (template.CollisionType is { } type && !Enum.IsDefined(type))
-            throw new ArgumentException("Template collision type is invalid.", nameof(template));
+        if (settings.CollisionType is { } type && !Enum.IsDefined(type))
+            throw new ArgumentException("Template collision type is invalid.", nameof(settings));
 
-        if (template.AnimationKey is not null && string.IsNullOrWhiteSpace(template.AnimationKey))
-            throw new ArgumentException("Template animation key cannot be blank.", nameof(template));
+        if (settings.AnimationKey is not null && string.IsNullOrWhiteSpace(settings.AnimationKey))
+            throw new ArgumentException("Template animation key cannot be blank.", nameof(settings));
 
-        if (template.StartAnimation && template.AnimationKey is null)
-            throw new ArgumentException("Starting animation requires a template animation key.", nameof(template));
+        if (settings.StartAnimation && settings.AnimationKey is null)
+            throw new ArgumentException("Starting animation requires a template animation key.", nameof(settings));
 
         Cycle? cycle = null;
 
-        if (template.AnimationKey is { } key)
+        if (settings.AnimationKey is { } key)
         {
             cycle = AnimationManager.Instance.GetCycle(key)
                     ?? throw new InvalidOperationException($"Animation cycle '{key}' is not registered.");
 
-            if (template.StartAnimation && cycle.Sequence.FrameCount == 0)
+            if (settings.StartAnimation && cycle.Sequence.FrameCount == 0)
                 throw new InvalidOperationException($"Animation cycle '{key}' has no frames.");
 
             cycle.Sequence.Reset();
         }
 
-        var profileName = string.IsNullOrWhiteSpace(template.CollisionProfileName)
+        var profileName = string.IsNullOrWhiteSpace(settings.CollisionProfileName)
             ? DefaultCollisionProfile
-            : template.CollisionProfileName;
+            : settings.CollisionProfileName;
 
-        var sprite = new Sprite(sceneLayer, template.Frame, profileName);
+        var sprite = new Sprite(sceneLayer, frame, profileName);
 
         try
         {
-            sprite.Nickname = id;
+            sprite.Template = origin;
+            sprite.IsScenePlacement = isPlacement;
+
+            if (instanceId != Guid.Empty)
+                sprite.Id = instanceId;
+
+            sprite.Nickname = nickname;
             sprite.SetPosition(position);
-            sprite.Visible = template.Visible;
-            sprite.ZOrder = template.ZOrder;
-            sprite.Rotation = template.Rotation;
-            sprite.HorizAlign = template.HorizAlign;
-            sprite.VertAlign = template.VertAlign;
-            sprite.NudgeX = template.NudgeX;
-            sprite.NudgeY = template.NudgeY;
+            sprite.Visible = settings.Visible;
+            sprite.ZOrder = settings.ZOrder;
+            sprite.Rotation = settings.Rotation;
+            sprite.HorizAlign = settings.HorizAlign;
+            sprite.VertAlign = settings.VertAlign;
+            sprite.NudgeX = settings.NudgeX;
+            sprite.NudgeY = settings.NudgeY;
 
-            if (!template.RenderSize.IsEmpty)
-                sprite.RenderSize = template.RenderSize;
+            if (!settings.RenderSize.IsEmpty)
+                sprite.RenderSize = settings.RenderSize;
 
-            sprite.EnableFog = template.EnableFog;
+            sprite.EnableFog = settings.EnableFog;
 
-            if (template.AdjustCollisionArea is { } adjustment)
+            if (settings.AdjustCollisionArea is { } adjustment)
                 sprite.AdjustCollisionArea = adjustment;
 
-            if (template.CollisionType is { } collisionType)
+            if (settings.CollisionType is { } collisionType)
                 sprite.CollisionType = collisionType;
 
-            sprite.AdjustCollisionAreaByFrame = template.AdjustCollisionAreaByFrame;
-            sprite.CollisionTypeByFrame = template.CollisionTypeByFrame;
+            sprite.AdjustCollisionAreaByFrame = settings.AdjustCollisionAreaByFrame;
+            sprite.CollisionTypeByFrame = settings.CollisionTypeByFrame;
 
-            if (template.CollisionsEnabled is { } enabled)
+            if (settings.CollisionsEnabled is { } enabled)
                 sprite.CollisionsEnabled = enabled;
 
             if (cycle is not null)
             {
                 sprite.TileAnimator.CurrentCycle = cycle;
 
-                if (template.StartAnimation)
+                if (settings.StartAnimation)
                     sprite.TileAnimator.StartAnimation();
             }
         }
@@ -394,7 +410,6 @@ public sealed class SpriteManager : IDisposable
     public void Clear()
     {
         ClearTemplates();
-        DefinitionProvenance = null;
         List<Sprite> tempSprites;
 
         lock (_spriteListLock)
@@ -620,6 +635,9 @@ public sealed class SpriteManager : IDisposable
         if (errors is not null)
             throw new AggregateException("Sprite rollback disposal callbacks failed.", errors);
     }
+
+    internal void RemoveScenePlacements(SceneLayer layer) =>
+        RollbackSprites(AllSprites.Where(sprite => sprite.IsScenePlacement && ReferenceEquals(sprite.SceneLayer, layer)));
 
     internal void DetachCycle(Cycle cycle)
     {

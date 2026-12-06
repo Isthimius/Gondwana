@@ -55,6 +55,27 @@ public sealed class SpriteTemplateTests : IDisposable
         Assert.Equal(templates + 1, _manager.TemplateCount);
     }
 
+    [Fact]
+    public void LiveAndClonedSpritesRetainTheirExactOriginAfterReplacement()
+    {
+        var original = CreateTemplate("Origin");
+        original.Visible = true;
+        var live = Track(_manager.CreateSprite(original, _layer, Vector2.Zero));
+        var ordinary = Track(_manager.CreateSprite(_layer, original.Frame));
+        var otherLayer = _scene.AddLayer(2, 2, 16, 16);
+
+        Assert.Same(original, live.Template);
+        Assert.Null(ordinary.Template);
+        Assert.Same(original, Track(_manager.CloneSprite(live, otherLayer)).Template);
+        Assert.Null(Track(_manager.CloneSprite(ordinary)).Template);
+        Assert.True(_manager.RemoveTemplate(original));
+        var replacement = CreateTemplate("Origin");
+        original.Visible = false;
+        Assert.True(live.Visible);
+        Assert.Same(original, live.Template);
+        Assert.NotSame(replacement, live.Template);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

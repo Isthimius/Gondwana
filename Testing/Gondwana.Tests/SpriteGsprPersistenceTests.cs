@@ -1,344 +1,223 @@
 using System.Drawing;
+using System.Numerics;
 using Gondwana.Assets;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Physics.Collisions;
 using Gondwana.Scenes;
+using Gondwana.Scenes.GSCN;
+using Newtonsoft.Json.Linq;
 using SkiaSharp;
 
 namespace Gondwana.Tests;
 
-/// <summary>
-/// Contains regression tests for sprite gspr persistence.
-/// </summary>
 [Collection("Global engine state")]
 public sealed class SpriteGsprPersistenceTests
 {
-    /// <summary>
-    /// Verifies collision and visual parity ignore creation size default.
-    /// </summary>
-    /// <param name="byFrame">The by frame value for this test case.</param>
-    /// <param name="enabled">The enabled value for this test case.</param>
+    private readonly SpriteManager _manager = SpriteManager.Instance;
+    private readonly SceneDefinitionSerializer _scenes = SceneDefinitionSerializer.Instance;
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void CollisionAndVisualParityIgnoreCreationSizeDefault(bool byFrame, bool enabled)
+    public void CapturePreservesActualRenderingAndCollision(bool followFrame, bool enabled)
     {
-        using var sheet = TilesheetRegistry.Instance.LoadFromBitmap("parity-" + Guid.NewGuid(), new SKBitmap(32, 16));
+        using var sheet = TilesheetRegistry.Instance.LoadFromBitmap("capture-" + Guid.NewGuid(), new SKBitmap(16, 16));
         sheet.DefaultRegion.TileSize = new Size(16, 16);
-        using var scene = new Scene();
-
-        var layer = scene.AddLayer(
-            1,
-            1,
-            16,
-            16);
-
-        var original = SpriteManager.Instance.CreateSprite(
-            layer,
-            sheet.GetFrame(1, 0),
-            "parity",
-            CollisionProfileNames.Sensor);
-
-        var oldDefault = SpriteManager.Instance.SizeNewSpritesToSceneLayer;
-        Sprite? restored = null;
+        using var source = new Scene();
+        var layer = source.AddLayer(2, 2, 32, 48);
+        var template = _manager.CreateTemplate("capture-template");
+        var frame = sheet.GetFrame(0, 0);
+        frame.CollisionType = TileCollisionType.Trigger;
+        frame.CollisionAdjust = new CollisionAdjust(1, 1, 1, 1);
+        template.Frame = frame;
+        template.CollisionTypeByFrame = followFrame;
+        template.AdjustCollisionAreaByFrame = followFrame;
+        template.Rotation = -10;
+        template.ZOrder = 0;
+        var live = _manager.CreateSprite(template, layer, new Vector2(1.25f, 0.5f), "actual");
 
         try
         {
-            original.Visible = false;
-            original.ZOrder = 8;
-            original.HorizAlign = HorizontalAlignment.Right;
-            original.VertAlign = VerticalAlignment.Top;
-            original.RenderSize = new Size(19, 47);
-            original.Rotation = 32;
-            original.EnableFog = true;
-            original.NudgeX = -3;
-            original.NudgeY = 9;
+            live.CollisionsEnabled = enabled;
+            live.RenderSize = new Size(17, 19);
+            template.RenderSize = new Size(45, 47);
+            var definition = _scenes.FromScene(source);
+            var placement = Assert.Single(Assert.Single(definition.Layers).Sprites);
+            Assert.Equal(template.Key, placement.TemplateKey);
+            Assert.Equal(live.RenderSize, placement.Overrides!.RenderSize);
+            Assert.Null(placement.Overrides.Rotation);
+            Assert.Null(placement.Overrides.ZOrder);
+            definition.ID += "-copy";
+            using var restored = _scenes.ToScene(definition);
+            var copy = Assert.Single(_manager.AllSprites, sprite => sprite.SceneLayer.Scene == restored);
+            Assert.Same(template, copy.Template);
+            Assert.Equal(live.Id, copy.Id);
+            Assert.Equal(live.Nickname, copy.Nickname);
+            Assert.Equal(live.SceneLayerCoordinates, copy.SceneLayerCoordinates);
+            Assert.Equal(live.RenderSize, copy.RenderSize);
+            Assert.Equal(live.CollisionType, copy.CollisionType);
+            Assert.Equal(live.AdjustCollisionArea, copy.AdjustCollisionArea);
+            Assert.Equal(live.CollisionsEnabled, copy.CollisionsEnabled);
+            Assert.NotSame(live.Collider, copy.Collider);
+            Assert.NotSame(live.Movement, copy.Movement);
 
-            original.AdjustCollisionArea = new CollisionAdjust(
-                1,
-                2,
-                -3,
-                4);
+            _manager.RemoveTemplate(template);
+            var replacement = _manager.CreateTemplate(template.Key);
 
-            original.CollisionType = TileCollisionType.Trigger;
-            original.AdjustCollisionAreaByFrame = byFrame;
-            original.CollisionTypeByFrame = byFrame;
-            original.CollisionsEnabled = enabled;
-            var definition = SpriteDefinitionSerializer.Instance.FromSprite(original);
-            SpriteManager.Instance.SizeNewSpritesToSceneLayer = !oldDefault;
-            restored = SpriteDefinitionSerializer.Instance.ToSprite(definition);
-
-            Assert.Equal(
-                SpriteDefinitionSerializer.Instance.ToJson(new() { Sprites = [definition] }),
-                SpriteDefinitionSerializer.Instance.ToJson(SpriteDefinitionSerializer.Instance.FromSprites([restored])));
-        }
-        finally
-        {
-            SpriteManager.Instance.SizeNewSpritesToSceneLayer = oldDefault;
-            SpriteManager.Instance.RemoveImmediately(original);
-
-            if (restored is not null)
+            try
             {
-                SpriteManager.Instance.RemoveImmediately(restored);
+                var stale = _scenes.FromScene(source).Layers[0].Sprites.Single();
+                Assert.Null(stale.TemplateKey);
+                Assert.Equal(live.RenderSize, stale.Configuration!.RenderSize);
+                Assert.Same(template, live.Template);
+            }
+            finally
+            {
+                _manager.RemoveTemplate(replacement);
             }
         }
-    }
-
-    /// <summary>
-    /// Verifies empty render size uses sprite creation default.
-    /// </summary>
-    /// <param name="sizeNewSpritesToSceneLayer">The size new sprites to scene layer value for this test case.</param>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void EmptyRenderSizeUsesSpriteCreationDefault(bool sizeNewSpritesToSceneLayer)
-    {
-        using var sheet = TilesheetRegistry.Instance.LoadFromBitmap(
-            "default-size-" + Guid.NewGuid(),
-            new SKBitmap(32, 16));
-
-        sheet.DefaultRegion.TileSize = new Size(16, 16);
-        using var scene = new Scene();
-
-        var layer = scene.AddLayer(
-            1,
-            1,
-            24,
-            18);
-
-        var entry = Valid();
-        entry.SceneId = scene.ID;
-        entry.SceneLayerId = layer.ID;
-        entry.Frame = new() { Tilesheet = sheet.Name, RegionName = sheet.DefaultRegion.Name, XTile = 1, YTile = 0 };
-        var original = SpriteManager.Instance.SizeNewSpritesToSceneLayer;
-        Sprite? sprite = null;
-
-        try
-        {
-            SpriteManager.Instance.SizeNewSpritesToSceneLayer = sizeNewSpritesToSceneLayer;
-            sprite = SpriteDefinitionSerializer.Instance.ToSprite(entry);
-
-            Assert.Equal(
-                sizeNewSpritesToSceneLayer ? new Size(layer.TileWidth, layer.TileHeight) : new Size(16, 16),
-                sprite.RenderSize);
-        }
         finally
         {
-            SpriteManager.Instance.SizeNewSpritesToSceneLayer = original;
+            _manager.RemoveImmediately(live);
+            _manager.RemoveTemplate(template);
+        }
+    }
 
-            if (sprite is not null)
+    [Fact]
+    public void AuthoredOverridesPreservePresenceAndApplyBeforeNotification()
+    {
+        var template = _manager.CreateTemplate("guards");
+        template.Visible = true;
+        template.Rotation = 75;
+        template.AnimationKey = "unused-by-this-placement";
+        template.CollisionType = TileCollisionType.Blocking;
+        var id = Guid.NewGuid();
+        var changes = new SpriteOverrideDefinition
+        {
+            Visible = true, Rotation = 0, RenderSize = Size.Empty, AnimationKey = null,
+            CollisionType = null, CollisionsEnabled = false, HorizAlign = default(HorizontalAlignment)
+        };
+        var definition = new SceneDefinition { ID = "guards-room", Layers = [new() { ID = "actors", Columns = 1, Rows = 1 }] };
+        definition.Layers[0].Sprites.Add(new() { TemplateKey = template.Key, Id = id, Nickname = "guard", Position = new(2.5f, 1), Overrides = changes });
+        definition.Layers[0].Sprites.Add(new() { Configuration = new() { Visible = true } });
+        var json = _scenes.ToJson(definition);
+        var fields = (JObject)JObject.Parse(json)["Layers"]![0]!["Sprites"]![0]!["Overrides"]!;
+        Assert.Equal(JTokenType.Null, fields["AnimationKey"]!.Type);
+        Assert.Null(fields.Property("Frame"));
+        var parsed = _scenes.FromJson(json);
+        Assert.True(parsed.Layers[0].Sprites[0].Overrides!.AnimationKeySpecified);
+        Assert.True(parsed.Layers[0].Sprites[0].Overrides!.Visible);
+        var seen = new List<Sprite>();
+
+        void Created(Sprite sprite)
+        {
+            seen.Add(sprite);
+
+            if (seen.Count == 1)
             {
-                SpriteManager.Instance.RemoveImmediately(sprite);
+                Assert.Equal(id, sprite.Id);
+                Assert.Equal("guard", sprite.Nickname);
+                Assert.Equal(new PointF(2.5f, 1), sprite.SceneLayerCoordinates);
+                Assert.Same(template, sprite.Template);
+                Assert.True(sprite.Visible);
+                Assert.Equal(0, sprite.Rotation);
+                Assert.False(sprite.CollisionsEnabled);
+                Assert.Null(sprite.TileAnimator.CurrentCycle);
             }
         }
-    }
 
-    /// <summary>
-    /// Verifies missing runtime dependencies fail clearly.
-    /// </summary>
-    /// <param name="missing">The missing value for this test case.</param>
-    [Theory]
-    [InlineData("scene")]
-    [InlineData("layer")]
-    [InlineData("tilesheet")]
-    [InlineData("region")]
-    [InlineData("coordinate")]
-    [InlineData("profile")]
-    public void MissingRuntimeDependenciesFailClearly(string missing)
-    {
-        using var sheet = TilesheetRegistry.Instance.LoadFromBitmap("missing-" + Guid.NewGuid(), new SKBitmap(16, 16));
-        using var scene = new Scene();
-
-        var layer = scene.AddLayer(
-            1,
-            1,
-            16,
-            16);
-
-        var entry = Valid();
-        entry.SceneId = scene.ID;
-        entry.SceneLayerId = layer.ID;
-        entry.Frame = new() { Tilesheet = sheet.Name, RegionName = sheet.DefaultRegion.Name };
-
-        switch (missing)
-        {
-            case "scene":
-                entry.SceneId = "missing";
-                break;
-            case "layer":
-                entry.SceneLayerId = "missing";
-                break;
-            case "tilesheet":
-                entry.Frame.Tilesheet = "missing";
-                break;
-            case "region":
-                entry.Frame.RegionName = "missing";
-                break;
-            case "coordinate":
-                entry.Frame.XTile = int.MaxValue;
-                break;
-            case "profile":
-                entry.CollisionProfileName = "missing";
-                break;
-        }
-
-        var before = SpriteManager.Instance.AllSprites.ToArray();
-        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.Instance.ToSprite(entry));
-        Assert.Equal(before, SpriteManager.Instance.AllSprites);
-    }
-
-    /// <summary>
-    /// Verifies invalid definitions are rejected without mutation.
-    /// </summary>
-    /// <param name="invalid">The invalid value for this test case.</param>
-    [Theory]
-    [InlineData("scene")]
-    [InlineData("layer")]
-    [InlineData("position")]
-    [InlineData("rotation")]
-    [InlineData("size")]
-    [InlineData("z")]
-    [InlineData("enum")]
-    [InlineData("guid")]
-    [InlineData("nickname")]
-    [InlineData("null")]
-    [InlineData("sources")]
-    [InlineData("animation")]
-    [InlineData("animationSource")]
-    public void InvalidDefinitionsAreRejectedWithoutMutation(string invalid)
-    {
-        var entry = Valid();
-        var definition = new SpriteDefinition { Sprites = [entry] };
-
-        switch (invalid)
-        {
-            case "scene":
-                entry.SceneId = "";
-                break;
-            case "layer":
-                entry.SceneLayerId = "";
-                break;
-            case "position":
-                entry.Position = new(float.NaN, 0);
-                break;
-            case "rotation":
-                entry.Rotation = float.PositiveInfinity;
-                break;
-            case "size":
-                entry.RenderSize = new(-1, 1);
-                break;
-            case "z":
-                entry.ZOrder = 0;
-                break;
-            case "enum":
-                entry.CollisionType = (TileCollisionType)999;
-                break;
-            case "guid":
-                var duplicate = Valid();
-                duplicate.Id = entry.Id;
-                definition.Sprites.Add(duplicate);
-                break;
-            case "nickname":
-                var sameName = Valid();
-                sameName.Nickname = entry.Nickname;
-                definition.Sprites.Add(sameName);
-                break;
-            case "null":
-                definition.Sprites.Add(null!);
-                break;
-            case "sources":
-                definition.SceneSources.Add(new());
-                break;
-            case "animation":
-                entry.StartAnimation = true;
-                break;
-            case "animationSource":
-                definition.AnimationSources.Add(new());
-                break;
-        }
-
-        var before = SpriteDefinitionSerializer.Instance.ToJson(definition);
-        Assert.NotEmpty(SpriteDefinitionValidator.Validate(definition));
-        Assert.Equal(before, SpriteDefinitionSerializer.Instance.ToJson(definition));
-    }
-
-    /// <summary>
-    /// Verifies malformed json fails cleanly.
-    /// </summary>
-    /// <param name="json">The json value for this test case.</param>
-    [Theory]
-    [InlineData("null")]
-    [InlineData("{")]
-    [InlineData("[]")]
-    [InlineData("{\"Sprites\":[null]}")]
-    [InlineData("{\"TilesheetSources\":[null]}")]
-    [InlineData("{\"SceneSources\":[null]}")]
-    [InlineData("{\"AnimationSources\":[null]}")]
-    public void MalformedJsonFailsCleanly(string json) =>
-        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.Instance.FromJson(json));
-
-    /// <summary>
-    /// Verifies throwing creation callback rolls back whole incoming collection.
-    /// </summary>
-    [Fact]
-    public void ThrowingCreationCallbackRollsBackWholeIncomingCollection()
-    {
-        using var scene = new Scene();
-
-        var layer = scene.AddLayer(
-            1,
-            1,
-            16,
-            16);
-
-        var definition = new SpriteDefinition { Sprites = [Valid(), Valid()] };
-
-        foreach (var entry in definition.Sprites)
-        {
-            entry.SceneId = scene.ID;
-            entry.SceneLayerId = layer.ID;
-        }
-
-        var before = SpriteManager.Instance.AllSprites.ToArray();
-        int calls = 0;
-
-        void FailSecond(Sprite sprite)
-        {
-            if (++calls == 2)
-                throw new InvalidOperationException("Creation failed");
-        }
-
-        SpriteManager.Instance.SpriteCreated += FailSecond;
+        _manager.SpriteCreated += Created;
 
         try
         {
-            Assert.Throws<InvalidOperationException>(() => SpriteDefinitionSerializer.Instance.ToSprites(definition));
-            Assert.Equal(before, SpriteManager.Instance.AllSprites);
+            template.Visible = false;
+            using var scene = _scenes.ToScene(parsed);
+            Assert.Equal(2, seen.Count);
+            Assert.Null(seen[1].Template);
+            Assert.NotEqual(id, seen[1].Id);
+            scene.RemoveLayer(seen[0].SceneLayer);
+            Assert.All(seen, sprite => Assert.False(_manager.Contains(sprite)));
+            changes.AnimationKeySpecified = false;
+            Assert.Equal(template.AnimationKey, changes.Apply(SpriteDefinitionSerializer.Instance.FromTemplate(template, false)).AnimationKey);
         }
         finally
         {
-            SpriteManager.Instance.SpriteCreated -= FailSecond;
+            _manager.SpriteCreated -= Created;
+            _manager.RemoveTemplate(template);
         }
     }
 
-    /// <summary>
-    /// Verifies loose packed stream and save as preserve collection and portable metadata.
-    /// </summary>
     [Fact]
-    public void LoosePackedStreamAndSaveAsPreserveCollectionAndPortableMetadata()
+    public void PendingDisposalAndUnrelatedLayersAreExcludedFromCapture()
+    {
+        using var scene = new Scene();
+        using var other = new Scene();
+        var layer = scene.AddLayer(1, 1, 16, 16);
+        var direct = _manager.CreateSprite(layer, default);
+        var pending = _manager.CreateSprite(layer, default);
+        var unrelated = _manager.CreateSprite(other.AddLayer(1, 1, 16, 16), default);
+
+        try
+        {
+            pending.Dispose();
+            var captured = Assert.Single(_scenes.FromScene(scene).Layers[0].Sprites);
+            Assert.Equal(direct.Id, captured.Id);
+            Assert.Null(captured.TemplateKey);
+            Assert.NotNull(captured.Configuration);
+        }
+        finally
+        {
+            _manager.RollbackSprites([direct, pending, unrelated]);
+        }
+    }
+
+    [Fact]
+    public void ContradictoryModesDuplicateIdsAndInvalidEffectiveSettingsFail()
+    {
+        var scene = new SceneDefinition { ID = "invalid", Layers = [new() { ID = "layer" }] };
+        var placement = new SpritePlacementDefinition { Id = Guid.NewGuid() };
+        scene.Layers[0].Sprites.Add(placement);
+        Assert.NotEmpty(SceneDefinitionValidator.ValidateRuntime(scene));
+        placement.Configuration = new();
+        placement.TemplateKey = "same";
+        Assert.NotEmpty(SceneDefinitionValidator.ValidateRuntime(scene));
+        placement.TemplateKey = null;
+        placement.Overrides = new();
+        Assert.NotEmpty(SceneDefinitionValidator.ValidateRuntime(scene));
+        placement.Overrides = null;
+        scene.Layers[0].Sprites.Add(new() { Id = placement.Id, Configuration = new() });
+        Assert.Contains(SceneDefinitionValidator.ValidateRuntime(scene), error => error.Contains("duplicate sprite Id"));
+        scene.Layers[0].Sprites.RemoveAt(1);
+        scene.Layers[0].Sprites[0].Configuration = null;
+        placement.TemplateKey = "missing";
+        Assert.Throws<InvalidDataException>(() => _scenes.ToScene(scene));
+        var template = _manager.CreateTemplate("missing");
+
+        try
+        {
+            placement.Overrides = new() { StartAnimation = true };
+            Assert.Throws<InvalidDataException>(() => _scenes.ToScene(scene));
+        }
+        finally
+        {
+            _manager.RemoveTemplate(template);
+        }
+    }
+
+    [Fact]
+    public void LoosePackedStreamAndSaveAsPreserveTemplateAndPortableMetadata()
     {
         var directory = Path.Combine(Path.GetTempPath(), "GsprPersistence-" + Guid.NewGuid());
         Directory.CreateDirectory(directory);
 
         try
         {
-            var definition = new SpriteDefinition { Sprites = [Valid(), Valid()] };
+            var definition = new SpriteDefinition { Key = "actors", RenderSize = new Size(32, 48) };
             definition.TilesheetSources.Add(SpriteTilesheetSourceDefinition.Loose("actors", "actors.gts"));
-            definition.SceneSources.Add(SpriteSceneSourceDefinition.Packed("level", "content.gaf", "level.gscn"));
 
             definition.AnimationSources.Add(
                 SpriteAnimationSourceDefinition.Loose("player.idle", "animations/idle.gani"));
@@ -347,7 +226,7 @@ public sealed class SpriteGsprPersistenceTests
             SpriteDefinitionSerializer.Instance.Save(path, definition);
             var loaded = SpriteDefinitionSerializer.Instance.Load(path);
             Assert.Equal(SpriteDefinitionSourceKind.LooseDefinitionFile, loaded.Source.Kind);
-            Assert.Equal(definition.Sprites.Select(sprite => sprite.Id), loaded.Sprites.Select(sprite => sprite.Id));
+            Assert.Equal(definition.RenderSize, loaded.RenderSize);
             var moved = Path.Combine(directory, "moved", "actors.gspr");
             SpriteDefinitionSerializer.Instance.Save(moved, loaded);
             var rebased = SpriteDefinitionSerializer.Instance.Load(moved);
@@ -356,7 +235,6 @@ public sealed class SpriteGsprPersistenceTests
                 Path.Combine(directory, "actors.gts"),
                 Path.GetFullPath(Assert.Single(rebased.TilesheetSources).GtsPath!, Path.GetDirectoryName(moved)!));
 
-            Assert.Equal("level.gscn", Assert.Single(rebased.SceneSources).AssetEntryName);
             Assert.Equal("actors.gts", loaded.TilesheetSources[0].GtsPath);
 
             Assert.Equal(
@@ -376,9 +254,9 @@ public sealed class SpriteGsprPersistenceTests
             var packed = SpriteDefinitionSerializer.Instance.Load(archive, "actors.gspr");
             Assert.Equal(SpriteDefinitionSourceKind.PackedDefinitionFile, packed.Source.Kind);
             Assert.Equal("actors.gspr", packed.Source.AssetEntryName);
-            Assert.Equal(2, packed.Sprites.Count);
+            Assert.Equal("actors", packed.Key);
             input.Position = 0;
-            Assert.Equal(2, SpriteDefinitionSerializer.Instance.Load(input).Sprites.Count);
+            Assert.Equal("actors", SpriteDefinitionSerializer.Instance.Load(input).Key);
             Assert.True(input.CanRead);
             Assert.Equal(11, (int)AssetTypes.SpriteDefinition);
             Assert.Equal(Enumerable.Range(0, 12), Enum.GetValues<AssetTypes>().Select(value => (int)value));
@@ -389,6 +267,4 @@ public sealed class SpriteGsprPersistenceTests
         }
     }
 
-    private static SpriteInstanceDefinition Valid() => new()
-    { Id = Guid.NewGuid(), Nickname = Guid.NewGuid().ToString(), SceneId = "level", SceneLayerId = "actors" };
 }

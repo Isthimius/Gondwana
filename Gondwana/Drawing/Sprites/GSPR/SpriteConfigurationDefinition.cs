@@ -3,34 +3,9 @@ using Gondwana.Physics.Collisions;
 
 namespace Gondwana.Drawing.Sprites.GSPR;
 
-/// <summary>Stable authored state for one sprite, without runtime object graphs.</summary>
-public sealed class SpriteInstanceDefinition
+/// <summary>Scene-independent initial values shared by GSPR templates and inline GSCN placements.</summary>
+public class SpriteConfigurationDefinition : ISpriteSettings
 {
-    /// <summary>
-    /// Gets or sets the unique identifier.
-    /// </summary>
-    public Guid Id { get; set; }
-
-    /// <summary>
-    /// Gets or sets the optional lookup name.
-    /// </summary>
-    public string? Nickname { get; set; }
-
-    /// <summary>
-    /// Gets or sets the identifier of the referenced scene.
-    /// </summary>
-    public string SceneId { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Gets or sets the identifier of the referenced scene layer.
-    /// </summary>
-    public string SceneLayerId { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Gets or sets the position.
-    /// </summary>
-    public PointF Position { get; set; }
-
     /// <summary>
     /// Gets or sets the frame.
     /// </summary>
@@ -45,7 +20,7 @@ public sealed class SpriteInstanceDefinition
     /// <summary>
     /// Gets or sets whether this drawable is visible.
     /// </summary>
-    public bool Visible { get; set; } = true;
+    public bool Visible { get; set; }
 
     /// <summary>
     /// Gets or sets the drawing order within the layer.
@@ -90,7 +65,7 @@ public sealed class SpriteInstanceDefinition
     /// <summary>
     /// Gets or sets the adjust collision area.
     /// </summary>
-    public CollisionAdjust AdjustCollisionArea { get; set; }
+    public CollisionAdjust? AdjustCollisionArea { get; set; }
 
     /// <summary>
     /// Gets or sets whether adjust collision area by frame is enabled.
@@ -100,7 +75,7 @@ public sealed class SpriteInstanceDefinition
     /// <summary>
     /// Gets or sets the collision type.
     /// </summary>
-    public TileCollisionType CollisionType { get; set; }
+    public TileCollisionType? CollisionType { get; set; }
 
     /// <summary>
     /// Gets or sets whether collision type by frame is enabled.
@@ -115,5 +90,5 @@ public sealed class SpriteInstanceDefinition
     /// <summary>
     /// Gets or sets whether this tile participates in collision detection.
     /// </summary>
-    public bool CollisionsEnabled { get; set; }
+    public bool? CollisionsEnabled { get; set; }
 }

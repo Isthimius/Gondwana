@@ -4,6 +4,7 @@ using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Scenes;
+using Gondwana.Scenes.GSCN;
 using SkiaSharp;
 
 namespace Gondwana.Tests;
@@ -71,16 +72,18 @@ public sealed class SpriteAnimationGsprTests
             Assert.True(originalA.TileAnimator.IsCycling);
             Assert.False(originalB.TileAnimator.IsCycling);
 
-            var definition = SpriteDefinitionSerializer.Instance.FromSprites([originalA, originalB]);
-            var json = SpriteDefinitionSerializer.Instance.ToJson(definition);
+            var definition = SceneDefinitionSerializer.Instance.FromScene(scene);
+            definition.ID += "-restored";
+            var json = SceneDefinitionSerializer.Instance.ToJson(definition);
             Assert.DoesNotContain("\"Animator\"", json);
             Assert.Contains("\"AnimationKey\"", json);
-            var persisted = SpriteDefinitionSerializer.Instance.FromJson(json);
-            Assert.All(persisted.Sprites, entry => Assert.Equal(key, entry.AnimationKey));
-            Assert.True(persisted.Sprites[0].StartAnimation);
-            Assert.False(persisted.Sprites[1].StartAnimation);
+            var persisted = SceneDefinitionSerializer.Instance.FromJson(json);
+            Assert.All(persisted.Layers[0].Sprites, entry => Assert.Equal(key, entry.Configuration!.AnimationKey));
+            Assert.True(persisted.Layers[0].Sprites[0].Configuration!.StartAnimation);
+            Assert.False(persisted.Layers[0].Sprites[1].Configuration!.StartAnimation);
 
-            restored.AddRange(SpriteDefinitionSerializer.Instance.ToSprites(persisted));
+            using var copy = SceneDefinitionSerializer.Instance.ToScene(persisted);
+            restored.AddRange(SpriteManager.Instance.AllSprites.Where(sprite => sprite.SceneLayer.Scene == copy));
             var first = restored[0].TileAnimator;
             var second = restored[1].TileAnimator;
             Assert.True(first.IsCycling);
@@ -122,31 +125,31 @@ public sealed class SpriteAnimationGsprTests
 
         var key = "known-" + Guid.NewGuid();
         using var registered = new Cycle(new FrameSequence(sheet.GetFrame(0, 0)), .1, key);
-        var definition = new SpriteDefinition();
+        var definition = SceneDefinitionSerializer.Instance.FromScene(scene);
+        definition.ID += "-rollback";
 
         foreach (var name in new[] { "first", "second" })
-            definition.Sprites.Add(
-                new()
+            definition.Layers[0].Sprites.Add(new()
+            {
+                Nickname = name,
+                Configuration = new()
                 {
-                    Nickname = name,
-                    SceneId = scene.ID,
-                    SceneLayerId = layer.ID,
                     Frame = new() { Tilesheet = sheet.Name, RegionName = sheet.DefaultRegion.Name },
                     AnimationKey = key,
                     StartAnimation = true
-                });
+                }
+            });
 
-        definition.Sprites[1].AnimationKey = "missing-" + Guid.NewGuid();
+        definition.Layers[0].Sprites[1].Configuration!.AnimationKey = "missing-" + Guid.NewGuid();
         var before = SpriteManager.Instance.AllSprites.ToArray();
-        Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.Instance.ToSprites(definition));
+        Assert.Throws<InvalidDataException>(() => SceneDefinitionSerializer.Instance.ToScene(definition));
         Assert.Equal(before, SpriteManager.Instance.AllSprites);
     }
 
     [Fact]
-    public void LegacyDefinitionHasNoAnimationAssignment()
+    public void DefaultTemplateHasNoAnimationAssignment()
     {
-        var entry = SpriteDefinitionSerializer.Instance.FromJson(
-            """{"Sprites":[{"SceneId":"level","SceneLayerId":"actors"}]}""").Sprites.Single();
+        var entry = SpriteDefinitionSerializer.Instance.FromJson("""{"Key":"default"}""");
 
         Assert.Null(entry.AnimationKey);
         Assert.False(entry.StartAnimation);
@@ -157,7 +160,7 @@ public sealed class SpriteAnimationGsprTests
     {
         var definition = new SpriteDefinition
         {
-            Sprites = [new() { SceneId = "level", SceneLayerId = "actors", StartAnimation = true }]
+            Key = "invalid", StartAnimation = true
         };
 
         Assert.Contains(

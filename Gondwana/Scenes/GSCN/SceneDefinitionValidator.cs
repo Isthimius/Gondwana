@@ -1,3 +1,4 @@
+using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Physics.Collisions;
 using Gondwana.Serialization;
 
@@ -84,6 +85,7 @@ public static class SceneDefinitionValidator
             }
         }
 
+        var spriteIds = new HashSet<Guid>();
         var layerIds = new HashSet<string>(StringComparer.Ordinal);
         int layerIndex = 0;
 
@@ -171,6 +173,39 @@ public static class SceneDefinitionValidator
                     errors.Add($"{tileLabel}: StartAnimation requires an AnimationKey.");
             }
 
+            foreach (var placement in layer.Sprites ?? [])
+            {
+                if (placement is null)
+                {
+                    errors.Add($"{label}: null sprite placement.");
+                    continue;
+                }
+
+                if (placement.Id != Guid.Empty && !spriteIds.Add(placement.Id))
+                    errors.Add($"{label}: duplicate sprite Id '{placement.Id}'.");
+
+                if (!float.IsFinite(placement.Position.X) || !float.IsFinite(placement.Position.Y))
+                    errors.Add($"{label}: sprite Position must be finite.");
+
+                if ((placement.TemplateKey is null) == (placement.Configuration is null) ||
+                    placement.TemplateKey is not null && string.IsNullOrWhiteSpace(placement.TemplateKey))
+                    errors.Add($"{label}: supply exactly one nonblank TemplateKey or inline Configuration.");
+
+                if (placement.Configuration is { } inline)
+                {
+                    if (placement.Overrides is not null)
+                        errors.Add($"{label}: inline sprite configuration cannot have Overrides.");
+
+                    SpriteDefinitionValidator.ValidateConfiguration(inline, label, errors);
+                }
+                else if (placement.Overrides is { } overrides)
+                {
+                    // Structure can be checked without loading templates. Inherited animation may satisfy startup.
+                    var baseline = new SpriteConfigurationDefinition { AnimationKey = "inherited" };
+                    SpriteDefinitionValidator.ValidateConfiguration(overrides.Apply(baseline), label, errors);
+                }
+            }
+
             layerIndex++;
         }
 
@@ -186,6 +221,7 @@ public static class SceneDefinitionValidator
         var errors = new List<string>();
         ValidateTilesheetSources(definition, errors);
         ValidateAnimationSources(definition, errors);
+        ValidateSpriteSources(definition, errors);
         return errors;
     }
 
@@ -252,6 +288,39 @@ public static class SceneDefinitionValidator
                 source.AssetEntryName,
                 label,
                 "GANI"));
+        }
+    }
+
+    private static void ValidateSpriteSources(
+        SceneDefinition definition,
+        List<string> errors)
+    {
+        var spriteSources = definition.SpriteSources ?? [];
+        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (int i = 0; i < spriteSources.Count; i++)
+        {
+            var source = spriteSources[i];
+            var label = $"Sprite source {i}";
+
+            if (source is null)
+            {
+                errors.Add($"{label}: source definition is null.");
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(source.TemplateKey))
+                errors.Add($"{label}: sprite key is empty.");
+            else if (!keys.Add(source.TemplateKey))
+                errors.Add($"{label}: duplicate source for sprite '{source.TemplateKey}'.");
+
+            errors.AddRange(AuthoringSourceValidation.LocationErrors(
+                (int)source.Kind,
+                source.GsprPath,
+                source.AssetsFilePath,
+                source.AssetEntryName,
+                label,
+                "GSPR"));
         }
     }
 }

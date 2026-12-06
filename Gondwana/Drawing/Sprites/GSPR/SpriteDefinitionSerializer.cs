@@ -1,10 +1,8 @@
-using System.Numerics;
 using Gondwana.Assets;
 using Gondwana.Drawing.Animation;
-using Gondwana.Drawing.Tilesheets;
-using Gondwana.Scenes;
 using Gondwana.Serialization;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Gondwana.Drawing.Sprites.GSPR;
 
@@ -65,12 +63,9 @@ public sealed partial class SpriteDefinitionSerializer
         return JsonConvert.SerializeObject(definition, Settings);
     }
 
-    /// <summary>Serializes captured runtime content, optionally reconstructing authoring references.</summary>
-    /// <param name="sprites">The runtime content to capture.</param>
-    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
-    /// <returns>The runtime definition JSON.</returns>
-    public string ToJson(IEnumerable<Sprite> sprites, bool includeAuthoringReferences) =>
-        ToJson(FromSprites(sprites, includeAuthoringReferences));
+    /// <summary>Captures and serializes a reusable template.</summary>
+    public string ToJson(SpriteTemplate template, bool includeAuthoringReferences = true) =>
+        ToJson(FromTemplate(template, includeAuthoringReferences));
 
     /// <summary>
     /// Deserializes a definition from JSON.
@@ -84,20 +79,22 @@ public sealed partial class SpriteDefinitionSerializer
     {
         try
         {
-            var definition = JsonConvert.DeserializeObject<SpriteDefinition>(json, Settings)
+            var member = JObject.Parse(json);
+
+            if (member.Properties().Any(property => ObsoletePlacementFields.Contains(property.Name)))
+                throw new InvalidDataException("Placed-sprite GSPR content is unsupported. Place sprites in GSCN layers.");
+
+            var definition = member.ToObject<SpriteDefinition>(JsonSerializer.Create(Settings))
                              ?? throw new InvalidDataException("GSPR definition is null.");
 
-            definition.Sprites ??= [];
-            definition.TilesheetSources ??= [];
-            definition.SceneSources ??= [];
-            definition.AnimationSources ??= [];
+            if (string.IsNullOrWhiteSpace(definition.Key))
+                throw new InvalidDataException("A GSPR template requires a non-empty Key.");
 
-            if (definition.Sprites.Any(sprite => sprite is null))
-                throw new InvalidDataException("GSPR collections cannot contain null entries.");
+            definition.TilesheetSources ??= [];
+            definition.AnimationSources ??= [];
 
             if (!runtimeOnly &&
                 (definition.TilesheetSources.Any(source => source is null) ||
-                 definition.SceneSources.Any(source => source is null) ||
                  definition.AnimationSources.Any(source => source is null)))
                 throw new InvalidDataException("GSPR collections cannot contain null entries.");
 
@@ -144,12 +141,6 @@ public sealed partial class SpriteDefinitionSerializer
             source.AssetsFilePath = RebasePath(source.AssetsFilePath);
         }
 
-        foreach (var source in clone.SceneSources)
-        {
-            source.GscnPath = RebasePath(source.GscnPath);
-            source.AssetsFilePath = RebasePath(source.AssetsFilePath);
-        }
-
         foreach (var source in clone.AnimationSources)
         {
             source.GaniPath = RebasePath(source.GaniPath);
@@ -159,312 +150,134 @@ public sealed partial class SpriteDefinitionSerializer
         return clone;
     }
 
-    /// <summary>
-    /// Saves the supplied definition or runtime content to a definition file.
-    /// </summary>
-    /// <param name="filePath">The path of the definition file.</param>
-    /// <param name="sprites">The sprites.</param>
-    public void Save(string filePath, IEnumerable<Sprite> sprites) => Save(filePath, FromSprites(sprites));
-
-    /// <summary>Saves captured runtime content, optionally reconstructing authoring references.</summary>
-    /// <param name="filePath">The destination definition document.</param>
-    /// <param name="sprites">The runtime content to capture.</param>
-    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
-    public void Save(string filePath, IEnumerable<Sprite> sprites, bool includeAuthoringReferences) =>
-        Save(filePath, FromSprites(sprites, includeAuthoringReferences));
-
-    /// <summary>
-    /// Saves the supplied definition or runtime content to a definition file.
-    /// </summary>
-    /// <param name="filePath">The path of the definition file.</param>
-    /// <param name="sprite">The sprite.</param>
-    public void Save(string filePath, Sprite sprite) => Save(filePath, FromSprites([sprite]));
-
-    /// <summary>Saves one runtime sprite, optionally reconstructing authoring references.</summary>
-    /// <param name="filePath">The destination definition document.</param>
-    /// <param name="sprite">The runtime sprite to capture.</param>
-    /// <param name="includeAuthoringReferences">Whether to capture optional physical authoring dependencies.</param>
-    public void Save(string filePath, Sprite sprite, bool includeAuthoringReferences) =>
-        Save(filePath, FromSprites([sprite], includeAuthoringReferences));
-
-    /// <summary>
-    /// Captures the supplied sprites as a persistable sprite definition.
-    /// </summary>
-    /// <param name="sprites">The sprites.</param>
-    /// <returns>The resulting sprite definition.</returns>
-    public SpriteDefinition FromSprites(IEnumerable<Sprite> sprites) =>
-        FromSprites(sprites, includeAuthoringReferences: true);
-
-    /// <summary>Captures runtime state, optionally reconstructing physical authoring references from source fidelity.</summary>
-    /// <param name="sprites">The runtime content to capture, without modification.</param>
-    /// <param name="includeAuthoringReferences">Whether to traverse dependency provenance for optional authoring sources.</param>
-    /// <returns>A definition retaining all logical runtime dependencies.</returns>
-    public SpriteDefinition FromSprites(IEnumerable<Sprite> sprites, bool includeAuthoringReferences)
+    private static readonly HashSet<string> ObsoletePlacementFields = new(StringComparer.OrdinalIgnoreCase)
     {
-        ArgumentNullException.ThrowIfNull(sprites);
-        var instances = sprites.ToList();
+        "Sprites", "SceneSources", "SceneId", "SceneLayerId", "Id", "Nickname", "Position"
+    };
+
+    /// <summary>Saves a registered template as a native definition document.</summary>
+    public void Save(string filePath, SpriteTemplate template, bool includeAuthoringReferences = true) =>
+        Save(filePath, FromTemplate(template, includeAuthoringReferences));
+
+    /// <summary>Saves one document containing all supplied templates.</summary>
+    public void SaveAll(string filePath, IEnumerable<SpriteTemplate> templates, bool includeAuthoringReferences = true) =>
+        SaveAll(filePath, FromTemplates(templates, includeAuthoringReferences).Definitions);
+
+    /// <summary>Captures a document of reusable definitions in enumeration order.</summary>
+    public SpriteDefinitionDocument FromTemplates(IEnumerable<SpriteTemplate> templates, bool includeAuthoringReferences = true)
+    {
+        ArgumentNullException.ThrowIfNull(templates);
+        var definitions = templates.Select(template => FromTemplate(template, includeAuthoringReferences)).ToList();
+        DefinitionDocumentJson.Check(definitions, member => member.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
+        return new() { Definitions = definitions };
+    }
+
+    /// <summary>Captures reusable initial values, optionally locating unchanged artwork and animations.</summary>
+    public SpriteDefinition FromTemplate(SpriteTemplate template, bool includeAuthoringReferences = true)
+    {
+        ArgumentNullException.ThrowIfNull(template);
 
         var definition = new SpriteDefinition
         {
-            Sprites = instances.Select(FromSprite).ToList(),
-            Source = SpriteDefinitionSource.Generated()
+            Key = template.Key,
+            Source = SpriteDefinitionSource.Generated(),
+            Frame = SpriteFrameDefinition.Capture(template.Frame),
+            RenderSize = template.RenderSize,
+            Visible = template.Visible,
+            ZOrder = template.ZOrder,
+            Rotation = template.Rotation,
+            HorizAlign = template.HorizAlign,
+            VertAlign = template.VertAlign,
+            NudgeX = template.NudgeX,
+            NudgeY = template.NudgeY,
+            EnableFog = template.EnableFog,
+            AnimationKey = template.AnimationKey,
+            StartAnimation = template.StartAnimation,
+            CollisionProfileName = template.CollisionProfileName,
+            AdjustCollisionArea = template.AdjustCollisionArea,
+            AdjustCollisionAreaByFrame = template.AdjustCollisionAreaByFrame,
+            CollisionType = template.CollisionType,
+            CollisionTypeByFrame = template.CollisionTypeByFrame,
+            CollisionsEnabled = template.CollisionsEnabled
         };
 
         if (!includeAuthoringReferences)
             return definition;
 
-        var tilesheets = new HashSet<string>(StringComparer.Ordinal);
-        var scenes = new HashSet<string>(StringComparer.Ordinal);
-        var animations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sheet = template.Frame.Tilesheet;
+        var source = DefinitionDependencyProvenance.ForTilesheet(sheet);
 
-        foreach (var sprite in instances)
+        if (source?.FilePath is { } file)
+            definition.TilesheetSources.Add(SpriteTilesheetSourceDefinition.Loose(sheet!.Name, file));
+        else if (source?.AssetsFilePath is { } archive && source.AssetEntryName is { } entry)
+            definition.TilesheetSources.Add(SpriteTilesheetSourceDefinition.Packed(sheet!.Name, archive, entry));
+
+        if (template.AnimationKey is { } key)
         {
-            if (sprite.CurrentFrame.Tilesheet is { } sheet && tilesheets.Add(sheet.Name))
+            foreach (var (name, animation) in DefinitionDependencyProvenance.ForAnimationChain(key, new(StringComparer.OrdinalIgnoreCase)))
             {
-                var source = DefinitionDependencyProvenance.ForTilesheet(sheet);
-
-                if (source?.FilePath is { } loose)
-                    definition.TilesheetSources.Add(SpriteTilesheetSourceDefinition.Loose(sheet.Name, loose));
-                else if (source?.AssetsFilePath is { } archive && source.AssetEntryName is { } entry)
-                    definition.TilesheetSources.Add(SpriteTilesheetSourceDefinition.Packed(sheet.Name, archive, entry));
-            }
-
-            if (sprite.SceneLayer.Scene is { } scene && scenes.Add(scene.ID))
-            {
-                var source = DefinitionDependencyProvenance.ForScene(scene);
-
-                if (source?.FilePath is { } loose)
-                    definition.SceneSources.Add(SpriteSceneSourceDefinition.Loose(scene.ID, loose));
-                else if (source?.AssetsFilePath is { } archive && source.AssetEntryName is { } entry)
-                    definition.SceneSources.Add(SpriteSceneSourceDefinition.Packed(scene.ID, archive, entry));
-            }
-
-            if (sprite.TileAnimator.CurrentCycle?.CycleKey is { Length: > 0 } key)
-            {
-                foreach (var (animationKey, source) in
-                         DefinitionDependencyProvenance.ForAnimationChain(key, animations))
-                {
-                    if (source.FilePath is { } loose)
-                        definition.AnimationSources.Add(SpriteAnimationSourceDefinition.Loose(animationKey, loose));
-                    else if (source.AssetsFilePath is { } archive && source.AssetEntryName is { } entry)
-                        definition.AnimationSources.Add(
-                            SpriteAnimationSourceDefinition.Packed(animationKey, archive, entry));
-                }
+                if (animation.FilePath is { } loose)
+                    definition.AnimationSources.Add(SpriteAnimationSourceDefinition.Loose(name, loose));
+                else if (animation.AssetsFilePath is { } package && animation.AssetEntryName is { } member)
+                    definition.AnimationSources.Add(SpriteAnimationSourceDefinition.Packed(name, package, member));
             }
         }
 
         return definition;
     }
 
-    /// <summary>
-    /// Captures a sprite's frame, placement, visual settings, and collision settings.
-    /// </summary>
-    /// <param name="sprite">The sprite.</param>
-    /// <returns>The resulting sprite instance definition.</returns>
-    public SpriteInstanceDefinition FromSprite(Sprite sprite)
-    {
-        ArgumentNullException.ThrowIfNull(sprite);
-        var frame = sprite.CurrentFrame;
-
-        return new()
-        {
-            Id = sprite.Id,
-            Nickname = sprite.Nickname,
-            SceneId = sprite.SceneLayer.Scene?.ID ?? string.Empty,
-            SceneLayerId = sprite.SceneLayer.ID,
-            Position = sprite.SceneLayerCoordinates,
-            Frame = frame.Tilesheet is null
-                ? null
-                : new()
-                {
-                    Tilesheet = frame.Tilesheet.Name,
-                    RegionName = frame.RegionName,
-                    XTile = frame.XTile,
-                    YTile = frame.YTile
-                },
-            AnimationKey = sprite.TileAnimator.CurrentCycle?.CycleKey,
-            StartAnimation = sprite.TileAnimator.IsCycling,
-            Visible = sprite.Visible,
-            ZOrder = sprite.ZOrder,
-            Rotation = sprite.Rotation,
-            HorizAlign = sprite.HorizAlign,
-            VertAlign = sprite.VertAlign,
-            NudgeX = sprite.NudgeX,
-            NudgeY = sprite.NudgeY,
-            RenderSize = sprite.RenderSize,
-            EnableFog = sprite.EnableFog,
-            AdjustCollisionArea = sprite.AdjustCollisionArea,
-            AdjustCollisionAreaByFrame = sprite.AdjustCollisionAreaByFrame,
-            CollisionType = sprite.CollisionType,
-            CollisionTypeByFrame = sprite.CollisionTypeByFrame,
-            CollisionProfileName = sprite.CollisionProfileName,
-            CollisionsEnabled = sprite.CollisionsEnabled
-        };
-    }
-
-    /// <summary>
-    /// Loads a sprite definition and creates sprites using registered runtime dependencies.
-    /// </summary>
-    /// <param name="filePath">The path of the definition file.</param>
-    /// <returns>The resulting collection of sprite entries.</returns>
-    public List<Sprite> LoadSprites(string filePath) =>
-        LoadSprites(filePath, trackProvenance: true);
-
-    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
-    /// <param name="filePath">The physical definition document path.</param>
-    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
-    /// <returns>The materialized runtime content.</returns>
-    public List<Sprite> LoadSprites(string filePath, bool trackProvenance) =>
-        ToSprites(
-            LoadRuntimeDefinition(filePath, trackProvenance: trackProvenance),
-            trackProvenance: trackProvenance);
-
-    /// <summary>
-    /// Loads a sprite definition and creates sprites using registered runtime dependencies.
-    /// </summary>
-    /// <param name="assetsFile">The assets file containing the requested entry.</param>
-    /// <param name="entryName">The entry name inside the assets file.</param>
-    /// <returns>The resulting collection of sprite entries.</returns>
-    public List<Sprite> LoadSprites(AssetsFile assetsFile, string entryName) =>
-        LoadSprites(assetsFile, entryName, trackProvenance: true);
-
-    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
-    /// <param name="assetsFile">The containing asset archive.</param>
-    /// <param name="entryName">The typed definition document entry name.</param>
-    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
-    /// <returns>The materialized runtime content.</returns>
-    public List<Sprite> LoadSprites(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
-        ToSprites(
-            LoadRuntimeDefinition(assetsFile, entryName, trackProvenance: trackProvenance),
-            trackProvenance: trackProvenance);
-
-    /// <summary>
-    /// Creates a runtime sprite from its persisted definition.
-    /// </summary>
-    /// <param name="definition">The persisted definition to process.</param>
-    /// <returns>The resulting sprite.</returns>
-    public Sprite ToSprite(SpriteInstanceDefinition definition) =>
-        ToSprites(new() { Sprites = [definition] })[0];
-
-    /// <summary>Resolves only registered runtime dependencies. Rolls back on any failure.</summary>
-    /// <param name="definition">The persisted definition to process.</param>
-    /// <returns>The resulting collection of sprite entries.</returns>
-    public List<Sprite> ToSprites(SpriteDefinition definition) =>
-        ToSprites(definition, trackProvenance: true);
-
-    /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
-    /// <param name="definition">The runtime definition to materialize.</param>
-    /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
-    /// <returns>The materialized runtime content.</returns>
-    public List<Sprite> ToSprites(SpriteDefinition definition, bool trackProvenance)
+    /// <summary>Registers a scene-independent template. Artwork and cycles must already be available.</summary>
+    public SpriteTemplate ToTemplate(SpriteDefinition definition, bool trackProvenance = true)
     {
         var errors = SpriteDefinitionValidator.ValidateRuntime(definition);
 
         if (errors.Count != 0)
-            throw new InvalidDataException("Invalid GSPR definition:\n" + string.Join("\n", errors));
+            throw new InvalidDataException(string.Join(Environment.NewLine, errors));
 
-        var created = new List<Sprite>();
+        var frame = definition.Frame?.Resolve() ?? default;
+
+        if (definition.AnimationKey is { } key)
+        {
+            if (!AnimationManager.Instance.TryGetRegisteredCycle(key, out var cycle))
+                throw new InvalidDataException($"GSPR template '{definition.Key}' references unregistered animation '{key}'.");
+
+            if (definition.StartAnimation && cycle.Sequence.FrameCount == 0)
+                throw new InvalidDataException($"GSPR template '{definition.Key}' cannot start empty animation '{key}'.");
+        }
+
+        var manager = SpriteManager.Instance;
+        var template = manager.CreateTemplate(definition.Key);
 
         try
         {
-            foreach (var entry in definition.Sprites)
-            {
-                var scenes = SceneManager.Instance.GetAll().Where(scene => scene.ID == entry.SceneId).Take(2).ToArray();
+            template.Frame = frame;
+            template.RenderSize = definition.RenderSize;
+            template.Visible = definition.Visible;
+            template.ZOrder = definition.ZOrder;
+            template.Rotation = definition.Rotation;
+            template.HorizAlign = definition.HorizAlign;
+            template.VertAlign = definition.VertAlign;
+            template.NudgeX = definition.NudgeX;
+            template.NudgeY = definition.NudgeY;
+            template.EnableFog = definition.EnableFog;
+            template.AnimationKey = definition.AnimationKey;
+            template.StartAnimation = definition.StartAnimation;
+            template.CollisionProfileName = definition.CollisionProfileName;
+            template.AdjustCollisionArea = definition.AdjustCollisionArea;
+            template.AdjustCollisionAreaByFrame = definition.AdjustCollisionAreaByFrame;
+            template.CollisionType = definition.CollisionType;
+            template.CollisionTypeByFrame = definition.CollisionTypeByFrame;
+            template.CollisionsEnabled = definition.CollisionsEnabled;
 
-                if (scenes.Length != 1)
-                    throw new InvalidDataException(
-                        $"Sprite '{entry.Nickname}': Scene '{entry.SceneId}' is missing or ambiguous.");
+            if (trackProvenance)
+                template.DefinitionProvenance = definition.LoadStamp?.Materialized(definition, () => FromTemplate(template));
 
-                var scene = scenes[0];
-                var layers = scene.SceneLayers.Where(layer => layer.ID == entry.SceneLayerId).Take(2).ToArray();
-
-                if (layers.Length != 1)
-                    throw new InvalidDataException(
-                        $"Sprite '{entry.Nickname}': SceneLayer '{entry.SceneLayerId}' is missing or ambiguous.");
-
-                var layer = layers[0];
-                var frame = entry.Frame is null ? default : ResolveFrame(entry.Frame);
-
-                if (!string.IsNullOrWhiteSpace(entry.CollisionProfileName) && !scene.CollisionProfiles.GetProfileNames()
-                        .Contains(entry.CollisionProfileName))
-                    throw new InvalidDataException(
-                        $"Sprite '{entry.Nickname}': collision profile '{entry.CollisionProfileName}' does not exist.");
-
-                var sprite = SpriteManager.Instance.CreateSprite(
-                    layer,
-                    frame,
-                    entry.Nickname,
-                    entry.CollisionProfileName);
-
-                created.Add(sprite);
-
-                if (entry.Id != Guid.Empty)
-                    sprite.Id = entry.Id;
-
-                sprite.SetPosition(new Vector2(entry.Position.X, entry.Position.Y));
-                sprite.Visible = entry.Visible;
-                sprite.ZOrder = entry.ZOrder;
-                sprite.Rotation = entry.Rotation;
-                sprite.HorizAlign = entry.HorizAlign;
-                sprite.VertAlign = entry.VertAlign;
-                sprite.NudgeX = entry.NudgeX;
-                sprite.NudgeY = entry.NudgeY;
-
-                if (!entry.RenderSize.IsEmpty)
-                    sprite.RenderSize = entry.RenderSize;
-
-                sprite.EnableFog = entry.EnableFog;
-                sprite.AdjustCollisionArea = entry.AdjustCollisionArea;
-                sprite.CollisionType = entry.CollisionType;
-                sprite.AdjustCollisionAreaByFrame = entry.AdjustCollisionAreaByFrame;
-                sprite.CollisionTypeByFrame = entry.CollisionTypeByFrame;
-                sprite.CollisionsEnabled = entry.CollisionsEnabled;
-
-                if (!string.IsNullOrWhiteSpace(entry.AnimationKey))
-                {
-                    // AnimationManager.Instance.GetCycle returns a per-sprite clone with independent playback state.
-                    var cycle = AnimationManager.Instance.GetCycle(entry.AnimationKey)
-                                ?? throw new InvalidDataException(
-                                    $"Sprite '{entry.Nickname}': animation '{entry.AnimationKey}' is not registered.");
-
-                    sprite.TileAnimator.CurrentCycle = cycle;
-
-                    if (entry.StartAnimation)
-                        sprite.TileAnimator.StartAnimation();
-                }
-            }
-
-            SpriteManager.Instance.DefinitionProvenance = trackProvenance && definition.Sprites.All(sprite => sprite.Id != Guid.Empty &&
-                !string.IsNullOrWhiteSpace(sprite.Nickname))
-                ? definition.LoadStamp?.Materialized(definition, () => FromSprites(created))
-                : null;
-
-            foreach (var sprite in created)
-                sprite.DefinitionProvenance = SpriteManager.Instance.DefinitionProvenance;
-
-            return created;
+            return template;
         }
         catch
         {
-            SpriteManager.Instance.RollbackSprites(created);
-
+            manager.RemoveTemplate(template);
             throw;
         }
-    }
-
-    private static Frame ResolveFrame(SpriteFrameDefinition definition)
-    {
-        var sheet = TilesheetRegistry.Instance.GetOrNull(definition.Tilesheet)
-                    ?? throw new InvalidDataException($"GSPR tilesheet '{definition.Tilesheet}' is not registered.");
-
-        var region = sheet.GetRegion(definition.RegionName)
-                     ?? throw new InvalidDataException(
-                         $"GSPR region '{definition.RegionName}' is missing on '{definition.Tilesheet}'.");
-
-        if (definition.XTile >= region.Columns || definition.YTile >= region.Rows)
-            throw new InvalidDataException(
-                $"GSPR frame ({definition.XTile}, {definition.YTile}) is outside region '{definition.RegionName}'.");
-
-        return sheet.GetFrame(definition.RegionName, definition.XTile, definition.YTile);
     }
 }
