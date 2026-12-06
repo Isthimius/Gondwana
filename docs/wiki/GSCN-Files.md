@@ -638,11 +638,29 @@ non-recursive and never chooses among multiple matches.
 
 ## Visual sprite placement
 
-Turn on **Show Sprites** in **Scene Preview** to see visible GSPR instances on their assigned layers. Studio uses open GSPR documents, including unsaved instance edits. The preview also discovers saved GSPR files and readable GAFs beside the scene. **Sprite Sources…** loads additional saved GSPR files or typed entries from a GAF. The standalone scene editor displays saved sources as read-only.
+Each layer owns an ordered `Sprites` collection. A placement supplies a template key and optional explicit overrides, or a complete inline configuration. The enclosing layer supplies the destination. Leave the GUID out to generate a new instance. Coordinates use the layer’s fractional grid units.
 
-Open and arrange the GSPR and GSCN tabs so both editors are visible. Select a visible scene layer, then drag an existing row from the GSPR **Sprites** list into the scene preview. Click a displayed sprite to select it, or drag it to reposition it on its current layer. Hold **Alt** to bypass whole-grid snapping, and press **Escape** to cancel a move. The sprite outline is green. The cell selection and current painting tool stay in place.
+```json
+{
+  "Definitions": [{
+    "ID": "Dungeon",
+    "Layers": [{
+      "ID": "Actors", "Columns": 12, "Rows": 12, "TileWidth": 32, "TileHeight": 32,
+      "Sprites": [
+        { "Nickname": "Guard", "TemplateKey": "Goblin", "Position": { "X": 5, "Y": 8 } },
+        { "TemplateKey": "Goblin", "Overrides": { "Visible": false, "Rotation": 0, "AnimationKey": null, "StartAnimation": false } },
+        { "Nickname": "Pickup", "Configuration": { "Visible": true, "RenderSize": "16, 16" } }
+      ]
+    }]
+  }]
+}
+```
 
-Each placement is one Undo operation in the owning GSPR, including any new reference to the scene. The GSCN stays clean. Undo and Redo from the preview follow the selected sprite's history. Save the GSPR before launching **View Scene**. The Viewer discovers sprite files and archives directly beside the scene or its containing archive. Studio explains when a source falls outside that directory.
+A missing override inherits the template’s value at instantiation. Explicit false, zero, an empty size, or a null optional resource persists as an authored choice even if the template currently agrees. The **Placements** menu in the scene preview lets you add, edit, move between layers, or remove placements. The property editor shows overrides and effective configuration. **Inherit selected property** restores inheritance. Open template edits refresh inherited previews. The scene history owns placement edits and undo.
+
+Load the required GTS artwork and GANI cycles, register the GSPR templates, then load the GSCN. Optional `SpriteSources` use `TemplateKey`, with `GsprPath` for a loose source or `AssetsFilePath` and `AssetEntryName` for a packed source. The logical key selects the exact GSPR member. Inline and overridden resources can use the scene’s direct artwork and animation sources.
+
+`FromScene` captures sprites on the scene’s layers. For a sprite whose exact originating template remains registered, capture calculates overrides against current defaults. Direct and inline sprites, and sprites whose template was removed or replaced, are captured inline. Capture preserves current representable configuration and omits elapsed playback, movement velocity, callbacks and other gameplay state.
 
 ## Runtime Scene Viewer
 
@@ -654,7 +672,7 @@ Build the Viewer in the editor's configuration, or deploy its complete output be
 Gondwana.Tooling.Studio.SceneViewer.WinForms.exe --scene "Content\Scenes\level1.gscn"
 ```
 
-The viewer resolves the saved GSCN's GTS and GANI dependencies (including GANI tilesheet sources) from local definitions with explicit authored source fallback, registers runtime content, and calls `SceneDefinitionSerializer.Instance.ToScene`. It also resolves the GTS frames and GANI cycles used by the discovered GSPR instances. Gondwana owns animation playback, frame transforms and associated geometry, layer projection, wrapping, parallax, and rendering. The viewer uses the current WinForms GPU host lifecycle.
+The viewer resolves the saved GSCN's GTS and GANI dependencies (including GANI tilesheet sources) from local definitions with explicit authored source fallback, registers runtime content, and calls `SceneDefinitionSerializer.Instance.ToScene`. It also resolves the GTS frames and GANI cycles used by the selected GSPR templates and scene placements. Gondwana owns animation playback, frame transforms and associated geometry, layer projection, wrapping, parallax, and rendering. The viewer uses the current WinForms GPU host lifecycle.
 
 WASD or arrows move the camera continuously; Shift accelerates; the mouse wheel changes runtime viewport zoom; Home resets position/zoom; Esc closes. The resizable window uses normal runtime presentation scaling.
 
@@ -662,4 +680,4 @@ Scene Viewer reads saved GSPR files. A new or dirty loose GSCN needs a successfu
 
 The Viewer content root is the directory containing the opened GSCN. It scans that directory non-recursively for loose GTS/GANI/GSPR files and typed definitions in adjacent GAFs. Logical GTS names and GANI keys resolve with **loose definition > packed definition > explicit source fallback**; GANI → GTS and GSPR → GTS follow the same policy. Fallback paths are relative to the containing definition/archive. Multiple same-precedence matches fail with candidate source diagnostics rather than choosing arbitrarily.
 
-Adjacent GSPR documents are validated, then only sprites with a `SceneId` matching the viewed scene are materialized on its runtime layers. Matching non-empty sprite IDs or nicknames are deduplicated: loose wins over packed, and remaining same-precedence duplicates fail. Entries with neither identity remain distinct. Other scenes referenced by GSPR are never loaded. This Viewer-specific discovery convention adds no GSCN source fields and changes no format semantics. Packed dependencies that require passwords remain unsupported.
+Scene Viewer resolves the exact GSPR member for each referenced template key. An explicit source can point outside the scene directory. Without an explicit source, the viewer searches neighboring GSPR files and typed GAF entries and reports ambiguous keys.

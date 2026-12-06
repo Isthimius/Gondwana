@@ -82,3 +82,7 @@ A Scene owns its layers, collision groups, and collision profiles. Each SceneLay
 The layer's virtual drawable-query entry points delegate selection and ordering to internal static `SceneLayerRenderQuery`. This helper combines grid tiles, sprites, and layer drawings without owning their collections. Fixed-grid snapshot eligibility and its invalidation remain on SceneLayer; bitmap dirty-region rendering and GPU full-frame recording retain their existing behavior.
 
 See the [core class diagram](Architecture-Diagrams#core-class-relationships) and [runtime registry ownership diagram](Architecture-Diagrams#runtime-registry-ownership).
+
+## Authored sprite placements
+
+Each GSCN layer owns a `Sprites` collection. A placement specifies its grid position, optional ID and nickname, and either a template key or inline configuration. Loading a scene creates its placements after the scene's collision profiles exist. Saving a live scene captures the sprites attached to each layer. See [[GSCN Files]] for both placement modes.

@@ -186,3 +186,7 @@ remain editable; playback clones have independent state. Render-host `All` is a 
 read-only membership snapshot republished only when membership changes. Engine-thread
 collections gain no locks; timers retain ConcurrentDictionary synchronization and render
 hosts retain their registration lock. Application callbacks never run under those locks.
+
+## Sprite ownership
+
+SpriteManager registers reusable SpriteTemplate objects and independent live sprites. GSPR loads template definitions. GSCN layers own placements and resolve their logical template keys through the manager at creation. A live sprite may retain the exact originating template as an identity reference. Rendering, movement, collision and animation use the sprite's own state.

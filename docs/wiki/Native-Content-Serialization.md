@@ -9,7 +9,7 @@ lifecycle; managers and registries own live resources; applications own gameplay
 | GTS | Tilesheet media and region layout | `TilesheetDefinitionSerializer`, `TilesheetRegistry` |
 | GANI | Animation frames, timing, and next-cycle links | `AnimationDefinitionSerializer` |
 | GSCN | Scene layers, tiles, and collision definitions | `SceneDefinitionSerializer` |
-| GSPR | Sprite placement, presentation, animation assignment, and collisions | `SpriteDefinitionSerializer` |
+| GSPR | Reusable sprite template defaults, artwork, animation and collisions | `SpriteDefinitionSerializer` |
 | GSND | Audio sources and portable playback settings | `AudioDefinitionSerializer`, `AudioResourceManager` |
 
 ## Content flow
@@ -30,8 +30,8 @@ serializers and has no lifecycle or disposal responsibilities.
 var serializers = Engine.Instance.Serializers;
 var tilesheet = serializers.Tilesheets.LoadTilesheet("content/terrain.gts");
 var cycle = serializers.Animations.LoadCycle("content/walk.gani");
+var template = serializers.Sprites.LoadTemplate("content/player.gspr");
 var scene = serializers.Scenes.LoadScene("content/level.gscn");
-var sprites = serializers.Sprites.LoadSprites("content/player.gspr");
 ```
 
 Independent authoring tools use `SceneDefinitionSerializer.Instance` (and the corresponding
@@ -61,7 +61,7 @@ Native definition serializers separate content from runtime orchestration:
 | Information | Purpose and owner |
 |---|---|
 | Runtime definition data | Object properties, geometry, frames, collisions, playback settings |
-| Logical dependencies | Registered tilesheet/region names, cycle keys, scene/layer identities |
+| Logical dependencies | Registered tilesheet/region names, cycle keys, sprite template keys |
 | Required physical dependencies | GTS image media; GSND file, packed, or URI media |
 | Optional authoring metadata | GANI/GSCN/GSPR source collections used by palettes and tooling |
 | Definition provenance | Actual input location, member identity, and optional fidelity baselines |
@@ -75,7 +75,7 @@ relaxed optional-source null-entry checks. Strict authoring parsing remains avai
 the existing definition-loading methods. Malformed JSON, invalid runtime data, and invalid
 document structure are never suppressed. Source existence checks stay in contextual tooling.
 
-Capture overloads on `FromCycle`, `FromScene`, and `FromSprites`, and their runtime `Save` and
+Capture overloads on `FromCycle`, `FromScene`, and `FromTemplate`, and their runtime `Save` and
 `ToJson` conveniences, accept `includeAuthoringReferences: false`. This skips source-fidelity
 comparisons and authoring dependency traversal without changing the runtime object or its
 logical dependencies. Defaults preserve prior capture behavior. GTS and GSND do not expose
@@ -107,7 +107,7 @@ editing round trips. Relocation and rebasing operate on complete definitions ind
 materialization and do not establish new source-fidelity evidence.
 
 Applications remain responsible for loading dependencies: archives/media and tilesheets first,
-then animations (including next-cycle dependencies), scenes, and sprites. Multi-definition
+then animations (including next-cycle dependencies), sprite templates, and scenes. Multi-definition
 materializers retain their existing rollback rules. GAF remains the same typed asset container;
 its compression, encryption, entry addressing, and asset-type values are unchanged.
 
@@ -117,23 +117,18 @@ Serializers use the existing owners to register and roll back runtime content. G
 materialization resolves canonical cycles internally, while game-facing
 `Engine.Instance.Managers.Animations.GetCycle` continues to return playback clones. Failed single or multi-cycle
 materialization restores the prior canonical object references and case-insensitive keys.
-GSPR rollback uses SpriteManager's internal immediate cleanup so partially created sprites
-leave no animation, collision or composite membership behind. Existing sprites survive.
-The previous manager provenance is restored even when a rollback disposal callback throws.
-
-Native DTO/document lists remain intentionally editable. File formats, EngineSerializers,
-serializer singleton access, authoring references and provenance behavior are unchanged.
+GSPR registers templates with per-member provenance. Failed registration removes the exact templates added by the operation. GSCN materialization creates ordinary sprites on their enclosing layers. If a placement fails, the serializer removes already-created placements, their colliders and animation memberships, and the scenes it created.
 
 ## Runtime-generated content
 
 Ordinary C# runtime objects can be exported without an editor. For existing runtime
-variables `tilesheet`, `cycle`, `scene`, and `sprite`:
+variables `tilesheet`, `cycle`, `scene`, and `template`:
 
 ```csharp
 Engine.Instance.Serializers.Tilesheets.Save("content/terrain.gts", tilesheet);
 Engine.Instance.Serializers.Animations.Save("content/walk.gani", cycle);
 Engine.Instance.Serializers.Scenes.Save("content/level.gscn", scene);
-Engine.Instance.Serializers.Sprites.Save("content/player.gspr", sprite);
+Engine.Instance.Serializers.Sprites.Save("content/player.gspr", template);
 Engine.Instance.Serializers.Audio.Save("content/audio.gsnd", Engine.Instance.Managers.AudioResources);
 ```
 
@@ -155,17 +150,15 @@ Load required dependencies before materializing the objects that reference them:
 ```csharp
 var tilesheet = Engine.Instance.Serializers.Tilesheets.LoadTilesheet("content/terrain.gts");
 var cycle = Engine.Instance.Serializers.Animations.LoadCycle("content/walk.gani");
+var template = Engine.Instance.Serializers.Sprites.LoadTemplate("content/player.gspr");
 var scene = Engine.Instance.Serializers.Scenes.LoadScene("content/level.gscn");
-var sprites = Engine.Instance.Serializers.Sprites.LoadSprites("content/player.gspr");
 var audio = Engine.Instance.Serializers.Audio.LoadIntoManager("content/audio.gsnd");
 ```
 
 Load any required GAF archives before their consumers. A single animation's different
 `NextCycleKey` must already be registered. For linked animations within one document,
 `LoadAllCycles` / `ToAllCycles` materialize the group and resolve its links, including
-circular chains, with rollback on failure. Sprite scene/layer identities resolve against
-registered scenes and layers; missing or ambiguous bindings fail clearly. Duplicate
-supplied sprite IDs and nonempty nicknames within a GSPR definition are rejected.
+circular chains, with rollback on failure. GSCN resolves template keys against SpriteManager, applies explicit overrides, and attaches each sprite to the enclosing layer. Inline placements supply their own configuration. Supplied placement IDs must be unique across all scenes in the document.
 
 Physical authoring references do not request recursive runtime loading. Each application
 chooses its content and loading order. Initialization loads engine configuration and
@@ -220,10 +213,7 @@ an application-owned save model and the distinction between content and gameplay
 
 Serializers use independent managers without constructing Engine. Parsing definition DTOs does
 not register runtime objects; materializing scenes/cycles retains automatic registration. GANI
-canonical lookup and exact-instance rollback use AnimationManager. GSCN/GSPR use SceneManager
-and AnimationManager; GTS/GSND and provenance enumerate AssetManager's registered archives.
+canonical lookup and exact-instance rollback use AnimationManager. GSPR registers templates with SpriteManager. GSCN uses SceneManager for scenes and SpriteManager for placements. GTS/GSND and provenance enumerate AssetManager's registered archives.
 Physical archive identity, named/anonymous streams and detached authoring ownership remain intact.
 
-EngineSerializers, native formats, optional references/provenance, loose/packed documents,
-multi-definition rollback and capture equivalence are unchanged. Dependencies are not loaded
-automatically. See [[Engine Architecture Overview]] for the object/manager/serializer boundary.
+Game startup explicitly registers dependencies before loading a scene. See [[Engine Architecture Overview]] for the object/manager/serializer boundary.

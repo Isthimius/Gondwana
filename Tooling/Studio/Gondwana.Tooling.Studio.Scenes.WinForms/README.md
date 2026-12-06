@@ -318,13 +318,9 @@ as the default for older documents.
 
 ## Place and move sprites
 
-**Show Sprites** displays visible GSPR instances on their assigned scene layers. Use **Sprite Sources…** to load a saved loose GSPR or the GSPR entries in a GAF. The preview also finds saved GSPR files and readable GAFs directly beside the scene. Saved sources are read-only until their owning GSPR is open in Studio. Hosts that supply a writable GSPR session can enable editing in the shared control.
+**Show Sprites** displays visible placements from the selected GSCN. Select the destination layer, then use **Placements** to add an inline sprite or select a template from a loose GSPR or GAF. In Studio, dragging a template row from an open GSPR creates a fresh placement. Repeated drops create independent IDs. The scene records the source archive, entry and logical template key when applicable.
 
-In Studio, open the GSPR and GSCN documents and arrange or float their tabs so both previews are visible. Save a new document before placing sprites. Select a visible layer in **Scene Structure**, then drag an existing row from the GSPR **Sprites** pane into **Scene Preview**. The outline follows the placement anchor. Release to assign the sprite to that scene and layer and set its position.
-
-Click a visible sprite to select it and its GSPR row. Drag the sprite to reposition it on its current layer. Whole grid coordinates are the default. Hold **Alt** for fractional placement, or press **Escape** to cancel a move. The current tile tool stays selected. A click on a sprite selects the sprite, and a click on an empty cell uses the current tile tool.
-
-Placement updates the owning GSPR. Undo and Redo while the sprite is selected use its GSPR history, including any scene-source registration created by the placement. Save the GSPR before using **View Scene** to verify the placement. Scene Viewer discovers GSPR files and GAF archives beside the GSCN or its containing archive. Studio shows an explanation when a GSPR outside that directory cannot be placed.
+Use the placement menu to edit an instance, including invisible placements. Change its nickname, layer, position, inline properties or individual template overrides. Resetting an override restores inheritance. Dragging a visible sprite moves it on its layer. Hold **Alt** for fractional coordinates. Placement edits, removal, undo, redo and save belong to the GSCN document.
 
 ## Scene Preview and View Scene
 
@@ -332,7 +328,7 @@ Placement updates the owning GSPR. Undo and Redo while the sprite is selected us
 
 **View Scene**, on the preview toolbar, launches the separate [Scene Viewer](../Gondwana.Tooling.Studio.SceneViewer.WinForms/README.md). It loads GSCN content (or a temporary snapshot) and its explicit dependencies into a real Gondwana Scene, with actual Engine rendering, runtime frame transformations, real GANI playback, and camera navigation. New or dirty **loose** scenes must be saved first; canceling the save prevents launch. Packed scenes instead launch a temporary snapshot of the current edits without saving or adopting the packed document.
 
-The command is part of `SceneEditorControl`, so it also works when hosted in Studio. Hosts supply `SaveRequested` to reuse their normal save path. Build the viewer in the same configuration as the editor, or deploy its complete output under `SceneViewer/` beside the editor executable. See the viewer README for all supported layouts, controls, and current GSPR association limitations.
+The command is part of `SceneEditorControl`, so it also works when hosted in Studio. Hosts supply `SaveRequested` to reuse their normal save path. Build the viewer in the same configuration as the editor, or deploy its complete output under `SceneViewer/` beside the editor executable. See the viewer README for all supported layouts, controls, and template resolution.
 
 ## Workspace sessions
 
