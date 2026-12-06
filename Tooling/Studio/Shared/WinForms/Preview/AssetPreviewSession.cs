@@ -7,7 +7,6 @@ using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Scenes.Editing;
-using Gondwana.Tooling.Studio.Scenes.WinForms;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
 

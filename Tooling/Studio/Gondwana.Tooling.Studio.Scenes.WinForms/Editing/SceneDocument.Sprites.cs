@@ -1,4 +1,3 @@
-using System.Drawing;
 using Gondwana.Assets;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
@@ -10,7 +9,7 @@ namespace Gondwana.Tooling.Scenes.Editing;
 public sealed partial class SceneDocument
 {
     /// <summary>Places a fresh instance and records its GSPR address in the same undo step.</summary>
-    public SpritePlacementDefinition PlaceTemplate(SceneLayerDefinition layer, ResourceAddress template, PointF position)
+    public SpritePlacementDefinition PlaceTemplate(SceneLayerDefinition layer, ResourceAddress template, System.Drawing.PointF position)
     {
         if (!Definition.Layers.Contains(layer) || template.Location.AssetType != AssetTypes.SpriteDefinition ||
             string.IsNullOrWhiteSpace(template.Member) || !float.IsFinite(position.X) || !float.IsFinite(position.Y))
@@ -40,7 +39,7 @@ public sealed partial class SceneDocument
     }
 
     /// <summary>Adds an independent inline configuration to the selected layer.</summary>
-    public SpritePlacementDefinition PlaceInline(SceneLayerDefinition layer, PointF position,
+    public SpritePlacementDefinition PlaceInline(SceneLayerDefinition layer, System.Drawing.PointF position,
         string? nickname = null, SpriteConfigurationDefinition? configuration = null)
     {
         if (!Definition.Layers.Contains(layer) || !float.IsFinite(position.X) || !float.IsFinite(position.Y))

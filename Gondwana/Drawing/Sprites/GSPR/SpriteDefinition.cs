@@ -6,6 +6,8 @@ namespace Gondwana.Drawing.Sprites.GSPR;
 /// <summary>A reusable sprite template and optional authoring locations for its dependencies.</summary>
 public sealed class SpriteDefinition : SpriteConfigurationDefinition
 {
+    [Newtonsoft.Json.JsonIgnore] internal bool DiscardedAuthoringSources { get; set; }
+
     /// <summary>Gets or sets the stable, case-insensitive logical identity within the document.</summary>
     public string Key { get; set; } = string.Empty;
 

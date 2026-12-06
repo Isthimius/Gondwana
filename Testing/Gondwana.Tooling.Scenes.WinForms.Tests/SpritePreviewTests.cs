@@ -1,6 +1,5 @@
 using System.Reflection;
 using Gondwana.Drawing.Coordinates;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;

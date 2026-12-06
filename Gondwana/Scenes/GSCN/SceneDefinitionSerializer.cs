@@ -331,7 +331,9 @@ public sealed partial class SceneDefinitionSerializer
 
         try
         {
-            var definition = JsonConvert.DeserializeObject<SceneDefinition>(json, Settings);
+            var definition = DefinitionDocumentJson.DeserializeMember<SceneDefinition>(
+                Newtonsoft.Json.Linq.JObject.Parse(json), Settings, runtimeOnly, out bool discardedSources,
+                nameof(SceneDefinition.TilesheetSources), nameof(SceneDefinition.AnimationSources), nameof(SceneDefinition.SpriteSources));
 
             if (definition is null)
             {
@@ -342,6 +344,7 @@ public sealed partial class SceneDefinitionSerializer
                 throw new InvalidDataException($"Failed to deserialize {source}. Result was null.");
             }
 
+            definition.DiscardedAuthoringSources = discardedSources;
             definition.CollisionGroups ??= [];
             definition.CollisionProfiles ??= [];
             definition.TilesheetSources ??= [];

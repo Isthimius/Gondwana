@@ -7,12 +7,11 @@ public sealed partial class SpriteDefinitionSerializer
 {
     /// <summary>Reads a complete document, containing reusable template definitions.</summary>
     /// <param name="json">The JSON text.</param>
-    /// <param name="sourceIdentity">Optional source description.</param>
     /// <returns>The complete definition document.</returns>
-    public SpriteDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) =>
-        ParseDocument(json, sourceIdentity, runtimeOnly: false);
+    public SpriteDefinitionDocument FromDocumentJson(string json) =>
+        ParseDocument(json, runtimeOnly: false);
 
-    private static SpriteDefinitionDocument ParseDocument(string json, string? sourceIdentity, bool runtimeOnly) => new()
+    private static SpriteDefinitionDocument ParseDocument(string json, bool runtimeOnly) => new()
     {
         Definitions = DefinitionDocumentJson.Read<SpriteDefinition>(
             json,
@@ -41,7 +40,7 @@ public sealed partial class SpriteDefinitionSerializer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var path = Path.GetFullPath(filePath);
-        var document = ParseDocument(File.ReadAllText(path), path, runtimeOnly);
+        var document = ParseDocument(File.ReadAllText(path), runtimeOnly);
 
         foreach (var definition in document.Definitions)
         {
@@ -50,7 +49,7 @@ public sealed partial class SpriteDefinitionSerializer
                 definition,
                 filePath: path,
                 definitionIdentity: definition.Key,
-                captureBaseline: trackProvenance);
+                captureBaseline: trackProvenance && !definition.DiscardedAuthoringSources);
         }
 
         return document;
@@ -70,7 +69,7 @@ public sealed partial class SpriteDefinitionSerializer
             throw new ArgumentException("Stream must be readable.", nameof(stream));
 
         using var reader = new StreamReader(stream, leaveOpen: true);
-        return ParseDocument(reader.ReadToEnd(), null, runtimeOnly);
+        return ParseDocument(reader.ReadToEnd(), runtimeOnly);
     }
 
     /// <summary>Loads a complete document from a typed GAF entry.</summary>
@@ -93,7 +92,7 @@ public sealed partial class SpriteDefinitionSerializer
                            ?? throw new FileNotFoundException($"GSPR asset entry not found: {entryName}", entryName);
 
         using var reader = new StreamReader(stream);
-        var document = ParseDocument(reader.ReadToEnd(), entryName, runtimeOnly);
+        var document = ParseDocument(reader.ReadToEnd(), runtimeOnly);
 
         foreach (var definition in document.Definitions)
         {
@@ -106,7 +105,7 @@ public sealed partial class SpriteDefinitionSerializer
                 assetsFilePath: assetsFile.SourcePath,
                 entryName: entryName,
                 definitionIdentity: definition.Key,
-                captureBaseline: trackProvenance);
+                captureBaseline: trackProvenance && !definition.DiscardedAuthoringSources);
         }
 
         return document;

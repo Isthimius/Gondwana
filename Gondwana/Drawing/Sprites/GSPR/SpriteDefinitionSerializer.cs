@@ -84,12 +84,14 @@ public sealed partial class SpriteDefinitionSerializer
             if (member.Properties().Any(property => ObsoletePlacementFields.Contains(property.Name)))
                 throw new InvalidDataException("Placed-sprite GSPR content is unsupported. Place sprites in GSCN layers.");
 
-            var definition = member.ToObject<SpriteDefinition>(JsonSerializer.Create(Settings))
+            var definition = DefinitionDocumentJson.DeserializeMember<SpriteDefinition>(member, Settings, runtimeOnly,
+                out bool discardedSources, nameof(SpriteDefinition.TilesheetSources), nameof(SpriteDefinition.AnimationSources))
                              ?? throw new InvalidDataException("GSPR definition is null.");
 
             if (string.IsNullOrWhiteSpace(definition.Key))
                 throw new InvalidDataException("A GSPR template requires a non-empty Key.");
 
+            definition.DiscardedAuthoringSources = discardedSources;
             definition.TilesheetSources ??= [];
             definition.AnimationSources ??= [];
 

@@ -1,5 +1,4 @@
 using Gondwana.Assets;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tooling.Sprites.Editing;

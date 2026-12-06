@@ -44,7 +44,7 @@ internal sealed class PackDefinitionDocument
             AssetTypes.TilesheetDefinition => TilesheetDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             AssetTypes.AnimationDefinition => AnimationDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             AssetTypes.SceneDefinition => SceneDefinitionSerializer.Instance.FromDocumentJson(json, identity),
-            AssetTypes.SpriteDefinition => SpriteDefinitionSerializer.Instance.FromDocumentJson(json, identity),
+            AssetTypes.SpriteDefinition => SpriteDefinitionSerializer.Instance.FromDocumentJson(json),
             AssetTypes.AudioDefinition => AudioDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             _ => throw new ArgumentOutOfRangeException(nameof(type))
         };

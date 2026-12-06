@@ -60,7 +60,10 @@ public sealed partial class CompositionTests
         AssertPreviewColor(content.SceneRenderer.ResolveTilesheetSource(frame, tile.AnimationKey)!.Image!, Color.LimeGreen);
         var sprite = new SpriteDefinition
         {
-            Key = "water", AnimationKey = "WATER.FLOW", StartAnimation = true, Visible = true,
+            Key = "water",
+            AnimationKey = "WATER.FLOW",
+            StartAnimation = true,
+            Visible = true,
             AnimationSources = [SpriteAnimationSourceDefinition.Packed("water.flow", "preview.gaf", "definitions/water.gani")]
         };
         AssertPreviewColor(session.Load(sprite).SpriteSource!.Image!, Color.LimeGreen);

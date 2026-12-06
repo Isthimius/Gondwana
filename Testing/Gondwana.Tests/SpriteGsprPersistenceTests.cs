@@ -88,6 +88,33 @@ public sealed class SpriteGsprPersistenceTests
     }
 
     [Fact]
+    public void RuntimeLoadingIgnoresUnreadableAuthoringFieldsAndRetainsStrictGameplayValidation()
+    {
+        const string templates = """{"Key":"malformed-source","TilesheetSources":"broken"}""";
+        var serializer = SpriteDefinitionSerializer.Instance;
+        Assert.Throws<InvalidDataException>(() => serializer.FromJson(templates));
+        using var templateStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(templates));
+        var template = serializer.LoadTemplate(templateStream);
+
+        try
+        {
+            const string sceneJson = """{"ID":"malformed-sources","SpriteSources":{"invalid":true},"Layers":[{"ID":"actors","Columns":1,"Rows":1,"Sprites":[{"TemplateKey":"malformed-source"}]}]}""";
+            var scenes = Gondwana.Scenes.GSCN.SceneDefinitionSerializer.Instance;
+            Assert.Throws<InvalidDataException>(() => scenes.FromJson(sceneJson));
+            using var sceneStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(sceneJson));
+            using var scene = scenes.LoadScene(sceneStream);
+            Assert.Contains(SpriteManager.Instance.AllSprites, sprite => ReferenceEquals(sprite.Template, template));
+            using var invalid = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+                """{"Key":"bad","Rotation":{},"AnimationSources":"bad"}"""));
+            Assert.Throws<InvalidDataException>(() => serializer.LoadTemplate(invalid));
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveTemplate(template);
+        }
+    }
+
+    [Fact]
     public void AuthoredOverridesPreservePresenceAndApplyBeforeNotification()
     {
         var template = _manager.CreateTemplate("guards");
@@ -98,8 +125,13 @@ public sealed class SpriteGsprPersistenceTests
         var id = Guid.NewGuid();
         var changes = new SpriteOverrideDefinition
         {
-            Visible = true, Rotation = 0, RenderSize = Size.Empty, AnimationKey = null,
-            CollisionType = null, CollisionsEnabled = false, HorizAlign = default(HorizontalAlignment)
+            Visible = true,
+            Rotation = 0,
+            RenderSize = Size.Empty,
+            AnimationKey = null,
+            CollisionType = null,
+            CollisionsEnabled = false,
+            HorizAlign = default(HorizontalAlignment)
         };
         var definition = new SceneDefinition { ID = "guards-room", Layers = [new() { ID = "actors", Columns = 1, Rows = 1 }] };
         definition.Layers[0].Sprites.Add(new() { TemplateKey = template.Key, Id = id, Nickname = "guard", Position = new(2.5f, 1), Overrides = changes });

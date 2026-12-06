@@ -160,7 +160,8 @@ public sealed class SpriteAnimationGsprTests
     {
         var definition = new SpriteDefinition
         {
-            Key = "invalid", StartAnimation = true
+            Key = "invalid",
+            StartAnimation = true
         };
 
         Assert.Contains(

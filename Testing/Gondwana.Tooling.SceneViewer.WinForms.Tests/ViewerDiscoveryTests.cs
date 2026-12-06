@@ -244,7 +244,10 @@ public sealed partial class ViewerTests
         var scene = SceneDefinitionSerializer.Instance.Load(ScenePath);
         var placement = new SpritePlacementDefinition
         {
-            Id = Guid.NewGuid(), Nickname = nickname, TemplateKey = key, Position = new(7, 11)
+            Id = Guid.NewGuid(),
+            Nickname = nickname,
+            TemplateKey = key,
+            Position = new(7, 11)
         };
         scene.Layers[0].Sprites.Add(placement);
         SceneDefinitionSerializer.Instance.Save(ScenePath, scene);

@@ -49,7 +49,7 @@ public sealed partial class SceneDefinitionSerializer
                 definition,
                 filePath: path,
                 definitionIdentity: definition.ID,
-                captureBaseline: trackProvenance);
+                captureBaseline: trackProvenance && !definition.DiscardedAuthoringSources);
         }
 
         return document;
@@ -105,7 +105,7 @@ public sealed partial class SceneDefinitionSerializer
                 assetsFilePath: assetsFile.SourcePath,
                 entryName: entryName,
                 definitionIdentity: definition.ID,
-                captureBaseline: trackProvenance);
+                captureBaseline: trackProvenance && !definition.DiscardedAuthoringSources);
         }
 
         return document;

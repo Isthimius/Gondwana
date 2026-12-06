@@ -327,7 +327,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
         using var stream = Open(resource, AssetTypes.SpriteDefinition);
         using var reader = new StreamReader(stream);
 
-        return SpriteDefinitionSerializer.Instance.FromDocumentJson(reader.ReadToEnd(), resource.EntryName ?? resource.Path)
+        return SpriteDefinitionSerializer.Instance.FromDocumentJson(reader.ReadToEnd())
             .Definitions;
     }
 

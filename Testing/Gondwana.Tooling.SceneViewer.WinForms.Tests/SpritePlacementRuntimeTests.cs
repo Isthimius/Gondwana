@@ -28,7 +28,10 @@ public sealed partial class ViewerTests
 
         var sprite = new SpritePlacementDefinition
         {
-            Id = Guid.NewGuid(), Nickname = "placed", TemplateKey = "actors", Position = new(-1.25f, 2.5f)
+            Id = Guid.NewGuid(),
+            Nickname = "placed",
+            TemplateKey = "actors",
+            Position = new(-1.25f, 2.5f)
         };
         layer.Sprites.Add(sprite);
         scene.SpriteSources =

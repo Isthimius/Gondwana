@@ -70,7 +70,8 @@ public sealed partial class CompositionTests
                         [SpriteAnimationSourceDefinition.Packed("water.flow", "assets.gaf", "definitions/water.gani")],
                     Visible = true,
                     Frame = new() { Tilesheet = "terrain", RegionName = "default" },
-                    AnimationKey = "water.flow", StartAnimation = true
+                    AnimationKey = "water.flow",
+                    StartAnimation = true
                 });
 
             WritePreviewImage(Path.Combine(root, "blue.png"), Color.Blue);

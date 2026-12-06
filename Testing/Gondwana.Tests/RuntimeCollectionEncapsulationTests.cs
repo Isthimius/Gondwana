@@ -5,14 +5,12 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Direct;
 using Gondwana.Drawing.Direct.Particles;
 using Gondwana.Drawing.Sprites;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Extensibility;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering;
 using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;
-using Gondwana.Serialization;
 using Gondwana.Timers;
 using SkiaSharp;
 
@@ -366,7 +364,8 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         existing.CollisionsEnabled = true;
         var original = new SpritePlacementDefinition
         {
-            Id = Guid.NewGuid(), Nickname = "created-before-rollback",
+            Id = Guid.NewGuid(),
+            Nickname = "created-before-rollback",
             Configuration = new() { AnimationKey = cycle.CycleKey, StartAnimation = true, CollisionsEnabled = true }
         };
         var failing = new SpritePlacementDefinition { Id = Guid.NewGuid(), TemplateKey = "missing-rollback-template" };

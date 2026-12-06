@@ -17,11 +17,22 @@ public sealed class SpriteGsprTests
     {
         var first = new SpriteDefinition
         {
-            Key = "goblin", Visible = true, RenderSize = new Size(32, 48), ZOrder = 5,
-            Rotation = 370, HorizAlign = HorizontalAlignment.Right, VertAlign = VerticalAlignment.Middle,
-            NudgeX = 2, NudgeY = -1, EnableFog = true, CollisionProfileName = "destination-only",
-            AdjustCollisionArea = new CollisionAdjust(1, 2, 3, 4), AdjustCollisionAreaByFrame = true,
-            CollisionType = TileCollisionType.Trigger, CollisionTypeByFrame = true, CollisionsEnabled = false
+            Key = "goblin",
+            Visible = true,
+            RenderSize = new Size(32, 48),
+            ZOrder = 5,
+            Rotation = 370,
+            HorizAlign = HorizontalAlignment.Right,
+            VertAlign = VerticalAlignment.Middle,
+            NudgeX = 2,
+            NudgeY = -1,
+            EnableFog = true,
+            CollisionProfileName = "destination-only",
+            AdjustCollisionArea = new CollisionAdjust(1, 2, 3, 4),
+            AdjustCollisionAreaByFrame = true,
+            CollisionType = TileCollisionType.Trigger,
+            CollisionTypeByFrame = true,
+            CollisionsEnabled = false
         };
         var document = new SpriteDefinitionDocument { Definitions = [first, new() { Key = "orc" }] };
         var canonical = _serializer.ToDocumentJson(document);

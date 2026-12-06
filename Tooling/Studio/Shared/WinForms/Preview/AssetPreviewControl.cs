@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;

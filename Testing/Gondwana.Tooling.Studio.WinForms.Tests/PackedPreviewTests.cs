@@ -260,7 +260,8 @@ public sealed partial class CompositionTests
                     [SpriteAnimationSourceDefinition.Packed("water.flow", "assets.gaf", "definitions/water.gani")],
                 Visible = true,
                 Frame = new() { Tilesheet = "terrain", RegionName = "default" },
-                AnimationKey = "water.flow", StartAnimation = true
+                AnimationKey = "water.flow",
+                StartAnimation = true
             });
 
         // Packed dependencies have no loose copies. A same-name image is deliberately wrong.

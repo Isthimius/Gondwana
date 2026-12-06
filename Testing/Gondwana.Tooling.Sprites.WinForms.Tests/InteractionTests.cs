@@ -5,7 +5,6 @@ using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes;
-using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Sprites.Editing;
 using WeifenLuo.WinFormsUI.Docking;
 

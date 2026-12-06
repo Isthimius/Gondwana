@@ -51,7 +51,8 @@ public sealed partial class CompositionTests
 
         var actor = new SpriteDefinition
         {
-            Key = "heroes", Visible = true,
+            Key = "heroes",
+            Visible = true,
             Frame = new() { Tilesheet = "atlas", RegionName = "actors" },
             CollisionsEnabled = true,
             TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("atlas", "atlas.gts")]
