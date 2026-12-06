@@ -377,6 +377,7 @@ var hierarchy =
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteFrameDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition.html", null ],
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteInstanceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteInstanceDefinition.html", null ],
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteSceneSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteSceneSourceDefinition.html", null ],
+    [ "Gondwana.Drawing.Sprites.SpriteTemplate", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html", null ],
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition.html", null ],
     [ "Gondwana.Drawing.Tilesheets.GTS.TilesheetDefinition", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinition.html", null ],
     [ "Gondwana.Drawing.Tilesheets.GTS.TilesheetDefinitionDocument", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionDocument.html", null ],

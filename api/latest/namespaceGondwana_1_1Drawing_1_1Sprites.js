@@ -5,6 +5,7 @@ var namespaceGondwana_1_1Drawing_1_1Sprites =
     [ "Sprite", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite" ],
     [ "SpriteManager", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager" ],
     [ "SpriteMovedEventArgs", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteMovedEventArgs.html", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteMovedEventArgs" ],
+    [ "SpriteTemplate", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate" ],
     [ "CompositeAnchorMode", "namespaceGondwana_1_1Drawing_1_1Sprites.html#aac527e726cd61575ba7724154d7b2119", [
       [ "TopLeft", "namespaceGondwana_1_1Drawing_1_1Sprites.html#aac527e726cd61575ba7724154d7b2119ab32beb056fbfe36afbabc6c88c81ab36", null ],
       [ "Center", "namespaceGondwana_1_1Drawing_1_1Sprites.html#aac527e726cd61575ba7724154d7b2119a4f1f6016fc9f3f2353c0cc7c67b292bd", null ]

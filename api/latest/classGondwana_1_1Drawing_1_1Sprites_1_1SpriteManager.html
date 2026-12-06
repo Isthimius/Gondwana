@@ -99,7 +99,7 @@ $(function(){initNavTree('classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.h
 </div><!--header-->
 <div class="contents">
 
-<p>Manages the lifecycle, lookup, and per-frame updates of all active <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html" title="Represents a movable visual element on a scene layer.">Sprite</a> instances.  
+<p>Manages reusable sprite templates and the lifecycle, lookup, and per-frame updates of active <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html" title="Represents a movable visual element on a scene layer.">Sprite</a> instances.  
  <a href="#details">More...</a></p>
 <div class="dynheader">
 Inheritance diagram for Gondwana.Drawing.Sprites.SpriteManager:</div>
@@ -112,8 +112,22 @@ Inheritance diagram for Gondwana.Drawing.Sprites.SpriteManager:</div>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a81023472cb19e0232c7f72e9c9dd9196" id="r_a81023472cb19e0232c7f72e9c9dd9196"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a81023472cb19e0232c7f72e9c9dd9196">Contains</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a> sprite)</td></tr>
 <tr class="memdesc:a81023472cb19e0232c7f72e9c9dd9196"><td class="mdescLeft">&#160;</td><td class="mdescRight">Determines whether the sprite is currently registered, including pending disposal.  <br /></td></tr>
+<tr class="memitem:a81cd9654325dd4037795a0529e56c698" id="r_a81cd9654325dd4037795a0529e56c698"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a81cd9654325dd4037795a0529e56c698">ContainsTemplate</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a> template)</td></tr>
+<tr class="memdesc:a81cd9654325dd4037795a0529e56c698"><td class="mdescLeft">&#160;</td><td class="mdescRight">Determines whether this exact template instance is registered.  <br /></td></tr>
+<tr class="memitem:ac2c44dc474597b79cd9ae5a95e88afbe" id="r_ac2c44dc474597b79cd9ae5a95e88afbe"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac2c44dc474597b79cd9ae5a95e88afbe">CreateTemplate</a> (string key)</td></tr>
+<tr class="memdesc:ac2c44dc474597b79cd9ae5a95e88afbe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates and registers a reusable, scene-independent sprite template.  <br /></td></tr>
+<tr class="memitem:abc8948d56217d4fbc178b9d0b3cb7306" id="r_abc8948d56217d4fbc178b9d0b3cb7306"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abc8948d56217d4fbc178b9d0b3cb7306">GetTemplate</a> (string key)</td></tr>
+<tr class="memdesc:abc8948d56217d4fbc178b9d0b3cb7306"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the registered template for a key, or null if none exists.  <br /></td></tr>
+<tr class="memitem:ae51dace98b7b321191025b9e009a4072" id="r_ae51dace98b7b321191025b9e009a4072"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae51dace98b7b321191025b9e009a4072">RemoveTemplate</a> (string key)</td></tr>
+<tr class="memdesc:ae51dace98b7b321191025b9e009a4072"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unregisters a template without changing sprites already created from it.  <br /></td></tr>
+<tr class="memitem:a332c9378116575bd900b7fc7f7395298" id="r_a332c9378116575bd900b7fc7f7395298"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a332c9378116575bd900b7fc7f7395298">RemoveTemplate</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a> template)</td></tr>
+<tr class="memdesc:a332c9378116575bd900b7fc7f7395298"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unregisters this exact template instance, without removing a replacement.  <br /></td></tr>
+<tr class="memitem:a1c7bd7d3fa41bbc5ede8fa643a3869c3" id="r_a1c7bd7d3fa41bbc5ede8fa643a3869c3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1c7bd7d3fa41bbc5ede8fa643a3869c3">ClearTemplates</a> ()</td></tr>
+<tr class="memdesc:a1c7bd7d3fa41bbc5ede8fa643a3869c3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unregisters all templates without changing any existing sprites.  <br /></td></tr>
 <tr class="memitem:a28ab20666be580e7ec8b6ba7ac18690c" id="r_a28ab20666be580e7ec8b6ba7ac18690c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a28ab20666be580e7ec8b6ba7ac18690c">CreateSprite</a> (<a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> sceneLayer, <a class="el" href="structGondwana_1_1Drawing_1_1Frame.html">Frame</a> frame, string? id=null, string? collisionProfileName=null)</td></tr>
 <tr class="memdesc:a28ab20666be580e7ec8b6ba7ac18690c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a new sprite on the specified scene layer with the given frame.  <br /></td></tr>
+<tr class="memitem:a57a914acf2d9485351107e46ed39457d" id="r_a57a914acf2d9485351107e46ed39457d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a57a914acf2d9485351107e46ed39457d">CreateSprite</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a> template, <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> sceneLayer, Vector2 position, string? id=null)</td></tr>
+<tr class="memdesc:a57a914acf2d9485351107e46ed39457d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a live sprite from reusable initial configuration at a position on a scene layer.  <br /></td></tr>
 <tr class="memitem:a505a9f9dbaae76c3d1b1f1903b8aa857" id="r_a505a9f9dbaae76c3d1b1f1903b8aa857"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a505a9f9dbaae76c3d1b1f1903b8aa857">CloneSprite</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a> sprite)</td></tr>
 <tr class="memdesc:a505a9f9dbaae76c3d1b1f1903b8aa857"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a copy of the specified sprite, preserving its current scene layer.  <br /></td></tr>
 <tr class="memitem:a633f91f556606066d4ea72497c46cb07" id="r_a633f91f556606066d4ea72497c46cb07"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a633f91f556606066d4ea72497c46cb07">CloneSprite</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a> sprite, <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> sceneLayer)</td></tr>
@@ -125,7 +139,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a9304ffe7d883840ea3dd944fe4a253a1" id="r_a9304ffe7d883840ea3dd944fe4a253a1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9304ffe7d883840ea3dd944fe4a253a1">Remove</a> (string ID)</td></tr>
 <tr class="memdesc:a9304ffe7d883840ea3dd944fe4a253a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes and disposes the sprite with the specified ID.  <br /></td></tr>
 <tr class="memitem:a6256d6cf76f2c5237b6cb57f82048447" id="r_a6256d6cf76f2c5237b6cb57f82048447"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6256d6cf76f2c5237b6cb57f82048447">Clear</a> ()</td></tr>
-<tr class="memdesc:a6256d6cf76f2c5237b6cb57f82048447"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes and disposes all sprites currently managed by the sprite manager.  <br /></td></tr>
+<tr class="memdesc:a6256d6cf76f2c5237b6cb57f82048447"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unregisters all templates and removes and disposes all managed sprites.  <br /></td></tr>
 <tr class="memitem:a0defa489406ca25400815d4449df97ad" id="r_a0defa489406ca25400815d4449df97ad"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0defa489406ca25400815d4449df97ad">GetSpriteByID</a> (string ID)</td></tr>
 <tr class="memdesc:a0defa489406ca25400815d4449df97ad"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves a sprite by its ID/nickname.  <br /></td></tr>
 <tr class="memitem:a3e2368edfc986c797fa2270c65887532" id="r_a3e2368edfc986c797fa2270c65887532"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3e2368edfc986c797fa2270c65887532">GetSpritesInWorldRectRange</a> (Rectangle worldRect, <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a>? sceneLayer=null, bool fullEnclosures=false)</td></tr>
@@ -135,7 +149,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:afa0c0803b3a608eadd8124a18c2f9338" id="r_afa0c0803b3a608eadd8124a18c2f9338"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afa0c0803b3a608eadd8124a18c2f9338">GetSpritesAtViewPixel</a> (<a class="el" href="classGondwana_1_1Rendering_1_1Views_1_1View.html">View</a> view, Point viewPxlPt, <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a>? sceneLayer=null)</td></tr>
 <tr class="memdesc:afa0c0803b3a608eadd8124a18c2f9338"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets all sprites at the specified view pixel coordinate.  <br /></td></tr>
 <tr class="memitem:a6a9bb942a76a0ba21eedc9f582226cb2" id="r_a6a9bb942a76a0ba21eedc9f582226cb2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6a9bb942a76a0ba21eedc9f582226cb2">Dispose</a> ()</td></tr>
-<tr class="memdesc:a6a9bb942a76a0ba21eedc9f582226cb2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases all sprites currently managed by this instance.  <br /></td></tr>
+<tr class="memdesc:a6a9bb942a76a0ba21eedc9f582226cb2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases all sprites and template registrations currently managed by this instance.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
@@ -145,6 +159,10 @@ Properties</h2></td></tr>
 <tr class="memdesc:a1820fb3e65202852fc86825beec65583"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a detached read-only snapshot of all sprites currently managed by the sprite manager.  <br /></td></tr>
 <tr class="memitem:a34c47672eeedba11b26c73cb0dfbd4da" id="r_a34c47672eeedba11b26c73cb0dfbd4da"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a34c47672eeedba11b26c73cb0dfbd4da">Count</a><code> [get]</code></td></tr>
 <tr class="memdesc:a34c47672eeedba11b26c73cb0dfbd4da"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the registered sprite count, including pending deferred disposals.  <br /></td></tr>
+<tr class="memitem:a501fb7df298f84e7f0d5313d37710dae" id="r_a501fb7df298f84e7f0d5313d37710dae"><td class="memItemLeft" align="right" valign="top">ReadOnlyCollection&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a501fb7df298f84e7f0d5313d37710dae">AllTemplates</a><code> [get]</code></td></tr>
+<tr class="memdesc:a501fb7df298f84e7f0d5313d37710dae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a read-only snapshot of registered templates, separate from live sprites.  <br /></td></tr>
+<tr class="memitem:a19234e08e9cf8487b4930ea87c76b510" id="r_a19234e08e9cf8487b4930ea87c76b510"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a19234e08e9cf8487b4930ea87c76b510">TemplateCount</a><code> [get]</code></td></tr>
+<tr class="memdesc:a19234e08e9cf8487b4930ea87c76b510"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the number of registered templates.  <br /></td></tr>
 <tr class="memitem:a763ee51144da0fe6f81d3bc4dff7d287" id="r_a763ee51144da0fe6f81d3bc4dff7d287"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a763ee51144da0fe6f81d3bc4dff7d287">SizeNewSpritesToSceneLayer</a> = true<code> [get, set]</code></td></tr>
 <tr class="memdesc:a763ee51144da0fe6f81d3bc4dff7d287"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a value indicating whether new sprites should be automatically sized to their scene layer.  <br /></td></tr>
 <tr class="memitem:a3658d9d7f85f65c33dc2b8958bce5898" id="r_a3658d9d7f85f65c33dc2b8958bce5898"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3658d9d7f85f65c33dc2b8958bce5898">DefaultCollisionProfile</a><code> [get, set]</code></td></tr>
@@ -156,9 +174,9 @@ Events</h2></td></tr>
 <tr class="memdesc:a99c0abe0349483b6a76dad08155b771f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Event raised when a new sprite is created.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Manages the lifecycle, lookup, and per-frame updates of all active <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html" title="Represents a movable visual element on a scene layer.">Sprite</a> instances. </p>
+<div class="textblock"><p>Manages reusable sprite templates and the lifecycle, lookup, and per-frame updates of active <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html" title="Represents a movable visual element on a scene layer.">Sprite</a> instances. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00016">16</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00018">18</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a6256d6cf76f2c5237b6cb57f82048447" name="a6256d6cf76f2c5237b6cb57f82048447"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6256d6cf76f2c5237b6cb57f82048447">&#9670;&#160;</a></span>Clear()</h2>
@@ -175,9 +193,30 @@ Events</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Removes and disposes all sprites currently managed by the sprite manager. </p>
+<p>Unregisters all templates and removes and disposes all managed sprites. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00186">186</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00394">394</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+
+</div>
+</div>
+<a id="a1c7bd7d3fa41bbc5ede8fa643a3869c3" name="a1c7bd7d3fa41bbc5ede8fa643a3869c3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1c7bd7d3fa41bbc5ede8fa643a3869c3">&#9670;&#160;</a></span>ClearTemplates()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Gondwana.Drawing.Sprites.SpriteManager.ClearTemplates </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Unregisters all templates without changing any existing sprites. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00189">189</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -236,7 +275,7 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The cloned sprite.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00138">138</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00346">346</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -269,7 +308,7 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The cloned sprite, or null if no sprite with the specified ID exists.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00152">152</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00360">360</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -297,12 +336,39 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Whether the sprite belongs to this manager.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00068">68</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00073">73</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+
+</div>
+</div>
+<a id="a81cd9654325dd4037795a0529e56c698" name="a81cd9654325dd4037795a0529e56c698"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a81cd9654325dd4037795a0529e56c698">&#9670;&#160;</a></span>ContainsTemplate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Drawing.Sprites.SpriteManager.ContainsTemplate </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a></td>          <td class="paramname"><span class="paramname"><em>template</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Determines whether this exact template instance is registered. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">template</td><td>The template to inspect.</td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00101">101</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
 <a id="a28ab20666be580e7ec8b6ba7ac18690c" name="a28ab20666be580e7ec8b6ba7ac18690c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a28ab20666be580e7ec8b6ba7ac18690c">&#9670;&#160;</a></span>CreateSprite()</h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a28ab20666be580e7ec8b6ba7ac18690c">&#9670;&#160;</a></span>CreateSprite() <span class="overload">[1/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -342,7 +408,87 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The newly created sprite.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00109">109</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00205">205</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+
+</div>
+</div>
+<a id="a57a914acf2d9485351107e46ed39457d" name="a57a914acf2d9485351107e46ed39457d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a57a914acf2d9485351107e46ed39457d">&#9670;&#160;</a></span>CreateSprite() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html">Sprite</a> Gondwana.Drawing.Sprites.SpriteManager.CreateSprite </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a></td>          <td class="paramname"><span class="paramname"><em>template</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a></td>          <td class="paramname"><span class="paramname"><em>sceneLayer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Vector2</td>          <td class="paramname"><span class="paramname"><em>position</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">string?</td>          <td class="paramname"><span class="paramname"><em>id</em></span><span class="paramdefsep"> = </span><span class="paramdefval">null</span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Creates a live sprite from reusable initial configuration at a position on a scene layer. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">template</td><td>The registered configuration to copy.</td></tr>
+    <tr><td class="paramname">sceneLayer</td><td>The destination scene layer.</td></tr>
+    <tr><td class="paramname">position</td><td>The initial position in the destination layer's grid coordinates.</td></tr>
+    <tr><td class="paramname">id</td><td>The optional nickname of the new sprite, independent of the template key.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>A new, independently configurable sprite.</dd></dl>
+<p>The template must be registered with this manager; the sprite does not retain it. <a class="el" href="namespaceGondwana_1_1Drawing_1_1Animation.html">Animation</a> keys are resolved through the animation manager, and collision profiles are resolved in the destination scene. SpriteCreated is raised after configuration and optional animation startup. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00234">234</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+
+</div>
+</div>
+<a id="ac2c44dc474597b79cd9ae5a95e88afbe" name="ac2c44dc474597b79cd9ae5a95e88afbe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac2c44dc474597b79cd9ae5a95e88afbe">&#9670;&#160;</a></span>CreateTemplate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a> Gondwana.Drawing.Sprites.SpriteManager.CreateTemplate </td>
+          <td>(</td>
+          <td class="paramtype">string</td>          <td class="paramname"><span class="paramname"><em>key</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Creates and registers a reusable, scene-independent sprite template. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">key</td><td>The unique template key, compared case-insensitively.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The registered template, ready for configuration.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">InvalidOperationException</td><td>A template already has the supplied key.</td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00138">138</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -361,9 +507,9 @@ Events</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Releases all sprites currently managed by this instance. </p>
+<p>Releases all sprites and template registrations currently managed by this instance. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00556">556</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00765">765</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -391,7 +537,7 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The sprite with the specified ID, or null if not found.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00203">203</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00412">412</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -430,7 +576,7 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A list of sprites at the specified pixel location.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00332">332</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00541">541</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -475,7 +621,7 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A list of sprites within the specified view range.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00290">290</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00499">499</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -514,7 +660,34 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A list of sprites within the specified range.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00249">249</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00458">458</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+
+</div>
+</div>
+<a id="abc8948d56217d4fbc178b9d0b3cb7306" name="abc8948d56217d4fbc178b9d0b3cb7306"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abc8948d56217d4fbc178b9d0b3cb7306">&#9670;&#160;</a></span>GetTemplate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a>? Gondwana.Drawing.Sprites.SpriteManager.GetTemplate </td>
+          <td>(</td>
+          <td class="paramtype">string</td>          <td class="paramname"><span class="paramname"><em>key</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Gets the registered template for a key, or null if none exists. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">key</td><td>The template key, compared case-insensitively.</td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00153">153</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -541,7 +714,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00166">166</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00374">374</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -568,7 +741,63 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00383">383</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+
+</div>
+</div>
+<a id="a332c9378116575bd900b7fc7f7395298" name="a332c9378116575bd900b7fc7f7395298"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a332c9378116575bd900b7fc7f7395298">&#9670;&#160;</a></span>RemoveTemplate() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Drawing.Sprites.SpriteManager.RemoveTemplate </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a></td>          <td class="paramname"><span class="paramname"><em>template</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Unregisters this exact template instance, without removing a replacement. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">template</td><td>The template to remove.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Whether the instance was removed.</dd></dl>
+
 <p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00175">175</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+
+</div>
+</div>
+<a id="ae51dace98b7b321191025b9e009a4072" name="ae51dace98b7b321191025b9e009a4072"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae51dace98b7b321191025b9e009a4072">&#9670;&#160;</a></span>RemoveTemplate() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Drawing.Sprites.SpriteManager.RemoveTemplate </td>
+          <td>(</td>
+          <td class="paramtype">string</td>          <td class="paramname"><span class="paramname"><em>key</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Unregisters a template without changing sprites already created from it. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">key</td><td>The template key, compared case-insensitively.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Whether a template was removed.</dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00164">164</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -595,7 +824,33 @@ Events</h2></td></tr>
 
 <p>Gets a detached read-only snapshot of all sprites currently managed by the sprite manager. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00046">46</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00051">51</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+
+</div>
+</div>
+<a id="a501fb7df298f84e7f0d5313d37710dae" name="a501fb7df298f84e7f0d5313d37710dae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a501fb7df298f84e7f0d5313d37710dae">&#9670;&#160;</a></span>AllTemplates</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">ReadOnlyCollection&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a>&gt; Gondwana.Drawing.Sprites.SpriteManager.AllTemplates</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gets a read-only snapshot of registered templates, separate from live sprites. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00080">80</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -621,7 +876,7 @@ Events</h2></td></tr>
 
 <p>Gets the registered sprite count, including pending deferred disposals. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00056">56</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00061">61</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -647,7 +902,7 @@ Events</h2></td></tr>
 
 <p>Gets or sets the scene collision profile assigned to newly created sprites when no profile is specified explicitly. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00085">85</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00120">120</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -672,9 +927,9 @@ Events</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Gets the singleton instance of the sprite manager. </p>
-<p>The shared <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html" title="Manages the lifecycle, lookup, and per-frame updates of all active Sprite instances.">SpriteManager</a> instance.</p>
+<p>The shared <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html" title="Manages reusable sprite templates and the lifecycle, lookup, and per-frame updates of active Sprite i...">SpriteManager</a> instance.</p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00026">26</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00028">28</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -700,7 +955,33 @@ Events</h2></td></tr>
 
 <p>Gets or sets a value indicating whether new sprites should be automatically sized to their scene layer. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00077">77</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00112">112</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+
+</div>
+</div>
+<a id="a19234e08e9cf8487b4930ea87c76b510" name="a19234e08e9cf8487b4930ea87c76b510"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a19234e08e9cf8487b4930ea87c76b510">&#9670;&#160;</a></span>TemplateCount</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int Gondwana.Drawing.Sprites.SpriteManager.TemplateCount</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gets the number of registered templates. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00090">90</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>
@@ -719,7 +1000,7 @@ Events</h2></td></tr>
 
 <p>Event raised when a new sprite is created. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00039">39</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteManager_8cs_source.html#l00044">44</a> of file <a class="el" href="SpriteManager_8cs_source.html">SpriteManager.cs</a>.</p>
 
 </div>
 </div>

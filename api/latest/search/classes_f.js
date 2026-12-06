@@ -32,11 +32,12 @@ var searchData=
   ['spritemanager_29',['SpriteManager',['../classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html',1,'Gondwana::Drawing::Sprites']]],
   ['spritemovedeventargs_30',['SpriteMovedEventArgs',['../classGondwana_1_1Drawing_1_1Sprites_1_1SpriteMovedEventArgs.html',1,'Gondwana::Drawing::Sprites']]],
   ['spritescenesourcedefinition_31',['SpriteSceneSourceDefinition',['../classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteSceneSourceDefinition.html',1,'Gondwana::Drawing::Sprites::GSPR']]],
-  ['spritetilesheetsourcedefinition_32',['SpriteTilesheetSourceDefinition',['../classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition.html',1,'Gondwana::Drawing::Sprites::GSPR']]],
-  ['stackpanelwidget_33',['StackPanelWidget',['../classGondwana_1_1Widgets_1_1Layout_1_1StackPanelWidget.html',1,'Gondwana::Widgets::Layout']]],
-  ['svgresource_34',['SvgResource',['../classGondwana_1_1Drawing_1_1SvgResource.html',1,'Gondwana::Drawing']]],
-  ['svgresourcemanager_35',['SvgResourceManager',['../classGondwana_1_1Drawing_1_1SvgResourceManager.html',1,'Gondwana::Drawing']]],
-  ['swipedeventargs_36',['SwipedEventArgs',['../classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html',1,'Gondwana::Input::Touch::Gestures']]],
-  ['swipegesturerecognizer_37',['SwipeGestureRecognizer',['../classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html',1,'Gondwana::Input::Touch::Gestures']]],
-  ['synthesizersampleprovider_38',['SynthesizerSampleProvider',['../classGondwana_1_1Audio_1_1Midi_1_1SynthesizerSampleProvider.html',1,'Gondwana::Audio::Midi']]]
+  ['spritetemplate_32',['SpriteTemplate',['../classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html',1,'Gondwana::Drawing::Sprites']]],
+  ['spritetilesheetsourcedefinition_33',['SpriteTilesheetSourceDefinition',['../classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition.html',1,'Gondwana::Drawing::Sprites::GSPR']]],
+  ['stackpanelwidget_34',['StackPanelWidget',['../classGondwana_1_1Widgets_1_1Layout_1_1StackPanelWidget.html',1,'Gondwana::Widgets::Layout']]],
+  ['svgresource_35',['SvgResource',['../classGondwana_1_1Drawing_1_1SvgResource.html',1,'Gondwana::Drawing']]],
+  ['svgresourcemanager_36',['SvgResourceManager',['../classGondwana_1_1Drawing_1_1SvgResourceManager.html',1,'Gondwana::Drawing']]],
+  ['swipedeventargs_37',['SwipedEventArgs',['../classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipedEventArgs.html',1,'Gondwana::Input::Touch::Gestures']]],
+  ['swipegesturerecognizer_38',['SwipeGestureRecognizer',['../classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html',1,'Gondwana::Input::Touch::Gestures']]],
+  ['synthesizersampleprovider_39',['SynthesizerSampleProvider',['../classGondwana_1_1Audio_1_1Midi_1_1SynthesizerSampleProvider.html',1,'Gondwana::Audio::Midi']]]
 ];
