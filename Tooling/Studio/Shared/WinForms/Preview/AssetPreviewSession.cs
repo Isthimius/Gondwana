@@ -7,6 +7,7 @@ using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Scenes.Editing;
+using Gondwana.Tooling.Studio.Scenes.WinForms;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
 
@@ -223,6 +224,55 @@ internal sealed class AssetPreviewSession : IDisposable
         content.SceneRenderer = renderer;
         renderer.Configure(scene, key => sheets.SingleOrDefault(source => source.Definition.Name == key),
             key => animations.SingleOrDefault(source => string.Equals(source.Definition.Key, key, StringComparison.OrdinalIgnoreCase)));
+        var templates = new Dictionary<string, (ResourceAddress Address, SpriteDefinition Definition)>(StringComparer.OrdinalIgnoreCase);
+        var spriteCount = scene.Layers.Sum(layer => (long)layer.Sprites.Count);
+
+        if (spriteCount > 100_000)
+            throw new InvalidDataException("Scene preview exceeds 100,000 sprite placements.");
+
+        foreach (var layer in scene.Layers)
+        {
+            foreach (var placement in layer.Sprites)
+            {
+                Check();
+                SpriteDefinition? template = null;
+                AssetLocation? location = null;
+
+                if (placement.TemplateKey is { } key)
+                {
+                    if (!templates.TryGetValue(key, out var selected))
+                    {
+                        var refs = scene.SpriteSources.Where(item =>
+                            string.Equals(item.TemplateKey, key, StringComparison.OrdinalIgnoreCase)).ToList();
+
+                        if (refs.Count != 1)
+                            throw new InvalidDataException($"Placement '{key}' requires exactly one authored GSPR source for asset preview.");
+
+                        var resource = Dependency(AssetTypes.SpriteDefinition, refs[0].GsprPath, refs[0].AssetsFilePath, refs[0].AssetEntryName);
+                        var definition = _resolver.LoadTemplates(resource).SingleOrDefault(item =>
+                            string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase))
+                            ?? throw new InvalidDataException($"Template '{key}' is missing from '{resource}'.");
+                        selected = (new ResourceAddress(resource, key), definition);
+                        templates.Add(key, selected);
+                    }
+
+                    (location, template) = (selected.Address.Location, selected.Definition);
+                }
+
+                var settings = placement.Configuration ?? (template is null ? null : placement.Overrides?.Apply(template) ?? template);
+
+                if (settings?.Visible != true)
+                    continue;
+
+                var artwork = renderer.SpriteArtwork.Find(location, template, settings, Packages,
+                    key => sheets.FirstOrDefault(sheet => sheet.Definition.Name == key),
+                    key => animations.FirstOrDefault(animation => string.Equals(animation.Definition.Key, key, StringComparison.OrdinalIgnoreCase)),
+                    (_, _) => null);
+                renderer.Placements.Add(new(placement, settings, layer, artwork));
+            }
+        }
+
+        content.Metadata += $" · {spriteCount} sprite placements";
         content.SceneBounds = renderer.CalculateWorldBounds(scene.Layers.Where(layer => layer.Visible && layer.Columns > 0 && layer.Rows > 0).ToArray());
         content.Scene = scene;
     }

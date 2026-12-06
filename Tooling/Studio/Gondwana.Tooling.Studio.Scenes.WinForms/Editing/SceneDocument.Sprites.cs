@@ -40,7 +40,8 @@ public sealed partial class SceneDocument
     }
 
     /// <summary>Adds an independent inline configuration to the selected layer.</summary>
-    public SpritePlacementDefinition PlaceInline(SceneLayerDefinition layer, PointF position)
+    public SpritePlacementDefinition PlaceInline(SceneLayerDefinition layer, PointF position,
+        string? nickname = null, SpriteConfigurationDefinition? configuration = null)
     {
         if (!Definition.Layers.Contains(layer) || !float.IsFinite(position.X) || !float.IsFinite(position.Y))
             throw new ArgumentException("A placement requires an owned layer and finite coordinates.");
@@ -49,7 +50,8 @@ public sealed partial class SceneDocument
         {
             Id = Guid.NewGuid(),
             Position = position,
-            Configuration = new SpriteConfigurationDefinition()
+            Nickname = nickname,
+            Configuration = configuration ?? new SpriteConfigurationDefinition()
         };
 
         History.Insert("Place inline sprite", layer.Sprites, layer.Sprites.Count, placement);

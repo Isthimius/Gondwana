@@ -365,7 +365,7 @@ public sealed partial class ViewerTests
         var error = Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath));
         Assert.Contains("missing-profile", error.Message);
         Assert.Empty(SpriteManager.Instance.AllSprites);
-        Assert.False(SpriteManager.Instance.ContainsTemplate("Valid"));
+        Assert.Null(SpriteManager.Instance.GetTemplate("Valid"));
     }
 
     /// <summary>

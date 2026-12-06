@@ -3,6 +3,7 @@ using Gondwana.Drawing.Coordinates;
 using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Scenes.Editing;
+using Gondwana.Tooling.Studio.Scenes.WinForms;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 
@@ -12,6 +13,9 @@ internal sealed class ScenePreviewRenderer : IDisposable
     private readonly Dictionary<SceneLayerDefinition, ProjectionCache> _projections = [];
     private Func<string, SceneTilesheetSource?>? _findTilesheet;
     private Func<string, SceneAnimationSource?>? _findAnimation;
+
+    internal List<SceneSpriteVisual> Placements { get; } = [];
+    internal SceneSpriteArtworkCache SpriteArtwork { get; } = new();
 
     internal void Configure(
         SceneDefinition definition,
@@ -87,6 +91,9 @@ internal sealed class ScenePreviewRenderer : IDisposable
                 sourceBounds,
                 GraphicsUnit.Pixel);
         }
+
+        foreach (var sprite in SceneSpriteVisual.InDrawOrder(Placements, layer, projection))
+            sprite.Draw(graphics, toScreen(sprite.Bounds(projection, sprite.Placement.Position)));
     }
 
     internal RectangleF CalculateSelectionBounds(SceneLayerDefinition layer, Rectangle cells)
@@ -158,6 +165,9 @@ internal sealed class ScenePreviewRenderer : IDisposable
                             region.Overhang,
                             tile.Transform));
             }
+
+            foreach (var sprite in Placements.Where(sprite => ReferenceEquals(sprite.Layer, layer)))
+                rect = RectangleF.Union(rect, sprite.RotatedBounds(projection));
 
             if (rect.IsEmpty)
                 continue;
@@ -341,5 +351,7 @@ internal sealed class ScenePreviewRenderer : IDisposable
             cached.Layer.Dispose();
 
         _projections.Clear();
+        Placements.Clear();
+        SpriteArtwork.Dispose();
     }
 }

@@ -445,6 +445,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (_resourceDropError is not null)
             lines.Add("WARNING: Resource drop rejected. " + _resourceDropError);
 
+        lines.AddRange(_placementDiagnostics);
         lines.AddRange(_sourceDiagnostics);
         lines.AddRange(_declaredSourceDiagnostics.Values);
 
@@ -1935,9 +1936,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
-        if (_spriteSelection is not null)
-            ClearPreviewSpriteSelection();
-
         if (_gestureLayer is not null && !GestureTargetIsValid())
             _preview.CancelGesture();
 
@@ -2015,7 +2013,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 RefreshTileProperties();
                 _properties.Refresh();
                 RefreshPreview();
-                InvalidateSpriteOwners(reloadSaved: true);
+                InvalidateSpriteOwners();
                 UpdateValidation();
             }
         });

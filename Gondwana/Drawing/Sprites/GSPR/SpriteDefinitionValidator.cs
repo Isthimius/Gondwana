@@ -27,6 +27,15 @@ public static class SpriteDefinitionValidator
         return errors;
     }
 
+    /// <summary>Validates resolved sprite settings independently of a scene or a template registration.</summary>
+    public static IReadOnlyList<string> ValidateConfiguration(SpriteConfigurationDefinition configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var errors = new List<string>();
+        ValidateConfiguration(configuration, "Sprite", errors);
+        return errors;
+    }
+
     internal static void ValidateConfiguration(SpriteConfigurationDefinition sprite, string label, List<string> errors)
     {
         // A default/unassigned frame is valid in the existing Sprite persistence contract.

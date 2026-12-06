@@ -145,7 +145,17 @@ public sealed partial class CompositionTests
         Assert.False(player.IsPlaying);
 
         var scene = PreviewScene("preview.gaf");
+        var spritePath = Path.Combine(root, "actors.gspr");
+        SpriteDefinitionSerializer.Instance.SaveAll(spritePath,
+            [new() { Key = "hidden" }, new() { Key = "actor", Visible = true, Frame = new() { Tilesheet = "terrain" } }]);
+        scene.SpriteSources.Add(SceneSpriteSourceDefinition.Loose("actor", "actors.gspr"));
+        scene.Layers[0].Sprites.Add(new() { TemplateKey = "actor", Overrides = new() { NudgeX = 3 } });
+        scene.Layers[0].Sprites.Add(new() { Configuration = new() { Visible = true, Frame = new() { Tilesheet = "terrain" } } });
         var scenePreview = session.Load(scene);
+        var placements = scenePreview.SceneRenderer!.Placements;
+        Assert.Equal(2, placements.Count);
+        Assert.Equal(3, placements[0].Sprite.NudgeX);
+        Assert.All(placements, placement => Assert.NotNull(placement.Artwork));
         Assert.False(scenePreview.SceneBounds.IsEmpty);
         using var sceneControl = new SceneAssetPreviewControl(scene, scenePreview.SceneRenderer!, scenePreview.SceneBounds);
         using var host = new Form { Opacity = 0, ShowInTaskbar = false };
@@ -156,9 +166,7 @@ public sealed partial class CompositionTests
         var sprite = new SpriteDefinition
         {
             Key = "hero", AnimationKey = "water.flow", StartAnimation = true, Visible = true,
-            AnimationSources = [SpriteAnimationSourceDefinition.Packed("water.flow", "preview.gaf", "definitions/water.gani")],
-
-
+            AnimationSources = [SpriteAnimationSourceDefinition.Packed("water.flow", "preview.gaf", "definitions/water.gani")]
         };
         var spritePreview = session.Load(sprite);
         AssertPreviewColor(spritePreview.SpriteSource!.Image!, Color.LimeGreen);

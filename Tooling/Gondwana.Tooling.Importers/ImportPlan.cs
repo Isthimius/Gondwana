@@ -283,7 +283,7 @@ public sealed class ImportPlan(ExternalImportRequest request)
                 Report(ExternalImportSeverity.Error, "output.duplicate", $"Duplicate output: {artifact.OutputPath}");
 
             foreach (var key in artifact.LogicalKeys)
-                if (!keys.Add(artifact.Kind + ":" + key))
+                if (!keys.Add(RegistryIdentity(artifact.Kind, key)))
                     Report(
                         ExternalImportSeverity.Error,
                         "key.duplicate",
@@ -319,6 +319,9 @@ public sealed class ImportPlan(ExternalImportRequest request)
             Diagnostics.ToArray());
     }
 
+    private static string RegistryIdentity(string kind, string key) =>
+        kind + ":" + (kind == "GSPR" ? key.ToUpperInvariant() : key);
+
     private void CheckExistingKeys(HashSet<string> plannedKeys, CancellationToken token)
     {
         if (!Directory.Exists(Request.OutputDirectory))
@@ -345,7 +348,7 @@ public sealed class ImportPlan(ExternalImportRequest request)
                         ".gts" => TilesheetDefinitionSerializer.Instance.LoadAll(file).Select(member => "GTS:" + member.Name),
                         ".gani" => AnimationDefinitionSerializer.Instance.LoadAll(file).Select(member => "GANI:" + member.Key),
                         ".gscn" => SceneDefinitionSerializer.Instance.LoadAll(file).Select(member => "GSCN:" + member.ID),
-                        ".gspr" => SpriteDefinitionSerializer.Instance.LoadAll(file).Select(member => "GSPR:" + member.Key),
+                        ".gspr" => SpriteDefinitionSerializer.Instance.LoadAll(file).Select(member => RegistryIdentity("GSPR", member.Key)),
                         ".gsnd" => AudioDefinitionSerializer.Instance.LoadAll(file).Select(member => "GSND:" + member.Key),
                         _ => []
                     };

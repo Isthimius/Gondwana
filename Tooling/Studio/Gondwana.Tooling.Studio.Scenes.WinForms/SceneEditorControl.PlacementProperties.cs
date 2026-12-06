@@ -7,7 +7,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 public sealed partial class SceneEditorControl
 {
-    private void EditPlacement(SceneLayerDefinition layer, SpritePlacementDefinition placement, SpriteDefinition? template)
+    private void EditPlacement(SceneLayerDefinition layer, SpritePlacementDefinition placement, SpriteDefinition? template, bool newInline = false)
     {
         var original = JsonConvert.SerializeObject(placement);
         var draft = JsonConvert.DeserializeObject<SpritePlacementDefinition>(original)!;
@@ -95,10 +95,11 @@ public sealed partial class SceneEditorControl
             ? overrides
             : null;
 
-        if (ReferenceEquals(destination, layer) && JsonConvert.SerializeObject(draft) == original)
-            return;
+        if (newInline)
+            Document.PlaceInline(destination, draft.Position, draft.Nickname, draft.Configuration);
+        else if (!ReferenceEquals(destination, layer) || JsonConvert.SerializeObject(draft) != original)
+            Document.UpdatePlacement(layer, destination, placement, draft);
 
-        Document.UpdatePlacement(layer, destination, placement, draft);
         RefreshSpriteVisuals();
     }
 

@@ -265,8 +265,8 @@ public sealed partial class CompositionTests
         Assert.Equal(2, sprite.Overrides.Apply(template).NudgeY);
         Assert.Null(layer.Sprites[1].Overrides);
         Assert.True(AwaitUi(studio.SaveDocument(sceneTab)));
-        using var archive = packed ? AssetsFile.LoadOrCreate(archivePath, null, false, register: false) : null;
-        var saved = packed ? SceneDefinitionSerializer.Instance.Load(archive!, sceneEntry, "city")
+        using var savedArchive = packed ? AssetsFile.LoadOrCreate(archivePath, null, false, register: false) : null;
+        var saved = packed ? SceneDefinitionSerializer.Instance.Load(savedArchive!, sceneEntry, "city")
                            : SceneDefinitionSerializer.Instance.Load(gscn, "city");
         Assert.Equal(layer.Sprites.Select(item => item.Id), saved.Layers[1].Sprites.Select(item => item.Id));
         Assert.Equal(2, saved.Layers[1].Sprites[0].Overrides!.NudgeY);

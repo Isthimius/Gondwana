@@ -61,8 +61,7 @@ public sealed partial class CompositionTests
         var sprite = new SpriteDefinition
         {
             Key = "water", AnimationKey = "WATER.FLOW", StartAnimation = true, Visible = true,
-            AnimationSources = [SpriteAnimationSourceDefinition.Packed("water.flow", "preview.gaf", "definitions/water.gani")],
-
+            AnimationSources = [SpriteAnimationSourceDefinition.Packed("water.flow", "preview.gaf", "definitions/water.gani")]
         };
         AssertPreviewColor(session.Load(sprite).SpriteSource!.Image!, Color.LimeGreen);
     });

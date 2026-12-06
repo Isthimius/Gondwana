@@ -48,6 +48,7 @@ public sealed partial class SceneEditorControl
     private readonly AssetPackageCatalog _spriteDiscoveryPackages = new();
     private readonly SceneSpriteArtworkCache _spriteArtwork = new();
     private readonly Dictionary<ResourceAddress, IReadOnlyList<SpriteDefinition>> _savedSprites = [];
+    private readonly List<string> _placementDiagnostics = [];
     private readonly HashSet<string> _explicitSpriteSources = new(StringComparer.OrdinalIgnoreCase);
     private Func<IReadOnlyList<ISceneSpriteOwner>>? _getSpriteOwners;
     private IReadOnlyList<SceneSpriteVisual> _spriteVisuals = [];
@@ -59,6 +60,7 @@ public sealed partial class SceneEditorControl
     private string? _spriteContentRoot;
     private string? _spriteDiscoveryWarning;
     private bool _spriteSourcesScanned;
+    private string? _displayedSpriteSources;
     private string[] _neighborFiles = [];
     private readonly Dictionary<AssetTypes, List<ResourceAddress>> _neighborArtwork = [];
     private bool _refreshSpritesPending;
@@ -325,9 +327,7 @@ public sealed partial class SceneEditorControl
 
         menu.DropDownItems.Add("New inline sprite", null, (_, _) =>
         {
-            var placement = Document.PlaceInline(layer, PointF.Empty);
-            EditPlacement(layer, placement, null);
-            RefreshSpriteVisuals();
+            EditPlacement(layer, new() { Configuration = new() }, null, newInline: true);
         });
 
         var available = new ToolStripMenuItem("Place template");
@@ -391,6 +391,15 @@ public sealed partial class SceneEditorControl
             _spriteSourcesScanned = false;
         }
 
+        var signature = Newtonsoft.Json.JsonConvert.SerializeObject(Definition.SpriteSources);
+
+        if (_displayedSpriteSources != signature)
+        {
+            _displayedSpriteSources = signature;
+            _spriteSourcesScanned = false;
+        }
+
+        _placementDiagnostics.Clear();
         var visuals = new List<SceneSpriteVisual>();
 
         try
@@ -409,12 +418,18 @@ public sealed partial class SceneEditorControl
                         var template = placement.TemplateKey is { } key ? FindTemplate(key, templates) : null;
                         var visual = CreateVisual(placement, layer, template);
 
+                        foreach (var error in SpriteDefinitionValidator.ValidateConfiguration(visual.Sprite))
+                            _placementDiagnostics.Add($"ERROR: Layer '{layer.ID}' placement '{placement.Nickname ?? placement.TemplateKey}': {error}");
+
+                        if (visual.Artwork is null && (visual.Sprite.Frame is not null || visual.Sprite.AnimationKey is not null))
+                            _placementDiagnostics.Add($"WARNING: Layer '{layer.ID}' placement '{placement.Nickname ?? placement.TemplateKey}' has unresolved artwork.");
+
                         if (visual.Sprite.Visible)
                             visuals.Add(visual);
                     }
                     catch (Exception ex) when (IsAuthoringException(ex))
                     {
-                        _spriteDiscoveryWarning = ex.Message;
+                        _placementDiagnostics.Add("WARNING: " + ex.Message);
                     }
                 }
             }
@@ -430,6 +445,7 @@ public sealed partial class SceneEditorControl
         _preview.SetSprites(visuals);
         _preview.SelectSprite(_selectedSprite);
         UpdateSpriteStatus();
+        UpdateValidation();
     }
 
     private SceneSpriteVisual CreateVisual(SpritePlacementDefinition placement, SceneLayerDefinition layer, SpriteCandidate? template)
@@ -467,7 +483,7 @@ public sealed partial class SceneEditorControl
 
     private void UpdateSpriteStatus(string? message = null)
     {
-        _preview.SpriteStatus = message ?? _spriteDiscoveryWarning ?? (_selectedSprite is { } selected
+        _preview.SpriteStatus = message ?? _spriteDiscoveryWarning ?? _placementDiagnostics.FirstOrDefault() ?? (_selectedSprite is { } selected
             ? $"{selected.Placement.Nickname ?? selected.Placement.TemplateKey ?? "Inline sprite"}  {selected.Placement.Position}"
             : null);
         _preview.Invalidate();
