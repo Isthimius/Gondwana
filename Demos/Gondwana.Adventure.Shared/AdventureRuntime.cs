@@ -6,6 +6,7 @@ using Gondwana.Extensibility;
 using Gondwana.Input.Keyboard;
 using Gondwana.Rendering;
 using Gondwana.Scenes;
+using Gondwana.Widgets.Hud;
 using SkiaSharp;
 
 namespace Gondwana.Demos.Adventure;
@@ -21,6 +22,7 @@ internal sealed class AdventureRuntime(RenderSurfaceHostBase surface) : IEngineP
     private SKTypeface? _font;
     private TextBlock? _hud;
     private TextBlock? _message;
+    private ProfilerWidget? _profiler;
     private string _lastHud = "";
     private string _lastMessage = "";
 
@@ -69,6 +71,18 @@ internal sealed class AdventureRuntime(RenderSurfaceHostBase surface) : IEngineP
             .SetAlignment(SKTextAlign.Center, TextBlock.VerticalAlign.Center)
             .SetMaxLines(7);
         _message.ZOrder = 20;
+        _profiler = new ProfilerWidget(surface, view, new Rectangle(12, 12, 700, 520), "adventure-profiler")
+        {
+            HeaderText = "Adventure Runtime Profiler  [F3]",
+            MeasurementVisibilityMode = ProfilerMeasurementVisibilityMode.Selected
+        };
+        _profiler
+            .SetMeasurementVisible("cycle.cpu.ms", true)
+            .SetMeasurementVisible("background.cpu.ms", true)
+            .SetMeasurementVisible("foreground.cpu.ms", true)
+            .SetMeasurementVisible("presentation.count", true)
+            .SetColors(SKColors.White, new SKColor(0, 0, 0, 220))
+            .SetProfilerZOrder(20_000);
         Refresh();
     }
 
@@ -109,6 +123,9 @@ internal sealed class AdventureRuntime(RenderSurfaceHostBase surface) : IEngineP
             case "r":
                 _game.Reset(_game.Randomized);
                 break;
+            case "f3":
+                ToggleProfiler();
+                break;
             case "m":
                 _audio.Muted = !_audio.Muted;
                 break;
@@ -118,6 +135,17 @@ internal sealed class AdventureRuntime(RenderSurfaceHostBase surface) : IEngineP
 
                 break;
         }
+    }
+
+    private void ToggleProfiler()
+    {
+        if (_profiler is null)
+            return;
+
+        if (_profiler.Visible)
+            _profiler.Hide();
+        else
+            _profiler.Show();
     }
 
     internal void Start() => EnginePluginRegistry.Register(this);
@@ -180,7 +208,7 @@ internal sealed class AdventureRuntime(RenderSurfaceHostBase surface) : IEngineP
         string variant = _game.Randomized ? "GAME 3 - RANDOMIZED" : "GAME 2 - CLASSIC QUEST";
         string message = _game.State switch
         {
-            AdventureGame.Phase.Title => $"ADVENTURE\n{variant}\nRecover the chalice and return it to the gold castle.\nArrow keys / WASD: move    SPACE: start or drop\nV: change variant    P: pause    M: mute",
+            AdventureGame.Phase.Title => $"ADVENTURE\n{variant}\nRecover the chalice and return it to the gold castle.\nArrow keys / WASD: move    SPACE: start or drop\nV: change variant    P: pause    M: mute    F3: profiler",
             AdventureGame.Phase.Paused => "PAUSED\nP TO RESUME",
             AdventureGame.Phase.Dead => "THE DRAGON GOT YOU!\nSPACE TO CONTINUE",
             AdventureGame.Phase.Won => "THE CHALICE IS HOME!\nSPACE FOR A NEW QUEST",
@@ -209,6 +237,8 @@ internal sealed class AdventureRuntime(RenderSurfaceHostBase surface) : IEngineP
         _drawing?.Dispose();
         _hud?.Dispose();
         _message?.Dispose();
+        _profiler?.Dispose();
+        _profiler = null;
         _font?.Dispose();
     }
 }

@@ -17,6 +17,7 @@ dotnet run --project Demos/Gondwana.Adventure.Blazor
 - Sword: defeat dragons at close range. Bridge: drop near a wall to cross. Magnet: draws objects toward you.
 - V on title: toggle Game 2 fixed placements / Game 3 randomized placements; P: pause; R: restart; M: mute.
 - The invisible dot and two other objects (not the bridge) together open the secret barrier. After death, Space revives the dragons and returns the player to the Golden Castle while preserving item locations.
+- F3: toggle the runtime profiler (hidden by default). It displays simulation, background, foreground, and presentation measurements; use Metrics... to select other measurements. Hiding it releases its telemetry collection request.
 - Click the browser canvas first to focus input and permit audio.
 
 The audio layer generates PCM WAV tones for pickup, drop, gates, dragon attacks, slaying, bat theft, victory, and startup. WinForms uses its built-in NAudio configuration, Blazor uses Browser Audio, and Avalonia uses NAudio on Windows. Non-Windows Avalonia remains playable without sound pending a portable Gondwana desktop backend.

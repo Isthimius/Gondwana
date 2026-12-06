@@ -381,7 +381,7 @@ internal sealed class AdventureGame
     private void UpdateBat(float dt)
     {
         _batDelay -= dt;
-        Vector2 destination = FindOpenPosition(BatRoom, new(480, 360));
+        Vector2 destination = GetBatDefaultDestination(BatRoom);
         Item? target = Items.FirstOrDefault(i => i != Held && i != _batCargo && i.Room == BatRoom &&
             i.Kind is ItemKind.Sword or ItemKind.Bridge or ItemKind.Magnet);
 

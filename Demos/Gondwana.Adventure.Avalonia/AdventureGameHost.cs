@@ -40,7 +40,8 @@ internal sealed class AdventureGameHost : AvaloniaGpuGameHost
             ((int)Key.V, "v"),
             ((int)Key.Space, "space"),
             ((int)Key.P, "p"),
-            ((int)Key.R, "r"));
+            ((int)Key.R, "r"),
+            ((int)Key.F3, "f3"));
 
     protected override void OnEngineInitialized()
     {

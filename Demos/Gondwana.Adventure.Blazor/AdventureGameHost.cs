@@ -33,7 +33,8 @@ internal sealed class AdventureGameHost : BlazorGpuGameHost
             ((int)BlazorKey.KeyV, "v"),
             ((int)BlazorKey.Space, "space"),
             ((int)BlazorKey.KeyP, "p"),
-            ((int)BlazorKey.KeyR, "r"));
+            ((int)BlazorKey.KeyR, "r"),
+            ((int)BlazorKey.F3, "f3"));
 
     protected override void OnEngineInitialized()
     {
