@@ -14,6 +14,7 @@ public sealed class SpriteTemplateTests : IDisposable
 {
     private readonly SpriteManager _manager = SpriteManager.Instance;
     private readonly List<Sprite> _sprites = new();
+    private readonly List<SpriteTemplate> _templates = new();
     private readonly Scene _scene = new();
     private readonly Tilesheet _sheet;
     private readonly SceneLayer _layer;
@@ -28,23 +29,30 @@ public sealed class SpriteTemplateTests : IDisposable
     }
 
     [Fact]
-    public void TemplateIsDetachedAndRequiresAKey()
+    public void TemplateRegistrationDoesNotCreateLiveSprites()
     {
         var before = _manager.AllSprites.ToArray();
+        int templates = _manager.TemplateCount;
+        var snapshot = _manager.AllTemplates;
         int animations = AnimationManager.Instance.ActiveAnimationCount;
         int colliders = _layer.ColliderRegistry.DynamicColliders.Count();
 
-        var template = new SpriteTemplate("Goblin")
-        {
-            Frame = _sheet.GetFrame(0, 0),
-            CollisionsEnabled = true
-        };
+        var template = CreateTemplate("Goblin");
+        template.Frame = _sheet.GetFrame(0, 0);
+        template.CollisionsEnabled = true;
 
         Assert.Equal("Goblin", template.Key);
+        Assert.Same(template, _manager.GetTemplate("gOBLIN"));
+        Assert.True(_manager.ContainsTemplate(template));
+        Assert.Contains(template, _manager.AllTemplates);
+        Assert.Equal(templates + 1, _manager.TemplateCount);
+        Assert.Equal(templates, snapshot.Count);
         Assert.Equal(before, _manager.AllSprites);
         Assert.Equal(animations, AnimationManager.Instance.ActiveAnimationCount);
         Assert.Equal(colliders, _layer.ColliderRegistry.DynamicColliders.Count());
-        Assert.Throws<ArgumentException>(() => new SpriteTemplate(" "));
+        Assert.Throws<ArgumentException>(() => _manager.CreateTemplate(" "));
+        Assert.Throws<InvalidOperationException>(() => _manager.CreateTemplate("goblin"));
+        Assert.Equal(templates + 1, _manager.TemplateCount);
     }
 
     [Theory]
@@ -61,7 +69,8 @@ public sealed class SpriteTemplateTests : IDisposable
             frame.CollisionType = TileCollisionType.Trigger;
             frame.CollisionAdjust = new CollisionAdjust(1, 2, 3, 4);
             var ordinary = Track(_manager.CreateSprite(_layer, frame));
-            var template = new SpriteTemplate("Default") { Frame = frame };
+            var template = CreateTemplate("Default");
+            template.Frame = frame;
             var instance = Track(_manager.CreateSprite(template, _layer, Vector2.Zero));
 
             Assert.Equal(ordinary.RenderSize, instance.RenderSize);
@@ -85,23 +94,21 @@ public sealed class SpriteTemplateTests : IDisposable
     public void InstantiationCopiesConfigurationAndKeepsLiveSpritesIndependent()
     {
         var adjust = new CollisionAdjust(1, 2, 3, 4);
-        var template = new SpriteTemplate("Goblin")
-        {
-            Frame = _sheet.GetFrame(1, 0),
-            Visible = true,
-            RenderSize = new Size(23, 45),
-            ZOrder = 3,
-            Rotation = -90,
-            HorizAlign = HorizontalAlignment.Right,
-            VertAlign = VerticalAlignment.Middle,
-            NudgeX = 2,
-            NudgeY = -3,
-            EnableFog = true,
-            CollisionProfileName = CollisionProfileNames.Projectile,
-            CollisionType = TileCollisionType.Trigger,
-            AdjustCollisionArea = adjust,
-            CollisionsEnabled = true
-        };
+        var template = CreateTemplate("Goblin");
+        template.Frame = _sheet.GetFrame(1, 0);
+        template.Visible = true;
+        template.RenderSize = new Size(23, 45);
+        template.ZOrder = 3;
+        template.Rotation = -90;
+        template.HorizAlign = HorizontalAlignment.Right;
+        template.VertAlign = VerticalAlignment.Middle;
+        template.NudgeX = 2;
+        template.NudgeY = -3;
+        template.EnableFog = true;
+        template.CollisionProfileName = CollisionProfileNames.Projectile;
+        template.CollisionType = TileCollisionType.Trigger;
+        template.AdjustCollisionArea = adjust;
+        template.CollisionsEnabled = true;
 
         using var otherScene = new Scene();
         var otherLayer = otherScene.AddLayer(8, 8, 20, 20);
@@ -166,14 +173,12 @@ public sealed class SpriteTemplateTests : IDisposable
             SequenceCycleType = CycleType.Repeating
         };
         using var cycle = new Cycle(sequence, .1, "template-animation-" + Guid.NewGuid());
-        var template = new SpriteTemplate("Animated")
-        {
-            Frame = _sheet.GetFrame(0, 0),
-            AnimationKey = cycle.CycleKey,
-            StartAnimation = true,
-            Visible = true,
-            RenderSize = new Size(20, 30)
-        };
+        var template = CreateTemplate("Animated");
+        template.Frame = _sheet.GetFrame(0, 0);
+        template.AnimationKey = cycle.CycleKey;
+        template.StartAnimation = true;
+        template.Visible = true;
+        template.RenderSize = new Size(20, 30);
         var observed = new List<Sprite>();
 
         void Observe(Sprite sprite)
@@ -223,13 +228,11 @@ public sealed class SpriteTemplateTests : IDisposable
 
         try
         {
-            var template = new SpriteTemplate("Invalid")
-            {
-                Frame = _sheet.GetFrame(0, 0),
-                CollisionsEnabled = true,
-                AnimationKey = "missing-" + Guid.NewGuid(),
-                StartAnimation = true
-            };
+            var template = CreateTemplate("Invalid");
+            template.Frame = _sheet.GetFrame(0, 0);
+            template.CollisionsEnabled = true;
+            template.AnimationKey = "missing-" + Guid.NewGuid();
+            template.StartAnimation = true;
 
             Assert.Throws<InvalidOperationException>(() => _manager.CreateSprite(template, _layer, Vector2.Zero));
             template.AnimationKey = null;
@@ -257,13 +260,11 @@ public sealed class SpriteTemplateTests : IDisposable
             new FrameSequence(_sheet.GetFrame(0, 0)),
             .1,
             "template-rollback-" + Guid.NewGuid());
-        var template = new SpriteTemplate("Rollback")
-        {
-            Frame = _sheet.GetFrame(0, 0),
-            AnimationKey = cycle.CycleKey,
-            StartAnimation = true,
-            CollisionsEnabled = true
-        };
+        var template = CreateTemplate("Rollback");
+        template.Frame = _sheet.GetFrame(0, 0);
+        template.AnimationKey = cycle.CycleKey;
+        template.StartAnimation = true;
+        template.CollisionsEnabled = true;
         var before = _manager.AllSprites.ToArray();
         int colliders = _layer.ColliderRegistry.DynamicColliders.Count();
         int animations = AnimationManager.Instance.ActiveAnimationCount;
@@ -293,6 +294,35 @@ public sealed class SpriteTemplateTests : IDisposable
         }
     }
 
+    [Fact]
+    public void RemovingTemplateDoesNotRemoveLiveSpritesOrReplacement()
+    {
+        var template = CreateTemplate("Replacement");
+        template.Frame = _sheet.GetFrame(0, 0);
+        var sprite = Track(_manager.CreateSprite(template, _layer, Vector2.Zero));
+
+        Assert.True(_manager.RemoveTemplate("replacement"));
+        Assert.False(_manager.ContainsTemplate(template));
+        Assert.Null(_manager.GetTemplate("Replacement"));
+        Assert.True(_manager.Contains(sprite));
+        Assert.Throws<InvalidOperationException>(() => _manager.CreateSprite(template, _layer, Vector2.Zero));
+
+        var replacement = CreateTemplate("Replacement");
+        Assert.False(_manager.RemoveTemplate(template));
+        Assert.Same(replacement, _manager.GetTemplate("Replacement"));
+        Assert.Contains(replacement, _manager.AllTemplates);
+        Assert.True(_manager.RemoveTemplate(replacement));
+        Assert.False(_manager.RemoveTemplate(replacement));
+        Assert.True(_manager.Contains(sprite));
+    }
+
+    private SpriteTemplate CreateTemplate(string key)
+    {
+        var template = _manager.CreateTemplate(key);
+        _templates.Add(template);
+        return template;
+    }
+
     private Sprite Track(Sprite sprite)
     {
         _sprites.Add(sprite);
@@ -303,6 +333,9 @@ public sealed class SpriteTemplateTests : IDisposable
     {
         foreach (var sprite in _sprites)
             _manager.RemoveImmediately(sprite);
+
+        foreach (var template in _templates)
+            _manager.RemoveTemplate(template);
 
         _scene.Dispose();
         _sheet.Dispose();

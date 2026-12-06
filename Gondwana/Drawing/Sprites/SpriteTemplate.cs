@@ -7,16 +7,16 @@ namespace Gondwana.Drawing.Sprites;
 /// Describes reusable initial configuration for a sprite, independently of any scene or placement.
 /// </summary>
 /// <remarks>
-/// A template is not a live sprite or a registered runtime resource. Creating a sprite from it
-/// copies its configuration; the resulting sprite owns its own mutable state, movement, collider
-/// and animation playback. Referenced artwork remains shared. Changes to a template affect future
-/// creations only.
+/// Templates are created and registered through <see cref="SpriteManager"/>. Creating a sprite
+/// copies the template configuration; the resulting sprite owns its own mutable state, movement,
+/// collider and animation playback. Referenced artwork remains shared. Template changes affect
+/// future creations only. Templates do not participate in scene rendering or simulation.
 /// </remarks>
 public sealed class SpriteTemplate
 {
-    /// <summary>Creates a detached template with a logical key.</summary>
+    /// <summary>Creates a scene-independent template with a logical key.</summary>
     /// <param name="key">A nonempty logical name for the reusable configuration.</param>
-    public SpriteTemplate(string key)
+    internal SpriteTemplate(string key)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         Key = key;
