@@ -35,6 +35,7 @@ package "Engine orchestration" {
  class UiDispatcher
 }
 package "Independent singleton registries" {
+ class SpriteManager <<singleton>>
  class SceneManager <<singleton>>
  class AnimationManager <<singleton>> {
   canonical cycles
@@ -47,7 +48,6 @@ package "Independent singleton registries" {
   AudioResourceManager: AudioResource
   DirectDrawingManager: IDirectDrawable
   FontManager: SKTypeface
-  SpriteManager: Sprite
   TilesheetRegistry: Tilesheet
   SvgResourceManager: SvgResource
  }
@@ -71,6 +71,7 @@ package "Scene and animation" {
  abstract class Tile
  class SceneLayerTile
  class Sprite
+ class SpriteTemplate
  class Animator
  class Cycle
  class Tilesheet
@@ -106,6 +107,10 @@ Engine *-- RuntimeProfiler : Profiler
 Engine --> EngineConfiguration : Configuration
 Engine --> EngineDispatcher : IEngineDispatcher
 Engine --> UiDispatcher
+EngineManagers --> SpriteManager
+SpriteManager --> SpriteTemplate : registered templates
+SpriteManager --> Sprite : live membership
+Sprite --> "0..1" SpriteTemplate : originating instance
 EngineManagers --> SceneManager
 EngineManagers --> AnimationManager
 EngineManagers --> AssetManager

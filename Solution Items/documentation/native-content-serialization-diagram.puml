@@ -8,7 +8,7 @@ rectangle "Authoring tools\nStudio / editors / CLI / importers" as Tools
 rectangle "EngineSerializers\nfacade; no lifecycle ownership" as Facade
 rectangle "Independent stateless singletons (.Instance)\nTilesheetDefinitionSerializer (Tilesheets)\nAnimationDefinitionSerializer (Animations)\nSceneDefinitionSerializer (Scenes)\nSpriteDefinitionSerializer (Sprites)\nAudioDefinitionSerializer (Audio)" as Serializers
 rectangle "Native definition documents\nGTS: TilesheetDefinition / document\nGANI: AnimationDefinition / document\nGSCN: SceneDefinition / document\nGSPR: SpriteDefinition / document\nGSND: AudioDefinition" as Definitions
-rectangle "Runtime objects\nTilesheet / Cycle / Scene / Sprite\nAudioResource (via AudioResourceManager)" as Runtime
+rectangle "Runtime objects\nTilesheet / Cycle / Scene / SpriteTemplate / Sprite\nAudioResource (via AudioResourceManager)" as Runtime
 rectangle "Independent runtime registries\nTilesheetRegistry / AnimationManager\nSceneManager / SpriteManager\nAudioResourceManager" as Registries
 rectangle "Loose definition files\n.gts / .gani / .gscn / .gspr / .gsnd" as Loose
 rectangle "GAF: AssetsFile\ntyped archive container\ndefinition entries and media" as Archive
@@ -31,13 +31,20 @@ Assets --> Archive : registered membership
 note bottom of Serializers
  GTS runtime conveniences delegate to TilesheetRegistry.
  GANI FromCycle / ToCycle; GSCN FromScene / ToScene;
- GSPR FromSprites / ToSprites; GSND FromManager / LoadIntoManager.
+ GSPR FromTemplate / ToTemplate; GSND FromManager / LoadIntoManager.
  The same definitions serve runtime and authoring workflows.
  GAF is a container, not a sixth definition serializer.
 end note
+rectangle "GSPR member\nReusable template defaults" as TemplateMember
+rectangle "GSCN layer\nOrdered sprite placements" as Placements
+Definitions --> TemplateMember
+Definitions --> Placements
+Placements ..> TemplateMember : optional template key + typed overrides
+Placements --> Runtime : inline or configured sprite
+TemplateMember --> Runtime : registered SpriteTemplate
 note bottom of Definitions
  Runtime properties: geometry, frames, collisions, playback settings.
- Logical dependencies: names / cycle keys / scene-layer identities.
+ Logical dependencies: tilesheet names / cycle keys / template keys.
  Optional authoring references: GANI/GSCN/GSPR source palettes;
  materialization does not automatically load these sources.
  Runtime validation and comprehensive authoring validation differ.
