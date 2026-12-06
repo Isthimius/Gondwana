@@ -104,6 +104,38 @@ Creation does several things automatically:
 
 The sprite begins at grid position `(0, 0)` and remains managed until it is disposed.
 
+### Creating sprites from reusable templates
+
+A `SpriteTemplate` describes initial sprite configuration without a scene, layer, or position. It is an ordinary detached Core object; it is not registered as a live sprite and does not require a GSPR document.
+
+```csharp
+var guardTemplate = new SpriteTemplate("Guard")
+{
+    Frame = standingFrame,
+    RenderSize = new Size(32, 48),
+    Visible = true,
+    CollisionsEnabled = true
+};
+
+var guard1 = SpriteManager.Instance.CreateSprite(
+    guardTemplate,
+    actorLayer,
+    new Vector2(5, 3),
+    "guard-01");
+
+var guard2 = SpriteManager.Instance.CreateSprite(
+    guardTemplate,
+    actorLayer,
+    new Vector2(8, 4),
+    "guard-02");
+```
+
+Each creation produces an ordinary, independently mutable `Sprite` with its own identity, movement controller, collider, and animator. The template key is a logical name, not the sprite's nickname. Editing the template affects only future creations; editing a sprite does not alter the template or other sprites. Tilesheet artwork is shared as usual.
+
+An empty `RenderSize` uses the existing manager sizing policy. A template is invisible by default, like ordinary sprite creation. Unspecified collision overrides retain frame-derived defaults; collision profile names resolve in the destination scene. Frame-following flags and an explicit `CollisionsEnabled` override retain their normal sprite semantics. An optional registered `AnimationKey` assigns a separate cycle instance; `StartAnimation` starts it when requested.
+
+The existing frame-based creation and cloning APIs are unchanged. The GSPR and GSCN schemas and serializers are also unchanged: templates are currently a programmatic construction capability only.
+
 ### Default render sizing
 
 `SpriteManager.SizeNewSpritesToSceneLayer` controls the initial `RenderSize` of subsequently created sprites.

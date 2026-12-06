@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Drawing;
+using System.Numerics;
 using Gondwana.Drawing.Animation;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering.Views;
@@ -118,6 +119,115 @@ public sealed class SpriteManager : IDisposable
 
         var sprite = new Sprite(sceneLayer, frame, profileName);
         sprite.Nickname = id;
+        PublishCreatedSprite(sprite);
+        return sprite;
+    }
+
+    /// <summary>
+    /// Creates a live sprite from reusable initial configuration at a position on a scene layer.
+    /// </summary>
+    /// <param name="template">The detached configuration to copy.</param>
+    /// <param name="sceneLayer">The destination scene layer.</param>
+    /// <param name="position">The initial position in the destination layer's grid coordinates.</param>
+    /// <param name="id">The optional nickname of the new sprite, independent of the template key.</param>
+    /// <returns>A new, independently configurable sprite.</returns>
+    /// <remarks>
+    /// The template is not registered or retained by the sprite. Animation keys are resolved
+    /// through the animation manager, and collision profiles are resolved in the destination
+    /// scene. SpriteCreated is raised after configuration and optional animation startup.
+    /// </remarks>
+    public Sprite CreateSprite(
+        SpriteTemplate template,
+        SceneLayer sceneLayer,
+        Vector2 position,
+        string? id = null)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(sceneLayer);
+
+        if (!float.IsFinite(position.X) || !float.IsFinite(position.Y))
+            throw new ArgumentOutOfRangeException(nameof(position), "Position must be finite.");
+
+        if (!float.IsFinite(template.Rotation))
+            throw new ArgumentOutOfRangeException(nameof(template), "Template rotation must be finite.");
+
+        if (template.RenderSize.Width < 0 || template.RenderSize.Height < 0)
+            throw new ArgumentOutOfRangeException(nameof(template), "Template render size must be nonnegative.");
+
+        if (!Enum.IsDefined(template.HorizAlign) || !Enum.IsDefined(template.VertAlign))
+            throw new ArgumentException("Template alignment is invalid.", nameof(template));
+
+        if (template.CollisionType is { } type && !Enum.IsDefined(type))
+            throw new ArgumentException("Template collision type is invalid.", nameof(template));
+
+        if (template.AnimationKey is not null && string.IsNullOrWhiteSpace(template.AnimationKey))
+            throw new ArgumentException("Template animation key cannot be blank.", nameof(template));
+
+        if (template.StartAnimation && template.AnimationKey is null)
+            throw new ArgumentException("Starting animation requires a template animation key.", nameof(template));
+
+        Cycle? cycle = null;
+
+        if (template.AnimationKey is { } key)
+        {
+            cycle = AnimationManager.Instance.GetCycle(key)
+                    ?? throw new InvalidOperationException($"Animation cycle '{key}' is not registered.");
+
+            if (template.StartAnimation && cycle.Sequence.FrameCount == 0)
+                throw new InvalidOperationException($"Animation cycle '{key}' has no frames.");
+
+            cycle.Sequence.Reset();
+        }
+
+        var profileName = string.IsNullOrWhiteSpace(template.CollisionProfileName)
+            ? DefaultCollisionProfile
+            : template.CollisionProfileName;
+
+        var sprite = new Sprite(sceneLayer, template.Frame, profileName);
+
+        try
+        {
+            sprite.Nickname = id;
+            sprite.SetPosition(position);
+            sprite.Visible = template.Visible;
+            sprite.ZOrder = template.ZOrder;
+            sprite.Rotation = template.Rotation;
+            sprite.HorizAlign = template.HorizAlign;
+            sprite.VertAlign = template.VertAlign;
+            sprite.NudgeX = template.NudgeX;
+            sprite.NudgeY = template.NudgeY;
+
+            if (!template.RenderSize.IsEmpty)
+                sprite.RenderSize = template.RenderSize;
+
+            sprite.EnableFog = template.EnableFog;
+
+            if (template.AdjustCollisionArea is { } adjustment)
+                sprite.AdjustCollisionArea = adjustment;
+
+            if (template.CollisionType is { } collisionType)
+                sprite.CollisionType = collisionType;
+
+            sprite.AdjustCollisionAreaByFrame = template.AdjustCollisionAreaByFrame;
+            sprite.CollisionTypeByFrame = template.CollisionTypeByFrame;
+
+            if (template.CollisionsEnabled is { } enabled)
+                sprite.CollisionsEnabled = enabled;
+
+            if (cycle is not null)
+            {
+                sprite.TileAnimator.CurrentCycle = cycle;
+
+                if (template.StartAnimation)
+                    sprite.TileAnimator.StartAnimation();
+            }
+        }
+        catch
+        {
+            RemoveImmediately(sprite);
+            throw;
+        }
+
         PublishCreatedSprite(sprite);
         return sprite;
     }
