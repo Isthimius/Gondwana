@@ -26,23 +26,25 @@ public sealed partial class ViewerTests
         layer.CoordinateSystemType = CoordinateSystemTypes.HexAxialFlatTop;
         SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
 
-        var sprite = Sprite("placed");
-        sprite.SceneLayerId = layer.ID;
-        sprite.Position = new(-1.25f, 2.5f);
-        sprite.AnimationKey = "walk";
-        sprite.StartAnimation = true;
-        sprite.RenderSize = new(30, 20);
-        sprite.Rotation = 30;
-        sprite.NudgeX = 3;
-        sprite.NudgeY = -4;
-
-        var definition = new SpriteDefinition
+        var sprite = new SpritePlacementDefinition
         {
-            Key = "actors",
-            Sprites = [sprite],
-            AnimationSources = [SpriteAnimationSourceDefinition.Loose("walk", "animation.gani")],
-            SceneSources = [SpriteSceneSourceDefinition.Loose(scene.ID, Path.GetFileName(ScenePath))]
+            Id = Guid.NewGuid(), Nickname = "placed", TemplateKey = "actors", Position = new(-1.25f, 2.5f)
         };
+        layer.Sprites.Add(sprite);
+        scene.SpriteSources =
+        [
+            packed ? SceneSpriteSourceDefinition.Packed("actors", "actors.gaf", "sprites/nested/actors.gspr")
+                   : SceneSpriteSourceDefinition.Loose("actors", "actors.gspr")
+        ];
+        SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
+        var definition = Template("actors");
+        definition.AnimationKey = "walk";
+        definition.StartAnimation = true;
+        definition.RenderSize = new(30, 20);
+        definition.Rotation = 30;
+        definition.NudgeX = 3;
+        definition.NudgeY = -4;
+        definition.AnimationSources = [SpriteAnimationSourceDefinition.Loose("walk", "animation.gani")];
 
         if (packed)
             Pack(
@@ -114,12 +116,12 @@ public sealed partial class ViewerTests
             else
                 File.WriteAllText(Path.Combine(_directory, loose), json);
 
-            var sprite = Sprite(actor);
+            Place(actor);
+            var sprite = Template(actor);
             sprite.AnimationKey = "walk";
 
-            SpriteDefinitionSerializer.Instance.Save(
-                Path.Combine(_directory, actor + ".gspr"),
-                new SpriteDefinition { Sprites = [sprite], AnimationSources = [source] });
+            sprite.AnimationSources = [source];
+            WriteTemplates(actor + ".gspr", false, sprite);
         }
 
         var error = Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath));
@@ -149,17 +151,12 @@ public sealed partial class ViewerTests
                 Frames = [new AnimationFrameDefinition { Tilesheet = "sheet" }]
             });
 
-        var sprite = Sprite("walker");
+        Place("walker");
+        var sprite = Template("walker");
         sprite.AnimationKey = "walk";
         sprite.StartAnimation = true;
-
-        SpriteDefinitionSerializer.Instance.Save(
-            Path.Combine(_directory, "walker.gspr"),
-            new SpriteDefinition
-            {
-                Sprites = [sprite],
-                AnimationSources = [SpriteAnimationSourceDefinition.Loose("return", "external/return.gani")]
-            });
+        sprite.AnimationSources = [SpriteAnimationSourceDefinition.Loose("return", "external/return.gani")];
+        WriteTemplates("walker.gspr", false, sprite);
 
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.True(Assert.Single(SpriteManager.Instance.AllSprites).TileAnimator.IsCycling);

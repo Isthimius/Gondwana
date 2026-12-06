@@ -188,8 +188,8 @@ public sealed partial class SemanticAssetPackTests
 
         Assert.Equal(count, TilesheetRegistry.Instance.LoadAllFromDefinitionFile(PathFor("tiles.gts")).Count);
         Assert.Equal(count, AnimationDefinitionSerializer.Instance.LoadAllCycles(PathFor("cycles.gani")).Count);
+        Assert.Equal(count, SpriteDefinitionSerializer.Instance.LoadAllTemplates(PathFor("actors.gspr")).Count);
         Assert.Equal(count, SceneDefinitionSerializer.Instance.LoadAllScenes(PathFor("worlds.gscn")).Count);
-        Assert.Equal(count, SpriteDefinitionSerializer.Instance.LoadAllSprites(PathFor("actors.gspr")).Count);
         var backend = new Backend();
         AudioResourceManager.Instance.ConfigureBackend(backend);
         Assert.Equal(count, AudioDefinitionSerializer.Instance.LoadAllIntoManager(PathFor("sounds.gsnd")).Count);
@@ -276,6 +276,9 @@ public sealed partial class SemanticAssetPackTests
                              .DistinctBy(source => (source.AssetsFilePath, source.AssetEntryName)))
                     AnimationDefinitionSerializer.Instance.LoadAllCycles(Open(source.AssetsFilePath), source.AssetEntryName!);
 
+                foreach (var source in scenes.SelectMany(scene => scene.SpriteSources))
+                    SpriteDefinitionSerializer.Instance.LoadTemplate(Open(source.AssetsFilePath), source.AssetEntryName!, source.TemplateKey);
+
                 Assert.Equal(2, SceneDefinitionSerializer.Instance.LoadAllScenes(path).Count);
                 break;
             case AssetTypes.SpriteDefinition:
@@ -291,13 +294,7 @@ public sealed partial class SemanticAssetPackTests
                              .DistinctBy(source => (source.AssetsFilePath, source.AssetEntryName)))
                     AnimationDefinitionSerializer.Instance.LoadAllCycles(Open(source.AssetsFilePath), source.AssetEntryName!);
 
-                foreach (var source in groups.SelectMany(group => group.SceneSources))
-                    SceneDefinitionSerializer.Instance.LoadScene(
-                        Open(source.AssetsFilePath),
-                        source.AssetEntryName!,
-                        source.SceneId);
-
-                Assert.Equal(2, SpriteDefinitionSerializer.Instance.LoadAllSprites(path).Count);
+                Assert.Equal(2, SpriteDefinitionSerializer.Instance.LoadAllTemplates(path).Count);
                 break;
             case AssetTypes.AudioDefinition:
                 foreach (var resource in AudioDefinitionSerializer.Instance.LoadAll(path).SelectMany(group => group.Resources))

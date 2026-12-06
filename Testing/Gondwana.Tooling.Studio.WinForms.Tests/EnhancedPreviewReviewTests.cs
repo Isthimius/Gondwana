@@ -58,14 +58,13 @@ public sealed partial class CompositionTests
         var frame = content.SceneRenderer!.ResolvePreviewFrame(tile);
         Assert.NotNull(frame);
         AssertPreviewColor(content.SceneRenderer.ResolveTilesheetSource(frame, tile.AnimationKey)!.Image!, Color.LimeGreen);
-        var sprite = new SpriteInstanceDefinition { Nickname = "water", AnimationKey = "WATER.FLOW", StartAnimation = true };
-        var collection = new SpriteDefinition
+        var sprite = new SpriteDefinition
         {
-            Key = "actors",
+            Key = "water", AnimationKey = "WATER.FLOW", StartAnimation = true, Visible = true,
             AnimationSources = [SpriteAnimationSourceDefinition.Packed("water.flow", "preview.gaf", "definitions/water.gani")],
-            Sprites = [sprite]
+
         };
-        AssertPreviewColor(session.Load(collection, sprite).SpriteSource!.Image!, Color.LimeGreen);
+        AssertPreviewColor(session.Load(sprite).SpriteSource!.Image!, Color.LimeGreen);
     });
 
     [Theory]

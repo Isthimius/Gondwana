@@ -236,7 +236,7 @@ public sealed partial class CompositionTests
         Assert.Equal("second", Name());
 
         if (editor is SpriteEditorControl spriteEditor)
-            spriteEditor.SelectSprite(spriteEditor.Document.AddSprite());
+            spriteEditor.SelectDefinition(spriteEditor.Document.Definition);
 
         if (editor is AudioEditorControl audioEditor)
         {

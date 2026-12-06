@@ -21,7 +21,7 @@ public sealed partial class SemanticAssetPackTests
 
         var plan = AssetImportPlan.Create(
             source,
-            new[] { "actors.gspr", "sounds.gsnd" }.Select(name => new AssetImportSource(
+            new[] { "worlds.gscn", "sounds.gsnd" }.Select(name => new AssetImportSource(
                 Path.Combine(Source, name),
                 AssetImportPlan.InferType(name),
                 name)),

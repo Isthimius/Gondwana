@@ -33,7 +33,7 @@ public sealed partial class SemanticAssetPackTests
         {
             using var unsaved = new MemoryStream([42]);
             destination.Add(AssetTypes.Misc, "unsaved", unsaved);
-            string[] roots = ["actors.gspr", "sounds.gsnd"];
+            string[] roots = ["worlds.gscn", "sounds.gsnd"];
 
             var sources = roots.Select(name => new AssetImportSource(
                 Path.Combine(Source, name),
@@ -73,11 +73,11 @@ public sealed partial class SemanticAssetPackTests
         {
             Assert.Equal(count, TilesheetRegistry.Instance.LoadAllFromDefinitionAsset(archive, "tiles.gts").Count);
             Assert.Equal(count, AnimationDefinitionSerializer.Instance.LoadAllCycles(archive, "cycles.gani").Count);
-            Assert.Equal(count, SceneDefinitionSerializer.Instance.LoadAllScenes(archive, "worlds.gscn").Count);
+            Assert.Equal(count, SpriteDefinitionSerializer.Instance.LoadAllTemplates(archive, "actors.gspr").Count);
         }
         else
         {
-            var group = SpriteDefinitionSerializer.Instance.LoadAll(archive, "actors.gspr")[0];
+            var group = SceneDefinitionSerializer.Instance.LoadAll(archive, "worlds.gscn")[0];
             string Resolve(string path) => Path.GetFullPath(path, Path.GetDirectoryName(Output)!);
 
             Assert.Equal(
@@ -91,10 +91,10 @@ public sealed partial class SemanticAssetPackTests
 
             Assert.Equal(
                 count,
-                SceneDefinitionSerializer.Instance.LoadAllScenes(Resolve(group.SceneSources[0].GscnPath!)).Count);
+                SpriteDefinitionSerializer.Instance.LoadAllTemplates(Resolve(group.SpriteSources[0].GsprPath!)).Count);
         }
 
-        Assert.Equal(count, SpriteDefinitionSerializer.Instance.LoadAllSprites(archive, "actors.gspr").Count);
+        Assert.Equal(count, SceneDefinitionSerializer.Instance.LoadAllScenes(archive, "worlds.gscn").Count);
         var backend = new Backend();
         AudioResourceManager.Instance.ConfigureBackend(backend);
         Assert.Equal(count, AudioDefinitionSerializer.Instance.LoadAllIntoManager(archive, "sounds.gsnd").Count);

@@ -32,12 +32,12 @@ public sealed partial class RuntimeAuthoringSeparationTests
         ("gscn", "loose", true) => SceneDefinitionSerializer.Instance.LoadAllScenes(path, trackProvenance).Cast<object>().ToArray(),
         ("gscn", "stream", true) => SceneDefinitionSerializer.Instance.LoadAllScenes(stream, trackProvenance).Cast<object>().ToArray(),
         ("gscn", "packed", true) => SceneDefinitionSerializer.Instance.LoadAllScenes(archive, "document", trackProvenance).Cast<object>().ToArray(),
-        ("gspr", "loose", false) => SpriteDefinitionSerializer.Instance.LoadSprites(path, trackProvenance).Cast<object>().ToArray(),
-        ("gspr", "stream", false) => SpriteDefinitionSerializer.Instance.LoadSprites(stream, identity: null, trackProvenance).Cast<object>().ToArray(),
-        ("gspr", "packed", false) => SpriteDefinitionSerializer.Instance.LoadSprites(archive, "document", trackProvenance).Cast<object>().ToArray(),
-        ("gspr", "loose", true) => SpriteDefinitionSerializer.Instance.LoadAllSprites(path, trackProvenance).SelectMany(group => group).Cast<object>().ToArray(),
-        ("gspr", "stream", true) => SpriteDefinitionSerializer.Instance.LoadAllSprites(stream, trackProvenance).SelectMany(group => group).Cast<object>().ToArray(),
-        ("gspr", "packed", true) => SpriteDefinitionSerializer.Instance.LoadAllSprites(archive, "document", trackProvenance).SelectMany(group => group).Cast<object>().ToArray(),
+        ("gspr", "loose", false) => [SpriteDefinitionSerializer.Instance.LoadTemplate(path, trackProvenance)],
+        ("gspr", "stream", false) => [SpriteDefinitionSerializer.Instance.LoadTemplate(stream, identity: null, trackProvenance)],
+        ("gspr", "packed", false) => [SpriteDefinitionSerializer.Instance.LoadTemplate(archive, "document", trackProvenance)],
+        ("gspr", "loose", true) => SpriteDefinitionSerializer.Instance.LoadAllTemplates(path, trackProvenance).Cast<object>().ToArray(),
+        ("gspr", "stream", true) => SpriteDefinitionSerializer.Instance.LoadAllTemplates(stream, trackProvenance).Cast<object>().ToArray(),
+        ("gspr", "packed", true) => SpriteDefinitionSerializer.Instance.LoadAllTemplates(archive, "document", trackProvenance).Cast<object>().ToArray(),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };
 
@@ -145,15 +145,15 @@ public sealed partial class RuntimeAuthoringSeparationTests
         else if (format == "gscn")
             invalid["Layers"]![0]!["Tiles"]![0]!["AnimationKey"] = "missing";
         else
-            invalid["Sprites"]![0]!["SceneLayerId"] = "missing";
+            invalid["AnimationKey"] = "missing";
 
         var definitions = new[] { DeserializeMember(format, valid), DeserializeMember(format, invalid) };
         int sceneCount = Gondwana.Scenes.SceneManager.Instance.GetAll().Count;
-        int spriteCount = Gondwana.Drawing.Sprites.SpriteManager.Instance.Count;
+        int spriteCount = Gondwana.Drawing.Sprites.SpriteManager.Instance.TemplateCount;
         int cycleCount = Gondwana.Drawing.Animation.AnimationManager.Instance.CycleCount;
         Assert.Throws<InvalidDataException>(() => Materialize(definitions, document: true));
         Assert.Equal(sceneCount, Gondwana.Scenes.SceneManager.Instance.GetAll().Count);
-        Assert.Equal(spriteCount, Gondwana.Drawing.Sprites.SpriteManager.Instance.Count);
+        Assert.Equal(spriteCount, Gondwana.Drawing.Sprites.SpriteManager.Instance.TemplateCount);
         Assert.Equal(cycleCount, Gondwana.Drawing.Animation.AnimationManager.Instance.CycleCount);
     }
 }

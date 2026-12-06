@@ -188,19 +188,16 @@ public sealed partial class CompositionTests
         Assert.Throws<InvalidOperationException>(() => scenes.AddPackedAnimationSource(gani));
         AssertRenderedColor((Control)Private(scenes, "_preview"), Color.LimeGreen);
         var spriteDocument = SpriteDocument.Create(root);
-        var sprite = spriteDocument.AddSprite();
-        sprite.SceneId = "island";
-        sprite.SceneLayerId = "ground";
+        var sprite = spriteDocument.Definition;
+        sprite.Visible = true;
         sprite.Frame = new() { Tilesheet = "terrain", RegionName = "default" };
         sprite.AnimationKey = "water.flow";
         sprite.StartAnimation = true;
         using var sprites = new SpriteEditorControl(spriteDocument, catalog);
         sprites.AddPackedTilesheetSource(gts);
-        sprites.AddPackedSceneSource(gscn);
         sprites.AddPackedAnimationSource(gani);
         Assert.Throws<InvalidOperationException>(() => sprites.AddPackedTilesheetSource(gts));
         Assert.Throws<InvalidOperationException>(() => sprites.AddPackedAnimationSource(gani));
-        Assert.Throws<InvalidOperationException>(() => sprites.AddPackedSceneSource(gscn));
         AssertSourceImages(Private(sprites, "_sources"), Color.LimeGreen);
         AssertRenderedColor((Control)Private(Private(sprites, "_preview"), "_canvas"), Color.LimeGreen);
 
@@ -221,9 +218,9 @@ public sealed partial class CompositionTests
             Assert.Equal(archive, Path.GetFullPath(sceneRef.AssetsFilePath!, directory));
             var savedSprite = Path.Combine(directory, "picked.gspr");
             sprites.Document.Save(savedSprite);
-            var spriteRef = Assert.Single(SpriteDocument.Open(savedSprite).Definition.SceneSources);
-            Assert.Equal("island", spriteRef.SceneId);
-            Assert.Equal("definitions/island.gscn", spriteRef.AssetEntryName);
+            var spriteRef = Assert.Single(SpriteDocument.Open(savedSprite).Definition.AnimationSources);
+            Assert.Equal("water.flow", spriteRef.AnimationKey);
+            Assert.Equal("definitions/water.gani", spriteRef.AssetEntryName);
             Assert.Equal(archive, Path.GetFullPath(spriteRef.AssetsFilePath!, directory));
         }
 

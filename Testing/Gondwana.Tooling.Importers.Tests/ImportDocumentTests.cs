@@ -333,6 +333,7 @@ public sealed partial class ImportPipelineTests
                 new SceneDefinition
                 {
                     ID = "level",
+                    SpriteSources = [SceneSpriteSourceDefinition.Loose("player", "sprites.gspr")],
                     AnimationSources = [SceneAnimationSourceDefinition.Loose("run", "animations.gani")]
                 });
 
@@ -342,7 +343,6 @@ public sealed partial class ImportPipelineTests
                 {
                     Key = "player",
                     TilesheetSources = [new() { Tilesheet = "actors", GtsPath = "tiles.gts" }],
-                    SceneSources = [new() { SceneId = "level", GscnPath = "scenes.gscn" }]
                 });
 
             plan.Add(
@@ -367,8 +367,8 @@ public sealed partial class ImportPipelineTests
         Assert.Equal("run", scene.AnimationSources[0].AnimationKey);
         Assert.Equal("animations.gani", scene.AnimationSources[0].GaniPath);
         var sprites = SpriteDefinitionSerializer.Instance.Load(Output("sprites.gspr"));
-        Assert.Equal("level", sprites.SceneSources[0].SceneId);
-        Assert.Equal("scenes.gscn", sprites.SceneSources[0].GscnPath);
+        Assert.Equal("player", scene.SpriteSources[0].TemplateKey);
+        Assert.Equal("sprites.gspr", scene.SpriteSources[0].GsprPath);
         Assert.Equal("actors", sprites.TilesheetSources[0].Tilesheet);
         Assert.Equal("../theme.ogg", AudioDefinitionSerializer.Instance.Load(Output("audio.gsnd")).Resources[0].FilePath);
         Assert.False(File.Exists(Path.Combine(request.OutputDirectory, "theme.ogg")));

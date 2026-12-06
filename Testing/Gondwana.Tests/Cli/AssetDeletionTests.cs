@@ -1,3 +1,4 @@
+using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Cli.Commands.Assets;
@@ -392,35 +393,35 @@ public sealed partial class SemanticAssetPackTests
             packed ? name : null);
 
         var scope = packed ? Output : Source;
-        var plan = AssetDeletionPlan.Create(scope, [Target(AssetTypes.SpriteDefinition, "actors.gspr")]);
+        var plan = AssetDeletionPlan.Create(scope, [Target(AssetTypes.SceneDefinition, "worlds.gscn")]);
         Assert.False(plan.ForceRequired);
         plan.Commit();
 
         if (packed)
         {
             var archive = AssetsFile.LoadOrCreate(Output);
-            Assert.Null(archive.Get(AssetTypes.SpriteDefinition, "actors.gspr"));
+            Assert.Null(archive.Get(AssetTypes.SceneDefinition, "worlds.gscn"));
             Assert.Equal(2, TilesheetRegistry.Instance.LoadAllFromDefinitionAsset(archive, "tiles.gts").Count);
             Assert.Equal(2, AnimationDefinitionSerializer.Instance.LoadAllCycles(archive, "cycles.gani").Count);
-            Assert.Equal(2, SceneDefinitionSerializer.Instance.LoadAllScenes(archive, "worlds.gscn").Count);
+            Assert.Equal(2, SpriteDefinitionSerializer.Instance.LoadAllTemplates(archive, "actors.gspr").Count);
         }
         else
         {
-            Assert.False(File.Exists(Path.Combine(Source, "actors.gspr")));
+            Assert.False(File.Exists(Path.Combine(Source, "worlds.gscn")));
 
             Assert.Equal(
                 2,
                 TilesheetRegistry.Instance.LoadAllFromDefinitionFile(Path.Combine(Source, "tiles.gts")).Count);
 
             Assert.Equal(2, AnimationDefinitionSerializer.Instance.LoadAllCycles(Path.Combine(Source, "cycles.gani")).Count);
-            Assert.Equal(2, SceneDefinitionSerializer.Instance.LoadAllScenes(Path.Combine(Source, "worlds.gscn")).Count);
+            Assert.Equal(2, SpriteDefinitionSerializer.Instance.LoadAllTemplates(Path.Combine(Source, "actors.gspr")).Count);
         }
 
         Clear();
 
         foreach (var (type, name) in new[]
                  {
-                     (AssetTypes.SceneDefinition, "worlds.gscn"), (AssetTypes.AnimationDefinition, "cycles.gani"),
+                     (AssetTypes.SpriteDefinition, "actors.gspr"), (AssetTypes.AnimationDefinition, "cycles.gani"),
                      (AssetTypes.TilesheetDefinition, "tiles.gts"), (AssetTypes.AudioDefinition, "sounds.gsnd"),
                      (AssetTypes.Image, "art0.png"),
                      (AssetTypes.Image, "art1.png"), (AssetTypes.Audio, "sound0.wav"), (AssetTypes.Audio, "sound1.wav")

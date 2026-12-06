@@ -92,7 +92,6 @@ public sealed partial class CompositionTests
 
         using (var model = SpriteDocument.Create(root))
         {
-            model.AddSprite();
             model.Save(gspr, allowInvalid: true);
         }
 
@@ -124,7 +123,7 @@ public sealed partial class CompositionTests
         Application.DoEvents();
         var editor = Assert.IsType<SpriteEditorControl>(spriteDocument.Document.Editor);
         var list = (ListBox)typeof(SpriteEditorControl).GetField("_sprites", Private)!.GetValue(editor)!;
-        var sprite = Assert.IsType<SpriteInstanceDefinition>(editor.SelectedSprite);
+        var sprite = Assert.IsType<SpriteDefinition>(editor.SelectedTemplate);
         int selections = 0;
 
         studio.ChooseDragItem = (_, _, choices) =>
@@ -195,9 +194,6 @@ public sealed partial class CompositionTests
         Assert.Equal("torch.burn", sprite.AnimationKey);
         Assert.False(sprite.StartAnimation);
 
-        Drop(packedAddress, 2);
-        Assert.Equal(("level", "actors"), (sprite.SceneId, sprite.SceneLayerId));
-        Assert.Equal(sceneEntry, Assert.Single(editor.Document.Definition.SceneSources).AssetEntryName);
         Assert.False(sourceDocument.Document.Dirty());
         Assert.True(spriteDocument.Document.Dirty());
 
@@ -262,7 +258,6 @@ public sealed partial class CompositionTests
 
         using (var model = SpriteDocument.Create(root))
         {
-            model.AddSprite();
             model.Save(gspr, allowInvalid: true);
         }
 
@@ -300,7 +295,7 @@ public sealed partial class CompositionTests
         Assert.Equal(DragDropEffects.None, args.Effect);
         var validation = (TextBox)typeof(SpriteEditorControl).GetField("_validation", Private)!.GetValue(editor)!;
         Assert.Contains("'atlas.png' changed during the drag", validation.Text);
-        Assert.Null(Assert.Single(editor.Document.Definition.Sprites).Frame);
+        Assert.Null(editor.Document.Definition.Frame);
         Assert.Empty(editor.Document.Definition.TilesheetSources);
         Assert.False(editor.Document.IsDirty);
         Assert.False(editor.Document.History.CanUndo);

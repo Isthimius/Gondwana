@@ -205,7 +205,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
                             {
                                 Cycle cycle => cycle.DefinitionProvenance,
                                 Scene scene => scene.DefinitionProvenance,
-                                Sprite sprite => sprite.DefinitionProvenance,
+                                SpriteTemplate sprite => sprite.DefinitionProvenance,
                                 _ => throw new InvalidOperationException()
                             };
 

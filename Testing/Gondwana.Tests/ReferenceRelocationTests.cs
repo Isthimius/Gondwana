@@ -147,7 +147,12 @@ public sealed class ReferenceRelocationTests : IDisposable
                 "AnimationSources",
                 "GaniPath",
                 AssetTypes.AnimationDefinition,
-                "gani")
+                "gani"),
+            new(
+                "SpriteSources",
+                "GsprPath",
+                AssetTypes.SpriteDefinition,
+                "gspr")
         ],
         _ =>
         [
@@ -160,12 +165,7 @@ public sealed class ReferenceRelocationTests : IDisposable
                 "AnimationSources",
                 "GaniPath",
                 AssetTypes.AnimationDefinition,
-                "gani"),
-            new(
-                "SceneSources",
-                "GscnPath",
-                AssetTypes.SceneDefinition,
-                "gscn")
+                "gani")
         ]
     };
 
@@ -223,7 +223,7 @@ public sealed class ReferenceRelocationTests : IDisposable
 
                 item[reference.Type == AssetTypes.TilesheetDefinition ? "Tilesheet" :
                     reference.Type == AssetTypes.AnimationDefinition ? "AnimationKey" :
-                    reference.Type == AssetTypes.SceneDefinition ? "SceneId" : "Key"] = "logical-member";
+                    reference.Type == AssetTypes.SpriteDefinition ? "TemplateKey" : "Key"] = "logical-member";
 
                 member[reference.Collection] = new JArray(item);
             }
@@ -752,14 +752,8 @@ public sealed class ReferenceRelocationTests : IDisposable
             [
                 new()
                 {
-                    Key = "actors", Sprites =
-                    [
-                        new()
-                        {
-                            Id = Guid.NewGuid(), SceneId = "World", SceneLayerId = "Ground", AnimationKey = "Walk",
-                            Frame = new() { Tilesheet = "Actors", XTile = 3, YTile = 7 }
-                        }
-                    ],
+                    Key = "actors", AnimationKey = "Walk",
+                    Frame = new() { Tilesheet = "Actors", XTile = 3, YTile = 7 },
                     TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("Actors", "tiles.gts")]
                 }
             ]
@@ -773,11 +767,9 @@ public sealed class ReferenceRelocationTests : IDisposable
             spriteLocation,
             [mapping]);
 
-        Assert.Equal(
-            JArray.FromObject(sprites.Definitions[0].Sprites).ToString(),
-            JArray.FromObject(relocated.Definitions[0].Sprites).ToString());
+        Assert.Equal(sprites.Definitions[0].Frame, relocated.Definitions[0].Frame);
 
-        Assert.NotSame(sprites.Definitions[0].Sprites[0].Frame, relocated.Definitions[0].Sprites[0].Frame);
+        Assert.NotSame(sprites.Definitions[0].Frame, relocated.Definitions[0].Frame);
     }
 
     /// <inheritdoc/>

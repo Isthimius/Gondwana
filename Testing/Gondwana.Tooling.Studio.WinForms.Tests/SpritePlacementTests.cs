@@ -17,7 +17,7 @@ public sealed partial class CompositionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ScenePlacementEditsTheLiveSpriteAndReplaysThroughItsOwner(bool packed) => RunSta(root =>
+    public void RepeatedDropsEditOnlyTheSceneAndReplayThroughItsHistory(bool packed) => RunSta(root =>
     {
         const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         const string spriteEntry = "actors/nested/heroes.gspr";
@@ -49,33 +49,14 @@ public sealed partial class CompositionTests
                 ]
             });
 
-        var actor = new SpriteInstanceDefinition
+        var actor = new SpriteDefinition
         {
-            Id = Guid.NewGuid(),
-            Nickname = "hero",
-            SceneId = "old-scene",
-            SceneLayerId = "old-layer",
-            Position = new(-1.5f, .5f),
+            Key = "heroes", Visible = true,
             Frame = new() { Tilesheet = "atlas", RegionName = "actors" },
-            CollisionsEnabled = true
+            CollisionsEnabled = true,
+            TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("atlas", "atlas.gts")]
         };
-
-        SpriteDefinition[] definitions =
-        [
-            new()
-            {
-                Key = "decoy",
-                Sprites =
-                [
-                    new() { Id = Guid.NewGuid(), Nickname = "decoy", SceneId = "old-scene", SceneLayerId = "old-layer" }
-                ]
-            },
-            new()
-            {
-                Key = "heroes", Sprites = [actor],
-                TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("atlas", "atlas.gts")]
-            }
-        ];
+        SpriteDefinition[] definitions = [new() { Key = "decoy" }, actor];
 
         SceneDefinition[] scenes =
         [
@@ -128,7 +109,7 @@ public sealed partial class CompositionTests
 
         Assert.True(spriteTab.Document.SelectMember("heroes"));
         var spriteEditor = Assert.IsType<SpriteEditorControl>(spriteTab.Document.Editor);
-        var sprite = Assert.IsType<SpriteInstanceDefinition>(spriteEditor.SelectedSprite);
+        var template = Assert.IsType<SpriteDefinition>(spriteEditor.SelectedTemplate);
 
         var sceneTab = packed
             ? studio.OpenDocument(new AssetLocation(AssetTypes.SceneDefinition, archivePath, sceneEntry))
@@ -164,18 +145,18 @@ public sealed partial class CompositionTests
             return Point.Round(new PointF(world.X + offset.X, world.Y + offset.Y));
         }
 
-        DragEventArgs Drag(SpriteInstanceDrag payload, PointF grid)
+        DragEventArgs Drag(SpriteTemplateDrag payload, PointF grid)
         {
             var point = Client(projection.GridToWorldPx(grid));
             Assert.True(preview.ClientRectangle.Contains(point));
             var screen = preview.PointToScreen(point);
 
             return new(
-                new ResourceDragData<SpriteInstanceDrag>(payload),
+                new ResourceDragData<SpriteTemplateDrag>(payload),
                 32,
                 screen.X,
                 screen.Y,
-                DragDropEffects.Move,
+                DragDropEffects.Copy,
                 DragDropEffects.None);
         }
 
@@ -199,42 +180,37 @@ public sealed partial class CompositionTests
 
         object? Hit(Point point) => previewType.GetMethod("HitSprite", Private)!.Invoke(preview, [point]);
 
-        var stale = Drag(spriteEditor.CreateInstanceDrag(sprite)!, new(1.25f, 1.5f));
+        var stale = Drag(spriteEditor.CreateTemplateDrag(template)!, new(1.25f, 1.5f));
         RaiseDrag("Enter", stale);
-        Assert.Equal(DragDropEffects.Move, stale.Effect);
-        spriteEditor.Document.Edit(sprite, "Change sprite visibility offset", () => sprite.NudgeY = 2);
+        Assert.Equal(DragDropEffects.Copy, stale.Effect);
+        spriteEditor.Document.Edit(template, "Change template nudge", () => template.NudgeY = 2);
         RaiseDrag("Drop", stale);
         Assert.Equal(DragDropEffects.None, stale.Effect);
-        Assert.Equal("old-scene", sprite.SceneId);
+        Assert.Empty(layer.Sprites);
 
-        var drop = Drag(spriteEditor.CreateInstanceDrag(sprite)!, new(1.25f, 1.5f));
+        var drop = Drag(spriteEditor.CreateTemplateDrag(template)!, new(1.25f, 1.5f));
         RaiseDrag("Enter", drop);
         RaiseDrag("Over", drop);
-        Assert.Equal(DragDropEffects.Move, drop.Effect);
-        Assert.Equal("old-scene", sprite.SceneId);
+        Assert.Equal(DragDropEffects.Copy, drop.Effect);
+        Assert.Empty(layer.Sprites);
         RaiseDrag("Leave", EventArgs.Empty);
         RaiseDrag("Drop", drop);
         Assert.Equal(DragDropEffects.None, drop.Effect);
         RaiseDrag("Enter", drop);
         RaiseDrag("Drop", drop);
         Application.DoEvents();
-        Assert.Equal(DragDropEffects.Move, drop.Effect);
+        Assert.Equal(DragDropEffects.Copy, drop.Effect);
 
-        Assert.Equal(
-            ("city", "front", new PointF(1.25f, 1.5f)),
-            (sprite.SceneId, sprite.SceneLayerId, sprite.Position));
-
-        Assert.Equal(actor.Id, sprite.Id);
-        Assert.True(sprite.CollisionsEnabled);
-        Assert.Equal(2, sprite.NudgeY);
-        Assert.Equal("atlas", sprite.Frame!.Tilesheet);
-        Assert.Equal("old-scene", spriteEditor.Document.Definitions[0].Sprites[0].SceneId);
-        var source = Assert.Single(spriteEditor.Document.Definition.SceneSources);
-        Assert.Equal(packed ? sceneEntry : null, source.AssetEntryName);
-        Assert.False(editor.Document.IsDirty);
-        Assert.False(editor.Document.History.CanUndo);
-        Assert.Same(sprite, spriteEditor.SelectedSprite);
-        Assert.Same(spriteEditor.Document.History, editor.SelectedSpriteHistory);
+        var sprite = Assert.Single(layer.Sprites);
+        Assert.Equal("heroes", sprite.TemplateKey);
+        Assert.Equal(new PointF(1.25f, 1.5f), sprite.Position);
+        Assert.NotEqual(Guid.Empty, sprite.Id);
+        var source = Assert.Single(editor.Document.Definition.SpriteSources);
+        Assert.Equal(packed ? spriteEntry : null, source.AssetEntryName);
+        Assert.True(editor.Document.IsDirty);
+        Assert.Same(template, spriteEditor.SelectedTemplate);
+        Assert.True(AwaitUi(studio.SaveDocument(spriteTab)));
+        Assert.False(spriteEditor.Document.IsDirty);
 
         var anchor = projection.GridToWorldPx(sprite.Position);
         var center = Client(new(anchor.X + 20, anchor.Y + 14));
@@ -244,7 +220,7 @@ public sealed partial class CompositionTests
         var toggle = Assert.IsType<ToolStripButton>(controls.Single(item => item.Text == "Show Sprites"));
         toggle.PerformClick();
         Assert.Null(Hit(center));
-        Assert.False(editor.Document.IsDirty);
+        Assert.True(editor.Document.IsDirty);
         toggle.PerformClick();
         Assert.NotNull(Hit(center));
 
@@ -269,38 +245,30 @@ public sealed partial class CompositionTests
         Assert.True(Shortcut(Keys.Control | Keys.Z));
         Application.DoEvents();
 
-        Assert.Equal(
-            ("old-scene", "old-layer", new PointF(-1.5f, .5f)),
-            (sprite.SceneId, sprite.SceneLayerId, sprite.Position));
-
-        Assert.Empty(spriteEditor.Document.Definition.SceneSources);
+        Assert.Empty(layer.Sprites);
+        Assert.Empty(editor.Document.Definition.SpriteSources);
         Assert.True(Shortcut(Keys.Control | Keys.Y));
         Assert.True(Shortcut(Keys.Control | Keys.Y));
         Application.DoEvents();
         Assert.Equal(new PointF(3, 3), sprite.Position);
 
-        spriteEditor.Document.Edit(sprite, "Change position in GSPR", () => sprite.Position = new(2, 2));
-        Application.DoEvents();
-        var moved = projection.GridToWorldPx(sprite.Position);
-        Assert.NotNull(Hit(Client(new(moved.X + 20, moved.Y + 14))));
-        Assert.False(editor.Document.IsDirty);
-        Assert.True(AwaitUi(studio.SaveDocument(spriteTab)));
+        var repeated = Drag(spriteEditor.CreateTemplateDrag(template)!, new(4, 4));
+        RaiseDrag("Enter", repeated);
+        RaiseDrag("Drop", repeated);
+        Assert.Equal(2, layer.Sprites.Count);
+        Assert.NotEqual(sprite.Id, layer.Sprites[1].Id);
+        Assert.Single(editor.Document.Definition.SpriteSources);
         Assert.False(spriteEditor.Document.IsDirty);
-        var saved = packed ? ReadPacked() : SpriteDefinitionSerializer.Instance.Load(gspr, "heroes");
-
-        Assert.Equal(
-            ("city", "front", new PointF(2, 2)),
-            (saved.Sprites[0].SceneId, saved.Sprites[0].SceneLayerId, saved.Sprites[0].Position));
-
-        SpriteDefinition ReadPacked()
-        {
-            using var archive = AssetsFile.LoadOrCreate(
-                archivePath,
-                password: null,
-                encrypt: false,
-                register: false);
-
-            return SpriteDefinitionSerializer.Instance.Load(archive, spriteEntry, "heroes");
-        }
+        sprite.Overrides = new() { NudgeY = 2 };
+        spriteEditor.Document.Edit(template, "Change default alignment", () => template.NudgeY = 7);
+        Application.DoEvents();
+        Assert.Equal(2, sprite.Overrides.Apply(template).NudgeY);
+        Assert.Null(layer.Sprites[1].Overrides);
+        Assert.True(AwaitUi(studio.SaveDocument(sceneTab)));
+        using var archive = packed ? AssetsFile.LoadOrCreate(archivePath, null, false, register: false) : null;
+        var saved = packed ? SceneDefinitionSerializer.Instance.Load(archive!, sceneEntry, "city")
+                           : SceneDefinitionSerializer.Instance.Load(gscn, "city");
+        Assert.Equal(layer.Sprites.Select(item => item.Id), saved.Layers[1].Sprites.Select(item => item.Id));
+        Assert.Equal(2, saved.Layers[1].Sprites[0].Overrides!.NudgeY);
     });
 }

@@ -26,24 +26,19 @@ public sealed partial class InteractionTests
         {
             var (frame, animation, layer) = MakeSpriteDragResources(root, packed, password);
             using var document = SpriteDocument.Create(root);
-            var otherMember = document.Definition;
-            var otherMemberSprite = document.AddSprite();
-            var member = document.AddDefinition();
-            var first = document.AddSprite();
-            var second = document.AddSprite();
-            second.Nickname = "Torch";
-            second.Position = new(2.5f, 4);
+            var first = document.Definition;
+            var second = document.AddDefinition();
+            var member = second;
             second.Rotation = 30;
             second.CollisionType = TileCollisionType.Blocking;
             second.EnableFog = true;
             second.StartAnimation = true;
-            var id = second.Id;
             document.History.ResetSaved();
             using var packages = new AssetPackageCatalog { PasswordProvider = _ => password };
             using var editor = new SpriteEditorControl(document, packages);
             using var host = ShowSpriteDropHost(editor);
             var rows = Descendants(editor).OfType<SpriteDropList>().Single();
-            Assert.Same(first, editor.SelectedSprite);
+            Assert.Same(second, editor.SelectedTemplate);
 
             void Drop(IDataObject data)
             {
@@ -66,7 +61,7 @@ public sealed partial class InteractionTests
             }
 
             Drop(new ResourceDragData<TilesheetFrameDrag>(frame));
-            Assert.Same(second, editor.SelectedSprite);
+            Assert.Same(second, editor.SelectedTemplate);
 
             Assert.Equal(
                 ("terrain", "ground", 1, 1),
@@ -86,23 +81,14 @@ public sealed partial class InteractionTests
 
             Assert.Equal("torch.burn", second.AnimationKey);
             Assert.True(second.StartAnimation);
-            Drop(new ResourceDragData<SceneLayerDrag>(layer));
-            Assert.Equal(("level", "actors"), (second.SceneId, second.SceneLayerId));
-            Assert.Equal(id, second.Id);
-            Assert.Equal("Torch", second.Nickname);
-            Assert.Equal(new PointF(2.5f, 4), second.Position);
             Assert.Equal(30f, second.Rotation);
             Assert.Equal(TileCollisionType.Blocking, second.CollisionType);
             Assert.True(second.EnableFog);
             Assert.Null(first.Frame);
             Assert.Null(first.AnimationKey);
-            Assert.Empty(first.SceneId);
-            Assert.Null(otherMemberSprite.Frame);
-            Assert.Empty(otherMember.TilesheetSources);
 
             Assert.Equal(frame.Address, SpriteTilesheetAddress(document));
             Assert.Equal(animation.Address, SpriteAnimationAddress(document));
-            Assert.Equal(layer.Address, SpriteSceneAddress(document));
 
             var shortcut = typeof(SpriteEditorControl).GetMethod(
                 "ProcessCmdKey",
@@ -110,10 +96,6 @@ public sealed partial class InteractionTests
 
             Assert.True(rows.Focused || rows.Focus());
             Assert.True((bool)shortcut.Invoke(editor, [new Message(), Keys.Control | Keys.Z])!);
-            Assert.Empty(member.SceneSources);
-            Assert.Equal(("", ""), (second.SceneId, second.SceneLayerId));
-            Assert.Equal("torch.burn", second.AnimationKey);
-            document.History.Undo();
             Assert.Empty(member.AnimationSources);
             Assert.Null(second.AnimationKey);
             Assert.NotNull(second.Frame);
@@ -128,10 +110,8 @@ public sealed partial class InteractionTests
             document.Save(saveAs, allowInvalid: true);
             Assert.True((bool)shortcut.Invoke(editor, [new Message(), Keys.Control | Keys.Y])!);
             document.History.Redo();
-            document.History.Redo();
             Assert.Equal(frame.Address, SpriteTilesheetAddress(document));
             Assert.Equal(animation.Address, SpriteAnimationAddress(document));
-            Assert.Equal(layer.Address, SpriteSceneAddress(document));
             Assert.True(document.IsDirty);
             document.Save(saveAs, allowInvalid: true);
             Application.DoEvents();
@@ -141,19 +121,12 @@ public sealed partial class InteractionTests
             RaiseSpriteDrag(rows, "Drop", noOp);
             Assert.Equal(DragDropEffects.None, noOp.Effect);
             Assert.False(document.IsDirty);
-            document.History.Undo();
-            Assert.Empty(member.SceneSources);
-            Assert.Equal(("", ""), (second.SceneId, second.SceneLayerId));
-
             using var reloaded = SpriteDocument.Open(saveAs);
             reloaded.SelectDefinition(reloaded.Definitions[1]);
             Assert.Equal(frame.Address, SpriteTilesheetAddress(reloaded));
             Assert.Equal(animation.Address, SpriteAnimationAddress(reloaded));
-            Assert.Equal(layer.Address, SpriteSceneAddress(reloaded));
-            var saved = reloaded.Definition.Sprites[1];
-            Assert.Equal(id, saved.Id);
-            Assert.Equal(("level", "actors", "torch.burn"), (saved.SceneId, saved.SceneLayerId, saved.AnimationKey));
-            Assert.Equal(1, saved.Frame!.YTile);
+            Assert.Equal(1, reloaded.Definition.Frame!.YTile);
+            Assert.Equal("torch.burn", reloaded.Definition.AnimationKey);
         });
 
     [Fact]
@@ -162,8 +135,9 @@ public sealed partial class InteractionTests
         var (frame, animation, layer) = MakeSpriteDragResources(root, packed: false);
         var (conflicting, _, _) = MakeSpriteDragResources(Path.Combine(root, "different"), packed: false);
         using var document = SpriteDocument.Create(root);
-        var first = document.AddSprite();
-        var second = document.AddSprite();
+        var second = document.AddDefinition();
+        var first = document.Definitions[0];
+        document.SelectDefinition(first);
         document.SetLooseTilesheetSource("terrain", frame.Address.Location.Path);
         document.History.ResetSaved();
         using var editor = new SpriteEditorControl(document);
@@ -203,43 +177,18 @@ public sealed partial class InteractionTests
         File.AppendAllText(animation.Address.Location.Path, Environment.NewLine);
         Reject(rows, AtSpriteRow(rows, stale, 0));
 
-        var canceled = AtSpriteRow(rows, new ResourceDragData<SceneLayerDrag>(layer.Address, (_, _) => null), 1);
-        RaiseSpriteDrag(rows, "Enter", canceled);
-        Assert.Equal(1, rows.DropIndex);
-        RaiseSpriteDrag(rows, "Drop", canceled);
-        Assert.Equal(DragDropEffects.None, canceled.Effect);
-        Assert.Equal(-1, rows.DropIndex);
-
-        var left = AtSpriteRow(rows, new ResourceDragData<SceneLayerDrag>(layer), 1);
+        var left = AtSpriteRow(rows, new ResourceDragData<AnimationDrag>(animation), 0);
         RaiseSpriteDrag(rows, "Enter", left);
         RaiseSpriteDrag(rows, "Leave", EventArgs.Empty);
         Assert.Equal(-1, rows.DropIndex);
         RaiseSpriteDrag(rows, "Drop", left);
         Assert.Equal(DragDropEffects.None, left.Effect);
 
-        var selection = SpriteDragAt(
-            preview,
-            new ResourceDragData<SceneLayerDrag>(
-                layer.Address,
-                (_, _) =>
-                {
-                    editor.SelectSprite(second);
-                    return layer;
-                }),
-            new Point(10, 10));
-
-        RaiseSpriteDrag(preview, "Enter", selection);
-        Assert.Equal(DragDropEffects.Copy, selection.Effect);
-        RaiseSpriteDrag(preview, "Drop", selection);
-        Assert.Equal(DragDropEffects.None, selection.Effect);
-        Assert.Same(second, editor.SelectedSprite);
-
         Assert.Null(first.Frame);
         Assert.Null(second.Frame);
-        Assert.Empty(first.SceneId);
-        Assert.Empty(second.SceneId);
+
         Assert.Empty(document.Definition.AnimationSources);
-        Assert.Empty(document.Definition.SceneSources);
+
         Assert.Single(document.Definition.TilesheetSources);
         Assert.False(document.IsDirty);
         Assert.False(document.History.CanUndo);
@@ -250,10 +199,10 @@ public sealed partial class InteractionTests
     {
         var (frame, _, _) = MakeSpriteDragResources(root, packed: false);
         using var document = SpriteDocument.Create(root);
-        var first = document.AddSprite();
+        var first = document.Definition;
         var firstMember = document.Definition;
         var otherMember = document.AddDefinition();
-        var second = document.AddSprite();
+        var second = otherMember;
         document.SelectDefinition(firstMember);
         document.History.ResetSaved();
         using var editor = new SpriteEditorControl(document);
@@ -265,6 +214,7 @@ public sealed partial class InteractionTests
         editor.SelectDefinition(otherMember);
         RaiseSpriteDrag(rows, "Drop", args);
         Assert.Equal(DragDropEffects.None, args.Effect);
+        editor.SelectDefinition(firstMember);
         RaiseSpriteDrag(rows, "Enter", args);
         Assert.Equal(DragDropEffects.Copy, args.Effect);
         editor.Dispose();
@@ -330,18 +280,6 @@ public sealed partial class InteractionTests
                 document.ResolveReferencePath(source.GaniPath ?? source.AssetsFilePath!),
                 source.AssetEntryName),
             source.AnimationKey);
-    }
-
-    private static ResourceAddress SpriteSceneAddress(SpriteDocument document)
-    {
-        var source = Assert.Single(document.Definition.SceneSources);
-
-        return new(
-            new AssetLocation(
-                AssetTypes.SceneDefinition,
-                document.ResolveReferencePath(source.GscnPath ?? source.AssetsFilePath!),
-                source.AssetEntryName),
-            source.SceneId);
     }
 
     private static (TilesheetFrameDrag Frame, AnimationDrag Animation, SceneLayerDrag Layer) MakeSpriteDragResources(

@@ -41,6 +41,8 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
 
     private static void Clear()
     {
+        SpriteManager.Instance.ClearTemplates();
+
         foreach (var sprite in SpriteManager.Instance.AllSprites)
         {
             SpriteManager.Instance.RemoveImmediately(sprite);
@@ -114,7 +116,9 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             16);
 
         layer.ID = "ground";
-        SpriteManager.Instance.CreateSprite(layer, sheet.GetFrame("default", 0, 0), "actor");
+        var actor = SpriteManager.Instance.CreateTemplate("actor");
+        actor.Frame = sheet.GetFrame("default", 0, 0);
+        SpriteManager.Instance.CreateSprite(actor, layer, System.Numerics.Vector2.Zero, "actor");
 
         Add(
             archive,
@@ -133,7 +137,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             AssetTypes.SpriteDefinition,
             "actors.gspr",
             SpriteDefinitionSerializer.Instance.ToJson(
-                SpriteDefinitionSerializer.Instance.FromSprites(SpriteManager.Instance.AllSprites)));
+                SpriteDefinitionSerializer.Instance.FromTemplate(actor)));
 
         Add(
             archive,
@@ -159,8 +163,8 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         archive = AssetsFile.LoadOrCreate(ArchivePath);
         TilesheetRegistry.Instance.LoadFromDefinitionAsset(archive, "terrain.gts");
         AnimationDefinitionSerializer.Instance.LoadCycle(archive, "walk.gani");
+        SpriteDefinitionSerializer.Instance.LoadTemplate(archive, "actors.gspr");
         SceneDefinitionSerializer.Instance.LoadScene(archive, "level.gscn");
-        SpriteDefinitionSerializer.Instance.ToSprites(SpriteDefinitionSerializer.Instance.Load(archive, "actors.gspr"));
         AudioDefinitionSerializer.Instance.LoadIntoManager(AudioDefinitionSerializer.Instance.Load(archive, "audio.gsnd"));
     }
 
@@ -362,12 +366,10 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
     {
         CreatePackage();
         var path = Path.Combine(_root, "assets", "groups.gspr");
-        var first = SpriteDefinitionSerializer.Instance.FromSprites(SpriteManager.Instance.AllSprites);
+        var first = SpriteDefinitionSerializer.Instance.FromTemplate(Assert.Single(SpriteManager.Instance.AllTemplates));
         first.Key = "player";
         var second = SpriteDefinitionSerializer.Instance.FromJson(SpriteDefinitionSerializer.Instance.ToJson(first));
         second.Key = "enemies";
-        second.Sprites[0].Id = Guid.NewGuid();
-        second.Sprites[0].Nickname = "enemy";
         SpriteDefinitionSerializer.Instance.SaveAll(path, [first, second]);
 
         foreach (var sprite in SpriteManager.Instance.AllSprites)
@@ -375,12 +377,12 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             SpriteManager.Instance.RemoveImmediately(sprite);
         }
 
-        var sprites = SpriteDefinitionSerializer.Instance.LoadAllSprites(path);
+        var sprites = SpriteDefinitionSerializer.Instance.LoadAllTemplates(path);
         Assert.Equal(2, sprites.Count);
-        Assert.Equal("player", Assert.Single(sprites[0]).DefinitionProvenance!.DefinitionIdentity);
-        Assert.Equal("enemies", Assert.Single(sprites[1]).DefinitionProvenance!.DefinitionIdentity);
-        Assert.All(sprites.SelectMany(group => group), sprite => Assert.Equal(path, sprite.DefinitionProvenance!.FilePath));
-        Assert.Equal(2, SpriteManager.Instance.AllSprites.Count);
+        Assert.Equal("player", sprites[0].DefinitionProvenance!.DefinitionIdentity);
+        Assert.Equal("enemies", sprites[1].DefinitionProvenance!.DefinitionIdentity);
+        Assert.All(sprites, sprite => Assert.Equal(path, sprite.DefinitionProvenance!.FilePath));
+        Assert.Empty(SpriteManager.Instance.AllSprites);
     }
 
     /// <summary>Loads shared runtime documents and restores existing cycles when linking fails.</summary>
@@ -406,6 +408,9 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         var scene = SceneDefinitionSerializer.Instance.Load(archive, "level.gscn");
         var otherScene = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(scene));
         otherScene.ID = "dungeon";
+
+        foreach (var placement in otherScene.Layers.SelectMany(layer => layer.Sprites))
+            placement.Id = Guid.NewGuid();
         var scenes = new SceneDefinitionDocument { Definitions = [scene, otherScene] };
         string PathFor(string extension) => Path.Combine(_root, "assets", "shared." + extension);
         TilesheetDefinitionSerializer.Instance.SaveDocument(PathFor("gts"), sheets);
@@ -447,6 +452,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         Assert.Same(cycles[1], cycles[0].NextCycle);
         Assert.Same(cycles[0], cycles[1].NextCycle);
 
+        SpriteDefinitionSerializer.Instance.LoadTemplate(archive, "actors.gspr");
         Assert.Equal(
             2,
             packed
@@ -493,14 +499,14 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         TilesheetDefinitionSerializer.Instance.Save(PathFor("gts"), sheet);
         AnimationDefinitionSerializer.Instance.Save(PathFor("gani"), cycle);
         SceneDefinitionSerializer.Instance.Save(PathFor("gscn"), scene);
-        SpriteDefinitionSerializer.Instance.Save(PathFor("gspr"), sprite);
+        Assert.False(File.Exists(PathFor("gspr")));
         Assert.True(File.Exists(PathFor("png")));
         Clear();
 
         var restoredSheet = TilesheetRegistry.Instance.LoadFromDefinitionFile(PathFor("gts"));
         var restoredCycle = AnimationDefinitionSerializer.Instance.LoadCycle(PathFor("gani"));
         var restoredScene = SceneDefinitionSerializer.Instance.LoadScene(PathFor("gscn"));
-        var restored = Assert.Single(SpriteDefinitionSerializer.Instance.LoadSprites(PathFor("gspr")));
+        var restored = Assert.Single(SpriteManager.Instance.AllSprites);
         var restoredLayer = Assert.Single(restoredScene.SceneLayers);
 
         Assert.Equal(SKColors.CornflowerBlue, restoredSheet.SkBitmap.GetPixel(0, 0));
@@ -522,7 +528,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         Assert.Equal("walk", restored.TileAnimator.CurrentCycle!.CycleKey);
         Assert.NotSame(restoredCycle, restored.TileAnimator.CurrentCycle);
         Assert.Contains(restored, Gondwana.Drawing.Animation.AnimationManager.Instance.AnimatingTiles);
-        Assert.NotNull(restored.DefinitionProvenance);
+        Assert.Null(restored.Template);
     }
 
     /// <summary>Engine disposal preserves cleanup order, metadata lifetime, and deferred sprite disposal.</summary>

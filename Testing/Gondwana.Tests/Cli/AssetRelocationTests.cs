@@ -577,8 +577,8 @@ public sealed partial class SemanticAssetPackTests
 
             Assert.Equal(count, TilesheetRegistry.Instance.LoadAllFromDefinitionAsset(archive, "tiles.gts").Count);
             Assert.Equal(count, AnimationDefinitionSerializer.Instance.LoadAllCycles(archive, "cycles.gani").Count);
+            Assert.Equal(count, SpriteDefinitionSerializer.Instance.LoadAllTemplates(archive, "actors.gspr").Count);
             Assert.Equal(count, SceneDefinitionSerializer.Instance.LoadAllScenes(archive, "worlds.gscn").Count);
-            Assert.Equal(count, SpriteDefinitionSerializer.Instance.LoadAllSprites(archive, "actors.gspr").Count);
             Assert.Equal(count, AudioDefinitionSerializer.Instance.LoadAllIntoManager(archive, "sounds.gsnd").Count);
         }
         else
@@ -598,11 +598,11 @@ public sealed partial class SemanticAssetPackTests
 
             Assert.Equal(
                 count,
-                SceneDefinitionSerializer.Instance.LoadAllScenes(Path.Combine(finalDirectory, "worlds.gscn")).Count);
+                SpriteDefinitionSerializer.Instance.LoadAllTemplates(Path.Combine(finalDirectory, "actors.gspr")).Count);
 
             Assert.Equal(
                 count,
-                SpriteDefinitionSerializer.Instance.LoadAllSprites(Path.Combine(finalDirectory, "actors.gspr")).Count);
+                SceneDefinitionSerializer.Instance.LoadAllScenes(Path.Combine(finalDirectory, "worlds.gscn")).Count);
 
             Assert.Equal(
                 count,

@@ -106,14 +106,15 @@ public sealed class ProjectDiagnosticsTests : IDisposable
             new SceneDefinition
             {
                 TilesheetSources = [SceneTilesheetSourceDefinition.Loose("tiles", "tiles.gts")],
-                AnimationSources = [SceneAnimationSourceDefinition.Loose("walk", "nested/walk.gani")]
+                AnimationSources = [SceneAnimationSourceDefinition.Loose("walk", "nested/walk.gani")],
+                SpriteSources = [SceneSpriteSourceDefinition.Loose("player", "player.gspr")]
             });
 
         SpriteDefinitionSerializer.Instance.Save(
             FilePath("player.gspr"),
             new SpriteDefinition
             {
-                SceneSources = [SpriteSceneSourceDefinition.Loose("level", "scene.gscn")],
+                Key = "player",
                 TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("tiles", "tiles.gts")]
             });
 

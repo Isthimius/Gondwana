@@ -45,7 +45,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
     {
         "gani" => """{"Key":"animation","Frames":[{"Tilesheet":"terrain","RegionName":"default"}]}""",
         "gscn" => """{"ID":"scene","Layers":[]}""",
-        "gspr" => """{"Key":"sprites","Sprites":[]}""",
+        "gspr" => """{"Key":"sprites"}""",
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     });
 

@@ -65,19 +65,12 @@ public sealed partial class CompositionTests
                     Key = "actors",
                     TilesheetSources =
                         [SpriteTilesheetSourceDefinition.Packed("terrain", "assets.gaf", "definitions/world.gts")],
-                    SceneSources =
-                        [SpriteSceneSourceDefinition.Packed("island", "assets.gaf", "definitions/island.gscn")],
+
                     AnimationSources =
                         [SpriteAnimationSourceDefinition.Packed("water.flow", "assets.gaf", "definitions/water.gani")],
-                    Sprites =
-                    [
-                        new()
-                        {
-                            Nickname = "hero", SceneId = "island", SceneLayerId = "ground",
-                            Frame = new() { Tilesheet = "terrain", RegionName = "default" },
-                            AnimationKey = "water.flow", StartAnimation = true
-                        }
-                    ]
+                    Visible = true,
+                    Frame = new() { Tilesheet = "terrain", RegionName = "default" },
+                    AnimationKey = "water.flow", StartAnimation = true
                 });
 
             WritePreviewImage(Path.Combine(root, "blue.png"), Color.Blue);

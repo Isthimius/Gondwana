@@ -40,6 +40,7 @@ public sealed partial class SemanticAssetPackTests : IDisposable
             SpriteManager.Instance.RemoveImmediately(sprite);
         }
 
+        SpriteManager.Instance.ClearTemplates();
         SceneManager.Instance.Clear();
         AnimationManager.Instance.ClearCycles();
         TilesheetRegistry.Instance.Clear();
@@ -121,6 +122,7 @@ public sealed partial class SemanticAssetPackTests : IDisposable
                         new()
                         {
                             ID = "ground", Columns = 1, Rows = 1,
+                            Sprites = [new() { TemplateKey = $"actors{i}", Nickname = $"actor{i}" }],
                             Tiles = [new() { Frame = new() { Tilesheet = $"terrain{i}" }, AnimationKey = $"walk{i}" }]
                         }
                     ]
@@ -130,15 +132,8 @@ public sealed partial class SemanticAssetPackTests : IDisposable
                 new()
                 {
                     Key = $"actors{i}",
-                    Sprites =
-                    [
-                        new()
-                        {
-                            Nickname = $"actor{i}", SceneId = $"world{i}",
-                            SceneLayerId = "ground", Frame = new() { Tilesheet = $"terrain{i}" },
-                            AnimationKey = $"walk{i}"
-                        }
-                    ]
+                    Frame = new() { Tilesheet = $"terrain{i}" },
+                    AnimationKey = $"walk{i}"
                 });
 
             sounds.Add(
@@ -153,7 +148,7 @@ public sealed partial class SemanticAssetPackTests : IDisposable
                 scenes[i].AnimationSources.Add(SceneAnimationSourceDefinition.Loose($"walk{i}", "cycles.gani"));
                 sprites[i].TilesheetSources.Add(SpriteTilesheetSourceDefinition.Loose($"terrain{i}", "tiles.gts"));
                 sprites[i].AnimationSources.Add(SpriteAnimationSourceDefinition.Loose($"walk{i}", "cycles.gani"));
-                sprites[i].SceneSources.Add(SpriteSceneSourceDefinition.Loose($"world{i}", "worlds.gscn"));
+                scenes[i].SpriteSources.Add(SceneSpriteSourceDefinition.Loose($"actors{i}", "actors.gspr"));
             }
         }
 
@@ -225,8 +220,11 @@ public sealed partial class SemanticAssetPackTests : IDisposable
             Assert.NotNull(
                 TilesheetDefinitionSerializer.Instance.Load(archive, sheetSource.AssetEntryName!, sheetSource.Tilesheet));
 
-            var sceneSource = Assert.Single(group.SceneSources);
-            var scene = SceneDefinitionSerializer.Instance.Load(archive, sceneSource.AssetEntryName!, sceneSource.SceneId);
+            var scene = Assert.Single(SceneDefinitionSerializer.Instance.LoadAll(archive, "worlds.gscn"),
+                member => member.Layers.Single().Sprites.Single().TemplateKey == group.Key);
+            var templateSource = Assert.Single(scene.SpriteSources);
+            Assert.Equal(group.Key, templateSource.TemplateKey);
+            Assert.Equal(SceneSpriteSourceKind.PackedDefinitionFile, templateSource.Kind);
             Assert.Equal(SceneAnimationSourceKind.PackedDefinitionFile, Assert.Single(scene.AnimationSources).Kind);
             var animationSource = Assert.Single(group.AnimationSources);
 
@@ -242,8 +240,8 @@ public sealed partial class SemanticAssetPackTests : IDisposable
 
         Assert.Equal(count, TilesheetRegistry.Instance.LoadAllFromDefinitionAsset(archive, "tiles.gts").Count);
         Assert.Equal(count, AnimationDefinitionSerializer.Instance.LoadAllCycles(archive, "cycles.gani").Count);
+        Assert.Equal(count, SpriteDefinitionSerializer.Instance.LoadAllTemplates(archive, "actors.gspr").Count);
         Assert.Equal(count, SceneDefinitionSerializer.Instance.LoadAllScenes(archive, "worlds.gscn").Count);
-        Assert.Equal(count, SpriteDefinitionSerializer.Instance.LoadAllSprites(archive, "actors.gspr").Count);
         var backend = new Backend();
         AudioResourceManager.Instance.ConfigureBackend(backend);
         Assert.Equal(count, AudioDefinitionSerializer.Instance.LoadAllIntoManager(archive, "sounds.gsnd").Count);

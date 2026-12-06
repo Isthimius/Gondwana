@@ -35,11 +35,11 @@ public sealed class DefinitionImportTests
                         AssetEntryName = "tiles"
                     }
                 ],
-                SceneSources =
+                AnimationSources =
                 [
                     new()
                     {
-                        SceneId = "target", GscnPath = "nested/source.def", AssetsFilePath = "packs/other.gaf",
+                        AnimationKey = "target", GaniPath = "nested/source.def", AssetsFilePath = "packs/other.gaf",
                         AssetEntryName = "source"
                     }
                 ]
@@ -108,16 +108,16 @@ public sealed class DefinitionImportTests
                 Path.Combine(sourceDirectory, "packs", "media.gaf"),
                 Path.GetFullPath(member.TilesheetSources[0].AssetsFilePath!, reopened.BaseDirectory));
 
-            Assert.Equal("target", member.SceneSources[0].SceneId);
-            Assert.Equal("source", member.SceneSources[0].AssetEntryName);
+            Assert.Equal("target", member.AnimationSources[0].AnimationKey);
+            Assert.Equal("source", member.AnimationSources[0].AssetEntryName);
 
             Assert.Equal(
                 Path.Combine(sourceDirectory, "nested", "source.def"),
-                Path.GetFullPath(member.SceneSources[0].GscnPath!, reopened.BaseDirectory));
+                Path.GetFullPath(member.AnimationSources[0].GaniPath!, reopened.BaseDirectory));
 
             Assert.Equal(
                 Path.Combine(sourceDirectory, "packs", "other.gaf"),
-                Path.GetFullPath(member.SceneSources[0].AssetsFilePath!, reopened.BaseDirectory));
+                Path.GetFullPath(member.AnimationSources[0].AssetsFilePath!, reopened.BaseDirectory));
 
             Assert.Equal(originalBytes, File.ReadAllBytes(sourcePath));
         }

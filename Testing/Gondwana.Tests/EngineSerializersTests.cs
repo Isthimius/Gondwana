@@ -28,7 +28,7 @@ public sealed class EngineSerializersTests
         Assert.NotEmpty(serializers.Tilesheets.ToJson(new TilesheetDefinition()));
         Assert.NotEmpty(serializers.Animations.ToJson(new AnimationDefinition()));
         Assert.NotEmpty(serializers.Scenes.ToJson(new SceneDefinition()));
-        Assert.NotEmpty(serializers.Sprites.ToJson(new()));
+        Assert.NotEmpty(serializers.Sprites.ToJson(new SpriteDefinition { Key = "template" }));
         Assert.NotEmpty(serializers.Audio.ToJson(new()));
         Assert.Equal(engineCreated, engine.IsValueCreated);
         Assert.Equal(registryCreated, registry.IsValueCreated);

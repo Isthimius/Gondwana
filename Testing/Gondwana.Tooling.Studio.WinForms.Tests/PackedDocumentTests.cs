@@ -44,8 +44,7 @@ public sealed partial class CompositionTests
                             [
                                 SpriteTilesheetSourceDefinition.Packed("terrain", "assets.gaf", "definitions/world.gts")
                             ],
-                            SceneSources =
-                                [SpriteSceneSourceDefinition.Packed("island", "assets.gaf", "definitions/island.gscn")],
+
                             AnimationSources =
                             [
                                 SpriteAnimationSourceDefinition.Packed(
