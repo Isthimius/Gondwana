@@ -26,6 +26,7 @@
   - [[Coordinate Spaces]]
   - [[Coordinate Systems]]
 - [[Sprites]]
+  - [[SpriteTemplate]]
   - [[.gspr Files|GSPR-Files]]
 - [[Views, Cameras, and Viewports]]
   - [[Parallax and Multi-View Rendering]]

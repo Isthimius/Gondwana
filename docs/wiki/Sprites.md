@@ -106,6 +106,8 @@ The sprite begins at grid position `(0, 0)` and remains managed until it is disp
 
 ### Creating sprites from reusable templates
 
+For the complete configuration reference, registry API, and lifecycle semantics, see [[SpriteTemplate]].
+
 A `SpriteTemplate` describes initial sprite configuration without a scene, layer, or position. Create and manage templates through `SpriteManager`; their registrations are separate from live sprites and do not require GSPR documents.
 
 ```csharp
