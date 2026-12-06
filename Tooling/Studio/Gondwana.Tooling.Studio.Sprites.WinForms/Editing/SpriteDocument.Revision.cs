@@ -1,5 +1,4 @@
 using Gondwana.Assets;
-using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tooling.Sprites.Editing;
 
@@ -19,5 +18,4 @@ public sealed partial class SpriteDocument
         Revision++;
         Changed?.Invoke(this, EventArgs.Empty);
     }
-
 }

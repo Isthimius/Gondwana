@@ -644,6 +644,7 @@ Each layer owns an ordered `Sprites` collection. A placement supplies a template
 {
   "Definitions": [{
     "ID": "Dungeon",
+    "SpriteSources": [{ "TemplateKey": "Goblin", "Kind": "LooseDefinitionFile", "GsprPath": "actors.gspr" }],
     "Layers": [{
       "ID": "Actors", "Columns": 12, "Rows": 12, "TileWidth": 32, "TileHeight": 32,
       "Sprites": [

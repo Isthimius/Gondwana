@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;

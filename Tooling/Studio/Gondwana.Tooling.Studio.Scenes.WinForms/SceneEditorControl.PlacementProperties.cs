@@ -1,5 +1,6 @@
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Newtonsoft.Json;
 
@@ -74,6 +75,23 @@ public sealed partial class SceneEditorControl
             settings.Refresh();
         };
         actions.Controls.Add(frameButton);
+        var insets = new Button { Text = "Edit collision insets", AutoSize = true };
+        insets.Click += (_, _) =>
+        {
+            var current = draft.Configuration is { } config ? config.AdjustCollisionArea
+                : overrides!.AdjustCollisionAreaSpecified ? overrides.AdjustCollisionArea : template?.AdjustCollisionArea;
+
+            if (!CollisionInsetsEditor.TryEdit(dialog, current, out var value))
+                return;
+
+            if (draft.Configuration is { } inline)
+                inline.AdjustCollisionArea = value;
+            else
+                overrides!.AdjustCollisionArea = value;
+
+            settings.Refresh();
+        };
+        actions.Controls.Add(insets);
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft };
         var save = new Button { Text = "Apply", AutoSize = true, DialogResult = DialogResult.OK };
         var cancel = new Button { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };

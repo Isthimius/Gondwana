@@ -37,7 +37,7 @@ internal sealed record SceneSpriteVisual(
     internal static IEnumerable<SceneSpriteVisual> InDrawOrder(IEnumerable<SceneSpriteVisual> visuals,
         SceneLayerDefinition layer, SceneLayer projection) =>
         visuals.Where(visual => ReferenceEquals(visual.Layer, layer))
-            .OrderBy(visual => visual.Sprite.ZOrder)
+            .OrderBy(visual => Math.Max(1, visual.Sprite.ZOrder))
             .ThenBy(visual =>
                 visual.Bounds(projection, visual.Placement.Position).Bottom - (visual.Artwork?.BottomOverhang ?? 0) - 1)
             .ThenBy(visual => visual.Placement.Position.X)

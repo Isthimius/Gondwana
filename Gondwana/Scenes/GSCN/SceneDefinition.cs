@@ -72,6 +72,9 @@ public sealed class SceneDefinition
         get => _source;
         set => _source = value ?? throw new ArgumentNullException(nameof(value));
     }
+
     /// <summary>Optional authoring locations for registered GSPR template keys.</summary>
+    [Category("Authoring sources")]
+    [Description("Optional loose or packed GSPR member locations for template keys used by this scene.")]
     public List<SceneSpriteSourceDefinition> SpriteSources { get; set; } = [];
 }
