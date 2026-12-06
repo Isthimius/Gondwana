@@ -31,7 +31,7 @@ public sealed record ResourceAddress(AssetLocation Location, string? Member = nu
         DefinitionReferenceDiscovery.Key(Location),
         Member is null
             ? 0
-            : (Location.AssetType == AssetTypes.AnimationDefinition
+            : (Location.AssetType is AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition
                 ? StringComparer.OrdinalIgnoreCase
                 : StringComparer.Ordinal).GetHashCode(Member),
         FieldPath);
@@ -107,7 +107,7 @@ public sealed class DefinitionReferenceQuery(DefinitionReferenceDiscovery scan)
 
     /// <summary>Uses the native definition matching convention; animation keys are case insensitive.</summary>
     public static bool MembersEqual(AssetTypes type, string left, string right) =>
-        (type == AssetTypes.AnimationDefinition ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).Equals(
+        (type is AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).Equals(
             left,
             right);
 }

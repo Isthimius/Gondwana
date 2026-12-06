@@ -107,12 +107,14 @@ internal sealed partial class SemanticPackPlan
                     case SceneDefinition scene:
                         {
                             var tiles = scene.Layers.SelectMany(layer => layer.Tiles).ToArray();
+                            var placements = scene.Layers.SelectMany(layer => layer.Sprites).ToArray();
 
                             Sources(
                                 owner,
                                 label,
                                 AssetTypes.TilesheetDefinition,
-                                tiles.Where(tile => tile.Frame is not null).Select(tile => tile.Frame!.Tilesheet),
+                                tiles.Select(tile => tile.Frame?.Tilesheet).Concat(placements.Select(sprite =>
+                                    sprite.Configuration?.Frame?.Tilesheet ?? sprite.Overrides?.Frame?.Tilesheet)),
                                 scene.TilesheetSources,
                                 source => source.Tilesheet,
                                 source => Physical(
@@ -134,7 +136,8 @@ internal sealed partial class SemanticPackPlan
                                 owner,
                                 label,
                                 AssetTypes.AnimationDefinition,
-                                tiles.Select(tile => tile.AnimationKey),
+                                tiles.Select(tile => tile.AnimationKey).Concat(placements.Select(sprite =>
+                                    sprite.Configuration?.AnimationKey ?? sprite.Overrides?.AnimationKey)),
                                 scene.AnimationSources,
                                 source => source.AnimationKey,
                                 source => Physical(
@@ -152,6 +155,28 @@ internal sealed partial class SemanticPackPlan
                                         PackedPath(location),
                                         location.AssetEntryName));
 
+                            Sources(
+                                owner,
+                                label,
+                                AssetTypes.SpriteDefinition,
+                                placements.Select(sprite => sprite.TemplateKey),
+                                scene.SpriteSources,
+                                source => source.TemplateKey,
+                                source => Physical(
+                                    owner,
+                                    AssetTypes.SpriteDefinition,
+                                    source.GsprPath,
+                                    source.AssetsFilePath,
+                                    source.AssetEntryName,
+                                    (int)source.Kind,
+                                    label + " :: Sprite template '" + source.TemplateKey + "'"),
+                                (key, location) => location.AssetEntryName is null
+                                    ? SceneSpriteSourceDefinition.Loose(key, location.Path)
+                                    : SceneSpriteSourceDefinition.Packed(
+                                        key,
+                                        PackedPath(location),
+                                        location.AssetEntryName));
+
                             break;
                         }
                     case SpriteDefinition sprites:
@@ -160,8 +185,7 @@ internal sealed partial class SemanticPackPlan
                                 owner,
                                 label,
                                 AssetTypes.TilesheetDefinition,
-                                sprites.Sprites.Where(sprite => sprite.Frame is not null)
-                                    .Select(sprite => sprite.Frame!.Tilesheet),
+                                [sprites.Frame?.Tilesheet],
                                 sprites.TilesheetSources,
                                 source => source.Tilesheet,
                                 source => Physical(
@@ -183,7 +207,7 @@ internal sealed partial class SemanticPackPlan
                                 owner,
                                 label,
                                 AssetTypes.AnimationDefinition,
-                                sprites.Sprites.Select(sprite => sprite.AnimationKey),
+                                [sprites.AnimationKey],
                                 sprites.AnimationSources,
                                 source => source.AnimationKey,
                                 source => Physical(
@@ -200,41 +224,6 @@ internal sealed partial class SemanticPackPlan
                                         key,
                                         PackedPath(location),
                                         location.AssetEntryName));
-
-                            var scenes = Sources(
-                                owner,
-                                label,
-                                AssetTypes.SceneDefinition,
-                                sprites.Sprites.Select(sprite => sprite.SceneId),
-                                sprites.SceneSources,
-                                source => source.SceneId,
-                                source => Physical(
-                                    owner,
-                                    AssetTypes.SceneDefinition,
-                                    source.GscnPath,
-                                    source.AssetsFilePath,
-                                    source.AssetEntryName,
-                                    (int)source.Kind,
-                                    label + " :: Scene '" + source.SceneId + "'"),
-                                (key, location) => location.AssetEntryName is null
-                                    ? SpriteSceneSourceDefinition.Loose(key, location.Path)
-                                    : SpriteSceneSourceDefinition.Packed(
-                                        key,
-                                        PackedPath(location),
-                                        location.AssetEntryName));
-
-                            foreach (var sprite in sprites.Sprites)
-                            {
-                                if (string.IsNullOrWhiteSpace(sprite.SceneId))
-                                    continue;
-
-                                var sceneDefinition = (SceneDefinition)scenes[sprite.SceneId].Document!.Members()
-                                    .Single(item => item.Identity == sprite.SceneId).Member;
-
-                                if (!sceneDefinition.Layers.Any(layer => layer.ID == sprite.SceneLayerId))
-                                    throw new InvalidDataException(
-                                        $"{label}: sprite '{sprite.Nickname ?? sprite.Id.ToString()}' references missing layer '{sprite.SceneLayerId}' in scene '{sprite.SceneId}'.");
-                            }
 
                             break;
                         }
@@ -274,7 +263,7 @@ internal sealed partial class SemanticPackPlan
             var location = physical(source);
 
             var collection = type == AssetTypes.TilesheetDefinition ? "TilesheetSources" :
-                type == AssetTypes.AnimationDefinition ? "AnimationSources" : "SceneSources";
+                type == AssetTypes.AnimationDefinition ? "AnimationSources" : "SpriteSources";
 
             var target = Resolve(location, key, label + $" :: {collection}[{sourceIndex}] {type} '{key}'");
             resolved.Add(key, target);

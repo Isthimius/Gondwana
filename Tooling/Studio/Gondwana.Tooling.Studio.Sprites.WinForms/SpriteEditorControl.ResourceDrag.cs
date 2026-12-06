@@ -2,7 +2,6 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
-using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
@@ -15,7 +14,7 @@ public sealed partial class SpriteEditorControl
         ResourceDragData Data,
         Control Surface,
         SpriteDefinition Definition,
-        SpriteInstanceDefinition? PreviewSprite,
+        SpriteDefinition? PreviewSprite,
         string? FilePath,
         AssetLocation? PackedLocation);
 
@@ -23,19 +22,16 @@ public sealed partial class SpriteEditorControl
     private string? _resourceDropError;
 
     private Point? _spriteDragStart;
-    private SpriteInstanceDefinition? _spriteDragCandidate;
+    private SpriteDefinition? _spriteDragCandidate;
 
     /// <summary>Creates a drag for an existing instance in the active saved GSPR member.</summary>
-    public SpriteInstanceDrag? CreateInstanceDrag(SpriteInstanceDefinition sprite)
+    public SpriteTemplateDrag? CreateTemplateDrag(SpriteDefinition sprite)
     {
-        if (Document.Location is not { } location || !ReferenceEquals(
-                Document.FindInstance(Document.Definition.Key, sprite.Id),
-                sprite))
+        if (Document.Location is not { } location || !Document.Definitions.Contains(sprite))
             return null;
 
         return new(
-            new ResourceAddress(location, Document.Definition.Key),
-            sprite.Id,
+            new ResourceAddress(location, sprite.Key),
             Document,
             Document.Revision);
     }
@@ -47,7 +43,7 @@ public sealed partial class SpriteEditorControl
             int index = _sprites.DropRow(e.Location);
 
             _spriteDragCandidate = e.Button == MouseButtons.Left && index >= 0
-                ? _sprites.Items[index] as SpriteInstanceDefinition
+                ? _sprites.Items[index] as SpriteDefinition
                 : null;
 
             _spriteDragStart = _spriteDragCandidate is null ? null : e.Location;
@@ -76,11 +72,11 @@ public sealed partial class SpriteEditorControl
             if (!CommitEdits())
                 return;
 
-            if (CreateInstanceDrag(sprite) is { } drag)
-                _sprites.DoDragDrop(new ResourceDragData<SpriteInstanceDrag>(drag), DragDropEffects.Move);
+            if (CreateTemplateDrag(sprite) is { } drag)
+                _sprites.DoDragDrop(new ResourceDragData<SpriteTemplateDrag>(drag), DragDropEffects.Copy);
             else
                 SetResourceDropError(
-                    "Save the GSPR document and use a sprite with a unique ID before dragging it into a scene.");
+                    "Save the GSPR document before dragging it into a scene.");
         };
 
         _frames.ItemDrag += (_, e) =>
@@ -96,18 +92,6 @@ public sealed partial class SpriteEditorControl
 
                 _frames.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(payload), DragDropEffects.Copy);
             }
-        };
-
-        _scenes.ItemDrag += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Left && e.Item is TreeNode
-                {
-                    Tag: ValueTuple<SceneDefinition, SceneLayerDefinition> layer
-                } node &&
-                node.Parent?.Tag is ResourceAddress address)
-                _scenes.DoDragDrop(
-                    new ResourceDragData<SceneLayerDrag>(new(address, layer.Item2.ID)),
-                    DragDropEffects.Copy);
         };
 
         foreach (var surface in new Control[] { _sprites, _preview.DropSurface })
@@ -129,8 +113,6 @@ public sealed partial class SpriteEditorControl
                                                                 AssetTypes.TilesheetDefinition => frame,
                 ResourceDragData<AnimationDrag> animation when animation.Address.Location.AssetType ==
                                                                AssetTypes.AnimationDefinition => animation,
-                ResourceDragData<SceneLayerDrag> scene when scene.Address.Location.AssetType ==
-                                                            AssetTypes.SceneDefinition => scene,
                 _ => null
             };
 
@@ -155,7 +137,7 @@ public sealed partial class SpriteEditorControl
                 data,
                 surface,
                 Document.Definition,
-                SelectedSprite,
+                SelectedTemplate,
                 Document.FilePath,
                 Document.PackedLocation);
 
@@ -167,7 +149,7 @@ public sealed partial class SpriteEditorControl
         }
     }
 
-    private SpriteInstanceDefinition? DropTarget(ResourceHover? hover, object? sender, DragEventArgs e)
+    private SpriteDefinition? DropTarget(ResourceHover? hover, object? sender, DragEventArgs e)
     {
         if (hover is null || !hover.Data.Matches(ResourceData(e)) || !ReferenceEquals(sender, hover.Surface) ||
             IsDisposed || Disposing || !Enabled || !hover.Surface.Visible || Document.History.InTransaction ||
@@ -181,17 +163,17 @@ public sealed partial class SpriteEditorControl
         if (!hover.Surface.ClientRectangle.Contains(point))
             return null;
 
-        SpriteInstanceDefinition? sprite;
+        SpriteDefinition? sprite;
 
         if (ReferenceEquals(hover.Surface, _sprites))
         {
             int index = _sprites.DropRow(point);
-            sprite = index < 0 ? null : _sprites.Items[index] as SpriteInstanceDefinition;
+            sprite = index < 0 ? null : _sprites.Items[index] as SpriteDefinition;
         }
         else
-            sprite = ReferenceEquals(SelectedSprite, hover.PreviewSprite) ? hover.PreviewSprite : null;
+            sprite = ReferenceEquals(SelectedTemplate, hover.PreviewSprite) ? hover.PreviewSprite : null;
 
-        return sprite is not null && hover.Definition.Sprites.Contains(sprite) ? sprite : null;
+        return sprite is not null && ReferenceEquals(hover.Definition, sprite) ? sprite : null;
     }
 
     private void ResourceDragOver(object? sender, DragEventArgs e)
@@ -201,9 +183,7 @@ public sealed partial class SpriteEditorControl
 
         _preview.ShowDropTarget(
             sprite is not null && ReferenceEquals(sender, _preview.DropSurface)
-                ? string.IsNullOrWhiteSpace(sprite.Nickname)
-                    ? $"sprite {_sprites.Items.IndexOf(sprite) + 1}"
-                    : sprite.Nickname
+                ? sprite.Key
                 : null);
 
         e.Effect = sprite is null ? DragDropEffects.None : DragDropEffects.Copy;
@@ -253,7 +233,6 @@ public sealed partial class SpriteEditorControl
             var validatedSheets = new List<(ResourceAddress Address, TilesheetDefinition Sheet)>();
             SpriteFrameDefinition? frame = null;
             AnimationDefinition? animation = null;
-            SceneDefinition? scene = null;
             bool changes;
 
             switch (payload)
@@ -275,10 +254,6 @@ public sealed partial class SpriteEditorControl
                             validatedSheets.Add((sheetAddress, definition)));
 
                     changes = sprite.AnimationKey != animation.Key;
-                    break;
-                case SceneLayerDrag drag:
-                    scene = resolver.ResolveSceneLayer(drag);
-                    changes = sprite.SceneId != scene.ID || sprite.SceneLayerId != drag.LayerId;
                     break;
                 default:
                     return;
@@ -333,8 +308,6 @@ public sealed partial class SpriteEditorControl
                     Document.AssignFrame(sprite, frame);
                 else if (animation is not null)
                     Document.AssignAnimation(sprite, animation.Key);
-                else if (scene is not null && payload is SceneLayerDrag layer)
-                    Document.AssignSceneLayer(sprite, scene.ID, layer.LayerId);
 
                 edit.Commit();
             }
@@ -354,9 +327,6 @@ public sealed partial class SpriteEditorControl
                     InstallAnimationPreview(animation, address.Resource, animationSheets);
                     animationSheets = [];
                 }
-
-                if (scene is not null)
-                    InstallScenePreview(scene, address.Resource);
 
                 RememberDisplayedSources();
             }
@@ -387,7 +357,7 @@ public sealed partial class SpriteEditorControl
         var definition = Document.Definition;
 
         return Newtonsoft.Json.JsonConvert.SerializeObject(
-            new { definition.TilesheetSources, definition.AnimationSources, definition.SceneSources });
+            new { definition.TilesheetSources, definition.AnimationSources });
     }
 
     private bool NeedsDropSource(ResourceAddress address)
@@ -405,12 +375,6 @@ public sealed partial class SpriteEditorControl
                         member,
                         StringComparison.OrdinalIgnoreCase))
                     .Select(source => (source.Kind == SpriteAnimationSourceKind.LooseDefinitionFile, source.GaniPath,
-                        source.AssetsFilePath, source.AssetEntryName))),
-            AssetTypes.SceneDefinition => SingleDeclaredAddress(
-                member,
-                AssetTypes.SceneDefinition,
-                Document.Definition.SceneSources.Where(source => source.SceneId == member)
-                    .Select(source => (source.Kind == SpriteSceneSourceKind.LooseDefinitionFile, source.GscnPath,
                         source.AssetsFilePath, source.AssetEntryName))),
             _ => throw new InvalidDataException("This resource cannot be assigned to a sprite.")
         };
@@ -470,13 +434,6 @@ public sealed partial class SpriteEditorControl
                     Document.AddPackedAnimationSource(member, resource.Path, gani);
                 else
                     Document.SetLooseAnimationSource(member, resource.Path);
-
-                break;
-            case AssetTypes.SceneDefinition:
-                if (resource.EntryName is { } gscn)
-                    Document.AddPackedSceneSource(member, resource.Path, gscn);
-                else
-                    Document.SetLooseSceneSource(member, resource.Path);
 
                 break;
         }
@@ -578,29 +535,6 @@ public sealed partial class SpriteEditorControl
 
         _animationDefinitions.Add(animation);
         _animationTilesheets.Add(animation.Key, sheets);
-    }
-
-    private void InstallScenePreview(SceneDefinition scene, AuthoringResource resource)
-    {
-        ClearLoadWarning(Document.Definition.SceneSources.FirstOrDefault(item => item.SceneId == scene.ID));
-
-        if (resource.EntryName is null)
-            _loadedScenePaths.Add(resource.Path + " :: " + scene.ID);
-
-        var previous = _sceneDefinitions.FirstOrDefault(item => item.ID == scene.ID);
-
-        if (previous is not null &&
-            SceneDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [previous] }) ==
-            SceneDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [scene] }))
-            return;
-
-        _sceneDefinitions.RemoveAll(item => item.ID == scene.ID);
-
-        foreach (var node in _scenes.Nodes.Cast<TreeNode>().Where(node =>
-                     node.Tag is ResourceAddress address && address.Member == scene.ID).ToArray())
-            node.Remove();
-
-        AddSceneDefinition(scene, resource);
     }
 
     private void ClearLoadWarning(object? source)

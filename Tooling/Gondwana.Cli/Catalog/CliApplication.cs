@@ -212,7 +212,7 @@ internal static class CliApplication
             branch =>
             {
                 branch.SetDescription("Inspect and validate Gondwana .gscn files.");
-                branch.AddCommand<SceneInfoCommand>("info").WithDescription("Show GSCN members and resolved references.")
+                branch.AddCommand<SceneInfoCommand>("info").WithDescription("Show scenes, layers, sprite placements and authoring references.")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gscn", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SceneDefinition))
@@ -230,8 +230,8 @@ internal static class CliApplication
             "sprite",
             branch =>
             {
-                branch.SetDescription("Inspect and validate Gondwana .gspr files.");
-                branch.AddCommand<SpriteInfoCommand>("info").WithDescription("Show GSPR members and resolved references.")
+                branch.SetDescription("Inspect and validate reusable sprite templates (.gspr).");
+                branch.AddCommand<SpriteInfoCommand>("info").WithDescription("Show sprite template keys, defaults and authoring references.")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gspr", ".gaf", ".zip", ".assets"])
                     .WithHint("--entry", "packed-entry", archiveParameter: "file", entryType: nameof(AssetTypes.SpriteDefinition))

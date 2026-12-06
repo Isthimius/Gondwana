@@ -1,6 +1,7 @@
 using Gondwana.Assets;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Drawing.Tilesheets.GTS;
@@ -72,61 +73,68 @@ internal sealed class ViewerSceneLoader
             }
         }
 
-        Scene? scene = null;
+        var placements = definition.Layers.SelectMany(layer => layer.Sprites).ToList();
+        var templates = new List<SpriteDefinition>();
+
+        foreach (var key in placements.Select(placement => placement.TemplateKey).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var authored = definition.SpriteSources.SingleOrDefault(source =>
+                string.Equals(source.TemplateKey, key, StringComparison.OrdinalIgnoreCase));
+
+            var source = authored is null ? _catalog.Template(key) :
+                new ViewerContentCatalog.Source(Resolve(authored.GsprPath ?? authored.AssetsFilePath, directory), authored.AssetEntryName);
+
+            if (source is null)
+                throw new InvalidDataException($"Scene '{definition.ID}' has no GSPR source for template '{key}'.");
+
+            var member = source.Packed
+                ? SpriteDefinitionSerializer.Instance.Load(Archive(source.Path), source.Entry!, key)
+                : SpriteDefinitionSerializer.Instance.Load(source.Path, key);
+            var document = new ViewerContentCatalog.SpriteDocument(source, member);
+
+            if (member.Frame is { } frame)
+                LoadSpriteTilesheet(document, frame.Tilesheet);
+
+            if (member.AnimationKey is { } animation)
+                LoadSpriteAnimation(document, animation);
+
+            templates.Add(member);
+        }
+
+        var tiles = definition.Layers.SelectMany(layer => layer.Tiles).ToList();
+        var sheets = tiles.Select(tile => tile.Frame?.Tilesheet).Concat(placements.Select(placement =>
+            placement.Configuration?.Frame?.Tilesheet ?? placement.Overrides?.Frame?.Tilesheet));
+        var animations = tiles.Select(tile => tile.AnimationKey).Concat(placements.Select(placement =>
+            placement.Configuration?.AnimationKey ?? placement.Overrides?.AnimationKey));
+
+        foreach (var name in sheets.OfType<string>().Distinct(StringComparer.Ordinal))
+        {
+            if (_tilesheets.ContainsKey(name))
+                continue;
+
+            var source = _catalog.Tilesheet(name) ?? throw new InvalidDataException($"No GTS source for '{name}'.");
+            LoadTilesheet(name, directory, source.Packed, source.Path, source.Path, source.Entry);
+        }
+
+        foreach (var key in animations.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!_animations.ContainsKey(key))
+                LoadAnimation(key, _catalog.Animation(key) ?? throw new InvalidDataException($"No GANI source for '{key}'."));
+        }
+
+        RegisterCycles();
+        var registered = SpriteDefinitionSerializer.Instance.ToAllTemplates(new() { Definitions = templates });
 
         try
         {
-            var selected = _catalog.Sprites(definition.ID);
-
-            foreach (var candidate in selected)
-            {
-                if (candidate.Sprite.Frame is not { } frame)
-                    continue;
-
-                var document = candidate.Document;
-
-                try
-                {
-                    LoadSpriteTilesheet(document, frame.Tilesheet);
-                }
-                catch (Exception ex)
-                {
-                    throw new InvalidDataException(
-                        $"GSPR source '{document.Source}', sprite '{candidate.Sprite.Nickname}' / {candidate.Sprite.Id}: {ex.Message}",
-                        ex);
-                }
-            }
-
-            foreach (var candidate in selected)
-                if (!string.IsNullOrWhiteSpace(candidate.Sprite.AnimationKey))
-                    LoadSpriteAnimation(candidate.Document, candidate.Sprite.AnimationKey);
-
-            RegisterCycles();
-            scene = SceneDefinitionSerializer.Instance.ToScene(definition);
-
-            try
-            {
-                SpriteDefinitionSerializer.Instance.ToSprites(
-                    new SpriteDefinition { Sprites = selected.Select(candidate => candidate.Sprite).ToList() });
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidDataException(
-                    $"GSPR materialization failed for sources:\n" +
-                    string.Join("\n", selected.Select(candidate => candidate.Document.Source).Distinct()) +
-                    $"\n{ex.Message}",
-                    ex);
-            }
-
-            return scene;
+            return SceneDefinitionSerializer.Instance.ToScene(definition);
         }
-        catch (Exception ex)
+        catch
         {
-            scene?.Dispose();
+            foreach (var template in registered)
+                SpriteManager.Instance.RemoveTemplate(template);
 
-            throw new InvalidDataException(
-                $"Scene '{path}' could not be materialized. Check its GTS/GANI/GSPR sources.\n{ex.Message}",
-                ex);
+            throw;
         }
     }
 

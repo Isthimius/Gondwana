@@ -60,22 +60,22 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
             _ => throw new InvalidDataException($"Unsupported tilesheet source kind: {source.Kind}.")
         };
 
-    /// <summary>Converts a GSPR scene registration to its exact physical and logical address.</summary>
-    public static ResourceAddress SpriteSceneSource(SpriteSceneSourceDefinition source, string baseDirectory)
+    /// <summary>Converts a GSCN template registration to its exact physical and logical address.</summary>
+    public static ResourceAddress SceneSpriteSource(SceneSpriteSourceDefinition source, string baseDirectory)
     {
         var resource = source.Kind switch
         {
-            SpriteSceneSourceKind.LooseDefinitionFile => new AuthoringResource(
-                ResolvePath(source.GscnPath!, baseDirectory),
-                AssetTypes.SceneDefinition),
-            SpriteSceneSourceKind.PackedDefinitionFile => new AuthoringResource(
+            SceneSpriteSourceKind.LooseDefinitionFile => new AuthoringResource(
+                ResolvePath(source.GsprPath!, baseDirectory),
+                AssetTypes.SpriteDefinition),
+            SceneSpriteSourceKind.PackedDefinitionFile => new AuthoringResource(
                 ResolvePath(source.AssetsFilePath!, baseDirectory),
-                AssetTypes.SceneDefinition,
+                AssetTypes.SpriteDefinition,
                 RequireEntry(source.AssetEntryName)),
-            _ => throw new InvalidDataException($"'{source.SceneId}' has an incomplete scene source reference.")
+            _ => throw new InvalidDataException($"'{source.TemplateKey}' has an incomplete template source reference.")
         };
 
-        return new(resource, source.SceneId);
+        return new(resource, source.TemplateKey);
     }
 
     private static string RequireEntry(string? entry) =>
@@ -322,7 +322,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
     }
 
     /// <summary>Loads all logical sprite definitions from one exact loose or packed source.</summary>
-    public IReadOnlyList<SpriteDefinition> LoadSprites(AuthoringResource resource)
+    public IReadOnlyList<SpriteDefinition> LoadTemplates(AuthoringResource resource)
     {
         using var stream = Open(resource, AssetTypes.SpriteDefinition);
         using var reader = new StreamReader(stream);
@@ -342,6 +342,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
                 .ToArray(),
             AssetTypes.AnimationDefinition => AnimationDefinitionSerializer.Instance.LoadAll(stream).Select(item => item.Key)
                 .ToArray(),
+            AssetTypes.SpriteDefinition => SpriteDefinitionSerializer.Instance.LoadAll(stream).Select(item => item.Key).ToArray(),
             AssetTypes.SceneDefinition => SceneDefinitionSerializer.Instance.LoadAll(stream).Select(item => item.ID).ToArray(),
             _ => throw new InvalidDataException($"Unsupported resource type: {resource.AssetType}.")
         };

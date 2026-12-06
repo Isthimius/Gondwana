@@ -16,19 +16,19 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
     private readonly Dictionary<ResourceAddress, AnimationDefinition> _animations = [];
 
     internal SceneSpriteArtwork? Find(
-        AssetLocation location,
-        SpriteDefinition member,
-        SpriteInstanceDefinition sprite,
+        AssetLocation? location,
+        SpriteDefinition? member,
+        SpriteConfigurationDefinition sprite,
         AssetPackageCatalog packages,
         Func<string, SceneTilesheetSource?> sceneSheet,
         Func<string, SceneAnimationSource?> sceneAnimation,
         Func<AssetTypes, string, ResourceAddress?> neighbor)
     {
-        var root = Path.GetDirectoryName(location.Path)!;
+        var root = location is null ? null : Path.GetDirectoryName(location.Path)!;
 
         if (sprite.AnimationKey is { Length: > 0 } key && (sprite.StartAnimation || sprite.Frame is null))
         {
-            var source = member.AnimationSources
+            var source = member?.AnimationSources
                 .Where(item => string.Equals(item.AnimationKey, key, StringComparison.OrdinalIgnoreCase))
                 .SingleOrDefault();
 
@@ -88,14 +88,14 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
 
         SceneSpriteArtwork? ResolveSpriteFrame(SceneFrameDefinition frame)
         {
-            var source = member.TilesheetSources.Where(item => item.Tilesheet == frame.Tilesheet).SingleOrDefault();
+            var source = member?.TilesheetSources.Where(item => item.Tilesheet == frame.Tilesheet).SingleOrDefault();
 
             if (source is not null)
                 return Resolve(
                     Address(
                         AssetTypes.TilesheetDefinition,
                         frame.Tilesheet,
-                        root,
+                        root!,
                         source.Kind == SpriteTilesheetSourceKind.PackedDefinitionFile,
                         source.GtsPath,
                         source.AssetsFilePath,

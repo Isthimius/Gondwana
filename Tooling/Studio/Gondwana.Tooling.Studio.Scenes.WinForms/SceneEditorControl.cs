@@ -226,8 +226,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         var shortcuts = UndoRedoMenu.Route(
             this,
-            () => SelectedSpriteHistory ?? Document.History,
-            CommitPreviewHistoryEdits);
+            () => Document.History,
+            CommitEdits);
 
         Disposed += (_, _) => shortcuts.Dispose();
         Size = new Size(1400, 900);
@@ -2015,6 +2015,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 RefreshTileProperties();
                 _properties.Refresh();
                 RefreshPreview();
+                InvalidateSpriteOwners(reloadSaved: true);
                 UpdateValidation();
             }
         });
@@ -2109,7 +2110,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         return UndoRedoMenu.TryShortcut(
             this,
             keyData,
-            SelectedSpriteHistory ?? Document.History,
-            CommitPreviewHistoryEdits) || base.ProcessCmdKey(ref msg, keyData);
+            Document.History,
+            CommitEdits) || base.ProcessCmdKey(ref msg, keyData);
     }
 }

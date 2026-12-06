@@ -443,6 +443,12 @@ public sealed partial class SceneDocument
                 member.AnimationSources[j].AssetsFilePath = persisted.AnimationSources[j].AssetsFilePath;
             }
 
+            for (int j = 0; j < member.SpriteSources.Count; j++)
+            {
+                member.SpriteSources[j].GsprPath = persisted.SpriteSources[j].GsprPath;
+                member.SpriteSources[j].AssetsFilePath = persisted.SpriteSources[j].AssetsFilePath;
+            }
+
             member.Source = SceneDefinitionSource.LooseDefinitionFile(path);
         }
 
@@ -508,7 +514,8 @@ public sealed partial class SceneDocument
             Sources = _definitions.Select(definition => new
             {
                 definition.TilesheetSources,
-                definition.AnimationSources
+                definition.AnimationSources,
+                definition.SpriteSources
             })
         });
 
@@ -534,6 +541,12 @@ public sealed partial class SceneDocument
     public SceneDefinition AddDefinition()
     {
         var definition = Create(BaseDirectory).Definition;
+        foreach (var placement in definition.Layers.SelectMany(layer => layer.Sprites))
+        {
+            if (placement.Id != Guid.Empty)
+                placement.Id = Guid.NewGuid();
+        }
+
         definition.ID = UniqueDefinitionIdentity("scene");
         AddMembers([definition], "Add definition");
         return definition;
@@ -546,6 +559,12 @@ public sealed partial class SceneDocument
         EditingContextChanging?.Invoke();
         var definition = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(Definition));
         definition.Source = Definition.Source;
+        foreach (var placement in definition.Layers.SelectMany(layer => layer.Sprites))
+        {
+            if (placement.Id != Guid.Empty)
+                placement.Id = Guid.NewGuid();
+        }
+
         definition.ID = UniqueDefinitionIdentity(Definition.ID + "-copy");
         AddMembers([definition], "Add definition");
         return definition;
@@ -639,6 +658,12 @@ public sealed partial class SceneDocument
                 foreach (var source in clone.AnimationSources ?? [])
                 {
                     source.GaniPath = Rebase(source.GaniPath);
+                    source.AssetsFilePath = Rebase(source.AssetsFilePath);
+                }
+
+                foreach (var source in clone.SpriteSources ?? [])
+                {
+                    source.GsprPath = Rebase(source.GsprPath);
                     source.AssetsFilePath = Rebase(source.AssetsFilePath);
                 }
 

@@ -23,7 +23,7 @@ public static class DefinitionImport
         Func<T, T> clone,
         Func<T, string> identity,
         Action<T, string> rename,
-        string fallback)
+        string fallback, StringComparer? comparer = null)
 #pragma warning restore S107
     {
         var source = load(path);
@@ -37,8 +37,8 @@ public static class DefinitionImport
                 "Select each source definition at most once using a valid index.",
                 nameof(select));
 
-        var names = existing.Select(identity).ToHashSet(StringComparer.Ordinal);
-        var reserved = indices.Select(index => identity(source[index])).ToHashSet(StringComparer.Ordinal);
+        var names = existing.Select(identity).ToHashSet(comparer ?? StringComparer.Ordinal);
+        var reserved = indices.Select(index => identity(source[index])).ToHashSet(comparer ?? StringComparer.Ordinal);
         var result = new List<T>();
 
         foreach (var index in indices.OrderBy(index => index))

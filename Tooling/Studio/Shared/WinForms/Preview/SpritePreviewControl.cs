@@ -25,7 +25,7 @@ internal sealed class SpritePreviewControl : UserControl
     internal float Zoom => _canvas.Zoom;
 
     internal void SetAssetSelection(
-        SpriteInstanceDefinition entry,
+        SpriteConfigurationDefinition entry,
         SpriteTilesheetSource source,
         SceneLayerDefinition layer,
         SpriteFrameDefinition frame)
@@ -70,7 +70,7 @@ internal sealed class SpritePreviewControl : UserControl
     /// <param name="layer">Layer geometry for an unregistered preview projection, or null when unavailable.</param>
     /// <param name="frame">Optional animation preview frame; null uses the sprite's assigned frame.</param>
     public void SetSelection(
-        SpriteInstanceDefinition? entry,
+        SpriteConfigurationDefinition? entry,
         SpriteTilesheetSource? source,
         SceneLayerDefinition? layer,
         SpriteFrameDefinition? frame = null) => _canvas.SetSelection(
@@ -83,7 +83,7 @@ internal sealed class SpritePreviewControl : UserControl
     {
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal bool AssetPreview { get; set; }
-        private SpriteInstanceDefinition? _entry;
+        private SpriteConfigurationDefinition? _entry;
         private SpriteFrameDefinition? _frame;
         private SpriteTilesheetSource? _source;
         private ProjectionLayer? _projection;
@@ -125,7 +125,7 @@ internal sealed class SpritePreviewControl : UserControl
         /// <param name="layer">Layer geometry for an unregistered preview projection, or null when unavailable.</param>
         /// <param name="previewFrame">Optional animation preview frame; null uses the sprite's assigned frame.</param>
         public void SetSelection(
-            SpriteInstanceDefinition? entry,
+            SpriteConfigurationDefinition? entry,
             SpriteTilesheetSource? source,
             SceneLayerDefinition? layer,
             SpriteFrameDefinition? previewFrame)
@@ -136,8 +136,7 @@ internal sealed class SpritePreviewControl : UserControl
             _frame = previewFrame ?? entry?.Frame;
             _source = source;
 
-            if (entry is not null && (!float.IsFinite(entry.Position.X) || !float.IsFinite(entry.Position.Y) ||
-                                      !float.IsFinite(entry.Rotation) || entry.RenderSize.Width < 0 ||
+            if (entry is not null && (!float.IsFinite(entry.Rotation) || entry.RenderSize.Width < 0 ||
                                       entry.RenderSize.Height < 0))
             {
                 _entry = null;
@@ -146,9 +145,7 @@ internal sealed class SpritePreviewControl : UserControl
                 return;
             }
 
-            _anchor = AssetPreview || entry is null || _projection is null
-                ? Point.Empty
-                : Point.Round(_projection.GridToWorldPx(entry.Position));
+            _anchor = Point.Empty;
 
             _origin = AssetPreview ? PointF.Empty : _projection?.GridToWorldPx(PointF.Empty) ?? PointF.Empty;
             Size frameSize = Size.Empty;
@@ -163,7 +160,7 @@ internal sealed class SpritePreviewControl : UserControl
                 ? Size.Empty
                 : entry.RenderSize != Size.Empty
                     ? entry.RenderSize
-                    : !AssetPreview && SpriteManager.Instance.SizeNewSpritesToSceneLayer
+                    : !sceneLayerSize.IsEmpty && !AssetPreview && SpriteManager.Instance.SizeNewSpritesToSceneLayer
                         ? sceneLayerSize
                         : frameSize;
 
@@ -329,7 +326,7 @@ internal sealed class SpritePreviewControl : UserControl
             g.Restore(state);
 
             // Runtime Tile.CollisionArea is axis-aligned and uses the logical draw bounds.
-            if (!AssetPreview && _entry.CollisionsEnabled)
+            if (!AssetPreview && (_entry.CollisionsEnabled ?? _entry.CollisionType is not (null or Gondwana.Physics.Collisions.TileCollisionType.None)))
             {
                 var adjust = _entry.AdjustCollisionArea;
 
@@ -343,7 +340,7 @@ internal sealed class SpritePreviewControl : UserControl
                              ?? region.CollisionAdjust;
                 }
 
-                var collision = adjust.ApplyTo(_bounds);
+                var collision = (adjust ?? Gondwana.Physics.Collisions.CollisionAdjust.None).ApplyTo(_bounds);
 
                 if (collision.Width > 0 && collision.Height > 0)
                     g.DrawRectangle(Pens.LimeGreen, collision);

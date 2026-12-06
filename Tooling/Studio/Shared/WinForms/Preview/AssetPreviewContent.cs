@@ -18,7 +18,7 @@ internal sealed class AssetPreviewContent : IDisposable
     internal SceneDefinition? Scene { get; set; }
     internal ScenePreviewRenderer? SceneRenderer { get; set; }
     internal RectangleF SceneBounds { get; set; }
-    internal SpriteInstanceDefinition? Sprite { get; set; }
+    internal SpriteDefinition? Sprite { get; set; }
     internal SpriteTilesheetSource? SpriteSource { get; set; }
     internal SpriteFrameDefinition? SpriteFrame { get; set; }
     internal SceneLayerDefinition? SpriteLayer { get; set; }

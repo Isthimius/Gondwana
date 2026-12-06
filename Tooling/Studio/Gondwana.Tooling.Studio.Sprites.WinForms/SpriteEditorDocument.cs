@@ -71,8 +71,8 @@ internal sealed class SpriteEditorDocument : DockContent
     /// Adds scene definition files to the document's source list.
     /// </summary>
     /// <param name="paths">The paths of the source files to add.</param>
-    public void AddSceneSources(IEnumerable<string> paths) =>
-        Editor.AddSceneSources(paths);
+    public void AddAnimationSources(IEnumerable<string> paths) =>
+        Editor.AddAnimationSources(paths);
 
     /// <summary>
     /// Shows the named editor pane.

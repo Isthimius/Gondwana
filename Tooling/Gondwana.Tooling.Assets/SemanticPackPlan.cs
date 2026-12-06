@@ -233,7 +233,7 @@ internal sealed partial class SemanticPackPlan
                                                                              left.AssetEntryName,
                                                                              right.AssetEntryName);
 
-    private static StringComparer Identities(AssetTypes type) => type == AssetTypes.AnimationDefinition
+    private static StringComparer Identities(AssetTypes type) => type is AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
 

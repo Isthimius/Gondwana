@@ -545,7 +545,7 @@ public sealed class DefinitionReferenceDiscovery
 
         if (location is null)
         {
-            var comparer = type == AssetTypes.AnimationDefinition
+            var comparer = type is AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition
                 ? StringComparer.OrdinalIgnoreCase
                 : StringComparer.Ordinal;
 

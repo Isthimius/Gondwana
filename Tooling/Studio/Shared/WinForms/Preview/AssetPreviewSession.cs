@@ -90,8 +90,7 @@ internal sealed class AssetPreviewSession : IDisposable
                         LoadScene(content, scene);
                         break;
                     case SpriteDefinition sprites:
-                        LoadSprite(content, sprites, selected as SpriteInstanceDefinition ?? sprites.Sprites.FirstOrDefault()
-                            ?? throw new InvalidDataException("Collection contains no sprites."));
+                        LoadSprite(content, sprites);
                         break;
                     case AuthoringResource raw:
                         LoadRaw(content, raw);
@@ -228,14 +227,14 @@ internal sealed class AssetPreviewSession : IDisposable
         content.Scene = scene;
     }
 
-    private void LoadSprite(AssetPreviewContent content, SpriteDefinition collection, SpriteInstanceDefinition sprite)
+    private void LoadSprite(AssetPreviewContent content, SpriteDefinition sprite)
     {
         var frame = sprite.Frame;
         AuthoringResource? sheetResource = null;
 
         if ((sprite.StartAnimation || frame is null) && !string.IsNullOrWhiteSpace(sprite.AnimationKey))
         {
-            var reference = collection.AnimationSources.SingleOrDefault(source =>
+            var reference = sprite.AnimationSources.SingleOrDefault(source =>
                 string.Equals(source.AnimationKey, sprite.AnimationKey, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidDataException($"No authored source for animation '{sprite.AnimationKey}'.");
             var resource = Dependency(
@@ -257,7 +256,7 @@ internal sealed class AssetPreviewSession : IDisposable
 
         if (sheetResource is null)
         {
-            var reference = collection.TilesheetSources.SingleOrDefault(source => source.Tilesheet == frame.Tilesheet)
+            var reference = sprite.TilesheetSources.SingleOrDefault(source => source.Tilesheet == frame.Tilesheet)
                 ?? throw new InvalidDataException($"No authored source for tilesheet '{frame.Tilesheet}'.");
             sheetResource = Dependency(
                 AssetTypes.TilesheetDefinition,
@@ -277,7 +276,7 @@ internal sealed class AssetPreviewSession : IDisposable
         content.Sprite = sprite;
         content.SpriteFrame = frame;
         content.SpriteSource = sheet;
-        content.Metadata = $"{collection.Key} · {sprite.Nickname}\n{frame.Tilesheet} : {frame.RegionName} ({frame.XTile}, {frame.YTile})\n{region.TileSize.Width} × {region.TileSize.Height}";
+        content.Metadata = $"{sprite.Key}\n{frame.Tilesheet} : {frame.RegionName} ({frame.XTile}, {frame.YTile})\n{region.TileSize.Width} × {region.TileSize.Height}";
     }
 
     private void LoadRaw(AssetPreviewContent content, AuthoringResource resource)
