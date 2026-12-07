@@ -180,6 +180,47 @@ public sealed partial class AudioEditorTests
         Assert.False(document.IsDirty);
     });
 
+    /// <summary>Owner-DPI-scaled URI prompts reserve room for both inputs and complete buttons.</summary>
+    [Theory]
+    [InlineData(96)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void UriPromptLayoutKeepsInputsAndButtonsUnclipped(int dpi) => RunSta(() =>
+    {
+        using var dialog = new UriPrompt(dpi);
+        dialog.PerformLayout();
+
+        var layout = Assert.Single(dialog.Controls.OfType<TableLayoutPanel>());
+        layout.PerformLayout();
+
+        var inputs = layout.Controls.OfType<TextBox>().OrderBy(input => input.Top).ToArray();
+        Assert.Equal(2, inputs.Length);
+        var cancel = Assert.IsType<Button>(dialog.CancelButton);
+        var add = Assert.IsType<Button>(dialog.AcceptButton);
+
+        Assert.Equal(DialogResult.Cancel, cancel.DialogResult);
+        Assert.Equal(DialogResult.OK, add.DialogResult);
+        Assert.Equal(AutoScaleMode.None, dialog.AutoScaleMode);
+        Assert.Equal(new Size(560 * dpi / 96, 218 * dpi / 96), dialog.ClientSize);
+
+        foreach (Control control in layout.Controls)
+            Assert.True(layout.ClientRectangle.Contains(control.Bounds));
+
+        Assert.True(inputs[0].Bottom < inputs[1].Top);
+        Assert.True(inputs[1].Bottom < Math.Min(cancel.Top, add.Top));
+        Assert.Equal(inputs[0].Left, inputs[1].Left);
+        Assert.Equal(inputs[0].Width, inputs[1].Width);
+        Assert.True(cancel.Right < add.Left);
+        Assert.Equal(cancel.Top, add.Top);
+        Assert.Equal(40 * dpi / 96, add.Height);
+        Assert.Equal(add.Size, cancel.Size);
+
+        inputs[0].Text = "  music  ";
+        inputs[1].Text = "  https://example.com/music.ogg  ";
+        Assert.Equal("music", dialog.ResourceKey);
+        Assert.Equal("https://example.com/music.ogg", dialog.SourceUri);
+    });
+
     private static IEnumerable<Control> Descendants(Control parent)
     {
         foreach (Control child in parent.Controls)

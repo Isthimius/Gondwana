@@ -285,7 +285,7 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
 
     private void AddUri()
     {
-        using var dialog = new UriPrompt();
+        using var dialog = new UriPrompt(DeviceDpi);
 
         if (dialog.ShowDialog(this) != DialogResult.OK)
             return;
