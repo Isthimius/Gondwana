@@ -291,7 +291,8 @@ public sealed partial class CompositionTests
         AssertSourceImages(Private(sprites, "_sources"), Color.LimeGreen);
         var canvas = (Control)Private(Private(sprites, "_preview"), "_canvas");
         AssertPreviewColor(Property<Bitmap>(Private(canvas, "_source"), "Image"), Color.LimeGreen);
-        Assert.NotNull(Private(canvas, "_projection"));
+        Assert.Null(Private(canvas, "_projection"));
+        Assert.Equal(new Size(16, 16), Assert.IsType<Rectangle>(Private(canvas, "_bounds")).Size);
         AssertSourceThumbnails(animations, Color.LimeGreen);
         AssertSourceThumbnails(scenes, Color.LimeGreen);
         AssertRenderedColor((Control)Private(scenes, "_preview"), Color.LimeGreen);
