@@ -219,27 +219,22 @@ public sealed class Phase2HistoryTests : IDisposable
     }
 
     [Fact]
-    public void SpriteInstancePropertiesAndRelatedAssignmentsRestorePersistentIdentity()
+    public void TemplatePropertiesAndRelatedAssignmentsRestorePersistentIdentity()
     {
         using var d = SpriteDocument.Create(_root);
-        var first = d.AddSprite();
-        var second = d.DuplicateSprite(first);
-        var id = first.Id;
-        d.RemoveSprite(first);
+        var first = d.Definition;
+        var second = d.DuplicateDefinition();
+        Assert.NotEqual(first.Key, second.Key);
+        d.RemoveDefinition(first);
         d.History.Undo();
-        Assert.Same(first, d.Definition.Sprites[0]);
-        Assert.Equal(id, first.Id);
-        Assert.NotEqual(id, second.Id);
+        Assert.Same(first, d.Definitions[0]);
         var properties = new SpriteProperties(first, d);
-        properties.Position = new PointF(2, 3);
-        properties.CollisionTop = 8;
-        properties.Visible = false;
+        properties.RenderSize = new Size(2, 3);
+        properties.Visible = true;
         d.History.Undo();
-        Assert.True(first.Visible);
+        Assert.False(first.Visible);
         d.History.Undo();
-        Assert.Equal(0, first.AdjustCollisionArea.Top);
-        d.History.Undo();
-        Assert.Equal(PointF.Empty, first.Position);
+        Assert.Equal(Size.Empty, first.RenderSize);
         var frame = new SpriteFrameDefinition { Tilesheet = "tiles", RegionName = "body", XTile = 3, YTile = 5 };
         Assert.True(d.AssignFrame(first, frame));
         Assert.False(d.AssignFrame(first, new() { Tilesheet = "tiles", RegionName = "body", XTile = 3, YTile = 5 }));
@@ -248,21 +243,6 @@ public sealed class Phase2HistoryTests : IDisposable
         d.History.Redo();
         Assert.Same(frame, first.Frame);
 
-        d.Edit(
-            first,
-            "Assign scene layer",
-            () =>
-            {
-                first.SceneId = "scene";
-                first.SceneLayerId = "layer";
-            });
-
-        d.History.Undo();
-        Assert.Equal("", first.SceneId);
-        Assert.Equal("", first.SceneLayerId);
-        d.History.Redo();
-        Assert.Equal("scene", first.SceneId);
-        Assert.Equal("layer", first.SceneLayerId);
         properties.AnimationKey = "walk";
         properties.StartAnimation = true;
 
@@ -326,9 +306,7 @@ public sealed class Phase2HistoryTests : IDisposable
         var original = sprite.Definition.TilesheetSources[0];
         sprite.SetLooseTilesheetSource("tiles", Path.Combine(_root, "replacement.gts"));
         sprite.AddPackedAnimationSource("walk", archive, "animations/exact");
-        sprite.AddPackedSceneSource("scene", archive, "scenes/exact");
         sprite.Save(Path.Combine(_root, "other", "sprites.gspr"), true);
-        sprite.History.Undo();
         sprite.History.Undo();
         sprite.History.Undo();
         Assert.Same(original, sprite.Definition.TilesheetSources[0]);
@@ -360,7 +338,7 @@ public sealed class Phase2HistoryTests : IDisposable
     public void EveryEditableSpriteDescriptorCapturesOldValuesAndSuppressesUnchangedAssignments()
     {
         using var document = SpriteDocument.Create(_root);
-        var sprite = document.AddSprite();
+        var sprite = document.Definition;
         var adapter = new SpriteProperties(sprite, document);
 
         foreach (PropertyDescriptor property in TypeDescriptor.GetProperties(adapter))
@@ -372,6 +350,9 @@ public sealed class Phase2HistoryTests : IDisposable
 
             object next = property.PropertyType == typeof(string) ? "edited-" + property.Name :
                 property.PropertyType == typeof(bool) ? !(bool)before! :
+                property.PropertyType == typeof(bool?) ? true :
+                property.PropertyType == typeof(Gondwana.Physics.Collisions.TileCollisionType?) ? Gondwana.Physics.Collisions.TileCollisionType.Trigger :
+                property.PropertyType == typeof(Gondwana.Physics.Collisions.CollisionAdjust?) ? new Gondwana.Physics.Collisions.CollisionAdjust(1, 2, 3, 4) :
                 property.PropertyType == typeof(int) ? (int)before! + 1 :
                 property.PropertyType == typeof(float) ? (float)before! + 1f :
                 property.PropertyType == typeof(PointF) ? new PointF(4, 5) :
@@ -400,25 +381,17 @@ public sealed class Phase2HistoryTests : IDisposable
         var archive = Path.Combine(_root, "content.gaf");
         document.AddPackedAnimationSource("Walk", archive, "same/base");
         var animation = document.Definition.AnimationSources[0];
-        document.AddPackedSceneSource("Scene", archive, "same/base");
-        var scene = document.Definition.SceneSources[0];
         document.SetLooseAnimationSource("walk", Path.Combine(_root, "animation.gani"));
         document.History.Undo();
         Assert.Same(animation, document.Definition.AnimationSources[0]);
         Assert.Equal("Walk", animation.AnimationKey);
         Assert.Equal("same/base", animation.AssetEntryName);
-        document.SetLooseSceneSource("Scene", Path.Combine(_root, "scene.gscn"));
-        document.History.Undo();
-        Assert.Same(scene, document.Definition.SceneSources[0]);
         document.RemoveAnimationSource("WALK");
         document.History.Undo();
         Assert.Same(animation, document.Definition.AnimationSources[0]);
-        document.RemoveSceneSource("Scene");
-        document.History.Undo();
-        Assert.Same(scene, document.Definition.SceneSources[0]);
-        document.SetLooseSceneSource("Scene", Path.Combine(_root, "scene.gscn"));
+        document.SetLooseAnimationSource("Walk", Path.Combine(_root, "walk.gani"));
         document.History.Clear();
-        document.SetLooseSceneSource("Scene", Path.Combine(_root, "scene.gscn"));
+        document.SetLooseAnimationSource("Walk", Path.Combine(_root, "walk.gani"));
         Assert.False(document.History.CanUndo);
     }
 

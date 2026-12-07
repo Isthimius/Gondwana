@@ -137,7 +137,7 @@ An empty `RenderSize` uses the existing manager sizing policy. A template is inv
 
 Template keys are unique and case-insensitive. Use `GetTemplate(key)`, `AllTemplates`, `TemplateCount`, and `ContainsTemplate(template)` to inspect registrations. `AllTemplates` is a read-only snapshot of membership, not a copy of the configurations. Use `RemoveTemplate(key)` or `RemoveTemplate(template)` to unregister a template. Removing or clearing templates does not modify existing sprites; a removed template cannot be used for future creation. `ClearTemplates()` clears only template registrations, whereas `Clear()` clears templates and live sprites as part of normal manager cleanup.
 
-The existing frame-based creation and cloning APIs are unchanged. The GSPR and GSCN schemas and serializers are also unchanged: templates are currently a programmatic construction capability only.
+Load reusable templates from [[GSPR Files]] or create them in code. A sprite created from a template keeps the original object in its nullable `Template` property. Clones retain the same reference. Editing or replacing the registered template affects future creations.
 
 ### Default render sizing
 
@@ -890,16 +890,14 @@ SpriteManager.Instance.Clear();
 
 ## Saving sprites with native definitions
 
-Use GSPR to capture current representable sprite properties:
+Save reusable defaults to GSPR and capture the scene to persist live placements.
 
 ```csharp
-SpriteDefinitionSerializer.Instance.Save("content/player.gspr", sprite);
+SpriteDefinitionSerializer.Instance.Save("content/player.gspr", template);
+SceneDefinitionSerializer.Instance.Save("content/level.gscn", scene);
 ```
 
-Load the referenced tilesheets, animations, and scenes explicitly before using
-`SpriteDefinitionSerializer.Instance.LoadSprites`. Scene and layer identities bind the materialized
-sprite to the registered layer. Ordinary runtime construction initializes the movement
-controller, collider, animator, and invalidation behavior.
+Scene capture records each attached sprite's ID, nickname, position and representable configuration. A sprite with its original template still registered uses a template key plus the overrides needed to reproduce its values. Directly created sprites and sprites whose template was removed or replaced are captured inline.
 
 Active movement, callbacks, elapsed animation time, and runtime metadata are transient.
 The application recreates gameplay behavior from its own rules and save model. See

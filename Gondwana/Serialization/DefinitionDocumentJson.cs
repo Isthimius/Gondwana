@@ -6,6 +6,33 @@ namespace Gondwana.Serialization;
 /// <summary>Shared envelope parsing and member selection for native definition documents.</summary>
 internal static class DefinitionDocumentJson
 {
+    // Keep authoring reads strict. A runtime read can recover from malformed optional
+    // source metadata, while every gameplay field still goes through the normal serializer.
+    internal static T? DeserializeMember<T>(JObject member, JsonSerializerSettings settings, bool runtimeOnly,
+        out bool discardedSources, params string[] sourceCollections) where T : class
+    {
+        discardedSources = false;
+
+        try
+        {
+            return member.ToObject<T>(JsonSerializer.Create(settings));
+        }
+        catch (JsonException) when (runtimeOnly)
+        {
+            var sources = member.Properties().Where(property =>
+                sourceCollections.Contains(property.Name, StringComparer.OrdinalIgnoreCase)).ToArray();
+
+            if (sources.Length == 0)
+                throw;
+
+            foreach (var source in sources)
+                source.Remove();
+
+            discardedSources = true;
+            return member.ToObject<T>(JsonSerializer.Create(settings));
+        }
+    }
+
     /// <summary>Combines envelope/identity diagnostics with an explicit member-validation policy.</summary>
     internal static IReadOnlyList<string> Validate<T>(
         IReadOnlyList<T>? definitions,

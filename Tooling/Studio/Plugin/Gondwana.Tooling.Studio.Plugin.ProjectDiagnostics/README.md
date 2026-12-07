@@ -59,8 +59,8 @@ beneath that application's `plugins/` directory.
 | Source | Explicit references inspected |
 | --- | --- |
 | GANI | `TilesheetSources`: loose GTS or GAF plus typed entry |
-| GSCN | `TilesheetSources` and `AnimationSources`: GTS/GANI or packed entries |
-| GSPR | `TilesheetSources` and `SceneSources`: GTS/GSCN or packed entries |
+| GSCN | `SpriteSources`, `TilesheetSources` and `AnimationSources`: GTS/GANI or packed entries |
+| GSPR | GTS and GANI template sources, loose or packed |
 | GTS | `Image.FilePath` or `Image.AssetsFilePath` / `AssetEntryName` |
 | GSND | Loose media, GAF audio entries, and media URI syntax via the public validator |
 | GAF | Public archive structure/key validation |
@@ -68,8 +68,7 @@ beneath that application's `plugins/` directory.
 Paths are resolved relative to the containing definition file, matching the
 authoring document models. Serialized load provenance is not treated as a
 dependency. Runtime tilesheet names, animation keys, scene IDs and next-cycle
-keys are not guessed into filenames. In particular, current GSPR has no GANI
-source list, and current GSCN has no GSND source list.
+keys are not guessed into filenames. GSCN sprite sources identify exact template members in loose or packed GSPR documents.
 
 The scanner uses the public `*DefinitionSerializer.Load` and
 `*DefinitionValidator.Validate` APIs. Successful parsing and validation are

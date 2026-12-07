@@ -213,6 +213,32 @@ public static class DefinitionReferenceRelocator
                     });
             }
 
+            for (int i = 0; i < member.SpriteSources.Count; i++)
+            {
+                var source = member.SpriteSources[i] ??
+                             throw new InvalidDataException($"Member contains null SpriteSources[{i}].");
+
+                context.Rewrite(
+                    AssetTypes.SpriteDefinition,
+                    source.GsprPath,
+                    source.AssetsFilePath,
+                    source.AssetEntryName,
+                    (int)source.Kind,
+                    $"Scene '{member.ID}' :: SpriteSources[{i}]",
+                    (
+                        file, archive, entry,
+                        packed) =>
+                    {
+                        source.GsprPath = file;
+                        source.AssetsFilePath = archive;
+                        source.AssetEntryName = entry;
+
+                        source.Kind = packed
+                            ? SceneSpriteSourceKind.PackedDefinitionFile
+                            : SceneSpriteSourceKind.LooseDefinitionFile;
+                    });
+            }
+
             member.Source = destinationDocument.AssetEntryName is null
                 ? SceneDefinitionSource.LooseDefinitionFile(destinationDocument.Path)
                 : SceneDefinitionSource.PackedDefinitionFile(
@@ -273,32 +299,6 @@ public static class DefinitionReferenceRelocator
                         source.Kind = packed
                             ? SpriteTilesheetSourceKind.PackedDefinitionFile
                             : SpriteTilesheetSourceKind.LooseDefinitionFile;
-                    });
-            }
-
-            for (int i = 0; i < member.SceneSources.Count; i++)
-            {
-                var source = member.SceneSources[i] ??
-                             throw new InvalidDataException($"Member contains null SceneSources[{i}].");
-
-                context.Rewrite(
-                    AssetTypes.SceneDefinition,
-                    source.GscnPath,
-                    source.AssetsFilePath,
-                    source.AssetEntryName,
-                    (int)source.Kind,
-                    $"Sprite '{member.Key}' :: SceneSources[{i}]",
-                    (
-                        file, archive, entry,
-                        packed) =>
-                    {
-                        source.GscnPath = file;
-                        source.AssetsFilePath = archive;
-                        source.AssetEntryName = entry;
-
-                        source.Kind = packed
-                            ? SpriteSceneSourceKind.PackedDefinitionFile
-                            : SpriteSceneSourceKind.LooseDefinitionFile;
                     });
             }
 

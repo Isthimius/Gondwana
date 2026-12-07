@@ -1,5 +1,6 @@
 using System.Drawing;
 using Gondwana.Physics.Collisions;
+using Gondwana.Serialization;
 
 namespace Gondwana.Drawing.Sprites;
 
@@ -12,8 +13,10 @@ namespace Gondwana.Drawing.Sprites;
 /// collider and animation playback. Referenced artwork remains shared. Template changes affect
 /// future creations only. Templates do not participate in scene rendering or simulation.
 /// </remarks>
-public sealed class SpriteTemplate
+public sealed class SpriteTemplate : ISpriteSettings
 {
+    internal DefinitionProvenance? DefinitionProvenance { get; set; }
+
     /// <summary>Creates a scene-independent template with a logical key.</summary>
     /// <param name="key">A nonempty logical name for the reusable configuration.</param>
     internal SpriteTemplate(string key)

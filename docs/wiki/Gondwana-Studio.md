@@ -384,9 +384,9 @@ panes so both are visible.
 
 | Saved resource | Drop targets |
 | --- | --- |
-| GTS frame | GANI frame sequence, GSCN scene cell, GSPR sprite |
-| GANI animation | GSCN scene cell, GSPR sprite |
-| GSCN scene layer | GSPR sprite |
+| GTS frame | GANI frame sequence, GSCN scene cell, GSPR template |
+| GANI animation | GSCN scene cell, GSPR template |
+| GSPR template | GSCN scene layer |
 
 On release, Studio asks for any missing selection. Multi-definition files
 require an exact member. GTS requires frame coordinates, and GSCN requires a
@@ -475,7 +475,7 @@ The importer analyzes before writing, reports diagnostics, stages output, and va
 
 ## Scene Viewer integration
 
-In the GSCN **Scene Preview**, use **Show Sprites** to view authored GSPR instances. Arrange the GSPR and GSCN documents side by side and drag a sprite row onto the selected, visible scene layer. Click or drag an existing preview sprite to select or reposition it. Hold **Alt** for fractional grid positions. The GSPR document owns the placement, Undo and Redo, and saving. Save it beside the scene or its containing archive so Scene Viewer can discover it. See [visual sprite placement](GSCN-Files#visual-sprite-placement).
+In **Scene Preview**, select a layer and drag a saved GSPR template onto it. Repeat the drop for additional actors. **Placements** also supports inline sprites and explicit template overrides. Moving or removing a placement edits the destination scene and uses its undo history. See [visual sprite placement](GSCN-Files#visual-sprite-placement).
 
 The reusable GSCN editor includes **View Scene**, so the command is available in Studio as well as the standalone Scene editor.
 
@@ -604,7 +604,7 @@ Edit menu always targets the active document; scene edits do not affect other ta
 The GAF Preview pane now displays raw images/icons, GTS source images with alpha
 masking, raw audio and GSND playback, GANI animation, static GSCN scenes, and
 representative GSPR frames. Compact selectors choose logical definitions and
-GSND resources/GSPR sprites. Audio never starts on selection; GANI provides
+GSND resources. Audio never starts on selection; GANI provides
 Play/Pause/Stop and GSCN provides zoom and Fit. GSND's own Preview pane shares
 the audio player. Video uses Gondwana.Video with explicitly started Play/Resume,
 Pause, Stop, seek where supported, volume and independent Mute. Frames fit the

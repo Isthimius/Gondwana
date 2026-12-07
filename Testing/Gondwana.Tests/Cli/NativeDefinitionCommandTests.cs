@@ -1,3 +1,5 @@
+using System.Text;
+using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Cli.Commands.Definitions;
 using Spectre.Console;
@@ -24,6 +26,26 @@ public sealed partial class SemanticAssetPackTests
         });
 
         return app.Run(args);
+    }
+
+    /// <summary>Scene inspection resolves an implicit packed sprite template using its registry key semantics.</summary>
+    [Fact]
+    public void NativeSceneInspectionMatchesImplicitPackedTemplateWithoutRegardToCase()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Output)!);
+
+        using (var archive = AssetsFile.LoadOrCreate(Output, null, false, register: false))
+        {
+            using var templates = new MemoryStream(Encoding.UTF8.GetBytes(
+                """{"Definitions":[{"Key":"Decoy"},{"Key":"Guard","Visible":true}]}"""));
+            using var scene = new MemoryStream(Encoding.UTF8.GetBytes(
+                """{"Definitions":[{"ID":"map","Layers":[{"ID":"actors","Columns":2,"Rows":2,"Sprites":[{"TemplateKey":"GUARD"}]}]}]}"""));
+            archive.Add(AssetTypes.SpriteDefinition, "characters.gspr", templates);
+            archive.Add(AssetTypes.SceneDefinition, "map.gscn", scene);
+            archive.Save();
+        }
+
+        Assert.Equal(0, RunDefinition("scene-validate", Output, "--entry", "map.gscn"));
     }
 
     /// <summary>All four formats support loose and encrypted packed multi-member inspection.</summary>

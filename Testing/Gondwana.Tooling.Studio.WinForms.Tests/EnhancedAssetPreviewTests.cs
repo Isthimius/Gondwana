@@ -3,6 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Audio;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
@@ -18,6 +19,63 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed partial class CompositionTests
 {
+    [Fact]
+    public void PackedSceneResolvesImplicitTemplatesAndPreservesOtherContentWhenOneIsMissing() => RunSta(root =>
+    {
+        string path = CreatePreviewArchive(root, "preview.gaf", Color.LimeGreen);
+        using var archive = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        var templates = new SpriteDefinitionDocument
+        {
+            Definitions =
+        [
+            new() { Key = "Decoy" },
+            new() { Key = "Guard", Visible = true, AnimationKey = "water.flow", StartAnimation = true },
+            new() { Key = "Torch", Visible = true, Frame = new() { Tilesheet = "terrain" } }
+        ]
+        };
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(SpriteDefinitionSerializer.Instance.ToDocumentJson(templates)));
+        archive.Add(AssetTypes.SpriteDefinition, "actors.gspr", stream);
+        archive.Save();
+        int reads = 0;
+        using var packages = new AssetPackageCatalog
+        {
+            OpenAssetOverride = (_, type, entry) =>
+            {
+                if (type == AssetTypes.SpriteDefinition)
+                    reads++;
+
+                return AssetPackageCatalog.OpenExactAsset(archive, type, entry);
+            }
+        };
+        using var session = new AssetPreviewSession(new(path, AssetTypes.SceneDefinition, "map.gscn"), packages, CancellationToken.None);
+        var scene = PreviewScene("preview.gaf");
+        var torch = SceneSpriteSourceDefinition.Packed("torch", "preview.gaf", "actors.gspr");
+        torch.GsprPath = "unused.gspr";
+        scene.SpriteSources.Add(torch);
+        scene.Layers[0].Sprites = [new() { TemplateKey = "GUARD" }, new() { TemplateKey = "torch" }, new() { TemplateKey = "Missing" }];
+        var content = session.Load(scene);
+        Assert.Equal(1, reads);
+        Assert.Same(scene, content.Scene);
+        Assert.Contains("Missing", content.Metadata);
+        var renderer = content.SceneRenderer!;
+        Assert.Equal(2, renderer.Placements.Count);
+        var animated = renderer.Placements[0];
+        Assert.NotNull(animated.Artwork);
+        var previous = SpriteManager.Instance.SizeNewSpritesToSceneLayer;
+
+        try
+        {
+            SpriteManager.Instance.SizeNewSpritesToSceneLayer = false;
+            var projection = renderer.GetProjection(scene.Layers[0]);
+            Assert.Equal(Size.Empty, animated.Bounds(projection, PointF.Empty).Size);
+            Assert.Equal(new Size(16, 16), renderer.Placements[1].Bounds(projection, PointF.Empty).Size);
+        }
+        finally
+        {
+            SpriteManager.Instance.SizeNewSpritesToSceneLayer = previous;
+        }
+    });
+
     [Fact]
     public void EnhancedPreviewLooseReadsAllowAtomicReplacementWithoutChangingTheirSnapshot() => RunSta(root =>
     {
@@ -145,7 +203,20 @@ public sealed partial class CompositionTests
         Assert.False(player.IsPlaying);
 
         var scene = PreviewScene("preview.gaf");
+        var spritePath = Path.Combine(root, "actors.gspr");
+        SpriteDefinitionSerializer.Instance.SaveAll(spritePath,
+            [new() { Key = "hidden" }, new() { Key = "actor", Visible = true, Frame = new() { Tilesheet = "terrain" } }]);
+        var authoredSource = SceneSpriteSourceDefinition.Loose("actor", "actors.gspr");
+        authoredSource.AssetsFilePath = "unused.gaf";
+        authoredSource.AssetEntryName = "unused.gspr";
+        scene.SpriteSources.Add(authoredSource);
+        scene.Layers[0].Sprites.Add(new() { TemplateKey = "actor", Overrides = new() { NudgeX = 3 } });
+        scene.Layers[0].Sprites.Add(new() { Configuration = new() { Visible = true, Frame = new() { Tilesheet = "terrain" } } });
         var scenePreview = session.Load(scene);
+        var placements = scenePreview.SceneRenderer!.Placements;
+        Assert.Equal(2, placements.Count);
+        Assert.Equal(3, placements[0].Sprite.NudgeX);
+        Assert.All(placements, placement => Assert.NotNull(placement.Artwork));
         Assert.False(scenePreview.SceneBounds.IsEmpty);
         using var sceneControl = new SceneAssetPreviewControl(scene, scenePreview.SceneRenderer!, scenePreview.SceneBounds);
         using var host = new Form { Opacity = 0, ShowInTaskbar = false };
@@ -153,17 +224,17 @@ public sealed partial class CompositionTests
         AssertRenderedColor(sceneControl, Color.LimeGreen);
         Assert.False(sceneControl.AllowDrop);
 
-        var sprite = new SpriteInstanceDefinition { Nickname = "hero", AnimationKey = "water.flow", StartAnimation = true };
-        var collection = new SpriteDefinition
+        var sprite = new SpriteDefinition
         {
-            Key = "actors",
-            AnimationSources = [SpriteAnimationSourceDefinition.Packed("water.flow", "preview.gaf", "definitions/water.gani")],
-            SceneSources = [SpriteSceneSourceDefinition.Loose("missing", "not-needed.gscn")],
-            Sprites = [sprite]
+            Key = "hero",
+            AnimationKey = "water.flow",
+            StartAnimation = true,
+            Visible = true,
+            AnimationSources = [SpriteAnimationSourceDefinition.Packed("water.flow", "preview.gaf", "definitions/water.gani")]
         };
-        var spritePreview = session.Load(collection, sprite);
+        var spritePreview = session.Load(sprite);
         AssertPreviewColor(spritePreview.SpriteSource!.Image!, Color.LimeGreen);
-        Assert.Equal("hero", spritePreview.Sprite!.Nickname);
+        Assert.Equal("hero", spritePreview.Sprite!.Key);
         Assert.Equal("terrain", spritePreview.SpriteFrame!.Tilesheet);
     });
 

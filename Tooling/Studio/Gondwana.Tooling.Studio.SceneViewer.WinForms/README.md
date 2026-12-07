@@ -76,11 +76,7 @@ The viewer scans only the content root, non-recursively, for loose `.gts`, `.gan
 
 Multiple matching loose definitions fail; multiple matching packed definitions fail when no loose match overrides them. Files, archives, and entries are processed in ordinal order, and conflict errors list source paths and packed entry names.
 
-After scene/layer materialization, adjacent GSPR documents contribute only entries whose `SceneId` matches the viewed scene using ordinal comparison. Other scene entries are validated but not instantiated, and `SceneSources` never cause other scenes to load. Only selected sprites' frame tilesheets are required; their document's `TilesheetSources` supply fallback locations. Sprites use normal runtime layer, position, frame, and state materialization.
-
-Across documents, a matching non-empty ID **or** non-empty nickname identifies a duplicate sprite. Loose entries override matching packed entries. Duplicate identities among surviving loose or packed entries fail; anonymous entries with neither identity remain distinct. Each complete GSPR document is structurally validated, even if some entries target another scene or are overridden. Source documents are not changed. The combined filtered sprite collection does not claim the provenance of any single source document.
-
-This is a Viewer convention; the portable definition schemas and runtime serializers retain their existing explicit behavior.
+The viewer loads the template keys referenced by the selected scene. A declared GSPR source selects an exact loose document or GAF entry and logical member. Without a declared source, the viewer consults its content catalog. It loads required tilesheets and animation cycles before registering templates and finally materializing GSCN. Every sprite starts on the layer that owns its placement. Anonymous and repeated placements each create independent sprites.
 
 ## View Scene from tooling
 

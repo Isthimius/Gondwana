@@ -34,7 +34,7 @@ package "Companion UI library" {
 package "Gondwana core" {
   [Engine singleton\nsimulation and frame cadence] as Engine
   [Input pollers / timers\nmovement / collisions] as Simulation
-  [Scene / SceneLayer / Tile\nSprite / Animation] as Content
+  [Scene / SceneLayer / Tile\nSprite / SpriteTemplate / Animation] as Content
   [RenderSurfaceHost\nViewManager / Camera / Viewport] as Surface
   [BitmapBackbuffer\nCPU dirty rectangles] as CPU
   [GpuBackbuffer\nGPU full-surface rendering] as GPU
@@ -61,7 +61,7 @@ Managers --> Content : registered resources
 Engine --> Services : configure / observe / dispatch
 Game --> Persistence : explicit content loading / capture
 [Authoring tools] --> Persistence : independent singleton access
-Persistence --> Content : capture / materialize
+Persistence --> Content : GSPR registers templates\nGSCN materializes scene placements
 Engine --> Presentation : foreground updates
 Widgets --> Engine : depends on core
 Engine --> Surface : foreground rendering

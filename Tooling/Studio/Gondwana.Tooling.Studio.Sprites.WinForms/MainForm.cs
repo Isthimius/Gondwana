@@ -91,7 +91,7 @@ internal sealed partial class MainForm : Form
             file,
             "Add G&SCN…",
             Keys.Control | Keys.Shift | Keys.A,
-            ChooseScenes);
+            ChooseAnimations);
 
         var openDirectoryItem = Add(
             file,
@@ -247,11 +247,11 @@ internal sealed partial class MainForm : Form
                 case ".gspr":
                     OpenDocument(path);
                     break;
+                case ".gani":
+                    EnsureEditor().AddAnimationSources([path]);
+                    break;
                 case ".gts":
                     EnsureEditor().AddTilesheetSources([path]);
-                    break;
-                case ".gscn":
-                    EnsureEditor().AddSceneSources([path]);
                     break;
             }
         };
@@ -419,7 +419,7 @@ internal sealed partial class MainForm : Form
 
         return extension.Equals(".gspr", StringComparison.OrdinalIgnoreCase) ||
                extension.Equals(".gts", StringComparison.OrdinalIgnoreCase) ||
-               extension.Equals(".gscn", StringComparison.OrdinalIgnoreCase);
+               extension.Equals(".gani", StringComparison.OrdinalIgnoreCase);
     }
 
     private void OpenFiles()
@@ -451,17 +451,17 @@ internal sealed partial class MainForm : Form
             EnsureEditor().AddTilesheetSources(dialog.FileNames);
     }
 
-    private void ChooseScenes()
+    private void ChooseAnimations()
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "Gondwana scenes|*.gscn",
+            Filter = "Gondwana animations|*.gani",
             Multiselect = true,
             InitialDirectory = _directory
         };
 
         if (dialog.ShowDialog(this) == DialogResult.OK)
-            EnsureEditor().AddSceneSources(dialog.FileNames);
+            EnsureEditor().AddAnimationSources(dialog.FileNames);
     }
 
     private SpriteEditorDocument EnsureEditor()

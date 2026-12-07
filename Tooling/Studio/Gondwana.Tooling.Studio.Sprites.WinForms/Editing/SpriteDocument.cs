@@ -61,39 +61,6 @@ public sealed partial class SpriteDocument
         before.Record(History, "Change animation sources");
     }
 
-    /// <summary>Adds a validated packed scene dependency; rejects conflicting logical identities.</summary>
-    public void AddPackedSceneSource(string id, string archivePath, string entryName) =>
-        AddPackedSceneSource(
-            Definition,
-            id,
-            archivePath,
-            entryName);
-
-    private void AddPackedSceneSource(
-        SpriteDefinition member,
-        string id,
-        string archivePath,
-        string entryName)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        ArgumentException.ThrowIfNullOrWhiteSpace(archivePath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
-
-        if (member.SceneSources.Any(source => string.Equals(source.SceneId, id, StringComparison.Ordinal)))
-            throw new InvalidOperationException(
-                $"A scene source named '{id}' already exists. Remove the existing source before adding another.");
-
-        var before = new ModelSnapshot(member.SceneSources);
-
-        member.SceneSources.Add(
-            SpriteSceneSourceDefinition.Packed(
-                id,
-                Path.GetRelativePath(BaseDirectory, Path.GetFullPath(archivePath)),
-                entryName));
-
-        before.Record(History, "Change scene sources");
-    }
-
     /// <summary>Gets the selected mutable logical definition; direct edits require <see cref="MarkChanged"/>.</summary>
     public SpriteDefinition Definition { get; private set; }
 
@@ -169,63 +136,7 @@ public sealed partial class SpriteDocument
         return document;
     }
 
-    /// <summary>Adds a sprite instance with a new GUID and unique nickname to the selected definition and marks it dirty.</summary>
-    /// <returns>The new mutable sprite instance definition.</returns>
-    public SpriteInstanceDefinition AddSprite()
-    {
-        var sprite = new SpriteInstanceDefinition { Id = Guid.NewGuid(), Nickname = UniqueName("sprite") };
-
-        History.Insert(
-            "Add sprite instance",
-            Definition.Sprites,
-            Definition.Sprites.Count,
-            sprite);
-
-        return sprite;
-    }
-
-    /// <summary>Deep-copies a sprite instance into the selected definition with a new GUID and unique nickname.</summary>
-    /// <param name="source">Sprite instance to copy through native serialization.</param>
-    /// <returns>The added mutable instance; the document is marked dirty.</returns>
-    public SpriteInstanceDefinition DuplicateSprite(SpriteInstanceDefinition source)
-    {
-        var sprite = SpriteDefinitionSerializer.Instance
-            .FromJson(SpriteDefinitionSerializer.Instance.ToJson(new() { Sprites = [source] })).Sprites[0];
-
-        sprite.Id = Guid.NewGuid();
-        sprite.Nickname = UniqueName(source.Nickname ?? "sprite");
-
-        History.Insert(
-            "Add sprite instance",
-            Definition.Sprites,
-            Definition.Sprites.Count,
-            sprite);
-
-        return sprite;
-    }
-
-    /// <summary>Removes a sprite instance from the selected definition and marks the document dirty when found.</summary>
-    /// <param name="sprite">The instance definition to remove.</param>
-    /// <returns>True if removed; false if absent.</returns>
-    public bool RemoveSprite(SpriteInstanceDefinition sprite)
-    {
-        return History.Remove("Remove sprite instance", Definition.Sprites, sprite);
-    }
-
-    private string UniqueName(string basis)
-    {
-        var name = basis;
-
-        for (int i = 2; Definition.Sprites.Any(sprite => sprite.Nickname == name); i++)
-            name = basis + "-" + i;
-
-        return name;
-    }
-
-    /// <summary>Replaces matching tilesheet source entries in the selected definition and marks the document dirty.</summary>
-    /// <param name="name">Logical tilesheet name, matched using case-sensitive comparison.</param>
-    /// <param name="path">Loose GTS file path; normalized against the process current directory and stored relative to the document.</param>
-    /// <remarks>Does not load the dependency or verify that its logical member exists.</remarks>
+    /// <summary>Records a loose tilesheet source for this template.</summary>
     public void SetLooseTilesheetSource(string name, string path)
     {
         path = Path.GetFullPath(path);
@@ -250,33 +161,6 @@ public sealed partial class SpriteDocument
     /// <summary>Replaces matching scene source entries in the selected definition and marks the document dirty.</summary>
     /// <param name="id">Logical scene ID, matched using case-sensitive comparison.</param>
     /// <param name="path">Loose GSCN file path; normalized against the process current directory and stored relative to the document.</param>
-    /// <remarks>Does not load the dependency or verify that its logical member exists.</remarks>
-    public void SetLooseSceneSource(string id, string path) => SetLooseSceneSource(Definition, id, path);
-
-    private void SetLooseSceneSource(SpriteDefinition member, string id, string path)
-    {
-        path = Path.GetFullPath(path);
-
-        if (member.SceneSources.Any(source => source.SceneId == id &&
-                                              source.Kind == SpriteSceneSourceKind.LooseDefinitionFile &&
-                                              !string.IsNullOrWhiteSpace(source.GscnPath) && string.Equals(
-                                                  ResolveReferencePath(source.GscnPath),
-                                                  path,
-                                                  StringComparison.OrdinalIgnoreCase)))
-            return;
-
-        var before = new ModelSnapshot(member.SceneSources);
-        member.SceneSources.RemoveAll(source => source.SceneId == id);
-
-        member.SceneSources.Add(
-            SpriteSceneSourceDefinition.Loose(id, Path.GetRelativePath(BaseDirectory, Path.GetFullPath(path))));
-
-        before.Record(History, "Change scene sources");
-    }
-
-    /// <summary>Replaces matching animation source entries in the selected definition and marks the document dirty.</summary>
-    /// <param name="key">Logical animation key, matched using case-insensitive comparison.</param>
-    /// <param name="path">Loose GANI file path; normalized against the process current directory and stored relative to the document.</param>
     /// <remarks>Does not load the dependency or verify that its logical member exists.</remarks>
     public void SetLooseAnimationSource(string key, string path)
     {
@@ -337,7 +221,7 @@ public sealed partial class SpriteDocument
 
         // Identity ambiguity is never allowed, even when saving an incomplete authoring draft.
         if (_definitions.Any(member => string.IsNullOrWhiteSpace(member.Key)) ||
-            _definitions.Select(member => member.Key).Distinct(StringComparer.Ordinal).Count() != _definitions.Count)
+            _definitions.Select(member => member.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() != _definitions.Count)
             throw new InvalidDataException("Every definition needs a unique, non-empty logical identity.");
 
         path = Path.GetFullPath(path);
@@ -381,12 +265,6 @@ public sealed partial class SpriteDocument
             {
                 member.TilesheetSources[j].GtsPath = persisted.TilesheetSources[j].GtsPath;
                 member.TilesheetSources[j].AssetsFilePath = persisted.TilesheetSources[j].AssetsFilePath;
-            }
-
-            for (int j = 0; j < member.SceneSources.Count; j++)
-            {
-                member.SceneSources[j].GscnPath = persisted.SceneSources[j].GscnPath;
-                member.SceneSources[j].AssetsFilePath = persisted.SceneSources[j].AssetsFilePath;
             }
 
             for (int j = 0; j < member.AnimationSources.Count; j++)
@@ -436,20 +314,12 @@ public sealed partial class SpriteDocument
     }
 
     /// <summary>Duplicates and selects the current definition with a unique identity and marks the document dirty.</summary>
-    /// <returns>The independent copy, with new sprite GUIDs and nonempty nicknames suffixed by the new definition key.</returns>
+    /// <returns>The independent copy, with a new template key.</returns>
     public SpriteDefinition DuplicateDefinition()
     {
         var definition = SpriteDefinitionSerializer.Instance.FromJson(SpriteDefinitionSerializer.Instance.ToJson(Definition));
         definition.Source = Definition.Source;
         definition.Key = UniqueDefinitionIdentity(Definition.Key + "-copy");
-
-        foreach (var sprite in definition.Sprites)
-        {
-            sprite.Id = Guid.NewGuid();
-
-            if (!string.IsNullOrWhiteSpace(sprite.Nickname))
-                sprite.Nickname += "-" + definition.Key;
-        }
 
         AddMembers([definition], "Duplicate sprite definition");
         return definition;
@@ -486,7 +356,7 @@ public sealed partial class SpriteDocument
     }
 
     /// <summary>Renames the selected member and marks the document dirty, without rewriting references in other documents.</summary>
-    /// <param name="identity">The new case-sensitive logical identity.</param>
+    /// <param name="identity">The new logical template key.</param>
     /// <exception cref="ArgumentNullException"><paramref name="identity"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="identity"/> is empty or whitespace.</exception>
     /// <exception cref="InvalidDataException">Another member already uses the identity.</exception>
@@ -494,7 +364,7 @@ public sealed partial class SpriteDocument
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identity);
 
-        if (_definitions.Any(member => !ReferenceEquals(member, Definition) && member.Key == identity))
+        if (_definitions.Any(member => !ReferenceEquals(member, Definition) && string.Equals(member.Key, identity, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidDataException($"Duplicate definition identity '{identity}'.");
 
         var member = Definition;
@@ -537,12 +407,6 @@ public sealed partial class SpriteDocument
                     source.AssetsFilePath = Rebase(source.AssetsFilePath);
                 }
 
-                foreach (var source in clone.SceneSources ?? [])
-                {
-                    source.GscnPath = Rebase(source.GscnPath);
-                    source.AssetsFilePath = Rebase(source.AssetsFilePath);
-                }
-
                 foreach (var source in clone.AnimationSources ?? [])
                 {
                     source.GaniPath = Rebase(source.GaniPath);
@@ -553,7 +417,7 @@ public sealed partial class SpriteDocument
             },
             member => member.Key,
             (member, identity) => member.Key = identity,
-            "sprites");
+            "sprites", StringComparer.OrdinalIgnoreCase);
 
         if (imported.Count == 0)
             return 0;
@@ -566,7 +430,7 @@ public sealed partial class SpriteDocument
     {
         var candidate = basis;
 
-        for (int i = 2; _definitions.Any(member => member.Key == candidate); i++)
+        for (int i = 2; _definitions.Any(member => string.Equals(member.Key, candidate, StringComparison.OrdinalIgnoreCase)); i++)
             candidate = basis + "-" + i;
 
         return candidate;

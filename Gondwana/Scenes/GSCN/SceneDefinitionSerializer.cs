@@ -1,6 +1,7 @@
 using Gondwana.Assets;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Serialization;
 using Newtonsoft.Json;
@@ -141,8 +142,15 @@ public sealed partial class SceneDefinitionSerializer
             Source = SceneDefinitionSource.Generated()
         };
 
+        var sprites = SpriteManager.Instance.AllSprites.Where(sprite => !sprite._pendingDispose && sprite.SceneLayer.Scene == scene)
+            .ToLookup(sprite => sprite.SceneLayer);
+
         foreach (var layer in scene.SceneLayers)
-            definition.Layers.Add(CreateLayerDefinition(layer));
+        {
+            var member = CreateLayerDefinition(layer);
+            member.Sprites.AddRange(sprites[layer].Select(CapturePlacement));
+            definition.Layers.Add(member);
+        }
 
         if (!includeAuthoringReferences)
             return definition;
@@ -153,9 +161,29 @@ public sealed partial class SceneDefinitionSerializer
         var tilesheets = new HashSet<string>(StringComparer.Ordinal);
         var animations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var tile in definition.Layers.SelectMany(layer => layer.Tiles))
+        var placements = definition.Layers.SelectMany(layer => layer.Sprites).ToList();
+        var templateKeys = placements.Select(placement => placement.TemplateKey).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var key in templateKeys)
         {
-            if (tile.Frame?.Tilesheet is { Length: > 0 } name && tilesheets.Add(name))
+            var template = SpriteManager.Instance.GetTemplate(key);
+            var source = template is null ? null : DefinitionDependencyProvenance.ForTemplate(template);
+
+            if (source?.FilePath is { } loose)
+                definition.SpriteSources.Add(SceneSpriteSourceDefinition.Loose(key, loose));
+            else if (source?.AssetsFilePath is { } archive && source.AssetEntryName is { } entry)
+                definition.SpriteSources.Add(SceneSpriteSourceDefinition.Packed(key, archive, entry));
+        }
+
+        var dependencies = definition.Layers.SelectMany(layer => layer.Tiles)
+            .Select(tile => (Sheet: tile.Frame?.Tilesheet, Animation: tile.AnimationKey))
+            .Concat(placements.Select(placement => (
+                placement.Configuration?.Frame?.Tilesheet ?? placement.Overrides?.Frame?.Tilesheet,
+                placement.Configuration?.AnimationKey ?? placement.Overrides?.AnimationKey)));
+
+        foreach (var (sheet, animation) in dependencies)
+        {
+            if (sheet is { Length: > 0 } name && tilesheets.Add(name))
             {
                 var source = DefinitionDependencyProvenance.ForTilesheet(
                     TilesheetRegistry.Instance.GetOrNull(name));
@@ -166,7 +194,7 @@ public sealed partial class SceneDefinitionSerializer
                     definition.TilesheetSources.Add(SceneTilesheetSourceDefinition.Packed(name, archive, entry));
             }
 
-            if (tile.AnimationKey is { Length: > 0 } key)
+            if (animation is { Length: > 0 } key)
             {
                 foreach (var (animationKey, source) in
                          DefinitionDependencyProvenance.ForAnimationChain(key, animations))
@@ -253,9 +281,9 @@ public sealed partial class SceneDefinitionSerializer
 
             return scene;
         }
-        catch
+        catch (Exception failure)
         {
-            scene.Dispose();
+            RollbackScenes([scene], failure);
             throw;
         }
     }
@@ -303,7 +331,9 @@ public sealed partial class SceneDefinitionSerializer
 
         try
         {
-            var definition = JsonConvert.DeserializeObject<SceneDefinition>(json, Settings);
+            var definition = DefinitionDocumentJson.DeserializeMember<SceneDefinition>(
+                Newtonsoft.Json.Linq.JObject.Parse(json), Settings, runtimeOnly, out bool discardedSources,
+                nameof(SceneDefinition.TilesheetSources), nameof(SceneDefinition.AnimationSources), nameof(SceneDefinition.SpriteSources));
 
             if (definition is null)
             {
@@ -314,14 +344,19 @@ public sealed partial class SceneDefinitionSerializer
                 throw new InvalidDataException($"Failed to deserialize {source}. Result was null.");
             }
 
+            definition.DiscardedAuthoringSources = discardedSources;
             definition.CollisionGroups ??= [];
             definition.CollisionProfiles ??= [];
             definition.TilesheetSources ??= [];
             definition.AnimationSources ??= [];
+            definition.SpriteSources ??= [];
             definition.Layers ??= [];
 
             if (!runtimeOnly)
             {
+                if (definition.SpriteSources.Any(source => source is null))
+                    throw new InvalidDataException("GSCN SpriteSources cannot contain null entries.");
+
                 for (int i = 0; i < definition.TilesheetSources.Count; i++)
                 {
                     if (definition.TilesheetSources[i] is null)
@@ -349,6 +384,7 @@ public sealed partial class SceneDefinitionSerializer
                     throw new InvalidDataException("GSCN Layers cannot contain null entries.");
 
                 layer.Tiles ??= [];
+                layer.Sprites ??= [];
             }
 
             return definition;
@@ -467,6 +503,9 @@ public sealed partial class SceneDefinitionSerializer
             var tile = layer[tileDefinition.X, tileDefinition.Y]!;
             MaterializeTile(tile, tileDefinition);
         }
+
+        foreach (var placement in definition.Sprites ?? [])
+            MaterializePlacement(layer, placement);
     }
 
     private static void MaterializeTile(

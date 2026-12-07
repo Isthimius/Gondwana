@@ -44,7 +44,7 @@ internal sealed class PackDefinitionDocument
             AssetTypes.TilesheetDefinition => TilesheetDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             AssetTypes.AnimationDefinition => AnimationDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             AssetTypes.SceneDefinition => SceneDefinitionSerializer.Instance.FromDocumentJson(json, identity),
-            AssetTypes.SpriteDefinition => SpriteDefinitionSerializer.Instance.FromDocumentJson(json, identity),
+            AssetTypes.SpriteDefinition => SpriteDefinitionSerializer.Instance.FromDocumentJson(json),
             AssetTypes.AudioDefinition => AudioDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             _ => throw new ArgumentOutOfRangeException(nameof(type))
         };
@@ -156,6 +156,14 @@ internal sealed class PackDefinitionDocument
                                      source.AssetEntryName))
                             yield return reference;
 
+                    foreach (var source in scene.SpriteSources)
+                        foreach (var reference in Resolve(
+                                     AssetTypes.SpriteDefinition,
+                                     source.GsprPath,
+                                     source.AssetsFilePath,
+                                     source.AssetEntryName))
+                            yield return reference;
+
                     break;
                 case SpriteDefinition sprites:
                     foreach (var source in sprites.TilesheetSources)
@@ -170,14 +178,6 @@ internal sealed class PackDefinitionDocument
                         foreach (var reference in Resolve(
                                      AssetTypes.AnimationDefinition,
                                      source.GaniPath,
-                                     source.AssetsFilePath,
-                                     source.AssetEntryName))
-                            yield return reference;
-
-                    foreach (var source in sprites.SceneSources)
-                        foreach (var reference in Resolve(
-                                     AssetTypes.SceneDefinition,
-                                     source.GscnPath,
                                      source.AssetsFilePath,
                                      source.AssetEntryName))
                             yield return reference;

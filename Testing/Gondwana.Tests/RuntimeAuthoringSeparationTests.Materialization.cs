@@ -44,7 +44,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
         {
             "gani" => $$"""{"Key":"{{name}}","NextCycleKey":"separation-idle","Frames":[{"Tilesheet":"separation-terrain","RegionName":"default","XTile":1}]}""",
             "gscn" => $$"""{"ID":"{{name}}","Layers":[{"ID":"layer","Columns":1,"Rows":1,"Tiles":[{"Frame":{"Tilesheet":"separation-terrain","RegionName":"default","XTile":1},"AnimationKey":"separation-idle"}]}]}""",
-            "gspr" => $$"""{"Key":"{{name}}","Sprites":[{"Id":"{{Guid.NewGuid()}}","Nickname":"{{name}}","SceneId":"separation-world","SceneLayerId":"ground","Frame":{"Tilesheet":"separation-terrain","RegionName":"default","XTile":1},"AnimationKey":"separation-idle"}]}""",
+            "gspr" => $$"""{"Key":"{{name}}","Frame":{"Tilesheet":"separation-terrain","RegionName":"default","XTile":1},"AnimationKey":"separation-idle"}""",
             _ => throw new ArgumentOutOfRangeException(nameof(format))
         });
 
@@ -62,11 +62,11 @@ public sealed partial class RuntimeAuthoringSeparationTests
                  {
                      ("TilesheetSources", "Tilesheet", "GtsPath"),
                      ("AnimationSources", "AnimationKey", "GaniPath"),
-                     ("SceneSources", "SceneId", "GscnPath")
+                     ("SpriteSources", "TemplateKey", "GsprPath")
                  })
         {
             if (metadata == "omitted" || (format == "gani" && collection != "TilesheetSources") ||
-                (format == "gscn" && collection == "SceneSources"))
+                (format == "gspr" && collection == "SpriteSources"))
                 continue;
 
             var source = new JObject { [identity] = "unused", [path] = "does-not-exist.definition" };
@@ -118,8 +118,8 @@ public sealed partial class RuntimeAuthoringSeparationTests
             ? SceneDefinitionSerializer.Instance.ToAllScenes(new() { Definitions = definitions.Cast<SceneDefinition>().ToList() }).Cast<object>().ToArray()
             : [SceneDefinitionSerializer.Instance.ToScene(scene)],
         SpriteDefinition sprites => document
-            ? SpriteDefinitionSerializer.Instance.ToAllSprites(new() { Definitions = definitions.Cast<SpriteDefinition>().ToList() }).SelectMany(group => group).Cast<object>().ToArray()
-            : SpriteDefinitionSerializer.Instance.ToSprites(sprites).Cast<object>().ToArray(),
+            ? SpriteDefinitionSerializer.Instance.ToAllTemplates(new() { Definitions = definitions.Cast<SpriteDefinition>().ToList() }).Cast<object>().ToArray()
+            : [SpriteDefinitionSerializer.Instance.ToTemplate(sprites)],
         _ => throw new ArgumentOutOfRangeException(nameof(definitions))
     };
 
@@ -138,11 +138,10 @@ public sealed partial class RuntimeAuthoringSeparationTests
                 Assert.Equal(1, tile.CurrentFrame.XTile);
                 Assert.Equal("separation-idle", tile.TileAnimator.CurrentCycle.CycleKey);
                 break;
-            case Sprite sprite:
-                Assert.Equal("separation-terrain", sprite.CurrentFrame.Tilesheet.Name);
-                Assert.Equal(1, sprite.CurrentFrame.XTile);
-                Assert.Equal("separation-world", sprite.SceneLayer.Scene.ID);
-                Assert.Equal("separation-idle", sprite.TileAnimator.CurrentCycle.CycleKey);
+            case SpriteTemplate sprite:
+                Assert.Equal("separation-terrain", sprite.Frame.Tilesheet.Name);
+                Assert.Equal(1, sprite.Frame.XTile);
+                Assert.Equal("separation-idle", sprite.AnimationKey);
                 break;
         }
     }
@@ -151,7 +150,9 @@ public sealed partial class RuntimeAuthoringSeparationTests
     {
         foreach (var instance in instances)
         {
-            if (instance is Sprite sprite)
+            if (instance is SpriteTemplate template)
+                SpriteManager.Instance.RemoveTemplate(template);
+            else if (instance is Sprite sprite)
             {
                 SpriteManager.Instance.RemoveImmediately(sprite);
             }

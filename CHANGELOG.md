@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ## Gondwana
 
+- **Breaking change**. GSPR members define reusable sprite templates. GSCN layers store template-based and inline sprite placements. Load templates with `LoadTemplate` or `LoadAllTemplates` before loading a scene. Saving a scene captures its live sprites. The former placed-sprite GSPR schema and its live-sprite load, save and capture APIs have been removed.
+
 ### Added
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
 - Add SimulationUpdating event with simulation delta ([#602](https://github.com/Isthimius/Gondwana/pull/602))

@@ -7,7 +7,6 @@ using Gondwana.Physics.Movement;
 using Gondwana.Rendering.Backbuffers;
 using Gondwana.Rendering.Views;
 using Gondwana.Scenes;
-using Gondwana.Serialization;
 
 namespace Gondwana.Drawing.Sprites;
 
@@ -16,8 +15,10 @@ namespace Gondwana.Drawing.Sprites;
 /// </summary>
 public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntity, IDisposable
 {
-    /// <summary>Gets or sets the logical definition group that materialized this object.</summary>
-    internal DefinitionProvenance? DefinitionProvenance { get; set; }
+    /// <summary>Gets the originating template, retained for identity only. Live properties are independent.</summary>
+    public SpriteTemplate? Template { get; internal set; }
+
+    internal bool IsScenePlacement { get; set; }
 
     /// <summary>
     /// Occurs when the sprite position changes.
@@ -128,6 +129,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
 
         animator = new Animator(this);
 
+        Template = sprite.Template;
         frame = sprite.frame;
         CopyCollisionSettingsFrom(sprite);
         _horizAlign = sprite._horizAlign;

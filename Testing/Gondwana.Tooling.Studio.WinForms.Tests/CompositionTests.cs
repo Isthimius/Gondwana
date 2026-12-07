@@ -50,12 +50,11 @@ public sealed partial class CompositionTests
 
         if (model.Editor is SpriteEditorControl sprites)
         {
-            foreach (var name in new[] { "player", "guard-01", "guard-02" })
+            sprites.Document.RenameDefinition("player");
+            foreach (var key in new[] { "guard-01", "guard-02" })
             {
-                var entry = sprites.Document.AddSprite();
-                entry.Nickname = name;
-                entry.SceneId = "level";
-                entry.SceneLayerId = "actors";
+                sprites.Document.AddDefinition();
+                sprites.Document.RenameDefinition(key);
             }
         }
 
@@ -132,7 +131,7 @@ public sealed partial class CompositionTests
         if (reopened.Document.Editor is SpriteEditorControl restoredSprites)
             Assert.Equal(
                 new[] { "player", "guard-01", "guard-02" },
-                restoredSprites.Document.Definition.Sprites.Select(sprite => sprite.Nickname));
+                restoredSprites.Document.Definitions.Select(template => template.Key));
 
         Assert.Equal(
             model.PaneNames.Count,

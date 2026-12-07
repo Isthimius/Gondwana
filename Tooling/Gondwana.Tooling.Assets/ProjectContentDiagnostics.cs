@@ -173,17 +173,20 @@ public sealed class ProjectContentDiagnostics
                                 if (tile.Frame is { } frame)
                                     CheckFrame(sheets, content.Location, identity, frame.Tilesheet, frame.RegionName, frame.XTile, frame.YTile);
                             }
+
+                            foreach (var placement in layer.Sprites)
+                            {
+                                cancellation.ThrowIfCancellationRequested();
+
+                                if ((placement.Configuration?.Frame ?? placement.Overrides?.Frame) is { } artworkFrame)
+                                    CheckFrame(sheets, content.Location, identity, artworkFrame.Tilesheet, artworkFrame.RegionName, artworkFrame.XTile, artworkFrame.YTile);
+                            }
                         }
 
                         break;
                     case SpriteDefinition sprites:
-                        foreach (var sprite in sprites.Sprites)
-                        {
-                            cancellation.ThrowIfCancellationRequested();
-
-                            if (sprite.Frame is { } frame)
-                                CheckFrame(sheets, content.Location, identity, frame.Tilesheet, frame.RegionName, frame.XTile, frame.YTile);
-                        }
+                        if (sprites.Frame is { } artwork)
+                            CheckFrame(sheets, content.Location, identity, artwork.Tilesheet, artwork.RegionName, artwork.XTile, artwork.YTile);
 
                         break;
                 }

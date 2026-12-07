@@ -126,4 +126,8 @@ public sealed class SceneLayerDefinition
     [Category("Content")]
     [Description("Saved placements and overrides for cells in this layer; missing cells use their implicit defaults.")]
     public List<SceneLayerTileDefinition> Tiles { get; set; } = [];
+    /// <summary>Initial sprite placements in authored creation order.</summary>
+    [Category("Content")]
+    [Description("Initial sprite placements on this layer, including template keys, explicit overrides and inline configurations.")]
+    public List<SpritePlacementDefinition> Sprites { get; set; } = [];
 }

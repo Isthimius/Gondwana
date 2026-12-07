@@ -46,6 +46,7 @@ class AudioResource
 interface IDirectDrawable
 class SKTypeface
 class Sprite
+class SpriteTemplate
 class Tilesheet
 class SvgResource
 SceneManager --> Scene : membership / Clear disposes
@@ -63,6 +64,8 @@ AudioResourceManager --> AudioResource : resources
 DirectDrawingManager --> IDirectDrawable : drawings / update coordination
 FontManager --> SKTypeface : cached fonts
 SpriteManager --> Sprite : sprites / movement
+SpriteManager --> SpriteTemplate : registered by key
+Sprite --> "0..1" SpriteTemplate : non-owning origin
 TilesheetRegistry --> Tilesheet : tilesheets
 SvgResourceManager --> SvgResource : SVG resources
 note bottom of EngineManagers

@@ -5,26 +5,19 @@ namespace Gondwana.Drawing.Sprites.GSPR;
 
 public sealed partial class SpriteDefinitionSerializer
 {
-    /// <summary>Reads a complete document, accepting historical singleton JSON.</summary>
+    /// <summary>Reads a complete document, containing reusable template definitions.</summary>
     /// <param name="json">The JSON text.</param>
-    /// <param name="sourceIdentity">Optional physical filename or entry name for legacy identity inference.</param>
     /// <returns>The complete definition document.</returns>
-    public SpriteDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) =>
-        ParseDocument(json, sourceIdentity, runtimeOnly: false);
+    public SpriteDefinitionDocument FromDocumentJson(string json) =>
+        ParseDocument(json, runtimeOnly: false);
 
-    private static SpriteDefinitionDocument ParseDocument(string json, string? sourceIdentity, bool runtimeOnly) => new()
+    private static SpriteDefinitionDocument ParseDocument(string json, bool runtimeOnly) => new()
     {
         Definitions = DefinitionDocumentJson.Read<SpriteDefinition>(
             json,
             json => ParseDefinition(json, runtimeOnly),
             definition => definition.Key,
-            definition =>
-            {
-                if (string.IsNullOrWhiteSpace(definition.Key))
-                    definition.Key = Path.GetFileNameWithoutExtension(sourceIdentity) is { Length: > 0 } inferred
-                        ? inferred
-                        : "sprite";
-            })
+            identityComparer: StringComparer.OrdinalIgnoreCase)
     };
 
     /// <summary>Serializes a complete document, omitting redundant physical self-origin paths.</summary>
@@ -33,7 +26,7 @@ public sealed partial class SpriteDefinitionSerializer
     public string ToDocumentJson(SpriteDefinitionDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        DefinitionDocumentJson.Check(document.Definitions, definition => definition.Key);
+        DefinitionDocumentJson.Check(document.Definitions, definition => definition.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
         return DefinitionDocumentPersistence.Serialize(document, Settings);
     }
 
@@ -47,7 +40,7 @@ public sealed partial class SpriteDefinitionSerializer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var path = Path.GetFullPath(filePath);
-        var document = ParseDocument(File.ReadAllText(path), path, runtimeOnly);
+        var document = ParseDocument(File.ReadAllText(path), runtimeOnly);
 
         foreach (var definition in document.Definitions)
         {
@@ -56,7 +49,7 @@ public sealed partial class SpriteDefinitionSerializer
                 definition,
                 filePath: path,
                 definitionIdentity: definition.Key,
-                captureBaseline: trackProvenance);
+                captureBaseline: trackProvenance && !definition.DiscardedAuthoringSources);
         }
 
         return document;
@@ -76,7 +69,7 @@ public sealed partial class SpriteDefinitionSerializer
             throw new ArgumentException("Stream must be readable.", nameof(stream));
 
         using var reader = new StreamReader(stream, leaveOpen: true);
-        return ParseDocument(reader.ReadToEnd(), null, runtimeOnly);
+        return ParseDocument(reader.ReadToEnd(), runtimeOnly);
     }
 
     /// <summary>Loads a complete document from a typed GAF entry.</summary>
@@ -99,7 +92,7 @@ public sealed partial class SpriteDefinitionSerializer
                            ?? throw new FileNotFoundException($"GSPR asset entry not found: {entryName}", entryName);
 
         using var reader = new StreamReader(stream);
-        var document = ParseDocument(reader.ReadToEnd(), entryName, runtimeOnly);
+        var document = ParseDocument(reader.ReadToEnd(), runtimeOnly);
 
         foreach (var definition in document.Definitions)
         {
@@ -112,7 +105,7 @@ public sealed partial class SpriteDefinitionSerializer
                 assetsFilePath: assetsFile.SourcePath,
                 entryName: entryName,
                 definitionIdentity: definition.Key,
-                captureBaseline: trackProvenance);
+                captureBaseline: trackProvenance && !definition.DiscardedAuthoringSources);
         }
 
         return document;
@@ -133,7 +126,8 @@ public sealed partial class SpriteDefinitionSerializer
             definition => runtimeOnly
                 ? SpriteDefinitionValidator.ValidateRuntime(definition)
                 : SpriteDefinitionValidator.Validate(definition),
-            "Sprite");
+            "Sprite template",
+            StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Saves all definitions, rebasing each member without changing the input objects.</summary>
@@ -164,7 +158,7 @@ public sealed partial class SpriteDefinitionSerializer
         ArgumentNullException.ThrowIfNull(definitions);
         var path = Path.GetFullPath(filePath);
         var members = definitions.ToList();
-        DefinitionDocumentJson.Check(members, definition => definition.Key, allowUnnamedSingleton: true);
+        DefinitionDocumentJson.Check(members, definition => definition.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
         var saved = members.Select(definition => PrepareDocumentMember(definition, path)).ToList();
         var json = ToDocumentJson(new() { Definitions = saved });
         DefinitionDocumentPersistence.WriteAtomic(path, json, beforeInstall);
@@ -173,9 +167,6 @@ public sealed partial class SpriteDefinitionSerializer
     private SpriteDefinition PrepareDocumentMember(SpriteDefinition definition, string path)
     {
         var clone = ParseDefinition(ToJson(definition));
-
-        if (string.IsNullOrWhiteSpace(clone.Key))
-            clone.Key = Path.GetFileNameWithoutExtension(path);
 
         var origin = definition.Source.GsprFilePath ?? definition.Source.AssetsFilePath;
 
@@ -199,12 +190,6 @@ public sealed partial class SpriteDefinitionSerializer
             source.AssetsFilePath = RebasePath(source.AssetsFilePath);
         }
 
-        foreach (var source in clone.SceneSources)
-        {
-            source.GscnPath = RebasePath(source.GscnPath);
-            source.AssetsFilePath = RebasePath(source.AssetsFilePath);
-        }
-
         foreach (var source in clone.AnimationSources)
         {
             source.GaniPath = RebasePath(source.GaniPath);
@@ -220,24 +205,24 @@ public sealed partial class SpriteDefinitionSerializer
     /// <returns>All definitions.</returns>
     public IReadOnlyList<SpriteDefinition> LoadAll(string filePath) => LoadDocument(filePath).Definitions;
 
-    /// <summary>Loads a logical member by its case-sensitive Key.</summary>
+    /// <summary>Loads a logical member by its case-insensitive Key.</summary>
     /// <param name="filePath">The document path.</param>
     /// <param name="key">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
     public SpriteDefinition Load(string filePath, string? key) =>
-        DefinitionDocumentJson.Select(LoadAll(filePath), definition => definition.Key, key);
+        DefinitionDocumentJson.Select(LoadAll(filePath), definition => definition.Key, key, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="stream">The readable stream, left open.</param>
     /// <returns>All definitions.</returns>
     public IReadOnlyList<SpriteDefinition> LoadAll(Stream stream) => LoadDocument(stream).Definitions;
 
-    /// <summary>Loads a logical member by its case-sensitive Key.</summary>
+    /// <summary>Loads a logical member by its case-insensitive Key.</summary>
     /// <param name="stream">The readable stream, left open.</param>
     /// <param name="key">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
     public SpriteDefinition Load(Stream stream, string? key) =>
-        DefinitionDocumentJson.Select(LoadAll(stream), definition => definition.Key, key);
+        DefinitionDocumentJson.Select(LoadAll(stream), definition => definition.Key, key, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Loads all logical definitions in document order.</summary>
     /// <param name="assetsFile">The archive.</param>
@@ -246,43 +231,51 @@ public sealed partial class SpriteDefinitionSerializer
     public IReadOnlyList<SpriteDefinition> LoadAll(AssetsFile assetsFile, string entryName) =>
         LoadDocument(assetsFile, entryName).Definitions;
 
-    /// <summary>Loads a logical member by its case-sensitive Key.</summary>
+    /// <summary>Loads a logical member by its case-insensitive Key.</summary>
     /// <param name="assetsFile">The archive.</param>
     /// <param name="entryName">The document entry name.</param>
     /// <param name="key">The logical member identity; null requires a singleton.</param>
     /// <returns>The selected definition.</returns>
     public SpriteDefinition Load(AssetsFile assetsFile, string entryName, string? key) =>
-        DefinitionDocumentJson.Select(LoadAll(assetsFile, entryName), definition => definition.Key, key);
+        DefinitionDocumentJson.Select(LoadAll(assetsFile, entryName), definition => definition.Key, key, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Registers a single-member loose GSPR document with optional fidelity tracking.</summary>
+    public SpriteTemplate LoadTemplate(string filePath, bool trackProvenance) =>
+        LoadTemplate(filePath, null, trackProvenance);
+
+    /// <summary>Registers a single-member packed GSPR document with optional fidelity tracking.</summary>
+    public SpriteTemplate LoadTemplate(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
+        LoadTemplate(assetsFile, entryName, null, trackProvenance);
 
     /// <summary>Materializes the selected logical definition using registered dependencies.</summary>
     /// <param name="filePath">The document path.</param>
     /// <param name="identity">The logical identity; null requires a singleton.</param>
     /// <returns>The materialized runtime content.</returns>
-    public List<Sprite> LoadSprites(string filePath, string? identity) =>
-        LoadSprites(filePath, identity, trackProvenance: true);
+    public SpriteTemplate LoadTemplate(string filePath, string? identity = null) =>
+        LoadTemplate(filePath, identity, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="filePath">The physical definition document path.</param>
     /// <param name="identity">The logical member identity; null requires a singleton document.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public List<Sprite> LoadSprites(string filePath, string? identity, bool trackProvenance) =>
-        ToSprites(
+    public SpriteTemplate LoadTemplate(string filePath, string? identity, bool trackProvenance) =>
+        ToTemplate(
             LoadRuntimeDefinition(filePath, identity, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
 
     /// <summary>Materializes all document members, rolling back newly created content on failure.</summary>
     /// <param name="filePath">The document path.</param>
     /// <returns>The materialized members in document order.</returns>
-    public IReadOnlyList<List<Sprite>> LoadAllSprites(string filePath) =>
-        LoadAllSprites(filePath, trackProvenance: true);
+    public IReadOnlyList<SpriteTemplate> LoadAllTemplates(string filePath) =>
+        LoadAllTemplates(filePath, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="filePath">The physical definition document path.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public IReadOnlyList<List<Sprite>> LoadAllSprites(string filePath, bool trackProvenance) =>
-        ToAllSprites(
+    public IReadOnlyList<SpriteTemplate> LoadAllTemplates(string filePath, bool trackProvenance) =>
+        ToAllTemplates(
             LoadDocumentCore(filePath, runtimeOnly: true, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
 
@@ -291,8 +284,8 @@ public sealed partial class SpriteDefinitionSerializer
     /// <param name="entryName">The document entry.</param>
     /// <param name="identity">The logical identity; null requires a singleton.</param>
     /// <returns>The materialized runtime content.</returns>
-    public List<Sprite> LoadSprites(AssetsFile assetsFile, string entryName, string? identity) =>
-        LoadSprites(assetsFile, entryName, identity, trackProvenance: true);
+    public SpriteTemplate LoadTemplate(AssetsFile assetsFile, string entryName, string? identity = null) =>
+        LoadTemplate(assetsFile, entryName, identity, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="assetsFile">The containing asset archive.</param>
@@ -300,12 +293,12 @@ public sealed partial class SpriteDefinitionSerializer
     /// <param name="identity">The logical member identity; null requires a singleton document.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public List<Sprite> LoadSprites(
+    public SpriteTemplate LoadTemplate(
         AssetsFile assetsFile,
         string entryName,
         string? identity,
         bool trackProvenance) =>
-        ToSprites(
+        ToTemplate(
             LoadRuntimeDefinition(assetsFile, entryName, identity, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
 
@@ -313,59 +306,49 @@ public sealed partial class SpriteDefinitionSerializer
     /// <param name="assetsFile">The archive.</param>
     /// <param name="entryName">The document entry.</param>
     /// <returns>The materialized members in document order.</returns>
-    public IReadOnlyList<List<Sprite>> LoadAllSprites(AssetsFile assetsFile, string entryName) =>
-        LoadAllSprites(assetsFile, entryName, trackProvenance: true);
+    public IReadOnlyList<SpriteTemplate> LoadAllTemplates(AssetsFile assetsFile, string entryName) =>
+        LoadAllTemplates(assetsFile, entryName, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="assetsFile">The containing asset archive.</param>
     /// <param name="entryName">The typed definition document entry name.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public IReadOnlyList<List<Sprite>> LoadAllSprites(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
-        ToAllSprites(
+    public IReadOnlyList<SpriteTemplate> LoadAllTemplates(AssetsFile assetsFile, string entryName, bool trackProvenance) =>
+        ToAllTemplates(
             LoadDocumentCore(assetsFile, entryName, runtimeOnly: true, trackProvenance: trackProvenance),
             trackProvenance: trackProvenance);
 
     /// <summary>Materializes all members and rolls back new runtime content on failure.</summary>
     /// <param name="document">The document to materialize.</param>
     /// <returns>Runtime content in member order.</returns>
-    public IReadOnlyList<List<Sprite>> ToAllSprites(SpriteDefinitionDocument document) =>
-        ToAllSprites(document, trackProvenance: true);
+    public IReadOnlyList<SpriteTemplate> ToAllTemplates(SpriteDefinitionDocument document) =>
+        ToAllTemplates(document, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="document">The complete definition document to materialize.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public IReadOnlyList<List<Sprite>> ToAllSprites(SpriteDefinitionDocument document, bool trackProvenance)
+    public IReadOnlyList<SpriteTemplate> ToAllTemplates(SpriteDefinitionDocument document, bool trackProvenance)
     {
         var errors = ValidateDocument(document, runtimeOnly: true);
 
         if (errors.Count != 0)
             throw new InvalidDataException(string.Join(Environment.NewLine, errors));
 
-        var created = new List<List<Sprite>>();
-        var previous = SpriteManager.Instance.DefinitionProvenance;
+        var created = new List<SpriteTemplate>();
 
         try
         {
             foreach (var definition in document.Definitions)
-                created.Add(ToSprites(definition, trackProvenance: trackProvenance));
-
-            if (created.Count != 1)
-                SpriteManager.Instance.DefinitionProvenance = null;
+                created.Add(ToTemplate(definition, trackProvenance));
 
             return created;
         }
         catch
         {
-            try
-            {
-                SpriteManager.Instance.RollbackSprites(created.SelectMany(group => group));
-            }
-            finally
-            {
-                SpriteManager.Instance.DefinitionProvenance = previous;
-            }
+            foreach (var template in created)
+                SpriteManager.Instance.RemoveTemplate(template);
 
             throw;
         }
@@ -378,13 +361,15 @@ public sealed partial class SpriteDefinitionSerializer
         DefinitionDocumentJson.Select(
             LoadDocumentCore(filePath, runtimeOnly: true, trackProvenance: trackProvenance).Definitions,
             definition => definition.Key,
-            identity);
+            identity,
+            StringComparer.OrdinalIgnoreCase);
 
     private static SpriteDefinition LoadRuntimeDefinition(Stream stream, string? identity = null) =>
         DefinitionDocumentJson.Select(
             LoadDocumentCore(stream, runtimeOnly: true).Definitions,
             definition => definition.Key,
-            identity);
+            identity,
+            StringComparer.OrdinalIgnoreCase);
 
     private static SpriteDefinition LoadRuntimeDefinition(
         AssetsFile assetsFile,
@@ -394,37 +379,38 @@ public sealed partial class SpriteDefinitionSerializer
         DefinitionDocumentJson.Select(
             LoadDocumentCore(assetsFile, entryName, runtimeOnly: true, trackProvenance: trackProvenance).Definitions,
             definition => definition.Key,
-            identity);
+            identity,
+            StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Loads a runtime member from a stream, ignoring optional authoring semantics. The stream remains open.</summary>
     /// <param name="stream">The definition document stream.</param>
     /// <param name="identity">The logical member identity; null requires a singleton.</param>
     /// <returns>The materialized runtime content, using already registered dependencies.</returns>
-    public List<Sprite> LoadSprites(Stream stream, string? identity = null) =>
-        LoadSprites(stream, identity, trackProvenance: true);
+    public SpriteTemplate LoadTemplate(Stream stream, string? identity = null) =>
+        LoadTemplate(stream, identity, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="stream">A readable stream, left open after loading.</param>
     /// <param name="identity">The logical member identity; null requires a singleton document.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public List<Sprite> LoadSprites(Stream stream, string? identity, bool trackProvenance) =>
-        ToSprites(
+    public SpriteTemplate LoadTemplate(Stream stream, string? identity, bool trackProvenance) =>
+        ToTemplate(
             LoadRuntimeDefinition(stream, identity),
             trackProvenance: trackProvenance);
 
     /// <summary>Materializes all stream members using runtime validation and the existing rollback policy.</summary>
     /// <param name="stream">The definition document stream, left open.</param>
     /// <returns>The materialized members in document order.</returns>
-    public IReadOnlyList<List<Sprite>> LoadAllSprites(Stream stream) =>
-        LoadAllSprites(stream, trackProvenance: true);
+    public IReadOnlyList<SpriteTemplate> LoadAllTemplates(Stream stream) =>
+        LoadAllTemplates(stream, trackProvenance: true);
 
     /// <summary>Materializes runtime content with optional source-fidelity tracking. Required dependencies are always resolved.</summary>
     /// <param name="stream">A readable stream, left open after loading.</param>
     /// <param name="trackProvenance">Whether to retain optional source-fidelity baselines. Required media resolution is unaffected.</param>
     /// <returns>The materialized runtime content.</returns>
-    public IReadOnlyList<List<Sprite>> LoadAllSprites(Stream stream, bool trackProvenance) =>
-        ToAllSprites(
+    public IReadOnlyList<SpriteTemplate> LoadAllTemplates(Stream stream, bool trackProvenance) =>
+        ToAllTemplates(
             LoadDocumentCore(stream, runtimeOnly: true),
             trackProvenance: trackProvenance);
 }

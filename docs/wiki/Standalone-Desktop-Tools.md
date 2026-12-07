@@ -13,7 +13,7 @@ The standalone editors are not reduced copies of Gondwana Studio. Their reusable
 | GANI | `Gondwana.Tooling.Studio.Animations.WinForms` | Author animation definitions and GTS-backed frame sequences. |
 | GSND | `Gondwana.Tooling.Studio.Audio.WinForms` | Author portable sound definitions and source metadata. |
 | GSCN | `Gondwana.Tooling.Studio.Scenes.WinForms` | Author scenes, SceneLayers, sparse tile placements, GTS/GANI sources, and scene preview. |
-| GSPR | `Gondwana.Tooling.Studio.Sprites.WinForms` | Author collections of sprite definitions with scene/layer and frame references. |
+| GSPR | `Gondwana.Tooling.Studio.Sprites.WinForms` | Author reusable sprite templates with artwork and animation references. |
 
 Run a tool from the repository root with the normal `dotnet run --project ...` command. For example:
 
@@ -77,7 +77,7 @@ Editor-specific behavior remains with the editor. Examples include:
 - GANI GTS source browsing and animation preview;
 - GSND portable audio-source editing without requiring a backend just to edit;
 - GSCN scene/layer editing, GTS/GANI source browsing, sparse tile editing, and definition-driven preview;
-- GSPR sprite collection editing, GSCN layer assignment, GTS frame assignment, and sprite preview.
+- GSPR template editing, GTS frame assignment, animation sources, and template preview. The GSCN editor owns layer placements and their overrides.
 
 GANI and GSCN share the **Tilesheets** pane: select a region in the tree to browse
 its numbered frame thumbnails. Both use the same source toolbar, transparency

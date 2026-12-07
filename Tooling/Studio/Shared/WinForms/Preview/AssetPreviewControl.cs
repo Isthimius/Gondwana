@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
@@ -181,11 +180,6 @@ internal sealed class AssetPreviewControl : UserControl
         {
             foreach (var resource in audio.Resources)
                 _resources.Items.Add(new Choice(resource.Key, resource));
-        }
-        else if (member is SpriteDefinition sprites)
-        {
-            foreach (var sprite in sprites.Sprites)
-                _resources.Items.Add(new Choice(sprite.Nickname ?? sprite.Id.ToString(), sprite));
         }
 
         _resources.Available = _resources.Items.Count > 1;

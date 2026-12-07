@@ -1,7 +1,5 @@
 using Gondwana.Assets;
 using Gondwana.Drawing.Sprites.GSPR;
-using Gondwana.Tooling.Assets;
-using Gondwana.Tooling.Editing;
 using Gondwana.Tooling.Studio.Scenes.WinForms;
 using Gondwana.Tooling.Studio.Sprites.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Documents;
@@ -17,34 +15,11 @@ public sealed partial class MainForm
         public object Session => editor.Document;
         public long Revision => editor.Document.Revision;
         public IReadOnlyList<SpriteDefinition> Definitions => editor.Document.Definitions;
-        public EditHistory History => editor.Document.History;
 
         public bool CanPlace => !tab.IsDisposed && tab.Enabled && !editor.IsDisposed && !tab.Document.ContentStale &&
+                                !editor.Document.History.InTransaction && !editor.Document.History.IsExecuting &&
                                 (!studio._saves.TryGetValue(tab, out var save) || save.IsCompleted);
 
-        public bool CommitEdits() => CanPlace && (!editor.ContainsFocus || editor.CommitEdits());
-
-        public void Select(string member, Guid id)
-        {
-            if (editor.Document.FindInstance(member, id) is not { } sprite)
-                return;
-
-            if (editor.Document.Definition.Key != member && !tab.Document.SelectMember(member))
-                return;
-
-            editor.SelectSprite(sprite);
-        }
-
-        public bool Place(
-            SpriteInstanceDrag source,
-            ResourceAddress scene,
-            string layerId,
-            PointF position) =>
-            editor.Document.PlaceInstance(
-                source,
-                scene,
-                layerId,
-                position);
     }
 
     private IReadOnlyList<ISceneSpriteOwner> GetSpriteOwners() => _documents
@@ -74,8 +49,5 @@ public sealed partial class MainForm
                 scene.CancelSpritePlacement();
     }
 
-    private bool CommitActiveHistoryEdits() =>
-        ActiveDocument?.Document.Editor is SceneEditorControl { SelectedSpriteHistory: not null } scene
-            ? scene.CommitSpriteHistoryEdits()
-            : ActiveDocument?.Document.CommitEdits() == true;
+    private bool CommitActiveHistoryEdits() => ActiveDocument?.Document.CommitEdits() == true;
 }

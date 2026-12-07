@@ -69,21 +69,22 @@ public sealed partial class SceneDocument : IDisposable
             {
                 // Adapted values are interpreted against the current save location, even
                 // when the instance was removed and missed Save As's live-source rebasing.
-                if (target is SceneTilesheetSourceDefinition or SceneAnimationSourceDefinition)
+                if (target is SceneTilesheetSourceDefinition or SceneAnimationSourceDefinition or SceneSpriteSourceDefinition)
                     _origins.Remember(target, BaseDirectory, PackedLocation?.Path);
 
                 bool packed = target is SceneTilesheetSourceDefinition
                 {
                     Kind: SceneTilesheetSourceKind.PackedDefinitionFile
                 } or
-                    SceneAnimationSourceDefinition { Kind: SceneAnimationSourceKind.PackedDefinitionFile };
+                    SceneAnimationSourceDefinition { Kind: SceneAnimationSourceKind.PackedDefinitionFile } or
+                    SceneSpriteSourceDefinition { Kind: SceneSpriteSourceKind.PackedDefinitionFile };
 
                 if (property == "AssetsFilePath" && packed && value is null or "" && archive is not null &&
                     PackedLocation?.Path != archive)
                     value = archive;
 
-                if (target is SceneTilesheetSourceDefinition or SceneAnimationSourceDefinition &&
-                    property is "GtsPath" or "GaniPath" or "AssetsFilePath" && value is string path &&
+                if (target is SceneTilesheetSourceDefinition or SceneAnimationSourceDefinition or SceneSpriteSourceDefinition &&
+                    property is "GtsPath" or "GaniPath" or "GsprPath" or "AssetsFilePath" && value is string path &&
                     !string.IsNullOrWhiteSpace(path) &&
                     !string.Equals(directory, BaseDirectory, StringComparison.OrdinalIgnoreCase))
                     return Path.GetRelativePath(BaseDirectory, Path.GetFullPath(path, directory));
@@ -95,6 +96,7 @@ public sealed partial class SceneDocument : IDisposable
     private bool Owns(object target) => _definitions.Any(d => ReferenceEquals(d, target) ||
                                                               d.Layers.Any(l =>
                                                                   ReferenceEquals(l, target) ||
+                                                                  l.Sprites.Any(sprite => ReferenceEquals(sprite, target)) ||
                                                                   l.Tiles.Any(t => ReferenceEquals(t, target))));
 
     /// <summary>Edits one sparse cell. Undo restores absence when the operation created the cell.</summary>
@@ -151,6 +153,9 @@ public sealed partial class SceneDocument : IDisposable
 
             foreach (var source in member.AnimationSources)
                 _origins.Remember(source, BaseDirectory, PackedLocation?.Path);
+
+            foreach (var source in member.SpriteSources)
+                _origins.Remember(source, BaseDirectory, PackedLocation?.Path);
         }
     }
 
@@ -177,6 +182,17 @@ public sealed partial class SceneDocument : IDisposable
                     source.AssetEntryName,
                     () => source.GaniPath,
                     value => source.GaniPath = value,
+                    () => source.AssetsFilePath,
+                    value => source.AssetsFilePath = value);
+
+            foreach (var source in member.SpriteSources)
+                _origins.Restore(
+                    source,
+                    BaseDirectory,
+                    PackedLocation?.Path,
+                    source.AssetEntryName,
+                    () => source.GsprPath,
+                    value => source.GsprPath = value,
                     () => source.AssetsFilePath,
                     value => source.AssetsFilePath = value);
 

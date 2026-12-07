@@ -5,13 +5,12 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Direct;
 using Gondwana.Drawing.Direct.Particles;
 using Gondwana.Drawing.Sprites;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Extensibility;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering;
 using Gondwana.Scenes;
-using Gondwana.Serialization;
+using Gondwana.Scenes.GSCN;
 using Gondwana.Timers;
 using SkiaSharp;
 
@@ -171,70 +170,37 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
     }
 
     [Fact]
-    public void DocumentRollbackRestoresProvenanceWhenDisposalThrows()
+    public void SceneRollbackContinuesAfterPlacementDisposalThrows()
     {
         var manager = SpriteManager.Instance;
-        var serializer = SpriteDefinitionSerializer.Instance;
         var existing = CreateSprite();
-        var previous = manager.DefinitionProvenance;
-        var baseline = DefinitionProvenance.Capture(
-            Path.Combine(Path.GetTempPath(), "retained-sprites.gspr"), null, null,
-            () => serializer.FromSprites([existing]));
-        var first = serializer.FromSprite(existing);
-        first.Id = Guid.NewGuid();
-        first.Nickname = "created-before-rollback";
-        var definition = new SpriteDefinition { Key = "first", Sprites = [first] };
-        definition.LoadStamp = new DefinitionLoadStamp(
-            definition, filePath: Path.Combine(Path.GetTempPath(), "rollback-sprites.gspr"),
-            definitionIdentity: definition.Key);
-        var failing = serializer.FromSprite(existing);
-        failing.Id = Guid.NewGuid();
-        failing.Nickname = "failed-materialization";
-        failing.AnimationKey = "missing-collection-animation";
-        var document = new SpriteDefinitionDocument
-        {
-            Definitions = [definition, new SpriteDefinition { Key = "second", Sprites = [failing] }]
-        };
-        var created = new List<Sprite>();
         var disposalError = new InvalidOperationException("disposal callback");
-        DefinitionProvenance? materializedProvenance = null;
+        var created = new List<Sprite>();
 
         void Track(Sprite sprite)
         {
             created.Add(sprite);
-
-            if (sprite.Nickname == first.Nickname)
-                sprite.Disposing += _ => throw disposalError;
-            else
-                materializedProvenance = manager.DefinitionProvenance;
+            sprite.Disposing += _ => throw disposalError;
         }
 
-        manager.DefinitionProvenance = baseline;
+        var failed = new SceneDefinition { ID = "failed", Layers = [new() { ID = "actors", Columns = 1, Rows = 1 }] };
+        failed.Layers[0].Sprites.Add(new() { Configuration = new() { CollisionsEnabled = true } });
+        failed.Layers[0].Sprites.Add(new() { TemplateKey = "missing-rollback-template" });
         manager.SpriteCreated += Track;
 
         try
         {
-            var error = Assert.Throws<AggregateException>(() => serializer.ToAllSprites(document));
-            Assert.Same(disposalError, Assert.Single(error.Flatten().InnerExceptions));
-            Assert.NotNull(materializedProvenance);
-            Assert.NotSame(baseline, materializedProvenance);
-            Assert.Same(baseline, manager.DefinitionProvenance);
+            var error = Assert.Throws<AggregateException>(() => SceneDefinitionSerializer.Instance.ToScene(failed));
+            Assert.Contains(disposalError, error.Flatten().InnerExceptions);
             Assert.True(manager.Contains(existing));
-            Assert.Equal(2, created.Count);
-
-            foreach (var sprite in created)
-            {
-                Assert.False(manager.Contains(sprite));
-                Assert.True(sprite.IsDisposed);
-            }
+            var disposed = Assert.Single(created);
+            Assert.False(manager.Contains(disposed));
+            Assert.True(disposed.IsDisposed);
+            Assert.Null(disposed.Collider);
         }
         finally
         {
             manager.SpriteCreated -= Track;
-            manager.DefinitionProvenance = previous;
-
-            foreach (var sprite in created)
-                manager.RemoveImmediately(sprite);
         }
     }
 
@@ -396,48 +362,42 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         var cycle = CreateCycle("sprite-rollback");
         existing.TileAnimator.StartAnimation(cycle.CycleKey);
         existing.CollisionsEnabled = true;
-        var original = SpriteDefinitionSerializer.Instance.FromSprite(existing);
-        original.Id = Guid.NewGuid();
-        original.Nickname = "created-collection-sprite";
-        var failing = SpriteDefinitionSerializer.Instance.FromSprite(existing);
-        failing.Id = Guid.NewGuid();
-        failing.Nickname = "failed-collection-sprite";
-        failing.AnimationKey = "missing-collection-animation";
+        var original = new SpritePlacementDefinition
+        {
+            Id = Guid.NewGuid(),
+            Nickname = "created-before-rollback",
+            Configuration = new() { AnimationKey = cycle.CycleKey, StartAnimation = true, CollisionsEnabled = true }
+        };
+        var failing = new SpritePlacementDefinition { Id = Guid.NewGuid(), TemplateKey = "missing-rollback-template" };
         var created = new List<Sprite>();
-        var composite = new CompositeSprite(existing);
+        CompositeSprite? composite = null;
         void Track(Sprite sprite)
         {
             created.Add(sprite);
-            composite.AddChildAtPosition(sprite, System.Numerics.Vector2.Zero);
+            composite = new CompositeSprite(sprite);
         }
 
         SpriteManager.Instance.SpriteCreated += Track;
 
         try
         {
+            var first = new SceneDefinition { ID = "first", Layers = [new() { ID = "a", Columns = 1, Rows = 1, Sprites = [original] }] };
+
             if (document)
             {
-                var definitions = new SpriteDefinitionDocument
-                {
-                    Definitions =
-                    [
-                        new SpriteDefinition { Key = "first", Sprites = [original] },
-                        new SpriteDefinition { Key = "second", Sprites = [failing] }
-                    ]
-                };
-
-                Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.Instance.ToAllSprites(definitions));
+                var second = new SceneDefinition { ID = "second", Layers = [new() { ID = "b", Sprites = [failing] }] };
+                Assert.Throws<InvalidDataException>(() => SceneDefinitionSerializer.Instance.ToAllScenes(new() { Definitions = [first, second] }));
             }
             else
             {
-                var definition = new SpriteDefinition { Sprites = [original, failing] };
-                Assert.Throws<InvalidDataException>(() => SpriteDefinitionSerializer.Instance.ToSprites(definition));
+                first.Layers[0].Sprites.Add(failing);
+                Assert.Throws<InvalidDataException>(() => SceneDefinitionSerializer.Instance.ToScene(first));
             }
 
             Assert.True(SpriteManager.Instance.Contains(existing));
             Assert.True(existing.TileAnimator.IsCycling);
-            Assert.Same(existing, Assert.Single(composite.Children));
-            Assert.Equal(2, created.Count);
+            Assert.Empty(composite!.Children);
+            Assert.Single(created);
 
             foreach (var sprite in created)
             {

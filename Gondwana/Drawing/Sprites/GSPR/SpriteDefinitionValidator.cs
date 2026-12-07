@@ -20,73 +20,54 @@ public static class SpriteDefinitionValidator
     {
         ArgumentNullException.ThrowIfNull(definition);
         var errors = new List<string>();
-        var ids = new HashSet<Guid>();
-        var names = new HashSet<string>(StringComparer.Ordinal);
+        if (string.IsNullOrWhiteSpace(definition.Key))
+            errors.Add("A sprite template requires a non-empty Key.");
 
-        if (definition.Sprites is null)
-            errors.Add("Sprites collection is required.");
+        ValidateConfiguration(definition, $"Sprite template '{definition.Key}'", errors);
+        return errors;
+    }
 
-        foreach (var sprite in definition.Sprites ?? [])
+    /// <summary>Validates resolved sprite settings independently of a scene or a template registration.</summary>
+    public static IReadOnlyList<string> ValidateConfiguration(SpriteConfigurationDefinition configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var errors = new List<string>();
+        ValidateConfiguration(configuration, "Sprite", errors);
+        return errors;
+    }
+
+    internal static void ValidateConfiguration(SpriteConfigurationDefinition sprite, string label, List<string> errors)
+    {
+        // A default/unassigned frame is valid in the existing Sprite persistence contract.
+        if (sprite.Frame is { } frame)
         {
-            if (sprite is null)
-            {
-                errors.Add("Sprites cannot contain null entries.");
-                continue;
-            }
+            if (string.IsNullOrWhiteSpace(frame.Tilesheet))
+                errors.Add($"{label}: Frame Tilesheet is required.");
 
-            var label = $"Sprite '{sprite.Nickname ?? sprite.Id.ToString()}'";
+            if (string.IsNullOrWhiteSpace(frame.RegionName))
+                errors.Add($"{label}: Frame RegionName is required.");
 
-            if (sprite.Id != Guid.Empty && !ids.Add(sprite.Id))
-                errors.Add($"{label}: duplicate Id.");
-
-            if (!string.IsNullOrWhiteSpace(sprite.Nickname) && !names.Add(sprite.Nickname))
-                errors.Add($"{label}: duplicate Nickname.");
-
-            if (string.IsNullOrWhiteSpace(sprite.SceneId))
-                errors.Add($"{label}: SceneId is required.");
-
-            if (string.IsNullOrWhiteSpace(sprite.SceneLayerId))
-                errors.Add($"{label}: SceneLayerId is required.");
-
-            // A default/unassigned frame is valid in the existing Sprite persistence contract.
-            if (sprite.Frame is { } frame)
-            {
-                if (string.IsNullOrWhiteSpace(frame.Tilesheet))
-                    errors.Add($"{label}: Frame Tilesheet is required.");
-
-                if (string.IsNullOrWhiteSpace(frame.RegionName))
-                    errors.Add($"{label}: Frame RegionName is required.");
-
-                if (frame.XTile < 0 || frame.YTile < 0)
-                    errors.Add($"{label}: Frame coordinates must be nonnegative.");
-            }
-
-            if (sprite.AnimationKey is not null && string.IsNullOrWhiteSpace(sprite.AnimationKey))
-                errors.Add($"{label}: AnimationKey cannot be empty or whitespace.");
-
-            if (sprite.StartAnimation && string.IsNullOrWhiteSpace(sprite.AnimationKey))
-                errors.Add($"{label}: StartAnimation requires AnimationKey.");
-
-            if (!float.IsFinite(sprite.Position.X) || !float.IsFinite(sprite.Position.Y))
-                errors.Add($"{label}: Position must be finite.");
-
-            if (!float.IsFinite(sprite.Rotation))
-                errors.Add($"{label}: Rotation must be finite.");
-
-            if (sprite.RenderSize.Width < 0 || sprite.RenderSize.Height < 0)
-                errors.Add($"{label}: RenderSize must be nonnegative.");
-
-            if (sprite.ZOrder < 1)
-                errors.Add($"{label}: ZOrder must be at least 1.");
-
-            if (!Enum.IsDefined(sprite.HorizAlign) || !Enum.IsDefined(sprite.VertAlign))
-                errors.Add($"{label}: invalid alignment.");
-
-            if (!Enum.IsDefined(sprite.CollisionType))
-                errors.Add($"{label}: invalid CollisionType.");
+            if (frame.XTile < 0 || frame.YTile < 0)
+                errors.Add($"{label}: Frame coordinates must be nonnegative.");
         }
 
-        return errors;
+        if (sprite.AnimationKey is not null && string.IsNullOrWhiteSpace(sprite.AnimationKey))
+            errors.Add($"{label}: AnimationKey cannot be empty or whitespace.");
+
+        if (sprite.StartAnimation && string.IsNullOrWhiteSpace(sprite.AnimationKey))
+            errors.Add($"{label}: StartAnimation requires AnimationKey.");
+
+        if (!float.IsFinite(sprite.Rotation))
+            errors.Add($"{label}: Rotation must be finite.");
+
+        if (sprite.RenderSize.Width < 0 || sprite.RenderSize.Height < 0)
+            errors.Add($"{label}: RenderSize must be nonnegative.");
+
+        if (!Enum.IsDefined(sprite.HorizAlign) || !Enum.IsDefined(sprite.VertAlign))
+            errors.Add($"{label}: invalid alignment.");
+
+        if (sprite.CollisionType is { } type && !Enum.IsDefined(type))
+            errors.Add($"{label}: invalid CollisionType.");
     }
 
     /// <summary>Validates optional authoring source identities and locations without opening files.</summary>
@@ -116,29 +97,6 @@ public static class SpriteDefinitionValidator
                 source.AssetsFilePath,
                 source.AssetEntryName,
                 "TilesheetSources",
-                errors);
-        }
-
-        var scenes = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var source in definition.SceneSources ?? [])
-        {
-            if (source is null)
-            {
-                errors.Add("Null SceneSources entry.");
-                continue;
-            }
-
-            if (string.IsNullOrWhiteSpace(source.SceneId) || !scenes.Add(source.SceneId))
-                errors.Add("Invalid or duplicate SceneSources identity.");
-
-            ValidateSource(
-                source.Kind == SpriteSceneSourceKind.LooseDefinitionFile,
-                Enum.IsDefined(source.Kind),
-                source.GscnPath,
-                source.AssetsFilePath,
-                source.AssetEntryName,
-                "SceneSources",
                 errors);
         }
 

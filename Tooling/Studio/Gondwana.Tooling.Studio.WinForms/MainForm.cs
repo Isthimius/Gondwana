@@ -26,8 +26,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     // Packed saves disable the document while serialized bytes await archive readers.
     // Host commands must honor the same editing boundary as the disabled editor.
     private Editing.EditHistory? ActiveHistory => ActiveDocument is { Enabled: true } active
-        ? (active.Document.Editor as Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl)
-        ?.SelectedSpriteHistory ?? active.Document.History
+        ? active.Document.History
         : null;
 
     /// <inheritdoc/>
@@ -884,7 +883,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             {
                 sceneEditor.SaveRequestedAsync = () => SaveDocument(document);
                 sceneEditor.SetSpriteOwners(GetSpriteOwners);
-                sceneEditor.SpriteHistorySelectionChanged += () => _undoRedo.Refresh();
             }
 
             _documents.Add(document);

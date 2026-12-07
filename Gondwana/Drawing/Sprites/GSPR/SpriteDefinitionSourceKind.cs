@@ -1,7 +1,7 @@
 namespace Gondwana.Drawing.Sprites.GSPR;
 
 /// <summary>
-/// Indicates where a scene definition came from.
+/// Indicates where a reusable sprite template definition came from.
 /// </summary>
 public enum SpriteDefinitionSourceKind
 {

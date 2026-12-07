@@ -1,6 +1,5 @@
 using System.Reflection;
 using Gondwana.Drawing.Coordinates;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;
@@ -60,7 +59,7 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
-    public void StandaloneDrawsSavedSpritesAndSelectsTheFrontRotatedSpriteReadOnly() =>
+    public void StandaloneDrawsSceneOwnedPlacementsAndSelectsTheFrontRotatedSprite() =>
         WithResourceDropEditor((editor, preview, root) =>
         {
             var document = editor.Document;
@@ -71,32 +70,24 @@ public sealed partial class SceneEditorTests
             layer.TileHeight = 24;
             document.Save(Path.Combine(root, "scene.gscn"));
 
-            var back = new SpriteInstanceDefinition
+            var back = new SpritePlacementDefinition
             {
                 Id = Guid.NewGuid(),
                 Nickname = "back",
-                SceneId = document.Definition.ID,
-                SceneLayerId = layer.ID,
                 Position = new(3, 3),
-                RenderSize = new(50, 50)
+                Configuration = new() { RenderSize = new(50, 50), Visible = true }
             };
 
-            var front = new SpriteInstanceDefinition
+            var front = new SpritePlacementDefinition
             {
                 Id = Guid.NewGuid(),
                 Nickname = "front",
-                SceneId = document.Definition.ID,
-                SceneLayerId = layer.ID,
                 Position = new(3, 3),
-                RenderSize = new(40, 12),
-                Rotation = 90f,
-                ZOrder = 2
+                Configuration = new() { RenderSize = new(40, 12), Rotation = 90f, ZOrder = 2, Visible = true }
             };
 
-            SpriteDefinitionSerializer.Instance.SaveAll(
-                Path.Combine(root, "actors.gspr"),
-                [new() { Key = "actors", Sprites = [back, front] }]);
-
+            layer.Sprites.AddRange([back, front]);
+            document.Save(Path.Combine(root, "scene.gscn"));
             editor.InvalidateSpriteOwners(reloadSaved: true);
             Application.DoEvents();
             preview.SetZoom(1);
@@ -105,12 +96,10 @@ public sealed partial class SceneEditorTests
             var anchor = projection.GridToWorldPx(front.Position);
             var center = SpriteClient(preview, new(anchor.X + 16, anchor.Y + 18));
             var extension = SpriteClient(preview, new(anchor.X + 16, anchor.Y + 32));
-            Assert.Equal(front.Id, preview.HitSprite(center)!.Sprite.Id);
-            Assert.Equal(front.Id, preview.HitSprite(extension)!.Sprite.Id);
+            Assert.Equal(front.Id, preview.HitSprite(center)!.Placement.Id);
+            Assert.Equal(front.Id, preview.HitSprite(extension)!.Placement.Id);
             ClickPreview(preview, center);
-            Assert.Contains("Read-only sprite", preview.SpriteStatus);
-            Assert.Contains("Artwork unresolved", preview.SpriteStatus);
-            Assert.Null(editor.SelectedSpriteHistory);
+            Assert.Contains("front", preview.SpriteStatus);
             Assert.False(preview.HasSpriteGesture);
             Assert.False(document.IsDirty);
 
@@ -171,31 +160,24 @@ public sealed partial class SceneEditorTests
             var front = Actor("plain", new(3, 3));
             var back = Actor("overhang", new(3, 3.25f));
 
-            SpriteDefinitionSerializer.Instance.Save(
-                Path.Combine(root, "actors.gspr"),
-                new SpriteDefinition
-                {
-                    Sprites = [front, back],
-                    TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("atlas", "atlas.gts")]
-                });
-
+            layer.Sprites.AddRange([front, back]);
+            document.Definition.TilesheetSources.Add(SceneTilesheetSourceDefinition.Loose("atlas", "atlas.gts"));
+            document.MarkChanged();
             editor.InvalidateSpriteOwners(reloadSaved: true);
             Application.DoEvents();
             preview.SetZoom(1);
 
             var anchor = SpriteProjection(preview, layer).GridToWorldPx(front.Position);
             var hit = preview.HitSprite(SpriteClient(preview, new(anchor.X + 16, anchor.Y + 12)));
-            Assert.Equal(front.Id, hit?.Sprite.Id);
+            Assert.Equal(front.Id, hit?.Placement.Id);
             Assert.NotNull(hit?.Artwork);
 
-            SpriteInstanceDefinition Actor(string region, PointF position) => new()
+            SpritePlacementDefinition Actor(string region, PointF position) => new()
             {
                 Id = Guid.NewGuid(),
                 Nickname = region,
-                SceneId = document.Definition.ID,
-                SceneLayerId = layer.ID,
                 Position = position,
-                Frame = new() { Tilesheet = "atlas", RegionName = region }
+                Configuration = new() { Visible = true, Frame = new() { Tilesheet = "atlas", RegionName = region } }
             };
         });
 

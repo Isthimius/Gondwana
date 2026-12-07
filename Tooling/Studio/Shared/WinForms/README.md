@@ -71,7 +71,7 @@ A failed option write keeps the previous preference and restores its checkbox.
 `NavigationSizing.Attach` explicitly opts navigation trees into size changes; it does
 not traverse arbitrary controls or replace `ToolingAppearance`. Studio, GAF/GTS
 workspace browsers, standalone working-directory trees, GANI/GSCN frame-source trees,
-GSCN scene structure, and GSPR scene/frame trees use the same binding. Editor canvases,
+GSCN scene structure, and GSPR frame trees use the same binding. Editor canvases,
 property grids, editing grids/lists, toolbars, and document tabs keep their sizing.
 
 Editor pane command bars use a shared DPI-aware 28-pixel command height and

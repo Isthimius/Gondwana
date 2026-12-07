@@ -172,13 +172,15 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
         DefinitionConsole.Heading($"Scene: {identity}");
         DefinitionConsole.Summary(
             ("Layers", scene.Layers.Count),
+            ("Sprite placements", scene.Layers.Sum(layer => (long)layer.Sprites.Count)),
+            ("Sprite template sources", scene.SpriteSources.Count),
             ("Tile placements", scene.Layers.Sum(layer => (long)layer.Tiles.Count)),
             ("Tilesheet sources", scene.TilesheetSources.Count),
             ("Animation sources", scene.AnimationSources.Count),
             ("Collision groups", scene.CollisionGroups.Count),
             ("Collision profiles", scene.CollisionProfiles.Count));
         var table = DefinitionConsole.Table(
-            "Layer", "Coordinates", "Grid", "Tile size", "Placements", "Z", "Parallax", "Visible");
+            "Layer", "Coordinates", "Grid", "Tile size", "Tiles", "Sprites", "Z", "Parallax", "Visible");
 
         foreach (var layer in scene.Layers)
         {
@@ -189,6 +191,7 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
                 $"{layer.Columns} x {layer.Rows}",
                 $"{layer.TileWidth} x {layer.TileHeight}",
                 layer.Tiles.Count,
+                layer.Sprites.Count,
                 layer.ZOrder,
                 layer.Parallax,
                 layer.Visible ? "Yes" : "No");
@@ -200,27 +203,14 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
 
     private static void PrintSprites(string identity, SpriteDefinition sprites)
     {
-        DefinitionConsole.Heading($"Sprite definition: {identity}");
+        DefinitionConsole.Heading($"Sprite template: {identity}");
         DefinitionConsole.Summary(
-            ("Sprites", sprites.Sprites.Count),
-            ("Scene sources", sprites.SceneSources.Count),
+            ("Tilesheet", sprites.Frame?.Tilesheet),
+            ("Animation", sprites.AnimationKey),
+            ("Visible", sprites.Visible),
+            ("Render size", sprites.RenderSize),
             ("Tilesheet sources", sprites.TilesheetSources.Count),
             ("Animation sources", sprites.AnimationSources.Count));
-        var table = DefinitionConsole.Table("Sprite", "Scene", "Layer", "Position", "Animation");
-
-        foreach (var sprite in sprites.Sprites)
-        {
-            DefinitionConsole.Row(
-                table,
-                sprite.Nickname ?? sprite.Id.ToString(),
-                sprite.SceneId,
-                sprite.SceneLayerId,
-                sprite.Position,
-                sprite.AnimationKey);
-        }
-
-        DefinitionConsole.Heading("Sprites");
-        DefinitionConsole.Write(table);
     }
 
     private static void PrintAudio(string identity, AudioDefinition audio)

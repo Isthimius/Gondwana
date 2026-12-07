@@ -189,6 +189,20 @@ public sealed class ProjectDiagnosticsScanner
                                 "GtsPath");
                         }
 
+                        for (int i = 0; i < scene.SpriteSources.Count; i++)
+                        {
+                            var source = scene.SpriteSources[i];
+
+                            Source(
+                                $"SpriteSources[{i}]",
+                                (int)source.Kind,
+                                source.GsprPath,
+                                source.AssetsFilePath,
+                                source.AssetEntryName,
+                                AssetTypes.SpriteDefinition,
+                                "GsprPath");
+                        }
+
                         for (int i = 0; i < scene.AnimationSources.Count; i++)
                         {
                             var source = scene.AnimationSources[i];
@@ -227,18 +241,18 @@ public sealed class ProjectDiagnosticsScanner
                                 "GtsPath");
                         }
 
-                        for (int i = 0; i < sprites.SceneSources.Count; i++)
+                        for (int i = 0; i < sprites.AnimationSources.Count; i++)
                         {
-                            var source = sprites.SceneSources[i];
+                            var source = sprites.AnimationSources[i];
 
                             Source(
-                                $"SceneSources[{i}]",
+                                $"AnimationSources[{i}]",
                                 (int)source.Kind,
-                                source.GscnPath,
+                                source.GaniPath,
                                 source.AssetsFilePath,
                                 source.AssetEntryName,
-                                AssetTypes.SceneDefinition,
-                                "GscnPath");
+                                AssetTypes.AnimationDefinition,
+                                "GaniPath");
                         }
                     }
 

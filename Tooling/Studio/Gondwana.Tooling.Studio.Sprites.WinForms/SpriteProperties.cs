@@ -6,12 +6,12 @@ using Gondwana.Tooling.Sprites.Editing;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
-internal sealed class SpriteProperties(SpriteInstanceDefinition entry, SpriteDocument? document = null)
+internal sealed class SpriteProperties(SpriteDefinition entry, SpriteDocument? document = null)
 {
-    /// <summary>Gets the persistent identifier of the edited sprite instance.</summary>
+    /// <summary>Registered template key.</summary>
     [Category("Identity")]
-    [Description("Persistent identifier of this sprite instance; used to distinguish it from other placed sprites.")]
-    public Guid Id => entry.Id;
+    [Description("Logical key used by scene placements to select this registered template.")]
+    public string Key => entry.Key;
 
     /// <summary>Gets the assigned tilesheet, region, and grid coordinates as display text, or <c>Unassigned</c>.</summary>
     [Category("Source")]
@@ -39,44 +39,6 @@ internal sealed class SpriteProperties(SpriteInstanceDefinition entry, SpriteDoc
     {
         get => entry.StartAnimation;
         set => Edit("Change sprite StartAnimation", () => entry.StartAnimation = value);
-    }
-
-    /// <summary>
-    /// Gets or sets the optional lookup name.
-    /// </summary>
-    [Category("Identity")]
-    [Description("Optional friendly name for locating this sprite in game code and tooling.")]
-    public string? Nickname
-    {
-        get => entry.Nickname;
-        set => Edit("Change sprite Nickname", () => entry.Nickname = value);
-    }
-
-    /// <summary>
-    /// Gets or sets the identifier of the referenced scene.
-    /// </summary>
-    [Category("Placement")]
-    [Description("ID of the scene where this sprite is placed; it must match a referenced scene.")]
-    public string SceneId { get => entry.SceneId; set => Edit("Change sprite SceneId", () => entry.SceneId = value); }
-
-    /// <summary>
-    /// Gets or sets the identifier of the referenced scene layer.
-    /// </summary>
-    [Category("Placement")]
-    [Description("ID of the scene layer that anchors and draws this sprite.")]
-    public string SceneLayerId
-    {
-        get => entry.SceneLayerId;
-        set => Edit("Change sprite SceneLayerId", () => entry.SceneLayerId = value);
-    }
-
-    /// <summary>Gets or sets the sprite anchor in scene-layer grid coordinates.</summary>
-    [Category("Placement")]
-    [Description("Sprite anchor in the owning scene layer's grid coordinates, not screen pixels.")]
-    public System.Drawing.PointF Position
-    {
-        get => entry.Position;
-        set => Edit("Change sprite Position", () => entry.Position = value);
     }
 
     /// <summary>
@@ -163,7 +125,7 @@ internal sealed class SpriteProperties(SpriteInstanceDefinition entry, SpriteDoc
     /// <summary>Gets or sets the instance collision behavior used when frame collision types are disabled.</summary>
     [Category("Collision")]
     [Description("Instance collision behavior when CollisionTypeByFrame is false; None disables this collider type.")]
-    public TileCollisionType CollisionType
+    public TileCollisionType? CollisionType
     {
         get => entry.CollisionType;
         set => Edit("Change sprite CollisionType", () => entry.CollisionType = value);
@@ -193,86 +155,23 @@ internal sealed class SpriteProperties(SpriteInstanceDefinition entry, SpriteDoc
     /// </summary>
     [Category("Collision")]
     [Description("Whether this sprite participates in collision detection; rendering visibility is independent.")]
-    public bool CollisionsEnabled
+    public bool? CollisionsEnabled
     {
         get => entry.CollisionsEnabled;
         set => Edit("Change sprite CollisionsEnabled", () => entry.CollisionsEnabled = value);
     }
 
     /// <summary>Gets or sets the top collision inset in pixels; negative values expand the collision area.</summary>
-    [Category("Collision adjustment")]
-    [Description("Pixels removed from the top of the collision area; a negative value extends it upward.")]
-    public int CollisionTop
+    [Category("Collision")]
+    [Description("Optional collision insets. Clear to use the frame's initial adjustment.")]
+#if WINDOWS
+    [Editor(typeof(Gondwana.Tooling.Studio.Shared.WinForms.CollisionInsetsEditor), typeof(System.Drawing.Design.UITypeEditor))]
+#endif
+    [DefaultValue(null)]
+    public CollisionAdjust? AdjustCollisionArea
     {
-        get => entry.AdjustCollisionArea.Top;
-        set
-        {
-            Edit(
-                "Change sprite collision insets",
-                () =>
-                {
-                    var adjust = entry.AdjustCollisionArea;
-                    adjust.Top = value;
-                    entry.AdjustCollisionArea = adjust;
-                });
-        }
-    }
-
-    /// <summary>Gets or sets the right collision inset in pixels; negative values expand the collision area.</summary>
-    [Category("Collision adjustment")]
-    [Description("Pixels removed from the right of the collision area; a negative value extends it rightward.")]
-    public int CollisionRight
-    {
-        get => entry.AdjustCollisionArea.Right;
-        set
-        {
-            Edit(
-                "Change sprite collision insets",
-                () =>
-                {
-                    var adjust = entry.AdjustCollisionArea;
-                    adjust.Right = value;
-                    entry.AdjustCollisionArea = adjust;
-                });
-        }
-    }
-
-    /// <summary>Gets or sets the bottom collision inset in pixels; negative values expand the collision area.</summary>
-    [Category("Collision adjustment")]
-    [Description("Pixels removed from the bottom of the collision area; a negative value extends it downward.")]
-    public int CollisionBottom
-    {
-        get => entry.AdjustCollisionArea.Bottom;
-        set
-        {
-            Edit(
-                "Change sprite collision insets",
-                () =>
-                {
-                    var adjust = entry.AdjustCollisionArea;
-                    adjust.Bottom = value;
-                    entry.AdjustCollisionArea = adjust;
-                });
-        }
-    }
-
-    /// <summary>Gets or sets the left collision inset in pixels; negative values expand the collision area.</summary>
-    [Category("Collision adjustment")]
-    [Description("Pixels removed from the left of the collision area; a negative value extends it leftward.")]
-    public int CollisionLeft
-    {
-        get => entry.AdjustCollisionArea.Left;
-        set
-        {
-            Edit(
-                "Change sprite collision insets",
-                () =>
-                {
-                    var adjust = entry.AdjustCollisionArea;
-                    adjust.Left = value;
-                    entry.AdjustCollisionArea = adjust;
-                });
-        }
+        get => entry.AdjustCollisionArea;
+        set => Edit("Change sprite collision insets", () => entry.AdjustCollisionArea = value);
     }
 
     private void Edit(string description, Action change)

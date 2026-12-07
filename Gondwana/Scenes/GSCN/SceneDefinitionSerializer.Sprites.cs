@@ -1,0 +1,250 @@
+using System.Drawing;
+using System.Numerics;
+using Gondwana.Drawing;
+using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Sprites;
+using Gondwana.Drawing.Sprites.GSPR;
+using Gondwana.Physics.Collisions;
+
+namespace Gondwana.Scenes.GSCN;
+
+public sealed partial class SceneDefinitionSerializer
+{
+    private static void MaterializePlacement(SceneLayer layer, SpritePlacementDefinition placement)
+    {
+        var manager = SpriteManager.Instance;
+        SpriteTemplate? origin = null;
+        SpriteConfigurationDefinition settings;
+        Frame frame;
+
+        if (placement.TemplateKey is { } key)
+        {
+            origin = manager.GetTemplate(key)
+                     ?? throw new InvalidDataException($"GSCN layer '{layer.ID}' references unregistered sprite template '{key}'.");
+            var defaults = SpriteDefinitionSerializer.Instance.FromTemplate(origin, includeAuthoringReferences: false);
+            settings = placement.Overrides?.Apply(defaults) ?? defaults;
+            frame = placement.Overrides?.FrameSpecified == true ? settings.Frame?.Resolve() ?? default : origin.Frame;
+        }
+        else
+        {
+            settings = placement.Configuration!;
+            frame = settings.Frame?.Resolve() ?? default;
+        }
+
+        var errors = new List<string>();
+        SpriteDefinitionValidator.ValidateConfiguration(settings, $"Layer '{layer.ID}' sprite '{placement.Nickname ?? placement.TemplateKey}'", errors);
+
+        if (errors.Count != 0)
+            throw new InvalidDataException(string.Join(Environment.NewLine, errors));
+
+        if (settings.AnimationKey is { } animation)
+        {
+            if (!AnimationManager.Instance.TryGetRegisteredCycle(animation, out var cycle))
+                throw new InvalidDataException($"Sprite on GSCN layer '{layer.ID}' references missing animation '{animation}'.");
+
+            if (settings.StartAnimation && cycle.Sequence.FrameCount == 0)
+                throw new InvalidDataException($"Sprite on GSCN layer '{layer.ID}' cannot start empty animation '{animation}'.");
+        }
+
+        var profile = string.IsNullOrWhiteSpace(settings.CollisionProfileName) ? manager.DefaultCollisionProfile : settings.CollisionProfileName;
+
+        if (!layer.Scene!.CollisionProfiles.TryGet(profile, out _))
+            throw new InvalidDataException($"Sprite on GSCN layer '{layer.ID}' references missing collision profile '{profile}'.");
+
+        manager.CreateConfiguredSprite(
+            settings,
+            frame,
+            origin,
+            layer,
+            new Vector2(placement.Position.X, placement.Position.Y),
+            placement.Nickname,
+            placement.Id,
+            isPlacement: true);
+    }
+
+    private static SpritePlacementDefinition CapturePlacement(Sprite sprite)
+    {
+        var placement = new SpritePlacementDefinition
+        {
+            Id = sprite.Id,
+            Nickname = sprite.Nickname,
+            Position = sprite.SceneLayerCoordinates
+        };
+
+        var actual = new SpriteConfigurationDefinition
+        {
+            Frame = SpriteFrameDefinition.Capture(sprite.CurrentFrame),
+            RenderSize = sprite.RenderSize,
+            Visible = sprite.Visible,
+            ZOrder = sprite.ZOrder,
+            Rotation = sprite.Rotation,
+            HorizAlign = sprite.HorizAlign,
+            VertAlign = sprite.VertAlign,
+            NudgeX = sprite.NudgeX,
+            NudgeY = sprite.NudgeY,
+            EnableFog = sprite.EnableFog,
+            AnimationKey = sprite.TileAnimator.CurrentCycle?.CycleKey,
+            StartAnimation = sprite.TileAnimator.IsCycling,
+            CollisionProfileName = sprite.CollisionProfileName,
+            AdjustCollisionArea = sprite.AdjustCollisionArea,
+            AdjustCollisionAreaByFrame = sprite.AdjustCollisionAreaByFrame,
+            CollisionType = sprite.CollisionType,
+            CollisionTypeByFrame = sprite.CollisionTypeByFrame,
+            CollisionsEnabled = sprite.CollisionsEnabled
+        };
+
+        if (sprite.Template is not { } template || !SpriteManager.Instance.ContainsTemplate(template))
+        {
+            placement.Configuration = actual;
+            return placement;
+        }
+
+        placement.TemplateKey = template.Key;
+        var defaults = SpriteDefinitionSerializer.Instance.FromTemplate(template, includeAuthoringReferences: false);
+        NormalizeDefaults(defaults, sprite);
+        placement.Overrides = CaptureOverrides(actual, defaults);
+        return placement;
+    }
+
+    // Compare against the values that ordinary creation would produce on this layer.
+    // If artwork changed, the captured Frame override also changes the derived size and collision defaults.
+    private static void NormalizeDefaults(SpriteConfigurationDefinition defaults, Sprite sprite)
+    {
+        var frame = sprite.CurrentFrame;
+
+        if (defaults.RenderSize.IsEmpty)
+        {
+            defaults.RenderSize = SpriteManager.Instance.SizeNewSpritesToSceneLayer
+                ? new Size(sprite.SceneLayer.TileWidth, sprite.SceneLayer.TileHeight)
+                : frame.TileSize;
+        }
+
+        defaults.ZOrder = Math.Max(1, defaults.ZOrder);
+        defaults.Rotation %= 360f;
+
+        if (defaults.Rotation < 0)
+            defaults.Rotation += 360f;
+
+        if (string.IsNullOrWhiteSpace(defaults.CollisionProfileName))
+            defaults.CollisionProfileName = SpriteManager.Instance.DefaultCollisionProfile;
+
+        if (defaults.AdjustCollisionArea is null || sprite.AdjustCollisionAreaByFrame && frame.Tilesheet is not null)
+            defaults.AdjustCollisionArea = frame.CollisionAdjust;
+
+        if (defaults.CollisionType is null || sprite.CollisionTypeByFrame && frame.Tilesheet is not null)
+            defaults.CollisionType = frame.CollisionType;
+
+        if (defaults.CollisionsEnabled == false)
+            defaults.CollisionType = TileCollisionType.None;
+        else if (defaults.CollisionsEnabled == true && defaults.CollisionType == TileCollisionType.None)
+            defaults.CollisionType = TileCollisionType.Blocking;
+
+        defaults.CollisionsEnabled ??= defaults.CollisionType != TileCollisionType.None;
+    }
+
+    private static SpriteOverrideDefinition? CaptureOverrides(SpriteConfigurationDefinition actual, SpriteConfigurationDefinition defaults)
+    {
+        SpriteOverrideDefinition? changes = null;
+
+        if (!Equals(actual.Frame, defaults.Frame))
+            (changes ??= new()).Frame = actual.Frame;
+
+        if (!Equals(actual.RenderSize, defaults.RenderSize))
+            (changes ??= new()).RenderSize = actual.RenderSize;
+
+        if (!Equals(actual.Visible, defaults.Visible))
+            (changes ??= new()).Visible = actual.Visible;
+
+        if (!Equals(actual.ZOrder, defaults.ZOrder))
+            (changes ??= new()).ZOrder = actual.ZOrder;
+
+        if (!Equals(actual.Rotation, defaults.Rotation))
+            (changes ??= new()).Rotation = actual.Rotation;
+
+        if (!Equals(actual.HorizAlign, defaults.HorizAlign))
+            (changes ??= new()).HorizAlign = actual.HorizAlign;
+
+        if (!Equals(actual.VertAlign, defaults.VertAlign))
+            (changes ??= new()).VertAlign = actual.VertAlign;
+
+        if (!Equals(actual.NudgeX, defaults.NudgeX))
+            (changes ??= new()).NudgeX = actual.NudgeX;
+
+        if (!Equals(actual.NudgeY, defaults.NudgeY))
+            (changes ??= new()).NudgeY = actual.NudgeY;
+
+        if (!Equals(actual.EnableFog, defaults.EnableFog))
+            (changes ??= new()).EnableFog = actual.EnableFog;
+
+        if (!Equals(actual.AnimationKey, defaults.AnimationKey))
+            (changes ??= new()).AnimationKey = actual.AnimationKey;
+
+        if (!Equals(actual.StartAnimation, defaults.StartAnimation))
+            (changes ??= new()).StartAnimation = actual.StartAnimation;
+
+        if (!Equals(actual.CollisionProfileName, defaults.CollisionProfileName))
+            (changes ??= new()).CollisionProfileName = actual.CollisionProfileName;
+
+        if (!Equals(actual.AdjustCollisionArea, defaults.AdjustCollisionArea))
+            (changes ??= new()).AdjustCollisionArea = actual.AdjustCollisionArea;
+
+        if (!Equals(actual.AdjustCollisionAreaByFrame, defaults.AdjustCollisionAreaByFrame))
+            (changes ??= new()).AdjustCollisionAreaByFrame = actual.AdjustCollisionAreaByFrame;
+
+        if (!Equals(actual.CollisionType, defaults.CollisionType))
+            (changes ??= new()).CollisionType = actual.CollisionType;
+
+        if (!Equals(actual.CollisionTypeByFrame, defaults.CollisionTypeByFrame))
+            (changes ??= new()).CollisionTypeByFrame = actual.CollisionTypeByFrame;
+
+        if (!Equals(actual.CollisionsEnabled, defaults.CollisionsEnabled))
+            (changes ??= new()).CollisionsEnabled = actual.CollisionsEnabled;
+
+        return changes;
+    }
+
+    private static void RollbackScenes(IEnumerable<Scene> scenes, Exception failure)
+    {
+        var errors = new List<Exception>();
+
+        foreach (var scene in scenes.Reverse())
+        {
+            foreach (var layer in scene.SceneLayers.ToArray())
+            {
+                try
+                {
+                    SpriteManager.Instance.RemoveScenePlacements(layer);
+                }
+                catch (Exception ex)
+                {
+                    errors.Add(ex);
+                }
+
+                try
+                {
+                    layer.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    errors.Add(ex);
+                }
+            }
+
+            try
+            {
+                scene.Dispose();
+            }
+            catch (Exception ex)
+            {
+                errors.Add(ex);
+            }
+            finally
+            {
+                SceneManager.Instance.Unregister(scene);
+            }
+        }
+
+        if (errors.Count > 0)
+            throw new AggregateException("GSCN materialization and rollback failed.", [failure, .. errors]);
+    }
+}

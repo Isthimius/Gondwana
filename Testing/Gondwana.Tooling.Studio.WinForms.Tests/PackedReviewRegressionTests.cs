@@ -123,7 +123,7 @@ public sealed partial class CompositionTests
                 Key = "imported",
                 TilesheetSources =
                     [SpriteTilesheetSourceDefinition.Packed("terrain", "assets.gaf", "definitions/world.gts")],
-                SceneSources = [SpriteSceneSourceDefinition.Packed("island", "assets.gaf", "definitions/island.gscn")],
+
                 AnimationSources =
                     [SpriteAnimationSourceDefinition.Packed("water.flow", "assets.gaf", "definitions/water.gani")]
             };
@@ -190,7 +190,6 @@ public sealed partial class CompositionTests
                     {
                         var member = e.Document.AddDefinition();
                         member.TilesheetSources = sprite.TilesheetSources;
-                        member.SceneSources = sprite.SceneSources;
                         member.AnimationSources = sprite.AnimationSources;
                     }
 

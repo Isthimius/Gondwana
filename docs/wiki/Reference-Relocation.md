@@ -40,8 +40,8 @@ Each format has a typed `Relocate` overload. All members are cloned and retained
 | GTS | Images, including implicit images in the containing GAF |
 | GSND | Loose and packed audio; URI sources are left unchanged |
 | GANI | GTS sources |
-| GSCN | GTS and GANI sources |
-| GSPR | GTS, GSCN, and GANI sources |
+| GSCN | GTS, GANI, and GSPR sources |
+| GSPR | GTS and GANI sources |
 
 Packed audio retains an existing format hint or infers one from the original filename/entry when needed. An extensionless packed destination fails if no format can be determined.
 

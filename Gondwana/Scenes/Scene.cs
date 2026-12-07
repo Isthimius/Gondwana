@@ -632,6 +632,9 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// </remarks>
     protected virtual void OnSceneLayerRemoved(SceneLayer sceneLayer)
     {
+        if (ReferenceEquals(sceneLayer.Scene, this))
+            SpriteManager.Instance.RemoveScenePlacements(sceneLayer);
+
         sceneLayer.Scene = null;
 
         sceneLayer.Disposing -= sceneLayerDisposing;

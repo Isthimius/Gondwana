@@ -2,9 +2,7 @@
   "Definitions": [
     {
       "Key": "sprite",
-      "Sprites": [],
       "TilesheetSources": [],
-      "SceneSources": [],
       "AnimationSources": []
     }
   ]

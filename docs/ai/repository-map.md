@@ -34,7 +34,7 @@ Use this for HUD elements, splash screens, dialogs, widget lifecycle, focus, poi
 | GTS | `Drawing/Tilesheets/GTS`, `TilesheetFactory`, `TilesheetRegistry` | Images/layout are runtime requirements; optional provenance tracking, no artificial authoring split |
 | GANI | `Drawing/Animation/GANI`, cycle registry | Runtime/authoring validators, runtime loaders, optional authoring capture and provenance |
 | GSCN | `Scenes/GSCN`, scene/layer construction | Runtime/authoring validators, runtime loaders, optional authoring capture and provenance |
-| GSPR | `Drawing/Sprites/GSPR`, `SpriteManager` | Runtime/authoring validators, runtime loaders, optional authoring capture and provenance |
+| GSPR | `Drawing/Sprites/GSPR`, `SpriteManager` | Scene-independent template registration, typed configuration, per-template provenance |
 | GSND | `Audio/GSND`, `AudioResourceManager`, backend adapters | Required media/playback validation retained; optional provenance tracking |
 
 `Serialization/DefinitionDocumentJson` owns envelope and member validation;
@@ -180,3 +180,5 @@ access does not require engine initialization. See [Native Content Serialization
 - [DirectDrawing hierarchy](../../Solution%20Items/documentation/direct-drawing-class-diagram.puml) — drawing interfaces, composition, movement and darkness overlays.
 
 The source-gated diagram workflow regenerates SVGs on feature branches; wiki-sync publishes them after merge. Use current code and tests to validate diagram relationships.
+
+GSCN layer sprite placements live in `Scenes/GSCN`. Scene materialization and capture share the registered template identity and inline configuration contracts. Studio, the standalone editors and Scene Viewer consume the same definitions.

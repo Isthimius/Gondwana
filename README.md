@@ -74,7 +74,7 @@ Studio currently authors:
 | **GANI** | Animation definitions                               |
 | **GSND** | Sound definitions                                   |
 | **GSCN** | Scenes and SceneLayers                              |
-| **GSPR** | Sprite definitions                                  |
+| **GSPR** | Reusable sprite templates                                  |
 
 These are Gondwana content formats rather than Studio-specific project files. Applications can load them at runtime or construct the equivalent engine objects directly in C#.
 
@@ -136,7 +136,7 @@ Gondwana is an engine and framework rather than an all-encompassing visual game-
 - **Unified keyboard, mouse, touch, and gamepad input**, with SDL2 gamepad support available as a dedicated package
 - **Audio and MIDI support** through optional desktop and browser backends
 - **Native desktop video playback** through LibVLCSharp, including `DirectVideo` rendering and optional interactive `VideoWidget` integration
-- **First-class authoring formats** for packaged assets (GAF), tilesheets (GTS), animations (GANI), sounds (GSND), scenes (GSCN), and sprites (GSPR)
+- **First-class authoring formats** for packaged assets (GAF), tilesheets (GTS), animations (GANI), sounds (GSND), scenes with layer-owned sprite placements (GSCN), and reusable sprite templates (GSPR)
 - **Gondwana Studio** for integrated multi-document authoring, visual previews, validation, dependency-aware workflows, reusable docked editors, and persistent layouts
 - **Engine-aware AI integration** through the official Gondwana Game Engine plugin for ChatGPT and Codex, grounded in current source, tests, and documentation
 

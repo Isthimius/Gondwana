@@ -333,8 +333,8 @@ public sealed partial class CompositionTests
                     {
                         Definitions =
                         [
-                            new() { Key = "first", Sprites = [new() { Nickname = "old" }] },
-                            new() { Key = "second", Sprites = [new() { Nickname = "new" }] }
+                            new() { Key = "first" },
+                            new() { Key = "second" }
                         ]
                     }));
 
@@ -354,7 +354,7 @@ public sealed partial class CompositionTests
         {
             var sprites = (SpriteEditorControl)doc.Document.Editor;
             var list = (ListBox)Private(sprites, "_sprites");
-            Assert.Same(sprites.Document.Definition.Sprites[0], Assert.Single(list.Items.Cast<object>()));
+            Assert.Same(sprites.Document.Definition, list.SelectedItem);
         }
 
         Assert.True(doc.Document.Dirty());

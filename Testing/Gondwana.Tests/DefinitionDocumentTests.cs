@@ -136,7 +136,7 @@ public sealed class DefinitionDocumentTests : IDisposable
         Assert.Contains("LoadAll", Assert.Throws<InvalidDataException>(() => format.Singleton(json)).Message);
         Assert.Throws<InvalidDataException>(() => format.Singleton("{\"Definitions\":[]}"));
 
-        if (extension == "gani")
+        if (extension is "gani" or "gspr")
             Assert.Throws<InvalidDataException>(() => format.Parse(Envelope(first, Member(format, "FIRST"))));
         else
             Assert.Equal(2, format.Parse(Envelope(first, Member(format, "FIRST"))).Length);
@@ -198,18 +198,18 @@ public sealed class DefinitionDocumentTests : IDisposable
         Assert.Equal("first", (string?)JObject.FromObject(format.Loose(path, null))[format.Identity]);
     }
 
-    /// <summary>Legacy audio and sprite roots infer stable keys only outside the canonical envelope.</summary>
+    /// <summary>Legacy audio roots infer a key. A sprite template always requires an authored key.</summary>
     [Fact]
     public void LegacyGroupIdentityInference()
     {
-        foreach (var extension in new[] { "gsnd", "gspr" })
-        {
-            var format = Get(extension);
-            var path = Path.Combine(_root, "legacy." + extension);
-            File.WriteAllText(path, "{}");
-            Assert.Equal("legacy", (string?)JObject.FromObject(format.Loose(path, null))["Key"]);
-            Assert.Throws<InvalidDataException>(() => format.Parse("{\"Definitions\":[{}]}"));
-        }
+        var audio = Get("gsnd");
+        var path = Path.Combine(_root, "legacy.gsnd");
+        File.WriteAllText(path, "{}");
+        Assert.Equal("legacy", (string?)JObject.FromObject(audio.Loose(path, null))["Key"]);
+        Assert.Throws<InvalidDataException>(() => audio.Parse("{\"Definitions\":[{}]}"));
+        var templates = Get("gspr");
+        Assert.Throws<InvalidDataException>(() => templates.Parse("{}"));
+        Assert.Throws<InvalidDataException>(() => templates.Parse("{\"Definitions\":[{}]}"));
     }
 
     /// <summary>Save As rebases every member while preserving unrelated data and in-memory references.</summary>

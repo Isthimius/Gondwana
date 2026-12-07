@@ -23,7 +23,7 @@ public enum SpriteTilesheetSourceKind
 
 /// <summary>
 /// Describes an authoring-time source for a logical tilesheet referenced by a GSPR definition.
-/// Runtime scene materialization continues to resolve frame references through the tilesheet registry.
+/// Template materialization resolves the logical frame through the tilesheet registry.
 /// </summary>
 public sealed class SpriteTilesheetSourceDefinition
 {

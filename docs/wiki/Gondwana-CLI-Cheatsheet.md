@@ -41,7 +41,7 @@ After installation the `gondwana` command is available in any terminal.
 | [`gondwana import <subcommand>`](#-gondwana-import) | Analyze and convert external assets using shared import providers. |
 | `gondwana animation <info\|validate>` | Inspect GANI documents and direct references. |
 | `gondwana scene <info\|validate>` | Inspect GSCN documents and direct references. |
-| `gondwana sprite <info\|validate>` | Inspect GSPR documents and direct references. |
+| `gondwana sprite <info\|validate>` | Inspect reusable GSPR template members and their GTS/GANI references. |
 | `gondwana audio <info\|validate>` | Inspect GSND documents and direct references. |
 | [`gondwana tilesheet <subcommand>`](#-gondwana-tilesheet) | Inspect and validate Gondwana `.gts` tilesheet definitions. |
 | [`gondwana pack <source> <output>`](#-gondwana-pack) | Pack a directory into an asset bundle (shorthand for `gondwana assets pack`). |
@@ -982,3 +982,5 @@ The Core `ValidateRuntime` APIs and runtime convenience loaders intentionally ig
 GANI/GSCN/GSPR source semantics; they do not weaken CLI validation or automatically register
 physical authoring dependencies. GTS images and GSND media remain required runtime inputs.
 See [serialization boundaries](Native-Content-Serialization#definition-serialization-boundaries).
+
+Scene info reports the number of sprite placements. Packing a scene includes referenced GSPR members and their art and animation dependencies. Inline frames and placement overrides may add direct GTS or GANI dependencies.

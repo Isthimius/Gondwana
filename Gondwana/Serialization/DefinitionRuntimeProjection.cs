@@ -49,8 +49,8 @@ internal static class DefinitionRuntimeProjection
             if (definitionType != typeof(AnimationDefinition))
                 root.Remove("AnimationSources");
 
-            if (definitionType == typeof(SpriteDefinition))
-                root.Remove("SceneSources");
+            if (definitionType == typeof(SceneDefinition))
+                root.Remove("SpriteSources");
 
             root.Remove("Source");
         }

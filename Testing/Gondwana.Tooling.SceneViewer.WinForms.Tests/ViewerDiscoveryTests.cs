@@ -19,7 +19,8 @@ public sealed partial class ViewerTests
     public void SnapshotDiscoversSpritesFromOriginalContentRoot()
     {
         WriteContent();
-        WriteSprites("actors.gspr", false, Sprite("Hero"));
+        WriteTemplates("actors.gspr", false, Template("Hero"));
+        Place("Hero");
         var snapshotDirectory = Path.Combine(_directory, "snapshots");
         Directory.CreateDirectory(snapshotDirectory);
         var snapshot = Path.Combine(snapshotDirectory, "preview.gscn");
@@ -160,7 +161,8 @@ public sealed partial class ViewerTests
         definition.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "a.gaf", "sheet")];
         definition.AnimationSources = [SceneAnimationSourceDefinition.Packed("walk", "a.gaf", "walk")];
         SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
-        WriteSprites("actor.gspr", false, Sprite("Player"));
+        WriteTemplates("actor.gspr", false, Template("Player"));
+        Place("Player");
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.Single(SpriteManager.Instance.AllSprites);
         Assert.True(scene[0]![0, 0]!.TileAnimator.IsCycling);
@@ -230,32 +232,35 @@ public sealed partial class ViewerTests
         Assert.True(scene[0]![0, 0]!.TileAnimator.IsCycling);
     }
 
-    private static SpriteInstanceDefinition Sprite(string? nickname, string scene = "viewer-test") => new()
+    private static SpriteDefinition Template(string key) => new()
     {
-        Id = Guid.NewGuid(),
-        Nickname = nickname,
-        SceneId = scene,
-        SceneLayerId = "front",
-        Position = new(7, 11),
-        Frame = new() { Tilesheet = "sheet" }
+        Key = key,
+        Frame = new() { Tilesheet = "sheet" },
+        TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("sheet", "missing.gts")]
     };
 
-    private void WriteSprites(string file, bool packed, params SpriteInstanceDefinition[] sprites)
+    private SpritePlacementDefinition Place(string key, string? nickname = null)
     {
-        var definition = new SpriteDefinition
+        var scene = SceneDefinitionSerializer.Instance.Load(ScenePath);
+        var placement = new SpritePlacementDefinition
         {
-            Sprites = sprites.ToList(),
-            TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("sheet", "missing.gts")]
+            Id = Guid.NewGuid(),
+            Nickname = nickname,
+            TemplateKey = key,
+            Position = new(7, 11)
         };
+        scene.Layers[0].Sprites.Add(placement);
+        SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
+        return placement;
+    }
 
+    private void WriteTemplates(string file, bool packed, params SpriteDefinition[] templates)
+    {
         if (packed)
-            Pack(
-                file,
-                AssetTypes.SpriteDefinition,
-                "sprites",
-                SpriteDefinitionSerializer.Instance.ToJson(definition));
+            Pack(file, AssetTypes.SpriteDefinition, "sprites",
+                SpriteDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = templates.ToList() }));
         else
-            SpriteDefinitionSerializer.Instance.Save(Path.Combine(_directory, file), definition);
+            SpriteDefinitionSerializer.Instance.SaveAll(Path.Combine(_directory, file), templates);
     }
 
     /// <summary>
@@ -283,14 +288,14 @@ public sealed partial class ViewerTests
         if (packedSheet)
             PackSheet();
 
-        var current = Sprite("Player");
-        var other = Sprite("Other", "other-scene");
+        var current = Place("Player");
+        var other = Template("Other");
         other.Frame!.Tilesheet = "unavailable-other-scene-sheet";
 
-        WriteSprites(
+        WriteTemplates(
             packedSprites ? "sprites.gaf" : "sprites.gspr",
             packedSprites,
-            current,
+            Template("Player"),
             other);
 
         using var scene = new ViewerSceneLoader().Load(ScenePath);
@@ -302,106 +307,68 @@ public sealed partial class ViewerTests
     }
 
     /// <summary>
-    /// Verifies loose sprite overrides packed by id or nickname.
+    /// Verifies loose templates take precedence when no physical source was selected.
     /// </summary>
-    /// <param name="byNickname">The by nickname value for this test case.</param>
+    [Fact]
+    public void LooseTemplateTakesPrecedenceInCatalog()
+    {
+        WriteContent();
+        var loose = Template("Actor");
+        loose.NudgeX = 3;
+        WriteTemplates("z.gspr", false, loose);
+        WriteTemplates("a.gaf", true, Template("ACTOR"));
+        WriteTemplates("b.gaf", true, Template("actor"));
+        Place("actor");
+        using var scene = new ViewerSceneLoader().Load(ScenePath);
+        Assert.Equal(3, Assert.Single(SpriteManager.Instance.AllSprites).NudgeX);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LooseSpriteOverridesPackedByIdOrNickname(bool byNickname)
+    public void AmbiguousTemplateSourcesIdentifyEveryCandidate(bool packed)
     {
         WriteContent();
-        var loose = Sprite("Player");
-        var packed = Sprite(byNickname ? "Player" : "PackedName");
-
-        if (!byNickname)
-            packed.Id = loose.Id;
-
-        packed.Position = new(99, 99);
-        WriteSprites("z.gspr", false, loose);
-        WriteSprites("a.gaf", true, packed);
-        WriteSprites("b.gaf", true, packed);
-        using var scene = new ViewerSceneLoader().Load(ScenePath);
-        Assert.Equal(loose.Position, Assert.Single(SpriteManager.Instance.AllSprites).SceneLayerCoordinates);
-    }
-
-    /// <summary>
-    /// Verifies duplicate sprites report sources.
-    /// </summary>
-    /// <param name="packed">The packed value for this test case.</param>
-    /// <param name="byNickname">The by nickname value for this test case.</param>
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public void DuplicateSpritesReportSources(bool packed, bool byNickname)
-    {
-        WriteContent();
-        var first = Sprite("Player");
-        var second = Sprite(byNickname ? "Player" : "Different");
-
-        if (!byNickname)
-            second.Id = first.Id;
-
         var extension = packed ? ".gaf" : ".gspr";
-        WriteSprites("z" + extension, packed, first);
-        WriteSprites("a" + extension, packed, second);
+        WriteTemplates("z" + extension, packed, Template("Player"));
+        WriteTemplates("a" + extension, packed, Template("PLAYER"));
+        Place("player");
         var error = Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath));
-        Assert.Contains($"multiple {(packed ? "packed" : "loose")} GSPR", error.Message);
+        Assert.Contains($"Multiple {(packed ? "packed" : "loose")} GSPR", error.Message);
         Assert.Contains("a" + extension, error.Message);
         Assert.Contains("z" + extension, error.Message);
         Assert.Empty(SpriteManager.Instance.AllSprites);
     }
 
-    /// <summary>
-    /// Verifies distinct and anonymous sprites survive selection without mutating documents.
-    /// </summary>
     [Fact]
-    public void DistinctAndAnonymousSpritesSurviveSelectionWithoutMutatingDocuments()
+    public void RepeatedAndAnonymousPlacementsLeaveTemplateFilesIntact()
     {
         WriteContent();
-        var anonymous = Sprite(null);
-        anonymous.Id = Guid.Empty;
-
-        WriteSprites(
-            "a.gspr",
-            false,
-            Sprite("First"),
-            anonymous);
-
-        WriteSprites(
-            "b.gaf",
-            true,
-            Sprite("Second"),
-            anonymous);
-
+        WriteTemplates("a.gspr", false, Template("First"));
+        WriteTemplates("b.gaf", true, Template("Second"));
+        Place("First", "entrance");
+        Place("First");
+        Place("Second");
         var original = File.ReadAllText(Path.Combine(_directory, "a.gspr"));
         using var scene = new ViewerSceneLoader().Load(ScenePath);
-        Assert.Equal(4, SpriteManager.Instance.AllSprites.Count);
+        Assert.Equal(3, SpriteManager.Instance.AllSprites.Count);
         Assert.Equal(original, File.ReadAllText(Path.Combine(_directory, "a.gspr")));
     }
 
-    /// <summary>
-    /// Verifies invalid current scene layer fails and rolls back sprites.
-    /// </summary>
     [Fact]
-    public void InvalidCurrentSceneLayerFailsAndRollsBackSprites()
+    public void InvalidPlacementRemovesPreviouslyMaterializedSpritesAndTemplates()
     {
         WriteContent();
-        var invalid = Sprite("Invalid");
-        invalid.SceneLayerId = "missing-layer";
-
-        WriteSprites(
-            "sprites.gspr",
-            false,
-            Sprite("Valid"),
-            invalid);
-
+        WriteTemplates("sprites.gspr", false, Template("Valid"));
+        Place("Valid");
+        Place("Valid");
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
+        definition.Layers[0].Sprites[1].Overrides = new() { CollisionProfileName = "missing-profile" };
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
         var error = Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath));
-        Assert.Contains("missing-layer", error.Message);
-        Assert.Contains("sprites.gspr", error.Message);
+        Assert.Contains("missing-profile", error.Message);
         Assert.Empty(SpriteManager.Instance.AllSprites);
+        Assert.Null(SpriteManager.Instance.GetTemplate("Valid"));
     }
 
     /// <summary>
@@ -514,14 +481,10 @@ public sealed partial class ViewerTests
 
         SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
 
-        var sprites = new SpriteDefinition
-        {
-            Sprites = [Sprite("Player"), Sprite("Other", "unloaded")],
-            TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("sheet", "external/sheet.gts")],
-            SceneSources = [SpriteSceneSourceDefinition.Loose("unloaded", "missing.gscn")]
-        };
-
-        SpriteDefinitionSerializer.Instance.Save(Path.Combine(_directory, "sprites.gspr"), sprites);
+        var template = Template("Player");
+        template.TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("sheet", "external/sheet.gts")];
+        WriteTemplates("sprites.gspr", false, template, Template("Unused"));
+        Place("Player", "Player");
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.Equal("Player", Assert.Single(SpriteManager.Instance.AllSprites).Nickname);
     }
@@ -637,7 +600,8 @@ public sealed partial class ViewerTests
             "sheet",
             TilesheetDefinitionSerializer.Instance.ToJson(sheet));
 
-        WriteSprites("sprites.gspr", false, Sprite("Player"));
+        WriteTemplates("sprites.gspr", false, Template("Player"));
+        Place("Player");
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         Assert.Equal("sheet", Assert.Single(SpriteManager.Instance.AllSprites).CurrentFrame.Tilesheet.Name);
     }

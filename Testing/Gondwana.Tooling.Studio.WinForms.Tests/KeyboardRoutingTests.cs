@@ -235,9 +235,6 @@ public sealed partial class CompositionTests
         RouteKey(Keys.Control | Keys.Y);
         Assert.Equal("second", Name());
 
-        if (editor is SpriteEditorControl spriteEditor)
-            spriteEditor.SelectSprite(spriteEditor.Document.AddSprite());
-
         if (editor is AudioEditorControl audioEditor)
         {
             audioEditor.Document.AddUri("sound", "https://example.test/sound.ogg");
@@ -252,7 +249,7 @@ public sealed partial class CompositionTests
             "gts" => "Name",
             "gscn" => "ID",
             "gani" => "NextCycleKey",
-            "gspr" => "Nickname",
+            "gspr" => "CollisionProfileName",
             _ => "Key"
         };
 

@@ -2,7 +2,6 @@ using System.Drawing;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes;
@@ -143,7 +142,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
     }
 
     [Fact]
-    public void FromSprites_CapturesSceneTilesheetAndAnimationSources()
+    public void InlineScenePlacementCapturesTilesheetAndAnimationSources()
     {
         using var sheet = NewSheet();
         var baseDirectory = Path.Combine(Path.GetTempPath(), $"spr-{Guid.NewGuid():N}");
@@ -182,11 +181,11 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
         try
         {
             sprite.TileAnimator.SetCurrentCycle(key);
-            var definition = SpriteDefinitionSerializer.Instance.FromSprites([sprite]);
+            var definition = SceneDefinitionSerializer.Instance.FromScene(scene);
             Assert.Equal(gts, Assert.Single(definition.TilesheetSources).GtsPath);
-            Assert.Equal(gscn, Assert.Single(definition.SceneSources).GscnPath);
+            Assert.Empty(definition.SpriteSources);
             var animation = Assert.Single(definition.AnimationSources);
-            Assert.Equal(SpriteAnimationSourceKind.PackedDefinitionFile, animation.Kind);
+            Assert.Equal(SceneAnimationSourceKind.PackedDefinitionFile, animation.Kind);
             Assert.Equal(ganiArchive, animation.AssetsFilePath);
             Assert.Equal("movement", animation.AssetEntryName);
         }
@@ -257,7 +256,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
     }
 
     [Fact]
-    public void FromSprites_ExportsIndirectNextCycleSource()
+    public void InlineScenePlacementExportsIndirectNextCycleSource()
     {
         using var sheet = NewSheet();
         var firstKey = $"sprites.first.{Guid.NewGuid():N}";
@@ -299,7 +298,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
         try
         {
             sprite.TileAnimator.SetCurrentCycle(firstKey);
-            var definition = SpriteDefinitionSerializer.Instance.FromSprites([sprite]);
+            var definition = SceneDefinitionSerializer.Instance.FromScene(scene);
             Assert.Equal(2, definition.AnimationSources.Count);
 
             Assert.Equal(
@@ -310,7 +309,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
                 nextPath,
                 Assert.Single(definition.AnimationSources, source => source.AnimationKey == nextKey).GaniPath);
 
-            Assert.Equal(firstKey, Assert.Single(definition.Sprites).AnimationKey);
+            Assert.Equal(firstKey, Assert.Single(definition.Layers.SelectMany(member => member.Sprites)).Configuration!.AnimationKey);
         }
         finally
         {

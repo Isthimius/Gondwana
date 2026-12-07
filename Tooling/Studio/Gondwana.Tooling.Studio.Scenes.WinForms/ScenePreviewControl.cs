@@ -1010,9 +1010,9 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
 
         _renderer.DrawLayer(graphics, layer, ToScreen);
 
-        // Authored GSCN tiles materialize at Z=0. GSPR instances start at Z=1.
+        // Authored tiles materialize at Z=0. Sprite placements start at Z=1.
         foreach (var sprite in SpritesInDrawOrder(layer))
-            DrawSprite(graphics, sprite, sprite.Sprite.Position);
+            DrawSprite(graphics, sprite, sprite.Placement.Position);
 
         if (ShowGridLines &&
             (layer.ShowGridLines || ReferenceEquals(layer, _selectedLayer)))

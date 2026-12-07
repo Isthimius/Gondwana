@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
+using Gondwana.Physics.Collisions;
 using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Sprites.Editing;
@@ -25,13 +26,13 @@ internal sealed class SpritePreviewControl : UserControl
     internal float Zoom => _canvas.Zoom;
 
     internal void SetAssetSelection(
-        SpriteInstanceDefinition entry,
+        SpriteConfigurationDefinition entry,
         SpriteTilesheetSource source,
         SceneLayerDefinition layer,
         SpriteFrameDefinition frame)
     {
         _canvas.AssetPreview = true;
-        _canvas.SetSelection(entry, source, layer, frame);
+        _canvas.SetSelection(entry, source, layer, frame, source);
         _canvas.Fit();
     }
 
@@ -69,25 +70,29 @@ internal sealed class SpritePreviewControl : UserControl
     /// <param name="source">Borrowed tilesheet and bitmap for the selected frame, or null when unavailable.</param>
     /// <param name="layer">Layer geometry for an unregistered preview projection, or null when unavailable.</param>
     /// <param name="frame">Optional animation preview frame; null uses the sprite's assigned frame.</param>
+    /// <param name="initialSource">Tilesheet of the initially assigned frame, before animation playback.</param>
     public void SetSelection(
-        SpriteInstanceDefinition? entry,
+        SpriteConfigurationDefinition? entry,
         SpriteTilesheetSource? source,
         SceneLayerDefinition? layer,
-        SpriteFrameDefinition? frame = null) => _canvas.SetSelection(
+        SpriteFrameDefinition? frame = null,
+        SpriteTilesheetSource? initialSource = null) => _canvas.SetSelection(
         entry,
         source,
         layer,
-        frame);
+        frame,
+        initialSource);
 
     private sealed class PreviewCanvas : UserControl
     {
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal bool AssetPreview { get; set; }
-        private SpriteInstanceDefinition? _entry;
+        private SpriteConfigurationDefinition? _entry;
         private SpriteFrameDefinition? _frame;
         private SpriteTilesheetSource? _source;
         private ProjectionLayer? _projection;
         private Rectangle _bounds;
+        private CollisionAdjust? _collision;
         private Point _anchor;
         private PointF _origin;
         private RectangleF _extent;
@@ -124,11 +129,13 @@ internal sealed class SpritePreviewControl : UserControl
         /// <param name="source">Borrowed tilesheet and bitmap for the selected frame, or null when unavailable.</param>
         /// <param name="layer">Layer geometry for an unregistered preview projection, or null when unavailable.</param>
         /// <param name="previewFrame">Optional animation preview frame; null uses the sprite's assigned frame.</param>
+        /// <param name="initialSource">Tilesheet of the standalone template frame.</param>
         public void SetSelection(
-            SpriteInstanceDefinition? entry,
+            SpriteConfigurationDefinition? entry,
             SpriteTilesheetSource? source,
             SceneLayerDefinition? layer,
-            SpriteFrameDefinition? previewFrame)
+            SpriteFrameDefinition? previewFrame,
+            SpriteTilesheetSource? initialSource)
         {
             _projection?.Dispose();
             _projection = layer is null ? null : new ProjectionLayer(layer);
@@ -136,8 +143,7 @@ internal sealed class SpritePreviewControl : UserControl
             _frame = previewFrame ?? entry?.Frame;
             _source = source;
 
-            if (entry is not null && (!float.IsFinite(entry.Position.X) || !float.IsFinite(entry.Position.Y) ||
-                                      !float.IsFinite(entry.Rotation) || entry.RenderSize.Width < 0 ||
+            if (entry is not null && (!float.IsFinite(entry.Rotation) || entry.RenderSize.Width < 0 ||
                                       entry.RenderSize.Height < 0))
             {
                 _entry = null;
@@ -146,15 +152,23 @@ internal sealed class SpritePreviewControl : UserControl
                 return;
             }
 
-            _anchor = AssetPreview || entry is null || _projection is null
-                ? Point.Empty
-                : Point.Round(_projection.GridToWorldPx(entry.Position));
+            _anchor = Point.Empty;
 
             _origin = AssetPreview ? PointF.Empty : _projection?.GridToWorldPx(PointF.Empty) ?? PointF.Empty;
-            Size frameSize = Size.Empty;
+            var initial = FrameDefaults(entry?.Frame, initialSource ?? (Equals(entry?.Frame, _frame) ? source : null));
+            var displayed = FrameDefaults(_frame, source);
+            bool followsFrame = entry?.CollisionTypeByFrame == true;
+            var type = followsFrame && !initial.Size.IsEmpty ? initial.Type : entry?.CollisionType ?? initial.Type;
+            bool enabled = entry?.CollisionsEnabled ?? type != TileCollisionType.None;
 
-            if (_frame is { } frame && source?.TryResolve(frame, out var region, out _) == true && region is not null)
-                frameSize = region.TileSize;
+            if (followsFrame && !Equals(entry?.Frame, _frame) && !displayed.Size.IsEmpty)
+                enabled = displayed.Type != TileCollisionType.None;
+
+            var adjustment = entry?.AdjustCollisionAreaByFrame == true && !displayed.Size.IsEmpty
+                ? displayed.Adjustment
+                : entry?.AdjustCollisionArea ?? initial.Adjustment;
+            _collision = enabled ? adjustment : null;
+            var frameSize = AssetPreview || initial.Size.IsEmpty ? displayed.Size : initial.Size;
 
             var sceneLayerSize =
                 _projection is null ? Size.Empty : new Size(_projection.TileWidth, _projection.TileHeight);
@@ -163,7 +177,7 @@ internal sealed class SpritePreviewControl : UserControl
                 ? Size.Empty
                 : entry.RenderSize != Size.Empty
                     ? entry.RenderSize
-                    : !AssetPreview && SpriteManager.Instance.SizeNewSpritesToSceneLayer
+                    : !sceneLayerSize.IsEmpty && !AssetPreview && SpriteManager.Instance.SizeNewSpritesToSceneLayer
                         ? sceneLayerSize
                         : frameSize;
 
@@ -329,25 +343,23 @@ internal sealed class SpritePreviewControl : UserControl
             g.Restore(state);
 
             // Runtime Tile.CollisionArea is axis-aligned and uses the logical draw bounds.
-            if (!AssetPreview && _entry.CollisionsEnabled)
+            if (!AssetPreview && _collision is { } adjustment)
             {
-                var adjust = _entry.AdjustCollisionArea;
-
-                if (_entry.AdjustCollisionAreaByFrame && _frame is { } collisionFrame &&
-                    _source is not null && _source.TryResolve(collisionFrame, out var region, out _) &&
-                    region is not null)
-                {
-                    adjust = region.Frames.FirstOrDefault(frame =>
-                                     frame.XTile == collisionFrame.XTile && frame.YTile == collisionFrame.YTile)
-                                 ?.CollisionAdjust
-                             ?? region.CollisionAdjust;
-                }
-
-                var collision = adjust.ApplyTo(_bounds);
+                var collision = adjustment.ApplyTo(_bounds);
 
                 if (collision.Width > 0 && collision.Height > 0)
                     g.DrawRectangle(Pens.LimeGreen, collision);
             }
+        }
+
+        private static (Size Size, TileCollisionType Type, CollisionAdjust Adjustment) FrameDefaults(
+            SpriteFrameDefinition? frame, SpriteTilesheetSource? source)
+        {
+            if (frame is null || source is null || !source.TryResolve(frame, out var region, out _) || region is null)
+                return (Size.Empty, TileCollisionType.None, CollisionAdjust.None);
+
+            var local = region.Frames.FirstOrDefault(value => value.XTile == frame.XTile && value.YTile == frame.YTile);
+            return (region.TileSize, local?.CollisionType ?? region.CollisionType, local?.CollisionAdjust ?? region.CollisionAdjust);
         }
 
         /// <inheritdoc/>

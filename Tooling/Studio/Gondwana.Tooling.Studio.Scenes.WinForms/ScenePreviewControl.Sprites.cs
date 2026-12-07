@@ -1,25 +1,8 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
-using Gondwana.Drawing.Sprites;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
-using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
-
-internal sealed record SceneSpriteVisual(
-    ResourceAddress Address,
-    SpriteInstanceDefinition Sprite,
-    SceneLayerDefinition Layer,
-    SceneSpriteArtwork? Artwork,
-    ISceneSpriteOwner? Owner,
-    string? Restriction)
-{
-    internal bool SameInstance(SceneSpriteVisual other) => Address == other.Address &&
-                                                           (Sprite.Id == Guid.Empty
-                                                               ? ReferenceEquals(Sprite, other.Sprite)
-                                                               : Sprite.Id == other.Sprite.Id);
-}
 
 internal sealed partial class ScenePreviewControl
 {
@@ -108,31 +91,11 @@ internal sealed partial class ScenePreviewControl
             : position;
     }
 
-    private Rectangle SpriteBounds(SceneSpriteVisual visual, PointF position)
-    {
-        var projection = GetProjection(visual.Layer);
-        var sprite = visual.Sprite;
-
-        var size = sprite.RenderSize.IsEmpty
-            ? new Size(projection.TileWidth, projection.TileHeight)
-            : sprite.RenderSize;
-
-        return Sprite.GetPlacementBounds(
-            projection,
-            position,
-            size,
-            sprite.HorizAlign,
-            sprite.VertAlign,
-            new(sprite.NudgeX, sprite.NudgeY));
-    }
+    private Rectangle SpriteBounds(SceneSpriteVisual visual, PointF position) =>
+        visual.Bounds(GetProjection(visual.Layer), position);
 
     private IEnumerable<SceneSpriteVisual> SpritesInDrawOrder(SceneLayerDefinition layer) => _showSprites
-        ? _sprites.Where(visual => ReferenceEquals(visual.Layer, layer))
-            .OrderBy(visual => visual.Sprite.ZOrder)
-            .ThenBy(visual =>
-                SpriteBounds(visual, visual.Sprite.Position).Bottom - (visual.Artwork?.BottomOverhang ?? 0) - 1)
-            .ThenBy(visual => visual.Sprite.Position.X)
-            .ThenBy(visual => visual.Sprite.Id)
+        ? SceneSpriteVisual.InDrawOrder(_sprites, layer, GetProjection(layer))
         : [];
 
     internal SceneSpriteVisual? HitSprite(Point client)
@@ -148,7 +111,7 @@ internal sealed partial class ScenePreviewControl
 
         foreach (var visual in frontToBack)
         {
-            var bounds = SpriteBounds(visual, visual.Sprite.Position);
+            var bounds = SpriteBounds(visual, visual.Placement.Position);
             using var rotation = new Matrix();
             rotation.RotateAt(-visual.Sprite.Rotation, Center(bounds));
             PointF[] points = [world];
@@ -179,7 +142,7 @@ internal sealed partial class ScenePreviewControl
         if (SpriteSelected?.Invoke(sprite) == true)
         {
             var mouse = ScreenToWorld(point);
-            var anchor = GetProjection(sprite.Layer).GridToWorldPx(sprite.Sprite.Position);
+            var anchor = GetProjection(sprite.Layer).GridToWorldPx(sprite.Placement.Position);
             _spriteGesture = new(sprite, point, new(mouse.X - anchor.X, mouse.Y - anchor.Y));
             Capture = true;
 
@@ -217,7 +180,7 @@ internal sealed partial class ScenePreviewControl
         var world = new PointF(mouse.X - gesture.GrabOffset.X, mouse.Y - gesture.GrabOffset.Y);
 
         var position = point == gesture.Start
-            ? gesture.Visual.Sprite.Position
+            ? gesture.Visual.Placement.Position
             : PositionAt(gesture.Visual.Layer, world, snap);
 
         SetSpriteGhost(gesture.Visual, position);
@@ -232,7 +195,7 @@ internal sealed partial class ScenePreviewControl
         SetSpriteGhost(null);
         Capture = false;
 
-        if (gesture is not null && candidate is { } ghost && ghost.Position != gesture.Visual.Sprite.Position)
+        if (gesture is not null && candidate is { } ghost && ghost.Position != gesture.Visual.Placement.Position)
             SpriteMoved?.Invoke(gesture.Visual, ghost.Position);
         else
             SpriteMoveCanceled?.Invoke();
@@ -260,94 +223,12 @@ internal sealed partial class ScenePreviewControl
         if (!ghost && _spriteGesture?.Visual.SameInstance(sprite) == true && _spriteGhost is not null)
             return;
 
-        var bounds = ToScreen(SpriteBounds(sprite, position));
-
-        if (bounds.Width <= 0 || bounds.Height <= 0)
-            return;
-
-        var state = graphics.Save();
-
-        try
-        {
-            using var transform = new Matrix();
-            transform.RotateAt(sprite.Sprite.Rotation, Center(bounds));
-            graphics.MultiplyTransform(transform);
-
-            if (sprite.Artwork is { } artwork)
-                graphics.DrawImage(
-                    artwork.Image,
-                    bounds,
-                    artwork.Bounds,
-                    GraphicsUnit.Pixel);
-            else
-            {
-                using var placeholder = new SolidBrush(
-                    Color.FromArgb(
-                        125,
-                        115,
-                        65,
-                        140));
-
-                graphics.FillRectangle(placeholder, bounds);
-                using var cross = new Pen(Color.Plum);
-
-                graphics.DrawLine(
-                    cross,
-                    bounds.Left,
-                    bounds.Top,
-                    bounds.Right,
-                    bounds.Bottom);
-
-                graphics.DrawLine(
-                    cross,
-                    bounds.Right,
-                    bounds.Top,
-                    bounds.Left,
-                    bounds.Bottom);
-            }
-
-            if (ghost || _selectedSprite?.SameInstance(sprite) == true)
-            {
-                using var outline = new Pen(Color.MediumSpringGreen, 2f)
-                { DashStyle = ghost ? DashStyle.Dash : DashStyle.Solid };
-
-                graphics.DrawRectangle(
-                    outline,
-                    bounds.X,
-                    bounds.Y,
-                    bounds.Width,
-                    bounds.Height);
-            }
-        }
-        finally
-        {
-            graphics.Restore(state);
-        }
+        sprite.Draw(graphics, ToScreen(SpriteBounds(sprite, position)), _selectedSprite?.SameInstance(sprite) == true, ghost);
     }
 
     private void IncludeSpriteBounds(IEnumerable<SceneLayerDefinition> layers)
     {
         foreach (var sprite in layers.SelectMany(SpritesInDrawOrder))
-        {
-            var bounds = SpriteBounds(sprite, sprite.Sprite.Position);
-
-            var corners = new PointF[]
-            {
-                bounds.Location, new(bounds.Right, bounds.Top), new(bounds.Right, bounds.Bottom),
-                new(bounds.Left, bounds.Bottom)
-            };
-
-            using var rotation = new Matrix();
-            rotation.RotateAt(sprite.Sprite.Rotation, Center(bounds));
-            rotation.TransformPoints(corners);
-
-            var visual = RectangleF.FromLTRB(
-                corners.Min(point => point.X),
-                corners.Min(point => point.Y),
-                corners.Max(point => point.X),
-                corners.Max(point => point.Y));
-
-            _worldBounds = RectangleF.Union(_worldBounds, visual);
-        }
+            _worldBounds = RectangleF.Union(_worldBounds, sprite.RotatedBounds(GetProjection(sprite.Layer)));
     }
 }
