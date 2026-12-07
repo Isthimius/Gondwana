@@ -25,7 +25,7 @@ The preview uses local geometry and authoring resources and can display a templa
 
 ## Docking and Studio
 
-Five panes show templates, preview, GTS frame sources, properties and validation.
+Five panes show templates, preview, tilesheets, properties and validation.
 
 The shell's Working directory pane uses the existing `shell` profile. View > Reset application layout resets the outer shell. Inner layout uses `EditorDockWorkspace("gspr")`; shared DockLayoutStore and DockLayoutPersistence save arrangement and visibility per application. Corrupt/missing preference files fall back to defaults. Preferences never live in GSPR files or beside the executable. Saved documents can be reopened by the separate workspace-session preference.
 
@@ -69,7 +69,7 @@ GAF Add/Import and Replace also have document-scoped history. Reviewed archive R
 
 ### Assigning resources by drag and drop
 
-Drop a GTS frame or GANI animation on the active template or its preview. The GSPR records the assignment and its source in one undo step. To instantiate a template in Studio, drag its row onto the selected layer in the GSCN editor. Each drop adds an independent GSCN placement.
+Drop a GTS file from the Working Directory onto **Tilesheets** to add its source without assigning a frame. Drop a GTS frame or GANI animation on the active template or its preview. The GSPR records the assignment and its source in one undo step. To instantiate a template in Studio, drag its row onto the selected layer in the GSCN editor. Each drop adds an independent GSCN placement.
 
 ## External source changes
 

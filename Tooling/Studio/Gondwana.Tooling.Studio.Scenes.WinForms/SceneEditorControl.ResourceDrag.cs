@@ -69,6 +69,72 @@ public sealed partial class SceneEditorControl
         _selectionPreview.DragOver += ResourceDragOver;
         _selectionPreview.DragLeave += (_, _) => ClearResourceDrop();
         _selectionPreview.DragDrop += ResourceDragDrop;
+
+        SourcePaneDrop.Attach(
+            _sourceBrowser,
+            AssetTypes.TilesheetDefinition,
+            _packages,
+            CaptureSourceDropTarget,
+            ImportSourceDrop,
+            SetResourceDropError);
+        SourcePaneDrop.Attach(
+            _animationBrowser,
+            AssetTypes.AnimationDefinition,
+            _packages,
+            CaptureSourceDropTarget,
+            ImportSourceDrop,
+            SetResourceDropError);
+    }
+
+    private Func<bool> CaptureSourceDropTarget()
+    {
+        var definition = Definition;
+        var filePath = Document.FilePath;
+        var packedLocation = Document.PackedLocation;
+        string sources = SourceSignature();
+
+        return () => !IsDisposed && !Disposing && Enabled && !_preview.HasGesture &&
+                     !_preview.HasSpriteGesture && !Document.History.InTransaction && !Document.History.IsExecuting &&
+                     ReferenceEquals(definition, Definition) && filePath == Document.FilePath &&
+                     ReferenceEquals(packedLocation, Document.PackedLocation) && sources == SourceSignature();
+    }
+
+    private bool ImportSourceDrop(
+        ResourceAddress address,
+        AuthoringResourceResolver resolver,
+        Func<bool> ready)
+    {
+        if (!NeedsSource(address))
+            return false;
+
+        bool animation = address.Location.AssetType == AssetTypes.AnimationDefinition;
+        var resource = address.Resource;
+
+        if (animation)
+            resolver.LoadAnimation(resource, address.Member);
+        else
+            resolver.LoadValidatedTilesheet(address);
+
+        if (!ready() || !NeedsSource(address))
+            return false;
+
+        using var transaction = Document.History.BeginTransaction(
+            animation ? "Add animation source" : "Add tilesheet source");
+
+        if (animation)
+        {
+            if (resource.EntryName is { } entry)
+                Document.AddPackedAnimationSource(address.Member!, resource.Path, entry);
+            else
+                Document.SetLooseAnimationSource(address.Member!, resource.Path);
+        }
+        else if (resource.EntryName is { } entry)
+            Document.AddPackedTilesheetSource(address.Member!, resource.Path, entry);
+        else
+            Document.SetLooseTilesheetSource(address.Member!, resource.Path);
+
+        transaction.Commit();
+        return true;
     }
 
     internal static TilesheetFrameDrag? CreateSourceFrameDrag(ListViewItem item) =>

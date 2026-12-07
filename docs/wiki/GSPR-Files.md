@@ -29,6 +29,6 @@ Load artwork and animation cycles before materializing the templates that refer 
 
 ## Placing a template
 
-Select the template in the GSPR editor. Drag it onto a layer in the GSCN scene preview, or use the scene editor’s **Placements** menu. Each placement belongs to that scene layer. The scene stores its own overrides, coordinates, and optional ID and nickname. See [[GSCN Files|GSCN-Files#visual-sprite-placement]].
+The GSPR editor's **Tilesheets** pane accepts loose and packed GTS drops from the Working Directory as source imports, without assigning a frame. Select the template in the GSPR editor. Drag it onto a layer in the GSCN scene preview, or use the scene editor’s **Placements** menu. Each placement belongs to that scene layer. The scene stores its own overrides, coordinates, and optional ID and nickname. See [[GSCN Files|GSCN-Files#visual-sprite-placement]].
 
 The placed-sprite GSPR format and its live-sprite serializer APIs were removed in this breaking change. Author reusable definitions in GSPR and compose scenes in GSCN.

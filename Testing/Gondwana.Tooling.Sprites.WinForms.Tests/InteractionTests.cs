@@ -386,6 +386,7 @@ public sealed partial class InteractionTests
     public void DefinitionToolbarUsesModalRenameAfterSelector() => Sta(directory =>
     {
         using var document = SpriteDocument.Create(directory);
+        document.History.ResetSaved();
         using var editor = new SpriteEditorControl(document);
         using var host = new Form
         {

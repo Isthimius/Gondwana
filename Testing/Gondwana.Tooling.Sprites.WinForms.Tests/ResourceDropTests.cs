@@ -239,7 +239,7 @@ public sealed partial class InteractionTests
             using var packages = new AssetPackageCatalog { PasswordProvider = _ => password };
             using var editor = new SpriteEditorControl(document, packages);
             using var host = ShowSpriteDropHost(editor);
-            Assert.True(editor.ShowPane("GTS frame sources"));
+            Assert.True(editor.ShowPane("Tilesheets"));
             Application.DoEvents();
             var tree = Descendants(editor).OfType<TreeView>().Single();
             int memberSelections = 0;

@@ -154,6 +154,7 @@ public sealed partial class AudioEditorTests
     public void DefinitionToolbarUsesModalRenameAfterSelector() => RunSta(() =>
     {
         var document = AudioDocument.Create(Path.GetTempPath());
+        document.History.ResetSaved();
         using var editor = new AudioEditorControl(document);
         using var host = new Form
         {

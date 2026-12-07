@@ -13,7 +13,8 @@ internal sealed class AnimationSourceBrowser : UserControl
 {
     internal TreeView SourceTree { get; } = new()
     {
-        Dock = DockStyle.Fill,
+        Dock = DockStyle.Top,
+        Height = 140,
         HideSelection = false,
         ShowNodeToolTips = true,
         AccessibleName = "Animation sources and keys"
@@ -26,8 +27,9 @@ internal sealed class AnimationSourceBrowser : UserControl
     internal AnimationSourceBrowser(Func<SceneAnimationSource, AnimationFrameDefinition, FramePreview?> resolve)
     {
         Dock = DockStyle.Fill;
-        Controls.Add(SourceTree);
         Controls.Add(_frames);
+        Controls.Add(new Splitter { Dock = DockStyle.Top, Height = 4, MinSize = 45, MinExtra = 100 });
+        Controls.Add(SourceTree);
         NavigationSizing.Attach(SourceTree, CreateTreeImages, NavigationIconSize.Medium);
         SourceTree.AfterSelect += (_, _) => _frames.Configure(SelectedSource,
             frame => SelectedSource is { } source ? resolve(source, frame) : null);
@@ -129,7 +131,7 @@ internal sealed class AnimationSourceBrowser : UserControl
 
         internal AnimationFrameStrip()
         {
-            Dock = DockStyle.Bottom;
+            Dock = DockStyle.Fill;
             AutoScroll = true;
             DoubleBuffered = true;
             ResizeRedraw = true;
@@ -148,8 +150,8 @@ internal sealed class AnimationSourceBrowser : UserControl
 
         private void UpdateMetrics()
         {
-            Height = ImageSize + Font.Height + SystemInformation.HorizontalScrollBarHeight + 16;
-            AutoScrollMinSize = new Size((_source?.Definition.Frames.Count ?? 0) * CellWidth, 0);
+            int count = _source?.Definition.Frames.Count ?? 0;
+            AutoScrollMinSize = new Size(count * CellWidth, count == 0 ? 0 : ImageSize + Font.Height + 16);
         }
 
         protected override void OnFontChanged(EventArgs e)
@@ -179,7 +181,11 @@ internal sealed class AnimationSourceBrowser : UserControl
 
             for (int i = first; i < last; i++)
             {
-                var box = new Rectangle(i * CellWidth + AutoScrollPosition.X + (CellWidth - ImageSize) / 2, 6, ImageSize, ImageSize);
+                var box = new Rectangle(
+                    i * CellWidth + AutoScrollPosition.X + (CellWidth - ImageSize) / 2,
+                    AutoScrollPosition.Y + 6,
+                    ImageSize,
+                    ImageSize);
                 e.Graphics.FillRectangle(checker, box);
 
                 if (_resolve?.Invoke(frames[i]) is { } preview)
@@ -192,7 +198,7 @@ internal sealed class AnimationSourceBrowser : UserControl
                 }
 
                 TextRenderer.DrawText(e.Graphics, (i + 1).ToString(), Font,
-                    new Rectangle(box.X, ImageSize + 10, box.Width, Font.Height + 4), ForeColor, TextFormatFlags.HorizontalCenter);
+                    new Rectangle(box.X, box.Bottom + 4, box.Width, Font.Height + 4), ForeColor, TextFormatFlags.HorizontalCenter);
             }
         }
 

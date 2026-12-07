@@ -32,7 +32,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     public static IReadOnlyList<string> PaneNames { get; } = Array.AsReadOnly(
         new[]
         {
-            "Templates", "Template preview", "GTS frame sources", "Properties", "Validation"
+            "Templates", "Template preview", "Tilesheets", "Properties", "Validation"
         });
 
     /// <summary>Gets the mutable authoring document displayed by this editor.</summary>

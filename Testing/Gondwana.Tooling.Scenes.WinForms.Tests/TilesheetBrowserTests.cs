@@ -7,6 +7,41 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 public sealed partial class SceneEditorTests
 {
     [Fact]
+    public void AnimationBrowserSplitterResizesTreeAndFrameStrip() =>
+        RunSta(() =>
+        {
+            using var host = new Form
+            {
+                Size = new Size(600, 500),
+                Opacity = 0,
+                ShowInTaskbar = false
+            };
+            using var browser = new AnimationSourceBrowser((_, _) => null);
+            host.Controls.Add(browser);
+            host.Show();
+            Application.DoEvents();
+
+            var splitter = Assert.Single(browser.Controls.OfType<Splitter>());
+            var strip = Assert.Single(browser.Controls.Cast<Control>()
+                .Where(control => control.AccessibleName == "Animation frames in cycle order"));
+
+            Assert.Equal(DockStyle.Top, splitter.Dock);
+            Assert.Equal(DockStyle.Top, browser.SourceTree.Dock);
+            Assert.Equal(DockStyle.Fill, strip.Dock);
+
+            int originalTreeHeight = browser.SourceTree.Height;
+            int originalStripHeight = strip.Height;
+            splitter.SplitPosition = originalTreeHeight + 30;
+            Application.DoEvents();
+
+            Assert.True(browser.SourceTree.Height > originalTreeHeight);
+            Assert.True(strip.Height < originalStripHeight);
+            int adjustedTreeHeight = browser.SourceTree.Height;
+            browser.RefreshSources([]);
+            Assert.Equal(adjustedTreeHeight, browser.SourceTree.Height);
+        });
+
+    [Fact]
     public void TilesheetsBrowserSelectsAssignsAndDragsFramesWithoutRowNodes() =>
         WithPaintingEditor((editor, preview, tree, root) =>
         {

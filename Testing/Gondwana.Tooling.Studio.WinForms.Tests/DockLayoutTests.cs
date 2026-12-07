@@ -288,7 +288,7 @@ public sealed class DockLayoutTests
 
         using var restored = Editor(kind);
         Assert.Equal(kind == "gspr" ? 5 : 9, Panes(restored.Model).Length);
-        Assert.True(restored.Model.IsPaneVisible(kind == "gspr" ? "GTS frame sources" : "Animations"));
+        Assert.True(restored.Model.IsPaneVisible(kind == "gspr" ? "Tilesheets" : "Animations"));
         Assert.Equal(fault != "unknown", restored.Model.IsPaneVisible("Validation"));
         restored.Model.ShowAllPanes();
         Assert.All(Panes(restored.Model), pane => Assert.False(pane.IsHidden));
