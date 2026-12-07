@@ -149,6 +149,37 @@ public sealed partial class AudioEditorTests
         }
     });
 
+    /// <summary>Definition editing uses the shared modal rename button beside the selector.</summary>
+    [Fact]
+    public void DefinitionToolbarUsesModalRenameAfterSelector() => RunSta(() =>
+    {
+        var document = AudioDocument.Create(Path.GetTempPath());
+        using var editor = new AudioEditorControl(document);
+        using var host = new Form
+        {
+            Size = new Size(1100, 760),
+            Opacity = 0,
+            ShowInTaskbar = false
+        };
+
+        host.Controls.Add(editor);
+        host.Show();
+        Application.DoEvents();
+
+        var bar = Assert.Single(editor.Controls.OfType<ToolStrip>()
+            .Where(strip => strip.GetType().Name.StartsWith("DefinitionSelectionBar", StringComparison.Ordinal)));
+
+        Assert.Equal("Definition", bar.Items[0].Text);
+        var selector = Assert.IsType<ToolStripComboBox>(bar.Items[1]);
+        Assert.Equal(document.Definition.Key, selector.SelectedItem);
+        Assert.Equal("RenameDefinition", bar.Items[2].Name);
+        Assert.Empty(bar.Items.OfType<ToolStripTextBox>());
+        Assert.Equal(
+            ["RenameDefinition", "AddDefinition", "ImportDefinition", "DuplicateDefinition", "RemoveDefinition"],
+            bar.Items.OfType<ToolStripButton>().Select(button => button.Name).ToArray());
+        Assert.False(document.IsDirty);
+    });
+
     private static IEnumerable<Control> Descendants(Control parent)
     {
         foreach (Control child in parent.Controls)
