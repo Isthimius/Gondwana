@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 
 
+## Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+
+
+
 ## Documentation
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
 

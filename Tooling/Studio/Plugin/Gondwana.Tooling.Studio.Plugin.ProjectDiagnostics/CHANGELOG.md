@@ -18,6 +18,12 @@ All notable changes to this project will be documented in this file.
 
 
 
+## Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+
+
+
 ## Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
@@ -31,6 +37,11 @@ All notable changes to this project will be documented in this file.
 
 ## Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+
+
+
+## Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # v2.6.2 - November 03, 2026
 

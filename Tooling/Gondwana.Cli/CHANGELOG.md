@@ -6,6 +6,25 @@ All notable changes to this project will be documented in this file.
 
 
 
+## Added
+- Expose external asset importers ([#610](https://github.com/Isthimius/Gondwana/pull/610))
+- Add individual asset management and reference inspection ([#612](https://github.com/Isthimius/Gondwana/pull/612))
+- Inspect and validate native definition documents ([#613](https://github.com/Isthimius/Gondwana/pull/613))
+- Add project-wide content diagnostics ([#614](https://github.com/Isthimius/Gondwana/pull/614))
+- Add machine-readable command catalog ([#615](https://github.com/Isthimius/Gondwana/pull/615))
+- Add dockable CLI command console ([#617](https://github.com/Isthimius/Gondwana/pull/617))
+- Add catalog-driven console completion and history ([#618](https://github.com/Isthimius/Gondwana/pull/618))
+- Integrate command console with document safety and resource actions ([#620](https://github.com/Isthimius/Gondwana/pull/620))
+- Harden and polish the command console ([#621](https://github.com/Isthimius/Gondwana/pull/621))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+
+
+
+## Refactoring
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+
+
+
 ## Documentation
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
 
@@ -18,6 +37,11 @@ All notable changes to this project will be documented in this file.
 
 ## Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
+
+
+## Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # v2.6.2 - November 03, 2026
 

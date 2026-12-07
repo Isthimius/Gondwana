@@ -6,27 +6,32 @@ All notable changes to this project will be documented in this file.
 
 ## Gondwana
 
-- **Breaking change**. GSPR members define reusable sprite templates. GSCN layers store template-based and inline sprite placements. Load templates with `LoadTemplate` or `LoadAllTemplates` before loading a scene. Saving a scene captures its live sprites. The former placed-sprite GSPR schema and its live-sprite load, save and capture APIs have been removed.
-
 ### Added
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
 - Add SimulationUpdating event with simulation delta ([#602](https://github.com/Isthimius/Gondwana/pull/602))
 - Add retained-mode geometric direct drawings ([#607](https://github.com/Isthimius/Gondwana/pull/607))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Introduce reusable SpriteTemplate ([#643](https://github.com/Isthimius/Gondwana/pull/643))
 
 
 
 ### Fixed
-- Preserve timer replacements when older instances are disposed or one-shot callbacks expire. Removal/replacement ends the old repeating timer catch-up pass; callback additions wait for the next dispatch.
 - Preserve DirectDrawing bounds until rendering ([#600](https://github.com/Isthimius/Gondwana/pull/600))
 - Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))
+- Correct TextBlock reveal and layout state ([#639](https://github.com/Isthimius/Gondwana/pull/639))
 
 
 
 ### Refactoring
-- **Breaking:** move global scene, canonical cycle/active animation, archive and timer management into independent `SceneManager`, `AnimationManager`, `AssetManager` and `TimerManager` singletons; convert `RenderSurfaceHostRegistry` to a singleton. Expose all five through `EngineManagers.Scenes`, `Animations`, `Assets`, `Timers` and `RenderSurfaces`. Remove former global static management APIs from runtime objects while preserving factories, detached ownership, collection contracts, rollback and Engine phase/cleanup order. See the wiki Engine Architecture Overview migration table.
-- **Breaking:** encapsulate runtime collection membership without moving registry ownership. `Tile.TilesAnimating` and `Tilesheet.Regions` are genuine read-only views; remove `SceneLayer.SceneLayerTileArray` in favor of indexers, enumeration and dimensions. Sprite and cycle serializers use owner-managed rollback. Render-host and plugin snapshots, collider, lighting, text-layout and input inspection no longer expose mutable backing state. Use `ParticleSurface.AddEmitter`, `RemoveEmitter` and `ClearEmitters` instead of editing `Emitters`. FrameSequence copies caller input and uses copy-on-write edits to preserve playback indices and frame durations. Callback-driven animation removal/restart no longer skips unrelated tiles or extends the active pass; movement/disposal callbacks run outside the sprite membership lock.
-- Separate native runtime validation/materialization from optional authoring metadata; add authoring-reference capture and provenance opt-outs while preserving file formats, tooling validation, and EngineState source fidelity.
 - Organize RenderSurfaceHost into partial classes ([#606](https://github.com/Isthimius/Gondwana/pull/606))
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- Extract SceneLayer rendering queries ([#633](https://github.com/Isthimius/Gondwana/pull/633))
+- Extract DirectDrawingBase animation partial ([#634](https://github.com/Isthimius/Gondwana/pull/634))
+- Share color pulse implementation ([#635](https://github.com/Isthimius/Gondwana/pull/635))
+- Extract rectangle image-fill rendering ([#636](https://github.com/Isthimius/Gondwana/pull/636))
+- Organize TextBlock layout and reveal partials ([#637](https://github.com/Isthimius/Gondwana/pull/637))
+- Share darkness overlay implementation ([#638](https://github.com/Isthimius/Gondwana/pull/638))
 
 
 
@@ -39,6 +44,13 @@ All notable changes to this project will be documented in this file.
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 - Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
 
+
+
+### Refactor
+- Encapsulate mutable runtime collections ([#631](https://github.com/Isthimius/Gondwana/pull/631))
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+
 ## Gondwana.Audio.Browser
 
 ### Build
@@ -50,6 +62,11 @@ All notable changes to this project will be documented in this file.
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 
 ## Gondwana.Audio.Midi
+
+### Added
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
@@ -163,6 +180,11 @@ All notable changes to this project will be documented in this file.
 
 ## Gondwana.Video
 
+### Added
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
+
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
@@ -172,6 +194,11 @@ All notable changes to this project will be documented in this file.
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 
 ## Gondwana.Video.Widgets
+
+### Added
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
 
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
@@ -191,6 +218,12 @@ All notable changes to this project will be documented in this file.
 ### Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 - Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Refactor
+- Encapsulate mutable runtime collections ([#631](https://github.com/Isthimius/Gondwana/pull/631))
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
 
 ## Gondwana.WinForms
 
@@ -226,6 +259,12 @@ All notable changes to this project will be documented in this file.
 
 
 
+### Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+
+
+
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
@@ -239,6 +278,11 @@ All notable changes to this project will be documented in this file.
 
 ### Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+
+
+
+### Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 ## Tooling / Gondwana.Tooling.Studio.Plugin.ExternalImport
 
@@ -269,6 +313,19 @@ All notable changes to this project will be documented in this file.
 - Support GTS and GANI resource drag-and-drop ([#562](https://github.com/Isthimius/Gondwana/pull/562))
 - Complete cross-editor drag-and-drop for authoring resources ([#563](https://github.com/Isthimius/Gondwana/pull/563))
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
+- Add project-wide content diagnostics ([#614](https://github.com/Isthimius/Gondwana/pull/614))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
+
+### Fixed
+- Prevent redundant asset reloads during scene edits ([#611](https://github.com/Isthimius/Gondwana/pull/611))
+
+
+
+### Refactoring
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -280,6 +337,11 @@ All notable changes to this project will be documented in this file.
 ### Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 - Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+### Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 ## Tooling / Gondwana.Tooling.Importers
 
@@ -292,6 +354,11 @@ All notable changes to this project will be documented in this file.
 
 
 
+### Refactoring
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+
+
+
 ### Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
@@ -301,7 +368,31 @@ All notable changes to this project will be documented in this file.
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 - Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
 
+
+
+### Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+
 ## Tooling / Gondwana.Cli
+
+### Added
+- Expose external asset importers ([#610](https://github.com/Isthimius/Gondwana/pull/610))
+- Add individual asset management and reference inspection ([#612](https://github.com/Isthimius/Gondwana/pull/612))
+- Inspect and validate native definition documents ([#613](https://github.com/Isthimius/Gondwana/pull/613))
+- Add project-wide content diagnostics ([#614](https://github.com/Isthimius/Gondwana/pull/614))
+- Add machine-readable command catalog ([#615](https://github.com/Isthimius/Gondwana/pull/615))
+- Add dockable CLI command console ([#617](https://github.com/Isthimius/Gondwana/pull/617))
+- Add catalog-driven console completion and history ([#618](https://github.com/Isthimius/Gondwana/pull/618))
+- Integrate command console with document safety and resource actions ([#620](https://github.com/Isthimius/Gondwana/pull/620))
+- Harden and polish the command console ([#621](https://github.com/Isthimius/Gondwana/pull/621))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+
+
+
+### Refactoring
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+
+
 
 ### Documentation
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
@@ -315,6 +406,11 @@ All notable changes to this project will be documented in this file.
 
 ### Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
+
+
+### Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 ## Tooling / Gondwana.Mcp
 
@@ -351,10 +447,27 @@ All notable changes to this project will be documented in this file.
 ### Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 
+
+
+### Refactor
+- Encapsulate mutable runtime collections ([#631](https://github.com/Isthimius/Gondwana/pull/631))
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+
 ## Tooling / Gondwana.Tooling.Studio.Assets.WinForms
+
+### Added
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
 
 ### Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
+### Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 
 
 
@@ -372,17 +485,31 @@ All notable changes to this project will be documented in this file.
 ### Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
+
+
+### Refactor
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+
 ## Tooling / Gondwana.Tooling.Studio.Animations.WinForms
 
 ### Added
 - Add typed resource drag-and-drop foundation ([#561](https://github.com/Isthimius/Gondwana/pull/561))
 - Support GTS and GANI resource drag-and-drop ([#562](https://github.com/Isthimius/Gondwana/pull/562))
 - Complete cross-editor drag-and-drop for authoring resources ([#563](https://github.com/Isthimius/Gondwana/pull/563))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Polish animation editing and resource transfer ([#625](https://github.com/Isthimius/Gondwana/pull/625))
 
 
 
 ### Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
+### Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -407,8 +534,20 @@ All notable changes to this project will be documented in this file.
 
 ## Tooling / Gondwana.Tooling.Studio.Audio.WinForms
 
+### Added
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
+
 ### Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
+### Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -438,6 +577,12 @@ All notable changes to this project will be documented in this file.
 - Add shared breakout demos for desktop and web ([#554](https://github.com/Isthimius/Gondwana/pull/554))
 - Add manifest-based plugin packaging and discovery (#471, phase 1) ([#568](https://github.com/Isthimius/Gondwana/pull/568))
 - Add plugin manager UI and activation preferences (#471, phase 2) ([#570](https://github.com/Isthimius/Gondwana/pull/570))
+- Add CLI process runner and bundled distribution ([#616](https://github.com/Isthimius/Gondwana/pull/616))
+- Add dockable CLI command console ([#617](https://github.com/Isthimius/Gondwana/pull/617))
+- Add catalog-driven console completion and history ([#618](https://github.com/Isthimius/Gondwana/pull/618))
+- Add metadata-driven command builder ([#619](https://github.com/Isthimius/Gondwana/pull/619))
+- Integrate command console with document safety and resource actions ([#620](https://github.com/Isthimius/Gondwana/pull/620))
+- Harden and polish the command console ([#621](https://github.com/Isthimius/Gondwana/pull/621))
 
 
 
@@ -460,11 +605,20 @@ All notable changes to this project will be documented in this file.
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
 - Add manifest-based plugin packaging and discovery (#471, phase 1) ([#568](https://github.com/Isthimius/Gondwana/pull/568))
 - Add plugin manager UI and activation preferences (#471, phase 2) ([#570](https://github.com/Isthimius/Gondwana/pull/570))
+- Add CLI process runner and bundled distribution ([#616](https://github.com/Isthimius/Gondwana/pull/616))
+- Add dockable CLI command console ([#617](https://github.com/Isthimius/Gondwana/pull/617))
+- Add catalog-driven console completion and history ([#618](https://github.com/Isthimius/Gondwana/pull/618))
+- Add metadata-driven command builder ([#619](https://github.com/Isthimius/Gondwana/pull/619))
+- Integrate command console with document safety and resource actions ([#620](https://github.com/Isthimius/Gondwana/pull/620))
+- Harden and polish the command console ([#621](https://github.com/Isthimius/Gondwana/pull/621))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
 
 
 
 ### Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+- Prevent redundant asset reloads during scene edits ([#611](https://github.com/Isthimius/Gondwana/pull/611))
 
 
 
@@ -487,18 +641,33 @@ All notable changes to this project will be documented in this file.
 ### Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
+
+
+### Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+
 ## Tooling / Gondwana.Tooling.Studio.Scenes.WinForms
 
 ### Added
 - Support GTS and GANI resource drag-and-drop ([#562](https://github.com/Isthimius/Gondwana/pull/562))
 - Complete cross-editor drag-and-drop for authoring resources ([#563](https://github.com/Isthimius/Gondwana/pull/563))
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Polish animation editing and resource transfer ([#625](https://github.com/Isthimius/Gondwana/pull/625))
 
 
 
 ### Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
 - Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))
+- Prevent redundant asset reloads during scene edits ([#611](https://github.com/Isthimius/Gondwana/pull/611))
+
+
+
+### Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -521,10 +690,21 @@ All notable changes to this project will be documented in this file.
 ### Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
+
+
+### Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+
 ## Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms
 
 ### Added
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
+
+### Refactoring
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -536,11 +716,20 @@ All notable changes to this project will be documented in this file.
 ### Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 
+
+
+### Refactor
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+
 ## Tooling / Gondwana.Tooling.Studio.Sprites.WinForms
 
 ### Added
 - Complete cross-editor drag-and-drop for authoring resources ([#563](https://github.com/Isthimius/Gondwana/pull/563))
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Polish animation editing and resource transfer ([#625](https://github.com/Isthimius/Gondwana/pull/625))
 
 
 
@@ -549,6 +738,11 @@ All notable changes to this project will be documented in this file.
 
 
 
+### Refactoring
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+
+
+
 ### Documentation
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
 
@@ -567,6 +761,11 @@ All notable changes to this project will be documented in this file.
 
 ### Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+
+
+
+### Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 ## Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms
 
@@ -574,11 +773,18 @@ All notable changes to this project will be documented in this file.
 - Add shared breakout demos for desktop and web ([#554](https://github.com/Isthimius/Gondwana/pull/554))
 - Add typed resource drag-and-drop foundation ([#561](https://github.com/Isthimius/Gondwana/pull/561))
 - Embedded icons and GTS rename dialogs ([#556](https://github.com/Isthimius/Gondwana/pull/556))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
 
 
 
 ### Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
+### Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -608,11 +814,20 @@ All notable changes to this project will be documented in this file.
 - Add typed resource drag-and-drop foundation ([#561](https://github.com/Isthimius/Gondwana/pull/561))
 - Embedded icons and GTS rename dialogs ([#556](https://github.com/Isthimius/Gondwana/pull/556))
 - Complete cross-editor drag-and-drop for authoring resources ([#563](https://github.com/Isthimius/Gondwana/pull/563))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Polish animation editing and resource transfer ([#625](https://github.com/Isthimius/Gondwana/pull/625))
 
 
 
 ### Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+- Prevent redundant asset reloads during scene edits ([#611](https://github.com/Isthimius/Gondwana/pull/611))
+
+
+
+### Refactoring
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -635,6 +850,11 @@ All notable changes to this project will be documented in this file.
 ### Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
 
+
+
+### Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+
 ## Build / Repository
 
 ### Added
@@ -643,6 +863,9 @@ All notable changes to this project will be documented in this file.
 - Add manifest-based plugin packaging and discovery (#471, phase 1) ([#568](https://github.com/Isthimius/Gondwana/pull/568))
 - Add cross-platform Asteroids arcade game ([#599](https://github.com/Isthimius/Gondwana/pull/599))
 - Add retained-mode geometric direct drawings ([#607](https://github.com/Isthimius/Gondwana/pull/607))
+- Add CLI process runner and bundled distribution ([#616](https://github.com/Isthimius/Gondwana/pull/616))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Add Star Siege arcade shoot-em-up ([#624](https://github.com/Isthimius/Gondwana/pull/624))
 
 
 
@@ -650,6 +873,13 @@ All notable changes to this project will be documented in this file.
 - Align dev setup with .NET 10 Blazor prerequisites ([#550](https://github.com/Isthimius/Gondwana/pull/550))
 - Allow uppercase characters in PR titles ([#580](https://github.com/Isthimius/Gondwana/pull/580))
 - Validate plugin bundles and consolidate demo checks ([#587](https://github.com/Isthimius/Gondwana/pull/587))
+- Update Bitbucket SSH hostname ([#627](https://github.com/Isthimius/Gondwana/pull/627))
+
+
+
+### Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -657,6 +887,7 @@ All notable changes to this project will be documented in this file.
 - Clarify blazor publishing and itch.io deployment ([#547](https://github.com/Isthimius/Gondwana/pull/547))
 - Refresh PlantUML architecture and rendering diagrams ([#555](https://github.com/Isthimius/Gondwana/pull/555))
 - Consolidate third-party notices and asset attributions ([#598](https://github.com/Isthimius/Gondwana/pull/598))
+- Refresh architectural diagrams following core refactoring ([#640](https://github.com/Isthimius/Gondwana/pull/640))
 
 
 
@@ -681,6 +912,15 @@ All notable changes to this project will be documented in this file.
 ### Other Changes
 - Update .NET version in README to 10.0
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+- Update README.md
+- Replace image for Gondwana Studio section
+- Simplify support section in README
+
+
+
+### Refactor
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # [v2.6.2] - 2026-11-03
 

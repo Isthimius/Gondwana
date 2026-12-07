@@ -4,6 +4,11 @@
 
 
 
+## Added
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
+
 ## Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 

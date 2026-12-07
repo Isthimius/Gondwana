@@ -14,6 +14,12 @@
 
 ## Added
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
+
+## Refactoring
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -24,6 +30,12 @@
 
 ## Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
+
+
+## Refactor
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # v2.6.2 - November 03, 2026
 

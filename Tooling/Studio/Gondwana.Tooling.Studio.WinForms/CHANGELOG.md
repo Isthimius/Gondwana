@@ -25,11 +25,20 @@ All notable changes to this project will be documented in this file.
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
 - Add manifest-based plugin packaging and discovery (#471, phase 1) ([#568](https://github.com/Isthimius/Gondwana/pull/568))
 - Add plugin manager UI and activation preferences (#471, phase 2) ([#570](https://github.com/Isthimius/Gondwana/pull/570))
+- Add CLI process runner and bundled distribution ([#616](https://github.com/Isthimius/Gondwana/pull/616))
+- Add dockable CLI command console ([#617](https://github.com/Isthimius/Gondwana/pull/617))
+- Add catalog-driven console completion and history ([#618](https://github.com/Isthimius/Gondwana/pull/618))
+- Add metadata-driven command builder ([#619](https://github.com/Isthimius/Gondwana/pull/619))
+- Integrate command console with document safety and resource actions ([#620](https://github.com/Isthimius/Gondwana/pull/620))
+- Harden and polish the command console ([#621](https://github.com/Isthimius/Gondwana/pull/621))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
 
 
 
 ## Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+- Prevent redundant asset reloads during scene edits ([#611](https://github.com/Isthimius/Gondwana/pull/611))
 
 
 
@@ -51,6 +60,11 @@ All notable changes to this project will be documented in this file.
 
 ## Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+
+
+
+## Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # v2.6.2 - November 03, 2026
 

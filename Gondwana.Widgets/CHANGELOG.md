@@ -16,6 +16,12 @@ All notable changes to this project will be documented in this file.
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 - Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
 
+
+
+## Refactor
+- Encapsulate mutable runtime collections ([#631](https://github.com/Isthimius/Gondwana/pull/631))
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+
 # v2.6.2 - November 03, 2026
 
 # v2.6.1 - October 08, 2026

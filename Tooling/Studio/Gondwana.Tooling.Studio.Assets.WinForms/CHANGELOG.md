@@ -16,8 +16,19 @@ All notable changes to this project will be documented in this file.
 
 
 
+## Added
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+
+
+
 ## Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
+## Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 
 
 
@@ -34,6 +45,11 @@ All notable changes to this project will be documented in this file.
 
 ## Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+
+
+
+## Refactor
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
 
 # v2.6.2 - November 03, 2026
 

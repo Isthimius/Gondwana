@@ -11,6 +11,11 @@ All notable changes to this project will be documented in this file.
 
 
 
+## Refactoring
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+
+
+
 ## Build
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 

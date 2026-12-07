@@ -9,11 +9,19 @@ All notable changes to this project will be documented in this file.
 ## Added
 - Complete cross-editor drag-and-drop for authoring resources ([#563](https://github.com/Isthimius/Gondwana/pull/563))
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
+- Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Polish animation editing and resource transfer ([#625](https://github.com/Isthimius/Gondwana/pull/625))
 
 
 
 ## Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
+
+
+
+## Refactoring
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -35,6 +43,11 @@ All notable changes to this project will be documented in this file.
 
 ## Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+
+
+
+## Refactor
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # v2.6.2 - November 03, 2026
 

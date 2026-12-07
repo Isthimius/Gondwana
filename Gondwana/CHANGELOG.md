@@ -22,17 +22,28 @@ All notable changes to this project will be documented in this file.
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
 - Add SimulationUpdating event with simulation delta ([#602](https://github.com/Isthimius/Gondwana/pull/602))
 - Add retained-mode geometric direct drawings ([#607](https://github.com/Isthimius/Gondwana/pull/607))
+- Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Introduce reusable SpriteTemplate ([#643](https://github.com/Isthimius/Gondwana/pull/643))
 
 
 
 ## Fixed
 - Preserve DirectDrawing bounds until rendering ([#600](https://github.com/Isthimius/Gondwana/pull/600))
 - Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))
+- Correct TextBlock reveal and layout state ([#639](https://github.com/Isthimius/Gondwana/pull/639))
 
 
 
 ## Refactoring
 - Organize RenderSurfaceHost into partial classes ([#606](https://github.com/Isthimius/Gondwana/pull/606))
+- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- Extract SceneLayer rendering queries ([#633](https://github.com/Isthimius/Gondwana/pull/633))
+- Extract DirectDrawingBase animation partial ([#634](https://github.com/Isthimius/Gondwana/pull/634))
+- Share color pulse implementation ([#635](https://github.com/Isthimius/Gondwana/pull/635))
+- Extract rectangle image-fill rendering ([#636](https://github.com/Isthimius/Gondwana/pull/636))
+- Organize TextBlock layout and reveal partials ([#637](https://github.com/Isthimius/Gondwana/pull/637))
+- Share darkness overlay implementation ([#638](https://github.com/Isthimius/Gondwana/pull/638))
 
 
 
@@ -44,6 +55,13 @@ All notable changes to this project will be documented in this file.
 ## Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 - Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+## Refactor
+- Encapsulate mutable runtime collections ([#631](https://github.com/Isthimius/Gondwana/pull/631))
+- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # v2.6.2 - November 03, 2026
 
