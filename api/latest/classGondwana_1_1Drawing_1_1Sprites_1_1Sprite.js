@@ -31,6 +31,7 @@ var classGondwana_1_1Drawing_1_1Sprites_1_1Sprite =
     [ "Rotation", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aa105b664f4d2a3805446930d50ae285a", null ],
     [ "SceneLayer", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#adf54b801271083c8d120f6290277dc99", null ],
     [ "SceneLayerCoordinates", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#ad340d5603c3fea7f053bbfb81e310399", null ],
+    [ "Template", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a4cc607023b971bdcca2d4173c61c6ed2", null ],
     [ "VertAlign", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a328f0ff2cff30af2cba9390f828323ee", null ],
     [ "Visible", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a4f9b54dc574b97c48ea64dcdda188780", null ],
     [ "VisualBoundsWorld", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#ad51f3c64b3ddff553d2366a7ad1634e2", null ],

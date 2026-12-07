@@ -6,5 +6,6 @@ var classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition =
     [ "ID", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition.html#a047f3083ed00124ae53f815061cfc722", null ],
     [ "Layers", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition.html#adb253ff438c3a461dc60428d8ae1eb0c", null ],
     [ "Source", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition.html#a555d0d3b830ac297f20ec8aa8bc237f5", null ],
+    [ "SpriteSources", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition.html#a8dc032e5cc57656a5edc6d2f79644281", null ],
     [ "TilesheetSources", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition.html#a16479d8d3de8496b544937f61fd8c9b5", null ]
 ];

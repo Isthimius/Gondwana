@@ -156,13 +156,11 @@ var annotated_dup =
         [ "Sprites", "namespaceGondwana_1_1Drawing_1_1Sprites.html", [
           [ "GSPR", "namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html", [
             [ "SpriteAnimationSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteAnimationSourceDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteAnimationSourceDefinition" ],
+            [ "SpriteConfigurationDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition" ],
             [ "SpriteDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinition" ],
             [ "SpriteDefinitionDocument", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionDocument.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionDocument" ],
             [ "SpriteDefinitionSerializer", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSerializer.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSerializer" ],
             [ "SpriteDefinitionSource", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource" ],
-            [ "SpriteFrameDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition" ],
-            [ "SpriteInstanceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteInstanceDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteInstanceDefinition" ],
-            [ "SpriteSceneSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteSceneSourceDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteSceneSourceDefinition" ],
             [ "SpriteTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition" ]
           ] ],
           [ "CompositeSprite", "classGondwana_1_1Drawing_1_1Sprites_1_1CompositeSprite.html", "classGondwana_1_1Drawing_1_1Sprites_1_1CompositeSprite" ],
@@ -319,7 +317,10 @@ var annotated_dup =
           [ "SceneFrameDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneFrameDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneFrameDefinition" ],
           [ "SceneLayerDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition" ],
           [ "SceneLayerTileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition" ],
-          [ "SceneTilesheetSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition" ]
+          [ "SceneSpriteSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneSpriteSourceDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneSpriteSourceDefinition" ],
+          [ "SceneTilesheetSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition" ],
+          [ "SpriteOverrideDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition" ],
+          [ "SpritePlacementDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SpritePlacementDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SpritePlacementDefinition" ]
         ] ],
         [ "Scene", "classGondwana_1_1Scenes_1_1Scene.html", "classGondwana_1_1Scenes_1_1Scene" ],
         [ "SceneLayer", "classGondwana_1_1Scenes_1_1SceneLayer.html", "classGondwana_1_1Scenes_1_1SceneLayer" ],

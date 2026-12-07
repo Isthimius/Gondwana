@@ -364,19 +364,21 @@ var hierarchy =
     [ "Gondwana.Scenes.GSCN.SceneLayerDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneLayerTileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html", null ],
     [ "Gondwana.Scenes.SceneManager", "classGondwana_1_1Scenes_1_1SceneManager.html", null ],
+    [ "Gondwana.Scenes.GSCN.SceneSpriteSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneSpriteSourceDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneTilesheetSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition.html", null ],
     [ "Gondwana.Physics.Movement.Scripted.ScriptedMovement", "structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html", null ],
     [ "global.SkiaSharpViews.Blazor.SKGLView", null, [
       [ "Gondwana.Blazor.Rendering.BlazorSkiaGlView", "classGondwana_1_1Blazor_1_1Rendering_1_1BlazorSkiaGlView.html", null ]
     ] ],
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteAnimationSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteAnimationSourceDefinition.html", null ],
-    [ "Gondwana.Drawing.Sprites.GSPR.SpriteDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinition.html", null ],
+    [ "Gondwana.Drawing.Sprites.GSPR.SpriteConfigurationDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html", [
+      [ "Gondwana.Drawing.Sprites.GSPR.SpriteDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinition.html", null ]
+    ] ],
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteDefinitionDocument", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionDocument.html", null ],
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteDefinitionSerializer", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSerializer.html", null ],
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteDefinitionSource", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource.html", null ],
-    [ "Gondwana.Drawing.Sprites.GSPR.SpriteFrameDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition.html", null ],
-    [ "Gondwana.Drawing.Sprites.GSPR.SpriteInstanceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteInstanceDefinition.html", null ],
-    [ "Gondwana.Drawing.Sprites.GSPR.SpriteSceneSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteSceneSourceDefinition.html", null ],
+    [ "Gondwana.Scenes.GSCN.SpriteOverrideDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html", null ],
+    [ "Gondwana.Scenes.GSCN.SpritePlacementDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SpritePlacementDefinition.html", null ],
     [ "Gondwana.Drawing.Sprites.SpriteTemplate", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html", null ],
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition.html", null ],
     [ "Gondwana.Drawing.Tilesheets.GTS.TilesheetDefinition", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinition.html", null ],

@@ -1,0 +1,28 @@
+var classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition =
+[
+    [ "Apply", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#aa74cdcfd382d9a78a8154a4254950184", null ],
+    [ "AdjustCollisionArea", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#ad88a6c17eb7c62c0bec41f294f4e44ef", null ],
+    [ "AdjustCollisionAreaByFrame", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#ac2019f1c6ee009fbf8dbb211c8c69fb4", null ],
+    [ "AdjustCollisionAreaSpecified", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a9245c588ea4b152cd8b16831e11b412c", null ],
+    [ "AnimationKey", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#aefa0b6c30b34f42a14be10c82fd1b186", null ],
+    [ "AnimationKeySpecified", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a774fb943ac0c6761567cd9928bedb24e", null ],
+    [ "CollisionProfileName", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a10f7733da3629480ef35f42b1d3da00c", null ],
+    [ "CollisionProfileNameSpecified", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#aad7b006c8ca6e6ab9c6e80aa7c4b6dd0", null ],
+    [ "CollisionsEnabled", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#af030fbfb1ac1df977abe1589560a8631", null ],
+    [ "CollisionsEnabledSpecified", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a1c46655c9efb4fc1650a4a2d1b5b0ea7", null ],
+    [ "CollisionType", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a46a3be158ad7bfbff80bf57608497146", null ],
+    [ "CollisionTypeByFrame", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a6a64a2beb5e46164b71453fe22628525", null ],
+    [ "CollisionTypeSpecified", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a273c30fab0be355a90542d44e3bf7290", null ],
+    [ "EnableFog", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a38e74f9239c244260c03f79cf2002a8a", null ],
+    [ "Frame", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a776dedcb3b3b77513bf4f6362619d2b5", null ],
+    [ "FrameSpecified", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a5cd87f5ff00208b4229db190c5c3789d", null ],
+    [ "HorizAlign", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a1fa5def58221a4284a9e7fd87b4c275d", null ],
+    [ "NudgeX", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#aef113e5e58039614908c2d6201d471d2", null ],
+    [ "NudgeY", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a8684ac0c3f8be12bc1ac1567ccb6ce33", null ],
+    [ "RenderSize", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a92db89a9c58c90157b863aff07c2e108", null ],
+    [ "Rotation", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a7496259d3b564c396f8fb780fa84d47e", null ],
+    [ "StartAnimation", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a7ccce8fd10438144ba958425d3b7654d", null ],
+    [ "VertAlign", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#ac9ecc1cb2b3bf42b645c30e416820df5", null ],
+    [ "Visible", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a2d467999fda2050432673c58997a0347", null ],
+    [ "ZOrder", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a885a6276ccd8d601d51b2aa0678b682d", null ]
+];

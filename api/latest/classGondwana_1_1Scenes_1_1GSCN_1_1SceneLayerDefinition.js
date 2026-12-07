@@ -9,6 +9,7 @@ var classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition =
     [ "Rows", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#adcb87d228dad4135b08e71292fc73661", null ],
     [ "ShowCollisionBoxes", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a3fbce562faace7e686b15c436ee920c8", null ],
     [ "ShowGridLines", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a3acbeb0b8d5f4e88bf3ee7a9d6deb767", null ],
+    [ "Sprites", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a90ca1ffc136bb874c3e4be177c2eaf08", null ],
     [ "TileHeight", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ab1e6e79dc0a65a61a220873e7f00574a", null ],
     [ "Tiles", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ab6c27a157d8acd65be6b8a5c88439bbf", null ],
     [ "TileWidth", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a178996ea58e0138bc54759f0e675bd1b", null ],
