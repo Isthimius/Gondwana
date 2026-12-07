@@ -40,14 +40,19 @@ public sealed class ProjectDiagnosticsTests : IDisposable
 
     private string FilePath(string name) => Path.Combine(_root, name);
 
+    private void WriteTemplate(string name) =>
+        SpriteDefinitionSerializer.Instance.Save(FilePath(name), new SpriteDefinition { Key = "player" });
+
     /// <summary>
     /// Verifies discovers all formats and ignores build directories.
     /// </summary>
     [Fact]
     public void DiscoversAllFormatsAndIgnoresBuildDirectories()
     {
-        foreach (var extension in new[] { "gts", "GANI", "gsnd", "gscn", "gspr" })
+        foreach (var extension in new[] { "gts", "GANI", "gsnd", "gscn" })
             File.WriteAllText(FilePath("definition." + extension), "{}");
+
+        WriteTemplate("definition.gspr");
 
         using (var assets = AssetsFile.LoadOrCreate(
                    FilePath("assets.gaf"),
@@ -77,7 +82,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
     {
         File.WriteAllText(FilePath("bad.gts"), "not json");
         File.WriteAllText(FilePath("bad.gaf"), "not an archive");
-        File.WriteAllText(FilePath("good.gspr"), "{}");
+        WriteTemplate("good.gspr");
         var result = new ProjectDiagnosticsScanner().Scan(_root);
         Assert.Equal(2, result.Definitions.Count(d => !d.Loaded));
         Assert.Contains(result.Problems, p => p.SourcePath == "bad.gts" && p.Property == "Load");
@@ -276,11 +281,11 @@ public sealed class ProjectDiagnosticsTests : IDisposable
     [Fact]
     public void RescanReplacesResultsAndSupportsCancellation()
     {
-        File.WriteAllText(FilePath("first.gspr"), "{}");
+        WriteTemplate("first.gspr");
         var scanner = new ProjectDiagnosticsScanner();
         var first = scanner.Scan(_root);
         File.Delete(FilePath("first.gspr"));
-        File.WriteAllText(FilePath("second.gspr"), "{}");
+        WriteTemplate("second.gspr");
         Assert.Equal("second.gspr", Assert.Single(scanner.Scan(_root).Definitions).RelativePath);
         Assert.Equal("first.gspr", Assert.Single(first.Definitions).RelativePath);
         Assert.Throws<OperationCanceledException>(() => scanner.Scan(_root, new CancellationToken(true)));
@@ -292,7 +297,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
     [Fact]
     public void StudioDiscoversDeployedPluginAndHostsItsDockAndMenu() => RunSta(() =>
     {
-        File.WriteAllText(FilePath("sample.gspr"), "{}");
+        WriteTemplate("sample.gspr");
         using var studio = new Gondwana.Tooling.Studio.WinForms.MainForm();
         studio.SetWorkingDirectory(_root);
 
@@ -319,7 +324,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
     [Fact]
     public void PluginPanelMenuAndLifecycleReplaceAndClearResults() => RunSta(() =>
     {
-        File.WriteAllText(FilePath("first.gspr"), "{}");
+        WriteTemplate("first.gspr");
         var plugin = new ProjectDiagnosticsPlugin();
         Assert.IsAssignableFrom<Gondwana.Tooling.Studio.Core.Extensibility.IStudioPlugin>(plugin);
         Assert.Equal("Project Diagnostics", plugin.Name);
@@ -330,7 +335,7 @@ public sealed class ProjectDiagnosticsTests : IDisposable
         PumpUntil(() => tree.Nodes.Count == 1);
         Assert.Contains("first.gspr", tree.Nodes[0].Text);
         File.Delete(FilePath("first.gspr"));
-        File.WriteAllText(FilePath("second.gspr"), "{}");
+        WriteTemplate("second.gspr");
         ((ToolStripMenuItem)menu.DropDownItems[0]).PerformClick();
         Assert.Empty(tree.Nodes.Cast<TreeNode>());
         PumpUntil(() => tree.Nodes.Count == 1);

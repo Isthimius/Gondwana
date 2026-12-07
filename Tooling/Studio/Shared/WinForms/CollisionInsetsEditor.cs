@@ -1,13 +1,22 @@
 using System.ComponentModel;
 using System.Drawing.Design;
 using Gondwana.Physics.Collisions;
-using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
 /// <summary>Edits the four edges of an optional sprite collision adjustment.</summary>
 internal sealed class CollisionInsetsEditor : UITypeEditor
 {
+    internal sealed class Edges(CollisionAdjust insets)
+    {
+        public int Top { get; set; } = insets.Top;
+        public int Right { get; set; } = insets.Right;
+        public int Bottom { get; set; } = insets.Bottom;
+        public int Left { get; set; } = insets.Left;
+
+        internal CollisionAdjust ToAdjustment() => new(Top, Bottom, Left, Right);
+    }
+
     public override UITypeEditorEditStyle GetEditStyle(ITypeDescriptorContext? context) => UITypeEditorEditStyle.Modal;
 
     public override object? EditValue(ITypeDescriptorContext? context, IServiceProvider provider, object? value) =>
@@ -23,7 +32,8 @@ internal sealed class CollisionInsetsEditor : UITypeEditor
             MinimizeBox = false,
             MaximizeBox = false
         };
-        var grid = new PropertyGrid { Dock = DockStyle.Fill, SelectedObject = current.GetValueOrDefault() };
+        var edges = new Edges(current.GetValueOrDefault());
+        var grid = new PropertyGrid { Dock = DockStyle.Fill, SelectedObject = edges, PropertySort = PropertySort.NoSort };
         var useDefault = new CheckBox { Text = "Use frame insets", Dock = DockStyle.Top, Checked = current is null };
         grid.Enabled = !useDefault.Checked;
         useDefault.CheckedChanged += (_, _) => grid.Enabled = !useDefault.Checked;
@@ -37,9 +47,9 @@ internal sealed class CollisionInsetsEditor : UITypeEditor
         dialog.Controls.Add(buttons);
         dialog.AcceptButton = apply;
         dialog.CancelButton = cancel;
-        ToolingAppearance.Apply(dialog);
+        Theming.ToolingAppearance.Apply(dialog);
         bool accepted = dialog.ShowDialog(owner) == DialogResult.OK;
-        result = accepted && !useDefault.Checked ? (CollisionAdjust)grid.SelectedObject! : null;
+        result = accepted && !useDefault.Checked ? edges.ToAdjustment() : null;
         return accepted;
     }
 }

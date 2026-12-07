@@ -114,7 +114,7 @@ public sealed class DockLayoutTests
     [InlineData("gani", 6)]
     [InlineData("gsnd", 4)]
     [InlineData("gscn", 9)]
-    [InlineData("gspr", 6)]
+    [InlineData("gspr", 5)]
     public void EditorSplitTabsSizingVisibilityRecoveryAndResetSurviveNewInstances(string kind, int count) => Sta(() =>
     {
         string[] names;
@@ -278,7 +278,7 @@ public sealed class DockLayoutTests
             if (fault == "unknown")
                 xml.Root!.Element("Contents")!.Elements().Single(e =>
                         (string?)e.Attribute("PersistString") ==
-                        (kind == "gspr" ? "gspr.scene-sources" : "gscn.gani-animations"))
+                        (kind == "gspr" ? "gspr.gts-sources" : "gscn.gani-animations"))
                     .SetAttributeValue("PersistString", "plugin.removed");
             else
                 xml.Root!.Element("Panes")!.Elements().First().SetAttributeValue("ActiveContent", "9999");
@@ -287,8 +287,8 @@ public sealed class DockLayoutTests
         }
 
         using var restored = Editor(kind);
-        Assert.Equal(kind == "gspr" ? 6 : 9, Panes(restored.Model).Length);
-        Assert.True(restored.Model.IsPaneVisible(kind == "gspr" ? "GSCN scene/layer sources" : "Animations"));
+        Assert.Equal(kind == "gspr" ? 5 : 9, Panes(restored.Model).Length);
+        Assert.True(restored.Model.IsPaneVisible(kind == "gspr" ? "GTS frame sources" : "Animations"));
         Assert.Equal(fault != "unknown", restored.Model.IsPaneVisible("Validation"));
         restored.Model.ShowAllPanes();
         Assert.All(Panes(restored.Model), pane => Assert.False(pane.IsHidden));

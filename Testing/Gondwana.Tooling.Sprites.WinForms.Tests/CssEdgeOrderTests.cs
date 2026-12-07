@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms.Tests;
 
@@ -8,10 +9,9 @@ public sealed class CssEdgeOrderTests
     [Fact]
     public void CollisionAdjustmentPropertiesAreDeclaredClockwise()
     {
-        var order = TypeDescriptor.GetProperties(typeof(SpriteProperties)).Cast<PropertyDescriptor>()
-            .Select(property => property.Name)
-            .Where(name => name is "CollisionTop" or "CollisionRight" or "CollisionBottom" or "CollisionLeft");
+        var order = TypeDescriptor.GetProperties(typeof(CollisionInsetsEditor.Edges)).Cast<PropertyDescriptor>()
+            .Select(property => property.Name);
 
-        Assert.Equal(new[] { "CollisionTop", "CollisionRight", "CollisionBottom", "CollisionLeft" }, order);
+        Assert.Equal(new[] { "Top", "Right", "Bottom", "Left" }, order);
     }
 }

@@ -3,7 +3,6 @@ using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Physics.Collisions;
 using Gondwana.Tooling.Sprites.Editing;
-using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
@@ -165,7 +164,9 @@ internal sealed class SpriteProperties(SpriteDefinition entry, SpriteDocument? d
     /// <summary>Gets or sets the top collision inset in pixels; negative values expand the collision area.</summary>
     [Category("Collision")]
     [Description("Optional collision insets. Clear to use the frame's initial adjustment.")]
-    [Editor(typeof(CollisionInsetsEditor), typeof(System.Drawing.Design.UITypeEditor))]
+#if WINDOWS
+    [Editor(typeof(Gondwana.Tooling.Studio.Shared.WinForms.CollisionInsetsEditor), typeof(System.Drawing.Design.UITypeEditor))]
+#endif
     [DefaultValue(null)]
     public CollisionAdjust? AdjustCollisionArea
     {

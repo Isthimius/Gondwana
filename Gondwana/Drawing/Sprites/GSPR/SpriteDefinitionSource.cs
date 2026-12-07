@@ -3,7 +3,7 @@ using Newtonsoft.Json;
 namespace Gondwana.Drawing.Sprites.GSPR;
 
 /// <summary>
-/// Captures provenance details for a GSPR scene definition.
+/// Captures provenance details for a reusable GSPR template definition.
 /// </summary>
 public sealed class SpriteDefinitionSource
 {

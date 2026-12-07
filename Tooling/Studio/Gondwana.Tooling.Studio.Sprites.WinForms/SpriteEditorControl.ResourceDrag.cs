@@ -24,7 +24,7 @@ public sealed partial class SpriteEditorControl
     private Point? _spriteDragStart;
     private SpriteDefinition? _spriteDragCandidate;
 
-    /// <summary>Creates a drag for an existing instance in the active saved GSPR member.</summary>
+    /// <summary>Creates a drag for a template in the active saved GSPR document.</summary>
     public SpriteTemplateDrag? CreateTemplateDrag(SpriteDefinition sprite)
     {
         if (Document.Location is not { } location || !Document.Definitions.Contains(sprite))

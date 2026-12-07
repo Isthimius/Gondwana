@@ -183,6 +183,51 @@ public sealed partial class SemanticAssetPackTests : IDisposable
                 : AudioDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = sounds }));
     }
 
+    [Fact]
+    public void PackDiscoversResourcesUsedOnlyByLayerSpriteConfigurationsAndOverrides()
+    {
+        string FileAt(string name) => Path.Combine(Source, name);
+
+        foreach (string name in new[] { "inline", "override" })
+        {
+            Image(name + ".png");
+            TilesheetDefinitionSerializer.Instance.Save(FileAt(name + ".gts"), Sheet(name, name + ".png"));
+        }
+
+        AnimationDefinitionSerializer.Instance.Save(FileAt("wave.gani"), new AnimationDefinition
+        {
+            Key = "wave",
+            ThrottleTime = .1,
+            Frames = [new() { Tilesheet = "override" }]
+        });
+        SpriteDefinitionSerializer.Instance.Save(FileAt("actors.gspr"), new SpriteDefinition { Key = "Actor" });
+        SceneDefinitionSerializer.Instance.Save(FileAt("room.gscn"), new SceneDefinition
+        {
+            ID = "room",
+            Layers =
+            [
+                new()
+                {
+                    ID = "foreground", Columns = 1, Rows = 1,
+                    Sprites =
+                    [
+                        new() { Configuration = new() { Frame = new() { Tilesheet = "inline" } } },
+                        new() { TemplateKey = "ACTOR", Overrides = new() { Frame = new() { Tilesheet = "override" }, AnimationKey = "wave" } }
+                    ]
+                }
+            ]
+        });
+        Assert.Equal(0, Run("pack", Source, Output));
+        using var archive = AssetsFile.LoadOrCreate(Output);
+        var scene = SceneDefinitionSerializer.Instance.Load(archive, "room.gscn");
+        Assert.Equal(new[] { "inline", "override" }, scene.TilesheetSources.Select(source => source.Tilesheet).Order());
+        Assert.Equal("wave.gani", Assert.Single(scene.AnimationSources).AssetEntryName);
+        Assert.Equal("actors.gspr", Assert.Single(scene.SpriteSources).AssetEntryName);
+        var template = SpriteDefinitionSerializer.Instance.Load(archive, "actors.gspr");
+        Assert.Empty(template.AnimationSources);
+        Assert.Empty(template.TilesheetSources);
+    }
+
     /// <summary>All five formats and every member materialize from the package without loose inputs.</summary>
     /// <param name="explicitSources">Whether authoring sources are supplied or inferred.</param>
     /// <param name="legacy">Whether input files use legacy singleton JSON.</param>

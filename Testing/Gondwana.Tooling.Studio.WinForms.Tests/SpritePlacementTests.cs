@@ -260,12 +260,16 @@ public sealed partial class CompositionTests
         Assert.NotEqual(sprite.Id, layer.Sprites[1].Id);
         Assert.Single(editor.Document.Definition.SpriteSources);
         Assert.False(spriteEditor.Document.IsDirty);
-        sprite.Overrides = new() { NudgeY = 2 };
+        editor.Document.Edit(sprite, "Set explicit nudge", () => sprite.Overrides = new() { NudgeY = 2 });
+        Assert.True(AwaitUi(studio.SaveDocument(sceneTab)));
         spriteEditor.Document.Edit(template, "Change default alignment", () => template.NudgeY = 7);
         Application.DoEvents();
-        Assert.Equal(2, sprite.Overrides.Apply(template).NudgeY);
+        var visuals = Assert.IsAssignableFrom<IReadOnlyList<SceneSpriteVisual>>(
+            typeof(SceneEditorControl).GetField("_spriteVisuals", Private)!.GetValue(editor));
+        Assert.Equal(2, visuals.Single(visual => visual.Placement.Id == sprite.Id).Sprite.NudgeY);
+        Assert.Equal(7, visuals.Single(visual => visual.Placement.Id == layer.Sprites[1].Id).Sprite.NudgeY);
         Assert.Null(layer.Sprites[1].Overrides);
-        Assert.True(AwaitUi(studio.SaveDocument(sceneTab)));
+        Assert.False(editor.Document.IsDirty);
         using var savedArchive = packed ? AssetsFile.LoadOrCreate(archivePath, null, false, register: false) : null;
         var saved = packed ? SceneDefinitionSerializer.Instance.Load(savedArchive!, sceneEntry, "city")
                            : SceneDefinitionSerializer.Instance.Load(gscn, "city");

@@ -275,10 +275,12 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     /// <summary>Selects an owned definition and refreshes its source previews and controls without reloading or saving the document.</summary>
     public void SelectDefinition(SpriteDefinition definition)
     {
-        if (ReferenceEquals(Document.SelectedDefinition, definition))
+        if (ReferenceEquals(Document.SelectedDefinition, definition) && ReferenceEquals(SelectedTemplate, definition))
             return;
 
-        Document.SelectDefinition(definition);
+        if (!ReferenceEquals(Document.SelectedDefinition, definition))
+            Document.SelectDefinition(definition);
+
         RefreshSelectedDefinition();
     }
 
