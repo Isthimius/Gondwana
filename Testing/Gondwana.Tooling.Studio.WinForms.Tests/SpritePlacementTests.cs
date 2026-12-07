@@ -253,7 +253,7 @@ public sealed partial class CompositionTests
         Application.DoEvents();
         Assert.Equal(new PointF(3, 3), sprite.Position);
 
-        var repeated = Drag(spriteEditor.CreateTemplateDrag(template)!, new(4, 4));
+        var repeated = Drag(spriteEditor.CreateTemplateDrag(template)!, new(1.25f, 1.5f));
         RaiseDrag("Enter", repeated);
         RaiseDrag("Drop", repeated);
         Assert.Equal(2, layer.Sprites.Count);
