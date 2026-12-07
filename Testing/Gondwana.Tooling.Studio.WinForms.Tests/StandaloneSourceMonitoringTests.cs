@@ -572,23 +572,23 @@ public sealed partial class CompositionTests
     });
 
     [Theory]
-    [InlineData("gts")]
-    [InlineData("gscn")]
-    [InlineData("gspr")]
-    [InlineData("gsnd")]
-    public void StandaloneSourceMonitoringReloadPreservesCaseSensitiveMember(string format) => RunSta(root =>
+    [InlineData("gts", "First")]
+    [InlineData("gscn", "First")]
+    [InlineData("gspr", "Guard")]
+    [InlineData("gsnd", "First")]
+    public void StandaloneSourceMonitoringReloadPreservesSelectedMember(string format, string selected) => RunSta(root =>
     {
         var path = Path.Combine(root, "case." + format);
-        File.WriteAllText(path, NativeJson(format).Replace("sibling", "First"));
+        File.WriteAllText(path, NativeJson(format).Replace("sibling", selected));
         using var host = StandaloneHost(path, format);
         var editor = StandaloneEditor(host, format);
         dynamic model = AuthoringModel(editor);
         model.SelectDefinition(model.Definitions[1]);
-        Assert.Equal("First", MemberName(model, format));
+        Assert.Equal(selected, MemberName(model, format));
         File.AppendAllText(path, "\n");
         VerifyStandalone(StandaloneMonitor(host));
         StandaloneSources(StandaloneTab(editor)).Reload();
-        Assert.Equal("First", MemberName(AuthoringModel(StandaloneEditor(host, format)), format));
+        Assert.Equal(selected, MemberName(AuthoringModel(StandaloneEditor(host, format)), format));
     });
 
     [Fact]

@@ -83,9 +83,6 @@ internal sealed class NativeDefinitionReader : IDisposable
                 $"No explicit source for {type} '{selector}'. Declare its source or use assets references with a project scope.");
 
         var archive = OpenArchive(owner.Path);
-        var comparer = type == AssetTypes.AnimationDefinition
-            ? StringComparer.OrdinalIgnoreCase
-            : StringComparer.Ordinal;
         var matches = new List<(AssetLocation Location, byte[] Bytes)>();
 
         foreach (var entry in archive.GetAllEntries().Where(e => e.AssetType == type))
@@ -95,7 +92,8 @@ internal sealed class NativeDefinitionReader : IDisposable
             var bytes = Read(candidate);
             var document = PackDefinitionDocument.Read(type, bytes, entry.AssetName);
 
-            if (document is not null && document.Members().Any(m => comparer.Equals(m.Identity, selector)))
+            if (selector is not null && document is not null && document.Members().Any(member =>
+                    DefinitionReferenceQuery.MembersEqual(type, member.Identity, selector)))
                 matches.Add((candidate, bytes));
         }
 

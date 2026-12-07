@@ -1,6 +1,6 @@
 using System.Drawing;
-using Gondwana.Serialization;
 using Gondwana.Physics.Collisions;
+using Gondwana.Serialization;
 
 namespace Gondwana.Drawing.Sprites;
 

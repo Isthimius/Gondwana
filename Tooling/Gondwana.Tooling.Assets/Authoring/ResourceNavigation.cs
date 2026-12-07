@@ -105,7 +105,7 @@ public sealed class DefinitionReferenceQuery(DefinitionReferenceDiscovery scan)
                                                                 r.Source.Member,
                                                                 source.Member))).ToArray();
 
-    /// <summary>Uses the native definition matching convention; animation keys are case insensitive.</summary>
+    /// <summary>Uses the native definition matching convention; animation and sprite template keys are case insensitive.</summary>
     public static bool MembersEqual(AssetTypes type, string left, string right) =>
         (type is AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).Equals(
             left,

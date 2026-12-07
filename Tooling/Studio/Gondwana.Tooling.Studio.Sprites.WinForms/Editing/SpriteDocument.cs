@@ -221,7 +221,7 @@ public sealed partial class SpriteDocument
 
         // Identity ambiguity is never allowed, even when saving an incomplete authoring draft.
         if (_definitions.Any(member => string.IsNullOrWhiteSpace(member.Key)) ||
-            _definitions.Select(member => member.Key).Distinct(StringComparer.Ordinal).Count() != _definitions.Count)
+            _definitions.Select(member => member.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() != _definitions.Count)
             throw new InvalidDataException("Every definition needs a unique, non-empty logical identity.");
 
         path = Path.GetFullPath(path);
