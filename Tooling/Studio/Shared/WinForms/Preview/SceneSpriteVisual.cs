@@ -10,7 +10,8 @@ internal sealed record SceneSpriteVisual(
     SpritePlacementDefinition Placement,
     SpriteConfigurationDefinition Sprite,
     SceneLayerDefinition Layer,
-    SceneSpriteArtwork? Artwork)
+    SceneSpriteArtwork? Artwork,
+    Size InitialFrameSize)
 {
     internal bool SameInstance(SceneSpriteVisual other) => ReferenceEquals(Placement, other.Placement);
 
@@ -23,7 +24,7 @@ internal sealed record SceneSpriteVisual(
         if (size.IsEmpty)
             size = SpriteManager.Instance.SizeNewSpritesToSceneLayer
                 ? new Size(projection.TileWidth, projection.TileHeight)
-                : Artwork?.Bounds.Size ?? Size.Empty;
+                : InitialFrameSize;
 
         return Gondwana.Drawing.Sprites.Sprite.GetPlacementBounds(
             projection,

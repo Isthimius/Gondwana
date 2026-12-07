@@ -606,6 +606,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         _properties.SelectedObject = SelectedTemplate is { } selected ? new SpriteProperties(selected, Document) : null;
         var entry = SelectedTemplate;
         var matches = _sources.Where(source => source.Definition.Name == entry?.Frame?.Tilesheet).ToList();
+        var initialSource = matches.Count == 1 ? matches[0] : null;
         SpriteFrameDefinition? previewFrame = entry?.Frame;
 
         if (entry?.StartAnimation == true && entry.AnimationKey is { } animationKey)
@@ -636,7 +637,8 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
             entry,
             matches.Count == 1 ? matches[0] : null,
             null,
-            previewFrame);
+            previewFrame,
+            initialSource);
 
         UpdateValidation();
     }

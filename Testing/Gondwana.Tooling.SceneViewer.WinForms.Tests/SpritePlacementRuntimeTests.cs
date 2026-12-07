@@ -39,6 +39,14 @@ public sealed partial class ViewerTests
             packed ? SceneSpriteSourceDefinition.Packed("actors", "actors.gaf", "sprites/nested/actors.gspr")
                    : SceneSpriteSourceDefinition.Loose("actors", "actors.gspr")
         ];
+        if (packed)
+            scene.SpriteSources[0].GsprPath = "unused.gspr";
+        else
+        {
+            scene.SpriteSources[0].AssetsFilePath = "unused.gaf";
+            scene.SpriteSources[0].AssetEntryName = "unused.gspr";
+        }
+
         SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
         var definition = Template("actors");
         definition.AnimationKey = "walk";

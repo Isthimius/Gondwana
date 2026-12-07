@@ -4,6 +4,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Physics.Collisions;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Assets;
@@ -233,6 +234,32 @@ public sealed partial class CompositionTests
         Assert.Contains(
             "invalid.png",
             Assert.Throws<InvalidDataException>(() => resolver.DecodeImage(badImage, root)).Message);
+    });
+
+    [Fact]
+    public void TemplatePreviewUsesInitialFrameCollisionDefaultsUntilConfiguredToFollowAnimation() => RunSta(root =>
+    {
+        WritePreviewImage(Path.Combine(root, "atlas.png"), Color.LimeGreen);
+        var initial = PreviewSheet("body");
+        var displayed = PreviewSheet("animation");
+        var inset = new CollisionAdjust(1, 2, 3, 4);
+        initial.Regions[0].Frames = [new() { XTile = 0, YTile = 0, CollisionType = TileCollisionType.Trigger, CollisionAdjust = inset }];
+        displayed.Regions[0].CollisionType = TileCollisionType.None;
+        displayed.Regions[0].CollisionAdjust = new CollisionAdjust(4, 3, 2, 1);
+        using var body = new SpriteTilesheetSource(new(Path.Combine(root, "body.gts"), AssetTypes.TilesheetDefinition), initial);
+        using var pose = new SpriteTilesheetSource(new(Path.Combine(root, "pose.gts"), AssetTypes.TilesheetDefinition), displayed);
+        using var preview = new SpritePreviewControl();
+        var template = new SpriteDefinition { Key = "actor", Visible = true, Frame = body.CreateFrame(initial.Regions[0], 0, 0) };
+        var frame = pose.CreateFrame(displayed.Regions[0], 0, 0);
+        var canvas = Private(preview, "_canvas");
+        preview.SetSelection(template, pose, null, frame, body);
+        Assert.Equal(inset, Assert.IsType<CollisionAdjust>(Private(canvas, "_collision")));
+        template.AdjustCollisionAreaByFrame = true;
+        preview.SetSelection(template, pose, null, frame, body);
+        Assert.Equal(displayed.Regions[0].CollisionAdjust, Assert.IsType<CollisionAdjust>(Private(canvas, "_collision")));
+        template.CollisionTypeByFrame = true;
+        preview.SetSelection(template, pose, null, frame, body);
+        Assert.Null(Private(canvas, "_collision"));
     });
 
     [Fact]

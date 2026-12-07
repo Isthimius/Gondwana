@@ -153,6 +153,44 @@ public sealed class DefinitionImportTests
         }
     }
 
+    /// <summary>Repeated imports give specified instance IDs a new identity and preserve omitted IDs.</summary>
+    [Fact]
+    public void ImportingTheSameSceneTwiceAllocatesIndependentPlacementIds()
+    {
+        var root = Directory.CreateTempSubdirectory("Gondwana-SceneImport-");
+
+        try
+        {
+            var path = Path.Combine(root.FullName, "source.gscn");
+            var sourceId = Guid.NewGuid();
+            SceneDefinitionSerializer.Instance.Save(path, new SceneDefinition
+            {
+                ID = "room",
+                Layers = [new() { ID = "actors", Columns = 2, Rows = 2, Sprites =
+                [
+                    new() { Id = sourceId, Configuration = new() },
+                    new() { Configuration = new() }
+                ] }]
+            });
+            var document = SceneDocument.Create(root.FullName);
+            Assert.Equal(1, document.ImportDefinitions(path));
+            Assert.Equal(1, document.ImportDefinitions(path));
+            var saved = Path.Combine(root.FullName, "destination.gscn");
+            document.Save(saved);
+            var copies = SceneDefinitionSerializer.Instance.LoadAll(saved).Skip(1)
+                .Select(scene => scene.Layers.Single().Sprites).ToArray();
+            Assert.Equal(2, copies.Length);
+            Assert.Equal(document.Definitions.Skip(1).Select(scene => scene.Layers.Single().Sprites[0].Id),
+                copies.Select(placements => placements[0].Id));
+            Assert.Equal(3, new[] { sourceId, copies[0][0].Id, copies[1][0].Id }.Distinct().Count());
+            Assert.All(copies, placements => Assert.Equal(Guid.Empty, placements[1].Id));
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
     /// <summary>Cancel, no selection, and malformed inputs never mutate the destination.</summary>
     [Fact]
     public void CancelAndInvalidSourceAreAtomic()

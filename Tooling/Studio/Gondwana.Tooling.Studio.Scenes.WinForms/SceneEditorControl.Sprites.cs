@@ -461,8 +461,9 @@ public sealed partial class SceneEditorControl
             _packages,
             FindTilesheet,
             FindAnimation,
-            FindNeighborArtwork);
-        return new(placement, settings, layer, art);
+            FindNeighborArtwork,
+            out var initialFrameSize);
+        return new(placement, settings, layer, art, initialFrameSize);
     }
 
     private bool SelectPreviewSprite(SceneSpriteVisual? visual)

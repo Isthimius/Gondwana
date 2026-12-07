@@ -18,6 +18,7 @@ internal sealed class AssetPreviewSession : IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<object, AssetPreviewContent> _contents = [];
     private readonly Dictionary<(Type Type, AuthoringResource Resource, string Identity), IDisposable> _sources = [];
+    private readonly Dictionary<AuthoringResource, Dictionary<string, SpriteDefinition>> _templateDocuments = [];
     private readonly CancellationToken _cancellation;
     private readonly AuthoringResourceResolver _resolver;
     private bool _disposed;
@@ -159,14 +160,15 @@ internal sealed class AssetPreviewSession : IDisposable
 
     private AuthoringResource Dependency(
         AssetTypes type,
+        bool packed,
         string? loose,
         string? archive,
         string? entry) =>
         AuthoringResourceResolver.DefinitionSource(
             type,
-            loose,
-            archive,
-            entry,
+            packed ? null : loose,
+            packed ? archive : null,
+            packed ? entry : null,
             Resource.BaseDirectory,
             Resource.ArchivePath);
 
@@ -196,6 +198,7 @@ internal sealed class AssetPreviewSession : IDisposable
             Check();
             var address = Dependency(
                 AssetTypes.TilesheetDefinition,
+                reference.Kind == SceneTilesheetSourceKind.PackedDefinitionFile,
                 reference.GtsPath,
                 reference.AssetsFilePath,
                 reference.AssetEntryName);
@@ -211,6 +214,7 @@ internal sealed class AssetPreviewSession : IDisposable
             Check();
             var resource = Dependency(
                 AssetTypes.AnimationDefinition,
+                reference.Kind == SceneAnimationSourceKind.PackedDefinitionFile,
                 reference.GaniPath,
                 reference.AssetsFilePath,
                 reference.AssetEntryName);
@@ -223,11 +227,12 @@ internal sealed class AssetPreviewSession : IDisposable
         content.SceneRenderer = renderer;
         renderer.Configure(scene, key => sheets.SingleOrDefault(source => source.Definition.Name == key),
             key => animations.SingleOrDefault(source => string.Equals(source.Definition.Key, key, StringComparison.OrdinalIgnoreCase)));
-        var templates = new Dictionary<string, (ResourceAddress Address, SpriteDefinition Definition)>(StringComparer.OrdinalIgnoreCase);
         var spriteCount = scene.Layers.Sum(layer => (long)layer.Sprites.Count);
 
         if (spriteCount > 100_000)
             throw new InvalidDataException("Scene preview exceeds 100,000 sprite placements.");
+
+        var templates = SceneTemplates(scene, content);
 
         foreach (var layer in scene.Layers)
         {
@@ -240,20 +245,7 @@ internal sealed class AssetPreviewSession : IDisposable
                 if (placement.TemplateKey is { } key)
                 {
                     if (!templates.TryGetValue(key, out var selected))
-                    {
-                        var refs = scene.SpriteSources.Where(item =>
-                            string.Equals(item.TemplateKey, key, StringComparison.OrdinalIgnoreCase)).ToList();
-
-                        if (refs.Count != 1)
-                            throw new InvalidDataException($"Placement '{key}' requires exactly one authored GSPR source for asset preview.");
-
-                        var resource = Dependency(AssetTypes.SpriteDefinition, refs[0].GsprPath, refs[0].AssetsFilePath, refs[0].AssetEntryName);
-                        var definition = _resolver.LoadTemplates(resource).SingleOrDefault(item =>
-                            string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase))
-                            ?? throw new InvalidDataException($"Template '{key}' is missing from '{resource}'.");
-                        selected = (new ResourceAddress(resource, key), definition);
-                        templates.Add(key, selected);
-                    }
+                        continue;
 
                     (location, template) = (selected.Address.Location, selected.Definition);
                 }
@@ -266,14 +258,98 @@ internal sealed class AssetPreviewSession : IDisposable
                 var artwork = renderer.SpriteArtwork.Find(location, template, settings, Packages,
                     key => sheets.FirstOrDefault(sheet => sheet.Definition.Name == key),
                     key => animations.FirstOrDefault(animation => string.Equals(animation.Definition.Key, key, StringComparison.OrdinalIgnoreCase)),
-                    (_, _) => null);
-                renderer.Placements.Add(new(placement, settings, layer, artwork));
+                    (_, _) => null,
+                    out var initialFrameSize);
+                renderer.Placements.Add(new(placement, settings, layer, artwork, initialFrameSize));
             }
         }
 
         content.Metadata += $" · {spriteCount} sprite placements";
         content.SceneBounds = renderer.CalculateWorldBounds(scene.Layers.Where(layer => layer.Visible && layer.Columns > 0 && layer.Rows > 0).ToArray());
         content.Scene = scene;
+    }
+
+    private Dictionary<string, (ResourceAddress Address, SpriteDefinition Definition)> SceneTemplates(
+        SceneDefinition scene, AssetPreviewContent content)
+    {
+        var templates = new Dictionary<string, (ResourceAddress, SpriteDefinition)>(StringComparer.OrdinalIgnoreCase);
+        var sources = scene.SpriteSources.ToLookup(source => source.TemplateKey, StringComparer.OrdinalIgnoreCase);
+        ILookup<string, (ResourceAddress Address, SpriteDefinition Definition)>? packed = null;
+        var keys = scene.Layers.SelectMany(layer => layer.Sprites).Select(sprite => sprite.TemplateKey)
+            .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var key in keys)
+        {
+            Check();
+
+            try
+            {
+                if (sources[key].SingleOrDefault() is { } reference)
+                {
+                    var address = AuthoringResourceResolver.SceneSpriteSource(reference, Resource.BaseDirectory);
+
+                    if (!TemplateDocument(address.Resource).TryGetValue(key, out var definition))
+                        throw new InvalidDataException($"Template is missing from '{address.Resource}'.");
+
+                    templates.Add(key, (address, definition));
+                }
+                else
+                {
+                    if (Resource.ArchivePath is null)
+                        throw new InvalidDataException("The scene has no authored GSPR source for this template.");
+
+                    packed ??= ArchiveTemplates().ToLookup(item => item.Definition.Key, StringComparer.OrdinalIgnoreCase);
+                    var matches = packed[key].ToArray();
+
+                    if (matches.Length != 1)
+                        throw new InvalidDataException($"Expected one matching packed template, found {matches.Length}.");
+
+                    templates.Add(key, matches[0]);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or Newtonsoft.Json.JsonException)
+            {
+                content.Metadata += $"\nSprite template '{key}': {ex.Message}";
+            }
+        }
+
+        return templates;
+
+        IEnumerable<(ResourceAddress Address, SpriteDefinition Definition)> ArchiveTemplates()
+        {
+            if (Resource.ArchivePath is not { } archive)
+                yield break;
+
+            foreach (var resource in Packages.GetResources(archive, AssetTypes.SpriteDefinition))
+            {
+                Check();
+                Dictionary<string, SpriteDefinition> members;
+
+                try
+                {
+                    members = TemplateDocument(resource);
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or Newtonsoft.Json.JsonException)
+                {
+                    content.Metadata += $"\nGSPR '{resource.EntryName}': {ex.Message}";
+                    continue;
+                }
+
+                foreach (var member in members.Values)
+                    yield return (new ResourceAddress(resource, member.Key), member);
+            }
+        }
+    }
+
+    private Dictionary<string, SpriteDefinition> TemplateDocument(AuthoringResource resource)
+    {
+        if (!_templateDocuments.TryGetValue(resource, out var members))
+        {
+            members = _resolver.LoadTemplates(resource).ToDictionary(member => member.Key, StringComparer.OrdinalIgnoreCase);
+            _templateDocuments.Add(resource, members);
+        }
+
+        return members;
     }
 
     private void LoadSprite(AssetPreviewContent content, SpriteDefinition sprite)
@@ -288,6 +364,7 @@ internal sealed class AssetPreviewSession : IDisposable
                 ?? throw new InvalidDataException($"No authored source for animation '{sprite.AnimationKey}'.");
             var resource = Dependency(
                 AssetTypes.AnimationDefinition,
+                reference.Kind == SpriteAnimationSourceKind.PackedDefinitionFile,
                 reference.GaniPath,
                 reference.AssetsFilePath,
                 reference.AssetEntryName);
@@ -309,6 +386,7 @@ internal sealed class AssetPreviewSession : IDisposable
                 ?? throw new InvalidDataException($"No authored source for tilesheet '{frame.Tilesheet}'.");
             sheetResource = Dependency(
                 AssetTypes.TilesheetDefinition,
+                reference.Kind == SpriteTilesheetSourceKind.PackedDefinitionFile,
                 reference.GtsPath,
                 reference.AssetsFilePath,
                 reference.AssetEntryName);
@@ -415,6 +493,7 @@ internal sealed class AssetPreviewSession : IDisposable
                 source.Dispose();
 
             _sources.Clear();
+            _templateDocuments.Clear();
             Packages.Dispose();
         }
     }

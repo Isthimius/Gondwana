@@ -7,6 +7,7 @@ using Gondwana.Drawing.Tilesheets;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tooling.Studio.SceneViewer.WinForms;
 
@@ -81,8 +82,15 @@ internal sealed class ViewerSceneLoader
             var authored = definition.SpriteSources.SingleOrDefault(source =>
                 string.Equals(source.TemplateKey, key, StringComparison.OrdinalIgnoreCase));
 
-            var source = authored is null ? _catalog.Template(key) :
-                new ViewerContentCatalog.Source(Resolve(authored.GsprPath ?? authored.AssetsFilePath, directory), authored.AssetEntryName);
+            ViewerContentCatalog.Source? source;
+
+            if (authored is not null)
+            {
+                var address = AuthoringResourceResolver.SceneSpriteSource(authored, directory).Location;
+                source = new ViewerContentCatalog.Source(address.Path, address.AssetEntryName);
+            }
+            else
+                source = _catalog.Template(key);
 
             if (source is null)
                 throw new InvalidDataException($"Scene '{definition.ID}' has no GSPR source for template '{key}'.");

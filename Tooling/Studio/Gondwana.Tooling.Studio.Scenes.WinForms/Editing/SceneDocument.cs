@@ -541,12 +541,6 @@ public sealed partial class SceneDocument
     public SceneDefinition AddDefinition()
     {
         var definition = Create(BaseDirectory).Definition;
-        foreach (var placement in definition.Layers.SelectMany(layer => layer.Sprites))
-        {
-            if (placement.Id != Guid.Empty)
-                placement.Id = Guid.NewGuid();
-        }
-
         definition.ID = UniqueDefinitionIdentity("scene");
         AddMembers([definition], "Add definition");
         return definition;
@@ -557,14 +551,8 @@ public sealed partial class SceneDocument
     public SceneDefinition DuplicateDefinition()
     {
         EditingContextChanging?.Invoke();
-        var definition = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(Definition));
+        var definition = CopyForInsertion(Definition);
         definition.Source = Definition.Source;
-        foreach (var placement in definition.Layers.SelectMany(layer => layer.Sprites))
-        {
-            if (placement.Id != Guid.Empty)
-                placement.Id = Guid.NewGuid();
-        }
-
         definition.ID = UniqueDefinitionIdentity(Definition.ID + "-copy");
         AddMembers([definition], "Add definition");
         return definition;
@@ -647,7 +635,7 @@ public sealed partial class SceneDocument
             select,
             member =>
             {
-                var clone = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(member));
+                var clone = CopyForInsertion(member);
 
                 foreach (var source in clone.TilesheetSources ?? [])
                 {
@@ -678,6 +666,19 @@ public sealed partial class SceneDocument
 
         AddMembers(imported, "Import definitions");
         return imported.Count;
+    }
+
+    private static SceneDefinition CopyForInsertion(SceneDefinition source)
+    {
+        var definition = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(source));
+
+        foreach (var placement in definition.Layers.SelectMany(layer => layer.Sprites))
+        {
+            if (placement.Id != Guid.Empty)
+                placement.Id = Guid.NewGuid();
+        }
+
+        return definition;
     }
 
     private string UniqueDefinitionIdentity(string basis)

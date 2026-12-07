@@ -339,17 +339,18 @@ public sealed class ImportPlan(ExternalImportRequest request)
                 if (plannedPaths.Contains(Path.GetFullPath(file)))
                     continue;
 
+                var kind = Path.GetExtension(file).TrimStart('.').ToUpperInvariant();
                 IEnumerable<string> existingKeys;
 
                 try
                 {
-                    existingKeys = Path.GetExtension(file).ToLowerInvariant() switch
+                    existingKeys = kind switch
                     {
-                        ".gts" => TilesheetDefinitionSerializer.Instance.LoadAll(file).Select(member => "GTS:" + member.Name),
-                        ".gani" => AnimationDefinitionSerializer.Instance.LoadAll(file).Select(member => "GANI:" + member.Key),
-                        ".gscn" => SceneDefinitionSerializer.Instance.LoadAll(file).Select(member => "GSCN:" + member.ID),
-                        ".gspr" => SpriteDefinitionSerializer.Instance.LoadAll(file).Select(member => RegistryIdentity("GSPR", member.Key)),
-                        ".gsnd" => AudioDefinitionSerializer.Instance.LoadAll(file).Select(member => "GSND:" + member.Key),
+                        "GTS" => TilesheetDefinitionSerializer.Instance.LoadAll(file).Select(member => member.Name),
+                        "GANI" => AnimationDefinitionSerializer.Instance.LoadAll(file).Select(member => member.Key),
+                        "GSCN" => SceneDefinitionSerializer.Instance.LoadAll(file).Select(member => member.ID),
+                        "GSPR" => SpriteDefinitionSerializer.Instance.LoadAll(file).Select(member => member.Key),
+                        "GSND" => AudioDefinitionSerializer.Instance.LoadAll(file).Select(member => member.Key),
                         _ => []
                     };
                 }
@@ -365,11 +366,11 @@ public sealed class ImportPlan(ExternalImportRequest request)
                 }
 
                 foreach (var key in existingKeys)
-                    if (plannedKeys.Contains(key))
+                    if (plannedKeys.Contains(RegistryIdentity(kind, key)))
                         Report(
                             ExternalImportSeverity.Error,
                             "key.exists",
-                            $"Logical key {key} already exists in {file}.");
+                            $"Logical key {kind}:{key} already exists in {file}.");
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
