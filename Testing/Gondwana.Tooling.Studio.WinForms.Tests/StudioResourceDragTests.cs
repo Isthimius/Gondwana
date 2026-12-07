@@ -167,6 +167,32 @@ public sealed partial class CompositionTests
         var frameAddress =
             Assert.IsType<ResourceAddress>(MainForm.DirectoryDragAddress(new TreeNode("Atlas") { Tag = gts }));
 
+        Assert.True(editor.ShowPane("GTS frame sources"));
+        Application.DoEvents();
+        var frames = (TreeView)typeof(SpriteEditorControl).GetField("_frames", Private)!.GetValue(editor)!;
+        var sourcePoint = frames.PointToScreen(new Point(10, 10));
+        var sourceDrop = new DragEventArgs(
+            studio.CreateResourceDrag(frameAddress),
+            0,
+            sourcePoint.X,
+            sourcePoint.Y,
+            DragDropEffects.Copy,
+            DragDropEffects.None);
+
+        int beforeSourceDrop = selections;
+        typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(frames, [sourceDrop]);
+        Assert.Equal(DragDropEffects.Copy, sourceDrop.Effect);
+        Assert.Equal(beforeSourceDrop, selections);
+        typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(frames, [sourceDrop]);
+        Assert.Equal(DragDropEffects.Copy, sourceDrop.Effect);
+        Assert.Equal(beforeSourceDrop + 1, selections);
+        Application.DoEvents();
+        Assert.Null(sprite.Frame);
+        Assert.Equal("terrain", Assert.Single(sprite.TilesheetSources).Tilesheet);
+        editor.Document.History.Undo();
+        Application.DoEvents();
+        Assert.Empty(sprite.TilesheetSources);
+
         Drop(frameAddress, 2);
 
         Assert.Equal(
@@ -222,6 +248,42 @@ public sealed partial class CompositionTests
         Assert.Equal(DragDropEffects.Copy, deferred.Effect);
         Assert.Equal(2, animationEditor.Document.Definition.Frames.Count);
         Assert.Single(animationEditor.Document.Definition.TilesheetSources);
+    });
+
+    [Theory]
+    [InlineData(96)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void FrameCoordinatePickerLayoutScalesWithoutClipping(int dpi) => RunSta(_ =>
+    {
+        using var dialog = MainForm.CreateCoordinatePicker(dpi, 12, 8, out var column, out var row);
+        dialog.PerformLayout();
+
+        var layout = Assert.Single(dialog.Controls.OfType<TableLayoutPanel>());
+        layout.PerformLayout();
+        var assign = Assert.IsType<Button>(dialog.AcceptButton);
+        var cancel = Assert.IsType<Button>(dialog.CancelButton);
+        var columnLabel = layout.Controls.OfType<Label>().Single(label => label.Text == "Column (X)");
+        var rowLabel = layout.Controls.OfType<Label>().Single(label => label.Text == "Row (Y)");
+
+        Assert.Equal(new Size(460 * dpi / 96, 180 * dpi / 96), dialog.ClientSize);
+        Assert.Equal(AutoScaleMode.None, dialog.AutoScaleMode);
+        Assert.Equal(11m, column.Maximum);
+        Assert.Equal(7m, row.Maximum);
+        Assert.Equal(DialogResult.OK, assign.DialogResult);
+        Assert.Equal(DialogResult.Cancel, cancel.DialogResult);
+
+        foreach (Control control in layout.Controls)
+            Assert.True(layout.ClientRectangle.Contains(control.Bounds));
+
+        Assert.True(columnLabel.Right <= column.Left);
+        Assert.True(rowLabel.Right <= row.Left);
+        Assert.True(column.Bottom < row.Top);
+        Assert.True(row.Bottom < assign.Top);
+        Assert.True(assign.Right < cancel.Left);
+        Assert.Equal(assign.Top, cancel.Top);
+        Assert.Equal(new Size(112 * dpi / 96, 40 * dpi / 96), assign.Size);
+        Assert.Equal(assign.Size, cancel.Size);
     });
 
     [Fact]

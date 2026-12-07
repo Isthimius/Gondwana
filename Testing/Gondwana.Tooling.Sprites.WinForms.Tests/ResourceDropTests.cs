@@ -225,6 +225,79 @@ public sealed partial class InteractionTests
         Assert.False(document.History.CanUndo);
     });
 
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(true, "secret")]
+    public void FrameSourceDropImportsExactMemberWithoutAssigningAFrame(bool packed, string? password) =>
+        Sta(root =>
+        {
+            var (frame, animation, _) = MakeSpriteDragResources(root, packed, password);
+            using var document = SpriteDocument.Create(root);
+            var template = document.Definition;
+            document.History.ResetSaved();
+            using var packages = new AssetPackageCatalog { PasswordProvider = _ => password };
+            using var editor = new SpriteEditorControl(document, packages);
+            using var host = ShowSpriteDropHost(editor);
+            Assert.True(editor.ShowPane("GTS frame sources"));
+            Application.DoEvents();
+            var tree = Descendants(editor).OfType<TreeView>().Single();
+            int memberSelections = 0;
+            int frameSelections = 0;
+
+            DragDropEffects Drop(IDataObject data)
+            {
+                var args = SpriteDragAt(tree, data, new Point(10, 10));
+                RaiseSpriteDrag(tree, "Enter", args);
+                RaiseSpriteDrag(tree, "Over", args);
+                RaiseSpriteDrag(tree, "Drop", args);
+                Application.DoEvents();
+                return args.Effect;
+            }
+
+            Assert.True(tree.AllowDrop);
+            Assert.Equal(DragDropEffects.None, Drop(new ResourceDragData<AnimationDrag>(animation)));
+            var deferred = new ResourceDragData<TilesheetFrameDrag>(
+                frame.Address with { Member = null },
+                (_, _) =>
+                {
+                    frameSelections++;
+                    return frame;
+                },
+                (_, resolver) =>
+                {
+                    memberSelections++;
+                    Assert.Contains(frame.Address.Member!, resolver.GetMembers(frame.Address.Resource));
+                    return frame.Address;
+                });
+
+            Assert.Equal(DragDropEffects.Copy, Drop(deferred));
+            Assert.Equal(1, memberSelections);
+            Assert.Equal(0, frameSelections);
+            Assert.Same(template, editor.SelectedTemplate);
+            Assert.Null(template.Frame);
+            Assert.Null(template.AnimationKey);
+            Assert.Equal(frame.Address, SpriteTilesheetAddress(document));
+            var node = Assert.Single(tree.Nodes.Cast<TreeNode>());
+            Assert.Equal("terrain", node.Text);
+            Assert.Equal(4, Assert.Single(node.Nodes.Cast<TreeNode>()).Nodes.Count);
+            Assert.True(document.IsDirty);
+
+            Assert.Equal(DragDropEffects.None, Drop(new ResourceDragData<TilesheetFrameDrag>(frame)));
+            Assert.Single(template.TilesheetSources);
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Empty(template.TilesheetSources);
+            Assert.Empty(tree.Nodes);
+            Assert.Null(template.Frame);
+            Assert.False(document.IsDirty);
+            document.History.Redo();
+            Application.DoEvents();
+            Assert.Equal(frame.Address, SpriteTilesheetAddress(document));
+            Assert.Single(tree.Nodes.Cast<TreeNode>());
+            Assert.Null(template.Frame);
+        });
+
     private static Form ShowSpriteDropHost(SpriteEditorControl editor)
     {
         var host = new Form { ShowInTaskbar = false, Opacity = 0, Size = new Size(1200, 800) };

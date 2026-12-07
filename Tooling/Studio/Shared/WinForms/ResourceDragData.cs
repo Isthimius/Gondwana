@@ -44,16 +44,21 @@ public abstract partial class ResourceDragData : DataObject
     {
         var payload = SelectPayload(owner, resolver);
 
-        if (payload is not null &&
-            (payload.Address with { Member = Address.Member, FieldPath = null } != Address with { FieldPath = null } ||
-             string.IsNullOrWhiteSpace(payload.Address.Member) ||
-             Address.Member is { } member && !DefinitionReferenceQuery.MembersEqual(
-                 Address.Location.AssetType,
-                 member,
-                 payload.Address.Member)))
-            throw new InvalidDataException("The chosen member does not belong to the dragged resource.");
+        if (payload is not null)
+            ValidateSelectedAddress(payload.Address);
 
         return payload;
+    }
+
+    private protected void ValidateSelectedAddress(ResourceAddress selected)
+    {
+        if (selected with { Member = Address.Member, FieldPath = null } != Address with { FieldPath = null } ||
+            string.IsNullOrWhiteSpace(selected.Member) ||
+            Address.Member is { } member && !DefinitionReferenceQuery.MembersEqual(
+                Address.Location.AssetType,
+                member,
+                selected.Member))
+            throw new InvalidDataException("The chosen member does not belong to the dragged resource.");
     }
 
     private protected abstract IAuthoringResourceDrag? SelectPayload(
@@ -65,6 +70,7 @@ public abstract partial class ResourceDragData : DataObject
 public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAuthoringResourceDrag
 {
     private readonly Func<IWin32Window, AuthoringResourceResolver, T?>? _select;
+    private readonly Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?>? _selectMember;
 
     /// <summary>Gets the original payload if its logical selection was already complete.</summary>
     public T? Payload { get; }
@@ -82,6 +88,28 @@ public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAut
     /// <summary>Creates a drag that completes its selection only when released onto a compatible target.</summary>
     public ResourceDragData(ResourceAddress address, Func<IWin32Window, AuthoringResourceResolver, T?> select)
         : base(typeof(T), address, address) => _select = select;
+
+    /// <summary>Creates a deferred drag with a separate member-only selection for source import targets.</summary>
+    public ResourceDragData(
+        ResourceAddress address,
+        Func<IWin32Window, AuthoringResourceResolver, T?> select,
+        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember)
+        : this(address, select)
+    {
+        ArgumentNullException.ThrowIfNull(selectMember);
+        _selectMember = selectMember;
+    }
+
+    /// <summary>Resolves just the logical definition member, without requesting a frame or other subresource.</summary>
+    internal ResourceAddress? ResolveMember(IWin32Window owner, AuthoringResourceResolver resolver)
+    {
+        var selected = Address.Member is not null ? Address : _selectMember?.Invoke(owner, resolver);
+
+        if (selected is not null)
+            ValidateSelectedAddress(selected);
+
+        return selected;
+    }
 
     private protected override IAuthoringResourceDrag? SelectPayload(
         IWin32Window owner,
