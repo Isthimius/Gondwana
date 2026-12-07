@@ -7,7 +7,6 @@ using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
-using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Tilesheets.Sources;
 using WeifenLuo.WinFormsUI.Docking;
@@ -42,7 +41,9 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     private readonly bool _ownsPackages;
     private readonly EditorDockWorkspace _workspace = new("gspr");
     private readonly SpriteDropList _sprites = new() { Dock = DockStyle.Fill, DisplayMember = "Key" };
-    private readonly TreeView _frames = new() { Dock = DockStyle.Fill, HideSelection = false };
+    private readonly TilesheetSourceBrowser _sourceBrowser = new();
+    private readonly TreeView _sourceTree;
+    private readonly ListView _sourceFrames;
 
     private readonly PropertyGrid _properties = new()
     { Dock = DockStyle.Fill, PropertySort = PropertySort.Categorized };
@@ -52,7 +53,6 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private readonly SpritePreviewControl _preview = new();
     private readonly List<SpriteTilesheetSource> _sources = [];
-    private readonly ImageList _thumbnails = new() { ImageSize = new Size(32, 32), ColorDepth = ColorDepth.Depth32Bit };
     private readonly List<AnimationDefinition> _animationDefinitions = [];
 
     private readonly Dictionary<string, List<SpriteTilesheetSource>> _animationTilesheets =
@@ -88,7 +88,9 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         Document = document;
         var shortcuts = UndoRedoMenu.Route(this, () => Document.History, CommitEdits);
         Disposed += (_, _) => shortcuts.Dispose();
-        _frames.ImageList = _thumbnails;
+        _sourceTree = _sourceBrowser.SourceTree;
+        _sourceFrames = _sourceBrowser.Frames;
+        ConfigureSourceBrowser();
         Dock = DockStyle.Fill;
         Controls.Add(_workspace);
         // Keep the sprite drop list usable in narrow dock panes: overflow
@@ -161,13 +163,8 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         var frames = _workspace.AddPane(
             "gts-sources",
             PaneNames[2],
-            _frames,
-            SourceToolbar(
-                "Add GTS…",
-                "GTS|*.gts",
-                AddTilesheetSources,
-                AssetTypes.TilesheetDefinition,
-                AddPackedTilesheetSource));
+            _sourceBrowser,
+            BuildSourceToolbar());
 
         var properties = _workspace.AddPane("properties", PaneNames[3], _properties);
         var validation = _workspace.AddPane("validation", PaneNames[4], _validation);
@@ -183,15 +180,6 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
                 SelectDefinition(selected);
         };
         _properties.PropertyValueChanged += (_, _) => RefreshEntries();
-
-        _frames.NodeMouseDoubleClick += (_, e) =>
-        {
-            if (SelectedTemplate is { } entry && e.Node.Tag is SpriteFrameDefinition frame)
-            {
-                Document.AssignFrame(entry, frame);
-                RefreshSelection();
-            }
-        };
 
         WireResourceDragDrop();
         Document.Changed += DocumentChanged;
@@ -216,37 +204,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         Controls.Add(definitionBar);
         Document.Changed += definitionBar.RefreshMembers;
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
-        NavigationSizing.Attach(_frames);
         ToolingAppearance.Apply(this);
-    }
-
-    private Control SourceToolbar(
-        string title,
-        string filter,
-        Action<IEnumerable<string>> add,
-        AssetTypes type,
-        Action<PackedResourceSelection> addPacked)
-    {
-        var bar = new PaneToolStrip("GsprGtsSourcesToolbar");
-        bar.AddCommand(title, ToolbarGlyphs.EditingCommand.Add, (_, _) =>
-        {
-            using var dialog = new OpenFileDialog { Filter = filter, Multiselect = true };
-
-            if (dialog.ShowDialog(this) == DialogResult.OK)
-            {
-                TryLoad(() => add(dialog.FileNames));
-                UpdateValidation();
-            }
-        }, showText: true);
-
-        bar.AddCommand("Add from GAF…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) => PackedResourcePicker.PickAndApply(
-            this,
-            _packages,
-            Document.BaseDirectory,
-            type,
-            addPacked), showText: true);
-
-        return bar;
     }
 
     /// <summary>Clears the package cache, releases loaded previews, and reloads the document's declared sources.</summary>
@@ -254,6 +212,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     public void ReloadSources()
     {
         _packages.Clear();
+        ClearTilesheetBrowser();
 
         foreach (var source in _sources)
             source.Dispose();
@@ -265,9 +224,6 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         _sourceLoadWarnings.Clear();
         _loadedTilesheetPaths.Clear();
         _loadedAnimationPaths.Clear();
-        _frames.Nodes.Clear();
-        _thumbnails.Images.Clear();
-        NavigationSizing.RefreshImages(_frames);
         LoadSources();
         RefreshEntries();
         RememberDisplayedSources();
@@ -287,6 +243,8 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private void RefreshSelectedDefinition()
     {
+        ClearTilesheetBrowser();
+
         foreach (var source in _sources)
             source.Dispose();
 
@@ -297,9 +255,6 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         _sourceLoadWarnings.Clear();
         _loadedTilesheetPaths.Clear();
         _loadedAnimationPaths.Clear();
-        _frames.Nodes.Clear();
-        _thumbnails.Images.Clear();
-        NavigationSizing.RefreshImages(_frames);
         LoadSources();
         RefreshEntries();
         RememberDisplayedSources();
@@ -518,49 +473,6 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         AddTilesheetNode(source);
     }
 
-    private void AddTilesheetNode(SpriteTilesheetSource source)
-    {
-        var root = _frames.Nodes.Add(source.Definition.Name);
-        root.Tag = source;
-
-        foreach (var region in source.Definition.Regions)
-        {
-            var node = root.Nodes.Add(region.Name);
-            var (columns, rows) = TilesheetDefinitionValidator.GridSize(region);
-
-            for (int y = 0; y < rows; y++)
-                for (int x = 0; x < columns; x++)
-                {
-                    var frameNode = new TreeNode($"{x}, {y}") { Tag = source.CreateFrame(region, x, y) };
-
-                    if (source.Image is { } image)
-                    {
-                        using var thumbnail = new Bitmap(32, 32);
-                        using var graphics = Graphics.FromImage(thumbnail);
-
-                        graphics.DrawImage(
-                            image,
-                            new Rectangle(
-                                0,
-                                0,
-                                32,
-                                32),
-                            SpriteTilesheetSource.FrameBounds(region, x, y),
-                            GraphicsUnit.Pixel);
-
-                        _ = _thumbnails.Handle;
-                        _thumbnails.Images.Add(thumbnail);
-                        frameNode.ImageIndex = frameNode.SelectedImageIndex = _thumbnails.Images.Count - 1;
-                    }
-
-                    node.Nodes.Add(frameNode);
-                }
-        }
-
-        NavigationSizing.RefreshImages(_frames);
-        root.Expand();
-    }
-
     private void RefreshEntries()
     {
         _sprites.Items.Clear();
@@ -773,11 +685,10 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         {
             _resourceHover = null;
             Document.Changed -= DocumentChanged;
+            ClearTilesheetBrowser();
 
             foreach (var source in _sources)
                 source.Dispose();
-
-            _thumbnails.Dispose();
         }
 
         if (disposing)

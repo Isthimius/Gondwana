@@ -226,10 +226,13 @@ public sealed partial class InteractionTests
     });
 
     [Theory]
-    [InlineData(false, null)]
-    [InlineData(true, null)]
-    [InlineData(true, "secret")]
-    public void FrameSourceDropImportsExactMemberWithoutAssigningAFrame(bool packed, string? password) =>
+    [InlineData(false, null, false)]
+    [InlineData(true, null, false)]
+    [InlineData(true, "secret", false)]
+    [InlineData(false, null, true)]
+    [InlineData(true, null, true)]
+    [InlineData(true, "secret", true)]
+    public void FrameSourceDropImportsExactMemberWithoutAssigningAFrame(bool packed, string? password, bool frameSurface) =>
         Sta(root =>
         {
             var (frame, animation, _) = MakeSpriteDragResources(root, packed, password);
@@ -241,21 +244,24 @@ public sealed partial class InteractionTests
             using var host = ShowSpriteDropHost(editor);
             Assert.True(editor.ShowPane("Tilesheets"));
             Application.DoEvents();
-            var tree = Descendants(editor).OfType<TreeView>().Single();
+            var browser = Descendants(editor).OfType<TilesheetSourceBrowser>().Single();
+            var tree = browser.SourceTree;
+            Control target = frameSurface ? browser.Frames : tree;
             int memberSelections = 0;
             int frameSelections = 0;
 
             DragDropEffects Drop(IDataObject data)
             {
-                var args = SpriteDragAt(tree, data, new Point(10, 10));
-                RaiseSpriteDrag(tree, "Enter", args);
-                RaiseSpriteDrag(tree, "Over", args);
-                RaiseSpriteDrag(tree, "Drop", args);
+                var args = SpriteDragAt(target, data, new Point(10, 10));
+                RaiseSpriteDrag(target, "Enter", args);
+                RaiseSpriteDrag(target, "Over", args);
+                RaiseSpriteDrag(target, "Drop", args);
                 Application.DoEvents();
                 return args.Effect;
             }
 
             Assert.True(tree.AllowDrop);
+            Assert.True(browser.Frames.AllowDrop);
             Assert.Equal(DragDropEffects.None, Drop(new ResourceDragData<AnimationDrag>(animation)));
             var deferred = new ResourceDragData<TilesheetFrameDrag>(
                 frame.Address with { Member = null },
@@ -279,8 +285,11 @@ public sealed partial class InteractionTests
             Assert.Null(template.AnimationKey);
             Assert.Equal(frame.Address, SpriteTilesheetAddress(document));
             var node = Assert.Single(tree.Nodes.Cast<TreeNode>());
-            Assert.Equal("terrain", node.Text);
-            Assert.Equal(4, Assert.Single(node.Nodes.Cast<TreeNode>()).Nodes.Count);
+            Assert.StartsWith("terrain  [", node.Text);
+            var region = Assert.Single(node.Nodes.Cast<TreeNode>());
+            Assert.Empty(region.Nodes.Cast<TreeNode>());
+            tree.SelectedNode = region;
+            Assert.Equal(4, browser.Frames.VirtualListSize);
             Assert.True(document.IsDirty);
 
             Assert.Equal(DragDropEffects.None, Drop(new ResourceDragData<TilesheetFrameDrag>(frame)));

@@ -169,7 +169,7 @@ public sealed partial class CompositionTests
 
         Assert.True(editor.ShowPane("Tilesheets"));
         Application.DoEvents();
-        var frames = (TreeView)typeof(SpriteEditorControl).GetField("_frames", Private)!.GetValue(editor)!;
+        var frames = (TreeView)typeof(SpriteEditorControl).GetField("_sourceTree", Private)!.GetValue(editor)!;
         var sourcePoint = frames.PointToScreen(new Point(10, 10));
         var sourceDrop = new DragEventArgs(
             studio.CreateResourceDrag(frameAddress),

@@ -25,7 +25,7 @@ The preview uses local geometry and authoring resources and can display a templa
 
 ## Docking and Studio
 
-Five panes show templates, preview, tilesheets, properties and validation.
+Five panes show templates, preview, tilesheets, properties and validation. The Tilesheets pane uses the same source tree, resizable divider, virtual frame thumbnails and source toolbar as GANI and GSCN. Select a region to browse frames; double-click a frame to assign it to the current template.
 
 The shell's Working directory pane uses the existing `shell` profile. View > Reset application layout resets the outer shell. Inner layout uses `EditorDockWorkspace("gspr")`; shared DockLayoutStore and DockLayoutPersistence save arrangement and visibility per application. Corrupt/missing preference files fall back to defaults. Preferences never live in GSPR files or beside the executable. Saved documents can be reopened by the separate workspace-session preference.
 
