@@ -210,14 +210,18 @@ input:focus-visible,
 
 .days {
     display: grid;
-    grid-template-columns: repeat(30, minmax(0, 1fr));
+    grid-template-columns: repeat(30, minmax(24px, 1fr));
     gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 4px;
 }
 
 .day {
     display: block;
     width: 100%;
-    min-height: 1.1rem;
+    min-width: 24px;
+    min-height: 24px;
     border-radius: 2px;
     border: 1px solid var(--status-color);
     background: var(--status-color);
@@ -251,8 +255,5 @@ input:focus-visible,
     }
     .check-heading {
         justify-content: flex-start;
-    }
-    .day {
-        min-height: 1.35rem;
     }
 }

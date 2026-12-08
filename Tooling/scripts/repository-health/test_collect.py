@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from collect import ApiError, GitHub, STREAMS, collect, job_metadata, registered_streams
+from collect import ApiError, GitHub, STREAMS, collect, get_jobs, job_metadata, registered_streams
 
 
 NOW = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
@@ -85,6 +85,55 @@ class CollectTests(unittest.TestCase):
         self.assertNotIn('UNPUBLISHED TITLE', serialized)
         self.assertNotIn('UNPUBLISHED ACTOR', serialized)
         self.assertNotIn('head_branch', serialized)
+
+    def test_jobs_are_pinned_to_captured_attempt_and_cached_separately(self):
+        class Rerun(Fixture):
+            def pages(self, path, field, **params):
+                self.calls.append((path, field, params))
+                jobs = {
+                    '/actions/runs/42/attempts/1/jobs': [
+                        {'id': 101, 'name': 'First attempt', 'status': 'completed',
+                         'conclusion': 'failure'},
+                    ],
+                    '/actions/runs/42/attempts/2/jobs': [
+                        {'id': 102, 'name': 'Second attempt', 'status': 'in_progress',
+                         'conclusion': None},
+                    ],
+                }
+                # A request for latest jobs would see the second attempt.
+                return jobs.get(path, jobs['/actions/runs/42/attempts/2/jobs']), True
+
+        api = Rerun()
+        cache = {}
+        captured = run(42, conclusion='failure')
+        first = get_jobs(api, captured, cache)
+        self.assertEqual(first['jobs'][0]['id'], 101)
+        self.assertEqual(first['jobs'][0]['status'], 'failed')
+        self.assertTrue(first['jobs_complete'])
+        self.assertEqual(get_jobs(api, captured, cache), first)
+        second = get_jobs(api, dict(captured, run_attempt=2), cache)
+        self.assertEqual(second['jobs'][0]['id'], 102)
+        self.assertEqual(second['jobs'][0]['status'], 'running')
+        self.assertEqual(api.calls, [
+            ('/actions/runs/42/attempts/1/jobs', 'jobs', {'max_pages': 3}),
+            ('/actions/runs/42/attempts/2/jobs', 'jobs', {'max_pages': 3}),
+        ])
+
+    def test_missing_captured_attempt_is_incomplete(self):
+        class MissingAttempt(Fixture):
+            def pages(self, path, field, **params):
+                self.calls.append((path, field, params))
+                raise ApiError(404, path)
+
+        api = MissingAttempt()
+        cache = {}
+        captured = dict(run(42), run_attempt=3)
+        expected = {'jobs': [], 'jobs_complete': False}
+        self.assertEqual(get_jobs(api, captured, cache), expected)
+        self.assertEqual(get_jobs(api, captured, cache), expected)
+        self.assertEqual(api.calls, [
+            ('/actions/runs/42/attempts/3/jobs', 'jobs', {'max_pages': 3}),
+        ])
 
     def test_unavailable_api_not_replaced_by_false_green(self):
         class Broken(Fixture):

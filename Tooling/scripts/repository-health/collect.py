@@ -164,13 +164,18 @@ def job_metadata(job):
 
 
 def get_jobs(api, run, cache):
-    key = (run['id'], run.get('run_attempt') or 1)
+    run_id = int(run['id'])
+    attempt = int(run.get('run_attempt') or 1)
+    key = (run_id, attempt)
     if key not in cache:
-        # Latest job executions from Actions, rather than raw logs or artifacts.
+        # Pin jobs to the captured attempt: a rerun may start during collection.
         try:
-            jobs, complete = api.pages(f'/actions/runs/{int(run["id"])}/jobs', 'jobs',
-                                       max_pages=3, filter='latest')
-            cache[key] = {'jobs': [job_metadata(job) for job in jobs], 'jobs_complete': complete and (bool(jobs) or status(run) == 'skipped')}
+            path = f'/actions/runs/{run_id}/attempts/{attempt}/jobs'
+            jobs, complete = api.pages(path, 'jobs', max_pages=3)
+            cache[key] = {
+                'jobs': [job_metadata(job) for job in jobs],
+                'jobs_complete': complete and (bool(jobs) or status(run) == 'skipped'),
+            }
         except ApiError as error:
             if error.code not in (404, 410):
                 raise
