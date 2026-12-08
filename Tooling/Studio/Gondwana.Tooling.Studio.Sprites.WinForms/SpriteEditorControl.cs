@@ -53,9 +53,11 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private readonly List<string> _sourceWarnings = [];
     private readonly Dictionary<object, List<string>> _sourceLoadWarnings = new(ReferenceEqualityComparer.Instance);
+    private readonly List<string> _animationFrameWarnings = [];
 
     /// <summary>Whether all declared authoring sources loaded without warnings or errors.</summary>
-    public bool SourcesLoadedSuccessfully => _sourceLoadWarnings.Count == 0 && _sourceWarnings.Count == 0;
+    public bool SourcesLoadedSuccessfully => _sourceLoadWarnings.Count == 0 && _sourceWarnings.Count == 0 &&
+                                             _animationFrameWarnings.Count == 0;
 
     private readonly HashSet<string> _loadedTilesheetPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _loadedAnimationPaths = new(StringComparer.OrdinalIgnoreCase);
@@ -162,6 +164,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         _animationResources.Clear();
         _sourceWarnings.Clear();
         _sourceLoadWarnings.Clear();
+        _animationFrameWarnings.Clear();
         _loadedTilesheetPaths.Clear();
         _loadedAnimationPaths.Clear();
         LoadSources();
@@ -207,8 +210,6 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
                             _packages)),
                     source);
         }
-
-        ValidateAnimationFrames();
     }
 
     private void ClearAnimationTilesheets()
@@ -465,6 +466,8 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     /// <returns>The document's structural validation errors. Source and preview warnings shown in the pane are not included.</returns>
     public IReadOnlyList<string> UpdateValidation()
     {
+        ValidateAnimationFrames();
+
         var errors = Document.Validate();
         var lines = errors.Select(error => "ERROR: " + error).ToList();
 
@@ -476,6 +479,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
         lines.AddRange(
             _sourceWarnings.Concat(_sourceLoadWarnings.Values.SelectMany(warnings => warnings))
+                .Concat(_animationFrameWarnings)
                 .Select(warning => "WARNING: " + warning));
 
         var loadedPaths = _sources.Select(source => source.FilePath);

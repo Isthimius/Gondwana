@@ -81,6 +81,81 @@ public sealed partial class InteractionTests
         Assert.False(document.IsDirty);
     });
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void TilesheetDropRefreshesAnimationFrameDiagnosticsWithoutClearingLoadErrors(bool packed, bool missingSource) => Sta(root =>
+    {
+        var (frame, _, _) = MakeSpriteDragResources(root, packed);
+        string path = Path.Combine(root, "fallback.gani");
+        var animation = new AnimationDefinition
+        {
+            Key = "fallback",
+            ThrottleTime = .2,
+            Frames = [new() { Tilesheet = frame.Address.Member!, RegionName = frame.RegionName, XTile = frame.X, YTile = frame.Y }]
+        };
+
+        AnimationDefinitionSerializer.Instance.Save(path, animation);
+        using var document = SpriteDocument.Create(root);
+        document.SetLooseAnimationSource(animation.Key, path);
+
+        if (missingSource)
+            document.SetLooseAnimationSource("missing", Path.Combine(root, "missing.gani"));
+
+        document.History.ResetSaved();
+        using var editor = new SpriteEditorControl(document);
+        using var host = ShowSpriteDropHost(editor);
+        Assert.True(editor.ShowPane("Tilesheets"));
+        Application.DoEvents();
+        var tiles = Descendants(editor).OfType<TilesheetSourceBrowser>().Single();
+        var animations = Descendants(editor).OfType<AnimationSourceBrowser<AnimationDefinition>>().Single();
+        var validation = Descendants(editor).OfType<DockContent>().Single(pane => pane.Text == "Validation")
+            .Controls.OfType<TextBox>().Single();
+
+        const string warning = "WARNING: GANI 'fallback': frame 'terrain:ground (1,1)' is missing or ambiguous.";
+        string[] loadWarnings = validation.Lines.Where(line => line.StartsWith("WARNING: ", StringComparison.Ordinal) &&
+            line != warning && line.Contains("missing.gani", StringComparison.OrdinalIgnoreCase)).ToArray();
+
+        if (missingSource)
+            Assert.NotEmpty(loadWarnings);
+        else
+            Assert.Empty(loadWarnings);
+
+        Assert.Contains(warning, validation.Lines);
+        Assert.False(editor.SourcesLoadedSuccessfully);
+
+        var args = SpriteDragAt(tiles.SourceTree, new ResourceDragData<TilesheetFrameDrag>(frame), new Point(10, 10));
+        RaiseSpriteDrag(tiles.SourceTree, "Enter", args);
+        Assert.Equal(DragDropEffects.Copy, args.Effect);
+        RaiseSpriteDrag(tiles.SourceTree, "Drop", args);
+        Assert.Equal(DragDropEffects.Copy, args.Effect);
+        Application.DoEvents();
+        AssertResolved();
+
+        document.History.Undo();
+        Application.DoEvents();
+        Assert.Contains(warning, validation.Lines);
+        Assert.False(editor.SourcesLoadedSuccessfully);
+        document.History.Redo();
+        Application.DoEvents();
+        AssertResolved();
+
+        void AssertResolved()
+        {
+            Assert.DoesNotContain(warning, validation.Lines);
+            Assert.Equal(!missingSource, editor.SourcesLoadedSuccessfully);
+            Assert.All(loadWarnings, line => Assert.Contains(line, validation.Lines));
+            animations.Select(animation.Key);
+            var selected = Assert.IsType<AnimationDefinition>(animations.SelectedSource);
+            Assert.NotNull(editor.CreateAnimationFrameDrag(selected, Assert.Single(selected.Frames)));
+            Assert.Null(document.Definition.Frame);
+            Assert.Null(document.Definition.AnimationKey);
+            editor.UpdateValidation();
+            Assert.DoesNotContain(warning, validation.Lines);
+        }
+    });
+
     [Fact]
     public void BothSourceBrowsersAndPropertiesFollowOnlyTheDocumentSelection() => Sta(root =>
     {

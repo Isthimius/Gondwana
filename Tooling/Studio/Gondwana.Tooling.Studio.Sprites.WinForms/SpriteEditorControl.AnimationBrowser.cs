@@ -83,6 +83,8 @@ public sealed partial class SpriteEditorControl
 
     private void ValidateAnimationFrames()
     {
+        _animationFrameWarnings.Clear();
+
         foreach (var animation in _animationDefinitions)
         {
             foreach (var frame in animation.Frames)
@@ -94,10 +96,7 @@ public sealed partial class SpriteEditorControl
                         out _, out _))
                     continue;
 
-                if (!_sourceLoadWarnings.TryGetValue(animation, out var warnings))
-                    _sourceLoadWarnings.Add(animation, warnings = []);
-
-                warnings.Add($"GANI '{animation.Key}': frame '{frame.Tilesheet}:{frame.RegionName} " +
+                _animationFrameWarnings.Add($"GANI '{animation.Key}': frame '{frame.Tilesheet}:{frame.RegionName} " +
                     $"({frame.XTile},{frame.YTile})' is missing or ambiguous.");
             }
         }
