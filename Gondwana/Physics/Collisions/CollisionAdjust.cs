@@ -85,20 +85,35 @@ public struct CollisionAdjust : IEquatable<CollisionAdjust>
     }
 
     /// <summary>Scales source-frame insets to rendered world pixels without changing authored values.</summary>
-    internal readonly CollisionAdjust Scale(Size sourceSize, Size destinationSize)
+    /// <remarks>
+    /// Each axis rounds to the nearest integer, with exact midpoint ties away from zero.
+    /// A nonpositive source dimension retains the unscaled inset on that axis.
+    /// </remarks>
+    /// <param name="sourceSize">Source-frame dimensions in pixels.</param>
+    /// <param name="destinationSize">Rendered dimensions in world pixels.</param>
+    /// <returns>The scaled insets for the rendered bounds.</returns>
+    public readonly CollisionAdjust Scale(Size sourceSize, Size destinationSize)
     {
-        double scaleX = sourceSize.Width > 0 ? (double)destinationSize.Width / sourceSize.Width : 1d;
-        double scaleY = sourceSize.Height > 0 ? (double)destinationSize.Height / sourceSize.Height : 1d;
-
         return new CollisionAdjust(
-            ScaleEdge(Top, scaleY),
-            ScaleEdge(Bottom, scaleY),
-            ScaleEdge(Left, scaleX),
-            ScaleEdge(Right, scaleX));
+            ScaleEdge(Top, sourceSize.Height, destinationSize.Height),
+            ScaleEdge(Bottom, sourceSize.Height, destinationSize.Height),
+            ScaleEdge(Left, sourceSize.Width, destinationSize.Width),
+            ScaleEdge(Right, sourceSize.Width, destinationSize.Width));
     }
 
-    private static int ScaleEdge(int edge, double scale) =>
-        (int)Math.Round(edge * scale, MidpointRounding.AwayFromZero);
+    private static int ScaleEdge(int edge, int sourceLength, int destinationLength)
+    {
+        if (sourceLength <= 0)
+            return edge;
+
+        // Keep the ratio exact: 25 * (29d / 50) falls just below the 14.5 midpoint.
+        long scaled = Math.DivRem((long)edge * destinationLength, sourceLength, out long remainder);
+
+        if (Math.Abs(remainder) * 2 >= sourceLength)
+            scaled += Math.Sign(remainder);
+
+        return (int)scaled;
+    }
 
     /// <inheritdoc/>
     public readonly bool Equals(CollisionAdjust other) =>

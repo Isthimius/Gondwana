@@ -225,7 +225,6 @@ internal sealed class SpritePreviewControl : UserControl
             var adjustment = entry?.AdjustCollisionAreaByFrame == true && !displayed.Size.IsEmpty
                 ? displayed.Adjustment
                 : entry?.AdjustCollisionArea ?? initial.Adjustment;
-            _collision = enabled ? adjustment : null;
             var frameSize = AssetPreview || initial.Size.IsEmpty ? displayed.Size : initial.Size;
 
             var sceneLayerSize =
@@ -238,6 +237,10 @@ internal sealed class SpritePreviewControl : UserControl
                     : !sceneLayerSize.IsEmpty && !AssetPreview && SpriteManager.Instance.SizeNewSpritesToSceneLayer
                         ? sceneLayerSize
                         : frameSize;
+
+            // Store world-pixel insets once so painting and extent calculation use
+            // the same source-to-render scaling as runtime Tile.CollisionArea.
+            _collision = enabled ? adjustment.Scale(displayed.Size, size) : null;
 
             int x = _anchor.X + (entry?.NudgeX ?? 0);
             int y = _anchor.Y + (entry?.NudgeY ?? 0);

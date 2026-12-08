@@ -119,6 +119,8 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
     [InlineData(16, 16, -10, -3, -3)]
     [InlineData(25, 25, 1, 1, 1)]
     [InlineData(25, 25, -1, -1, -1)]
+    [InlineData(29, 29, 25, 15, 15)]
+    [InlineData(29, 29, -25, -15, -15)]
     public void SpriteCollisionInsetsScaleFromSourceFramePixels(
         int width, int height, int inset, int insetX, int insetY)
     {
@@ -138,7 +140,7 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
             var visual = sprite.DrawLocationWorld;
             Assert.Equal(new Rectangle(
                 visual.X + insetX, visual.Y + insetY,
-                width - 2 * insetX, height - 2 * insetY), sprite.CollisionArea);
+                Math.Max(0, width - 2 * insetX), Math.Max(0, height - 2 * insetY)), sprite.CollisionArea);
             Assert.Equal(adjustment, sprite.AdjustCollisionArea);
             Assert.Equal(adjustment, frame.CollisionAdjust);
         }
@@ -205,16 +207,18 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SpriteWithExhaustedFrameInsetsSkipsCollisionsUntilTheInsetsChange(bool wrapped)
+    [InlineData(false, 16, 30)]
+    [InlineData(true, 16, 30)]
+    [InlineData(false, 29, 25)]
+    [InlineData(true, 29, 25)]
+    public void SpriteWithExhaustedFrameInsetsSkipsCollisionsUntilTheInsetsChange(bool wrapped, int renderSize, int inset)
     {
         using var sheet = TilesheetRegistry.Instance.LoadFromBitmap(
             "oversized-insets-" + Guid.NewGuid(),
             new SKBitmap(50, 50));
         sheet.DefaultRegion.TileSize = new Size(50, 50);
         var frame = sheet.GetFrame(0, 0);
-        frame.CollisionAdjust = new CollisionAdjust(30, 30, 0, 0);
+        frame.CollisionAdjust = new CollisionAdjust(inset, inset, 0, 0);
         frame.CollisionType = TileCollisionType.Blocking;
         using var scene = new Scene();
         var layer = scene.AddLayer(8, 8, 16, 16);
@@ -224,7 +228,7 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
 
         try
         {
-            sprite.RenderSize = new Size(16, 16);
+            sprite.RenderSize = new Size(renderSize, renderSize);
             sprite.SetPosition(new System.Numerics.Vector2(2, 2));
             sprite.Collider!.CollisionGroup = sprite.Collider.CollidesWith = 1;
             var tile = layer[2, 2]!;
@@ -233,6 +237,7 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
             tile.Collider!.CollisionGroup = tile.Collider.CollidesWith = 1;
             var instances = new List<ColliderInstance>();
             var position = sprite.SceneLayerCoordinates;
+            Assert.Equal(0, sprite.CollisionArea.Height);
 
             // Empty dynamic bounds must neither fault resolution nor appear in queries,
             // including translated instances on wrapped layers.

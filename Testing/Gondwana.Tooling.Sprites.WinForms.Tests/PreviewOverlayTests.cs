@@ -124,8 +124,8 @@ public sealed partial class InteractionTests
         Assert.Equal(Sprite.GetPlacementBounds(projection, PointF.Empty, entry.RenderSize, entry.HorizAlign,
             entry.VertAlign, new(entry.NudgeX, entry.NudgeY)), bounds);
         var adjustment = CanvasValue<CollisionAdjust>(canvas, "_collision");
-        Assert.Equal(-20, adjustment.Top);
-        Assert.Equal(7, adjustment.Left);
+        Assert.Equal(-42, adjustment.Top);
+        Assert.Equal(18, adjustment.Left);
         var footprint = CanvasValue<Rectangle>(canvas, "_footprint");
         Assert.Equal(Rectangle.FromLTRB(bounds.Left + 3, bounds.Top + 4, bounds.Right - 5, bounds.Bottom - 6), footprint);
         var extent = CanvasValue<RectangleF>(canvas, "_extent");
@@ -137,11 +137,68 @@ public sealed partial class InteractionTests
         entry.AdjustCollisionAreaByFrame = false;
         entry.AdjustCollisionArea = new() { Left = 12 };
         preview.SetSelection(entry, source, layer);
-        Assert.Equal(12, CanvasValue<CollisionAdjust>(canvas, "_collision").Left);
+        Assert.Equal(30, CanvasValue<CollisionAdjust>(canvas, "_collision").Left);
         entry.CollisionsEnabled = false;
         preview.SetSelection(entry, source, layer);
         Assert.Null(canvas.GetType().GetField("_collision", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(canvas));
         Assert.True(CanvasValue<RectangleF>(canvas, "_extent").Contains(footprint));
+    });
+
+    [Theory]
+    [InlineData(10, 3)]
+    [InlineData(-25, -8)]
+    public void CollisionOutlineAndExtentScaleFromSourceFramePixels(int inset, int scaledInset) => Sta(root =>
+    {
+        using (var bitmap = new Bitmap(50, 50))
+            bitmap.Save(Path.Combine(root, "actor.png"));
+
+        var path = Path.Combine(root, "actor.gts");
+        var adjustment = new CollisionAdjust(inset, inset, 0, 0);
+        TilesheetDefinitionSerializer.Instance.Save(path, new()
+        {
+            Name = "actor",
+            Image = new() { FilePath = "actor.png" },
+            Regions =
+            [
+                new()
+                {
+                    Name = "body",
+                    Area = new(0, 0, 50, 50),
+                    TileSize = new(50, 50),
+                    CollisionType = TileCollisionType.Blocking,
+                    CollisionAdjust = adjustment
+                }
+            ]
+        });
+        using var source = SpriteTilesheetSource.LoadMember(path, "actor");
+        using var preview = new SpritePreviewControl();
+        var settings = OverlaySettings.Load(Path.Combine(root, "colors.json"));
+        settings.SetColor(OverlayKind.Collision, Color.LimeGreen);
+        preview.EnableAuthoringOverlays(settings);
+        preview.Overlays.Clear();
+        preview.Overlays.Add(OverlayKind.Collision);
+        using var host = new Form { Size = new Size(400, 300), Opacity = 0, ShowInTaskbar = false };
+        host.Controls.Add(preview);
+        host.Show();
+        Application.DoEvents();
+        var entry = new SpriteDefinition
+        {
+            Frame = new() { Tilesheet = "actor", RegionName = "body" },
+            RenderSize = new(16, 16),
+            Rotation = 0
+        };
+        preview.SetSelection(entry, source, new SceneLayerDefinition { TileWidth = 16, TileHeight = 16 });
+        var canvas = preview.DropSurface;
+        var bounds = CanvasValue<Rectangle>(canvas, "_bounds");
+        var collision = new Rectangle(bounds.X, bounds.Y + scaledInset, 16, 16 - 2 * scaledInset);
+        Assert.Equal(collision, CanvasValue<CollisionAdjust>(canvas, "_collision").ApplyTo(bounds));
+        var extent = RectangleF.Union(bounds, collision);
+        extent.Inflate(8, 8);
+        Assert.Equal(extent, CanvasValue<RectangleF>(canvas, "_extent"));
+        Assert.True(HasColor(canvas, Color.LimeGreen));
+        Assert.Null(entry.AdjustCollisionArea);
+        Assert.True(source.TryResolve(entry.Frame, out var region, out _));
+        Assert.Equal(adjustment, region!.CollisionAdjust);
     });
 
     private static T CanvasValue<T>(Control canvas, string name) =>
