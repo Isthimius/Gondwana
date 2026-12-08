@@ -105,6 +105,7 @@ class PortalTests(unittest.TestCase):
                 'https://github.com/Isthimius/Gondwana/tree/master/Demos',
                 'https://github.com/Isthimius/Gondwana/releases',
                 'https://www.nuget.org/packages/Gondwana',
+                'health/',
                 'https://github.com/Isthimius/Gondwana/actions',
             }.issubset(links.links))
             self.assertEqual(links.assets, {

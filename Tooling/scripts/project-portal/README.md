@@ -11,7 +11,7 @@ The site is served from the existing gh-pages branch at https://isthimius.github
 - index.html (replaces the former root-to-API redirect)
 - portal-assets/ (complete replacement of portal-owned static assets)
 
-All API URLs, including /api/, /api/latest/, version snapshots and versions.json, remain unchanged. The API publisher owns only api/; the future health publisher will own health/. The portal links to GitHub Actions until that dashboard is implemented. The GitHub Wiki and external demo hosting are unaffected.
+All API URLs, including /api/, /api/latest/, version snapshots and versions.json, remain unchanged. The API publisher owns only api/; the health publisher owns health/. The portal links to the independently published health dashboard and retains a direct link to GitHub Actions. The GitHub Wiki and external demo hosting are unaffected.
 
 The publisher applies changes to a disposable worktree of the current remote gh-pages commit, stages only portal paths, and pushes normally. If another publisher updates the branch, it refetches and retries up to five times. It refuses to initialize a missing gh-pages branch. GitHub Pages remains configured to serve gh-pages at /; the workflow explicitly requests a build because pushes with GITHUB_TOKEN do not trigger one.
 

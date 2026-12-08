@@ -1,0 +1,109 @@
+name: Repository health
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'docs/health/**'
+      - 'Tooling/scripts/repository-health/**'
+      - '.github/workflows/repository-health.yml'
+  pull_request:
+    paths:
+      - 'docs/health/**'
+      - 'Tooling/scripts/repository-health/**'
+      - '.github/workflows/repository-health.yml'
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - 'CI (master)'
+      - 'Package binaries'
+      - 'Changelog (weekly)'
+      - 'Wiki reconciliation (weekly)'
+      - 'Docs'
+      - 'Wiki sync'
+      - 'PlantUML wiki diagrams'
+      - 'Project portal'
+      - 'Release'
+      - 'Mirror to GitLab'
+      - 'Mirror to Bitbucket'
+      - 'Mirror to Codeberg'
+      - 'Mirror to SourceForge'
+      - 'Label PR'
+      - 'Format PR Title'
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate classification, collection and scoped publication
+        run: python3 -m unittest discover -s Tooling/scripts/repository-health -p 'test_*.py' -v
+      - name: Check dashboard JavaScript and publisher shell syntax
+        run: |
+          node --check docs/health/dashboard.js
+          bash -n Tooling/scripts/repository-health/publish.sh
+
+  publish:
+    # Regular reconciliation covers PRs, dynamic GitHub-managed workflows,
+    # manual runs and path-filtered workflows without a new report for every
+    # successful PR, mirror push or Pages deployment. Publish sooner for
+    # scheduled checks, same-repository failures and master CI completions.
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (
+        github.event_name == 'push' ||
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'workflow_run' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          (
+            github.event.workflow_run.event == 'schedule' ||
+            github.event.workflow_run.name == 'Release' ||
+            (
+              github.event.workflow_run.name == 'CI (master)' &&
+              github.event.workflow_run.head_branch == 'master' &&
+              github.event.workflow_run.event == 'push'
+            ) ||
+            contains(fromJSON('["failure","timed_out","action_required","startup_failure"]'), github.event.workflow_run.conclusion)
+          )
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: repository-health-publication
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+    steps:
+      # Never check out a workflow_run head SHA or consume upstream artifacts.
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          filter: blob:none
+      - name: Validate repository health tooling
+        run: python3 -m unittest discover -s Tooling/scripts/repository-health -p 'test_*.py' -v
+      - name: Collect public Actions metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 Tooling/scripts/repository-health/collect.py --output "$RUNNER_TEMP/health-snapshot.json"
+      - name: Publish repository health
+        id: publish
+        run: bash Tooling/scripts/repository-health/publish.sh "$RUNNER_TEMP/health-snapshot.json"
+      - name: Request Pages build
+        if: steps.publish.outputs.published == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
