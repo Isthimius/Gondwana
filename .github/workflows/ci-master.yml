@@ -205,34 +205,34 @@ jobs:
       - name: Restore tooling test projects
         run: dotnet restore Testing/SelectedWinFormsEditorTests.slnf --nologo -p:Configuration=Release
       - name: Build tooling test projects
-        run: dotnet build Testing/SelectedWinFormsEditorTests.slnf --configuration Release --no-restore --nologo
+        run: dotnet build Testing/SelectedWinFormsEditorTests.slnf --configuration Release --no-restore --nologo "-flp:logfile=${{ runner.temp }}/gondwana-health-msbuild.log;warningsonly;encoding=UTF-8"
       - name: Tilesheet WinForms editor interaction tests
         if: ${{ steps.select.outputs.tilesheets == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Tilesheets.WinForms.Tests/Gondwana.Tooling.Tilesheets.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo
+        run: dotnet test Testing/Gondwana.Tooling.Tilesheets.WinForms.Tests/Gondwana.Tooling.Tilesheets.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/tilesheets"
 
       - name: Animation WinForms editor interaction tests
         if: ${{ steps.select.outputs.animations == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Animations.WinForms.Tests/Gondwana.Tooling.Animations.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo
+        run: dotnet test Testing/Gondwana.Tooling.Animations.WinForms.Tests/Gondwana.Tooling.Animations.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/animations"
 
       - name: Audio WinForms editor interaction tests
         if: ${{ steps.select.outputs.audio == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Audio.WinForms.Tests/Gondwana.Tooling.Audio.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo
+        run: dotnet test Testing/Gondwana.Tooling.Audio.WinForms.Tests/Gondwana.Tooling.Audio.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/audio"
 
       - name: Scene WinForms editor interaction tests
         if: ${{ steps.select.outputs.scenes == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Scenes.WinForms.Tests/Gondwana.Tooling.Scenes.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo
+        run: dotnet test Testing/Gondwana.Tooling.Scenes.WinForms.Tests/Gondwana.Tooling.Scenes.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/scenes"
 
       - name: Sprite WinForms editor interaction tests
         if: ${{ steps.select.outputs.sprites == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Sprites.WinForms.Tests/Gondwana.Tooling.Sprites.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo
+        run: dotnet test Testing/Gondwana.Tooling.Sprites.WinForms.Tests/Gondwana.Tooling.Sprites.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/sprites"
 
       - name: Scene Viewer runtime loading and camera tests
         if: ${{ steps.select.outputs.scene_viewer == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.SceneViewer.WinForms.Tests/Gondwana.Tooling.SceneViewer.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo
+        run: dotnet test Testing/Gondwana.Tooling.SceneViewer.WinForms.Tests/Gondwana.Tooling.SceneViewer.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/scene-viewer"
 
       - name: Studio WinForms composition tests
         if: ${{ steps.select.outputs.studio == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Studio.WinForms.Tests/Gondwana.Tooling.Studio.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo
+        run: dotnet test Testing/Gondwana.Tooling.Studio.WinForms.Tests/Gondwana.Tooling.Studio.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/studio"
 
       - name: Validate bundled Studio CLI on Windows
         if: >-
@@ -248,7 +248,12 @@ jobs:
 
       - name: Tooling importer tests
         if: ${{ steps.select.outputs.importers == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Importers.Tests/Gondwana.Tooling.Importers.Tests.csproj --configuration Release --no-build --no-restore --nologo
+        run: dotnet test Testing/Gondwana.Tooling.Importers.Tests/Gondwana.Tooling.Importers.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/importers"
+
+      - name: Report repository health test counts
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        continue-on-error: true
+        run: python Tooling/scripts/repository-health/report.py --job winforms-editor-tests --tests "${{ runner.temp }}/gondwana-health-tests" --msbuild "${{ runner.temp }}/gondwana-health-msbuild.log"
 
   demo-tests:
     # Run affected demo unit tests on PRs/master; run all demo tests and
@@ -273,7 +278,7 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag' ||
           needs.changes.outputs.demo_spot == 'true'
-        run: dotnet test Testing/Spot.Tests/Spot.Tests.csproj --configuration Release --nologo
+        run: dotnet test Testing/Spot.Tests/Spot.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/spot"
 
       - name: Platformer demo unit tests
         if: >-
@@ -281,7 +286,7 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag' ||
           needs.changes.outputs.demo_platformer == 'true'
-        run: dotnet test Testing/Platformer.Tests/Platformer.Tests.csproj --configuration Release --nologo
+        run: dotnet test Testing/Platformer.Tests/Platformer.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/platformer"
 
       - name: Slider demo unit tests
         if: >-
@@ -289,7 +294,7 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag' ||
           needs.changes.outputs.demo_slider == 'true'
-        run: dotnet test Testing/Slider.Tests/Slider.Tests.csproj --configuration Release --nologo
+        run: dotnet test Testing/Slider.Tests/Slider.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/slider"
 
       - name: Asteroids demo unit tests
         if: >-
@@ -297,7 +302,7 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag' ||
           needs.changes.outputs.demo_asteroids == 'true'
-        run: dotnet test Testing/Asteroids.Tests/Asteroids.Tests.csproj --configuration Release --nologo
+        run: dotnet test Testing/Asteroids.Tests/Asteroids.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/asteroids"
 
       - name: Adventure demo unit tests
         if: >-
@@ -305,7 +310,7 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag' ||
           needs.changes.outputs.demo_adventure == 'true'
-        run: dotnet test Testing/Adventure.Tests/Adventure.Tests.csproj --configuration Release --nologo
+        run: dotnet test Testing/Adventure.Tests/Adventure.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/adventure"
 
       # Demo-specific browser publish/asset checks belong with the demo suites,
       # not the general Blazor NuGet consumer validation. Keep expensive WASM
@@ -351,6 +356,11 @@ jobs:
           test -s "$icon" || { echo "::error::Spot.Blazor startup icon missing from publish/wwwroot/assets"; exit 1; }
           cmp Demos/Spot.Shared/assets/spot_ico.png "$icon" || { echo "::error::Published Spot.Blazor icon differs from the shared source"; exit 1; }
 
+      - name: Report repository health test counts
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        continue-on-error: true
+        run: python Tooling/scripts/repository-health/report.py --job demo-tests --tests "${{ runner.temp }}/gondwana-health-tests"
+
   build:
     runs-on: ubuntu-latest
 
@@ -383,10 +393,10 @@ jobs:
         run: dotnet format style Gondwana.sln --verify-no-changes --no-restore --severity warn --diagnostics IDE0005 IDE0059 IDE0051 --verbosity minimal
 
       - name: Build
-        run: dotnet build --configuration Release --no-restore --nologo /p:EnableWindowsTargeting=true
+        run: dotnet build --configuration Release --no-restore --nologo /p:EnableWindowsTargeting=true "-flp:logfile=${{ runner.temp }}/gondwana-health-msbuild.log;warningsonly;encoding=UTF-8"
 
       - name: Gondwana.Tests unit tests
-        run: dotnet test --configuration Release --no-build --no-restore --nologo /p:EnableWindowsTargeting=true Testing/Gondwana.Tests/Gondwana.Tests.csproj
+        run: dotnet test --configuration Release --no-build --no-restore --nologo /p:EnableWindowsTargeting=true Testing/Gondwana.Tests/Gondwana.Tests.csproj --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/core"
 
       - name: Setup Node for browser presentation tests
         uses: actions/setup-node@v4
@@ -394,5 +404,12 @@ jobs:
           node-version: '22'
 
       - name: Browser helper tests
-        run: node --test Testing/BlazorPresentationTests.mjs Testing/browser-audio.test.mjs
+        shell: bash
+        run: |
+          mkdir -p "${{ runner.temp }}/gondwana-health-tests/browser"
+          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="${{ runner.temp }}/gondwana-health-tests/browser/results.xml" Testing/BlazorPresentationTests.mjs Testing/browser-audio.test.mjs
 
+      - name: Report repository health test counts
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        continue-on-error: true
+        run: python Tooling/scripts/repository-health/report.py --job build --tests "${{ runner.temp }}/gondwana-health-tests" --msbuild "${{ runner.temp }}/gondwana-health-msbuild.log"

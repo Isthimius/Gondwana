@@ -85,6 +85,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       actions: read
+      checks: read
       contents: write
       pages: write
     steps:
@@ -95,10 +96,17 @@ jobs:
           filter: blob:none
       - name: Validate repository health tooling
         run: python3 -m unittest discover -s Tooling/scripts/repository-health -p 'test_*.py' -v
-      - name: Collect public Actions metadata
+      - name: Read previous health snapshot
+        shell: bash
+        run: |
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          if git cat-file -e FETCH_HEAD:health/snapshot.json; then
+            git show FETCH_HEAD:health/snapshot.json > "$RUNNER_TEMP/health-previous.json"
+          fi
+      - name: Collect public Actions metadata and diagnostics
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 Tooling/scripts/repository-health/collect.py --output "$RUNNER_TEMP/health-snapshot.json"
+        run: python3 Tooling/scripts/repository-health/collect.py --previous "$RUNNER_TEMP/health-previous.json" --output "$RUNNER_TEMP/health-snapshot.json"
       - name: Publish repository health
         id: publish
         run: bash Tooling/scripts/repository-health/publish.sh "$RUNNER_TEMP/health-snapshot.json"
@@ -107,3 +115,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+  notify:
+    needs: publish
+    if: ${{ needs.publish.result == 'success' && vars.HEALTH_ISSUE_NOTIFICATIONS == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: repository-health-issues
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          filter: blob:none
+      - name: Read latest published health findings
+        run: |
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          git show FETCH_HEAD:health/snapshot.json > "$RUNNER_TEMP/health-snapshot.json"
+      - name: Reconcile opt-in public operational issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEALTH_ISSUE_NOTIFICATIONS: ${{ vars.HEALTH_ISSUE_NOTIFICATIONS }}
+          HEALTH_ISSUE_ASSIGNEE: ${{ vars.HEALTH_ISSUE_ASSIGNEE }}
+        run: python3 Tooling/scripts/repository-health/notify.py --repository "$GITHUB_REPOSITORY" --snapshot "$RUNNER_TEMP/health-snapshot.json"

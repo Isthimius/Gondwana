@@ -8,7 +8,8 @@ def publish(site, source, logo):
     site, source, logo = Path(site), Path(source), Path(logo)
     index = source / 'index.html'
     stylesheet = source / 'site.css'
-    for path in (index, stylesheet, logo):
+    theme = source / 'theme.js'
+    for path in (index, stylesheet, theme, logo):
         if not path.is_file() or path.is_symlink():
             raise ValueError(f'Missing or unsafe portal source: {path}')
     if not site.is_dir() or site.is_symlink():
@@ -29,6 +30,7 @@ def publish(site, source, logo):
     assets.mkdir()
     shutil.copyfile(index, target_index)
     shutil.copyfile(stylesheet, assets / 'site.css')
+    shutil.copyfile(theme, assets / 'theme.js')
     shutil.copyfile(logo, assets / 'gondwana-icon.png')
 
 

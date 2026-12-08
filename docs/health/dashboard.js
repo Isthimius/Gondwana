@@ -74,8 +74,13 @@ function durationText(seconds) {
 }
 
 function needsAttention(stream) {
+    const diagnostics = stream.latest?.diagnostics;
     return ATTENTION.has(stream.status) || stream.overdue || !stream.history_complete ||
-        (stream.latest && !stream.latest.jobs_complete);
+        (stream.latest && !stream.latest.jobs_complete) ||
+        (diagnostics && (diagnostics.warning_annotations > 0 ||
+            diagnostics.test_totals.failed > 0 || diagnostics.test_totals.other > 0 ||
+            diagnostics.unavailable_suites > 0 || !diagnostics.annotations_complete ||
+            diagnostics.jobs.some((job) => job.msbuild?.count > 0 || job.doxygen > 0)));
 }
 
 function updateFreshness(error = false) {
@@ -139,6 +144,141 @@ function renderOverview(streams) {
     }
 }
 
+
+function renderFindings(findings) {
+    const target = byId('findings');
+    target.replaceChildren();
+    if (!Array.isArray(findings)) {
+        target.append(element('p', 'Persistent findings have not been collected yet.', 'resource'));
+        return;
+    }
+    const open = findings.filter((finding) => finding.state === 'open');
+    const recovered = findings.filter((finding) => finding.state === 'resolved');
+    if (!open.length) {
+        target.append(element('p', 'No open operational findings observed. See the coverage indicators below.', 'resource'));
+    }
+    for (const [heading, items] of [['Open findings', open], ['Recovered in the last 30 days', recovered]]) {
+        if (!items.length) {
+            continue;
+        }
+        const group = element('div', null, 'findings-group');
+        group.append(element('h3', heading + ' (' + items.length + ')'));
+        for (const finding of items) {
+            const row = element('article', null, 'finding resource');
+            const value = finding.state === 'resolved' ? 'passed' :
+                finding.kind === 'workflow-failure' || finding.kind === 'test-failure' ? 'failed' :
+                    finding.kind === 'overdue' ? 'overdue' : 'warning';
+            const title = element('h4');
+            title.append(indicator(value, finding.state === 'resolved' ? 'Recovered' : label(value)), ' · ', finding.label);
+            row.append(title);
+            const lines = element('p', 'First observed ' + dateText(finding.first_seen) +
+                ' · Latest occurrence ' + dateText(finding.last_seen) +
+                ' · ' + finding.occurrences + ' observed occurrence(s)', 'muted');
+            row.append(lines);
+            if (Number.isInteger(finding.count)) {
+                row.append(element('p', 'Latest observed count: ' + finding.count));
+            }
+            const links = element('p', null, 'check-actions');
+            const check = link('Workflow details', '#check-' + finding.stream);
+            check.addEventListener('click', () => {
+                const filter = byId('attention-only');
+                if (filter.checked && snapshot) {
+                    filter.checked = false;
+                    renderGroups(snapshot.streams);
+                }
+                const details = byId('check-' + finding.stream);
+                if (details) {
+                    details.open = true;
+                }
+            });
+            links.append(check);
+            if (finding.run) {
+                links.append(runLink(finding.run, 'Observed run'));
+            }
+            if (finding.recovery_run) {
+                links.append(runLink(finding.recovery_run, 'Recovery run'));
+            }
+            row.append(links);
+            if (finding.resolved_at) {
+                row.append(element('p', 'Recovered ' + dateText(finding.resolved_at), 'muted'));
+            }
+            group.append(row);
+        }
+        target.append(group);
+    }
+}
+
+function testCountText(counts) {
+    return counts.total + ' total · ' + counts.passed + ' passed · ' + counts.failed +
+        ' failed · ' + counts.skipped + ' skipped · ' + counts.other + ' other';
+}
+
+function renderTestSummary(streams) {
+    const target = byId('nightly-tests');
+    target.replaceChildren();
+    const run = streams.find((stream) => stream.key === 'nightly-ci')?.latest;
+    const diagnostics = run?.diagnostics;
+    if (!run) {
+        target.append(element('p', 'No completed nightly CI run is available.'));
+        return;
+    }
+    target.append(renderRunLine(run, 'Nightly CI: '));
+    if (!diagnostics || !diagnostics.reported_suites) {
+        target.append(element('p', 'Structured test counts unavailable for this run. Counts appear after an instrumented nightly run completes.', 'muted'));
+        return;
+    }
+    const metrics = element('div', null, 'metrics');
+    for (const [key, title] of [['total', 'Reported tests'], ['passed', 'Passed'], ['failed', 'Failed'], ['skipped', 'Skipped'], ['other', 'Other']]) {
+        const metric = element('div', null, 'metric');
+        metric.append(element('strong', diagnostics.test_totals[key]), element('span', title));
+        metrics.append(metric);
+    }
+    target.append(metrics);
+    target.append(element('p', diagnostics.reported_suites + ' suite report(s) · ' +
+        diagnostics.unavailable_suites + ' unavailable · ' + diagnostics.not_run_suites +
+        ' not run. Totals cover reported .NET and browser helper suites only.', 'muted'));
+}
+
+function codeSummary(codes) {
+    const entries = Object.entries(codes || {});
+    return entries.length ? ' (' + entries.map(([code, count]) => code + ': ' + count).join(', ') + ')' : '';
+}
+
+function renderJobDiagnostics(details, diagnostics) {
+    if (!diagnostics) {
+        return;
+    }
+    const section = element('div', null, 'job-diagnostics');
+    section.append(element('h4', 'Diagnostics'));
+    if (diagnostics.warning_annotations === null) {
+        section.append(element('p', 'Check annotations unavailable.', 'muted'));
+    } else {
+        section.append(element('p', diagnostics.warning_annotations + ' warning annotation(s) · ' +
+            diagnostics.failure_annotations + ' failure annotation(s)' +
+            codeSummary(diagnostics.warning_codes) +
+            (diagnostics.annotations_complete ? '' : ' · incomplete coverage')));
+    }
+    if (diagnostics.msbuild !== null) {
+        section.append(element('p', diagnostics.msbuild.count + ' MSBuild warning line(s)' +
+            codeSummary(diagnostics.msbuild.codes)));
+    }
+    if (diagnostics.doxygen !== null) {
+        section.append(element('p', diagnostics.doxygen + ' Doxygen warning(s)'));
+    }
+    if (diagnostics.tests.length) {
+        const list = element('ul');
+        for (const suite of diagnostics.tests) {
+            const item = element('li');
+            const result = suite.counts ? testCountText(suite.counts) :
+                suite.state === 'not-run' ? 'Not run' : 'Report unavailable';
+            item.append(element('strong', suite.label + ': '), result);
+            list.append(item);
+        }
+        section.append(list);
+    }
+    details.append(section);
+}
+
 function renderRunLine(run, prefix) {
     const line = element('p');
     line.append(prefix, runLink(run, 'Run #' + run.id), ' · ' + dateText(run.created_at));
@@ -171,6 +311,7 @@ function renderJobs(run, body) {
         }
         details.append(summary);
         details.append(runLink(run, 'Open job logs on GitHub', job));
+        renderJobDiagnostics(details, run.diagnostics?.jobs.find((entry) => entry.id === job.id));
         const steps = element('ul', null, 'steps');
         for (const step of job.steps) {
             const item = element('li');
@@ -227,6 +368,18 @@ function renderCheck(stream, open) {
         body.append(renderRunLine(stream.latest, 'Latest completed result (' + label(stream.latest.status) + '): '));
         if (stream.last_success) {
             body.append(renderRunLine(stream.last_success, 'Last successful run in history: '));
+        }
+        const diagnostics = stream.latest.diagnostics;
+        if (diagnostics) {
+            body.append(element('p', diagnostics.warning_annotations + ' observed warning annotation(s) · ' +
+                diagnostics.failure_annotations + ' failure annotation(s)' +
+                (diagnostics.annotations_complete ? '' : ' · incomplete coverage')));
+            if (diagnostics.reported_suites) {
+                body.append(element('p', testCountText(diagnostics.test_totals) + ' · reported suites only'));
+            }
+            if (diagnostics.unavailable_suites) {
+                body.append(element('p', diagnostics.unavailable_suites + ' suite report(s) unavailable.', 'muted'));
+            }
         }
         renderJobs(stream.latest, body);
     } else {
@@ -339,11 +492,13 @@ async function refresh() {
             throw new Error('Unsupported snapshot');
         }
         if (!snapshot || Date.parse(next.collected_at) > Date.parse(snapshot.collected_at)) {
+            renderFindings(next.findings);
+            renderTestSummary(next.streams);
             renderOverview(next.streams);
             renderGroups(next.streams);
             renderHistory(next.streams);
             snapshot = next;
-            for (const id of ['overview', 'checks', 'historical']) {
+            for (const id of ['findings-section', 'test-section', 'overview', 'checks', 'historical']) {
                 byId(id).hidden = false;
             }
         }

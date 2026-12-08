@@ -65,6 +65,11 @@ jobs:
       - name: Generate development API docs
         run: python3 Tooling/scripts/api-docs/build.py --version "Development (master) - ${VERSION}" --output "$RUNNER_TEMP/api-build"
 
+      - name: Report Doxygen diagnostic counts
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python3 Tooling/scripts/repository-health/report.py --job docs --doxygen "$RUNNER_TEMP/api-build/health-warnings.log"
+
       - name: Publish development API docs
         run: bash Tooling/scripts/api-docs/publish.sh "$RUNNER_TEMP/api-build/html" latest
 

@@ -1,8 +1,8 @@
 # Repository health
 
-Phase 2 of the Gondwana project portal. The public dashboard at
+The public dashboard at
 https://isthimius.github.io/Gondwana/health/ reports GitHub Actions execution
-metadata. It is not a security report or a test coverage report.
+metadata, reported test counts and persistent public operational findings. It is not a private security report or a code coverage report.
 
 ## Coverage
 
@@ -47,7 +47,8 @@ job endpoint is reported as incomplete/unknown, never passing.
   run are requested. Truncated day coverage is marked incomplete.
 - Public output contains bounded metadata only: run/job IDs, statuses, dates,
   short commit SHA, durations and public job/step names. It excludes branch
-  names, PR titles, actor names, logs, annotations, alerts and credentials.
+  names, PR titles, actor names, raw logs, annotation messages, alerts and credentials.
+  Sanitized numeric diagnostics and allowlisted diagnostic codes are also included.
   The browser uses text nodes and builds links from numeric IDs.
 
 ## Publication
@@ -62,8 +63,8 @@ pending updates. No tests are rerun to obtain CI results.
 Only trusted master code is used for the write-enabled job, even for a
 workflow_run event; upstream artifacts and head SHAs are never consumed.
 Relevant PRs get lightweight, read-only fixture/syntax validation. The
-existing required CI configuration is unchanged. Actions read, contents write
-and Pages write are sufficient; no PAT or new secrets are needed.
+existing required CI configuration is unchanged. Actions and Checks read,
+contents write and Pages write are sufficient; no PAT or new secrets are needed.
 
 The publisher owns only health/ on the existing gh-pages branch. It stages that
 directory alone, retries ordinary pushes against the newest remote commit, and
@@ -78,8 +79,7 @@ An API/network failure aborts collection before any new snapshot is published.
 The existing page remains available; it marks the snapshot stale after three
 hours or on browser refresh failure. A failing collector is visible in its
 own Actions runs. Browser polling refreshes the published JSON every five
-minutes, not GitHub's API. Actual notification/recovery tracking, test counts,
-warning/annotation extraction and security alert integration are deferred.
+minutes, not GitHub's API.
 
 ## Validation and manual preview
 
@@ -101,3 +101,67 @@ stylesheet and icon under ../portal-assets/.
 For rollback, pause the health workflow and revert only health/ on gh-pages.
 Revert the portal link separately if removing the dashboard; never reset the
 whole Pages branch.
+
+## Structured diagnostics and persistent findings
+
+The existing .NET test commands write TRX per suite; browser helpers write JUnit XML
+alongside the console reporter. On non-PR CI runs, a best-effort final step emits
+a single bounded numeric notice per job, including the run ID and attempt.
+MSBuild warnings-only file loggers cover the core and editor builds. Doxygen
+uses a warning file outside generated HTML and still writes warning messages to
+the Actions job log. A report notice contains only allowlisted suite IDs and
+counts, never raw messages or artifacts.
+
+The collector reads check annotations using Checks read permission for trusted
+completed non-PR runs. It validates structured notices against the exact run,
+attempt, job and executed steps. Counts of ordinary warning annotations may be
+limited by GitHub's annotation caps; do not treat them as exhaustive compiler or
+log counts. Missing or malformed reports and unavailable API access remain
+explicitly unknown. The reported test totals cover the instrumented .NET and
+Node suites, not arbitrary tools or test coverage. Historical runs before
+instrumentation may not have reports. Diagnostics are not collected for CodeQL,
+PR activity or Copilot. Some tag/mirror runs without trusted provenance have
+metadata only. The original test and build outcomes are unchanged.
+
+The previous published snapshot is read before collecting. Findings have stable
+stream/type/suite keys, first and most recent observation, unique run-attempt
+occurrence counts, and recovery state. Open findings remain until the same
+stream provides positive recovery evidence; missing/partial data and unrelated
+success cannot clear a known failure. Recovered findings remain for 30 days.
+This is an observation history, not a complete replay of every historical failure.
+
+## Optional operational issue notifications
+
+Disabled by default. To opt in, set repository Actions variables (Settings >
+Secrets and variables > Actions > Variables):
+
+- HEALTH_ISSUE_NOTIFICATIONS = true
+- HEALTH_ISSUE_ASSIGNEE = Isthimius (optional; choose the maintainer to notify)
+
+A separate job with Issues write permission reconciles the newest published
+snapshot. Only persistent operational workflow failures and overdue checks can
+create a public issue, labeled repository-health. One bot-owned issue per
+finding is reused; repeated observations remain silent, verified recoveries
+close the issue, and subsequent occurrences can reopen it. Diagnostic warnings
+and test details remain on the dashboard. GitHub delivers issue notifications
+according to the maintainer's subscription settings. Native Actions failure
+notifications are unaffected. Disable the variable to stop issue reconciliation.
+The feature deliberately does not query or notify about private security alerts.
+
+## Private security view
+
+The public health page links to GitHub Security, Dependabot and code scanning
+views. No private alert data or severity counts are published to Pages, logs,
+public issues, or artifacts. GitHub-native private alert notifications are the
+preferred security notification channel.
+
+For an optional local-only summary, provide GH_TOKEN in a private terminal
+using a fine-grained token with Dependabot alerts (read) and Code scanning alerts
+(read) permissions for Gondwana, then run:
+
+    python3 Tooling/scripts/repository-health/security_status.py
+
+This prints aggregate open-alert counts by severity only; missing permissions
+or incomplete pagination are explicit. It refuses to run in GitHub Actions.
+Do not copy the output into a public issue or Pages snapshot. Do not commit a
+token or add one to the public health workflow.
