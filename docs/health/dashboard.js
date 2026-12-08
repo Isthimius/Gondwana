@@ -79,7 +79,8 @@ function needsAttention(stream) {
         (stream.latest && !stream.latest.jobs_complete) ||
         (diagnostics && (diagnostics.warning_annotations > 0 ||
             diagnostics.test_totals.failed > 0 || diagnostics.test_totals.other > 0 ||
-            diagnostics.unavailable_suites > 0 || !diagnostics.annotations_complete ||
+            diagnostics.unavailable_suites > 0 || diagnostics.unavailable_warning_reports > 0 ||
+            !diagnostics.annotations_complete ||
             diagnostics.jobs.some((job) => job.msbuild?.count > 0 || job.doxygen > 0)));
 }
 
@@ -145,7 +146,7 @@ function renderOverview(streams) {
 }
 
 
-function renderFindings(findings) {
+function renderFindings(findings, collectedAt) {
     const target = byId('findings');
     target.replaceChildren();
     if (!Array.isArray(findings)) {
@@ -153,7 +154,9 @@ function renderFindings(findings) {
         return;
     }
     const open = findings.filter((finding) => finding.state === 'open');
-    const recovered = findings.filter((finding) => finding.state === 'resolved');
+    const cutoff = Date.parse(collectedAt) - 30 * 24 * 60 * 60 * 1000;
+    const recovered = findings.filter((finding) => finding.state === 'resolved' &&
+        Date.parse(finding.resolved_at) >= cutoff);
     if (!open.length) {
         target.append(element('p', 'No open operational findings observed. See the coverage indicators below.', 'resource'));
     }
@@ -261,9 +264,17 @@ function renderJobDiagnostics(details, diagnostics) {
     if (diagnostics.msbuild !== null) {
         section.append(element('p', diagnostics.msbuild.count + ' MSBuild warning line(s)' +
             codeSummary(diagnostics.msbuild.codes)));
+    } else if (diagnostics.msbuild_state === 'unavailable') {
+        section.append(element('p', 'MSBuild warning report unavailable.', 'muted'));
+    } else if (diagnostics.msbuild_state === 'not-run') {
+        section.append(element('p', 'MSBuild warning report: build not run.', 'muted'));
     }
     if (diagnostics.doxygen !== null) {
         section.append(element('p', diagnostics.doxygen + ' Doxygen warning(s)'));
+    } else if (diagnostics.doxygen_state === 'unavailable') {
+        section.append(element('p', 'Doxygen warning report unavailable.', 'muted'));
+    } else if (diagnostics.doxygen_state === 'not-run') {
+        section.append(element('p', 'Doxygen warning report: generation not run.', 'muted'));
     }
     if (diagnostics.tests.length) {
         const list = element('ul');
@@ -380,6 +391,9 @@ function renderCheck(stream, open) {
             if (diagnostics.unavailable_suites) {
                 body.append(element('p', diagnostics.unavailable_suites + ' suite report(s) unavailable.', 'muted'));
             }
+            if (diagnostics.unavailable_warning_reports) {
+                body.append(element('p', diagnostics.unavailable_warning_reports + ' build/documentation warning report(s) unavailable.', 'muted'));
+            }
         }
         renderJobs(stream.latest, body);
     } else {
@@ -492,7 +506,7 @@ async function refresh() {
             throw new Error('Unsupported snapshot');
         }
         if (!snapshot || Date.parse(next.collected_at) > Date.parse(snapshot.collected_at)) {
-            renderFindings(next.findings);
+            renderFindings(next.findings, next.collected_at);
             renderTestSummary(next.streams);
             renderOverview(next.streams);
             renderGroups(next.streams);

@@ -1,5 +1,4 @@
 """Persistent public operational findings. Unknown evidence never proves recovery."""
-from datetime import timedelta
 import re
 
 from classify import timestamp
@@ -7,6 +6,27 @@ from classify import timestamp
 
 NOTIFY_KINDS = frozenset(('workflow-failure', 'overdue'))
 KEY = re.compile(r'[a-z0-9._-]+:[a-z0-9._-]+(?::[a-z0-9._-]+)?\Z')
+
+
+def compare_runs(candidate, reference, reference_created_at):
+    """Compare logical runs chronologically, then attempts of the same run.
+
+    The original run creation time does not advance on a rerun. An old run's
+    new attempt cannot recover a newer run's failure. The ID fallback supports
+    previously persisted findings without creation timestamps.
+    """
+    if not candidate or not reference:
+        return None
+    if candidate['id'] == reference['id']:
+        left, right = candidate['attempt'], reference['attempt']
+    else:
+        candidate_created_at = candidate.get('created_at')
+        if candidate_created_at and reference_created_at:
+            left = (timestamp(candidate_created_at), candidate['id'])
+            right = (timestamp(reference_created_at), reference['id'])
+        else:
+            left, right = candidate['id'], reference['id']
+    return (left > right) - (left < right)
 
 
 def update_findings(snapshot, previous, now):
@@ -19,6 +39,19 @@ def update_findings(snapshot, previous, now):
         item = records.get(key)
         if bad is None:
             return
+        # Overdue checks are wall-clock conditions, not completed-run outcomes.
+        if item and kind != 'overdue':
+            if item.get('state') == 'resolved':
+                reference = item.get('recovery_run')
+                created = item.get('recovery_created_at')
+            else:
+                reference = item.get('run')
+                created = item.get('run_created_at')
+            order = compare_runs(run, reference, created)
+            if order is None or order < 0:
+                return
+            if order == 0 and (not bad or item.get('state') == 'resolved'):
+                return
         if bad:
             ref = {'id': run['id'], 'attempt': run['attempt']} if run else None
             if item is None:
@@ -29,14 +62,13 @@ def update_findings(snapshot, previous, now):
                 item['occurrences'] += 1
                 item['last_seen'] = seen_at
             item.update(state='open', label=label, evidence=evidence, run=ref,
+                        run_created_at=run.get('created_at') if run else None,
                         count=count, resolved_at=None, recovery_run=None,
-                        notify=kind in NOTIFY_KINDS)
+                        recovery_created_at=None, notify=kind in NOTIFY_KINDS)
         elif item and item.get('state') == 'open':
-            # A same-attempt refresh must not erase a known failure or warning.
-            if kind != 'overdue' and item.get('evidence') == evidence:
-                return
             item.update(state='resolved', resolved_at=seen_at,
-                        recovery_run={'id': run['id'], 'attempt': run['attempt']} if run else None)
+                        recovery_run={'id': run['id'], 'attempt': run['attempt']} if run else None,
+                        recovery_created_at=run.get('created_at') if run else None)
 
     for stream in snapshot['streams']:
         if stream['group'] == 'Pull request activity':
@@ -97,8 +129,7 @@ def update_findings(snapshot, previous, now):
                 observe(stream, 'test-failure', title + ' — ' + suite['label'],
                         bad, evidence, run, failed, suite['suite'])
 
-    # Keep open findings indefinitely; show recoveries for 30 days.
-    cutoff = now - timedelta(days=30)
-    return sorted((item for item in records.values() if item.get('state') == 'open'
-                   or (timestamp(item.get('resolved_at')) or now) >= cutoff),
+    # One record per stable key, including resolved keys, retains the cumulative
+    # occurrence counter. The dashboard filters the recovery display to 30 days.
+    return sorted(records.values(),
                   key=lambda item: (item['state'] != 'open', not item.get('notify', False), item['key']))

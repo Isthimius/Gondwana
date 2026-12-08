@@ -59,6 +59,10 @@ class Issues:
         self.call('POST', '/issues', {'title': title, 'body': body, 'labels': [LABEL],
                                      'assignees': [assignee] if assignee else []})
 
+    def update(self, number, body):
+        # Body-only update: no comment, notification spam, or state transition.
+        self.call('PATCH', f'/issues/{int(number)}', {'body': body})
+
     def reopen(self, number, body):
         self.call('PATCH', f'/issues/{int(number)}', {'state': 'open', 'body': body})
 
@@ -105,12 +109,16 @@ def reconcile(client, snapshot, assignee):
         if finding['state'] == 'open':
             if issue is None:
                 client.create('[Repository health] ' + finding['label'], body, assignee)
-            elif issue['state'] == 'closed':
-                # Respect a manual close until a new occurrence is observed.
+            else:
                 previous_count = OCCURRENCES.search(issue.get('body') or '')
-                if previous_count is None or finding['occurrences'] > int(previous_count.group(1)):
+                advanced = previous_count is None or finding['occurrences'] > int(previous_count.group(1))
+                if advanced and issue['state'] == 'closed':
+                    # Respect a manual close until a new occurrence is observed.
                     client.reopen(issue['number'], body)
-            # Repeated open findings stay silent, including distinct failed runs.
+                elif advanced and issue['state'] == 'open':
+                    # Record the new occurrence before a maintainer can close
+                    # it. Unchanged observations never edit or comment.
+                    client.update(issue['number'], body)
         elif issue is not None and issue['state'] == 'open':
             client.close(issue['number'], body)
 

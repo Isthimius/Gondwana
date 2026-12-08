@@ -117,7 +117,9 @@ completed non-PR runs. It validates structured notices against the exact run,
 attempt, job and executed steps. Counts of ordinary warning annotations may be
 limited by GitHub's annotation caps; do not treat them as exhaustive compiler or
 log counts. Missing or malformed reports and unavailable API access remain
-explicitly unknown. The reported test totals cover the instrumented .NET and
+explicitly unknown. Expected MSBuild and Doxygen reports are distinguished from
+non-applicable or skipped checks; recent missing reports are retried during the
+settling window. The reported test totals cover the instrumented .NET and
 Node suites, not arbitrary tools or test coverage. Historical runs before
 instrumentation may not have reports. Diagnostics are not collected for CodeQL,
 PR activity or Copilot. Some tag/mirror runs without trusted provenance have
@@ -127,7 +129,9 @@ The previous published snapshot is read before collecting. Findings have stable
 stream/type/suite keys, first and most recent observation, unique run-attempt
 occurrence counts, and recovery state. Open findings remain until the same
 stream provides positive recovery evidence; missing/partial data and unrelated
-success cannot clear a known failure. Recovered findings remain for 30 days.
+success or an older successful run cannot clear a known failure, including while
+its rerun is active. One persistent record per stable finding key preserves
+recurrence counts indefinitely; the recovery display shows the last 30 days.
 This is an observation history, not a complete replay of every historical failure.
 
 ## Optional operational issue notifications
@@ -141,8 +145,10 @@ Secrets and variables > Actions > Variables):
 A separate job with Issues write permission reconciles the newest published
 snapshot. Only persistent operational workflow failures and overdue checks can
 create a public issue, labeled repository-health. One bot-owned issue per
-finding is reused; repeated observations remain silent, verified recoveries
-close the issue, and subsequent occurrences can reopen it. Diagnostic warnings
+finding is reused; repeated observations remain silent. A new occurrence updates
+an open issue's body without a comment. Verified recoveries close the issue,
+and subsequent occurrences can reopen it; manual closures are respected until
+a new occurrence. Diagnostic warnings
 and test details remain on the dashboard. GitHub delivers issue notifications
 according to the maintainer's subscription settings. Native Actions failure
 notifications are unaffected. Disable the variable to stop issue reconciliation.

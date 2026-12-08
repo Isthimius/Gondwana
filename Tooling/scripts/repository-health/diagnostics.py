@@ -45,12 +45,29 @@ def parse_report(message, run, job):
         return None
 
 
+WARNING_REPORT_STEPS = {
+    'msbuild': {'build': 'Build', 'winforms-editor-tests': 'Build tooling test projects'},
+    'doxygen': {'docs': 'Generate development API docs', 'api-docs': 'Generate tagged API docs'},
+}
+
+
+def warning_report_state(field, kind, steps, job_status):
+    step = WARNING_REPORT_STEPS[field].get(kind)
+    if step is None:
+        return 'not-applicable'
+    if job_status == 'skipped' or steps.get(step) == 'skipped':
+        return 'not-run'
+    return 'unavailable'
+
+
 def summarize_job(api, run, job):
     result = {'annotations_complete': False, 'warning_annotations': None,
               'failure_annotations': None, 'warning_codes': {},
               'tests': [], 'msbuild': None, 'doxygen': None}
     kind = job_kind(job['name'])
     steps = {step['name']: step['status'] for step in job['steps']}
+    for field in WARNING_REPORT_STEPS:
+        result[field + '_state'] = warning_report_state(field, kind, steps, job['status'])
     rows = {key: {'suite': key, 'label': title,
                   'state': 'not-run' if steps.get(title) == 'skipped' or job['status'] == 'skipped'
                   else 'unavailable', 'counts': None}
@@ -87,8 +104,10 @@ def summarize_job(api, run, job):
         for key, counts in report['tests'].items():
             if rows[key]['state'] != 'not-run' and steps.get(rows[key]['label']) in ('passed', 'failed', 'warning'):
                 rows[key].update(state='reported', counts=counts)
-        result['msbuild'] = report['msbuild']
-        result['doxygen'] = report['doxygen']
+        for field in WARNING_REPORT_STEPS:
+            if report[field] is not None and result[field + '_state'] == 'unavailable':
+                result[field] = report[field]
+                result[field + '_state'] = 'reported'
     return result
 
 
@@ -116,6 +135,9 @@ def summarize_run(api, run):
         'reported_suites': sum(row['state'] == 'reported' for row in tests),
         'unavailable_suites': sum(row['state'] == 'unavailable' for row in tests),
         'not_run_suites': sum(row['state'] == 'not-run' for row in tests),
+        'unavailable_warning_reports': sum(
+            job[field + '_state'] == 'unavailable'
+            for job in jobs for field in WARNING_REPORT_STEPS),
     }
 
 
@@ -139,7 +161,11 @@ def enrich(api, snapshot, previous):
             collected = timestamp(snapshot.get('collected_at'))
             finished = timestamp(run.get('updated_at'))
             settled = bool(collected and finished and collected - finished > timedelta(hours=2))
-            if details.get('unavailable_suites') == 0 or settled:
+            # Old cached summaries without the explicit coverage field are
+            # recollected once, so missing reports cannot silently look complete.
+            warnings_missing = details.get('unavailable_warning_reports')
+            reports_complete = details.get('unavailable_suites') == 0 and warnings_missing == 0
+            if warnings_missing is not None and (reports_complete or settled):
                 if [job['id'] for job in run['jobs']] == [job['id'] for job in old.get('jobs', [])]:
                     cache[key] = details
         if key not in cache:

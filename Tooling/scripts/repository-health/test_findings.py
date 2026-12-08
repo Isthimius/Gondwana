@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import unittest
 
-from findings import update_findings
+from findings import compare_runs, update_findings
 from notify import body_for, reconcile
 from security_status import alert_counts
 
@@ -38,6 +38,30 @@ class FindingsTests(unittest.TestCase):
         reopened = advance([stream(run_id=13)], recovered, 5)
         self.assertEqual(reopened['findings'][0]['occurrences'], 3)
         self.assertIsNone(reopened['findings'][0]['recovery_run'])
+
+    def test_older_run_cannot_recover_or_replace_newer_failure(self):
+        failed = stream(run_id=20, attempt=1)
+        failed['latest']['created_at'] = '2026-12-08T10:00:00Z'
+        first = advance([failed])
+        older = stream(status='passed', run_id=19, attempt=3)
+        older['latest']['created_at'] = '2026-12-08T09:00:00Z'
+        older['active'] = [{'id': 20, 'attempt': 2}]
+        self.assertEqual(advance([older], first, 1), first)
+        older['latest']['status'] = 'failed'
+        self.assertEqual(advance([older], first, 2), first)
+        recovered = stream(status='passed', run_id=20, attempt=2)
+        recovered['latest']['created_at'] = failed['latest']['created_at']
+        result = advance([recovered], first, 3)
+        self.assertEqual(result['findings'][0]['state'], 'resolved')
+        self.assertEqual(advance([failed], result, 4), result)
+        self.assertEqual(advance([older], result, 4), result)
+
+    def test_compare_runs_uses_creation_chronology_before_id(self):
+        candidate = {'id': 100, 'attempt': 8, 'created_at': '2026-12-07T00:00:00Z'}
+        self.assertEqual(compare_runs(candidate, {'id': 99, 'attempt': 1},
+                                      '2026-12-08T00:00:00Z'), -1)
+        self.assertEqual(compare_runs(candidate, {'id': 100, 'attempt': 7},
+                                      candidate['created_at']), 1)
 
     def test_overdue_recovers_on_new_active_scheduled_run(self):
         overdue = stream(status='passed')
@@ -85,6 +109,9 @@ class NotificationTests(unittest.TestCase):
         def create(self, title, body, assignee):
             self.actions.append(('create', assignee))
             self.rows['nightly-ci:workflow-failure'] = {'state': 'open', 'number': 1, 'body': body}
+        def update(self, number, body):
+            self.actions.append(('update', number))
+            self.rows['nightly-ci:workflow-failure'].update(body=body)
         def close(self, number, body):
             self.actions.append(('close', number))
             self.rows['nightly-ci:workflow-failure'].update(state='closed', body=body)
@@ -108,6 +135,35 @@ class NotificationTests(unittest.TestCase):
         reconcile(api, recovered, 'Isthimius')
         reconcile(api, recovered, 'Isthimius')
         self.assertEqual(api.actions, [('create', 'Isthimius'), ('reopen', 1), ('close', 1)])
+
+    def test_recurrence_after_30_day_display_window_reopens_issue(self):
+        api = self.FakeIssues()
+        first = advance([stream()])
+        reconcile(api, first, 'Isthimius')
+        recovered = advance([stream(status='passed', run_id=11)], first, 1)
+        reconcile(api, recovered, 'Isthimius')
+        aged = advance([stream(status='passed', run_id=11)], recovered, 24 * 31)
+        self.assertEqual(aged['findings'][0]['occurrences'], 1)
+        repeated = advance([stream(run_id=12)], aged, 24 * 32)
+        self.assertEqual(repeated['findings'][0]['occurrences'], 2)
+        reconcile(api, repeated, 'Isthimius')
+        self.assertEqual(api.actions, [('create', 'Isthimius'), ('close', 1), ('reopen', 1)])
+
+    def test_open_issue_marker_updates_and_manual_close_stays_closed(self):
+        api = self.FakeIssues()
+        first = advance([stream()])
+        reconcile(api, first, 'Isthimius')
+        repeated = advance([stream(run_id=11)], first, 1)
+        reconcile(api, repeated, 'Isthimius')
+        reconcile(api, repeated, 'Isthimius')
+        self.assertEqual(api.actions, [('create', 'Isthimius'), ('update', 1)])
+        self.assertIn('gondwana-health-occurrences:2', api.rows['nightly-ci:workflow-failure']['body'])
+        api.rows['nightly-ci:workflow-failure']['state'] = 'closed'
+        reconcile(api, repeated, 'Isthimius')
+        self.assertEqual(len(api.actions), 2)
+        newer = advance([stream(run_id=12)], repeated, 2)
+        reconcile(api, newer, 'Isthimius')
+        self.assertEqual(api.actions[-1], ('reopen', 1))
 
     def test_warnings_do_not_open_issues(self):
         api = self.FakeIssues()

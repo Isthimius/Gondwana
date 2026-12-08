@@ -17,10 +17,10 @@ def job(name='build', steps=None):
                 {'name': 'Browser helper tests', 'status': 'skipped'}]}
 
 
-def notice(run=20, attempt=2, tests=None, msbuild=None, kind='build', **extra):
+def notice(run=20, attempt=2, tests=None, msbuild=None, kind='build', doxygen=None, **extra):
     return MARKER + json.dumps(dict(run=run, attempt=attempt, job=kind,
         tests={'core': COUNTS} if tests is None else tests,
-        msbuild=msbuild, doxygen=None, **extra))
+        msbuild=msbuild, doxygen=doxygen, **extra))
 
 
 class ReportsTests(unittest.TestCase):
@@ -92,6 +92,81 @@ class ReportsTests(unittest.TestCase):
         self.assertEqual(aggregate['test_totals'], COUNTS)
         self.assertEqual(aggregate['reported_suites'], 1)
         self.assertEqual(aggregate['not_run_suites'], 1)
+
+    def test_warning_report_availability_distinguishes_zero_missing_and_not_run(self):
+        class Api:
+            def __init__(self, rows):
+                self.rows = rows
+            def annotations(self, check):
+                return self.rows, True
+
+        run = {'id': 20, 'attempt': 2}
+        docs_job = job('docs', [{'name': 'Generate development API docs', 'status': 'passed'}])
+        missing = summarize_job(Api([]), run, docs_job)
+        self.assertEqual(missing['doxygen_state'], 'unavailable')
+        self.assertIsNone(missing['doxygen'])
+        self.assertEqual(missing['msbuild_state'], 'not-applicable')
+        report = {'annotation_level': 'notice',
+                  'message': notice(kind='docs', tests={}, doxygen=0)}
+        zero = summarize_job(Api([report]), run, docs_job)
+        self.assertEqual(zero['doxygen_state'], 'reported')
+        self.assertEqual(zero['doxygen'], 0)
+        skipped = job('api-docs', [{'name': 'Generate tagged API docs', 'status': 'skipped'}])
+        self.assertEqual(summarize_job(Api([]), run, skipped)['doxygen_state'], 'not-run')
+        build = summarize_job(Api([]), run, job())
+        self.assertEqual(build['msbuild_state'], 'unavailable')
+        self.assertEqual(build['doxygen_state'], 'not-applicable')
+        aggregate = summarize_run(Api([]), dict(run, jobs=[docs_job], jobs_complete=True))
+        self.assertEqual(aggregate['unavailable_warning_reports'], 1)
+        self.assertEqual(aggregate['unavailable_suites'], 0)
+
+    def test_enrich_retries_missing_warning_notices_until_settled(self):
+        class Api:
+            def __init__(self, rows):
+                self.rows = rows
+                self.calls = 0
+            def annotations(self, check):
+                self.calls += 1
+                return self.rows, True
+
+        for name, steps, report, field in (
+            ('docs', [{'name': 'Generate development API docs', 'status': 'passed'}],
+             notice(kind='docs', tests={}, doxygen=0), 'doxygen'),
+            ('build', [{'name': 'Build', 'status': 'passed'},
+                       {'name': 'Gondwana.Tests unit tests', 'status': 'skipped'},
+                       {'name': 'Browser helper tests', 'status': 'skipped'}],
+             notice(tests={}, msbuild={'count': 0, 'codes': {}}), 'msbuild'),
+        ):
+            with self.subTest(job=name):
+                def snapshot(collected):
+                    return {'collected_at': collected, 'streams': [
+                        {'key': name, 'group': 'Build and release',
+                         'latest': {'id': 20, 'attempt': 2,
+                                    'updated_at': '2026-12-08T10:00:00Z',
+                                    'trusted_diagnostics': True, 'jobs_complete': True,
+                                    'jobs': [job(name, steps)]}}]}
+
+                previous = snapshot('2026-12-08T10:05:00Z')
+                enrich(Api([]), previous, None)
+                old = previous['streams'][0]['latest']['diagnostics']
+                self.assertEqual(old['unavailable_suites'], 0)
+                self.assertEqual(old['unavailable_warning_reports'], 1)
+                late = Api([{'annotation_level': 'notice', 'message': report}])
+                current = snapshot('2026-12-08T10:30:00Z')
+                enrich(late, current, previous)
+                self.assertEqual(late.calls, 1)
+                new = current['streams'][0]['latest']['diagnostics']
+                self.assertEqual(new['unavailable_warning_reports'], 0)
+                self.assertEqual(new['jobs'][0][field + '_state'], 'reported')
+                settled = snapshot('2026-12-08T13:00:00Z')
+                untouched = Api([])
+                enrich(untouched, settled, previous)
+                self.assertEqual(untouched.calls, 0)
+                self.assertEqual(settled['streams'][0]['latest']['diagnostics'], old)
+                complete = snapshot('2026-12-08T10:45:00Z')
+                enrich(untouched, complete, current)
+                self.assertEqual(untouched.calls, 0)
+                self.assertEqual(complete['streams'][0]['latest']['diagnostics'], new)
 
     def test_enrich_never_reads_pr_security_or_untrusted_reports(self):
         class Forbidden:
