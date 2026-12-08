@@ -49,6 +49,86 @@ public static class AssetMoveDialog
                 entry = null;
         }
 
+        return ReviewMove(owner, source, destination, entry, scope, execute, wholeArchive, knownPasswords);
+    }
+
+    /// <summary>Renames a physical file in place using the same reviewed, reference-aware relocation workflow.</summary>
+    /// <param name="owner">Dialog owner.</param>
+    /// <param name="path">Existing loose file or archive path.</param>
+    /// <param name="scope">Suggested explicit directory or archive search scope.</param>
+    /// <param name="execute">Host executor responsible for open-document protection and refresh.</param>
+    /// <param name="knownPasswords">Known archive credentials.</param>
+    /// <returns>Whether the transaction completed.</returns>
+    public static bool ShowRenameFile(
+        IWin32Window owner,
+        string path,
+        string scope,
+        Action<AssetRelocationPlan> execute,
+        IReadOnlyDictionary<string, string?>? knownPasswords = null)
+    {
+        string? name = InputDialog.Show(
+            owner,
+            "Rename file (save and close documents first)",
+            "New filename (keep the extension):",
+            Path.GetFileName(path));
+
+        if (string.IsNullOrWhiteSpace(name))
+            return false;
+
+        string destination;
+
+        try
+        {
+            destination = RenameDestination(path, name);
+        }
+        catch (ArgumentException ex)
+        {
+            ThemedMessageBox.Show(owner, ex.Message, "Rename not completed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
+
+        return ReviewMove(
+            owner,
+            new AssetLocation(AssetImportPlan.InferType(path), Path.GetFullPath(path)),
+            destination,
+            null,
+            scope,
+            execute,
+            AssetArchiveFormat.IsArchive(path),
+            knownPasswords,
+            renameFile: true);
+    }
+
+    internal static string RenameDestination(string sourcePath, string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        if (name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            !string.Equals(Path.GetFileName(name), name, StringComparison.Ordinal) ||
+            !string.Equals(Path.GetExtension(sourcePath), Path.GetExtension(name), StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith('.') || name.EndsWith(' '))
+            throw new ArgumentException("Enter a filename in the same directory with the original file extension.", nameof(name));
+
+        var source = Path.GetFullPath(sourcePath);
+        var destination = Path.Combine(Path.GetDirectoryName(source)!, name);
+
+        if (string.Equals(source, destination, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Choose a different filename. Case-only renames are not supported.", nameof(name));
+
+        return destination;
+    }
+
+    private static bool ReviewMove(
+        IWin32Window owner,
+        AssetLocation source,
+        string destination,
+        string? entry,
+        string scope,
+        Action<AssetRelocationPlan> execute,
+        bool wholeArchive,
+        IReadOnlyDictionary<string, string?>? knownPasswords,
+        bool renameFile = false)
+    {
         var selectedScope = InputDialog.Show(
             owner,
             "Search scope",
@@ -75,9 +155,9 @@ public static class AssetMoveDialog
 
             if (!AssetOperationDialog.Review(
                     owner,
-                    "Move preview — changes will be saved to disk",
+                    renameFile ? "Rename preview — changes will be saved to disk" : "Move preview — changes will be saved to disk",
                     plan.Preview,
-                    "Move"))
+                    renameFile ? "Rename" : "Move"))
                 return false;
 
             execute(plan);
@@ -92,7 +172,7 @@ public static class AssetMoveDialog
             ThemedMessageBox.Show(
                 owner,
                 ex.Message,
-                "Move not completed",
+                renameFile ? "Rename not completed" : "Move not completed",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
 

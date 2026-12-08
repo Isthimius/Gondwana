@@ -17,6 +17,7 @@ public sealed class DirectoryPanel : UserControl
     private readonly TreeNavigationSizing _sizing;
     internal NavigationIconSize IconSize => _sizing.Size ?? NavigationIconSize.Small;
     private readonly ContextMenuStrip _fileMenu = new();
+    private readonly ToolStripMenuItem _renameFileItem = new("Rename file…");
     private readonly ContextMenuStrip _categoryMenu = new();
     private string? _menuCategoryFormat;
     private string? _menuCategoryDirectory;
@@ -24,6 +25,7 @@ public sealed class DirectoryPanel : UserControl
     private PackedAssetNodeIdentity? _menuPacked;
     private AssetLocation? _activeDocumentLocation;
     internal event Action<PackedAssetNodeIdentity>? PackedFileActivated;
+    internal event Action<string>? RenameFileRequested;
     internal event Action<AssetLocation, string>? CliRequested;
     internal event Action? CliDiagnosticsRequested;
     private CancellationTokenSource _archiveRefresh = new();
@@ -114,6 +116,14 @@ public sealed class DirectoryPanel : UserControl
                         MessageBoxIcon.Error);
                 }
             });
+
+        _renameFileItem.Click += (_, _) =>
+        {
+            if (_menuPacked is null && _menuPath is { } path && File.Exists(path))
+                RenameFileRequested?.Invoke(path);
+        };
+        ToolbarGlyphs.SetEditingGlyph(_renameFileItem, ToolbarGlyphs.EditingCommand.Rename);
+        _fileMenu.Items.Add(_renameFileItem);
 
         foreach (var title in new[] { "Find References", "Show Dependencies", "Show Dependents" })
         {
@@ -677,6 +687,7 @@ public sealed class DirectoryPanel : UserControl
         _fileMenu.Close();
         _menuPath = null;
         _menuPacked = null;
+        _renameFileItem.Visible = false;
         Tree.SelectedNode = node;
 
         if (node.Tag is PackedAssetNodeIdentity packed)
@@ -692,6 +703,7 @@ public sealed class DirectoryPanel : UserControl
             return false;
 
         _menuPath = path;
+        _renameFileItem.Visible = File.Exists(path);
         _fileMenu.Items[0].Visible = StudioDocument.FormatFor(path) is not null;
         _fileMenu.Items[1].Visible = !Path.GetExtension(path).Equals(".gaf", StringComparison.OrdinalIgnoreCase);
 

@@ -156,6 +156,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         Browser.KnownArchivePassword = path => _archivePasswords.GetValueOrDefault(Path.GetFullPath(path));
         Browser.FileActivated += path => TryOpen(path);
+        Browser.RenameFileRequested += RenameFile;
 
         Browser.PackedFileActivated += packed =>
             TryOpenPacked(new AssetLocation(packed.AssetType, packed.ArchivePath, packed.EntryName));
@@ -538,16 +539,26 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             this,
             new AssetLocation(AssetImportPlan.InferType(path), path),
             Browser.WorkingDirectory,
-            plan =>
-            {
-                ValidateRelocation(plan, null);
-                plan.Commit();
-                InvalidateDependencies();
-                _packages.Clear();
-                Browser.RefreshDirectory();
-                _output.Log("Move committed within scope: " + plan.Scope);
-            },
+            CommitContentRelocation,
             wholeArchive: archive);
+    }
+
+    private void RenameFile(string path) =>
+        AssetMoveDialog.ShowRenameFile(
+            this,
+            path,
+            Browser.WorkingDirectory,
+            CommitContentRelocation,
+            _archivePasswords);
+
+    internal void CommitContentRelocation(AssetRelocationPlan plan)
+    {
+        ValidateRelocation(plan, null);
+        plan.Commit();
+        InvalidateDependencies();
+        _packages.Clear();
+        Browser.RefreshDirectory();
+        _output.Log("Move committed within scope: " + plan.Scope);
     }
 
     private void DeleteContent()

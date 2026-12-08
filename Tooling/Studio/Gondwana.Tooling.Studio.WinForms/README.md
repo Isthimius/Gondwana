@@ -197,6 +197,17 @@ hidden panes.
 and `*` on a tab indicates unsaved changes. Closing a dirty document prompts
 you to save or discard its changes.
 
+To rename a saved loose file or archive in place, save and close authoring
+documents, then right-click its physical file in **Working directory** and choose
+**Rename file…**. Enter a new filename with the original extension, choose the
+dependency search scope, and review the proposed changes before committing.
+The existing reference-aware relocation transaction rewrites discovered references
+within that scope and retires the original file; logical definition keys are
+unchanged. Existing destinations and case-only renames are rejected. Packed entry
+nodes do not offer this physical-file command; use the archive editor's
+**Rename / Move…** for individual entries. References outside the selected scope
+and arbitrary game code are not rewritten.
+
 ## Editing packed definitions
 
 Studio can open `.gts`, `.gani`, `.gsnd`, `.gscn`, and `.gspr` definitions
