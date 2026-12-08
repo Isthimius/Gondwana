@@ -114,6 +114,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:af6e549178f6acdb862b4b183526cafa5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes a new instance of the <a class="el" href="structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html" title="Per-edge inset amounts applied to visual bounds to produce a collision rectangle.">CollisionAdjust</a> struct.  <br /></td></tr>
 <tr class="memitem:adf5a98591abca6a2ef2ff0e3259af242" id="r_adf5a98591abca6a2ef2ff0e3259af242"><td class="memItemLeft" align="right" valign="top">readonly Rectangle&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adf5a98591abca6a2ef2ff0e3259af242">ApplyTo</a> (Rectangle rectangle)</td></tr>
 <tr class="memdesc:adf5a98591abca6a2ef2ff0e3259af242"><td class="mdescLeft">&#160;</td><td class="mdescRight">Applies this adjustment to the supplied rectangle.  <br /></td></tr>
+<tr class="memitem:a7fd42cb1d3b54605356597d0504aa88e" id="r_a7fd42cb1d3b54605356597d0504aa88e"><td class="memItemLeft" align="right" valign="top">readonly <a class="el" href="structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html">CollisionAdjust</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7fd42cb1d3b54605356597d0504aa88e">Scale</a> (Size sourceSize, Size destinationSize)</td></tr>
+<tr class="memdesc:a7fd42cb1d3b54605356597d0504aa88e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Scales source-frame insets to rendered world pixels without changing authored values.  <br /></td></tr>
 <tr class="memitem:a24617eaa520c0d3e9d6bb4fc3e626de4" id="r_a24617eaa520c0d3e9d6bb4fc3e626de4"><td class="memItemLeft" align="right" valign="top">readonly bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a24617eaa520c0d3e9d6bb4fc3e626de4">Equals</a> (<a class="el" href="structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html">CollisionAdjust</a> other)</td></tr>
 <tr class="memitem:aa88d7b3ae2664180517a204a00a8b761" id="r_aa88d7b3ae2664180517a204a00a8b761"><td class="memItemLeft" align="right" valign="top">override readonly bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa88d7b3ae2664180517a204a00a8b761">Equals</a> (object? obj)</td></tr>
 <tr class="memitem:aad61ec655580e7868851767f031e0231" id="r_aad61ec655580e7868851767f031e0231"><td class="memItemLeft" align="right" valign="top">override readonly int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aad61ec655580e7868851767f031e0231">GetHashCode</a> ()</td></tr>
@@ -208,6 +210,7 @@ Properties</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Applies this adjustment to the supplied rectangle. </p>
+<p>Insets use the supplied rectangle's coordinate space. If they consume an axis, that dimension becomes zero rather than negative. Empty collision areas do not participate in collision queries. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">rectangle</td><td>The unadjusted visual rectangle.</td></tr>
@@ -216,7 +219,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The derived collision rectangle.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="CollisionAdjust_8cs_source.html#l00070">70</a> of file <a class="el" href="CollisionAdjust_8cs_source.html">CollisionAdjust.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="CollisionAdjust_8cs_source.html#l00075">75</a> of file <a class="el" href="CollisionAdjust_8cs_source.html">CollisionAdjust.cs</a>.</p>
 
 </div>
 </div>
@@ -352,6 +355,40 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if the operands are equal; otherwise, <code>false</code>.</dd></dl>
+
+</div>
+</div>
+<a id="a7fd42cb1d3b54605356597d0504aa88e" name="a7fd42cb1d3b54605356597d0504aa88e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7fd42cb1d3b54605356597d0504aa88e">&#9670;&#160;</a></span>Scale()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">readonly <a class="el" href="structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html">CollisionAdjust</a> Gondwana.Physics.Collisions.CollisionAdjust.Scale </td>
+          <td>(</td>
+          <td class="paramtype">Size</td>          <td class="paramname"><span class="paramname"><em>sourceSize</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Size</td>          <td class="paramname"><span class="paramname"><em>destinationSize</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Scales source-frame insets to rendered world pixels without changing authored values. </p>
+<p>Each axis rounds to the nearest integer, with exact midpoint ties away from zero. A nonpositive source dimension retains the unscaled inset on that axis. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sourceSize</td><td>Source-frame dimensions in pixels.</td></tr>
+    <tr><td class="paramname">destinationSize</td><td>Rendered dimensions in world pixels.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The scaled insets for the rendered bounds.</dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="CollisionAdjust_8cs_source.html#l00095">95</a> of file <a class="el" href="CollisionAdjust_8cs_source.html">CollisionAdjust.cs</a>.</p>
 
 </div>
 </div>

@@ -102,9 +102,10 @@ var hierarchy =
         [ "Gondwana.Drawing.Sprites.Sprite", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html", null ],
         [ "Gondwana.Scenes.SceneLayerTile", "classGondwana_1_1Scenes_1_1SceneLayerTile.html", null ]
       ] ],
-      [ "Gondwana.Physics.Collisions.ICollisionMovableEntity", "interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollisionMovableEntity.html", [
-        [ "Gondwana.Drawing.Sprites.Sprite", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html", null ]
-      ] ]
+      [ "Gondwana.Physics.Collisions.ICollisionMovableEntity", "interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollisionMovableEntity.html", null ]
+    ] ],
+    [ "ICollisionMovableEntity", null, [
+      [ "Gondwana.Drawing.Sprites.Sprite", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html", null ]
     ] ],
     [ "IComparable", null, [
       [ "Gondwana.Drawing.Direct.DirectDrawingBase", "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingBase.html", [

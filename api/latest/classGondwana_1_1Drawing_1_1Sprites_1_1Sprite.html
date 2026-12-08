@@ -107,11 +107,9 @@ Inheritance diagram for Gondwana.Drawing.Sprites.Sprite:</div>
  <div class="center">
   <img src="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.png" usemap="#Gondwana_2EDrawing_2ESprites_2ESprite_map" alt=""/>
   <map id="Gondwana_2EDrawing_2ESprites_2ESprite_map" name="Gondwana_2EDrawing_2ESprites_2ESprite_map">
-<area href="classGondwana_1_1Drawing_1_1Tile.html" title="Represents an abstract base class for drawable tiles in the Gondwana engine. Provides core functional..." alt="Gondwana.Drawing.Tile" shape="rect" coords="484,56,797,80"/>
-<area href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollisionMovableEntity.html" title="Represents a collision entity that can be moved or repositioned in response to collision resolution." alt="Gondwana.Physics.Collisions.ICollisionMovableEntity" shape="rect" coords="1292,56,1605,80"/>
-<area href="interfaceGondwana_1_1Drawing_1_1IDrawable.html" title="Represents an object that can be drawn on a visual surface, with properties for visibility and stacki..." alt="Gondwana.Drawing.IDrawable" shape="rect" coords="0,0,313,24"/>
-<area href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollisionEntity.html" title="Represents an entity that participates in the collision system and has a defined collision area." alt="Gondwana.Physics.Collisions.ICollisionEntity" shape="rect" coords="323,0,636,24"/>
-<area href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollisionEntity.html" title="Represents an entity that participates in the collision system and has a defined collision area." alt="Gondwana.Physics.Collisions.ICollisionEntity" shape="rect" coords="1292,0,1605,24"/>
+<area href="classGondwana_1_1Drawing_1_1Tile.html" title="Represents an abstract base class for drawable tiles in the Gondwana engine. Provides core functional..." alt="Gondwana.Drawing.Tile" shape="rect" coords="411,56,675,80"/>
+<area href="interfaceGondwana_1_1Drawing_1_1IDrawable.html" title="Represents an object that can be drawn on a visual surface, with properties for visibility and stacki..." alt="Gondwana.Drawing.IDrawable" shape="rect" coords="0,0,264,24"/>
+<area href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollisionEntity.html" title="Represents an entity that participates in the collision system and has a defined collision area." alt="Gondwana.Physics.Collisions.ICollisionEntity" shape="rect" coords="274,0,538,24"/>
   </map>
 </div></div>
 <table class="memberdecls">
@@ -244,7 +242,7 @@ Properties</h2></td></tr>
 <tr class="memitem:a6d0cea14ef259899fc970c5faac4360f inherit properties_classGondwana_1_1Drawing_1_1Tile" id="r_a6d0cea14ef259899fc970c5faac4360f"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a6d0cea14ef259899fc970c5faac4360f">AdjustCollisionAreaByFrame</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a6d0cea14ef259899fc970c5faac4360f inherit properties_classGondwana_1_1Drawing_1_1Tile"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets whether frame changes replace the tile's collision adjustment with the newly selected frame's adjustment.  <br /></td></tr>
 <tr class="memitem:acf06592c3e663726e5b7b93effe52bdc inherit properties_classGondwana_1_1Drawing_1_1Tile" id="r_acf06592c3e663726e5b7b93effe52bdc"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html">CollisionAdjust</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#acf06592c3e663726e5b7b93effe52bdc">AdjustCollisionArea</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:acf06592c3e663726e5b7b93effe52bdc inherit properties_classGondwana_1_1Drawing_1_1Tile"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the collision adjustment used to derive <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a39985eb5adff013e78446f18336963e9" title="Gets the effective collision area in world coordinates.">CollisionArea</a>.  <br /></td></tr>
+<tr class="memdesc:acf06592c3e663726e5b7b93effe52bdc inherit properties_classGondwana_1_1Drawing_1_1Tile"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the source-frame pixel insets used to derive <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a39985eb5adff013e78446f18336963e9" title="Gets the effective collision area in world coordinates.">CollisionArea</a>.  <br /></td></tr>
 <tr class="memitem:a6700b2afa0857083227bdb555d3a3639 inherit properties_classGondwana_1_1Drawing_1_1Tile" id="r_a6700b2afa0857083227bdb555d3a3639"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="namespaceGondwana_1_1Physics_1_1Collisions.html#a84746e66ff584652acc19981dd0b410c">TileCollisionType</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a6700b2afa0857083227bdb555d3a3639">CollisionType</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a6700b2afa0857083227bdb555d3a3639 inherit properties_classGondwana_1_1Drawing_1_1Tile"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the tile's collision behavior. This is initialized from the first assigned frame and may subsequently be overridden per tile.  <br /></td></tr>
 <tr class="memitem:ae2c065918e956c6821707f74140a1527 inherit properties_classGondwana_1_1Drawing_1_1Tile" id="r_ae2c065918e956c6821707f74140a1527"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#ae2c065918e956c6821707f74140a1527">CollisionTypeByFrame</a><code> [get, set]</code></td></tr>
@@ -306,7 +304,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Cancels any in-progress resize or pulse. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00297">297</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00268">268</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
 
 </div>
 </div>
@@ -337,8 +335,6 @@ Additional Inherited Members</h2></td></tr>
   </table>
   </dd>
 </dl>
-
-<p>Implements <a class="el" href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollisionMovableEntity.html#aa8f60fe2d121a71d4dd053da9dba3903">Gondwana.Physics.Collisions.ICollisionMovableEntity</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00310">310</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
@@ -612,7 +608,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00250">250</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00223">223</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
 
 </div>
 </div>
@@ -656,7 +652,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00216">216</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00189">189</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
 
 </div>
 </div>
@@ -680,6 +676,7 @@ Additional Inherited Members</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Smoothly resizes the sprite to an absolute pixel size. </p>
+<p>Collision bounds scale with RenderSize; source-frame collision insets are not rewritten.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">targetSize</td><td>The target size.</td></tr>
@@ -688,7 +685,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00174">174</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00147">147</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
 
 </div>
 </div>
@@ -720,7 +717,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00197">197</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00170">170</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
 
 </div>
 </div>
@@ -868,7 +865,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00273">273</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00246">246</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
 
 </div>
 </div>
@@ -899,8 +896,6 @@ Additional Inherited Members</h2></td></tr>
   </table>
   </dd>
 </dl>
-
-<p>Implements <a class="el" href="interfaceGondwana_1_1Physics_1_1Collisions_1_1ICollisionMovableEntity.html#aa7ea1b97e38ffa3a5f33b71bdb4e1bbf">Gondwana.Physics.Collisions.ICollisionMovableEntity</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00282">282</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
@@ -1466,7 +1461,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Raised when a resize or pulse animation completes its current leg, or when cancelled. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00014">14</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8Resize_8cs_source.html#l00013">13</a> of file <a class="el" href="Sprite_8Resize_8cs_source.html">Sprite.Resize.cs</a>.</p>
 
 </div>
 </div>

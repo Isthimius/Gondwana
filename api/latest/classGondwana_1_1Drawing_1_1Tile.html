@@ -182,7 +182,7 @@ Properties</h2></td></tr>
 <tr class="memitem:a6d0cea14ef259899fc970c5faac4360f" id="r_a6d0cea14ef259899fc970c5faac4360f"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d0cea14ef259899fc970c5faac4360f">AdjustCollisionAreaByFrame</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a6d0cea14ef259899fc970c5faac4360f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets whether frame changes replace the tile's collision adjustment with the newly selected frame's adjustment.  <br /></td></tr>
 <tr class="memitem:acf06592c3e663726e5b7b93effe52bdc" id="r_acf06592c3e663726e5b7b93effe52bdc"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html">CollisionAdjust</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acf06592c3e663726e5b7b93effe52bdc">AdjustCollisionArea</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:acf06592c3e663726e5b7b93effe52bdc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the collision adjustment used to derive <a class="el" href="#a39985eb5adff013e78446f18336963e9" title="Gets the effective collision area in world coordinates.">CollisionArea</a>.  <br /></td></tr>
+<tr class="memdesc:acf06592c3e663726e5b7b93effe52bdc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the source-frame pixel insets used to derive <a class="el" href="#a39985eb5adff013e78446f18336963e9" title="Gets the effective collision area in world coordinates.">CollisionArea</a>.  <br /></td></tr>
 <tr class="memitem:a6700b2afa0857083227bdb555d3a3639" id="r_a6700b2afa0857083227bdb555d3a3639"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="namespaceGondwana_1_1Physics_1_1Collisions.html#a84746e66ff584652acc19981dd0b410c">TileCollisionType</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6700b2afa0857083227bdb555d3a3639">CollisionType</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a6700b2afa0857083227bdb555d3a3639"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the tile's collision behavior. This is initialized from the first assigned frame and may subsequently be overridden per tile.  <br /></td></tr>
 <tr class="memitem:ae2c065918e956c6821707f74140a1527" id="r_ae2c065918e956c6821707f74140a1527"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae2c065918e956c6821707f74140a1527">CollisionTypeByFrame</a><code> [get, set]</code></td></tr>
@@ -230,7 +230,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00489">489</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00501">501</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -258,7 +258,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A negative value, zero, or a positive value when this tile sorts before, with, or after the other tile. A null tile sorts after this instance.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00509">509</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00521">521</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -293,7 +293,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00387">387</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00399">399</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -322,7 +322,7 @@ Properties</h2></td></tr>
 
 <p>Detaches the current collider from its scene-layer registry without otherwise changing this tile's collision settings. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00475">475</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00487">487</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -353,7 +353,7 @@ Properties</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aa3c760f6aeae24f2a907da2f254cc84a">Gondwana.Drawing.Sprites.Sprite</a>, and <a class="el" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#ac490b192f3edded07f16146e1a5dbb31">Gondwana.Scenes.SceneLayerTile</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00578">578</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00590">590</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -492,7 +492,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00359">359</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00371">371</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -570,9 +570,10 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets or sets the collision adjustment used to derive <a class="el" href="#a39985eb5adff013e78446f18336963e9" title="Gets the effective collision area in world coordinates.">CollisionArea</a>. </p>
+<p>Gets or sets the source-frame pixel insets used to derive <a class="el" href="#a39985eb5adff013e78446f18336963e9" title="Gets the effective collision area in world coordinates.">CollisionArea</a>. </p>
+<p>Insets scale independently with the rendered width and height, rounded to the nearest world pixel with midpoint ties away from zero. Without a positive source-frame dimension, that axis retains its unscaled adjustment. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00271">271</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00283">283</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -597,9 +598,9 @@ Properties</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Gets or sets whether frame changes replace the tile's collision adjustment with the newly selected frame's adjustment. </p>
-<p>The default is <code>false</code>, which keeps the collision area static across animation frames after the initial frame supplies its default value. </p>
+<p>The default is <code>false</code>, which retains the initial source-pixel adjustment across animation frames. World-space insets still follow the ratio of the current frame size to the rendered bounds. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00256">256</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00263">263</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -679,7 +680,7 @@ Properties</h2></td></tr>
 
 <p>Gets the scene-level collision profile currently associated with this tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00314">314</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00326">326</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -705,7 +706,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether this tile participates in collision detection. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00323">323</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00335">335</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -731,7 +732,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the tile's collision behavior. This is initialized from the first assigned frame and may subsequently be overridden per tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00285">285</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00297">297</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -757,7 +758,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether frame changes replace this tile's collision type with the newly selected frame's effective collision type. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00299">299</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00311">311</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -835,7 +836,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether scene-layer fog applies to this tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00232">232</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00238">238</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -943,7 +944,7 @@ Properties</h2></td></tr>
 
 <p>Gets the tile outline vertices in world pixels. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00245">245</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00251">251</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
@@ -1099,7 +1100,7 @@ Properties</h2></td></tr>
 
 <p>Gets the custom typed values associated with this object. </p>
 
-<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00351">351</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Tile_8cs_source.html#l00363">363</a> of file <a class="el" href="Tile_8cs_source.html">Tile.cs</a>.</p>
 
 </div>
 </div>
