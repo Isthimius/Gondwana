@@ -105,12 +105,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         HelpVisible = true
     };
 
-    private readonly TextBox _validation = new()
+    private readonly ValidationTextBox _validation = new()
     {
-        Dock = DockStyle.Fill,
-        Multiline = true,
-        ReadOnly = true,
-        ScrollBars = ScrollBars.Both,
+        ScrollBars = RichTextBoxScrollBars.Both,
         WordWrap = false
     };
 
@@ -618,7 +615,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         lines.Add(
             "INFO: GANI frame references remain logical at runtime; TilesheetSources records portable authoring locations for GTS dependencies.");
 
-        _validation.Text = string.Join(Environment.NewLine, lines.Distinct());
+        _validation.SetMessages(lines.Distinct());
         return errors;
     }
 

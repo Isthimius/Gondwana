@@ -111,7 +111,7 @@ public sealed partial class InteractionTests
         var tiles = Descendants(editor).OfType<TilesheetSourceBrowser>().Single();
         var animations = Descendants(editor).OfType<AnimationSourceBrowser<AnimationDefinition>>().Single();
         var validation = Descendants(editor).OfType<DockContent>().Single(pane => pane.Text == "Validation")
-            .Controls.OfType<TextBox>().Single();
+            .Controls.OfType<RichTextBox>().Single();
 
         const string warning = "WARNING: GANI 'fallback': frame 'terrain:ground (1,1)' is missing or ambiguous.";
         string[] loadWarnings = validation.Lines.Where(line => line.StartsWith("WARNING: ", StringComparison.Ordinal) &&
@@ -197,7 +197,10 @@ public sealed partial class InteractionTests
         var toolbar = Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GsprAnimationsToolbar");
         Assert.Equal(new[] { "Add GANI…", "Add from GAF…", "Remove" },
             toolbar.Items.OfType<ToolStripButton>().Select(button => button.Text));
-        toolbar.Items.OfType<ToolStripButton>().Single(button => button.Text == "Remove").PerformClick();
+        var remove = toolbar.Items.OfType<ToolStripButton>().Single(button => button.Text == "Remove");
+        Assert.Equal(ToolStripItemDisplayStyle.Image, remove.DisplayStyle);
+        Assert.Equal("Remove", remove.ToolTipText);
+        remove.PerformClick();
         Application.DoEvents();
         Assert.Equal("TORCH.BURN", first.AnimationKey);
         Assert.Contains("TORCH.BURN", AnimationValues(editor));

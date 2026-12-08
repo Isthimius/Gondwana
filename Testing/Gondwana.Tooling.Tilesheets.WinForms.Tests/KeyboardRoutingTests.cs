@@ -81,7 +81,7 @@ public sealed partial class EditorInteractionTests
 
                 break;
             case "validation":
-                Field<TextBox>(host.Editor, "_validation").Focus();
+                Field<RichTextBox>(host.Editor, "_validation").Focus();
                 break;
             case "region":
                 Field<ComboBox>(host.Editor, "_regions").Focus();

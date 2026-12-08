@@ -39,8 +39,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     private readonly PropertyGrid _properties = new()
     { Dock = DockStyle.Fill, PropertySort = PropertySort.Categorized };
 
-    private readonly TextBox _validation = new()
-    { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+    private readonly ValidationTextBox _validation = new();
 
     private readonly SpritePreviewControl _preview = new();
     private readonly List<SpriteTilesheetSource> _sources = [];
@@ -515,7 +514,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         }
 
         lines.Add("INFO: Runtime references are logical; source metadata is authoring-only.");
-        _validation.Lines = lines.ToArray();
+        _validation.SetMessages(lines);
         return errors;
     }
 

@@ -409,7 +409,7 @@ public sealed partial class AnimationEditorTests
                 Assert.Equal("sheet.gts", recovered.GtsPath);
                 Assert.True(document.IsDirty);
 
-                var validation = Field<TextBox>(
+                var validation = Field<RichTextBox>(
                     editor,
                     "_validation");
 

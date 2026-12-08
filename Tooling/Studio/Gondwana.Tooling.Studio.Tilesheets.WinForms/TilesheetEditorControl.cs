@@ -66,8 +66,11 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
     private readonly NumericUpDown _row = new() { Width = 80 };
     private readonly Label _gridSize = new() { AutoSize = true, Anchor = AnchorStyles.Left };
 
-    private readonly TextBox _validation = new()
-    { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false };
+    private readonly ValidationTextBox _validation = new()
+    {
+        ScrollBars = RichTextBoxScrollBars.Both,
+        WordWrap = false
+    };
 
     private string? _previewKey;
     private string? _previewError;
@@ -834,7 +837,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
         if (errors.Count == 0)
             lines.Insert(0, "VALID: GTS geometry and available loose-image checks passed.");
 
-        _validation.Text = string.Join(Environment.NewLine, lines);
+        _validation.SetMessages(lines);
         return errors;
     }
 

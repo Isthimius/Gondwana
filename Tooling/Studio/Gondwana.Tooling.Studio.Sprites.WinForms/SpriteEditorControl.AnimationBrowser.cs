@@ -17,7 +17,7 @@ public sealed partial class SpriteEditorControl
         bar.AddCommand("Add from GAF…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) =>
             PackedResourcePicker.PickAndApply(
                 this, _packages, Document.BaseDirectory, AssetTypes.AnimationDefinition, AddPackedAnimationSource), true);
-        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSource(), true);
+        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSource());
         return bar;
     }
 

@@ -548,7 +548,7 @@ public sealed partial class CompositionTests
         typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(target, [args]);
 
         Assert.Equal(DragDropEffects.None, args.Effect);
-        var validation = (TextBox)typeof(SpriteEditorControl).GetField("_validation", Private)!.GetValue(editor)!;
+        var validation = (RichTextBox)typeof(SpriteEditorControl).GetField("_validation", Private)!.GetValue(editor)!;
         Assert.Contains("'atlas.png' changed during the drag", validation.Text);
         Assert.Null(editor.Document.Definition.Frame);
         Assert.Empty(editor.Document.Definition.TilesheetSources);
