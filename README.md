@@ -3,6 +3,7 @@
 [![NuGet](https://img.shields.io/nuget/v/Gondwana)](https://www.nuget.org/packages/Gondwana)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/Gondwana)](https://www.nuget.org/packages/Gondwana)
 [![License](https://img.shields.io/github/license/Isthimius/Gondwana)](https://github.com/Isthimius/Gondwana/blob/master/LICENSE)
+[![Project Portal](https://img.shields.io/badge/project-portal-225d45)](https://isthimius.github.io/Gondwana/)
 [![Docs](https://img.shields.io/badge/docs-wiki-blue)](https://github.com/Isthimius/Gondwana/wiki)
 [![API](https://img.shields.io/badge/api-reference-blue)](https://isthimius.github.io/Gondwana/api/)
 ![.NET](https://img.shields.io/badge/.NET-10.0-purple)
@@ -86,6 +87,7 @@ See **[Gondwana Studio](Tooling/Studio/Gondwana.Tooling.Studio.WinForms)** for d
 
 ## Documentation & Resources
 
+- **[Gondwana Project Portal](https://isthimius.github.io/Gondwana/)**
 - 📘 **[Engine Wiki](https://github.com/Isthimius/Gondwana/wiki)**
 - 📚 **[API Reference — stable](https://isthimius.github.io/Gondwana/api/)** · [Development (`master`)](https://isthimius.github.io/Gondwana/api/latest/) · Historical releases are available in the API version selector.
 - 🤖 **[Using Gondwana with ChatGPT and Codex](https://github.com/Isthimius/Gondwana/wiki/Using-Gondwana-with-ChatGPT-and-Codex)**

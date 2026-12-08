@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const site = path.resolve(process.argv[2]);
 const manifest = JSON.parse(fs.readFileSync(path.join(site, 'api/versions.json')));
 const versions = [...manifest.releases, 'latest'];
+const stable = manifest.stable;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (!url.pathname.startsWith('/Gondwana/')) {res.writeHead(404).end(); return;}
@@ -14,7 +15,7 @@ const server = http.createServer((req, res) => {
   if (name !== site && !name.startsWith(site + path.sep)) {res.writeHead(404).end(); return;}
   if (fs.existsSync(name) && fs.statSync(name).isDirectory()) name = path.join(name, 'index.html');
   if (!fs.existsSync(name)) {res.writeHead(404).end(); return;}
-  res.setHeader('Content-Type', ({'.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json'})[path.extname(name)] || 'application/octet-stream');
+  res.setHeader('Content-Type', ({'.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json', '.png':'image/png'})[path.extname(name)] || 'application/octet-stream');
   res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(name));
 });
 (async () => {
@@ -23,12 +24,21 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({headless:true, executablePath:process.env.CHROMIUM_EXECUTABLE});
   try {
     const page = await browser.newPage();
-    await page.goto(base);
-    await page.waitForURL(base + 'api/v2.5.2/');
+    // Historical migration fixtures may still have the legacy root redirect.
+    // Current sites have a portal with a stable API link instead.
+    const hasPortal = fs.existsSync(path.join(site, 'portal-assets/site.css'));
     const nojs = await browser.newContext({javaScriptEnabled:false});
     const fallback = await nojs.newPage();
-    await fallback.goto(base);
-    await fallback.waitForURL(base + 'api/v2.5.2/');
+    for (const browserPage of [page, fallback]) {
+      await browserPage.goto(base);
+      if (hasPortal) {
+        await browserPage.getByRole('heading', {name:'Gondwana Game Engine'}).waitFor();
+        await browserPage.getByRole('link', {name:'Stable API reference', exact:true}).click();
+      }
+      await browserPage.waitForURL(base + 'api/' + stable + '/');
+      await browserPage.goto(base + 'api/');
+      await browserPage.waitForURL(base + 'api/' + stable + '/');
+    }
     await nojs.close();
     const pages = new Map();
     for (const version of versions) {
@@ -47,7 +57,7 @@ const server = http.createServer((req, res) => {
         assert.match(await page.locator('select option').first().innerText(), /latest stable/);
         if (version === 'latest') {
           assert.match(await page.locator('#api-versions').innerText(), /unreleased/);
-          assert.equal(await page.getByRole('link', {name:'Switch to latest stable: 2.5.2'}).count(), 1);
+          assert.equal(await page.getByRole('link', {name:'Switch to latest stable: ' + stable.slice(1)}).count(), 1);
         }
       }
     }

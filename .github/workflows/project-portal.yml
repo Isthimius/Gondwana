@@ -1,0 +1,54 @@
+name: Project portal
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'docs/portal/**'
+      - 'docs/logo/gondwana-icon.png'
+      - 'Tooling/scripts/project-portal/**'
+      - '.github/workflows/project-portal.yml'
+  pull_request:
+    paths:
+      - 'docs/portal/**'
+      - 'docs/logo/gondwana-icon.png'
+      - 'Tooling/scripts/project-portal/**'
+      - '.github/workflows/project-portal.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate portal publishing and site
+        run: python3 -m unittest discover -s Tooling/scripts/project-portal -p 'test_*.py' -v
+
+  publish:
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: project-portal-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      # Queued or retried runs always publish the current master, never stale content.
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Validate portal publishing and site
+        run: python3 -m unittest discover -s Tooling/scripts/project-portal -p 'test_*.py' -v
+      - name: Publish project portal
+        run: bash Tooling/scripts/project-portal/publish.sh
+      - name: Request Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
