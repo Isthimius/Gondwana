@@ -1,6 +1,6 @@
 # Project portal
 
-The lightweight Gondwana landing page lives in [docs/portal](../../../docs/portal). It uses plain HTML and CSS and the existing icon in docs/logo; no framework, remote assets, generated API output, or JavaScript is required.
+The lightweight Gondwana landing page lives in [docs/portal](../../../docs/portal). It uses plain HTML and CSS and the existing icon in docs/logo; no framework, remote assets, generated API output, or JavaScript is required for navigation. The shared theme.js adds an optional System / Light / Dark selector, persisted in browser local storage across portal and health pages. Without JavaScript, CSS still follows the system preference. Doxygen API references retain their native theme toggle; archived releases are not modified.
 
 ## Publication
 

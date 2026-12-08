@@ -32,7 +32,7 @@ class Links(HTMLParser):
             self.links.add(attrs['href'])
         if tag == 'link' and 'href' in attrs:
             self.assets.add(attrs['href'])
-        if tag == 'img' and 'src' in attrs:
+        if tag in ('img', 'script') and 'src' in attrs:
             self.assets.add(attrs['src'])
 
 
@@ -59,6 +59,7 @@ class PortalTests(unittest.TestCase):
             publish(site, SOURCE, LOGO)
             self.assertEqual((site / 'index.html').read_bytes(), (SOURCE / 'index.html').read_bytes())
             self.assertEqual((site / 'portal-assets/site.css').read_bytes(), (SOURCE / 'site.css').read_bytes())
+            self.assertEqual((site / 'portal-assets/theme.js').read_bytes(), (SOURCE / 'theme.js').read_bytes())
             self.assertEqual((site / 'portal-assets/gondwana-icon.png').read_bytes(), LOGO.read_bytes())
             self.assertFalse((site / 'portal-assets/obsolete.css').exists())
             for name, content in preserved.items():
@@ -109,7 +110,7 @@ class PortalTests(unittest.TestCase):
                 'https://github.com/Isthimius/Gondwana/actions',
             }.issubset(links.links))
             self.assertEqual(links.assets, {
-                'portal-assets/site.css', 'portal-assets/gondwana-icon.png',
+                'portal-assets/site.css', 'portal-assets/gondwana-icon.png', 'portal-assets/theme.js',
             })
             for asset in links.assets:
                 self.assertTrue((site / asset).is_file())
@@ -181,7 +182,8 @@ class GitPublisherTests(unittest.TestCase):
             self.assertEqual(git(remote, 'show', published + ':api/latest/index.html'), 'new API')
             self.assertEqual(git(remote, 'show', published + ':health/index.html'), 'health')
             self.assertEqual(set(git(remote, 'diff', '--name-only', race, published).splitlines()),
-                             {'index.html', 'portal-assets/site.css', 'portal-assets/gondwana-icon.png'})
+                             {'index.html', 'portal-assets/site.css', 'portal-assets/gondwana-icon.png',
+                              'portal-assets/theme.js'})
             self.assertEqual(git(remote, 'show', published + ':index.html'),
                              (SOURCE / 'index.html').read_text(encoding='utf-8').strip())
             subprocess.run(['bash', str(SCRIPT)], cwd=repo, check=True,

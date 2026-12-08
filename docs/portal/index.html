@@ -7,6 +7,7 @@
     <meta name="color-scheme" content="light dark">
     <title>Gondwana Game Engine</title>
     <link rel="icon" href="portal-assets/gondwana-icon.png" type="image/png">
+    <script src="portal-assets/theme.js"></script>
     <link rel="stylesheet" href="portal-assets/site.css">
 </head>
 <body>
@@ -21,6 +22,14 @@
                 <a href="api/">API reference</a>
                 <a href="https://github.com/Isthimius/Gondwana/wiki">Wiki</a>
                 <a href="https://github.com/Isthimius/Gondwana">GitHub</a>
+                <label class="theme-control" hidden>
+                    Theme
+                    <select data-theme-choice aria-label="Color theme">
+                        <option value="system">System</option>
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                    </select>
+                </label>
             </nav>
         </div>
     </header>

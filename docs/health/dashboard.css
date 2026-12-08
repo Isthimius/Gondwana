@@ -257,3 +257,39 @@ input:focus-visible,
         justify-content: flex-start;
     }
 }
+
+.findings-group {
+    display: grid;
+    gap: 0.6rem;
+    margin-block: 1rem;
+}
+
+.findings-group h3 {
+    margin: 0;
+}
+
+.finding h4,
+.job-diagnostics h4 {
+    margin: 0 0 0.45rem;
+    overflow-wrap: anywhere;
+}
+
+.finding p {
+    margin-block: 0.45rem;
+}
+
+.finding .check-actions {
+    justify-content: flex-start;
+}
+
+.job-diagnostics {
+    padding: 0.7rem;
+    margin-block: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    overflow-wrap: anywhere;
+}
+
+.job-diagnostics ul {
+    padding-inline-start: 1.4rem;
+}

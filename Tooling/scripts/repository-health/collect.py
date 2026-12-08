@@ -12,6 +12,8 @@ from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
 
 from classify import classify_runs, history, status, summarize, timestamp
+from diagnostics import enrich
+from findings import update_findings
 
 
 @dataclass(frozen=True)
@@ -93,6 +95,7 @@ class GitHub:
             raise ValueError('Expected owner/repository')
         if not token:
             raise ValueError('GH_TOKEN is required')
+        self.repository = repository
         self.base = f'https://api.github.com/repos/{repository}'
         self.headers = {'Authorization': f'Bearer {token}',
                         'Accept': 'application/vnd.github+json',
@@ -124,6 +127,22 @@ class GitHub:
                 return rows, True
         return rows, False
 
+    def annotations(self, check_id):
+        rows = []
+        try:
+            for page in range(1, 6):
+                batch = self.get(f'/check-runs/{int(check_id)}/annotations',
+                                 per_page=100, page=page)
+                if not isinstance(batch, list):
+                    return rows, False
+                rows.extend(batch)
+                if len(batch) < 100:
+                    return rows, True
+            return rows, False
+        except ApiError:
+            # Diagnostics may be unavailable without making status collection fail.
+            return rows, False
+
 
 def safe_name(value):
     # Names are already public Actions metadata, but constrain their size and
@@ -151,8 +170,11 @@ def run_metadata(run):
 
 
 def job_metadata(job):
+    check = re.fullmatch(r'https://api\.github\.com/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/check-runs/(\d+)',
+                         job.get('check_run_url') or '')
     return {
         'id': int(job['id']), 'name': safe_name(job.get('name')), 'status': status(job),
+        'check_id': int(check.group(1)) if check else None,
         'duration_seconds': duration(job.get('started_at'), job.get('completed_at')),
         'steps': [
             {'name': safe_name(step.get('name')), 'number': int(step['number']),
@@ -217,7 +239,7 @@ def fetch_stream(api, stream, since, cache):
     return list(unique.values()), complete, oldest
 
 
-def collect(api, now):
+def collect(api, now, previous=None):
     first_day = now.date() - timedelta(days=29)
     since = first_day.isoformat() + 'T00:00:00Z'
     run_cache, jobs_cache = {}, {}
@@ -242,18 +264,33 @@ def collect(api, now):
         if latest:
             run, result = latest
             item['latest'] = dict(run_metadata(run), status=result, **get_jobs(api, run, jobs_cache))
+            item['latest']['trusted_diagnostics'] = (
+                (run.get('head_repository') or {}).get('full_name', '').lower()
+                == getattr(api, 'repository', 'Isthimius/Gondwana').lower()
+                and run.get('event') not in ('pull_request', 'pull_request_target')
+                and (run.get('head_branch') in ('master', 'gh-pages') or stream.key == 'release')
+            )
         streams.append(item)
-    return {'schema': 1, 'collected_at': now.isoformat(timespec='seconds'),
-            'history_days': 30, 'streams': streams}
+    snapshot = {'schema': 1, 'collected_at': now.isoformat(timespec='seconds'),
+                'history_days': 30, 'streams': streams}
+    enrich(api, snapshot, previous)
+    snapshot['findings'] = update_findings(snapshot, previous, now)
+    return snapshot
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', default=os.environ.get('GITHUB_REPOSITORY', 'Isthimius/Gondwana'))
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--previous', type=Path, help='Previous published snapshot, if any')
     args = parser.parse_args()
     api = GitHub(args.repository, os.environ.get('GH_TOKEN'))
-    snapshot = collect(api, datetime.now(timezone.utc))
+    previous = None
+    if args.previous and args.previous.is_file():
+        previous = json.loads(args.previous.read_text(encoding='utf-8'))
+        if previous.get('schema') != 1 or not isinstance(previous.get('streams'), list):
+            raise ValueError('Previous snapshot has an unsupported schema')
+    snapshot = collect(api, datetime.now(timezone.utc), previous)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 

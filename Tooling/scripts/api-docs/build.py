@@ -65,6 +65,10 @@ def build(version, output, source_root=ROOT):
     # relative to the current tooling checkout's docs/doxy directory.
     config += f'INPUT = "{source_root.as_posix()}"\nSTRIP_FROM_PATH = "{source_root.as_posix()}"\n'
     config += source_encodings(source_root)
+    warnings = output / 'health-warnings.log'
+    # Keep diagnostics out of the generated HTML tree. Count warning records
+    # reliably even when Doxygen includes multiline messages.
+    config += f'\nWARN_LOGFILE = "{warnings.as_posix()}"\nWARN_FORMAT = "warning: $file:$line: $text"\n'
     generated = output / 'Doxyfile'
     generated.write_text(config, encoding='utf-8')
     header = output / 'header.html'
@@ -82,7 +86,13 @@ def build(version, output, source_root=ROOT):
     header.write_text(html, encoding='utf-8')
     with generated.open('a', encoding='utf-8') as f:
         f.write(f'HTML_HEADER = "{header}"\n')
-    subprocess.run(['doxygen', str(generated)], cwd=DOXY, check=True)
+    warnings.touch()
+    try:
+        subprocess.run(['doxygen', str(generated)], cwd=DOXY, check=True)
+    finally:
+        # Preserve existing warning visibility in the Actions job log.
+        if warnings.is_file():
+            sys.stderr.write(warnings.read_text(encoding='utf-8', errors='replace'))
     if not (output / 'html/index.html').is_file():
         raise RuntimeError('Doxygen produced no API home page')
     # Also protect normal development/release publishing, not only migration.

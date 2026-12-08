@@ -234,6 +234,11 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: python3 Tooling/scripts/api-docs/build.py --version "Version ${RELEASE_TAG#v}" --output "$RUNNER_TEMP/api-build"
 
+      - name: Report Doxygen diagnostic counts
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python3 Tooling/scripts/repository-health/report.py --job api-docs --doxygen "$RUNNER_TEMP/api-build/health-warnings.log"
+
       - name: Publish immutable release and stable entry point
         env:
           RELEASE_TAG: ${{ github.ref_name }}

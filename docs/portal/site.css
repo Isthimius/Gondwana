@@ -1,5 +1,5 @@
 :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --background: #f4f6f3;
     --surface: #ffffff;
     --text: #18251f;
@@ -11,8 +11,22 @@
     --focus: #a05b17;
 }
 
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --background: #111916;
+    --surface: #1b2821;
+    --text: #edf5ee;
+    --muted: #b4c7bc;
+    --accent: #a3dfb7;
+    --border: #3c5246;
+    --primary-bg: #a3dfb7;
+    --primary-text: #15271d;
+    --focus: #ffc47a;
+}
+
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme]) {
+        color-scheme: dark;
         --background: #111916;
         --surface: #1b2821;
         --text: #edf5ee;
@@ -236,4 +250,29 @@ h2 {
     .header-inner {
         align-items: flex-start;
     }
+}
+
+/* The control stays hidden if JavaScript is unavailable; CSS follows the OS. */
+.theme-control:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.theme-control select {
+    min-height: 2.25rem;
+    padding: 0.3rem 0.5rem;
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+}
+
+.theme-control select:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
 }

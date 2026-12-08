@@ -28,7 +28,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate portal publishing and site
-        run: python3 -m unittest discover -s Tooling/scripts/project-portal -p 'test_*.py' -v
+        run: |
+          python3 -m unittest discover -s Tooling/scripts/project-portal -p 'test_*.py' -v
+          node --test Tooling/scripts/project-portal/test_theme.cjs
 
   publish:
     if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -45,7 +47,9 @@ jobs:
         with:
           ref: master
       - name: Validate portal publishing and site
-        run: python3 -m unittest discover -s Tooling/scripts/project-portal -p 'test_*.py' -v
+        run: |
+          python3 -m unittest discover -s Tooling/scripts/project-portal -p 'test_*.py' -v
+          node --test Tooling/scripts/project-portal/test_theme.cjs
       - name: Publish project portal
         run: bash Tooling/scripts/project-portal/publish.sh
       - name: Request Pages build

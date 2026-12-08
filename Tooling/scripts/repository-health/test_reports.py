@@ -1,0 +1,189 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from diagnostics import parse_report, summarize_job, summarize_run, enrich
+from report import MARKER, doxygen_warnings, junit_counts, msbuild_warnings, test_reports, trx_counts
+
+
+COUNTS = {'total': 5, 'passed': 3, 'failed': 1, 'skipped': 1, 'other': 0}
+
+
+def job(name='build', steps=None):
+    return {'id': 123, 'check_id': 123, 'name': name, 'status': 'passed',
+            'steps': steps if steps is not None else [
+                {'name': 'Gondwana.Tests unit tests', 'status': 'passed'},
+                {'name': 'Browser helper tests', 'status': 'skipped'}]}
+
+
+def notice(run=20, attempt=2, tests=None, msbuild=None, kind='build', doxygen=None, **extra):
+    return MARKER + json.dumps(dict(run=run, attempt=attempt, job=kind,
+        tests={'core': COUNTS} if tests is None else tests,
+        msbuild=msbuild, doxygen=doxygen, **extra))
+
+
+class ReportsTests(unittest.TestCase):
+    def test_trx_junit_and_warning_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'core').mkdir()
+            trx = root / 'core/health.trx'
+            trx.write_text('<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">'
+                           '<ResultSummary><Counters total="5" passed="3" failed="1" '
+                           'notExecuted="1"/></ResultSummary></TestRun>')
+            self.assertEqual(trx_counts(trx), COUNTS)
+            (root / 'browser').mkdir()
+            junit = root / 'browser/results.xml'
+            junit.write_text('<testsuites tests="5"><testsuite tests="5">'
+                             '<testcase/><testcase/><testcase/><testcase><failure/></testcase>'
+                             '<testcase><skipped/></testcase></testsuite></testsuites>')
+            self.assertEqual(junit_counts(junit), COUNTS)
+            self.assertEqual(test_reports(root, 'build'), {'core': COUNTS, 'browser': COUNTS})
+            trx.write_text('<broken')
+            self.assertEqual(test_reports(root, 'build'), {'browser': COUNTS})
+            msbuild = root / 'warnings.log'
+            msbuild.write_text('a.cs(1): warning CS0168: private detail\n'
+                               'warning NU1903: package name\nwarning: other detail\n'
+                               'not a warning code\n')
+            self.assertEqual(msbuild_warnings(msbuild),
+                             {'count': 3, 'codes': {'CS0168': 1, 'NU1903': 1}})
+            self.assertIsNone(msbuild_warnings(root / 'missing'))
+            doxy = root / 'doxygen.log'
+            doxy.write_text('warning: first\n continuation\nwarning: second\n')
+            self.assertEqual(doxygen_warnings(doxy), 2)
+
+    def test_report_identity_and_bounded_counts(self):
+        run = {'id': 20, 'attempt': 2}
+        self.assertEqual(parse_report(notice(), run, job())['tests'], {'core': COUNTS})
+        self.assertIsNone(parse_report(notice(attempt=1), run, job()))
+        self.assertIsNone(parse_report(notice(run=21), run, job()))
+        self.assertIsNone(parse_report(notice(kind='docs'), run, job()))
+        self.assertIsNone(parse_report(notice(tests={'unknown': COUNTS}), run, job()))
+        self.assertIsNone(parse_report(notice(tests={'core': dict(COUNTS, total=9)}), run, job()))
+        self.assertIsNone(parse_report(notice(msbuild={'count': 1, 'codes': {'SECRET': 1}}), run, job()))
+        self.assertIsNone(parse_report(MARKER + '{', run, job()))
+        self.assertIsNone(parse_report(MARKER + ' ' * 30001, run, job()))
+        result = parse_report(notice(msbuild={'count': 2, 'codes': {'CS0168': 1}, 'message': 'SECRET'},
+                                     raw='SECRET'), run, job())
+        self.assertNotIn('SECRET', json.dumps(result))
+
+    def test_job_counts_report_coverage_and_duplicate_notices(self):
+        class Api:
+            def __init__(self, annotations):
+                self.rows = annotations
+            def annotations(self, check):
+                self.check = check
+                return self.rows, True
+        run = {'id': 20, 'attempt': 2}
+        report = {'annotation_level': 'notice', 'message': notice(tests={'core': COUNTS, 'browser': COUNTS},
+                   msbuild={'count': 1, 'codes': {'CS0168': 1}})}
+        warning = {'annotation_level': 'warning', 'message': 'warning CS0168: SECRET', 'path': 'private'}
+        api = Api([report, warning])
+        details = summarize_job(api, run, job())
+        self.assertEqual(api.check, 123)
+        self.assertEqual(details['warning_annotations'], 1)
+        self.assertEqual(details['warning_codes'], {'CS0168': 1})
+        self.assertEqual(details['tests'][0]['counts'], COUNTS)
+        self.assertEqual(details['tests'][1]['state'], 'not-run')
+        self.assertNotIn('SECRET', json.dumps(details))
+        self.assertEqual(summarize_job(Api([report, report]), run, job())['tests'][0]['state'], 'unavailable')
+        aggregate = summarize_run(api, dict(run, jobs=[job()], jobs_complete=True))
+        self.assertEqual(aggregate['test_totals'], COUNTS)
+        self.assertEqual(aggregate['reported_suites'], 1)
+        self.assertEqual(aggregate['not_run_suites'], 1)
+
+    def test_warning_report_availability_distinguishes_zero_missing_and_not_run(self):
+        class Api:
+            def __init__(self, rows):
+                self.rows = rows
+            def annotations(self, check):
+                return self.rows, True
+
+        run = {'id': 20, 'attempt': 2}
+        docs_job = job('docs', [{'name': 'Generate development API docs', 'status': 'passed'}])
+        missing = summarize_job(Api([]), run, docs_job)
+        self.assertEqual(missing['doxygen_state'], 'unavailable')
+        self.assertIsNone(missing['doxygen'])
+        self.assertEqual(missing['msbuild_state'], 'not-applicable')
+        report = {'annotation_level': 'notice',
+                  'message': notice(kind='docs', tests={}, doxygen=0)}
+        zero = summarize_job(Api([report]), run, docs_job)
+        self.assertEqual(zero['doxygen_state'], 'reported')
+        self.assertEqual(zero['doxygen'], 0)
+        skipped = job('api-docs', [{'name': 'Generate tagged API docs', 'status': 'skipped'}])
+        self.assertEqual(summarize_job(Api([]), run, skipped)['doxygen_state'], 'not-run')
+        build = summarize_job(Api([]), run, job())
+        self.assertEqual(build['msbuild_state'], 'unavailable')
+        self.assertEqual(build['doxygen_state'], 'not-applicable')
+        aggregate = summarize_run(Api([]), dict(run, jobs=[docs_job], jobs_complete=True))
+        self.assertEqual(aggregate['unavailable_warning_reports'], 1)
+        self.assertEqual(aggregate['unavailable_suites'], 0)
+
+    def test_enrich_retries_missing_warning_notices_until_settled(self):
+        class Api:
+            def __init__(self, rows):
+                self.rows = rows
+                self.calls = 0
+            def annotations(self, check):
+                self.calls += 1
+                return self.rows, True
+
+        for name, steps, report, field in (
+            ('docs', [{'name': 'Generate development API docs', 'status': 'passed'}],
+             notice(kind='docs', tests={}, doxygen=0), 'doxygen'),
+            ('build', [{'name': 'Build', 'status': 'passed'},
+                       {'name': 'Gondwana.Tests unit tests', 'status': 'skipped'},
+                       {'name': 'Browser helper tests', 'status': 'skipped'}],
+             notice(tests={}, msbuild={'count': 0, 'codes': {}}), 'msbuild'),
+        ):
+            with self.subTest(job=name):
+                def snapshot(collected):
+                    return {'collected_at': collected, 'streams': [
+                        {'key': name, 'group': 'Build and release',
+                         'latest': {'id': 20, 'attempt': 2,
+                                    'updated_at': '2026-12-08T10:00:00Z',
+                                    'trusted_diagnostics': True, 'jobs_complete': True,
+                                    'jobs': [job(name, steps)]}}]}
+
+                previous = snapshot('2026-12-08T10:05:00Z')
+                enrich(Api([]), previous, None)
+                old = previous['streams'][0]['latest']['diagnostics']
+                self.assertEqual(old['unavailable_suites'], 0)
+                self.assertEqual(old['unavailable_warning_reports'], 1)
+                late = Api([{'annotation_level': 'notice', 'message': report}])
+                current = snapshot('2026-12-08T10:30:00Z')
+                enrich(late, current, previous)
+                self.assertEqual(late.calls, 1)
+                new = current['streams'][0]['latest']['diagnostics']
+                self.assertEqual(new['unavailable_warning_reports'], 0)
+                self.assertEqual(new['jobs'][0][field + '_state'], 'reported')
+                settled = snapshot('2026-12-08T13:00:00Z')
+                untouched = Api([])
+                enrich(untouched, settled, previous)
+                self.assertEqual(untouched.calls, 0)
+                self.assertEqual(settled['streams'][0]['latest']['diagnostics'], old)
+                complete = snapshot('2026-12-08T10:45:00Z')
+                enrich(untouched, complete, current)
+                self.assertEqual(untouched.calls, 0)
+                self.assertEqual(complete['streams'][0]['latest']['diagnostics'], new)
+
+    def test_enrich_never_reads_pr_security_or_untrusted_reports(self):
+        class Forbidden:
+            def annotations(self, check):
+                raise AssertionError('must not query')
+        def stream(key, group, trusted):
+            return {'key': key, 'group': group, 'latest': {'id': 20, 'attempt': 2,
+                    'trusted_diagnostics': trusted, 'jobs': [job()]}}
+        snapshot = {'streams': [
+            stream('pr-ci', 'Pull request activity', True),
+            stream('codeql-scheduled', 'Scheduled checks', True),
+            stream('master-ci', 'Build and release', False)]}
+        enrich(Forbidden(), snapshot, None)
+        for row in snapshot['streams']:
+            self.assertNotIn('diagnostics', row['latest'])
+            self.assertNotIn('trusted_diagnostics', row['latest'])
+
+
+if __name__ == '__main__':
+    unittest.main()
