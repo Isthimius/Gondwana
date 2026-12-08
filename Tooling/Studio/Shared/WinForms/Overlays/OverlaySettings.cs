@@ -1,6 +1,6 @@
-using System.Drawing;
 using System.Globalization;
 using System.Text.Json;
+using Color = System.Drawing.Color;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 

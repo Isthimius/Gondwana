@@ -1,9 +1,9 @@
 using System.ComponentModel;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Assets;
-using Gondwana.Tooling.Tilesheets.Sources;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Tilesheets.Sources;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms.Tests;
