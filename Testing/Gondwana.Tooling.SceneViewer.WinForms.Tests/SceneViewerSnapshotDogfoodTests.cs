@@ -1,7 +1,13 @@
 using System.Reflection;
 using Gondwana.Drawing.Direct;
+using Gondwana.Drawing.Sprites;
+using Gondwana.Drawing.Sprites.GSPR;
+using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Physics.Collisions;
+using Gondwana.Scenes.GSCN;
 using Gondwana.Widgets.Hud;
 using Gondwana.WinForms.Rendering;
+using SkiaSharp;
 using Xunit.Abstractions;
 
 namespace Gondwana.Tooling.Studio.SceneViewer.WinForms.Tests;
@@ -23,7 +29,7 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Verifies the island scene in running and paused states.
+    /// Verifies GPU pixels and running/paused states with template and inline sprite placements.
     /// </summary>
     /// <returns>A task that represents completion of the operation.</returns>
     [DogfoodFact]
@@ -35,9 +41,21 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
 
         var thread = new Thread(() =>
         {
+            var directory = Path.Combine(Path.GetTempPath(), "viewer-dogfood-" + Guid.NewGuid());
+
             try
             {
-                Run(scene);
+                Directory.CreateDirectory(directory);
+
+                try
+                {
+                    Run(CreateSpriteRegressionScene(scene, directory), Path.GetDirectoryName(Path.GetFullPath(scene))!);
+                }
+                finally
+                {
+                    Directory.Delete(directory, recursive: true);
+                }
+
                 completion.SetResult();
             }
             catch (Exception exception)
@@ -52,7 +70,72 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
         await completion.Task.WaitAsync(TimeSpan.FromSeconds(60));
     }
 
-    private void Run(string scene)
+    private static string CreateSpriteRegressionScene(string scene, string directory)
+    {
+        // Keep the input scene intact. A 50px frame with 10px insets must retain
+        // proportional collisions when placed at 16px, through both authoring paths.
+        var definition = SceneDefinitionSerializer.Instance.Load(scene);
+        const string sheet = "viewer-collision-regression";
+        using var bitmap = new SKBitmap(50, 50);
+        bitmap.Erase(SKColors.Magenta);
+        using var image = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+
+        using (var file = File.Create(Path.Combine(directory, "sprite.png")))
+            image.SaveTo(file);
+
+        var sheetPath = Path.Combine(directory, "sprite.gts");
+        TilesheetDefinitionSerializer.Instance.Save(sheetPath, new TilesheetDefinition
+        {
+            Name = sheet,
+            Image = new TilesheetImageDefinition { FilePath = "sprite.png" },
+            Regions =
+            [
+                new TilesheetRegionDefinition
+                {
+                    Area = new Rectangle(0, 0, 50, 50),
+                    TileSize = new Size(50, 50),
+                    CollisionAdjust = new CollisionAdjust(10, 10, 0, 0),
+                    CollisionType = TileCollisionType.Blocking
+                }
+            ]
+        });
+        definition.TilesheetSources.Add(SceneTilesheetSourceDefinition.Loose(sheet, sheetPath));
+        var template = new SpriteDefinition
+        {
+            Key = "viewer-collision-regression",
+            Frame = new SpriteFrameDefinition { Tilesheet = sheet },
+            Visible = true,
+            RenderSize = new Size(16, 16)
+        };
+        var templatePath = Path.Combine(directory, "sprite.gspr");
+        SpriteDefinitionSerializer.Instance.Save(templatePath, template);
+        definition.SpriteSources.Add(SceneSpriteSourceDefinition.Loose(template.Key, templatePath));
+        var layer = definition.Layers.Last();
+        layer.Sprites.Add(new SpritePlacementDefinition
+        {
+            Nickname = "dogfood-template",
+            TemplateKey = template.Key,
+            Position = new PointF(2, 2)
+        });
+        layer.Sprites.Add(new SpritePlacementDefinition
+        {
+            Nickname = "dogfood-inline",
+            Configuration = new SpriteConfigurationDefinition
+            {
+                Frame = template.Frame,
+                Visible = true,
+                RenderSize = template.RenderSize,
+                AdjustCollisionArea = template.AdjustCollisionArea,
+                CollisionType = template.CollisionType
+            },
+            Position = new PointF(4, 2)
+        });
+        var path = Path.Combine(directory, "island-with-sprites.gscn");
+        SceneDefinitionSerializer.Instance.Save(path, definition);
+        return path;
+    }
+
+    private void Run(string scene, string contentRoot)
     {
         using var form = new Form()
         {
@@ -75,9 +158,14 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
 
         string running = "", paused = "", stalled = "";
         bool captured = false;
-        int phase = 0;
+        int phase = -1;
+        int nonBlackPixels = 0;
+        bool verifiedPixels = false;
+        long publishedSnapshots = 0;
+        int replayedCommands = 0;
         float zoomBeforeDiagnosticsScroll = 0;
         Exception? failure = null;
+        using var watchdog = new System.Windows.Forms.Timer { Interval = 250 };
 
         form.Shown += (_, _) =>
         {
@@ -85,8 +173,26 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
 
             try
             {
-                host = gameHost = new SceneViewerGameHost(surface, scene);
+                surface.Host.GpuRenderSynchronizationDiagnosticsCalculated += diagnostics =>
+                {
+                    publishedSnapshots = diagnostics.PublishedSnapshots;
+                    replayedCommands = diagnostics.SnapshotCommandCount;
+                };
+
+                host = gameHost = new SceneViewerGameHost(surface, scene, contentRoot: contentRoot);
                 host.InitializeWithConfigurationStore(new SceneViewerGameHost.ViewerConfiguration());
+                Assert.Contains(surface.Host, Engine.Instance.Managers.RenderSurfaces.All);
+                Assert.Same(host.Scene, surface.Host.Scene);
+                Assert.Single(surface.Host.ViewManager.Views);
+                Assert.NotNull(SpriteManager.Instance.GetSpriteByID("dogfood-template")!.Template);
+                Assert.Null(SpriteManager.Instance.GetSpriteByID("dogfood-inline")!.Template);
+
+                foreach (string nickname in new[] { "dogfood-template", "dogfood-inline" })
+                {
+                    var sprite = SpriteManager.Instance.GetSpriteByID(nickname)!;
+                    Assert.Equal(new CollisionAdjust(10, 10, 0, 0), sprite.AdjustCollisionArea);
+                    Assert.Equal(new Size(16, 10), sprite.CollisionArea.Size);
+                }
             }
             catch (Exception exception)
             {
@@ -95,7 +201,22 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
                 return;
             }
 
-            Engine.Instance.EngineDispatcher.Post(() =>
+            var cycleTask = (Task)typeof(Engine).GetField(
+                "_cycleTask", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Engine.Instance)!;
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            watchdog.Tick += (_, _) =>
+            {
+                // This must run independently of the Engine dispatcher: a faulted cycle
+                // can no longer drain posted assertions or close the form itself.
+                if (cycleTask.IsFaulted || started.Elapsed > TimeSpan.FromSeconds(45))
+                {
+                    failure = (Exception?)cycleTask.Exception ?? new TimeoutException("Viewer stopped making progress.");
+                    form.Close();
+                }
+            };
+            watchdog.Start();
+
+            Action configureDiagnostics = () => Engine.Instance.EngineDispatcher.Post(() =>
             {
                 surface.Host.ViewManager.Views[0].Viewport.Zoom = .125f;
                 using var applicationRequest = Engine.Instance.Profiler.Start();
@@ -165,10 +286,55 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
                             120,
                             0)
                     ]);
+                Volatile.Write(ref phase, 0);
             });
 
             surface.Adapter.FrameDiagnosticsCalculated += _ =>
             {
+                if (Volatile.Read(ref phase) == -1 && !verifiedPixels)
+                {
+                    try
+                    {
+                        // Read back the real GPU destination after platform blit/flush, before
+                        // enabling the HUD so diagnostic text cannot satisfy the pixel check.
+                        using var frame = surface.Host.GlSnapshotCurrentFrame();
+
+                        if (frame is null)
+                            return;
+
+                        using var pixels = SKBitmap.FromImage(frame);
+                        nonBlackPixels = pixels.Pixels.Count(color =>
+                            color.Alpha != 0 && (color.Red != 0 || color.Green != 0 || color.Blue != 0));
+
+                        if (nonBlackPixels == 0)
+                            return;
+
+                        Assert.True(frame.IsTextureBacked);
+                        Assert.True(publishedSnapshots > 0);
+                        Assert.True(replayedCommands > 0);
+                        verifiedPixels = true;
+                        output.WriteLine($"GPU scene before HUD: {nonBlackPixels:N0} non-black pixels of {pixels.Width * pixels.Height:N0}.");
+                        output.WriteLine($"Mailbox publications: {publishedSnapshots}; replayed commands: {replayedCommands}.");
+
+                        var sceneCapturePath = Environment.GetEnvironmentVariable("GONDWANA_GPU_CAPTURE");
+
+                        if (sceneCapturePath is not null)
+                        {
+                            using var encoded = frame.Encode(SKEncodedImageFormat.Png, 100);
+                            using var file = File.Create(Path.ChangeExtension(sceneCapturePath, ".scene.png"));
+                            encoded.SaveTo(file);
+                        }
+
+                        configureDiagnostics();
+                        timer.Change(6000, 6000);
+                    }
+                    catch (Exception exception)
+                    {
+                        failure = exception;
+                        form.BeginInvoke(() => form.Close());
+                    }
+                }
+
                 if (Volatile.Read(ref phase) == 2)
                     Thread.Sleep(100); // deliberate slow consumer
 
@@ -227,8 +393,6 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
                     }
                 });
             };
-
-            timer.Change(6000, 6000);
         };
 
         try
@@ -243,6 +407,8 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
         if (failure is not null)
             throw failure;
 
+        Assert.True(verifiedPixels, "No non-black scene pixels were presented by the GPU.");
+        Assert.True(nonBlackPixels > 0);
         output.WriteLine("RUNNING\n" + running);
         output.WriteLine("PAUSED\n" + paused);
         output.WriteLine("STALLED GL (100 ms/callback)\n" + stalled);

@@ -65,15 +65,54 @@ public struct CollisionAdjust : IEquatable<CollisionAdjust>
     /// <summary>
     /// Applies this adjustment to the supplied rectangle.
     /// </summary>
+    /// <remarks>
+    /// Insets use the supplied rectangle's coordinate space. If they consume an axis,
+    /// that dimension becomes zero rather than negative.
+    /// Empty collision areas do not participate in collision queries.
+    /// </remarks>
     /// <param name="rectangle">The unadjusted visual rectangle.</param>
     /// <returns>The derived collision rectangle.</returns>
     public readonly Rectangle ApplyTo(Rectangle rectangle)
     {
+        int left = rectangle.Left + Left;
+        int top = rectangle.Top + Top;
+
         return Rectangle.FromLTRB(
-            rectangle.Left + Left,
-            rectangle.Top + Top,
-            rectangle.Right - Right,
-            rectangle.Bottom - Bottom);
+            left,
+            top,
+            Math.Max(left, rectangle.Right - Right),
+            Math.Max(top, rectangle.Bottom - Bottom));
+    }
+
+    /// <summary>Scales source-frame insets to rendered world pixels without changing authored values.</summary>
+    /// <remarks>
+    /// Each axis rounds to the nearest integer, with exact midpoint ties away from zero.
+    /// A nonpositive source dimension retains the unscaled inset on that axis.
+    /// </remarks>
+    /// <param name="sourceSize">Source-frame dimensions in pixels.</param>
+    /// <param name="destinationSize">Rendered dimensions in world pixels.</param>
+    /// <returns>The scaled insets for the rendered bounds.</returns>
+    public readonly CollisionAdjust Scale(Size sourceSize, Size destinationSize)
+    {
+        return new CollisionAdjust(
+            ScaleEdge(Top, sourceSize.Height, destinationSize.Height),
+            ScaleEdge(Bottom, sourceSize.Height, destinationSize.Height),
+            ScaleEdge(Left, sourceSize.Width, destinationSize.Width),
+            ScaleEdge(Right, sourceSize.Width, destinationSize.Width));
+    }
+
+    private static int ScaleEdge(int edge, int sourceLength, int destinationLength)
+    {
+        if (sourceLength <= 0)
+            return edge;
+
+        // Keep the ratio exact: 25 * (29d / 50) falls just below the 14.5 midpoint.
+        long scaled = Math.DivRem((long)edge * destinationLength, sourceLength, out long remainder);
+
+        if (Math.Abs(remainder) * 2 >= sourceLength)
+            scaled += Math.Sign(remainder);
+
+        return (int)scaled;
     }
 
     /// <inheritdoc/>

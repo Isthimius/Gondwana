@@ -27,6 +27,10 @@ public sealed class ColliderRegistry
         ICollider? ignore = null)
     {
         results.Clear();
+
+        if (area.Width <= 0 || area.Height <= 0)
+            return;
+
         var layer = SceneLayer;
         var periodic = layer is not null && (layer.WrapHorizontally || layer.WrapVertically);
         var period = periodic ? layer!.GetPeriod() : default;
@@ -44,6 +48,9 @@ public sealed class ColliderRegistry
                 continue;
 
             var bounds = collider.BoundsWorldPx;
+
+            if (bounds.Width <= 0 || bounds.Height <= 0)
+                continue;
 
             if (!periodic)
             {

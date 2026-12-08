@@ -223,8 +223,14 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets the effective collision area in world coordinates.
     /// </summary>
-    public virtual Rectangle CollisionArea =>
-        AdjustCollisionArea.ApplyTo(DrawLocationWorld);
+    public virtual Rectangle CollisionArea
+    {
+        get
+        {
+            var bounds = DrawLocationWorld;
+            return AdjustCollisionArea.Scale(CurrentFrame.TileSize, bounds.Size).ApplyTo(bounds);
+        }
+    }
 
     /// <summary>
     /// Gets or sets whether scene-layer fog applies to this tile.
@@ -250,8 +256,9 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// with the newly selected frame's adjustment.
     /// </summary>
     /// <remarks>
-    /// The default is <see langword="false"/>, which keeps the collision area static
-    /// across animation frames after the initial frame supplies its default value.
+    /// The default is <see langword="false"/>, which retains the initial source-pixel
+    /// adjustment across animation frames. World-space insets still follow the ratio
+    /// of the current frame size to the rendered bounds.
     /// </remarks>
     public virtual bool AdjustCollisionAreaByFrame
     {
@@ -266,8 +273,13 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     }
 
     /// <summary>
-    /// Gets or sets the collision adjustment used to derive <see cref="CollisionArea"/>.
+    /// Gets or sets the source-frame pixel insets used to derive <see cref="CollisionArea"/>.
     /// </summary>
+    /// <remarks>
+    /// Insets scale independently with the rendered width and height, rounded to the
+    /// nearest world pixel with midpoint ties away from zero. Without a positive
+    /// source-frame dimension, that axis retains its unscaled adjustment.
+    /// </remarks>
     public virtual CollisionAdjust AdjustCollisionArea
     {
         get => _adjustCollisionArea;
