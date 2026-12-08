@@ -1,4 +1,4 @@
-namespace Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
+namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
 internal enum OverlayKind
 {
@@ -24,5 +24,11 @@ internal enum OverlayKind
     Overhang,
 
     /// <summary>Effective collision-area outlines.</summary>
-    Collision
+    Collision,
+
+    /// <summary>Projected layer origin.</summary>
+    Origin,
+
+    /// <summary>Sprite placement anchor.</summary>
+    Anchor
 }

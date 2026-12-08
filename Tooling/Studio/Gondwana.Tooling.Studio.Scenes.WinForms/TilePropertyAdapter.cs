@@ -4,6 +4,7 @@ using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Physics.Collisions;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Scenes.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
@@ -11,7 +12,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 /// PropertyGrid adapter that preserves sparse GSCN tiles: selecting a cell does
 /// not create a definition until the user changes a value or assigns content.
 /// </summary>
-internal sealed class TilePropertyAdapter
+internal sealed class TilePropertyAdapter : IAnimationKeySource
 {
     private readonly SceneDocument _document;
     private readonly SceneLayerDefinition _layer;
@@ -23,6 +24,7 @@ internal sealed class TilePropertyAdapter
     private readonly Func<string, SceneFrameDefinition?>? _animationFrame;
 
     internal IEnumerable<string> AnimationKeys => _animationKeys?.Invoke() ?? [];
+    IEnumerable<string> IAnimationKeySource.AnimationKeys => AnimationKeys;
 
     /// <summary>Creates a property-grid view of a sparse cell; setters materialize the cell, mark the document dirty, and notify the editor.</summary>
     /// <param name="document">The scene document containing the cell.</param>

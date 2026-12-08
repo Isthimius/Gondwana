@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;

@@ -1,8 +1,6 @@
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
-using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
-using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 
-namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
+namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
 /// <summary>Independent visibility and color controls within the overlay dropdown.</summary>
 internal sealed class OverlayLegendRow : UserControl
@@ -17,12 +15,14 @@ internal sealed class OverlayLegendRow : UserControl
     /// <param name="settings">Borrowed settings observed until this row is disposed.</param>
     /// <param name="visibilityChanged">Callback receiving the toggle's new checked state.</param>
     /// <param name="chooseColor">Callback invoked by the color-selection button.</param>
+    /// <param name="visible">Initial visibility toggle state.</param>
     public OverlayLegendRow(
         OverlayKind kind,
         string label,
         OverlaySettings settings,
         Action<bool> visibilityChanged,
-        Action chooseColor)
+        Action chooseColor,
+        bool visible = true)
     {
         _kind = kind;
         _settings = settings;
@@ -43,7 +43,7 @@ internal sealed class OverlayLegendRow : UserControl
         var toggle = new CheckBox
         {
             Text = label,
-            Checked = true,
+            Checked = visible,
             Dock = DockStyle.Fill,
             AutoSize = false
         };

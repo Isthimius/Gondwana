@@ -175,3 +175,11 @@ frame, including native padding. Only the Studio and GAF executable hosts declar
 the native Windows package; shared libraries retain managed, platform-neutral
 video references. `Shared/VideoRuntime` supplies architecture selection and
 redistributed license notices, and the bundle check verifies native plugins.
+
+## Shared source browsers and overlays
+
+`TilesheetSourceBrowser` serves GANI, GSCN and GSPR. `AnimationSourceBrowser<TSource>` serves GSCN and GSPR with editor-supplied source identities, definitions and frame resolution. It owns only navigation and thumbnail presentation, including the adjustable horizontal splitter; editors retain source loading, disposal, assignments and history. `SourcePaneDrop` supplies the existing guarded loose/packed member import flow.
+
+`AnimationKeyConverter` reads logical choices through `IAnimationKeySource`. It includes null and unresolved current assignments, deduplicates case-insensitively, and reversibly quotes keys that would collide with the null display label.
+
+`Overlays/` owns the common overlay kinds, color settings (including the existing GTS filename and legacy fallback), legend rows and menu/color-dialog interaction. GTS and GSPR supply their own applicable geometry and visibility. Sprite authoring opts into overlays; asset previews keep their original presentation. None of these preferences is serialized into native content.

@@ -105,7 +105,7 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
     public Point? SelectedFrame { get; set; }
 
     /// <summary>Gets the mutable set of overlay-kind names enabled for painting.</summary>
-    public HashSet<string> Overlays { get; } = Enum.GetNames<OverlayKind>().ToHashSet();
+    public HashSet<string> Overlays { get; } = Enum.GetValues<OverlayKind>().Where(kind => kind <= OverlayKind.Collision).Select(kind => kind.ToString()).ToHashSet();
 
     /// <summary>Gets or sets the shared color settings used to paint overlays.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

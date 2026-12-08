@@ -1,6 +1,7 @@
 using Gondwana.Drawing;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Physics.Collisions;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms.Tests;

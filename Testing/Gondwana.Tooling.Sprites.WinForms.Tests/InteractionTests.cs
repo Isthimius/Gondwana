@@ -6,6 +6,7 @@ using Gondwana.Drawing.Tilesheets;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes;
 using Gondwana.Tooling.Sprites.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms.Tests;
@@ -62,24 +63,32 @@ public sealed partial class InteractionTests
         editor.AddTilesheetSources([gts]);
         entry.Visible = true;
         editor.ReloadSources();
-        var trees = Descendants(editor).OfType<TreeView>().ToArray();
+        Assert.True(editor.ShowPane("Tilesheets"));
+        Application.DoEvents();
+        var browser = Descendants(editor).OfType<TilesheetSourceBrowser>().Single();
+        var root = Assert.Single(browser.SourceTree.Nodes.Cast<TreeNode>());
+        Assert.Equal("tilesheet", root.ImageKey);
+        var region = Assert.Single(root.Nodes.Cast<TreeNode>());
+        Assert.Empty(region.Nodes.Cast<TreeNode>());
+        browser.SourceTree.SelectedNode = region;
+        Assert.True(browser.Frames.VirtualMode);
+        Assert.Equal(2, browser.Frames.VirtualListSize);
+        Assert.Single(browser.Controls.OfType<Splitter>());
 
-        void DoubleClick(TreeView tree, TreeNode node) => typeof(TreeView).GetMethod(
-                "OnNodeMouseDoubleClick",
-                BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(
-                tree,
-                [
-                    new TreeNodeMouseClickEventArgs(
-                        node,
-                        MouseButtons.Left,
-                        2,
-                        0,
-                        0)
-                ]);
+        var toolbar = Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GsprGtsSourcesToolbar");
+        Assert.Equal(
+            ["Reload sources", "Add GTS…", "Add from GAF…", "Remove"],
+            toolbar.Items.OfType<ToolStripButton>().Select(button => button.Text).ToArray());
 
-        var frameTree = trees.Single(tree => tree.Nodes[0].Text == "actors");
-        DoubleClick(frameTree, frameTree.Nodes[0].Nodes[0].Nodes[1]);
+        Assert.True(browser.SelectFrame(1, 0));
+        Assert.Null(entry.Frame);
+        var payload = SpriteEditorControl.CreateSourceFrameDrag(browser.Frames.Items[1]);
+        Assert.NotNull(payload);
+        Assert.Equal(("actors", "default", 1, 0), (payload.Address.Member, payload.RegionName, payload.X, payload.Y));
+        Assert.Equal(gts, payload.Address.Location.Path);
+
+        typeof(ListView).GetMethod("OnItemActivate", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(browser.Frames, [EventArgs.Empty]);
         Assert.Equal(1, entry.Frame!.XTile);
         Assert.Equal("actors", entry.Frame.Tilesheet);
         var assigned = entry.Frame;
@@ -202,37 +211,30 @@ public sealed partial class InteractionTests
         editor.AddAnimationSources([gani]);
         editor.ReloadSources();
 
-        var picker = Descendants(editor).OfType<ComboBox>().Single(combo =>
-            combo.Items.Cast<object>().Any(item => string.Equals(
-                item?.ToString(),
-                "idle",
-                StringComparison.OrdinalIgnoreCase)));
-
-        var pickerHost = Descendants(editor).OfType<ToolStrip>()
-            .SelectMany(strip => strip.Items.OfType<ToolStripControlHost>())
-            .Single(item => ReferenceEquals(item.Control, picker));
-
-        Assert.Equal(ToolStripItemOverflow.Never, pickerHost.Overflow);
-        Assert.Equal(ToolStripItemPlacement.Main, pickerHost.Placement);
-        Assert.Equal("idle", picker.SelectedItem?.ToString());
-
-        Assert.Single(
-            picker.Items.Cast<object>(),
-            item =>
-                string.Equals(item?.ToString(), "idle", StringComparison.OrdinalIgnoreCase));
-
-        Assert.Equal(
-            2,
-            picker.Items.Cast<object>().Count(item =>
-                string.Equals(item?.ToString(), "(none)", StringComparison.OrdinalIgnoreCase)));
-
-        picker.SelectedItem = picker.Items.Cast<object>().Last(item => item?.ToString() == "(none)");
+        var properties = Assert.IsType<SpriteProperties>(Descendants(editor).OfType<PropertyGrid>().Single().SelectedObject);
+        var context = AnimationContext(properties);
+        var converter = context.PropertyDescriptor.Converter;
+        Assert.True(converter.GetStandardValuesSupported(context));
+        Assert.True(converter.GetStandardValuesExclusive(context));
+        Assert.Equal(new string?[] { null, "(none)", "idle" }, converter.GetStandardValues(context)!.Cast<string?>());
+        Assert.Equal("IDLE", properties.AnimationKey);
+        Assert.Equal("(none)", converter.ConvertTo(context, null, null, typeof(string)));
+        Assert.Equal("\"(none)\"", converter.ConvertTo(context, null, "(none)", typeof(string)));
+        context.PropertyDescriptor.SetValue(properties, converter.ConvertFrom(context, null, "\"(none)\""));
         Assert.Equal("(none)", entry.AnimationKey);
+        entry.StartAnimation = true;
+        properties.AnimationKey = null;
+        Assert.Null(entry.AnimationKey);
+        Assert.False(entry.StartAnimation);
+        document.History.Undo();
+        Assert.Equal("(none)", entry.AnimationKey);
+        Assert.True(entry.StartAnimation);
+        document.AssignAnimation(entry, "missing");
+        Assert.Contains("missing", converter.GetStandardValues(context)!.Cast<string?>());
+        editor.ReloadSources();
+        Assert.Contains("GANI animation 'missing' has no loaded authoring source",
+            Descendants(editor).OfType<TextBox>().Single(box => box.Multiline).Text);
 
-        Assert.DoesNotContain(
-            editor.UpdateValidation(),
-            line =>
-                line.Contains("GANI animation 'IDLE' has no loaded authoring source.", StringComparison.Ordinal));
     });
 
     /// <summary>
@@ -363,22 +365,84 @@ public sealed partial class InteractionTests
         Application.DoEvents();
         editor.AddTilesheetSources([path]);
         Application.DoEvents();
-        var tree = Descendants(editor).OfType<TreeView>().Single(t => t.Nodes.Count > 0 && t.Nodes[0].Text == "tiles");
-        Assert.Equal(2, tree.ImageList!.Images.Count);
+        Assert.True(editor.ShowPane("Tilesheets"));
+        Application.DoEvents();
+        var browser = Descendants(editor).OfType<TilesheetSourceBrowser>().Single();
+        var tree = browser.SourceTree;
+        var frames = browser.Frames;
+
+        void AssertLoadedFrames()
+        {
+            var root = Assert.Single(tree.Nodes.Cast<TreeNode>());
+            var region = Assert.Single(root.Nodes.Cast<TreeNode>());
+            Assert.Empty(region.Nodes.Cast<TreeNode>());
+            tree.SelectedNode = region;
+            Assert.Equal(2, frames.VirtualListSize);
+            Assert.Equal(new[] { 0, 1 }, Enumerable.Range(0, 2).Select(index => frames.Items[index].ImageIndex).Order());
+            Assert.Equal(2, frames.LargeImageList!.Images.Count);
+        }
+
+        AssertLoadedFrames();
 
         for (int replay = 0; replay < 4; replay++)
         {
             document.History.Undo();
             Application.DoEvents();
             Assert.Empty(tree.Nodes);
-            Assert.Equal(0, tree.ImageList.Images.Count);
+            Assert.Equal(0, frames.VirtualListSize);
+            Assert.Empty(frames.LargeImageList!.Images);
             document.History.Redo();
             Application.DoEvents();
-            Assert.Equal(2, tree.ImageList.Images.Count);
-            var frames = tree.Nodes[0].Nodes[0].Nodes.Cast<TreeNode>().ToArray();
-            Assert.Equal(new[] { 0, 1 }, frames.Select(frame => frame.ImageIndex));
-            Assert.All(frames, frame => Assert.Equal(frame.ImageIndex, frame.SelectedImageIndex));
+            AssertLoadedFrames();
         }
+
+        var toolbar = Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GsprGtsSourcesToolbar");
+        toolbar.Items.OfType<ToolStripButton>().Single(button => button.Text == "Remove").PerformClick();
+        Application.DoEvents();
+        Assert.Empty(document.Definition.TilesheetSources);
+        Assert.Empty(tree.Nodes);
+        Assert.Equal(0, frames.VirtualListSize);
+        document.History.Undo();
+        Application.DoEvents();
+        AssertLoadedFrames();
+
+        editor.SelectDefinition(document.AddDefinition());
+        Application.DoEvents();
+        Assert.Empty(tree.Nodes);
+        Assert.Equal(0, frames.VirtualListSize);
+        Assert.Null(browser.SelectedFrameTag);
+    });
+
+    /// <summary>Definition editing uses the shared modal rename button beside the selector.</summary>
+    [Fact]
+    public void DefinitionToolbarUsesModalRenameAfterSelector() => Sta(directory =>
+    {
+        using var document = SpriteDocument.Create(directory);
+        document.History.ResetSaved();
+        using var editor = new SpriteEditorControl(document);
+        using var host = new Form
+        {
+            Size = new Size(1200, 800),
+            Opacity = 0,
+            ShowInTaskbar = false
+        };
+
+        host.Controls.Add(editor);
+        host.Show();
+        Application.DoEvents();
+
+        var bar = Assert.Single(editor.Controls.OfType<ToolStrip>()
+            .Where(strip => strip.GetType().Name.StartsWith("DefinitionSelectionBar", StringComparison.Ordinal)));
+
+        Assert.Equal("Definition", bar.Items[0].Text);
+        var selector = Assert.IsType<ToolStripComboBox>(bar.Items[1]);
+        Assert.Equal(document.Definition.Key, selector.SelectedItem);
+        Assert.Equal("RenameDefinition", bar.Items[2].Name);
+        Assert.Empty(bar.Items.OfType<ToolStripTextBox>());
+        Assert.Equal(
+            ["RenameDefinition", "AddDefinition", "ImportDefinition", "DuplicateDefinition", "RemoveDefinition"],
+            bar.Items.OfType<ToolStripButton>().Select(button => button.Name).ToArray());
+        Assert.False(document.IsDirty);
     });
 
     private static IEnumerable<Control> Descendants(Control control)

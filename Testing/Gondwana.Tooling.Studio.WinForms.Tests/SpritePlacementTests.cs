@@ -111,6 +111,10 @@ public sealed partial class CompositionTests
         Assert.True(spriteTab.Document.SelectMember("heroes"));
         var spriteEditor = Assert.IsType<SpriteEditorControl>(spriteTab.Document.Editor);
         var template = Assert.IsType<SpriteDefinition>(spriteEditor.SelectedTemplate);
+        var templatePreview = (SpritePreviewControl)typeof(SpriteEditorControl).GetField("_preview", Private)!.GetValue(spriteEditor)!;
+        var handle = templatePreview.Toolbar.Items.OfType<ToolStripControlHost>().Single(item => item.Name == "DragTemplate");
+        Assert.Equal("Drag template", handle.Control.Text);
+        Assert.DoesNotContain("Templates", SpriteEditorControl.PaneNames);
 
         var sceneTab = packed
             ? studio.OpenDocument(new AssetLocation(AssetTypes.SceneDefinition, archivePath, sceneEntry))

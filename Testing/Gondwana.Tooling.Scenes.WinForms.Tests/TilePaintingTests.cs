@@ -307,13 +307,12 @@ public sealed partial class SceneEditorTests
                 Assert.Equal("water.flow", Assert.Single(layer.Tiles).AnimationKey);
             else
             {
-                // Frame selection was reduced to its root during rebuild, so it must be unavailable.
-                Assert.Empty(layer.Tiles);
-                Assert.False(document.IsDirty);
-
-                Assert.Contains(
-                    Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripLabel>()),
-                    label => label.Text?.StartsWith("Paint unavailable", StringComparison.Ordinal) == true);
+                // Save As preserves the exact brush frame as well as the paint source kind.
+                var tile = Assert.Single(layer.Tiles);
+                Assert.Null(tile.AnimationKey);
+                var frame = Assert.IsType<SceneFrameDefinition>(tile.Frame);
+                Assert.Equal(("terrain", "detail", 1, 1), (frame.Tilesheet, frame.RegionName, frame.XTile, frame.YTile));
+                Assert.True(document.IsDirty);
             }
         });
 

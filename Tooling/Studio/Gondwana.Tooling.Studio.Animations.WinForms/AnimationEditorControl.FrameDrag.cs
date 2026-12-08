@@ -110,6 +110,53 @@ public sealed partial class AnimationEditorControl
         _frames.DragOver += FrameDragOver;
         _frames.DragLeave += (_, _) => ClearFrameDrag();
         _frames.DragDrop += FrameDragDrop;
+
+        SourcePaneDrop.Attach(
+            _sourceBrowser,
+            AssetTypes.TilesheetDefinition,
+            _packages,
+            CaptureSourceDropTarget,
+            ImportTilesheetDrop,
+            SetFrameDropError);
+    }
+
+    private Func<bool> CaptureSourceDropTarget()
+    {
+        var definition = Definition;
+        var filePath = Document.FilePath;
+        var packedLocation = Document.PackedLocation;
+        string sources = Newtonsoft.Json.JsonConvert.SerializeObject(definition.TilesheetSources);
+
+        return () => !IsDisposed && !Disposing && Enabled &&
+                     !Document.History.InTransaction && !Document.History.IsExecuting &&
+                     ReferenceEquals(definition, Definition) && filePath == Document.FilePath &&
+                     ReferenceEquals(packedLocation, Document.PackedLocation) &&
+                     sources == Newtonsoft.Json.JsonConvert.SerializeObject(Definition.TilesheetSources);
+    }
+
+    private bool ImportTilesheetDrop(
+        ResourceAddress address,
+        AuthoringResourceResolver resolver,
+        Func<bool> ready)
+    {
+        if (!NeedsTilesheetDropSource(address))
+            return false;
+
+        resolver.LoadValidatedTilesheet(address);
+
+        if (!ready() || !NeedsTilesheetDropSource(address))
+            return false;
+
+        var resource = address.Resource;
+        using var transaction = Document.History.BeginTransaction("Add tilesheet source");
+
+        if (resource.EntryName is { } entry)
+            Document.AddPackedTilesheetSource(address.Member!, resource.Path, entry);
+        else
+            Document.SetLooseTilesheetSource(address.Member!, resource.Path);
+
+        transaction.Commit();
+        return true;
     }
 
     internal static TilesheetFrameDrag? CreateSourceFrameDrag(ListViewItem item) =>
@@ -247,6 +294,16 @@ public sealed partial class AnimationEditorControl
             throw new InvalidDataException("Drag a frame from a specific saved GTS definition.");
 
         var region = resolver.ResolveTilesheetFrame(drag);
+
+        return (TilesheetSource.CreateFrame(
+            address.Member,
+            region.Name,
+            drag.X,
+            drag.Y), NeedsTilesheetDropSource(address));
+    }
+
+    private bool NeedsTilesheetDropSource(ResourceAddress address)
+    {
         var sources = Definition.TilesheetSources.Where(source => source.Tilesheet == address.Member).ToArray();
 
         if (sources.Length > 1)
@@ -261,11 +318,7 @@ public sealed partial class AnimationEditorControl
                     $"'{address.Member}' is already registered from a different GTS source.");
         }
 
-        return (TilesheetSource.CreateFrame(
-            address.Member,
-            region.Name,
-            drag.X,
-            drag.Y), sources.Length == 0);
+        return sources.Length == 0;
     }
 
     private static bool IsFrameDropException(Exception ex) => ex is IOException or InvalidDataException

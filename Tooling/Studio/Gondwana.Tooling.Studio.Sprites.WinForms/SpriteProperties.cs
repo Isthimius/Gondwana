@@ -3,11 +3,17 @@ using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Physics.Collisions;
 using Gondwana.Tooling.Sprites.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
-internal sealed class SpriteProperties(SpriteDefinition entry, SpriteDocument? document = null)
+internal sealed class SpriteProperties(
+    SpriteDefinition entry,
+    SpriteDocument? document = null,
+    Func<IEnumerable<string>>? animationKeys = null) : IAnimationKeySource
 {
+    IEnumerable<string> IAnimationKeySource.AnimationKeys => animationKeys?.Invoke() ?? [];
+
     /// <summary>Registered template key.</summary>
     [Category("Identity")]
     [Description("Logical key used by scene placements to select this registered template.")]
@@ -24,12 +30,24 @@ internal sealed class SpriteProperties(SpriteDefinition entry, SpriteDocument? d
     /// <summary>Logical key of the assigned animation cycle (GANI).</summary>
     [Category("Animation")]
     [Description("Optional GANI cycle key used to animate this sprite; clear the value to use its static frame.")]
+    [TypeConverter(typeof(AnimationKeyConverter))]
     public string? AnimationKey
     {
         get => entry.AnimationKey;
-        set => Edit(
-            "Change sprite AnimationKey",
-            () => entry.AnimationKey = string.IsNullOrWhiteSpace(value) ? null : value);
+        set
+        {
+            string? key = string.IsNullOrWhiteSpace(value) ? null : value;
+
+            if (document is not null)
+                document.AssignAnimation(entry, key);
+            else
+            {
+                entry.AnimationKey = key;
+
+                if (key is null)
+                    entry.StartAnimation = false;
+            }
+        }
     }
 
     /// <summary>Starts the selected animation when the sprite is instantiated.</summary>

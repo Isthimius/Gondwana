@@ -384,77 +384,29 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
         bar.SetLogicalWidth(zoom, 75);
         AddPaneCommand(bar, "Zoom in", ToolbarGlyphs.EditingCommand.ZoomIn, (_, _) => viewport.ZoomIn(), showText: false);
 
-        var overlays = new ToolStripDropDownButton("Overlays")
+        var options = new[]
         {
-            Name = "Overlays",
-            DisplayStyle = ToolStripItemDisplayStyle.ImageAndText,
-            TextImageRelation = TextImageRelation.ImageBeforeText,
-            ToolTipText = "Overlays / legend",
-            AccessibleName = "Overlays / legend",
-            AutoToolTip = false
-        };
+            (OverlayKind.Regions, "Regions: other region bounds", true),
+            (OverlayKind.SelectedRegion, "Selected region bounds", true),
+            (OverlayKind.Frames, "Frames: tile bounds", true),
+            (OverlayKind.SelectedFrame, "Selected frame", true),
+            (OverlayKind.Margin, "Margin: inner region margin", true),
+            (OverlayKind.Padding, "Padding: padded cell", true),
+            (OverlayKind.Overhang, "Overhang: world extent at source scale", true),
+            (OverlayKind.Collision, "Collision: effective bounds", true)
+        }.Where(option => !viewport.SelectedFrameOnly ||
+            option.Item1 is not (OverlayKind.Regions or OverlayKind.SelectedRegion or OverlayKind.Margin));
+        var overlays = OverlayMenu.Create(this, _overlaySettings, options,
+            kind => viewport.Overlays.Contains(kind.ToString()),
+            (kind, visible) =>
+            {
+                if (visible)
+                    viewport.Overlays.Add(kind.ToString());
+                else
+                    viewport.Overlays.Remove(kind.ToString());
 
-        foreach (var (kind, description) in new[]
-                 {
-                     (OverlayKind.Regions, "Regions: other region bounds"),
-                     (OverlayKind.SelectedRegion, "Selected region bounds"),
-                     (OverlayKind.Frames, "Frames: tile bounds"),
-                     (OverlayKind.SelectedFrame, "Selected frame"),
-                     (OverlayKind.Margin, "Margin: inner region margin"),
-                     (OverlayKind.Padding, "Padding: padded cell"),
-                     (OverlayKind.Overhang, "Overhang: world extent at source scale"),
-                     (OverlayKind.Collision, "Collision: effective bounds")
-                 })
-        {
-            if (viewport.SelectedFrameOnly &&
-                kind is OverlayKind.Regions or OverlayKind.SelectedRegion or OverlayKind.Margin)
-                continue;
-
-            var row = new OverlayLegendRow(
-                kind,
-                description,
-                _overlaySettings,
-                visible =>
-                {
-                    if (visible)
-                        viewport.Overlays.Add(kind.ToString());
-                    else
-                        viewport.Overlays.Remove(kind.ToString());
-
-                    viewport.UpdateExtent();
-                },
-                () =>
-                {
-                    overlays.HideDropDown();
-
-                    using var dialog = new ColorDialog
-                    {
-                        Color = _overlaySettings[kind],
-                        FullOpen = true
-                    };
-
-                    if (dialog.ShowDialog(this) != DialogResult.OK)
-                        return;
-
-                    try
-                    {
-                        _overlaySettings.SetColor(kind, dialog.Color);
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    {
-                        ThemedMessageBox.Show(
-                            this,
-                            $"Could not save overlay colors to {_overlaySettings.FilePath}.\n{ex.Message}",
-                            "Overlay settings",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error);
-                    }
-                });
-
-            overlays.DropDownItems.Add(
-                new ToolStripControlHost(row)
-                { AutoSize = false, Size = row.Size, Margin = Padding.Empty, Padding = Padding.Empty });
-        }
+                viewport.UpdateExtent();
+            });
 
         bar.Items.Add(overlays);
         SetPaneGlyph(bar, overlays, ToolbarGlyphs.EditingCommand.Grid);

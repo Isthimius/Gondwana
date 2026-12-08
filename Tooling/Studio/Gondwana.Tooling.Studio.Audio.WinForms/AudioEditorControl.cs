@@ -122,6 +122,7 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
             "gsnd",
             (path, select) => Document.ImportDefinitions(path, select));
 
+        definitionBar.UseModalRenameAfterSelector();
         Controls.Add(definitionBar);
         Document.Changed += definitionBar.RefreshMembers;
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
@@ -284,7 +285,7 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
 
     private void AddUri()
     {
-        using var dialog = new UriPrompt();
+        using var dialog = new UriPrompt(DeviceDpi);
 
         if (dialog.ShowDialog(this) != DialogResult.OK)
             return;

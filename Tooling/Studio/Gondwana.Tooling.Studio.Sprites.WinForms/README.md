@@ -19,15 +19,21 @@ Choose a working directory from File. The tree recognizes GSPR, GANI and GTS. Do
 
 ## Editing templates
 
-Each GSPR member has a unique template key. Use the definition selector to add, duplicate, rename, remove or import members. Select a template to edit rendering and collision defaults, assign an optional GTS frame, and choose a GANI animation and startup setting. A new template is initially invisible and uses automatic sizing.
+Each GSPR member has a unique template key. The outer Definition toolbar selects, renames, adds, imports, duplicates and removes members; Rename opens a dialog. The selected definition is the editor selection. Use Properties to edit rendering and collision defaults and the nullable AnimationKey dropdown to assign a loaded logical GANI key. The dropdown retains unresolved assignments for diagnosis, compares keys without regard to case, and distinguishes the null `(none)` choice from an animation named `"(none)"`. Clearing the assignment also clears StartAnimation; assigning a key retains the authored startup preference. A new template is initially invisible and uses automatic sizing.
 
 The preview uses local geometry and authoring resources and can display a template before a scene exists. Validation checks template configuration and declared physical references. Game code registers the template through SpriteManager when it loads the GSPR.
 
 ## Docking and Studio
 
-Five panes show templates, preview, GTS frame sources, properties and validation.
+Five panes show **Template preview**, **Tilesheets**, **Animations**, **Properties** and **Validation**. There is no separate Templates list. The Tilesheets pane uses the same source tree, resizable divider, virtual frame thumbnails and source toolbar as GANI and GSCN. Select a region to browse frames; double-click a frame to assign it to the current template.
 
-The shell's Working directory pane uses the existing `shell` profile. View > Reset application layout resets the outer shell. Inner layout uses `EditorDockWorkspace("gspr")`; shared DockLayoutStore and DockLayoutPersistence save arrangement and visibility per application. Corrupt/missing preference files fall back to defaults. Preferences never live in GSPR files or beside the executable. Saved documents can be reopened by the separate workspace-session preference.
+The Animations pane shares its physical source tree, logical members, adjustable horizontal divider and ordered frame thumbnails with GSCN. Use Add GANI, Add from GAF, or Remove; a loose-file import includes every GANI member, while packed picks and Working Directory drops select a member. Source imports never assign an animation. Drag an animation's frame thumbnail to assign that GTS frame.
+
+TilesheetSources and AnimationSources belong to the selected SpriteDefinition. Switching definitions replaces both browsers and Properties without changing document contents. Removing a source retains any logical assignment for diagnosis. Imports, removal and assignments support undo/redo; source refresh and external dependency monitoring update previews and available animation keys.
+
+Template preview's **Overlays** dropdown uses the GTS legend, visibility toggles, color swatches and color picker. Selected frame shows rotated render bounds; collision shows effective axis-aligned runtime bounds, including frame or template collision insets. Overhang shows the unrotated runtime footprint after subtracting the source frame's unscaled overhang from rendered bounds (the same metadata used for runtime sorting). Origin and anchor have independent visibility controls. Atlas regions, the frame grid, margins and padding have no world-space representation in this preview and are explicitly disabled. Zoom/Fit includes visible collision geometry. Overlay visibility is local to the preview; colors use the existing shared overlay preference file and legacy fallback, separate from GSPR content. Asset previews retain their existing presentation.
+
+The shell's Working directory pane uses the existing `shell` profile. View > Reset application layout resets the outer shell. Inner layout uses `EditorDockWorkspace("gspr")`; shared DockLayoutStore and DockLayoutPersistence save arrangement and visibility per application. Corrupt/missing layout files fall back to defaults. Older layouts containing the removed Templates pane recover through the shared layout loader; retained pane identifiers are unchanged and the new Animations pane receives a default placement. Docking preferences never live in GSPR files or beside the executable. Saved documents can be reopened by the separate workspace-session preference.
 
 Studio references and hosts the same public `SpriteEditorControl`; it supplies its own outer shell. Studio and standalone GSPR layouts remain independent because the shared preference store scopes them by entry application.
 
@@ -69,7 +75,7 @@ GAF Add/Import and Replace also have document-scoped history. Reviewed archive R
 
 ### Assigning resources by drag and drop
 
-Drop a GTS frame or GANI animation on the active template or its preview. The GSPR records the assignment and its source in one undo step. To instantiate a template in Studio, drag its row onto the selected layer in the GSCN editor. Each drop adds an independent GSCN placement.
+Drop a GTS file from the Working Directory onto **Tilesheets** to add its source without assigning a frame. Drop a loose or packed GANI from the Working Directory onto **Animations** to import it without assigning it. Drop a GTS frame or GANI animation on **Template preview** to assign it to the selected definition. The GSPR records the assignment and its source in one undo step. To instantiate a template in Studio, use **Drag template** on the Template preview toolbar and drop onto the selected layer in the GSCN editor. Save the document first; the handle retains the existing source identity, revision checks and scene placement behavior. Each drop adds an independent GSCN placement.
 
 ## External source changes
 

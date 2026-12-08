@@ -16,6 +16,56 @@ internal sealed class SpritePreviewControl : UserControl
     private readonly PreviewCanvas _canvas = new();
     private readonly ToolStripLabel _dropTarget = new() { Available = false };
     internal Control DropSurface => _canvas;
+    internal PaneToolStrip Toolbar { get; } = new("GsprPreviewToolbar");
+    internal HashSet<OverlayKind> Overlays { get; } =
+        [OverlayKind.SelectedFrame, OverlayKind.Overhang, OverlayKind.Collision, OverlayKind.Origin, OverlayKind.Anchor];
+    private OverlaySettings? _overlaySettings;
+
+    internal void EnableAuthoringOverlays(OverlaySettings? settings = null)
+    {
+        if (_overlaySettings is not null)
+            return;
+
+        _overlaySettings = settings ?? OverlaySettings.Default;
+        _canvas.Colors = _overlaySettings;
+        _canvas.Overlays = Overlays;
+        var menu = OverlayMenu.Create(this, _overlaySettings,
+        [
+            (OverlayKind.Regions, "Regions: atlas only (not applicable)", false),
+            (OverlayKind.SelectedRegion, "Selected region: atlas only (not applicable)", false),
+            (OverlayKind.Frames, "Frames: atlas grid (not applicable)", false),
+            (OverlayKind.SelectedFrame, "Selected frame: rotated render bounds", true),
+            (OverlayKind.Margin, "Margin: atlas layout (not applicable)", false),
+            (OverlayKind.Padding, "Padding: atlas layout (not applicable)", false),
+            (OverlayKind.Overhang, "Overhang: unrotated runtime footprint", true),
+            (OverlayKind.Collision, "Collision: effective axis-aligned bounds", true),
+            (OverlayKind.Origin, "Origin: projected layer origin", true),
+            (OverlayKind.Anchor, "Anchor: sprite placement anchor", true)
+        ], Overlays.Contains, SetOverlayVisible);
+        Toolbar.Items.Add(menu);
+        Toolbar.SetGlyph(menu, pixels => ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Grid, pixels) ?? new Bitmap(pixels, pixels));
+        _overlaySettings.Changed += OverlayColorsChanged;
+    }
+
+    internal void SetOverlayVisible(OverlayKind kind, bool visible)
+    {
+        if (visible)
+            Overlays.Add(kind);
+        else
+            Overlays.Remove(kind);
+
+        _canvas.UpdateExtent();
+    }
+
+    private void OverlayColorsChanged(object? sender, EventArgs e) => _canvas.Invalidate();
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && _overlaySettings is not null)
+            _overlaySettings.Changed -= OverlayColorsChanged;
+
+        base.Dispose(disposing);
+    }
 
     internal void ShowDropTarget(string? name)
     {
@@ -40,7 +90,7 @@ internal sealed class SpritePreviewControl : UserControl
     public SpritePreviewControl()
     {
         Dock = DockStyle.Fill;
-        var bar = new PaneToolStrip("GsprPreviewToolbar");
+        var bar = Toolbar;
         var zoom = new ToolStripComboBox { Width = 80, DropDownStyle = ComboBoxStyle.DropDownList };
 
         var zoomSelector = new ZoomSelector(
@@ -92,6 +142,12 @@ internal sealed class SpritePreviewControl : UserControl
         private SpriteTilesheetSource? _source;
         private ProjectionLayer? _projection;
         private Rectangle _bounds;
+        private Rectangle? _footprint;
+        internal OverlaySettings? Colors;
+        internal HashSet<OverlayKind>? Overlays;
+
+        private bool ShowOverlay(OverlayKind kind) => !AssetPreview && (Overlays?.Contains(kind) ?? true);
+        private Color OverlayColor(OverlayKind kind, Color fallback) => Colors?[kind] ?? fallback;
         private CollisionAdjust? _collision;
         private Point _anchor;
         private PointF _origin;
@@ -152,7 +208,9 @@ internal sealed class SpritePreviewControl : UserControl
                 return;
             }
 
-            _anchor = Point.Empty;
+            _anchor = AssetPreview || _projection is null
+                ? Point.Empty
+                : Point.Round(_projection.GridToWorldPx(PointF.Empty));
 
             _origin = AssetPreview ? PointF.Empty : _projection?.GridToWorldPx(PointF.Empty) ?? PointF.Empty;
             var initial = FrameDefaults(entry?.Frame, initialSource ?? (Equals(entry?.Frame, _frame) ? source : null));
@@ -181,7 +239,8 @@ internal sealed class SpritePreviewControl : UserControl
                         ? sceneLayerSize
                         : frameSize;
 
-            int x = _anchor.X + (entry?.NudgeX ?? 0), y = _anchor.Y + (entry?.NudgeY ?? 0);
+            int x = _anchor.X + (entry?.NudgeX ?? 0);
+            int y = _anchor.Y + (entry?.NudgeY ?? 0);
 
             if (entry is not null && _projection is not null)
             {
@@ -206,34 +265,55 @@ internal sealed class SpritePreviewControl : UserControl
                 size.Width,
                 size.Height);
 
-            // Include the layer origin and rotated corners so position changes stay
-            // visible relative to the layer, and rotation cannot clip the preview.
+            _footprint = null;
+
+            if (_frame is not null && source is not null && source.TryResolve(_frame, out var region, out _) &&
+                region is not null && !region.Overhang.IsEmpty)
+            {
+                // Sprite.DrawLocationWorld already contains the complete rendered image.
+                // Runtime sorting subtracts the frame's unscaled overhang from these bounds.
+                var overhang = region.Overhang;
+                _footprint = Rectangle.FromLTRB(_bounds.Left + overhang.Left, _bounds.Top + overhang.Top,
+                    _bounds.Right - overhang.Right, _bounds.Bottom - overhang.Bottom);
+            }
+
+            UpdateExtent();
+        }
+
+        internal void UpdateExtent()
+        {
             PointF[] corners =
             [
                 new(_bounds.Left, _bounds.Top), new(_bounds.Right, _bounds.Top),
                 new(_bounds.Right, _bounds.Bottom), new(_bounds.Left, _bounds.Bottom)
             ];
-
             using var rotation = new Matrix();
-
-            rotation.RotateAt(
-                entry?.Rotation ?? 0,
-                new PointF(_bounds.X + size.Width / 2f, _bounds.Y + size.Height / 2f));
-
+            rotation.RotateAt(_entry?.Rotation ?? 0,
+                new PointF(_bounds.X + _bounds.Width / 2f, _bounds.Y + _bounds.Height / 2f));
             rotation.TransformPoints(corners);
+            var extent = RectangleF.FromLTRB(corners.Min(point => point.X), corners.Min(point => point.Y),
+                corners.Max(point => point.X), corners.Max(point => point.Y));
 
-            _extent = RectangleF.FromLTRB(
-                Math.Min(Math.Min(corners.Min(point => point.X), _anchor.X), _origin.X) - 8,
-                Math.Min(Math.Min(corners.Min(point => point.Y), _anchor.Y), _origin.Y) - 8,
-                Math.Max(Math.Max(corners.Max(point => point.X), _anchor.X), _origin.X) + 8,
-                Math.Max(Math.Max(corners.Max(point => point.Y), _anchor.Y), _origin.Y) + 8);
+            if (ShowOverlay(OverlayKind.Origin))
+                extent = RectangleF.Union(extent, new RectangleF(_origin.X - 4, _origin.Y - 4, 8, 8));
 
-            if (AssetPreview)
-                _extent = RectangleF.FromLTRB(
-                    corners.Min(point => point.X) - 8,
-                    corners.Min(point => point.Y) - 8,
-                    corners.Max(point => point.X) + 8,
-                    corners.Max(point => point.Y) + 8);
+            if (ShowOverlay(OverlayKind.Anchor))
+                extent = RectangleF.Union(extent, new RectangleF(_anchor.X - 6, _anchor.Y - 6, 12, 12));
+
+            if (Colors is not null && ShowOverlay(OverlayKind.Overhang) &&
+                _footprint is { Width: > 0, Height: > 0 } footprint)
+                extent = RectangleF.Union(extent, footprint);
+
+            if (Colors is not null && ShowOverlay(OverlayKind.Collision) && _collision is { } adjustment)
+            {
+                var collision = adjustment.ApplyTo(_bounds);
+
+                if (collision.Width > 0 && collision.Height > 0)
+                    extent = RectangleF.Union(extent, collision);
+            }
+
+            extent.Inflate(8, 8);
+            _extent = extent;
 
             if (_fit)
                 Fit();
@@ -295,30 +375,21 @@ internal sealed class SpritePreviewControl : UserControl
             g.ScaleTransform(Zoom, Zoom);
             g.TranslateTransform(-_extent.Left, -_extent.Top);
 
-            if (!AssetPreview)
+            if (ShowOverlay(OverlayKind.Origin))
             {
-                g.DrawLine(Pens.SlateGray, _origin, _anchor);
+                using var origin = new Pen(OverlayColor(OverlayKind.Origin, Color.SlateGray));
 
-                g.DrawEllipse(
-                    Pens.SlateGray,
-                    _origin.X - 4,
-                    _origin.Y - 4,
-                    8,
-                    8);
+                if (ShowOverlay(OverlayKind.Anchor))
+                    g.DrawLine(origin, _origin, _anchor);
 
-                g.DrawLine(
-                    Pens.Gold,
-                    _anchor.X - 6,
-                    _anchor.Y,
-                    _anchor.X + 6,
-                    _anchor.Y);
+                g.DrawEllipse(origin, _origin.X - 4, _origin.Y - 4, 8, 8);
+            }
 
-                g.DrawLine(
-                    Pens.Gold,
-                    _anchor.X,
-                    _anchor.Y - 6,
-                    _anchor.X,
-                    _anchor.Y + 6);
+            if (ShowOverlay(OverlayKind.Anchor))
+            {
+                using var anchor = new Pen(OverlayColor(OverlayKind.Anchor, Color.Gold));
+                g.DrawLine(anchor, _anchor.X - 6, _anchor.Y, _anchor.X + 6, _anchor.Y);
+                g.DrawLine(anchor, _anchor.X, _anchor.Y - 6, _anchor.X, _anchor.Y + 6);
             }
 
             var state = g.Save();
@@ -337,18 +408,31 @@ internal sealed class SpritePreviewControl : UserControl
                     bounds,
                     GraphicsUnit.Pixel);
 
-            if (!AssetPreview)
-                g.DrawRectangle(Pens.Gray, _bounds);
+            if (ShowOverlay(OverlayKind.SelectedFrame))
+            {
+                using var outline = new Pen(OverlayColor(OverlayKind.SelectedFrame, Color.Gray));
+                g.DrawRectangle(outline, _bounds);
+            }
 
             g.Restore(state);
 
+            if (Colors is not null && ShowOverlay(OverlayKind.Overhang) &&
+                _footprint is { Width: > 0, Height: > 0 } footprint)
+            {
+                using var overhang = new Pen(Colors[OverlayKind.Overhang]) { DashStyle = DashStyle.Dash };
+                g.DrawRectangle(overhang, footprint);
+            }
+
             // Runtime Tile.CollisionArea is axis-aligned and uses the logical draw bounds.
-            if (!AssetPreview && _collision is { } adjustment)
+            if (ShowOverlay(OverlayKind.Collision) && _collision is { } adjustment)
             {
                 var collision = adjustment.ApplyTo(_bounds);
 
                 if (collision.Width > 0 && collision.Height > 0)
-                    g.DrawRectangle(Pens.LimeGreen, collision);
+                {
+                    using var outline = new Pen(OverlayColor(OverlayKind.Collision, Color.LimeGreen));
+                    g.DrawRectangle(outline, collision);
+                }
             }
         }
 

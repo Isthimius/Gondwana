@@ -122,7 +122,7 @@ public sealed partial class CompositionTests
         var spriteDocument = studio.OpenDocument(gspr);
         Application.DoEvents();
         var editor = Assert.IsType<SpriteEditorControl>(spriteDocument.Document.Editor);
-        var list = (ListBox)typeof(SpriteEditorControl).GetField("_sprites", Private)!.GetValue(editor)!;
+        var target = ((SpritePreviewControl)typeof(SpriteEditorControl).GetField("_preview", Private)!.GetValue(editor)!).DropSurface;
         var sprite = Assert.IsType<SpriteDefinition>(editor.SelectedTemplate);
         int selections = 0;
 
@@ -143,8 +143,7 @@ public sealed partial class CompositionTests
         void Drop(ResourceAddress address, int expectedSelections)
         {
             var data = Assert.IsAssignableFrom<ResourceDragData>(studio.CreateResourceDrag(address));
-            var bounds = list.GetItemRectangle(0);
-            var point = list.PointToScreen(new Point(10, bounds.Top + bounds.Height / 2));
+            var point = target.PointToScreen(new Point(10, 10));
 
             var args = new DragEventArgs(
                 data,
@@ -155,10 +154,10 @@ public sealed partial class CompositionTests
                 DragDropEffects.None);
 
             int before = selections;
-            typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(list, [args]);
+            typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(target, [args]);
             Assert.Equal(DragDropEffects.Copy, args.Effect);
             Assert.Equal(before, selections);
-            typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(list, [args]);
+            typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(target, [args]);
             Assert.Equal(DragDropEffects.Copy, args.Effect);
             Assert.Equal(before + expectedSelections, selections);
             Application.DoEvents();
@@ -166,6 +165,32 @@ public sealed partial class CompositionTests
 
         var frameAddress =
             Assert.IsType<ResourceAddress>(MainForm.DirectoryDragAddress(new TreeNode("Atlas") { Tag = gts }));
+
+        Assert.True(editor.ShowPane("Tilesheets"));
+        Application.DoEvents();
+        var frames = (TreeView)typeof(SpriteEditorControl).GetField("_sourceTree", Private)!.GetValue(editor)!;
+        var sourcePoint = frames.PointToScreen(new Point(10, 10));
+        var sourceDrop = new DragEventArgs(
+            studio.CreateResourceDrag(frameAddress),
+            0,
+            sourcePoint.X,
+            sourcePoint.Y,
+            DragDropEffects.Copy,
+            DragDropEffects.None);
+
+        int beforeSourceDrop = selections;
+        typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(frames, [sourceDrop]);
+        Assert.Equal(DragDropEffects.Copy, sourceDrop.Effect);
+        Assert.Equal(beforeSourceDrop, selections);
+        typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(frames, [sourceDrop]);
+        Assert.Equal(DragDropEffects.Copy, sourceDrop.Effect);
+        Assert.Equal(beforeSourceDrop + 1, selections);
+        Application.DoEvents();
+        Assert.Null(sprite.Frame);
+        Assert.Equal("terrain", Assert.Single(sprite.TilesheetSources).Tilesheet);
+        editor.Document.History.Undo();
+        Application.DoEvents();
+        Assert.Empty(sprite.TilesheetSources);
 
         Drop(frameAddress, 2);
 
@@ -224,6 +249,236 @@ public sealed partial class CompositionTests
         Assert.Single(animationEditor.Document.Definition.TilesheetSources);
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DirectorySourceDropsImportMembersWithoutChangingFramesOrTiles(bool packed) => RunSta(root =>
+    {
+        const string sheetEntry = "tiles/atlas.gts";
+        const string animationEntry = "animations/torch.gani";
+        const string imageEntry = "images/atlas.png";
+        string gts = Path.Combine(root, "atlas.gts");
+        string gani = Path.Combine(root, "torch.gani");
+        string gaf = Path.Combine(root, "sources.gaf");
+
+        var sheet = new TilesheetDefinition
+        {
+            Name = "terrain",
+            Image = packed ? new() { AssetEntryName = imageEntry } : new() { FilePath = "atlas.png" },
+            Regions =
+            [
+                new()
+                {
+                    Name = "ground",
+                    Area = new Rectangle(0, 0, 32, 32),
+                    TileSize = new Size(16, 16)
+                }
+            ]
+        };
+
+        var cycle = new AnimationDefinition
+        {
+            Key = "torch.burn",
+            ThrottleTime = .1,
+            TilesheetSources =
+            [
+                packed
+                    ? AnimationTilesheetSourceDefinition.Packed("terrain", "sources.gaf", sheetEntry)
+                    : AnimationTilesheetSourceDefinition.Loose("terrain", "atlas.gts")
+            ],
+            Frames = [new() { Tilesheet = "terrain", RegionName = "ground" }]
+        };
+
+        using (var bitmap = new Bitmap(32, 32))
+        {
+            if (packed)
+            {
+                using var archive = AssetsFile.LoadOrCreate(gaf, password: null, encrypt: false, register: false);
+                using var png = new MemoryStream();
+                bitmap.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+                png.Position = 0;
+                archive.Add(AssetTypes.Image, imageEntry, png);
+                Add(AssetTypes.TilesheetDefinition, sheetEntry, TilesheetDefinitionSerializer.Instance.ToDocumentJson(
+                    new() { Definitions = [new() { Name = "other" }, sheet] }));
+                Add(AssetTypes.AnimationDefinition, animationEntry, AnimationDefinitionSerializer.Instance.ToDocumentJson(
+                    new() { Definitions = [new() { Key = "other" }, cycle] }));
+                archive.Save();
+
+                void Add(AssetTypes type, string entry, string json)
+                {
+                    using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+                    archive.Add(type, entry, stream);
+                }
+            }
+            else
+            {
+                bitmap.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
+                TilesheetDefinitionSerializer.Instance.SaveAll(gts, [new() { Name = "other" }, sheet]);
+                AnimationDefinitionSerializer.Instance.SaveAll(gani, [new() { Key = "other" }, cycle]);
+            }
+        }
+
+        ResourceAddress Address(AssetTypes type, string path, string entry)
+        {
+            var node = new TreeNode(Path.GetFileName(path))
+            {
+                Tag = packed ? new PackedAssetNodeIdentity(gaf, type, entry) : path
+            };
+
+            return Assert.IsType<ResourceAddress>(MainForm.DirectoryDragAddress(node));
+        }
+
+        var gtsAddress = Address(AssetTypes.TilesheetDefinition, gts, sheetEntry);
+        var ganiAddress = Address(AssetTypes.AnimationDefinition, gani, animationEntry);
+
+        using var studio = Host(root);
+        int selections = 0;
+        bool cancel = false;
+        studio.ChooseDragItem = (_, _, choices) =>
+        {
+            selections++;
+            Assert.Equal(2, choices.Count);
+            return cancel ? null : choices[1];
+        };
+        studio.ChooseDragCoordinates = (_, _, _) =>
+            throw new InvalidOperationException("Source imports must not ask for frame coordinates.");
+
+        const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        DragDropEffects Drop(Control target, ResourceAddress address)
+        {
+            var point = target.PointToScreen(new Point(10, 10));
+            var args = new DragEventArgs(
+                studio.CreateResourceDrag(address),
+                0,
+                point.X,
+                point.Y,
+                DragDropEffects.Copy,
+                DragDropEffects.None);
+
+            int before = selections;
+            typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(target, [args]);
+            typeof(Control).GetMethod("OnDragOver", Private)!.Invoke(target, [args]);
+            Assert.Equal(before, selections);
+            typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(target, [args]);
+            Application.DoEvents();
+            return args.Effect;
+        }
+
+        var animation = Assert.IsType<AnimationEditorControl>(studio.NewDocument("gani").Document.Editor);
+        Assert.True(animation.ShowPane("Tilesheets"));
+        Application.DoEvents();
+        animation.Document.History.ResetSaved();
+        var ganiTree = (TreeView)typeof(AnimationEditorControl).GetField("_sourceTree", Private)!.GetValue(animation)!;
+
+        cancel = true;
+        Assert.Equal(DragDropEffects.None, Drop(ganiTree, gtsAddress));
+        Assert.False(animation.Document.IsDirty);
+        Assert.Empty(animation.Definition.TilesheetSources);
+        cancel = false;
+        Assert.Equal(DragDropEffects.Copy, Drop(ganiTree, gtsAddress));
+        var ganiSource = Assert.Single(animation.Definition.TilesheetSources);
+        Assert.Equal("terrain", ganiSource.Tilesheet);
+        Assert.Equal(packed ? sheetEntry : null, ganiSource.AssetEntryName);
+        Assert.Empty(animation.Definition.Frames);
+        Assert.Single(ganiTree.Nodes.Cast<TreeNode>());
+        Assert.True(animation.Document.History.CanUndo);
+        animation.Document.History.Undo();
+        Application.DoEvents();
+        Assert.Empty(animation.Definition.TilesheetSources);
+        Assert.False(animation.Document.IsDirty);
+        animation.Document.History.Redo();
+        Application.DoEvents();
+        Assert.Single(animation.Definition.TilesheetSources);
+
+        var scene = Assert.IsType<SceneEditorControl>(studio.NewDocument("gscn").Document.Editor);
+        Assert.True(scene.ShowPane("Tilesheets"));
+        Application.DoEvents();
+        scene.Document.History.ResetSaved();
+        var sceneFrames = (ListView)typeof(SceneEditorControl).GetField("_sourceFrames", Private)!.GetValue(scene)!;
+        var sceneTree = (TreeView)typeof(SceneEditorControl).GetField("_sourceTree", Private)!.GetValue(scene)!;
+        var sourceBrowser = Assert.IsType<TilesheetSourceBrowser>(sceneTree.Parent);
+        // The lower frame list may be clipped in the Studio host's default test-window layout.
+        // Use the visible source tree for the initial import.
+        Assert.Equal(DragDropEffects.Copy, Drop(sceneTree, gtsAddress));
+        var sceneSheet = Assert.Single(scene.Definition.TilesheetSources);
+        Assert.Equal("terrain", sceneSheet.Tilesheet);
+        Assert.Equal(packed ? sheetEntry : null, sceneSheet.AssetEntryName);
+        Assert.Equal(4, sceneFrames.VirtualListSize);
+
+        Assert.True(scene.ShowPane("Animations"));
+        Application.DoEvents();
+        var animationTree = (TreeView)typeof(SceneEditorControl).GetProperty("AnimationTree", Private)!.GetValue(scene)!;
+        Assert.True(sourceBrowser.SelectFrame(1, 1));
+        Assert.Equal(3, Assert.Single(sceneFrames.SelectedIndices.Cast<int>()));
+        Assert.Equal(DragDropEffects.None, Drop(animationTree, gtsAddress));
+        Assert.Equal(DragDropEffects.Copy, Drop(animationTree, ganiAddress));
+        Assert.Equal(3, Assert.Single(sceneFrames.SelectedIndices.Cast<int>()));
+        var brush = Assert.IsType<TilesheetFrameDrag>(typeof(SceneEditorControl)
+            .GetMethod("CreateSourceFrameDrag", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, [sceneFrames.Items[3]]));
+        Assert.Equal(("ground", 1, 1), (brush.RegionName, brush.X, brush.Y));
+        var sceneCycle = Assert.Single(scene.Definition.AnimationSources);
+        Assert.Equal("torch.burn", sceneCycle.AnimationKey);
+        Assert.Equal(packed ? animationEntry : null, sceneCycle.AssetEntryName);
+        Assert.Single(animationTree.Nodes.Cast<TreeNode>());
+        Assert.Empty(scene.Definition.Layers.SelectMany(layer => layer.Tiles));
+        Assert.Equal(DragDropEffects.None, Drop(animationTree, ganiAddress));
+        Assert.Single(scene.Definition.AnimationSources);
+        scene.Document.History.Undo();
+        Application.DoEvents();
+        Assert.Empty(scene.Definition.AnimationSources);
+        Assert.Empty(animationTree.Nodes);
+        Assert.Single(scene.Definition.TilesheetSources);
+        Assert.Equal(3, Assert.Single(sceneFrames.SelectedIndices.Cast<int>()));
+        scene.Document.History.Undo();
+        Application.DoEvents();
+        Assert.Empty(scene.Definition.TilesheetSources);
+        Assert.False(scene.Document.IsDirty);
+        scene.Document.History.Redo();
+        scene.Document.History.Redo();
+        Application.DoEvents();
+        Assert.Single(scene.Definition.TilesheetSources);
+        Assert.Single(scene.Definition.AnimationSources);
+        Assert.Empty(scene.Definition.Layers.SelectMany(layer => layer.Tiles));
+    });
+
+    [Theory]
+    [InlineData(96)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void FrameCoordinatePickerLayoutScalesWithoutClipping(int dpi) => RunSta(_ =>
+    {
+        using var dialog = MainForm.CreateCoordinatePicker(dpi, 12, 8, out var column, out var row);
+        dialog.PerformLayout();
+
+        var layout = Assert.Single(dialog.Controls.OfType<TableLayoutPanel>());
+        layout.PerformLayout();
+        var assign = Assert.IsType<Button>(dialog.AcceptButton);
+        var cancel = Assert.IsType<Button>(dialog.CancelButton);
+        var columnLabel = layout.Controls.OfType<Label>().Single(label => label.Text == "Column (X)");
+        var rowLabel = layout.Controls.OfType<Label>().Single(label => label.Text == "Row (Y)");
+
+        Assert.Equal(new Size(460 * dpi / 96, 180 * dpi / 96), dialog.ClientSize);
+        Assert.Equal(AutoScaleMode.None, dialog.AutoScaleMode);
+        Assert.Equal(11m, column.Maximum);
+        Assert.Equal(7m, row.Maximum);
+        Assert.Equal(DialogResult.OK, assign.DialogResult);
+        Assert.Equal(DialogResult.Cancel, cancel.DialogResult);
+
+        foreach (Control control in layout.Controls)
+            Assert.True(layout.ClientRectangle.Contains(control.Bounds));
+
+        Assert.True(columnLabel.Right <= column.Left);
+        Assert.True(rowLabel.Right <= row.Left);
+        Assert.True(column.Bottom < row.Top);
+        Assert.True(row.Bottom < assign.Top);
+        Assert.True(assign.Right < cancel.Left);
+        Assert.Equal(assign.Top, cancel.Top);
+        Assert.Equal(new Size(112 * dpi / 96, 40 * dpi / 96), assign.Size);
+        Assert.Equal(assign.Size, cancel.Size);
+    });
+
     [Fact]
     public void FramePickerRejectsAnImageReplacedDuringSelection() => RunSta(root =>
     {
@@ -276,8 +531,8 @@ public sealed partial class CompositionTests
         };
 
         const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-        var list = (ListBox)typeof(SpriteEditorControl).GetField("_sprites", Private)!.GetValue(editor)!;
-        var point = list.PointToScreen(new Point(10, list.GetItemRectangle(0).Height / 2));
+        var target = ((SpritePreviewControl)typeof(SpriteEditorControl).GetField("_preview", Private)!.GetValue(editor)!).DropSurface;
+        var point = target.PointToScreen(new Point(10, 10));
         var address = new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, gts));
 
         var args = new DragEventArgs(
@@ -288,9 +543,9 @@ public sealed partial class CompositionTests
             DragDropEffects.Copy,
             DragDropEffects.None);
 
-        typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(list, [args]);
+        typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(target, [args]);
         Assert.Equal(DragDropEffects.Copy, args.Effect);
-        typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(list, [args]);
+        typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(target, [args]);
 
         Assert.Equal(DragDropEffects.None, args.Effect);
         var validation = (TextBox)typeof(SpriteEditorControl).GetField("_validation", Private)!.GetValue(editor)!;

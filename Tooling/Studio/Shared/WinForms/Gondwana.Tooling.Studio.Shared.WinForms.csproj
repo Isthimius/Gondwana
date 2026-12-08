@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <RootNamespace>$(MSBuildProjectName)</RootNamespace>
         <AssemblyName>$(MSBuildProjectName)</AssemblyName>
@@ -23,6 +23,8 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Tilesheets.WinForms" />
+        <InternalsVisibleTo Include="Gondwana.Tooling.Tilesheets.WinForms.Tests" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Assets.WinForms" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Audio.WinForms" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Animations.WinForms" />

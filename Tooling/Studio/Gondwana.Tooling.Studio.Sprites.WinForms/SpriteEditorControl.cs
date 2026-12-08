@@ -5,9 +5,7 @@ using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
-using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
-using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Tilesheets.Sources;
 using WeifenLuo.WinFormsUI.Docking;
@@ -21,18 +19,11 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     internal AssetPackageCatalog SourcePackages => _packages;
 
-    private sealed record AnimationChoice(string? Key)
-    {
-        /// <summary>Returns the animation key, or the no-selection label.</summary>
-        /// <returns>The key or <c>(none)</c>.</returns>
-        public override string ToString() => Key ?? "(none)";
-    }
-
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } = Array.AsReadOnly(
         new[]
         {
-            "Templates", "Template preview", "GTS frame sources", "Properties", "Validation"
+            "Template preview", "Tilesheets", "Animations", "Properties", "Validation"
         });
 
     /// <summary>Gets the mutable authoring document displayed by this editor.</summary>
@@ -41,8 +32,9 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     private readonly AssetPackageCatalog _packages;
     private readonly bool _ownsPackages;
     private readonly EditorDockWorkspace _workspace = new("gspr");
-    private readonly SpriteDropList _sprites = new() { Dock = DockStyle.Fill, DisplayMember = "Key" };
-    private readonly TreeView _frames = new() { Dock = DockStyle.Fill, HideSelection = false };
+    private readonly TilesheetSourceBrowser _sourceBrowser = new();
+    private readonly TreeView _sourceTree;
+    private readonly ListView _sourceFrames;
 
     private readonly PropertyGrid _properties = new()
     { Dock = DockStyle.Fill, PropertySort = PropertySort.Categorized };
@@ -52,25 +44,26 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private readonly SpritePreviewControl _preview = new();
     private readonly List<SpriteTilesheetSource> _sources = [];
-    private readonly ImageList _thumbnails = new() { ImageSize = new Size(32, 32), ColorDepth = ColorDepth.Depth32Bit };
     private readonly List<AnimationDefinition> _animationDefinitions = [];
+    private readonly AnimationSourceBrowser<AnimationDefinition> _animationBrowser;
+    private readonly Dictionary<string, AuthoringResource> _animationResources = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly Dictionary<string, List<SpriteTilesheetSource>> _animationTilesheets =
         new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly ComboBox _animationPicker = new() { Width = 165, DropDownStyle = ComboBoxStyle.DropDownList };
-    private bool _syncingAnimationPicker;
     private readonly List<string> _sourceWarnings = [];
     private readonly Dictionary<object, List<string>> _sourceLoadWarnings = new(ReferenceEqualityComparer.Instance);
+    private readonly List<string> _animationFrameWarnings = [];
 
     /// <summary>Whether all declared authoring sources loaded without warnings or errors.</summary>
-    public bool SourcesLoadedSuccessfully => _sourceLoadWarnings.Count == 0 && _sourceWarnings.Count == 0;
+    public bool SourcesLoadedSuccessfully => _sourceLoadWarnings.Count == 0 && _sourceWarnings.Count == 0 &&
+                                             _animationFrameWarnings.Count == 0;
 
     private readonly HashSet<string> _loadedTilesheetPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _loadedAnimationPaths = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets the selected reusable template.</summary>
-    public SpriteDefinition? SelectedTemplate => _sprites.SelectedItem as SpriteDefinition;
+    public SpriteDefinition SelectedTemplate => Document.SelectedDefinition;
 
     /// <summary>Creates an editor with its own asset-package cache.</summary>
     /// <param name="document">The mutable document to edit.</param>
@@ -86,118 +79,35 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         _packages = packages ?? PackedResourcePicker.CreateCatalog(this);
         _ownsPackages = packages is null;
         Document = document;
+        _animationBrowser = new AnimationSourceBrowser<AnimationDefinition>(
+            definition => definition, definition => _animationResources[definition.Key], ResolveAnimationBrowserFrame);
         var shortcuts = UndoRedoMenu.Route(this, () => Document.History, CommitEdits);
         Disposed += (_, _) => shortcuts.Dispose();
-        _frames.ImageList = _thumbnails;
+        _sourceTree = _sourceBrowser.SourceTree;
+        _sourceFrames = _sourceBrowser.Frames;
+        ConfigureSourceBrowser();
         Dock = DockStyle.Fill;
         Controls.Add(_workspace);
-        // Keep the sprite drop list usable in narrow dock panes: overflow
-        // commands horizontally instead of consuming the list with wrapped rows.
-        var toolbar = new PaneToolStrip("GsprSpritesToolbar") { CanOverflow = true };
-
-        void Button(string title, Action action, ToolbarGlyphs.EditingCommand command, bool showText = false) =>
-            toolbar.AddCommand(title, command, (_, _) => action(), showText);
-
-        Button("Reload sources", ReloadSources, ToolbarGlyphs.EditingCommand.Reload);
-        Button(
-            "Add GANI…",
-            () =>
-            {
-                using var dialog = new OpenFileDialog { Filter = "Gondwana animations|*.gani", Multiselect = true };
-
-                if (dialog.ShowDialog(this) == DialogResult.OK)
-                {
-                    TryLoad(() => AddAnimationSources(dialog.FileNames));
-                    UpdateValidation();
-                }
-            },
-            ToolbarGlyphs.EditingCommand.Add,
-            showText: true);
-
-        Button(
-            "GANI from GAF…",
-            () => PackedResourcePicker.PickAndApply(
-                this,
-                _packages,
-                Document.BaseDirectory,
-                AssetTypes.AnimationDefinition,
-                AddPackedAnimationSource),
-            ToolbarGlyphs.EditingCommand.GafImage,
-            showText: true);
-
-        // Keep the interactive animation selector on the toolbar when command buttons overflow.
-        toolbar.Items.Add(new ToolStripLabel("Animation:") { Overflow = ToolStripItemOverflow.Never });
-        var animationHost = new ToolStripControlHost(_animationPicker)
-        {
-            AutoSize = false,
-            Overflow = ToolStripItemOverflow.Never
-        };
-        toolbar.Items.Add(animationHost);
-        toolbar.SetLogicalWidth(animationHost, 165);
-
-        _animationPicker.SelectedIndexChanged += (_, _) =>
-        {
-            if (_syncingAnimationPicker || SelectedTemplate is not { } entry ||
-                _animationPicker.SelectedItem is not AnimationChoice selected)
-                return;
-
-            string? key = selected.Key;
-
-            if (entry.AnimationKey == key)
-                return;
-
-            Document.AssignAnimation(entry, key);
-            RefreshSelection();
-        };
-
-        var sprites = _workspace.AddPane(
-            "sprites",
-            PaneNames[0],
-            _sprites,
-            toolbar);
-
-        var preview = _workspace.AddPane("sprite-preview", PaneNames[1], _preview);
-
-        var frames = _workspace.AddPane(
-            "gts-sources",
-            PaneNames[2],
-            _frames,
-            SourceToolbar(
-                "Add GTS…",
-                "GTS|*.gts",
-                AddTilesheetSources,
-                AssetTypes.TilesheetDefinition,
-                AddPackedTilesheetSource));
-
-        var properties = _workspace.AddPane("properties", PaneNames[3], _properties);
-        var validation = _workspace.AddPane("validation", PaneNames[4], _validation);
-        _workspace.Place(sprites, () => sprites.Show(_workspace.DockPanel, DockState.Document));
-        _workspace.Place(preview, () => preview.Show(sprites.Pane, DockAlignment.Right, 0.7));
+        var preview = _workspace.AddPane("sprite-preview", "Template preview", _preview);
+        var frames = _workspace.AddPane("gts-sources", "Tilesheets", _sourceBrowser, BuildSourceToolbar());
+        var animations = _workspace.AddPane("gani-animations", "Animations", _animationBrowser, BuildAnimationToolbar());
+        var properties = _workspace.AddPane("properties", "Properties", _properties);
+        var validation = _workspace.AddPane("validation", "Validation", _validation);
+        _workspace.Place(preview, () => preview.Show(_workspace.DockPanel, DockState.Document));
         _workspace.Place(properties, () => properties.Show(preview.Pane, DockAlignment.Right, 0.3));
         _workspace.Place(frames, () => frames.Show(preview.Pane, DockAlignment.Bottom, 0.4));
+        _workspace.Place(animations, () => animations.Show(frames.Pane, DockAlignment.Right, 0.5));
         _workspace.Place(validation, () => validation.Show(properties.Pane, DockAlignment.Bottom, 0.4));
         _workspace.InitializeLayout();
-        _sprites.SelectedIndexChanged += (_, _) =>
-        {
-            if (SelectedTemplate is { } selected && !ReferenceEquals(Document.Definition, selected))
-                SelectDefinition(selected);
-        };
-        _properties.PropertyValueChanged += (_, _) => RefreshEntries();
-
-        _frames.NodeMouseDoubleClick += (_, e) =>
-        {
-            if (SelectedTemplate is { } entry && e.Node.Tag is SpriteFrameDefinition frame)
-            {
-                Document.AssignFrame(entry, frame);
-                RefreshSelection();
-            }
-        };
+        _preview.EnableAuthoringOverlays();
+        _preview.Toolbar.Items.Add(CreateTemplateDragHandle());
+        _properties.PropertyValueChanged += (_, _) => RefreshSelection();
 
         WireResourceDragDrop();
         Document.Changed += DocumentChanged;
         LoadSources();
         RememberDisplayedSources();
-        RefreshEntries();
+        RefreshSelection();
 
         var definitionBar = new DefinitionSelectionBar<SpriteDefinition>(
             () => Document.Definitions,
@@ -212,40 +122,11 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
             "gspr",
             (path, select) => Document.ImportDefinitions(path, select));
 
+        definitionBar.UseModalRenameAfterSelector();
         Controls.Add(definitionBar);
         Document.Changed += definitionBar.RefreshMembers;
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
-        NavigationSizing.Attach(_frames);
         ToolingAppearance.Apply(this);
-    }
-
-    private Control SourceToolbar(
-        string title,
-        string filter,
-        Action<IEnumerable<string>> add,
-        AssetTypes type,
-        Action<PackedResourceSelection> addPacked)
-    {
-        var bar = new PaneToolStrip("GsprGtsSourcesToolbar");
-        bar.AddCommand(title, ToolbarGlyphs.EditingCommand.Add, (_, _) =>
-        {
-            using var dialog = new OpenFileDialog { Filter = filter, Multiselect = true };
-
-            if (dialog.ShowDialog(this) == DialogResult.OK)
-            {
-                TryLoad(() => add(dialog.FileNames));
-                UpdateValidation();
-            }
-        }, showText: true);
-
-        bar.AddCommand("Add from GAF…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) => PackedResourcePicker.PickAndApply(
-            this,
-            _packages,
-            Document.BaseDirectory,
-            type,
-            addPacked), showText: true);
-
-        return bar;
     }
 
     /// <summary>Clears the package cache, releases loaded previews, and reloads the document's declared sources.</summary>
@@ -253,29 +134,13 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     public void ReloadSources()
     {
         _packages.Clear();
-
-        foreach (var source in _sources)
-            source.Dispose();
-
-        ClearAnimationTilesheets();
-        _sources.Clear();
-        _animationDefinitions.Clear();
-        _sourceWarnings.Clear();
-        _sourceLoadWarnings.Clear();
-        _loadedTilesheetPaths.Clear();
-        _loadedAnimationPaths.Clear();
-        _frames.Nodes.Clear();
-        _thumbnails.Images.Clear();
-        NavigationSizing.RefreshImages(_frames);
-        LoadSources();
-        RefreshEntries();
-        RememberDisplayedSources();
+        RefreshSelectedDefinition();
     }
 
     /// <summary>Selects an owned definition and refreshes its source previews and controls without reloading or saving the document.</summary>
     public void SelectDefinition(SpriteDefinition definition)
     {
-        if (ReferenceEquals(Document.SelectedDefinition, definition) && ReferenceEquals(SelectedTemplate, definition))
+        if (ReferenceEquals(Document.SelectedDefinition, definition) && ReferenceEquals(_historyDefinition, definition))
             return;
 
         if (!ReferenceEquals(Document.SelectedDefinition, definition))
@@ -286,21 +151,24 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private void RefreshSelectedDefinition()
     {
+        _preview.SetSelection(null, null, null);
+        ClearTilesheetBrowser();
+        _animationBrowser.RefreshSources([]);
+
         foreach (var source in _sources)
             source.Dispose();
 
         ClearAnimationTilesheets();
         _sources.Clear();
         _animationDefinitions.Clear();
+        _animationResources.Clear();
         _sourceWarnings.Clear();
         _sourceLoadWarnings.Clear();
+        _animationFrameWarnings.Clear();
         _loadedTilesheetPaths.Clear();
         _loadedAnimationPaths.Clear();
-        _frames.Nodes.Clear();
-        _thumbnails.Images.Clear();
-        NavigationSizing.RefreshImages(_frames);
         LoadSources();
-        RefreshEntries();
+        RefreshSelection();
         RememberDisplayedSources();
     }
 
@@ -358,24 +226,10 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         selection.Validate(_packages, AssetTypes.TilesheetDefinition);
         var resource = selection.Resource;
 
-        var source = SpriteTilesheetSource.LoadPacked(
-            resource.Path,
-            resource.EntryName!,
-            selection.Member!,
-            _packages);
-
-        try
-        {
-            Document.AddPackedTilesheetSource(selection.Member!, resource.Path, resource.EntryName!);
-        }
-        catch
-        {
-            source.Dispose();
-            throw;
-        }
-
-        AddTilesheetDefinition(source);
-        RefreshSelection();
+        using var prepared = SpriteTilesheetSource.LoadPacked(
+            resource.Path, resource.EntryName!, selection.Member!, _packages);
+        Document.AddPackedTilesheetSource(selection.Member!, resource.Path, resource.EntryName!);
+        RefreshSelectedDefinition();
     }
 
     /// <summary>Validates and adds one packed animation member using its own dependencies for previews.</summary>
@@ -383,10 +237,9 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     {
         selection.Validate(_packages, AssetTypes.AnimationDefinition);
         var resource = selection.Resource;
-        var definition = new AuthoringResourceResolver(_packages).LoadAnimation(resource, selection.Member);
+        new AuthoringResourceResolver(_packages).LoadAnimation(resource, selection.Member);
         Document.AddPackedAnimationSource(selection.Member!, resource.Path, resource.EntryName!);
-        AddAnimationDefinition(definition, resource);
-        RefreshSelection();
+        RefreshSelectedDefinition();
     }
 
     private void TryLoad(Action action, object? source = null)
@@ -420,16 +273,12 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         {
             foreach (var path in paths)
                 foreach (var member in AnimationDefinitionSerializer.Instance.LoadAll(path))
-                {
-                    LoadAnimation(path, member.Key);
                     Document.SetLooseAnimationSource(member.Key, path);
-                }
-
-            RefreshSelection();
         }
         finally
         {
             transaction.Commit();
+            RefreshSelectedDefinition();
         }
     }
 
@@ -458,6 +307,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         }
 
         _animationDefinitions.Add(definition);
+        _animationResources[definition.Key] = resource;
         var sheets = new List<SpriteTilesheetSource>();
         _animationTilesheets[definition.Key] = sheets;
 
@@ -482,16 +332,12 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         {
             foreach (var path in paths)
                 foreach (var member in TilesheetDefinitionSerializer.Instance.LoadAll(path))
-                {
-                    var source = LoadTilesheet(path, member.Name);
-                    Document.SetLooseTilesheetSource(source.Definition.Name, path);
-                }
-
-            RefreshSelection();
+                    Document.SetLooseTilesheetSource(member.Name, path);
         }
         finally
         {
             transaction.Commit();
+            RefreshSelectedDefinition();
         }
     }
 
@@ -517,93 +363,11 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         AddTilesheetNode(source);
     }
 
-    private void AddTilesheetNode(SpriteTilesheetSource source)
-    {
-        var root = _frames.Nodes.Add(source.Definition.Name);
-        root.Tag = source;
-
-        foreach (var region in source.Definition.Regions)
-        {
-            var node = root.Nodes.Add(region.Name);
-            var (columns, rows) = TilesheetDefinitionValidator.GridSize(region);
-
-            for (int y = 0; y < rows; y++)
-                for (int x = 0; x < columns; x++)
-                {
-                    var frameNode = new TreeNode($"{x}, {y}") { Tag = source.CreateFrame(region, x, y) };
-
-                    if (source.Image is { } image)
-                    {
-                        using var thumbnail = new Bitmap(32, 32);
-                        using var graphics = Graphics.FromImage(thumbnail);
-
-                        graphics.DrawImage(
-                            image,
-                            new Rectangle(
-                                0,
-                                0,
-                                32,
-                                32),
-                            SpriteTilesheetSource.FrameBounds(region, x, y),
-                            GraphicsUnit.Pixel);
-
-                        _ = _thumbnails.Handle;
-                        _thumbnails.Images.Add(thumbnail);
-                        frameNode.ImageIndex = frameNode.SelectedImageIndex = _thumbnails.Images.Count - 1;
-                    }
-
-                    node.Nodes.Add(frameNode);
-                }
-        }
-
-        NavigationSizing.RefreshImages(_frames);
-        root.Expand();
-    }
-
-    private void RefreshEntries()
-    {
-        _sprites.Items.Clear();
-        _sprites.Items.AddRange(Document.Definitions.Cast<object>().ToArray());
-        _sprites.SelectedItem = Document.Definition;
-
-        RefreshSelection();
-    }
-
     private void RefreshSelection()
     {
-        _syncingAnimationPicker = true;
-
-        try
-        {
-            _animationPicker.Items.Clear();
-            var noAnimation = new AnimationChoice(null);
-            _animationPicker.Items.Add(noAnimation);
-
-            foreach (var key in _animationDefinitions.Select(a => a.Key).Distinct(StringComparer.OrdinalIgnoreCase)
-                         .OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
-                _animationPicker.Items.Add(new AnimationChoice(key));
-
-            var current = SelectedTemplate?.AnimationKey;
-
-            var selectedChoice = string.IsNullOrWhiteSpace(current)
-                ? noAnimation
-                : _animationPicker.Items.Cast<AnimationChoice>().FirstOrDefault(choice =>
-                    choice.Key is not null && string.Equals(choice.Key, current, StringComparison.OrdinalIgnoreCase));
-
-            if (!string.IsNullOrWhiteSpace(current) && selectedChoice is null)
-            {
-                selectedChoice = new AnimationChoice(current);
-                _animationPicker.Items.Add(selectedChoice);
-            }
-
-            _animationPicker.SelectedItem = selectedChoice;
-        }
-        finally
-        {
-            _syncingAnimationPicker = false;
-        }
-
-        _properties.SelectedObject = SelectedTemplate is { } selected ? new SpriteProperties(selected, Document) : null;
+        _animationBrowser.RefreshSources(_animationDefinitions);
+        _properties.SelectedObject = new SpriteProperties(
+            SelectedTemplate, Document, () => _animationDefinitions.Select(animation => animation.Key));
         var entry = SelectedTemplate;
         var matches = _sources.Where(source => source.Definition.Name == entry?.Frame?.Tilesheet).ToList();
         var initialSource = matches.Count == 1 ? matches[0] : null;
@@ -658,8 +422,16 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
-        if (_historyRefreshPending || !IsHandleCreated)
+        if (_historyRefreshPending || IsDisposed || Disposing)
             return;
+
+        if (!IsHandleCreated)
+        {
+            if (!Document.History.InTransaction)
+                RefreshDocumentState();
+
+            return;
+        }
 
         _historyRefreshPending = true;
 
@@ -670,16 +442,16 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
             if (IsDisposed)
                 return;
 
-            var sources = CurrentSources();
-
-            if (!ReferenceEquals(_historyDefinition, Document.Definition) || !_historySources.SequenceEqual(sources))
-                RefreshSelectedDefinition();
-            else
-                RefreshEntries();
-
-            _historyDefinition = Document.Definition;
-            _historySources = sources;
+            RefreshDocumentState();
         });
+    }
+
+    private void RefreshDocumentState()
+    {
+        if (!ReferenceEquals(_historyDefinition, Document.Definition) || !_historySources.SequenceEqual(CurrentSources()))
+            RefreshSelectedDefinition();
+        else
+            RefreshSelection();
     }
 
     /// <summary>Moves focus out of the property editor and validates pending control input without saving the document.</summary>
@@ -694,6 +466,8 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     /// <returns>The document's structural validation errors. Source and preview warnings shown in the pane are not included.</returns>
     public IReadOnlyList<string> UpdateValidation()
     {
+        ValidateAnimationFrames();
+
         var errors = Document.Validate();
         var lines = errors.Select(error => "ERROR: " + error).ToList();
 
@@ -705,6 +479,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
         lines.AddRange(
             _sourceWarnings.Concat(_sourceLoadWarnings.Values.SelectMany(warnings => warnings))
+                .Concat(_animationFrameWarnings)
                 .Select(warning => "WARNING: " + warning));
 
         var loadedPaths = _sources.Select(source => source.FilePath);
@@ -768,15 +543,16 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     /// <param name="disposing">True to release managed resources as well as the base control.</param>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !IsDisposed)
         {
             _resourceHover = null;
             Document.Changed -= DocumentChanged;
+            _preview.SetSelection(null, null, null);
+            ClearTilesheetBrowser();
+            _animationBrowser.RefreshSources([]);
 
             foreach (var source in _sources)
                 source.Dispose();
-
-            _thumbnails.Dispose();
         }
 
         if (disposing)

@@ -4,6 +4,7 @@ using System.Runtime.ExceptionServices;
 using Gondwana.Assets;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Physics.Collisions;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
@@ -805,7 +806,7 @@ public sealed partial class EditorInteractionTests
                 .SelectMany(strip => strip.Items.Cast<ToolStripItem>())
                 .OfType<ToolStripDropDownButton>().Single(item => item.Name == "Overlays");
 
-            Assert.Equal(Enum.GetValues<OverlayKind>().Length, menu.DropDownItems.Count);
+            Assert.Equal(8, menu.DropDownItems.Count); // Origin and anchor belong only to sprite authoring.
 
             foreach (ToolStripControlHost item in menu.DropDownItems)
             {

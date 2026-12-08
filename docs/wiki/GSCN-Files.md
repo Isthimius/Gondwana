@@ -528,9 +528,11 @@ Select a visible layer in **Scene Structure**, then drop an individual GTS frame
 or a GANI animation onto the highlighted cell in **Scene Preview**. Use the
 scene's **Tilesheets** or **Animations** tree in Studio or the
 standalone scene editor. In Studio, you can also drag from a saved GTS Image pane,
-from GANI's GTS frame sources, or from the **Drag animation** handle in a saved
+from GANI's Tilesheets pane, or from the **Drag animation** handle in a saved
 GANI Preview pane. Arrange or float the document tabs so both panes are visible.
 The handle uses the selected GANI definition.
+
+To add sources without painting a tile, drop loose GTS or GANI files (or exact packed entries) from the Working Directory onto the scene editor's **Tilesheets** or **Animations** pane respectively. Choose the logical member when the source document contains more than one definition. The source reference is undoable. Drag the horizontal divider in **Animations** to adjust the space available for the source tree and frame strip.
 
 Each drop onto **Scene preview** assigns one cell and keeps the current editing tool.
 Dropping onto the separate **Selection preview** pane assigns every selected cell as one

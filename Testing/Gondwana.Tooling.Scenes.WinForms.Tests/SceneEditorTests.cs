@@ -4,6 +4,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Scenes.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
@@ -14,7 +15,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 public sealed partial class SceneEditorTests
 {
     private static TreeView AnimationSourceTree(SceneEditorControl editor) =>
-        Descendants(editor).OfType<AnimationSourceBrowser>().Single().SourceTree;
+        Descendants(editor).OfType<AnimationSourceBrowser<SceneAnimationSource>>().Single().SourceTree;
 
     /// <summary>
     /// Verifies transform properties and toolbar compose and clear sparse tile.

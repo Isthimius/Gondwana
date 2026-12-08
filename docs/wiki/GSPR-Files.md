@@ -27,8 +27,18 @@ Use `LoadTemplate(path, key)` for a selected member or `ToTemplate(definition)` 
 
 Load artwork and animation cycles before materializing the templates that refer to them. Templates can be registered before creating any scene. Optional `TilesheetSources` and `AnimationSources` identify loose or packed documents for authoring tools. Runtime validation checks the logical configuration. Authoring validation also checks source metadata. Capture accepts `includeAuthoringReferences`, and materialization accepts `trackProvenance`. Each loaded template tracks its own member identity and source fidelity.
 
+## Authoring in Studio and standalone GSPR
+
+The same editor control provides five panes: **Template preview**, **Tilesheets**, **Animations**, **Properties**, and **Validation**. The outer Definition toolbar selects, renames (in a dialog), adds, imports, duplicates and removes definitions.
+
+Both source collections belong to each individual SpriteDefinition. Switching the selected definition refreshes both source browsers and Properties without dirtying the document. The Animations pane shares GSCN's source tree, logical animation members, adjustable divider, ordered frame thumbnails and frame dragging. Add GANI imports loose document members; Add from GAF and Working Directory drops select a packed or loose member. Removing a source leaves its logical assignment visible for diagnosis. Source edits and assignments support undo/redo and dependency preview refresh.
+
+Use the nullable **AnimationKey** dropdown in Properties to assign a key from the selected definition's imported sources. Keys match without regard to case; missing assignments remain visible. `(none)` clears the assignment and StartAnimation. A literal animation key named `(none)` is displayed in quotes so it remains distinct. Assigning a non-null key preserves the authored StartAnimation setting.
+
+The **Overlays** dropdown uses the GTS legend, visibility toggles, color swatches and persisted color preferences. It can show rotated rendered-frame bounds, effective axis-aligned collision geometry, the unrotated footprint after subtracting the frame's unscaled overhang (runtime sorting metadata), and independent origin and anchor indicators. Atlas regions, grid, margins and padding are explicitly marked not applicable. Overlay choices do not change GSPR content; asset previews keep their existing presentation. Retained docking IDs are unchanged, and old layouts with a Templates pane recover through the shared layout loader.
+
 ## Placing a template
 
-Select the template in the GSPR editor. Drag it onto a layer in the GSCN scene preview, or use the scene editor’s **Placements** menu. Each placement belongs to that scene layer. The scene stores its own overrides, coordinates, and optional ID and nickname. See [[GSCN Files|GSCN-Files#visual-sprite-placement]].
+The GSPR editor's **Tilesheets** pane accepts loose and packed GTS drops from the Working Directory as source imports, without assigning a frame. Drop loose or packed GANI onto **Animations** to import without assigning. Drop a GTS frame or GANI animation onto **Template preview** to assign it to the selected definition. Select and save the template, then use **Drag template** on its preview toolbar to drag it onto a layer in the GSCN scene preview, or use the scene editor’s **Placements** menu. Each placement belongs to that scene layer. The scene stores its own overrides, coordinates, and optional ID and nickname. See [[GSCN Files|GSCN-Files#visual-sprite-placement]].
 
 The placed-sprite GSPR format and its live-sprite serializer APIs were removed in this breaking change. Author reusable definitions in GSPR and compose scenes in GSCN.

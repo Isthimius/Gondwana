@@ -21,9 +21,6 @@ public sealed partial class SpriteEditorControl
     private ResourceHover? _resourceHover;
     private string? _resourceDropError;
 
-    private Point? _spriteDragStart;
-    private SpriteDefinition? _spriteDragCandidate;
-
     /// <summary>Creates a drag for a template in the active saved GSPR document.</summary>
     public SpriteTemplateDrag? CreateTemplateDrag(SpriteDefinition sprite)
     {
@@ -38,69 +35,156 @@ public sealed partial class SpriteEditorControl
 
     private void WireResourceDragDrop()
     {
-        _sprites.MouseDown += (_, e) =>
+        _animationBrowser.FrameDragged += (animation, frame) =>
         {
-            int index = _sprites.DropRow(e.Location);
-
-            _spriteDragCandidate = e.Button == MouseButtons.Left && index >= 0
-                ? _sprites.Items[index] as SpriteDefinition
-                : null;
-
-            _spriteDragStart = _spriteDragCandidate is null ? null : e.Location;
+            if (CreateAnimationFrameDrag(animation, frame) is { } payload)
+                _animationBrowser.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(payload), DragDropEffects.Copy);
         };
 
-        _sprites.MouseUp += (_, _) => _spriteDragStart = null;
-
-        _sprites.MouseMove += (_, e) =>
+        _sourceFrames.ItemDrag += (_, e) =>
         {
-            if (e.Button != MouseButtons.Left || _spriteDragStart is not { } start ||
-                _spriteDragCandidate is not { } sprite)
+            if (e.Button == MouseButtons.Left && e.Item is ListViewItem item &&
+                CreateSourceFrameDrag(item) is { } payload)
+                _sourceFrames.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(payload), DragDropEffects.Copy);
+        };
+
+        var surface = _preview.DropSurface;
+        surface.AllowDrop = true;
+        surface.DragEnter += ResourceDragEnter;
+        surface.DragOver += ResourceDragOver;
+        surface.DragLeave += (_, _) => ClearResourceDrop();
+        surface.DragDrop += ResourceDragDrop;
+
+        SourcePaneDrop.Attach(
+            _sourceBrowser,
+            AssetTypes.TilesheetDefinition,
+            _packages,
+            CaptureSourceDropTarget,
+            ImportTilesheetDrop,
+            SetResourceDropError);
+
+        SourcePaneDrop.Attach(
+            _animationBrowser,
+            AssetTypes.AnimationDefinition,
+            _packages,
+            CaptureSourceDropTarget,
+            ImportAnimationDrop,
+            SetResourceDropError);
+    }
+
+    private ToolStripControlHost CreateTemplateDragHandle()
+    {
+        var label = new Label { Text = "Drag template", AutoSize = true, Cursor = Cursors.Hand };
+        var handle = new ToolStripControlHost(label)
+        {
+            Name = "DragTemplate",
+            ToolTipText = "Save the GSPR, then drag the selected template into a scene."
+        };
+        Point? start = null;
+        SpriteDefinition? candidate = null;
+
+        label.MouseDown += (_, e) =>
+        {
+            candidate = e.Button == MouseButtons.Left ? SelectedTemplate : null;
+            start = candidate is null ? null : e.Location;
+            label.Capture = candidate is not null;
+        };
+        label.MouseUp += (_, _) => start = null;
+        label.MouseCaptureChanged += (_, _) =>
+        {
+            if (!label.Capture)
+                start = null;
+        };
+        label.MouseMove += (_, e) =>
+        {
+            if (e.Button != MouseButtons.Left || start is not { } origin || candidate is not { } sprite)
                 return;
 
-            var threshold = SystemInformation.DragSize;
+            var size = SystemInformation.DragSize;
 
-            if (new Rectangle(
-                    start.X - threshold.Width / 2,
-                    start.Y - threshold.Height / 2,
-                    threshold.Width,
-                    threshold.Height).Contains(e.Location))
+            if (new Rectangle(origin.X - size.Width / 2, origin.Y - size.Height / 2, size.Width, size.Height)
+                .Contains(e.Location))
                 return;
 
-            _spriteDragStart = null;
-            _spriteDragCandidate = null;
+            start = null;
+            label.Capture = false;
 
-            if (!CommitEdits())
+            if (!ReferenceEquals(sprite, SelectedTemplate) || !CommitEdits())
                 return;
 
             if (CreateTemplateDrag(sprite) is { } drag)
-                _sprites.DoDragDrop(new ResourceDragData<SpriteTemplateDrag>(drag), DragDropEffects.Copy);
+                label.DoDragDrop(new ResourceDragData<SpriteTemplateDrag>(drag), DragDropEffects.Copy);
             else
-                SetResourceDropError(
-                    "Save the GSPR document before dragging it into a scene.");
+                SetResourceDropError("Save the GSPR document before dragging it into a scene.");
         };
+        return handle;
+    }
 
-        _frames.ItemDrag += (_, e) =>
+    private Func<bool> CaptureSourceDropTarget()
+    {
+        var definition = Document.Definition;
+        var filePath = Document.FilePath;
+        var packedLocation = Document.PackedLocation;
+        string sources = DropSourceSignature();
+
+        return () => !IsDisposed && !Disposing && Enabled &&
+                     !Document.History.InTransaction && !Document.History.IsExecuting &&
+                     ReferenceEquals(definition, Document.Definition) && filePath == Document.FilePath &&
+                     ReferenceEquals(packedLocation, Document.PackedLocation) && sources == DropSourceSignature();
+    }
+
+    private bool ImportTilesheetDrop(
+        ResourceAddress address,
+        AuthoringResourceResolver resolver,
+        Func<bool> ready)
+    {
+        if (!NeedsDropSource(address))
+            return false;
+
+        var definition = Document.Definition;
+        bool previewsCurrent = ReferenceEquals(_historyDefinition, definition) &&
+                               _historySources.SequenceEqual(CurrentSources());
+        var sheet = resolver.LoadValidatedTilesheet(address);
+        SpriteTilesheetSource? prepared = null;
+
+        try
         {
-            if (e.Button == MouseButtons.Left && e.Item is TreeNode { Tag: SpriteFrameDefinition frame } node &&
-                node.Parent?.Parent?.Tag is SpriteTilesheetSource source)
+            if (previewsCurrent && !_sources.Any(source => MatchesPreview(source, address, sheet)))
+                prepared = new SpriteTilesheetSource(address.Resource, sheet, _packages);
+
+            if (!ready() || !NeedsDropSource(address))
+                return false;
+
+            using (var edit = Document.History.BeginTransaction("Add tilesheet source"))
             {
-                var payload = new TilesheetFrameDrag(
-                    new ResourceAddress(source.Resource, source.Definition.Name),
-                    frame.RegionName,
-                    frame.XTile,
-                    frame.YTile);
-
-                _frames.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(payload), DragDropEffects.Copy);
+                RegisterDropSource(address);
+                edit.Commit();
             }
-        };
 
-        foreach (var surface in new Control[] { _sprites, _preview.DropSurface })
+            if (previewsCurrent && ReferenceEquals(Document.Definition, definition))
+            {
+                if (prepared is not null)
+                {
+                    var source = prepared;
+                    prepared = null;
+                    InstallTilesheetPreview(source);
+                }
+
+                RememberDisplayedSources();
+
+                if (_sources.FirstOrDefault(source =>
+                        new ResourceAddress(source.Resource, source.Definition.Name) == address with { FieldPath = null })
+                    is { } imported)
+                    SelectTilesheetRoot(imported);
+
+                RefreshSelection();
+            }
+
+            return true;
+        }
+        finally
         {
-            surface.AllowDrop = true;
-            surface.DragEnter += ResourceDragEnter;
-            surface.DragOver += ResourceDragOver;
-            surface.DragLeave += (_, _) => ClearResourceDrop();
-            surface.DragDrop += ResourceDragDrop;
+            prepared?.Dispose();
         }
     }
 
@@ -163,15 +247,7 @@ public sealed partial class SpriteEditorControl
         if (!hover.Surface.ClientRectangle.Contains(point))
             return null;
 
-        SpriteDefinition? sprite;
-
-        if (ReferenceEquals(hover.Surface, _sprites))
-        {
-            int index = _sprites.DropRow(point);
-            sprite = index < 0 ? null : _sprites.Items[index] as SpriteDefinition;
-        }
-        else
-            sprite = ReferenceEquals(SelectedTemplate, hover.PreviewSprite) ? hover.PreviewSprite : null;
+        var sprite = ReferenceEquals(SelectedTemplate, hover.PreviewSprite) ? hover.PreviewSprite : null;
 
         return sprite is not null && ReferenceEquals(hover.Definition, sprite) ? sprite : null;
     }
@@ -179,7 +255,6 @@ public sealed partial class SpriteEditorControl
     private void ResourceDragOver(object? sender, DragEventArgs e)
     {
         var sprite = DropTarget(_resourceHover, sender, e);
-        _sprites.DropIndex = sprite is null ? -1 : _sprites.Items.IndexOf(sprite);
 
         _preview.ShowDropTarget(
             sprite is not null && ReferenceEquals(sender, _preview.DropSurface)
@@ -196,7 +271,6 @@ public sealed partial class SpriteEditorControl
         if (IsDisposed || Disposing)
             return;
 
-        _sprites.DropIndex = -1;
         _preview.ShowDropTarget(null);
     }
 
@@ -331,9 +405,9 @@ public sealed partial class SpriteEditorControl
                 RememberDisplayedSources();
             }
 
-            _sprites.SelectedItem = sprite;
             RefreshSelection();
-            _sprites.Focus();
+
+            _preview.DropSurface.Focus();
         }
         catch (OperationCanceledException) when (!committed)
         {
@@ -477,35 +551,36 @@ public sealed partial class SpriteEditorControl
             return;
         }
 
-        var selected = _frames.SelectedNode?.Tag as SpriteFrameDefinition;
+        var selectedSource = SelectedTilesheetSource();
+        string? region = (_sourceTree.SelectedNode?.Tag as RegionTag)?.Region.Name;
+        var frame = _sourceBrowser.SelectedFrameTag as FrameTag;
 
-        foreach (var source in previous)
-        {
-            _sources.Remove(source);
-            source.Dispose();
-        }
+        if (selectedSource is not null && previous.Contains(selectedSource))
+            selectedSource = sheet;
 
-        _sources.Add(sheet);
-        _frames.BeginUpdate();
+        _sourceTree.BeginUpdate();
 
         try
         {
-            _frames.Nodes.Clear();
-            _thumbnails.Images.Clear();
+            ClearTilesheetBrowser();
+
+            foreach (var source in previous)
+            {
+                _sources.Remove(source);
+                source.Dispose();
+            }
+
+            _sources.Add(sheet);
 
             foreach (var source in _sources)
                 AddTilesheetNode(source);
 
-            if (selected is not null)
-                _frames.SelectedNode = _frames.Nodes.Cast<TreeNode>()
-                    .SelectMany(root => root.Nodes.Cast<TreeNode>())
-                    .SelectMany(region => region.Nodes.Cast<TreeNode>())
-                    .FirstOrDefault(node =>
-                        node.Tag is SpriteFrameDefinition frame && SpriteDocument.FramesMatch(frame, selected));
+            if (selectedSource is not null)
+                SelectTilesheetRoot(selectedSource, region, frame);
         }
         finally
         {
-            _frames.EndUpdate();
+            _sourceTree.EndUpdate();
         }
     }
 
@@ -534,6 +609,7 @@ public sealed partial class SpriteEditorControl
                 sheet.Dispose();
 
         _animationDefinitions.Add(animation);
+        _animationResources[animation.Key] = resource;
         _animationTilesheets.Add(animation.Key, sheets);
     }
 

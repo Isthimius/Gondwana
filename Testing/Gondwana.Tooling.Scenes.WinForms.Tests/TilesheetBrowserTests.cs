@@ -1,11 +1,93 @@
 using System.Reflection;
+using Gondwana.Assets;
+using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 
 public sealed partial class SceneEditorTests
 {
+    [Fact]
+    public void AnimationBrowserSplitterResizesTreeAndFrameStrip() =>
+        RunSta(() =>
+        {
+            using var host = new Form
+            {
+                Size = new Size(600, 500),
+                Opacity = 0,
+                ShowInTaskbar = false
+            };
+            using var browser = new AnimationSourceBrowser<SceneAnimationSource>(source => source.Definition, source => source.Resource, (_, _) => null);
+            host.Controls.Add(browser);
+            host.Show();
+            Application.DoEvents();
+
+            var splitter = Assert.Single(browser.Controls.OfType<Splitter>());
+            var strip = Assert.Single(browser.Controls.Cast<Control>()
+                .Where(control => control.AccessibleName == "Animation frames in cycle order"));
+
+            Assert.Equal(DockStyle.Top, splitter.Dock);
+            Assert.Equal(DockStyle.Top, browser.SourceTree.Dock);
+            Assert.Equal(DockStyle.Fill, strip.Dock);
+
+            int originalTreeHeight = browser.SourceTree.Height;
+            int originalStripHeight = strip.Height;
+            splitter.SplitPosition = originalTreeHeight + 30;
+            Application.DoEvents();
+
+            Assert.True(browser.SourceTree.Height > originalTreeHeight);
+            Assert.True(strip.Height < originalStripHeight);
+            int adjustedTreeHeight = browser.SourceTree.Height;
+            browser.RefreshSources([]);
+            Assert.Equal(adjustedTreeHeight, browser.SourceTree.Height);
+        });
+
+    [Fact]
+    public void AnimationFrameStripOnlyStartsDragsFromItsFrameRow() => RunSta(() =>
+    {
+        var animation = new AnimationDefinition
+        {
+            Key = "walk",
+            Frames = [new() { Tilesheet = "terrain", RegionName = "detail" }]
+        };
+
+        using var host = new Form { Size = new Size(600, 500), Opacity = 0, ShowInTaskbar = false };
+        using var browser = new AnimationSourceBrowser<AnimationDefinition>(
+            definition => definition,
+            _ => new AuthoringResource(Path.Combine(Path.GetTempPath(), "frames.gani"), AssetTypes.AnimationDefinition),
+            (_, _) => null);
+        host.Controls.Add(browser);
+        host.Show();
+        browser.RefreshSources([animation]);
+        browser.Select(animation.Key);
+        Application.DoEvents();
+
+        var strip = Assert.Single(browser.Controls.Cast<Control>(),
+            control => control.AccessibleName == "Animation frames in cycle order");
+        int drags = 0;
+        browser.FrameDragged += (_, frame) =>
+        {
+            Assert.Same(animation.Frames[0], frame);
+            drags++;
+        };
+
+        void Mouse(string method, Point point) => strip.GetType()
+            .GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(strip, [new MouseEventArgs(MouseButtons.Left, 1, point.X, point.Y, 0)]);
+
+        var empty = new Point(15, strip.ClientSize.Height - 20);
+        Assert.True(empty.Y > Math.Max(40, strip.Font.Height * 3) + strip.Font.Height + 14);
+        Mouse("OnMouseDown", empty);
+        Mouse("OnMouseMove", new Point(15, empty.Y - 30));
+        Assert.Equal(0, drags);
+        Mouse("OnMouseDown", new Point(15, 10));
+        Mouse("OnMouseMove", new Point(15, 40));
+        Assert.Equal(1, drags);
+    });
+
     [Fact]
     public void TilesheetsBrowserSelectsAssignsAndDragsFramesWithoutRowNodes() =>
         WithPaintingEditor((editor, preview, tree, root) =>

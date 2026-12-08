@@ -237,6 +237,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
         ToolingAppearance.Apply(this);
         RefreshView();
+        _historyDefinition = Definition;
+        _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
+        _historyFrames = Definition.Frames.ToArray();
     }
 
     /// <summary>Loads every tilesheet member from the supplied loose GTS files and records their sources in the document.</summary>
@@ -1080,6 +1083,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
                 if (!ReferenceEquals(_historyDefinition, Definition) || !_historySources.SequenceEqual(sources))
                 {
+                    if (ReferenceEquals(_historyDefinition, Definition) && _historyFrames.SequenceEqual(Definition.Frames))
+                    {
+                        RefreshSourcesPreservingSelection();
+                        return;
+                    }
+
                     _preview.ClearSourceFrame();
                     RefreshSelectedDefinition();
                     _historyDefinition = Definition;

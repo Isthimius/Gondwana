@@ -1,35 +1,44 @@
 using System.Drawing.Drawing2D;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
-using Gondwana.Tooling.Scenes.Editing;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
-using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
-namespace Gondwana.Tooling.Studio.Scenes.WinForms;
+namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
 /// <summary>Physical GANI sources, their member keys, and the selected cycle's ordered frames.</summary>
-internal sealed class AnimationSourceBrowser : UserControl
+internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSource : class
 {
     internal TreeView SourceTree { get; } = new()
     {
-        Dock = DockStyle.Fill,
+        Dock = DockStyle.Top,
+        Height = 140,
         HideSelection = false,
         ShowNodeToolTips = true,
         AccessibleName = "Animation sources and keys"
     };
 
     private readonly AnimationFrameStrip _frames = new();
-    internal SceneAnimationSource? SelectedSource => SourceTree.SelectedNode?.Tag as SceneAnimationSource;
-    internal event Action<SceneAnimationSource, AnimationFrameDefinition>? FrameDragged;
+    internal TSource? SelectedSource => SourceTree.SelectedNode?.Tag as TSource;
+    internal event Action<TSource, AnimationFrameDefinition>? FrameDragged;
 
-    internal AnimationSourceBrowser(Func<SceneAnimationSource, AnimationFrameDefinition, FramePreview?> resolve)
+    private readonly Func<TSource, AnimationDefinition> _definition;
+    private readonly Func<TSource, AuthoringResource> _resource;
+
+    internal AnimationSourceBrowser(
+        Func<TSource, AnimationDefinition> definition,
+        Func<TSource, AuthoringResource> resource,
+        Func<TSource, AnimationFrameDefinition, FramePreview?> resolve)
     {
+        _definition = definition;
+        _resource = resource;
         Dock = DockStyle.Fill;
-        Controls.Add(SourceTree);
         Controls.Add(_frames);
+        Controls.Add(new Splitter { Dock = DockStyle.Top, Height = 4, MinSize = 45, MinExtra = 100 });
+        Controls.Add(SourceTree);
         NavigationSizing.Attach(SourceTree, CreateTreeImages, NavigationIconSize.Medium);
-        SourceTree.AfterSelect += (_, _) => _frames.Configure(SelectedSource,
+        SourceTree.AfterSelect += (_, _) => _frames.Configure(SelectedSource is { } selected ? _definition(selected) : null,
             frame => SelectedSource is { } source ? resolve(source, frame) : null);
         _frames.FrameDragged += frame =>
         {
@@ -38,9 +47,9 @@ internal sealed class AnimationSourceBrowser : UserControl
         };
     }
 
-    internal void RefreshSources(IEnumerable<SceneAnimationSource> sources)
+    internal void RefreshSources(IEnumerable<TSource> sources)
     {
-        string? selected = SelectedSource?.Definition.Key;
+        string? selected = SelectedSource is { } current ? _definition(current).Key : null;
         var collapsed = SourceTree.Nodes.Cast<TreeNode>().Where(node => !node.IsExpanded)
             .Select(node => node.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _frames.Configure(null, null);
@@ -50,7 +59,7 @@ internal sealed class AnimationSourceBrowser : UserControl
         {
             SourceTree.Nodes.Clear();
 
-            foreach (var group in sources.GroupBy(source => source.Resource)
+            foreach (var group in sources.GroupBy(_resource)
                          .OrderBy(group => group.Key.Path, StringComparer.OrdinalIgnoreCase)
                          .ThenBy(group => group.Key.EntryName, StringComparer.OrdinalIgnoreCase))
             {
@@ -66,13 +75,13 @@ internal sealed class AnimationSourceBrowser : UserControl
                     ToolTipText = resource.EntryName is null ? resource.Path : $"{resource.Path} :: {resource.EntryName}"
                 };
 
-                foreach (var source in group.OrderBy(source => source.Definition.Key, StringComparer.OrdinalIgnoreCase))
-                    root.Nodes.Add(new TreeNode(source.Definition.Key)
+                foreach (var source in group.OrderBy(source => _definition(source).Key, StringComparer.OrdinalIgnoreCase))
+                    root.Nodes.Add(new TreeNode(_definition(source).Key)
                     {
                         Tag = source,
                         ImageKey = "animation",
                         SelectedImageKey = "animation",
-                        ToolTipText = $"{source.Definition.Frames.Count} frames · {root.ToolTipText}"
+                        ToolTipText = $"{_definition(source).Frames.Count} frames · {root.ToolTipText}"
                     });
 
                 SourceTree.Nodes.Add(root);
@@ -106,7 +115,8 @@ internal sealed class AnimationSourceBrowser : UserControl
         {
             foreach (TreeNode node in root.Nodes)
             {
-                if ((node.Tag as SceneAnimationSource)?.Definition.Key != key)
+                if (node.Tag is not TSource source ||
+                    !string.Equals(_definition(source).Key, key, StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 SourceTree.SelectedNode = node;
@@ -118,7 +128,7 @@ internal sealed class AnimationSourceBrowser : UserControl
 
     private sealed class AnimationFrameStrip : ScrollableControl
     {
-        private SceneAnimationSource? _source;
+        private AnimationDefinition? _definition;
         private Func<AnimationFrameDefinition, FramePreview?>? _resolve;
         private readonly ToolTip _tooltip = new();
         private Point _mouseDown;
@@ -129,16 +139,16 @@ internal sealed class AnimationSourceBrowser : UserControl
 
         internal AnimationFrameStrip()
         {
-            Dock = DockStyle.Bottom;
+            Dock = DockStyle.Fill;
             AutoScroll = true;
             DoubleBuffered = true;
             ResizeRedraw = true;
             AccessibleName = "Animation frames in cycle order";
         }
 
-        internal void Configure(SceneAnimationSource? source, Func<AnimationFrameDefinition, FramePreview?>? resolve)
+        internal void Configure(AnimationDefinition? definition, Func<AnimationFrameDefinition, FramePreview?>? resolve)
         {
-            _source = source;
+            _definition = definition;
             _resolve = resolve;
             _dragIndex = -1;
             AutoScrollPosition = Point.Empty;
@@ -148,8 +158,8 @@ internal sealed class AnimationSourceBrowser : UserControl
 
         private void UpdateMetrics()
         {
-            Height = ImageSize + Font.Height + SystemInformation.HorizontalScrollBarHeight + 16;
-            AutoScrollMinSize = new Size((_source?.Definition.Frames.Count ?? 0) * CellWidth, 0);
+            int count = _definition?.Frames.Count ?? 0;
+            AutoScrollMinSize = new Size(count * CellWidth, count == 0 ? 0 : ImageSize + Font.Height + 16);
         }
 
         protected override void OnFontChanged(EventArgs e)
@@ -161,7 +171,7 @@ internal sealed class AnimationSourceBrowser : UserControl
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            var frames = _source?.Definition.Frames;
+            var frames = _definition?.Frames;
 
             if (frames is null || frames.Count == 0)
             {
@@ -179,7 +189,11 @@ internal sealed class AnimationSourceBrowser : UserControl
 
             for (int i = first; i < last; i++)
             {
-                var box = new Rectangle(i * CellWidth + AutoScrollPosition.X + (CellWidth - ImageSize) / 2, 6, ImageSize, ImageSize);
+                var box = new Rectangle(
+                    i * CellWidth + AutoScrollPosition.X + (CellWidth - ImageSize) / 2,
+                    AutoScrollPosition.Y + 6,
+                    ImageSize,
+                    ImageSize);
                 e.Graphics.FillRectangle(checker, box);
 
                 if (_resolve?.Invoke(frames[i]) is { } preview)
@@ -192,22 +206,34 @@ internal sealed class AnimationSourceBrowser : UserControl
                 }
 
                 TextRenderer.DrawText(e.Graphics, (i + 1).ToString(), Font,
-                    new Rectangle(box.X, ImageSize + 10, box.Width, Font.Height + 4), ForeColor, TextFormatFlags.HorizontalCenter);
+                    new Rectangle(box.X, box.Bottom + 4, box.Width, Font.Height + 4), ForeColor, TextFormatFlags.HorizontalCenter);
             }
+        }
+
+        private int FrameIndexAt(Point point)
+        {
+            int x = point.X - AutoScrollPosition.X;
+            int y = point.Y - AutoScrollPosition.Y;
+
+            if (x < 0 || y < 6 || y >= ImageSize + Font.Height + 14)
+                return -1;
+
+            int index = x / CellWidth;
+            return index < (_definition?.Frames.Count ?? 0) ? index : -1;
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
             _mouseDown = e.Location;
-            _dragIndex = e.Button == MouseButtons.Left ? (e.X - AutoScrollPosition.X) / CellWidth : -1;
+            _dragIndex = e.Button == MouseButtons.Left ? FrameIndexAt(e.Location) : -1;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            var frames = _source?.Definition.Frames;
-            int index = (e.X - AutoScrollPosition.X) / CellWidth;
+            var frames = _definition?.Frames;
+            int index = FrameIndexAt(e.Location);
             _tooltip.SetToolTip(this, frames is not null && index >= 0 && index < frames.Count
                 ? $"{index + 1}: {frames[index].Tilesheet}:{frames[index].RegionName} ({frames[index].XTile},{frames[index].YTile})"
                 : null);

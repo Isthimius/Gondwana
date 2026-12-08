@@ -21,7 +21,7 @@ public sealed partial class InteractionTests
     [InlineData(false, null, true)]
     [InlineData(true, null, true)]
     [InlineData(true, "secret", true)]
-    public void ExactResourcesTargetTheHoveredSpriteAndUndoAsIndependentEdits(bool packed, string? password, bool external) =>
+    public void ExactResourcesTargetTheSelectedTemplatePreviewAndUndoAsIndependentEdits(bool packed, string? password, bool external) =>
         Sta(root =>
         {
             var (frame, animation, layer) = MakeSpriteDragResources(root, packed, password);
@@ -37,26 +37,24 @@ public sealed partial class InteractionTests
             using var packages = new AssetPackageCatalog { PasswordProvider = _ => password };
             using var editor = new SpriteEditorControl(document, packages);
             using var host = ShowSpriteDropHost(editor);
-            var rows = Descendants(editor).OfType<SpriteDropList>().Single();
+            var target = Descendants(editor).OfType<SpritePreviewControl>().Single().DropSurface;
             Assert.Same(second, editor.SelectedTemplate);
 
             void Drop(IDataObject data)
             {
-                var args = AtSpriteRow(rows, data, 1);
-                RaiseSpriteDrag(rows, "Enter", args);
+                var args = AtTemplatePreview(target, data);
+                RaiseSpriteDrag(target, "Enter", args);
                 Assert.Equal(DragDropEffects.Copy, args.Effect);
-                Assert.Equal(1, rows.DropIndex);
-                RaiseSpriteDrag(rows, "Over", args);
+                RaiseSpriteDrag(target, "Over", args);
 
                 if (external && data is not ResourceDragData)
                 {
                     Assert.True(((DataObject)data).TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
-                    args = AtSpriteRow(rows, new DataObject(ResourceDragData.AnimationTransferFormat, json), 1);
+                    args = AtTemplatePreview(target, new DataObject(ResourceDragData.AnimationTransferFormat, json));
                 }
 
-                RaiseSpriteDrag(rows, "Drop", args);
+                RaiseSpriteDrag(target, "Drop", args);
                 Assert.Equal(DragDropEffects.Copy, args.Effect);
-                Assert.Equal(-1, rows.DropIndex);
                 Application.DoEvents();
             }
 
@@ -94,7 +92,7 @@ public sealed partial class InteractionTests
                 "ProcessCmdKey",
                 BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-            Assert.True(rows.Focused || rows.Focus());
+            Assert.True(target.Focused || target.Focus());
             Assert.True((bool)shortcut.Invoke(editor, [new Message(), Keys.Control | Keys.Z])!);
             Assert.Empty(member.AnimationSources);
             Assert.Null(second.AnimationKey);
@@ -116,9 +114,9 @@ public sealed partial class InteractionTests
             document.Save(saveAs, allowInvalid: true);
             Application.DoEvents();
 
-            var noOp = AtSpriteRow(rows, new ResourceDragData<SceneLayerDrag>(layer), 1);
-            RaiseSpriteDrag(rows, "Enter", noOp);
-            RaiseSpriteDrag(rows, "Drop", noOp);
+            var noOp = AtTemplatePreview(target, new ResourceDragData<SceneLayerDrag>(layer));
+            RaiseSpriteDrag(target, "Enter", noOp);
+            RaiseSpriteDrag(target, "Drop", noOp);
             Assert.Equal(DragDropEffects.None, noOp.Effect);
             Assert.False(document.IsDirty);
             using var reloaded = SpriteDocument.Open(saveAs);
@@ -142,7 +140,7 @@ public sealed partial class InteractionTests
         document.History.ResetSaved();
         using var editor = new SpriteEditorControl(document);
         using var host = ShowSpriteDropHost(editor);
-        var rows = Descendants(editor).OfType<SpriteDropList>().Single();
+        var target = Descendants(editor).OfType<SpritePreviewControl>().Single().DropSurface;
         var preview = Descendants(editor).OfType<SpritePreviewControl>().Single().DropSurface;
 
         void Reject(Control target, DragEventArgs args)
@@ -150,38 +148,36 @@ public sealed partial class InteractionTests
             RaiseSpriteDrag(target, "Enter", args);
             RaiseSpriteDrag(target, "Drop", args);
             Assert.Equal(DragDropEffects.None, args.Effect);
-            Assert.Equal(-1, rows.DropIndex);
         }
 
-        Reject(rows, AtSpriteRow(rows, new ResourceDragData<TilesheetFrameDrag>(conflicting), 0));
-        Reject(rows, AtSpriteRow(rows, new ResourceDragData<TilesheetFrameDrag>(frame with { X = 200 }), 0));
+        Reject(target, AtTemplatePreview(target, new ResourceDragData<TilesheetFrameDrag>(conflicting)));
+        Reject(target, AtTemplatePreview(target, new ResourceDragData<TilesheetFrameDrag>(frame with { X = 200 })));
 
         Reject(
-            rows,
-            AtSpriteRow(rows, new ResourceDragData<SceneLayerDrag>(layer with { LayerId = "other-scene-layer" }), 0));
+            target,
+            AtTemplatePreview(target, new ResourceDragData<SceneLayerDrag>(layer with { LayerId = "other-scene-layer" })));
 
         Reject(
-            rows,
-            AtSpriteRow(rows, new ResourceDragData<AnimationDrag>(animation with { Address = frame.Address }), 0));
+            target,
+            AtTemplatePreview(target, new ResourceDragData<AnimationDrag>(animation with { Address = frame.Address })));
 
-        Reject(rows, AtSpriteRow(rows, new DataObject(DataFormats.FileDrop, new[] { frame.Address.Location.Path }), 0));
+        Reject(target, AtTemplatePreview(target, new DataObject(DataFormats.FileDrop, new[] { frame.Address.Location.Path })));
 
         Reject(
-            rows,
+            target,
             SpriteDragAt(
-                rows,
+                target,
                 new ResourceDragData<AnimationDrag>(animation),
-                new Point(4, rows.ClientSize.Height - 2)));
+                new Point(-4, -4)));
 
         var stale = new ResourceDragData<AnimationDrag>(animation);
         File.AppendAllText(animation.Address.Location.Path, Environment.NewLine);
-        Reject(rows, AtSpriteRow(rows, stale, 0));
+        Reject(target, AtTemplatePreview(target, stale));
 
-        var left = AtSpriteRow(rows, new ResourceDragData<AnimationDrag>(animation), 0);
-        RaiseSpriteDrag(rows, "Enter", left);
-        RaiseSpriteDrag(rows, "Leave", EventArgs.Empty);
-        Assert.Equal(-1, rows.DropIndex);
-        RaiseSpriteDrag(rows, "Drop", left);
+        var left = AtTemplatePreview(target, new ResourceDragData<AnimationDrag>(animation));
+        RaiseSpriteDrag(target, "Enter", left);
+        RaiseSpriteDrag(target, "Leave", EventArgs.Empty);
+        RaiseSpriteDrag(target, "Drop", left);
         Assert.Equal(DragDropEffects.None, left.Effect);
 
         Assert.Null(first.Frame);
@@ -207,23 +203,105 @@ public sealed partial class InteractionTests
         document.History.ResetSaved();
         using var editor = new SpriteEditorControl(document);
         using var host = ShowSpriteDropHost(editor);
-        var rows = Descendants(editor).OfType<SpriteDropList>().Single();
-        var args = AtSpriteRow(rows, new ResourceDragData<TilesheetFrameDrag>(frame), 0);
-        RaiseSpriteDrag(rows, "Enter", args);
+        var target = Descendants(editor).OfType<SpritePreviewControl>().Single().DropSurface;
+        var args = AtTemplatePreview(target, new ResourceDragData<TilesheetFrameDrag>(frame));
+        RaiseSpriteDrag(target, "Enter", args);
         Assert.Equal(DragDropEffects.Copy, args.Effect);
         editor.SelectDefinition(otherMember);
-        RaiseSpriteDrag(rows, "Drop", args);
+        RaiseSpriteDrag(target, "Drop", args);
         Assert.Equal(DragDropEffects.None, args.Effect);
         editor.SelectDefinition(firstMember);
-        RaiseSpriteDrag(rows, "Enter", args);
+        RaiseSpriteDrag(target, "Enter", args);
         Assert.Equal(DragDropEffects.Copy, args.Effect);
         editor.Dispose();
-        RaiseSpriteDrag(rows, "Drop", args);
+        RaiseSpriteDrag(target, "Drop", args);
         Assert.Null(first.Frame);
         Assert.Null(second.Frame);
         Assert.False(document.IsDirty);
         Assert.False(document.History.CanUndo);
     });
+
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(true, null, false)]
+    [InlineData(true, "secret", false)]
+    [InlineData(false, null, true)]
+    [InlineData(true, null, true)]
+    [InlineData(true, "secret", true)]
+    public void FrameSourceDropImportsExactMemberWithoutAssigningAFrame(bool packed, string? password, bool frameSurface) =>
+        Sta(root =>
+        {
+            var (frame, animation, _) = MakeSpriteDragResources(root, packed, password);
+            using var document = SpriteDocument.Create(root);
+            var template = document.Definition;
+            document.History.ResetSaved();
+            using var packages = new AssetPackageCatalog { PasswordProvider = _ => password };
+            using var editor = new SpriteEditorControl(document, packages);
+            using var host = ShowSpriteDropHost(editor);
+            Assert.True(editor.ShowPane("Tilesheets"));
+            Application.DoEvents();
+            var browser = Descendants(editor).OfType<TilesheetSourceBrowser>().Single();
+            var tree = browser.SourceTree;
+            Control target = frameSurface ? browser.Frames : tree;
+            int memberSelections = 0;
+            int frameSelections = 0;
+
+            DragDropEffects Drop(IDataObject data)
+            {
+                var args = SpriteDragAt(target, data, new Point(10, 10));
+                RaiseSpriteDrag(target, "Enter", args);
+                RaiseSpriteDrag(target, "Over", args);
+                RaiseSpriteDrag(target, "Drop", args);
+                Application.DoEvents();
+                return args.Effect;
+            }
+
+            Assert.True(tree.AllowDrop);
+            Assert.True(browser.Frames.AllowDrop);
+            Assert.Equal(DragDropEffects.None, Drop(new ResourceDragData<AnimationDrag>(animation)));
+            var deferred = new ResourceDragData<TilesheetFrameDrag>(
+                frame.Address with { Member = null },
+                (_, _) =>
+                {
+                    frameSelections++;
+                    return frame;
+                },
+                (_, resolver) =>
+                {
+                    memberSelections++;
+                    Assert.Contains(frame.Address.Member!, resolver.GetMembers(frame.Address.Resource));
+                    return frame.Address;
+                });
+
+            Assert.Equal(DragDropEffects.Copy, Drop(deferred));
+            Assert.Equal(1, memberSelections);
+            Assert.Equal(0, frameSelections);
+            Assert.Same(template, editor.SelectedTemplate);
+            Assert.Null(template.Frame);
+            Assert.Null(template.AnimationKey);
+            Assert.Equal(frame.Address, SpriteTilesheetAddress(document));
+            var node = Assert.Single(tree.Nodes.Cast<TreeNode>());
+            Assert.StartsWith("terrain  [", node.Text);
+            var region = Assert.Single(node.Nodes.Cast<TreeNode>());
+            Assert.Empty(region.Nodes.Cast<TreeNode>());
+            tree.SelectedNode = region;
+            Assert.Equal(4, browser.Frames.VirtualListSize);
+            Assert.True(document.IsDirty);
+
+            Assert.Equal(DragDropEffects.None, Drop(new ResourceDragData<TilesheetFrameDrag>(frame)));
+            Assert.Single(template.TilesheetSources);
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Empty(template.TilesheetSources);
+            Assert.Empty(tree.Nodes);
+            Assert.Null(template.Frame);
+            Assert.False(document.IsDirty);
+            document.History.Redo();
+            Application.DoEvents();
+            Assert.Equal(frame.Address, SpriteTilesheetAddress(document));
+            Assert.Single(tree.Nodes.Cast<TreeNode>());
+            Assert.Null(template.Frame);
+        });
 
     private static Form ShowSpriteDropHost(SpriteEditorControl editor)
     {
@@ -239,11 +317,8 @@ public sealed partial class InteractionTests
             target,
             [args]);
 
-    private static DragEventArgs AtSpriteRow(ListBox rows, IDataObject data, int index)
-    {
-        var bounds = rows.GetItemRectangle(index);
-        return SpriteDragAt(rows, data, new Point(bounds.Left + 4, bounds.Top + bounds.Height / 2));
-    }
+    private static DragEventArgs AtTemplatePreview(Control preview, IDataObject data) =>
+        SpriteDragAt(preview, data, new Point(10, 10));
 
     private static DragEventArgs SpriteDragAt(Control target, IDataObject data, Point client)
     {

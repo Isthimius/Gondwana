@@ -353,8 +353,7 @@ public sealed partial class CompositionTests
         else
         {
             var sprites = (SpriteEditorControl)doc.Document.Editor;
-            var list = (ListBox)Private(sprites, "_sprites");
-            Assert.Same(sprites.Document.Definition, list.SelectedItem);
+            Assert.Same(sprites.Document.Definition, sprites.SelectedTemplate);
         }
 
         Assert.True(doc.Document.Dirty());
