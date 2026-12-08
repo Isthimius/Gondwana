@@ -196,6 +196,10 @@ public sealed partial class MainForm
 
         try
         {
+            // A save may rebuild the browser directly or through the archive-reader gate.
+            // Defer both paths until the batch completes, including partial saves and failures.
+            using var refreshBatch = Browser.DeferRefreshes();
+
             // The GAF editor owns a buffered snapshot. Saving it before any packed child
             // lets subsequent entry saves rebase against the updated archive, while
             // SaveArchive still detects genuine same-entry conflicts.
