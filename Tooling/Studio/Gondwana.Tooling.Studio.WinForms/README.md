@@ -195,7 +195,11 @@ hidden panes.
 
 **Save** writes the active document, **Save As** chooses a new destination,
 and `*` on a tab indicates unsaved changes. Closing a dirty document prompts
-you to save or discard its changes.
+you to save or discard its changes. **Save All** saves modified documents in
+sequence (GAF editors before packed children) and coalesces Working Directory
+refreshes until the batch ends, including when a later save is cancelled or
+fails. Archive writes still wait for active archive reads to release their
+handles.
 
 To rename a saved loose file or archive in place, save and close authoring
 documents, then right-click its physical file in **Working directory** and choose

@@ -133,6 +133,17 @@ internal sealed class SpritePreviewControl : UserControl
         frame,
         initialSource);
 
+    /// <summary>Resolves effective GTS metadata for both preview geometry and authoring properties.</summary>
+    internal static (Size Size, TileCollisionType Type, CollisionAdjust Adjustment) FrameDefaults(
+        SpriteFrameDefinition? frame, SpriteTilesheetSource? source)
+    {
+        if (frame is null || source is null || !source.TryResolve(frame, out var region, out _) || region is null)
+            return (Size.Empty, TileCollisionType.None, CollisionAdjust.None);
+
+        var local = region.Frames.FirstOrDefault(value => value.XTile == frame.XTile && value.YTile == frame.YTile);
+        return (region.TileSize, local?.CollisionType ?? region.CollisionType, local?.CollisionAdjust ?? region.CollisionAdjust);
+    }
+
     private sealed class PreviewCanvas : UserControl
     {
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -434,16 +445,6 @@ internal sealed class SpritePreviewControl : UserControl
                     g.DrawRectangle(outline, collision);
                 }
             }
-        }
-
-        private static (Size Size, TileCollisionType Type, CollisionAdjust Adjustment) FrameDefaults(
-            SpriteFrameDefinition? frame, SpriteTilesheetSource? source)
-        {
-            if (frame is null || source is null || !source.TryResolve(frame, out var region, out _) || region is null)
-                return (Size.Empty, TileCollisionType.None, CollisionAdjust.None);
-
-            var local = region.Frames.FirstOrDefault(value => value.XTile == frame.XTile && value.YTile == frame.YTile);
-            return (region.TileSize, local?.CollisionType ?? region.CollisionType, local?.CollisionAdjust ?? region.CollisionAdjust);
         }
 
         /// <inheritdoc/>

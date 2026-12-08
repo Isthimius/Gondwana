@@ -365,8 +365,6 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     private void RefreshSelection()
     {
         _animationBrowser.RefreshSources(_animationDefinitions);
-        _properties.SelectedObject = new SpriteProperties(
-            SelectedTemplate, Document, () => _animationDefinitions.Select(animation => animation.Key));
         var entry = SelectedTemplate;
         var matches = _sources.Where(source => source.Definition.Name == entry?.Frame?.Tilesheet).ToList();
         var initialSource = matches.Count == 1 ? matches[0] : null;
@@ -396,9 +394,24 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
             }
         }
 
+        var displayedSource = matches.Count == 1 ? matches[0] : null;
+        var initial = SpritePreviewControl.FrameDefaults(entry.Frame, initialSource);
+        var displayed = SpritePreviewControl.FrameDefaults(previewFrame, displayedSource);
+        bool sameDefinition = _properties.SelectedObject is SpriteProperties current && current.IsFor(entry);
+        var properties = sameDefinition
+            ? (SpriteProperties)_properties.SelectedObject!
+            : new SpriteProperties(entry, Document, () => _animationDefinitions.Select(animation => animation.Key));
+
+        properties.SetFrameInsets(initial.Adjustment, displayed.Size.IsEmpty ? null : displayed.Adjustment);
+
+        if (sameDefinition)
+            _properties.Refresh();
+        else
+            _properties.SelectedObject = properties;
+
         _preview.SetSelection(
             entry,
-            matches.Count == 1 ? matches[0] : null,
+            displayedSource,
             null,
             previewFrame,
             initialSource);
