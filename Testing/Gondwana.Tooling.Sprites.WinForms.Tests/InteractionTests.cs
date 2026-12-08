@@ -211,37 +211,30 @@ public sealed partial class InteractionTests
         editor.AddAnimationSources([gani]);
         editor.ReloadSources();
 
-        var picker = Descendants(editor).OfType<ComboBox>().Single(combo =>
-            combo.Items.Cast<object>().Any(item => string.Equals(
-                item?.ToString(),
-                "idle",
-                StringComparison.OrdinalIgnoreCase)));
-
-        var pickerHost = Descendants(editor).OfType<ToolStrip>()
-            .SelectMany(strip => strip.Items.OfType<ToolStripControlHost>())
-            .Single(item => ReferenceEquals(item.Control, picker));
-
-        Assert.Equal(ToolStripItemOverflow.Never, pickerHost.Overflow);
-        Assert.Equal(ToolStripItemPlacement.Main, pickerHost.Placement);
-        Assert.Equal("idle", picker.SelectedItem?.ToString());
-
-        Assert.Single(
-            picker.Items.Cast<object>(),
-            item =>
-                string.Equals(item?.ToString(), "idle", StringComparison.OrdinalIgnoreCase));
-
-        Assert.Equal(
-            2,
-            picker.Items.Cast<object>().Count(item =>
-                string.Equals(item?.ToString(), "(none)", StringComparison.OrdinalIgnoreCase)));
-
-        picker.SelectedItem = picker.Items.Cast<object>().Last(item => item?.ToString() == "(none)");
+        var properties = Assert.IsType<SpriteProperties>(Descendants(editor).OfType<PropertyGrid>().Single().SelectedObject);
+        var context = AnimationContext(properties);
+        var converter = context.PropertyDescriptor.Converter;
+        Assert.True(converter.GetStandardValuesSupported(context));
+        Assert.True(converter.GetStandardValuesExclusive(context));
+        Assert.Equal(new string?[] { null, "(none)", "idle" }, converter.GetStandardValues(context)!.Cast<string?>());
+        Assert.Equal("IDLE", properties.AnimationKey);
+        Assert.Equal("(none)", converter.ConvertTo(context, null, null, typeof(string)));
+        Assert.Equal("\"(none)\"", converter.ConvertTo(context, null, "(none)", typeof(string)));
+        context.PropertyDescriptor.SetValue(properties, converter.ConvertFrom(context, null, "\"(none)\""));
         Assert.Equal("(none)", entry.AnimationKey);
+        entry.StartAnimation = true;
+        properties.AnimationKey = null;
+        Assert.Null(entry.AnimationKey);
+        Assert.False(entry.StartAnimation);
+        document.History.Undo();
+        Assert.Equal("(none)", entry.AnimationKey);
+        Assert.True(entry.StartAnimation);
+        document.AssignAnimation(entry, "missing");
+        Assert.Contains("missing", converter.GetStandardValues(context)!.Cast<string?>());
+        editor.ReloadSources();
+        Assert.Contains("GANI animation 'missing' has no loaded authoring source",
+            Descendants(editor).OfType<TextBox>().Single(box => box.Multiline).Text);
 
-        Assert.DoesNotContain(
-            editor.UpdateValidation(),
-            line =>
-                line.Contains("GANI animation 'IDLE' has no loaded authoring source.", StringComparison.Ordinal));
     });
 
     /// <summary>

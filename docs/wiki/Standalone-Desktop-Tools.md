@@ -77,7 +77,7 @@ Editor-specific behavior remains with the editor. Examples include:
 - GANI GTS source browsing and animation preview;
 - GSND portable audio-source editing without requiring a backend just to edit;
 - GSCN scene/layer editing, GTS/GANI source browsing, sparse tile editing, and definition-driven preview;
-- GSPR template editing, GTS frame assignment, animation sources, and template preview. The GSCN editor owns layer placements and their overrides.
+- GSPR has Template preview, Tilesheets, Animations, Properties and Validation panes, with definition management in the outer toolbar. Sources belong to the selected definition. Assign AnimationKey through Properties and place saved templates using the preview toolbar's Drag template handle. Preview overlays share the GTS legend and color preferences. The GSCN editor owns layer placements and their overrides.
 
 GANI and GSCN share the **Tilesheets** pane: select a region in the tree to browse
 its numbered frame thumbnails. Both use the same source toolbar, transparency

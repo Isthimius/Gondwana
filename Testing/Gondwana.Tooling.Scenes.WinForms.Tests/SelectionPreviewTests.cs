@@ -110,7 +110,7 @@ public sealed partial class SceneEditorTests
         Assert.Equal("water.flow", adapter.AnimationKey);
         editor.Document.RemoveAnimationSource("water.flow");
         Application.DoEvents();
-        Assert.Equal(new string?[] { null }, property.Converter.GetStandardValues(context)!.Cast<string?>());
+        Assert.Equal(new string?[] { null, "water.flow" }, property.Converter.GetStandardValues(context)!.Cast<string?>());
         Assert.Equal("water.flow", adapter.AnimationKey); // An unresolved existing value remains visible for diagnosis.
     });
 

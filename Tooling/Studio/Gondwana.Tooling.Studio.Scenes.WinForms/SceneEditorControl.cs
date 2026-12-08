@@ -138,7 +138,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private readonly TreeView _sourceTree;
     private readonly ListView _sourceFrames;
 
-    private readonly AnimationSourceBrowser _animationBrowser;
+    private readonly AnimationSourceBrowser<SceneAnimationSource> _animationBrowser;
     private TreeView AnimationTree => _animationBrowser.SourceTree;
 
     private readonly PropertyGrid _tileProperties = new()
@@ -236,7 +236,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _sourceTree = _sourceBrowser.SourceTree;
         _sourceFrames = _sourceBrowser.Frames;
         ConfigureSourceBrowser();
-        _animationBrowser = new AnimationSourceBrowser(ResolveAnimationBrowserFrame);
+        _animationBrowser = new AnimationSourceBrowser<SceneAnimationSource>(
+            source => source.Definition, source => source.Resource, ResolveAnimationBrowserFrame);
 
         AnimationTree.Enter += (_, _) =>
         {

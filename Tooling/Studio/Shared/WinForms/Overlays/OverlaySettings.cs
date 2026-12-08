@@ -2,9 +2,9 @@ using System.Drawing;
 using System.Globalization;
 using System.Text.Json;
 
-namespace Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
+namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
-/// <summary>Application preferences, deliberately separate from GTS document serialization.</summary>
+/// <summary>Application preferences, deliberately separate from native document serialization.</summary>
 internal sealed class OverlaySettings
 {
     private static readonly Lazy<OverlaySettings> Shared = new(() => LoadWithLegacyFallback(
@@ -24,7 +24,9 @@ internal sealed class OverlaySettings
         [OverlayKind.Margin] = Color.Goldenrod,
         [OverlayKind.Padding] = Color.DimGray,
         [OverlayKind.Overhang] = Color.Orchid,
-        [OverlayKind.Collision] = Color.Tomato
+        [OverlayKind.Collision] = Color.Tomato,
+        [OverlayKind.Origin] = Color.SlateGray,
+        [OverlayKind.Anchor] = Color.Gold
     };
 
     /// <summary>Gets the full path used to load and save these application preferences.</summary>

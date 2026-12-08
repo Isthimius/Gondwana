@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -156,12 +157,13 @@ internal sealed class BulkTilePropertiesDialog : Form
             _columns.Width - _columns.Panel2MinSize - _columns.SplitterWidth);
     }
 
-    internal sealed class Values : CustomTypeDescriptor
+    internal sealed class Values : CustomTypeDescriptor, IAnimationKeySource
     {
         internal readonly Dictionary<string, object?> Initial = [];
         internal readonly Dictionary<string, object?> Edits = [];
         internal readonly HashSet<string> Mixed = [];
         internal IReadOnlyList<string> AnimationKeys { get; }
+        IEnumerable<string> IAnimationKeySource.AnimationKeys => AnimationKeys;
 
         internal Values(IReadOnlyList<SceneLayerTileDefinition> tiles, IEnumerable<string>? animationKeys = null)
         {

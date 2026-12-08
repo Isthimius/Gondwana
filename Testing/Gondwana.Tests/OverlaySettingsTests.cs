@@ -1,5 +1,5 @@
 using System.Drawing;
-using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tests;
 

@@ -122,7 +122,7 @@ public sealed partial class CompositionTests
         var spriteDocument = studio.OpenDocument(gspr);
         Application.DoEvents();
         var editor = Assert.IsType<SpriteEditorControl>(spriteDocument.Document.Editor);
-        var list = (ListBox)typeof(SpriteEditorControl).GetField("_sprites", Private)!.GetValue(editor)!;
+        var target = ((SpritePreviewControl)typeof(SpriteEditorControl).GetField("_preview", Private)!.GetValue(editor)!).DropSurface;
         var sprite = Assert.IsType<SpriteDefinition>(editor.SelectedTemplate);
         int selections = 0;
 
@@ -143,8 +143,7 @@ public sealed partial class CompositionTests
         void Drop(ResourceAddress address, int expectedSelections)
         {
             var data = Assert.IsAssignableFrom<ResourceDragData>(studio.CreateResourceDrag(address));
-            var bounds = list.GetItemRectangle(0);
-            var point = list.PointToScreen(new Point(10, bounds.Top + bounds.Height / 2));
+            var point = target.PointToScreen(new Point(10, 10));
 
             var args = new DragEventArgs(
                 data,
@@ -155,10 +154,10 @@ public sealed partial class CompositionTests
                 DragDropEffects.None);
 
             int before = selections;
-            typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(list, [args]);
+            typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(target, [args]);
             Assert.Equal(DragDropEffects.Copy, args.Effect);
             Assert.Equal(before, selections);
-            typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(list, [args]);
+            typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(target, [args]);
             Assert.Equal(DragDropEffects.Copy, args.Effect);
             Assert.Equal(before + expectedSelections, selections);
             Application.DoEvents();
@@ -520,8 +519,8 @@ public sealed partial class CompositionTests
         };
 
         const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-        var list = (ListBox)typeof(SpriteEditorControl).GetField("_sprites", Private)!.GetValue(editor)!;
-        var point = list.PointToScreen(new Point(10, list.GetItemRectangle(0).Height / 2));
+        var target = ((SpritePreviewControl)typeof(SpriteEditorControl).GetField("_preview", Private)!.GetValue(editor)!).DropSurface;
+        var point = target.PointToScreen(new Point(10, 10));
         var address = new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, gts));
 
         var args = new DragEventArgs(
@@ -532,9 +531,9 @@ public sealed partial class CompositionTests
             DragDropEffects.Copy,
             DragDropEffects.None);
 
-        typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(list, [args]);
+        typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(target, [args]);
         Assert.Equal(DragDropEffects.Copy, args.Effect);
-        typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(list, [args]);
+        typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(target, [args]);
 
         Assert.Equal(DragDropEffects.None, args.Effect);
         var validation = (TextBox)typeof(SpriteEditorControl).GetField("_validation", Private)!.GetValue(editor)!;

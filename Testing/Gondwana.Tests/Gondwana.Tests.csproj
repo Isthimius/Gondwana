@@ -68,6 +68,9 @@
         <Compile Include="../../Tooling/Studio/Gondwana.Tooling.Studio.Animations.WinForms/AnimationPropertyAdapter.cs" Link="AnimationEditing/AnimationPropertyAdapter.cs" />
         <Compile Include="../../Tooling/Studio/Gondwana.Tooling.Studio.Sprites.WinForms/SpriteProperties.cs" Link="SpriteEditing/SpriteProperties.cs" />
         <Compile Include="../../Tooling/Studio/Gondwana.Tooling.Studio.Audio.WinForms/AudioResourceProperties.cs" Link="AudioEditing/AudioResourceProperties.cs" />
+        <Compile Include="../../Tooling/Studio/Shared/WinForms/AnimationKeyConverter.cs" Link="Shared/AnimationKeyConverter.cs" />
+        <Compile Include="../../Tooling/Studio/Shared/WinForms/Overlays/OverlayKind.cs" Link="Shared/OverlayKind.cs" />
+        <Compile Include="../../Tooling/Studio/Shared/WinForms/Overlays/OverlaySettings.cs" Link="Shared/OverlaySettings.cs" />
         <!-- Keep the standalone editor's document model testable without a Windows UI. -->
         <Compile Include="../../Tooling/Studio/Gondwana.Tooling.Studio.Tilesheets.WinForms/Editing/*.cs" Link="TilesheetEditing/%(Filename)%(Extension)" />
         <Compile Include="../../Tooling/Studio/Gondwana.Tooling.Studio.Tilesheets.WinForms/PropertyFields.cs" Link="TilesheetEditing/PropertyFields.cs" />

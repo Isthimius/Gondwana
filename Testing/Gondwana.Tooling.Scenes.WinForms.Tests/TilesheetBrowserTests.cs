@@ -1,5 +1,6 @@
 using System.Reflection;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
@@ -16,7 +17,7 @@ public sealed partial class SceneEditorTests
                 Opacity = 0,
                 ShowInTaskbar = false
             };
-            using var browser = new AnimationSourceBrowser((_, _) => null);
+            using var browser = new AnimationSourceBrowser<SceneAnimationSource>(source => source.Definition, source => source.Resource, (_, _) => null);
             host.Controls.Add(browser);
             host.Show();
             Application.DoEvents();
