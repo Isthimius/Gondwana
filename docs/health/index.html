@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Gondwana CI, scheduled checks, and repository infrastructure status.">
+    <title>Repository Health | Gondwana</title>
+    <link rel="icon" href="../portal-assets/gondwana-icon.png" type="image/png">
+    <script src="../portal-assets/theme.js"></script>
+    <link rel="stylesheet" href="../portal-assets/site.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <script defer src="dashboard.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="../">
+                <img src="../portal-assets/gondwana-icon.png" width="40" height="40" alt="">
+                <span>Gondwana</span>
+            </a>
+            <nav aria-label="Primary">
+                <a href="../">Project portal</a>
+                <a href="../api/">API reference</a>
+                <a href="https://github.com/Isthimius/Gondwana/actions">GitHub Actions</a>
+                <label class="theme-control" hidden>
+                    Theme
+                    <select data-theme-choice aria-label="Color theme">
+                        <option value="system">System</option>
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                    </select>
+                </label>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="container health">
+        <p class="eyebrow">Continuous integration &amp; maintenance</p>
+        <h1>Repository health</h1>
+        <p class="intro">Workflow, job, and step results from GitHub Actions. Nightly full-suite results remain separate from path-filtered PR and master builds.</p>
+        <p class="notice" id="freshness" role="status">Loading the latest snapshot…</p>
+        <noscript>
+            <p>The interactive dashboard requires JavaScript. <a href="snapshot.json">Read the raw snapshot</a> or <a href="https://github.com/Isthimius/Gondwana/actions">view Actions directly</a>.</p>
+        </noscript>
+        <section id="findings-section" aria-labelledby="findings-heading" hidden>
+            <h2 id="findings-heading">Needs attention</h2>
+            <div id="findings"></div>
+            <p class="muted">Persistent operational findings remain open until recovery is verified. PR activity and private security alerts are not included in these findings.</p>
+        </section>
+        <section id="test-section" aria-labelledby="test-heading" hidden>
+            <h2 id="test-heading">Nightly test results</h2>
+            <div id="nightly-tests" class="resource"></div>
+        </section>
+        <section id="overview" aria-labelledby="overview-heading" hidden>
+            <div class="section-heading">
+                <h2 id="overview-heading">Overview</h2>
+                <button id="refresh" type="button">Refresh data</button>
+            </div>
+            <div id="metrics" class="metrics"></div>
+            <div id="attention" class="attention"></div>
+            <p class="muted">Counts represent workflow streams, not individual tests. In-progress runs do not replace the last completed result.</p>
+        </section>
+        <section id="checks" aria-labelledby="checks-heading" hidden>
+            <div class="section-heading">
+                <h2 id="checks-heading">Workflow checks</h2>
+                <label class="filter"><input type="checkbox" id="attention-only"> Needs attention only</label>
+            </div>
+            <p class="muted">Expand a workflow to see its most recent completed result, jobs, steps, and run links. PR streams represent recent activity, not the combined status of all open PRs.</p>
+            <div id="groups"></div>
+        </section>
+        <section id="historical" aria-labelledby="history-heading" hidden>
+            <h2 id="history-heading">30-day history</h2>
+            <p class="muted">Each square represents the worst observed run status on one UTC calendar day. A failure remains visible for that day even after a successful retry in a different run. Blank days and incomplete data are distinct.</p>
+            <div id="legend" class="legend"></div>
+            <div id="history"></div>
+        </section>
+        <aside class="resource scope">
+            <h2>Coverage and limitations</h2>
+            <p>This page reports Actions execution metadata and sanitized diagnostic counts. CodeQL and Copilot success do not mean zero security findings or review comments. Private security alerts are intentionally not collected by the public workflow.</p>
+            <p>Test counts come from structured reports of executed suites on trusted master, nightly, manual and tagged CI runs. A missing report is not zero. Warning annotations may be capped by GitHub; MSBuild and Doxygen reports cover the corresponding instrumented builds, not every tool or every log line. No raw diagnostic messages, test names, logs, security alerts or credentials are published.</p>
+            <p>Maintainers: review <a href="https://github.com/Isthimius/Gondwana/security/dependabot">Dependabot alerts</a> and <a href="https://github.com/Isthimius/Gondwana/security/code-scanning">code scanning alerts</a> privately in GitHub. Optional public operational issue notifications can be enabled in repository settings.</p>
+            <p>Scheduled reconciliation runs hourly; selected completion events request earlier updates. GitHub scheduling and Pages deployment can add delay. Missing, stale, skipped, and incomplete data must not be interpreted as passing.</p>
+            <p><a href="https://github.com/Isthimius/Gondwana/actions/workflows/repository-health.yml">Health collector runs</a> · <a href="https://github.com/Isthimius/Gondwana/security">GitHub security</a> · <a href="snapshot.json">Raw snapshot</a></p>
+        </aside>
+    </main>
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span>Gondwana repository infrastructure</span>
+            <a href="../">Project portal</a>
+        </div>
+    </footer>
+</body>
+</html>

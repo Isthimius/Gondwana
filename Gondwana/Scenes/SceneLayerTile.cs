@@ -117,9 +117,10 @@ public class SceneLayerTile : Tile
     /// <summary>Gets oriented atlas padding for inspection, never for source slicing.</summary>
     public Spacing EffectiveTilePadding => TileTransformGeometry.TransformSpacing(CurrentFrame.TilePadding, Transform);
 
-    /// <summary>Gets the oriented collision insets, including the current frame-derived adjustment.</summary>
+    /// <summary>Gets scaled, oriented world-pixel collision insets. Authored source values are unchanged.</summary>
     public CollisionAdjust EffectiveCollisionAdjust =>
-        TileTransformGeometry.TransformCollisionAdjust(AdjustCollisionArea, Transform);
+        TileTransformGeometry.TransformCollisionAdjust(AdjustCollisionArea, Transform)
+            .Scale(EffectiveTileSize, DrawLocationWorld.Size);
 
     /// <inheritdoc/>
     public override Rectangle CollisionArea => EffectiveCollisionAdjust.ApplyTo(DrawLocationWorld);

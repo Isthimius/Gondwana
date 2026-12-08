@@ -17,7 +17,11 @@ class PublishingTests(unittest.TestCase):
             site.mkdir(); source.mkdir()
             (site / 'wiki').mkdir()
             (site / 'wiki/Home.html').write_text('preserve wiki')
-            (site / 'index.html').write_text('preserve old root')
+            (site / 'index.html').write_text('preserve portal root')
+            (site / 'portal-assets').mkdir()
+            (site / 'portal-assets/site.css').write_text('preserve portal assets')
+            (site / 'health').mkdir()
+            (site / 'health/index.html').write_text('preserve health')
             (source / 'index.html').write_text('old release')
             (source / 'classScene.html').write_text('class page')
             publish(site, source, 'v2.9.0')
@@ -44,7 +48,9 @@ class PublishingTests(unittest.TestCase):
             self.assertEqual(manifest, {'stable': 'v2.10.0', 'development': True,
                                         'releases': ['v2.10.0', 'v2.9.0']})
             self.assertEqual((site / 'wiki/Home.html').read_text(), 'preserve wiki')
-            self.assertEqual((site / 'index.html').read_text(), 'preserve old root')
+            self.assertEqual((site / 'index.html').read_text(), 'preserve portal root')
+            self.assertEqual((site / 'portal-assets/site.css').read_text(), 'preserve portal assets')
+            self.assertEqual((site / 'health/index.html').read_text(), 'preserve health')
 
     def test_first_development_does_not_claim_stable(self):
         with tempfile.TemporaryDirectory() as directory:
