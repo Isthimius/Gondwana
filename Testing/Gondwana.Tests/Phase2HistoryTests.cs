@@ -341,8 +341,11 @@ public sealed class Phase2HistoryTests : IDisposable
         var sprite = document.Definition;
         var adapter = new SpriteProperties(sprite, document);
 
-        foreach (PropertyDescriptor property in TypeDescriptor.GetProperties(adapter))
+        foreach (PropertyDescriptor candidate in TypeDescriptor.GetProperties(adapter))
         {
+            // Some descriptors depend on earlier property values (frame-driven collision insets).
+            var property = TypeDescriptor.GetProperties(adapter)[candidate.Name]!;
+
             if (property.IsReadOnly)
                 continue;
 

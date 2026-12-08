@@ -25,6 +25,15 @@ The preview uses local geometry and authoring resources and can display a templa
 
 ## Docking and Studio
 
+Expand **AdjustCollisionArea** in Properties to edit the four collision insets
+in Top, Right, Bottom, Left order. Positive insets shrink the box; negative
+insets expand it. Inherited values display the initial frame's effective GTS
+metadata, and changing an edge creates a template-specific override. Enter
+`Inherit frame` in the parent value or reset the property to clear the override.
+When **AdjustCollisionAreaByFrame** is true, the four edges display the preview
+frame's effective insets and are read-only; existing template overrides remain
+stored for use when frame-following is disabled.
+
 Five panes show **Template preview**, **Tilesheets**, **Animations**, **Properties** and **Validation**. There is no separate Templates list. The Tilesheets pane uses the same source tree, resizable divider, virtual frame thumbnails and source toolbar as GANI and GSCN. Select a region to browse frames; double-click a frame to assign it to the current template.
 
 The Animations pane shares its physical source tree, logical members, adjustable horizontal divider and ordered frame thumbnails with GSCN. Use Add GANI, Add from GAF, or Remove; a loose-file import includes every GANI member, while packed picks and Working Directory drops select a member. Source imports never assign an animation. Drag an animation's frame thumbnail to assign that GTS frame.
