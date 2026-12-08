@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-08T21:44:30+00:00",
+  "collected_at": "2026-12-08T21:57:54+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -25,6 +25,7 @@
             "id": 147283614361,
             "name": "build",
             "status": "passed",
+            "check_id": 147283614361,
             "duration_seconds": 482,
             "steps": [
               {
@@ -129,6 +130,7 @@
             "id": 147283614771,
             "name": "changes",
             "status": "passed",
+            "check_id": 147283614771,
             "duration_seconds": 12,
             "steps": [
               {
@@ -167,6 +169,7 @@
             "id": 147283735805,
             "name": "winforms-editor-tests",
             "status": "passed",
+            "check_id": 147283735805,
             "duration_seconds": 769,
             "steps": [
               {
@@ -283,6 +286,7 @@
             "id": 147283735819,
             "name": "changelog-tests",
             "status": "passed",
+            "check_id": 147283735819,
             "duration_seconds": 21,
             "steps": [
               {
@@ -327,6 +331,7 @@
             "id": 147283735833,
             "name": "demo-tests",
             "status": "passed",
+            "check_id": 147283735833,
             "duration_seconds": 339,
             "steps": [
               {
@@ -431,6 +436,7 @@
             "id": 147283735868,
             "name": "blazor-consumer",
             "status": "passed",
+            "check_id": 147283735868,
             "duration_seconds": 277,
             "steps": [
               {
@@ -508,7 +514,190 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147283614361,
+              "annotations_complete": true,
+              "warning_annotations": 11,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [
+                {
+                  "suite": "core",
+                  "label": "Gondwana.Tests unit tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "browser",
+                  "label": "Browser helper tests",
+                  "state": "unavailable",
+                  "counts": null
+                }
+              ],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "unavailable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147283614771,
+              "annotations_complete": true,
+              "warning_annotations": 1,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147283735805,
+              "annotations_complete": true,
+              "warning_annotations": 21,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [
+                {
+                  "suite": "tilesheets",
+                  "label": "Tilesheet WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "animations",
+                  "label": "Animation WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "audio",
+                  "label": "Audio WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "scenes",
+                  "label": "Scene WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "sprites",
+                  "label": "Sprite WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "scene-viewer",
+                  "label": "Scene Viewer runtime loading and camera tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "studio",
+                  "label": "Studio WinForms composition tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "importers",
+                  "label": "Tooling importer tests",
+                  "state": "unavailable",
+                  "counts": null
+                }
+              ],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "unavailable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147283735819,
+              "annotations_complete": true,
+              "warning_annotations": 1,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147283735833,
+              "annotations_complete": true,
+              "warning_annotations": 22,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [
+                {
+                  "suite": "spot",
+                  "label": "Spot demo unit tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "platformer",
+                  "label": "Platformer demo unit tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "slider",
+                  "label": "Slider demo unit tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "asteroids",
+                  "label": "Asteroids demo unit tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "adventure",
+                  "label": "Adventure demo unit tests",
+                  "state": "unavailable",
+                  "counts": null
+                }
+              ],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147283735868,
+              "annotations_complete": true,
+              "warning_annotations": 11,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 67,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 15,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 2
+        }
       },
       "last_success": {
         "id": 48009471902,
@@ -727,6 +916,7 @@
             "id": 147235725064,
             "name": "packaging",
             "status": "passed",
+            "check_id": 147235725064,
             "duration_seconds": 550,
             "steps": [
               {
@@ -846,7 +1036,37 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147235725064,
+              "annotations_complete": true,
+              "warning_annotations": 24,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 24,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
         "id": 47994885955,
@@ -1075,6 +1295,7 @@
             "id": 147370196077,
             "name": "Analyze (python)",
             "status": "passed",
+            "check_id": 147370196077,
             "duration_seconds": 47,
             "steps": [
               {
@@ -1149,6 +1370,7 @@
             "id": 147370196450,
             "name": "Analyze (javascript-typescript)",
             "status": "passed",
+            "check_id": 147370196450,
             "duration_seconds": 63,
             "steps": [
               {
@@ -1223,6 +1445,7 @@
             "id": 147370196469,
             "name": "Analyze (csharp)",
             "status": "passed",
+            "check_id": 147370196469,
             "duration_seconds": 330,
             "steps": [
               {
@@ -1297,6 +1520,7 @@
             "id": 147370196703,
             "name": "Analyze (actions)",
             "status": "passed",
+            "check_id": 147370196703,
             "duration_seconds": 45,
             "steps": [
               {
@@ -1587,6 +1811,7 @@
             "id": 146372482822,
             "name": "refresh-changelogs",
             "status": "passed",
+            "check_id": 146372482822,
             "duration_seconds": 65,
             "steps": [
               {
@@ -1652,7 +1877,37 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 146372482822,
+              "annotations_complete": true,
+              "warning_annotations": 1,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 1,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
         "id": 47741182168,
@@ -1871,6 +2126,7 @@
             "id": 146397219692,
             "name": "reconcile",
             "status": "passed",
+            "check_id": 146397219692,
             "duration_seconds": 39,
             "steps": [
               {
@@ -1912,7 +2168,37 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 146397219692,
+              "annotations_complete": true,
+              "warning_annotations": 1,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 1,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
         "id": 47748984935,
@@ -2131,6 +2417,7 @@
             "id": 147831617209,
             "name": "changes",
             "status": "passed",
+            "check_id": 147831617209,
             "duration_seconds": 13,
             "steps": [
               {
@@ -2169,6 +2456,7 @@
             "id": 147831618401,
             "name": "build",
             "status": "passed",
+            "check_id": 147831618401,
             "duration_seconds": 443,
             "steps": [
               {
@@ -2273,6 +2561,7 @@
             "id": 147831799389,
             "name": "blazor-consumer",
             "status": "passed",
+            "check_id": 147831799389,
             "duration_seconds": 252,
             "steps": [
               {
@@ -2353,6 +2642,7 @@
             "id": 147831799427,
             "name": "winforms-editor-tests",
             "status": "passed",
+            "check_id": 147831799427,
             "duration_seconds": 728,
             "steps": [
               {
@@ -2469,6 +2759,7 @@
             "id": 147831801811,
             "name": "changelog-tests",
             "status": "skipped",
+            "check_id": 147831801811,
             "duration_seconds": 0,
             "steps": []
           },
@@ -2476,11 +2767,195 @@
             "id": 147831802339,
             "name": "demo-tests",
             "status": "skipped",
+            "check_id": 147831802339,
             "duration_seconds": 0,
             "steps": []
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147831617209,
+              "annotations_complete": true,
+              "warning_annotations": 1,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147831618401,
+              "annotations_complete": true,
+              "warning_annotations": 11,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [
+                {
+                  "suite": "core",
+                  "label": "Gondwana.Tests unit tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "browser",
+                  "label": "Browser helper tests",
+                  "state": "unavailable",
+                  "counts": null
+                }
+              ],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "unavailable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147831799389,
+              "annotations_complete": true,
+              "warning_annotations": 11,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147831799427,
+              "annotations_complete": true,
+              "warning_annotations": 11,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [
+                {
+                  "suite": "tilesheets",
+                  "label": "Tilesheet WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "animations",
+                  "label": "Animation WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "audio",
+                  "label": "Audio WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "scenes",
+                  "label": "Scene WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "sprites",
+                  "label": "Sprite WinForms editor interaction tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "scene-viewer",
+                  "label": "Scene Viewer runtime loading and camera tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "studio",
+                  "label": "Studio WinForms composition tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "importers",
+                  "label": "Tooling importer tests",
+                  "state": "unavailable",
+                  "counts": null
+                }
+              ],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "unavailable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147831801811,
+              "annotations_complete": false,
+              "warning_annotations": null,
+              "failure_annotations": null,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147831802339,
+              "annotations_complete": false,
+              "warning_annotations": null,
+              "failure_annotations": null,
+              "warning_codes": {},
+              "tests": [
+                {
+                  "suite": "spot",
+                  "label": "Spot demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                },
+                {
+                  "suite": "platformer",
+                  "label": "Platformer demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                },
+                {
+                  "suite": "slider",
+                  "label": "Slider demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                },
+                {
+                  "suite": "asteroids",
+                  "label": "Asteroids demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                },
+                {
+                  "suite": "adventure",
+                  "label": "Adventure demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                }
+              ],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 34,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 10,
+          "not_run_suites": 5,
+          "unavailable_warning_reports": 2
+        }
       },
       "last_success": {
         "id": 48166193409,
@@ -2491,8 +2966,18 @@
         "sha": "e017d782d060",
         "duration_seconds": 748
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 48171025959,
+          "attempt": 1,
+          "event": "push",
+          "created_at": "2026-12-08T21:57:42Z",
+          "updated_at": "2026-12-08T21:58:00Z",
+          "sha": "5a8a41cab81e",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-11-09",
@@ -2670,8 +3155,8 @@
         },
         {
           "date": "2026-12-08",
-          "status": "passed",
-          "count": 4,
+          "status": "running",
+          "count": 5,
           "partial": false
         }
       ],
@@ -3689,6 +4174,7 @@
             "id": 147831626898,
             "name": "Analyze (csharp)",
             "status": "passed",
+            "check_id": 147831626898,
             "duration_seconds": 355,
             "steps": [
               {
@@ -3763,6 +4249,7 @@
             "id": 147831627427,
             "name": "Analyze (javascript-typescript)",
             "status": "passed",
+            "check_id": 147831627427,
             "duration_seconds": 50,
             "steps": [
               {
@@ -3837,6 +4324,7 @@
             "id": 147831627743,
             "name": "Analyze (python)",
             "status": "passed",
+            "check_id": 147831627743,
             "duration_seconds": 51,
             "steps": [
               {
@@ -3911,6 +4399,7 @@
             "id": 147831627761,
             "name": "Analyze (actions)",
             "status": "passed",
+            "check_id": 147831627761,
             "duration_seconds": 45,
             "steps": [
               {
@@ -3993,8 +4482,18 @@
         "sha": "e017d782d060",
         "duration_seconds": 360
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 48171026098,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-08T21:57:42Z",
+          "updated_at": "2026-12-08T21:57:48Z",
+          "sha": "5a8a41cab81e",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-11-09",
@@ -4172,8 +4671,8 @@
         },
         {
           "date": "2026-12-08",
-          "status": "passed",
-          "count": 4,
+          "status": "running",
+          "count": 5,
           "partial": false
         }
       ],
@@ -4201,6 +4700,7 @@
             "id": 147831616087,
             "name": "docs",
             "status": "passed",
+            "check_id": 147831616087,
             "duration_seconds": 44,
             "steps": [
               {
@@ -4290,7 +4790,37 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147831616087,
+              "annotations_complete": true,
+              "warning_annotations": 1,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "unavailable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 1,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 1
+        }
       },
       "last_success": {
         "id": 48166193222,
@@ -4301,8 +4831,18 @@
         "sha": "e017d782d060",
         "duration_seconds": 47
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 48171026174,
+          "attempt": 1,
+          "event": "push",
+          "created_at": "2026-12-08T21:57:42Z",
+          "updated_at": "2026-12-08T21:57:46Z",
+          "sha": "5a8a41cab81e",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-11-09",
@@ -4480,8 +5020,8 @@
         },
         {
           "date": "2026-12-08",
-          "status": "passed",
-          "count": 2,
+          "status": "running",
+          "count": 3,
           "partial": false
         }
       ],
@@ -4509,6 +5049,7 @@
             "id": 147831615180,
             "name": "synchronize",
             "status": "passed",
+            "check_id": 147831615180,
             "duration_seconds": 29,
             "steps": [
               {
@@ -4550,7 +5091,37 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147831615180,
+              "annotations_complete": true,
+              "warning_annotations": 1,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 1,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
         "id": 48166193063,
@@ -4769,6 +5340,7 @@
             "id": 146326072940,
             "name": "render-diagrams",
             "status": "passed",
+            "check_id": 146326072940,
             "duration_seconds": 20,
             "steps": [
               {
@@ -4840,7 +5412,37 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 146326072940,
+              "annotations_complete": true,
+              "warning_annotations": 2,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 2,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
         "id": 47726558904,
@@ -5046,26 +5648,27 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 48154113179,
+        "id": 48171025912,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T20:28:12Z",
-        "updated_at": "2026-12-08T20:28:33Z",
-        "sha": "9e66762f2b10",
-        "duration_seconds": 21,
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:04Z",
+        "sha": "5a8a41cab81e",
+        "duration_seconds": 22,
         "status": "passed",
         "jobs": [
           {
-            "id": 147788742306,
+            "id": 147848720511,
             "name": "publish",
             "status": "passed",
+            "check_id": 147848720511,
             "duration_seconds": 18,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 1
               },
               {
                 "name": "Run actions/checkout@v4",
@@ -5077,13 +5680,13 @@
                 "name": "Validate portal publishing and site",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               },
               {
                 "name": "Publish project portal",
                 "number": 4,
                 "status": "passed",
-                "duration_seconds": 7
+                "duration_seconds": 8
               },
               {
                 "name": "Request Pages build",
@@ -5106,23 +5709,66 @@
             ]
           },
           {
-            "id": 147788744694,
+            "id": 147848722445,
             "name": "validate",
             "status": "skipped",
+            "check_id": 147848722445,
             "duration_seconds": 0,
             "steps": []
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147848720511,
+              "annotations_complete": true,
+              "warning_annotations": 1,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147848722445,
+              "annotations_complete": false,
+              "warning_annotations": null,
+              "failure_annotations": null,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 1,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
-        "id": 48154113179,
+        "id": 48171025912,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T20:28:12Z",
-        "updated_at": "2026-12-08T20:28:33Z",
-        "sha": "9e66762f2b10",
-        "duration_seconds": 21
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:04Z",
+        "sha": "5a8a41cab81e",
+        "duration_seconds": 22
       },
       "active": [],
       "active_count": 0,
@@ -5304,7 +5950,7 @@
         {
           "date": "2026-12-08",
           "status": "passed",
-          "count": 2,
+          "count": 3,
           "partial": false
         }
       ],
@@ -5314,124 +5960,135 @@
       "key": "pages",
       "group": "Documentation and publishing",
       "label": "GitHub Pages deployment",
-      "status": "passed",
+      "status": "warning",
       "overdue": false,
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 48168118137,
+        "id": 48171080989,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-08T21:41:53Z",
-        "updated_at": "2026-12-08T21:42:46Z",
-        "sha": "d558e6ade859",
-        "duration_seconds": 53,
-        "status": "passed",
+        "created_at": "2026-12-08T21:58:00Z",
+        "updated_at": "2026-12-08T21:58:03Z",
+        "sha": "f716d74af1a4",
+        "duration_seconds": 3,
+        "status": "warning",
         "jobs": [
           {
-            "id": 147838443006,
+            "id": 147848927347,
             "name": "build",
-            "status": "passed",
-            "duration_seconds": 27,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 3
-              },
-              {
-                "name": "Checkout",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 12
-              },
-              {
-                "name": "Upload artifact",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 7
-              },
-              {
-                "name": "Post Checkout",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Complete job",
-                "number": 7,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
+            "status": "warning",
+            "check_id": 147848927347,
+            "duration_seconds": 0,
+            "steps": []
           },
           {
-            "id": 147838772712,
-            "name": "deploy",
-            "status": "passed",
-            "duration_seconds": 16,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Deploy to GitHub Pages",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 13
-              },
-              {
-                "name": "Complete job",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 147838772762,
+            "id": 147848941261,
             "name": "report-build-status",
-            "status": "passed",
-            "duration_seconds": 4,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Report Build Status",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Complete job",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
+            "status": "warning",
+            "check_id": 147848941261,
+            "duration_seconds": 0,
+            "steps": []
+          },
+          {
+            "id": 147848941839,
+            "name": "deploy",
+            "status": "warning",
+            "check_id": 147848941839,
+            "duration_seconds": 0,
+            "steps": []
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147848927347,
+              "annotations_complete": true,
+              "warning_annotations": 0,
+              "failure_annotations": 1,
+              "warning_codes": {},
+              "tests": [
+                {
+                  "suite": "core",
+                  "label": "Gondwana.Tests unit tests",
+                  "state": "unavailable",
+                  "counts": null
+                },
+                {
+                  "suite": "browser",
+                  "label": "Browser helper tests",
+                  "state": "unavailable",
+                  "counts": null
+                }
+              ],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "unavailable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147848941261,
+              "annotations_complete": true,
+              "warning_annotations": 0,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 147848941839,
+              "annotations_complete": true,
+              "warning_annotations": 0,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 0,
+          "failure_annotations": 1,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 2,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 1
+        }
       },
       "last_success": {
-        "id": 48168118137,
+        "id": 48168865386,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-08T21:41:53Z",
-        "updated_at": "2026-12-08T21:42:46Z",
-        "sha": "d558e6ade859",
-        "duration_seconds": 53
+        "created_at": "2026-12-08T21:45:56Z",
+        "updated_at": "2026-12-08T21:48:38Z",
+        "sha": "1929568c8ce2",
+        "duration_seconds": 162
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 48171082843,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-08T21:58:01Z",
+          "updated_at": "2026-12-08T21:58:07Z",
+          "sha": "f716d74af1a4",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-11-09",
@@ -5610,11 +6267,29 @@
         {
           "date": "2026-12-08",
           "status": "warning",
-          "count": 15,
+          "count": 19,
           "partial": false
         }
       ],
       "recent_failures": [
+        {
+          "id": 48171080989,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-08T21:58:00Z",
+          "updated_at": "2026-12-08T21:58:03Z",
+          "sha": "f716d74af1a4",
+          "duration_seconds": 3
+        },
+        {
+          "id": 48168860082,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-08T21:45:54Z",
+          "updated_at": "2026-12-08T21:45:58Z",
+          "sha": "1929568c8ce2",
+          "duration_seconds": 4
+        },
         {
           "id": 48168110407,
           "attempt": 1,
@@ -5623,24 +6298,6 @@
           "updated_at": "2026-12-08T21:41:55Z",
           "sha": "d558e6ade859",
           "duration_seconds": 4
-        },
-        {
-          "id": 48166332679,
-          "attempt": 1,
-          "event": "dynamic",
-          "created_at": "2026-12-08T21:32:24Z",
-          "updated_at": "2026-12-08T21:32:27Z",
-          "sha": "056e839503d3",
-          "duration_seconds": 3
-        },
-        {
-          "id": 48156716881,
-          "attempt": 1,
-          "event": "dynamic",
-          "created_at": "2026-12-08T20:41:54Z",
-          "updated_at": "2026-12-08T20:41:59Z",
-          "sha": "a3e965285095",
-          "duration_seconds": 5
         }
       ]
     },
@@ -5653,20 +6310,21 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 48166193155,
+        "id": 48171026090,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T21:31:41Z",
-        "updated_at": "2026-12-08T21:31:57Z",
-        "sha": "e017d782d060",
-        "duration_seconds": 16,
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:03Z",
+        "sha": "5a8a41cab81e",
+        "duration_seconds": 21,
         "status": "passed",
         "jobs": [
           {
-            "id": 147831616257,
+            "id": 147848723385,
             "name": "Mirror repository",
             "status": "passed",
-            "duration_seconds": 12,
+            "check_id": 147848723385,
+            "duration_seconds": 17,
             "steps": [
               {
                 "name": "Set up job",
@@ -5678,13 +6336,13 @@
                 "name": "Configure SSH",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 1
               },
               {
                 "name": "Clone GitHub repository",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 8
+                "duration_seconds": 11
               },
               {
                 "name": "Mirror master and tags to GitLab",
@@ -5701,16 +6359,46 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147848723385,
+              "annotations_complete": true,
+              "warning_annotations": 0,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 0,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
-        "id": 48166193155,
+        "id": 48171026090,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T21:31:41Z",
-        "updated_at": "2026-12-08T21:31:57Z",
-        "sha": "e017d782d060",
-        "duration_seconds": 16
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:03Z",
+        "sha": "5a8a41cab81e",
+        "duration_seconds": 21
       },
       "active": [],
       "active_count": 0,
@@ -5892,7 +6580,7 @@
         {
           "date": "2026-12-08",
           "status": "passed",
-          "count": 4,
+          "count": 5,
           "partial": false
         }
       ],
@@ -5907,20 +6595,21 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 48166193220,
+        "id": 48171025869,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T21:31:41Z",
-        "updated_at": "2026-12-08T21:32:00Z",
-        "sha": "e017d782d060",
-        "duration_seconds": 19,
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:02Z",
+        "sha": "5a8a41cab81e",
+        "duration_seconds": 20,
         "status": "passed",
         "jobs": [
           {
-            "id": 147831616119,
+            "id": 147848720144,
             "name": "Mirror repository",
             "status": "passed",
-            "duration_seconds": 15,
+            "check_id": 147848720144,
+            "duration_seconds": 16,
             "steps": [
               {
                 "name": "Set up job",
@@ -5938,7 +6627,7 @@
                 "name": "Clone GitHub repository",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 8
+                "duration_seconds": 9
               },
               {
                 "name": "Mirror master and tags to Bitbucket",
@@ -5955,16 +6644,46 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147848720144,
+              "annotations_complete": true,
+              "warning_annotations": 0,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 0,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
-        "id": 48166193220,
+        "id": 48171025869,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T21:31:41Z",
-        "updated_at": "2026-12-08T21:32:00Z",
-        "sha": "e017d782d060",
-        "duration_seconds": 19
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:02Z",
+        "sha": "5a8a41cab81e",
+        "duration_seconds": 20
       },
       "active": [],
       "active_count": 0,
@@ -6146,7 +6865,7 @@
         {
           "date": "2026-12-08",
           "status": "passed",
-          "count": 4,
+          "count": 5,
           "partial": false
         }
       ],
@@ -6189,26 +6908,27 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 48166193119,
+        "id": 48171025834,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T21:31:41Z",
-        "updated_at": "2026-12-08T21:32:15Z",
-        "sha": "e017d782d060",
-        "duration_seconds": 34,
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:06Z",
+        "sha": "5a8a41cab81e",
+        "duration_seconds": 24,
         "status": "passed",
         "jobs": [
           {
-            "id": 147831615969,
+            "id": 147848721309,
             "name": "Mirror repository",
             "status": "passed",
-            "duration_seconds": 31,
+            "check_id": 147848721309,
+            "duration_seconds": 21,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               },
               {
                 "name": "Configure SSH",
@@ -6220,13 +6940,13 @@
                 "name": "Clone GitHub repository",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 19
+                "duration_seconds": 11
               },
               {
                 "name": "Mirror master and tags to Codeberg",
                 "number": 4,
                 "status": "passed",
-                "duration_seconds": 8
+                "duration_seconds": 7
               },
               {
                 "name": "Complete job",
@@ -6237,16 +6957,46 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147848721309,
+              "annotations_complete": true,
+              "warning_annotations": 0,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 0,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
-        "id": 48166193119,
+        "id": 48171025834,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T21:31:41Z",
-        "updated_at": "2026-12-08T21:32:15Z",
-        "sha": "e017d782d060",
-        "duration_seconds": 34
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:06Z",
+        "sha": "5a8a41cab81e",
+        "duration_seconds": 24
       },
       "active": [],
       "active_count": 0,
@@ -6428,7 +7178,7 @@
         {
           "date": "2026-12-08",
           "status": "passed",
-          "count": 4,
+          "count": 5,
           "partial": false
         }
       ],
@@ -6443,19 +7193,20 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 48166193142,
+        "id": 48171025946,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T21:31:41Z",
-        "updated_at": "2026-12-08T21:32:00Z",
-        "sha": "e017d782d060",
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:01Z",
+        "sha": "5a8a41cab81e",
         "duration_seconds": 19,
         "status": "passed",
         "jobs": [
           {
-            "id": 147831615940,
+            "id": 147848720573,
             "name": "Mirror repository",
             "status": "passed",
+            "check_id": 147848720573,
             "duration_seconds": 16,
             "steps": [
               {
@@ -6480,7 +7231,7 @@
                 "name": "Mirror master and tags to SourceForge",
                 "number": 4,
                 "status": "passed",
-                "duration_seconds": 4
+                "duration_seconds": 5
               },
               {
                 "name": "Complete job",
@@ -6491,15 +7242,45 @@
             ]
           }
         ],
-        "jobs_complete": true
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 147848720573,
+              "annotations_complete": true,
+              "warning_annotations": 0,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 0,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
       },
       "last_success": {
-        "id": 48166193142,
+        "id": 48171025946,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-08T21:31:41Z",
-        "updated_at": "2026-12-08T21:32:00Z",
-        "sha": "e017d782d060",
+        "created_at": "2026-12-08T21:57:42Z",
+        "updated_at": "2026-12-08T21:58:01Z",
+        "sha": "5a8a41cab81e",
         "duration_seconds": 19
       },
       "active": [],
@@ -6682,7 +7463,7 @@
         {
           "date": "2026-12-08",
           "status": "passed",
-          "count": 4,
+          "count": 5,
           "partial": false
         }
       ],
@@ -6710,6 +7491,7 @@
             "id": 147834026577,
             "name": "build",
             "status": "passed",
+            "check_id": 147834026577,
             "duration_seconds": 524,
             "steps": [
               {
@@ -6820,6 +7602,7 @@
             "id": 147834027048,
             "name": "changes",
             "status": "passed",
+            "check_id": 147834027048,
             "duration_seconds": 13,
             "steps": [
               {
@@ -6858,6 +7641,7 @@
             "id": 147834206991,
             "name": "blazor-consumer",
             "status": "passed",
+            "check_id": 147834206991,
             "duration_seconds": 250,
             "steps": [
               {
@@ -6938,6 +7722,7 @@
             "id": 147834207299,
             "name": "changelog-tests",
             "status": "passed",
+            "check_id": 147834207299,
             "duration_seconds": 21,
             "steps": [
               {
@@ -6982,6 +7767,7 @@
             "id": 147834209851,
             "name": "demo-tests",
             "status": "skipped",
+            "check_id": 147834209851,
             "duration_seconds": 0,
             "steps": []
           },
@@ -6989,6 +7775,7 @@
             "id": 147834211525,
             "name": "winforms-editor-tests",
             "status": "skipped",
+            "check_id": 147834211525,
             "duration_seconds": 0,
             "steps": []
           }
@@ -7240,6 +8027,7 @@
             "id": 147834002316,
             "name": "label",
             "status": "passed",
+            "check_id": 147834002316,
             "duration_seconds": 6,
             "steps": [
               {
@@ -7510,6 +8298,7 @@
             "id": 147834000245,
             "name": "format-title",
             "status": "passed",
+            "check_id": 147834000245,
             "duration_seconds": 2,
             "steps": [
               {
@@ -7566,6 +8355,7 @@
             "id": 147834058923,
             "name": "update-pr",
             "status": "skipped",
+            "check_id": 147834058923,
             "duration_seconds": 0,
             "steps": []
           }
@@ -7817,6 +8607,7 @@
             "id": 147834021549,
             "name": "validate",
             "status": "passed",
+            "check_id": 147834021549,
             "duration_seconds": 9,
             "steps": [
               {
@@ -7855,6 +8646,7 @@
             "id": 147834024279,
             "name": "publish",
             "status": "skipped",
+            "check_id": 147834024279,
             "duration_seconds": 0,
             "steps": []
           }
@@ -8078,6 +8870,7 @@
             "id": 147834021299,
             "name": "validate",
             "status": "passed",
+            "check_id": 147834021299,
             "duration_seconds": 10,
             "steps": [
               {
@@ -8122,6 +8915,7 @@
             "id": 147834024135,
             "name": "publish",
             "status": "skipped",
+            "check_id": 147834024135,
             "duration_seconds": 0,
             "steps": []
           },
@@ -8129,6 +8923,7 @@
             "id": 147834024651,
             "name": "notify",
             "status": "skipped",
+            "check_id": 147834024651,
             "duration_seconds": 0,
             "steps": []
           }
@@ -8352,6 +9147,7 @@
             "id": 147834009710,
             "name": "Analyze (python)",
             "status": "passed",
+            "check_id": 147834009710,
             "duration_seconds": 55,
             "steps": [
               {
@@ -8426,6 +9222,7 @@
             "id": 147834010258,
             "name": "Analyze (javascript-typescript)",
             "status": "passed",
+            "check_id": 147834010258,
             "duration_seconds": 60,
             "steps": [
               {
@@ -8500,6 +9297,7 @@
             "id": 147834010368,
             "name": "Analyze (actions)",
             "status": "passed",
+            "check_id": 147834010368,
             "duration_seconds": 49,
             "steps": [
               {
@@ -8574,6 +9372,7 @@
             "id": 147834010381,
             "name": "Analyze (csharp)",
             "status": "passed",
+            "check_id": 147834010381,
             "duration_seconds": 378,
             "steps": [
               {
@@ -8734,7 +9533,7 @@
         {
           "date": "2026-11-21",
           "status": "unknown",
-          "count": 64,
+          "count": 63,
           "partial": true
         },
         {
@@ -8864,6 +9663,7 @@
             "id": 147818009400,
             "name": "copilot-pull-request-reviewer",
             "status": "passed",
+            "check_id": 147818009400,
             "duration_seconds": 426,
             "steps": [
               {
@@ -9232,6 +10032,7 @@
             "id": 146288501761,
             "name": "render-diagrams",
             "status": "passed",
+            "check_id": 146288501761,
             "duration_seconds": 17,
             "steps": [
               {
@@ -9499,6 +10300,218 @@
         }
       ],
       "recent_failures": []
+    }
+  ],
+  "findings": [
+    {
+      "key": "diagrams:annotations",
+      "stream": "diagrams",
+      "kind": "annotations",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "PlantUML diagrams (master) — warning annotations",
+      "evidence": "47726558904:1",
+      "run": {
+        "id": 47726558904,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-07T01:04:19Z",
+      "count": 2,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "docs:annotations",
+      "stream": "docs",
+      "kind": "annotations",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "API documentation — warning annotations",
+      "evidence": "48166193222:1",
+      "run": {
+        "id": 48166193222,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-08T21:31:41Z",
+      "count": 1,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "master-ci:annotations",
+      "stream": "master-ci",
+      "kind": "annotations",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "Master push CI — warning annotations",
+      "evidence": "48166193409:1",
+      "run": {
+        "id": 48166193409,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-08T21:31:41Z",
+      "count": 34,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "nightly-ci:annotations",
+      "stream": "nightly-ci",
+      "kind": "annotations",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "Nightly full CI — warning annotations",
+      "evidence": "48009471902:1",
+      "run": {
+        "id": 48009471902,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-08T07:18:17Z",
+      "count": 67,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "nightly-packaging:annotations",
+      "stream": "nightly-packaging",
+      "kind": "annotations",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "Nightly binary and NuGet packaging — warning annotations",
+      "evidence": "47994885955:1",
+      "run": {
+        "id": 47994885955,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-08T05:31:10Z",
+      "count": 24,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "pages:workflow-warning",
+      "stream": "pages",
+      "kind": "workflow-warning",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "GitHub Pages deployment — workflow cancellation or warning",
+      "evidence": "48171080989:1",
+      "run": {
+        "id": 48171080989,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-08T21:58:00Z",
+      "count": null,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "portal:annotations",
+      "stream": "portal",
+      "kind": "annotations",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "Project portal publication — warning annotations",
+      "evidence": "48171025912:1",
+      "run": {
+        "id": 48171025912,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-08T21:57:42Z",
+      "count": 1,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "weekly-changelog:annotations",
+      "stream": "weekly-changelog",
+      "kind": "annotations",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "Weekly changelog — warning annotations",
+      "evidence": "47741182168:1",
+      "run": {
+        "id": 47741182168,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-07T03:15:58Z",
+      "count": 1,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "weekly-wiki:annotations",
+      "stream": "weekly-wiki",
+      "kind": "annotations",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "Weekly Wiki reconciliation — warning annotations",
+      "evidence": "47748984935:1",
+      "run": {
+        "id": 47748984935,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-07T04:23:54Z",
+      "count": 1,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "wiki-sync:annotations",
+      "stream": "wiki-sync",
+      "kind": "annotations",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-08T21:57:54+00:00",
+      "state": "open",
+      "label": "Wiki synchronization — warning annotations",
+      "evidence": "48166193063:1",
+      "run": {
+        "id": 48166193063,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-08T21:31:41Z",
+      "count": 1,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
     }
   ]
 }
