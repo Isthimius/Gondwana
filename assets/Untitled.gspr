@@ -1,9 +1,50 @@
 {
   "Definitions": [
     {
+      "Key": "rooster",
+      "TilesheetSources": [
+        {
+          "Tilesheet": "rooster",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "rooster.gts"
+        }
+      ],
+      "AnimationSources": [],
+      "Frame": {
+        "Tilesheet": "rooster",
+        "RegionName": "default",
+        "XTile": 0,
+        "YTile": 0
+      },
+      "StartAnimation": false,
+      "Visible": true,
+      "ZOrder": 1,
+      "Rotation": 0.0,
+      "HorizAlign": "Center",
+      "VertAlign": "Bottom",
+      "NudgeX": 0,
+      "NudgeY": 0,
+      "RenderSize": "0, 0",
+      "EnableFog": false,
+      "AdjustCollisionAreaByFrame": false,
+      "CollisionTypeByFrame": false
+    },
+    {
       "Key": "sprite",
       "TilesheetSources": [],
-      "AnimationSources": []
+      "AnimationSources": [],
+      "StartAnimation": false,
+      "Visible": false,
+      "ZOrder": 1,
+      "Rotation": 0.0,
+      "HorizAlign": "Center",
+      "VertAlign": "Bottom",
+      "NudgeX": 0,
+      "NudgeY": 0,
+      "RenderSize": "0, 0",
+      "EnableFog": false,
+      "AdjustCollisionAreaByFrame": false,
+      "CollisionTypeByFrame": false
     }
   ]
 }
