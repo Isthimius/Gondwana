@@ -3,7 +3,7 @@
 - [Stable API](https://isthimius.github.io/Gondwana/api/) (`/api/`) redirects to the highest published stable release.
 - [Development API](https://isthimius.github.io/Gondwana/api/latest/) (`/api/latest/`) documents current `master`, explicitly marked development/unreleased.
 - `/api/vX.Y.Z/` is an immutable release snapshot. Use the header's **API version** selector for historical releases, current stable, and development.
-- The [legacy root](https://isthimius.github.io/Gondwana/) is a compatibility redirect to `api/`. Both entry points use `window.location.replace`, immediate meta refresh, and a fallback link. The root never contains a hard-coded release.
+- The [project portal](https://isthimius.github.io/Gondwana/) links to the stable and development references and is independently published. The stable API entry point uses `window.location.replace`, immediate meta refresh, and a fallback link.
 
 The header displays the injected Doxygen `PROJECT_NUMBER`: `Version X.Y.Z` for a release or `Development (master) - <NBGV version>` for development. On development pages, the header also links directly to the latest stable release. Switching versions attempts the same relative HTML page and preserves its query and member anchor; a missing page or failed lookup falls back to the selected version's home. Member anchors can change between releases; if only the anchor disappears, the corresponding class page still opens.
 
@@ -28,7 +28,7 @@ The API publisher owns only:
 | `api/versions.json` | Rebuild from existing canonical release directories with an `index.html`; unique, numerically sorted newest-first |
 | `api/index.html` | Release publication only; redirect to the highest published release, preventing old reruns from downgrading stable |
 
-Normal publishing preserves everything outside these paths, including the root compatibility redirect and `.nojekyll`. Release snapshots load the shared manifest without caching so newly published versions appear in older selectors without changing their files. URLs are relative to the copied script's location, preserving the `/Gondwana/` Pages base path even on deep pages. The GitHub Wiki is a separate repository and is never touched.
+Normal publishing preserves everything outside these paths, including the root project portal, `portal-assets/`, and `.nojekyll`. Release snapshots load the shared manifest without caching so newly published versions appear in older selectors without changing their files. URLs are relative to the copied script's location, preserving the `/Gondwana/` Pages base path even on deep pages. The GitHub Wiki is a separate repository and is never touched.
 
 ## Historical archive migration
 
@@ -40,7 +40,7 @@ The migration's validation record is intentionally retained in [history-validati
 
 ### Emergency rollback reference
 
-A rollback should only be considered if the versioned Pages archive itself must be restored to its pre-migration state. First pause Docs and release-documentation publishers and allow active runs to finish. Identify the backup ref associated with the migration and the currently published `gh-pages` commit before making any change. Use a lease-protected update; if the lease fails, inspect the concurrent change instead of weakening the protection.
+A rollback should only be considered if the versioned Pages archive itself must be restored to its pre-migration state. First pause Docs, release-documentation, and any other Pages publishers (including Project portal) and allow active runs to finish. Identify the backup ref associated with the migration and the currently published `gh-pages` commit before making any change. Use a lease-protected update; if the lease fails, inspect the concurrent change instead of weakening the protection.
 
 ```bash
 backup_ref=refs/heads/gh-pages-pre-versioning-YYYYMMDD-suffix
@@ -54,7 +54,7 @@ gh api --method POST repos/Isthimius/Gondwana/pages/builds
 
 Verify the Pages build and restored site before resuming normal publishers. The backup ref should remain intact.
 
-When v2.6.0 and later stable versions are released, the ordinary release job creates `/api/vX.Y.Z/`, updates the shared manifest and `/api/index.html`, and leaves all older directories unchanged. Development regeneration replaces only `api/latest/` and updates development availability in the shared manifest. The root continues to redirect to `api/`. Snapshots are retained indefinitely; there is no pruning policy.
+When v2.6.0 and later stable versions are released, the ordinary release job creates `/api/vX.Y.Z/`, updates the shared manifest and `/api/index.html`, and leaves all older directories unchanged. Development regeneration replaces only `api/latest/` and updates development availability in the shared manifest. The root project portal continues to link to `api/`. Snapshots are retained indefinitely; there is no pruning policy.
 
 ## Local validation
 
