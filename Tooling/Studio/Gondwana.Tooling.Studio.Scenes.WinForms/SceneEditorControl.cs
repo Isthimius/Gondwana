@@ -1961,11 +1961,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                     try
                     {
                         var selectedSourceNode = _sourceTree.SelectedNode;
-
-                        while (selectedSourceNode?.Parent is { } parent)
-                            selectedSourceNode = parent;
-
-                        string? selectedTilesheet = (selectedSourceNode?.Tag as SceneTilesheetSource)?.Definition.Name;
+                        var selectedRegion = selectedSourceNode?.Tag is RegionTag regionTag ? regionTag : (RegionTag?)null;
+                        var selectedFrame = _sourceBrowser.SelectedFrameTag is FrameTag frameTag ? frameTag : (FrameTag?)null;
+                        var selectedTilesheet = selectedRegion?.Source ?? selectedSourceNode?.Tag as SceneTilesheetSource;
 
                         string? selectedAnimation = _animationBrowser.SelectedSource?.Definition.Key;
 
@@ -1984,9 +1982,33 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                         RefreshSourceTree();
                         RefreshAnimationList();
 
-                        if (selectedTilesheet is not null && FindTilesheet(selectedTilesheet) is
-                            { } selectedTilesheetSource)
-                            SelectTilesheetRoot(selectedTilesheetSource);
+                        if (selectedTilesheet is not null && FindTilesheet(selectedTilesheet.Definition.Name) is
+                            { } selectedTilesheetSource && selectedTilesheetSource.Resource == selectedTilesheet.Resource)
+                        {
+                            var root = _sourceTree.Nodes.Cast<TreeNode>()
+                                .FirstOrDefault(node => ReferenceEquals(node.Tag, selectedTilesheetSource));
+
+                            if (root is not null)
+                            {
+                                if (selectedRegion is not { } oldRegion)
+                                    _sourceTree.SelectedNode = root;
+                                else
+                                {
+                                    var region = root.Nodes.Cast<TreeNode>().FirstOrDefault(node =>
+                                        node.Tag is RegionTag tag && string.Equals(
+                                            tag.Region.Name, oldRegion.Region.Name, StringComparison.OrdinalIgnoreCase));
+
+                                    if (region is not null)
+                                    {
+                                        _sourceTree.SelectedNode = region;
+                                        region.EnsureVisible();
+
+                                        if (selectedFrame is { } oldFrame)
+                                            _sourceBrowser.SelectFrame(oldFrame.X, oldFrame.Y);
+                                    }
+                                }
+                            }
+                        }
 
                         if (selectedAnimation is not null &&
                             _animationSources.FirstOrDefault(source => source.Definition.Key == selectedAnimation) is

@@ -210,18 +210,30 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
             }
         }
 
+        private int FrameIndexAt(Point point)
+        {
+            int x = point.X - AutoScrollPosition.X;
+            int y = point.Y - AutoScrollPosition.Y;
+
+            if (x < 0 || y < 6 || y >= ImageSize + Font.Height + 14)
+                return -1;
+
+            int index = x / CellWidth;
+            return index < (_definition?.Frames.Count ?? 0) ? index : -1;
+        }
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
             _mouseDown = e.Location;
-            _dragIndex = e.Button == MouseButtons.Left ? (e.X - AutoScrollPosition.X) / CellWidth : -1;
+            _dragIndex = e.Button == MouseButtons.Left ? FrameIndexAt(e.Location) : -1;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
             var frames = _definition?.Frames;
-            int index = (e.X - AutoScrollPosition.X) / CellWidth;
+            int index = FrameIndexAt(e.Location);
             _tooltip.SetToolTip(this, frames is not null && index >= 0 && index < frames.Count
                 ? $"{index + 1}: {frames[index].Tilesheet}:{frames[index].RegionName} ({frames[index].XTile},{frames[index].YTile})"
                 : null);

@@ -19,6 +19,7 @@ public sealed partial class AnimationEditorControl
     };
 
     private RegionTag? _sourceRegion;
+    private bool _restoringSourceSelection;
     private FrameTag? SelectedSourceFrame => _sourceBrowser.SelectedFrameTag as FrameTag;
 
     private void ConfigureSourceBrowser()
@@ -45,6 +46,9 @@ public sealed partial class AnimationEditorControl
 
     private void SourceFrameSelected()
     {
+        if (_restoringSourceSelection)
+            return;
+
         if (SelectedSourceFrame is not { } frame)
         {
             _sourceProperties.SelectedObject = null;
@@ -56,6 +60,62 @@ public sealed partial class AnimationEditorControl
             ClearAnimationFrameSelection();
 
         ShowSourceFrame(frame);
+    }
+
+    private void RefreshSourcesPreservingSelection()
+    {
+        var selectedRegion = _sourceTree.SelectedNode?.Tag as RegionTag;
+        var selectedSource = selectedRegion?.Source ?? _sourceTree.SelectedNode?.Tag as TilesheetSource;
+        var selectedFrame = SelectedSourceFrame;
+        bool showingSource = _preview.IsShowingSourceFrame;
+        _syncingSourceTreeSelection = true;
+        _syncingPreviewSelection = true;
+        _restoringSourceSelection = true;
+
+        try
+        {
+            _preview.ClearSourceFrame();
+            RefreshSelectedDefinition();
+
+            if (selectedSource is not null)
+            {
+                var root = _sourceTree.Nodes.Cast<TreeNode>().FirstOrDefault(node =>
+                    node.Tag is TilesheetSource candidate &&
+                    candidate.Resource == selectedSource.Resource &&
+                    candidate.Definition.Name == selectedSource.Definition.Name);
+
+                if (root is not null)
+                {
+                    var region = root.Nodes.Cast<TreeNode>().FirstOrDefault(node =>
+                        node.Tag is RegionTag tag && string.Equals(
+                            tag.Region.Name, selectedRegion?.Region.Name, StringComparison.OrdinalIgnoreCase));
+
+                    if (selectedRegion is null)
+                        _sourceTree.SelectedNode = root;
+                    else if (region is not null)
+                    {
+                        _sourceTree.SelectedNode = region;
+                        region.EnsureVisible();
+
+                        if (selectedFrame is not null)
+                            _sourceBrowser.SelectFrame(selectedFrame.X, selectedFrame.Y);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            _restoringSourceSelection = false;
+            _syncingPreviewSelection = false;
+            _syncingSourceTreeSelection = false;
+        }
+
+        if (showingSource && _frames.SelectedIndices.Count == 1)
+            ShowSelectedAnimationFrameSource();
+        else if (showingSource && SelectedSourceFrame is { } frame)
+            ShowSourceFrame(frame);
+        else if (_frames.SelectedIndices.Count == 1)
+            ShowPreviewFrameProperties();
     }
 
     private void ShowSourceFrame(FrameTag frame)

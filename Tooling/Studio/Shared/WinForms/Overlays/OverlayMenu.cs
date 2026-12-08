@@ -24,7 +24,10 @@ internal static class OverlayMenu
         {
             var row = new OverlayLegendRow(
                 kind, label, settings, enabled => changeVisibility(kind, enabled), ChooseColor,
-                applicable && visible(kind)) { Enabled = applicable };
+                applicable && visible(kind))
+            {
+                Enabled = applicable
+            };
 
             menu.DropDownItems.Add(new ToolStripControlHost(row)
             {

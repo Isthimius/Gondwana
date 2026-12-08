@@ -396,7 +396,11 @@ public sealed partial class CompositionTests
         Application.DoEvents();
         scene.Document.History.ResetSaved();
         var sceneFrames = (ListView)typeof(SceneEditorControl).GetField("_sourceFrames", Private)!.GetValue(scene)!;
-        Assert.Equal(DragDropEffects.Copy, Drop(sceneFrames, gtsAddress));
+        var sceneTree = (TreeView)typeof(SceneEditorControl).GetField("_sourceTree", Private)!.GetValue(scene)!;
+        var sourceBrowser = Assert.IsType<TilesheetSourceBrowser>(sceneTree.Parent);
+        // The lower frame list may be clipped in the Studio host's default test-window layout.
+        // Use the visible source tree for the initial import.
+        Assert.Equal(DragDropEffects.Copy, Drop(sceneTree, gtsAddress));
         var sceneSheet = Assert.Single(scene.Definition.TilesheetSources);
         Assert.Equal("terrain", sceneSheet.Tilesheet);
         Assert.Equal(packed ? sheetEntry : null, sceneSheet.AssetEntryName);
@@ -405,8 +409,15 @@ public sealed partial class CompositionTests
         Assert.True(scene.ShowPane("Animations"));
         Application.DoEvents();
         var animationTree = (TreeView)typeof(SceneEditorControl).GetProperty("AnimationTree", Private)!.GetValue(scene)!;
+        Assert.True(sourceBrowser.SelectFrame(1, 1));
+        Assert.Equal(3, Assert.Single(sceneFrames.SelectedIndices.Cast<int>()));
         Assert.Equal(DragDropEffects.None, Drop(animationTree, gtsAddress));
         Assert.Equal(DragDropEffects.Copy, Drop(animationTree, ganiAddress));
+        Assert.Equal(3, Assert.Single(sceneFrames.SelectedIndices.Cast<int>()));
+        var brush = Assert.IsType<TilesheetFrameDrag>(typeof(SceneEditorControl)
+            .GetMethod("CreateSourceFrameDrag", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, [sceneFrames.Items[3]]));
+        Assert.Equal(("ground", 1, 1), (brush.RegionName, brush.X, brush.Y));
         var sceneCycle = Assert.Single(scene.Definition.AnimationSources);
         Assert.Equal("torch.burn", sceneCycle.AnimationKey);
         Assert.Equal(packed ? animationEntry : null, sceneCycle.AssetEntryName);
@@ -419,6 +430,7 @@ public sealed partial class CompositionTests
         Assert.Empty(scene.Definition.AnimationSources);
         Assert.Empty(animationTree.Nodes);
         Assert.Single(scene.Definition.TilesheetSources);
+        Assert.Equal(3, Assert.Single(sceneFrames.SelectedIndices.Cast<int>()));
         scene.Document.History.Undo();
         Application.DoEvents();
         Assert.Empty(scene.Definition.TilesheetSources);

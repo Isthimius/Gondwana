@@ -105,6 +105,72 @@ public sealed partial class AnimationEditorTests
         }
     });
 
+    [Fact]
+    public void SourceOnlyDropRetainsAnimationRowAndSourceFrameAcrossHistory() => RunSta(() =>
+    {
+        string directory = CreateTempDirectory();
+
+        try
+        {
+            string original = CreateGts(directory);
+            var imported = CreateMultiMemberDrag(Path.Combine(directory, "additional"), false);
+            using var host = ShowFrameDragEditor(directory);
+            var document = host.Document;
+            var editor = host.Editor;
+            editor.AddTilesheetSource(original);
+            var frame = new AnimationFrameDefinition { Tilesheet = "test-sheet", RegionName = "walk", XTile = 1 };
+            document.AddFrame(frame);
+            Application.DoEvents();
+            document.History.ResetSaved();
+
+            var rows = Field<FrameSequenceListView>(editor, "_frames");
+            var tree = Field<TreeView>(editor, "_sourceTree");
+            var browser = Assert.IsType<TilesheetSourceBrowser>(tree.Parent);
+            var properties = Field<PropertyGrid>(editor, "_sourceProperties");
+            rows.Items[0].Selected = true;
+            AssertSelection();
+
+            Assert.True(editor.ShowPane("Tilesheets"));
+            Application.DoEvents();
+            var point = tree.PointToScreen(new Point(10, 10));
+            var args = new DragEventArgs(
+                new ResourceDragData<TilesheetFrameDrag>(imported),
+                0, point.X, point.Y, DragDropEffects.Copy, DragDropEffects.None);
+            RaiseDrag(tree, "Enter", args);
+            Assert.Equal(DragDropEffects.Copy, args.Effect);
+            RaiseDrag(tree, "Drop", args);
+            Assert.Equal(DragDropEffects.Copy, args.Effect);
+            Application.DoEvents();
+            Assert.Equal(2, document.Definition.TilesheetSources.Count);
+            Assert.Same(frame, Assert.Single(document.Definition.Frames));
+            AssertSelection();
+
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Single(document.Definition.TilesheetSources);
+            Assert.False(document.IsDirty);
+            AssertSelection();
+            document.History.Redo();
+            Application.DoEvents();
+            Assert.Equal(2, document.Definition.TilesheetSources.Count);
+            AssertSelection();
+
+            void AssertSelection()
+            {
+                Assert.Equal(0, Assert.Single(rows.SelectedIndices.Cast<int>()));
+                Assert.Equal(1, Assert.Single(browser.Frames.SelectedIndices.Cast<int>()));
+                var selected = AnimationEditorControl.CreateSourceFrameDrag(browser.Frames.Items[1]);
+                Assert.NotNull(selected);
+                Assert.Equal(("test-sheet", "walk", 1, 0), (selected.Address.Member, selected.RegionName, selected.X, selected.Y));
+                Assert.Equal(1, Assert.IsType<SourceFramePropertyAdapter>(properties.SelectedObject).Column);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
