@@ -9,14 +9,21 @@
           "GtsPath": "rooster.gts"
         }
       ],
-      "AnimationSources": [],
+      "AnimationSources": [
+        {
+          "AnimationKey": "Untitled",
+          "Kind": "LooseDefinitionFile",
+          "GaniPath": "Untitled.gani"
+        }
+      ],
       "Frame": {
         "Tilesheet": "rooster",
         "RegionName": "default",
         "XTile": 0,
         "YTile": 0
       },
-      "StartAnimation": false,
+      "AnimationKey": "Untitled",
+      "StartAnimation": true,
       "Visible": true,
       "ZOrder": 1,
       "Rotation": 0.0,
