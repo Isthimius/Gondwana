@@ -1,5 +1,4 @@
 using System.Drawing;
-using Gondwana.Physics.Collisions;
 
 namespace Gondwana.Drawing.Sprites;
 
@@ -30,9 +29,6 @@ public partial class Sprite
     private float _pulseGrowDurationSeconds;
     private float _pulseShrinkDurationSeconds;
 
-    private CollisionAdjust _resizeStartCollisionAdjust;
-    private Size _resizeStartSizeForCollision;
-
     internal void AdvanceResize(float deltaSeconds)
     {
         if (!_isResizing)
@@ -41,7 +37,6 @@ public partial class Sprite
         if (_resizeDurationSeconds <= 0f)
         {
             RenderSize = _resizeTarget;
-            ApplyScaledCollisionAdjust(RenderSize);
             CompleteResizeLeg();
             return;
         }
@@ -64,7 +59,6 @@ public partial class Sprite
         if (next != _renderSize)
         {
             RenderSize = next;
-            ApplyScaledCollisionAdjust(next);
         }
 
         if (t >= 1f)
@@ -74,7 +68,6 @@ public partial class Sprite
     private void CompleteResizeLeg()
     {
         RenderSize = _resizeTarget;
-        ApplyScaledCollisionAdjust(RenderSize);
 
         if (_isPulseMode)
         {
@@ -143,32 +136,12 @@ public partial class Sprite
 
         _resizeReturnToStart = returnToStart;
         _resizeReturnDurationSeconds = Math.Max(0f, returnDurationSeconds);
-
-        _resizeStartCollisionAdjust = AdjustCollisionArea;
-        _resizeStartSizeForCollision = start;
-    }
-
-    private void ApplyScaledCollisionAdjust(Size currentSize)
-    {
-        if (_resizeStartSizeForCollision.Width <= 0 ||
-            _resizeStartSizeForCollision.Height <= 0)
-        {
-            return;
-        }
-
-        float sx = (float)currentSize.Width / _resizeStartSizeForCollision.Width;
-        float sy = (float)currentSize.Height / _resizeStartSizeForCollision.Height;
-
-        AdjustCollisionArea = new CollisionAdjust(
-            top: (int)MathF.Round(_resizeStartCollisionAdjust.Top * sy),
-            bottom: (int)MathF.Round(_resizeStartCollisionAdjust.Bottom * sy),
-            left: (int)MathF.Round(_resizeStartCollisionAdjust.Left * sx),
-            right: (int)MathF.Round(_resizeStartCollisionAdjust.Right * sx));
     }
 
     /// <summary>
     /// Smoothly resizes the sprite to an absolute pixel size.
     /// </summary>
+    /// <remarks>Collision bounds scale with RenderSize; source-frame collision insets are not rewritten.</remarks>
     /// <param name="targetSize">The target size.</param>
     /// <param name="durationSeconds">The duration in seconds.</param>
     public void ResizeTo(Size targetSize, float durationSeconds)
@@ -273,7 +246,6 @@ public partial class Sprite
     public void StopPulse(bool snapBack = true, float returnDuration = 0f)
     {
         Size originalSize = _resizeOriginalStart;
-        var originalCollisionAdjust = _resizeStartCollisionAdjust;
 
         CancelResize();
 
@@ -283,7 +255,6 @@ public partial class Sprite
         if (returnDuration <= 0f)
         {
             RenderSize = originalSize;
-            AdjustCollisionArea = originalCollisionAdjust;
         }
         else
         {

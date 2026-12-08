@@ -65,16 +65,40 @@ public struct CollisionAdjust : IEquatable<CollisionAdjust>
     /// <summary>
     /// Applies this adjustment to the supplied rectangle.
     /// </summary>
+    /// <remarks>
+    /// Insets use the supplied rectangle's coordinate space. If they consume an axis,
+    /// that dimension becomes zero rather than negative.
+    /// Empty collision areas do not participate in collision queries.
+    /// </remarks>
     /// <param name="rectangle">The unadjusted visual rectangle.</param>
     /// <returns>The derived collision rectangle.</returns>
     public readonly Rectangle ApplyTo(Rectangle rectangle)
     {
+        int left = rectangle.Left + Left;
+        int top = rectangle.Top + Top;
+
         return Rectangle.FromLTRB(
-            rectangle.Left + Left,
-            rectangle.Top + Top,
-            rectangle.Right - Right,
-            rectangle.Bottom - Bottom);
+            left,
+            top,
+            Math.Max(left, rectangle.Right - Right),
+            Math.Max(top, rectangle.Bottom - Bottom));
     }
+
+    /// <summary>Scales source-frame insets to rendered world pixels without changing authored values.</summary>
+    internal readonly CollisionAdjust Scale(Size sourceSize, Size destinationSize)
+    {
+        double scaleX = sourceSize.Width > 0 ? (double)destinationSize.Width / sourceSize.Width : 1d;
+        double scaleY = sourceSize.Height > 0 ? (double)destinationSize.Height / sourceSize.Height : 1d;
+
+        return new CollisionAdjust(
+            ScaleEdge(Top, scaleY),
+            ScaleEdge(Bottom, scaleY),
+            ScaleEdge(Left, scaleX),
+            ScaleEdge(Right, scaleX));
+    }
+
+    private static int ScaleEdge(int edge, double scale) =>
+        (int)Math.Round(edge * scale, MidpointRounding.AwayFromZero);
 
     /// <inheritdoc/>
     public readonly bool Equals(CollisionAdjust other) =>

@@ -1,4 +1,5 @@
 using System.Drawing;
+using Gondwana.Drawing;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Drawing.Tilesheets.GTS;
@@ -88,6 +89,170 @@ public sealed class TilesheetCollisionAdjustTests : IDisposable
                 35,
                 45),
             result);
+    }
+
+    [Theory]
+    [InlineData(8, 8, 0, 0, 16, 0)]
+    [InlineData(10, 10, 0, 0, 16, 0)]
+    [InlineData(0, 0, 8, 8, 0, 16)]
+    [InlineData(0, 0, 10, 10, 0, 16)]
+    [InlineData(10, 10, 10, 10, 0, 0)]
+    public void ApplyTo_InsetsThatConsumeTheBoundsProduceAnEmptyArea(
+        int top,
+        int bottom,
+        int left,
+        int right,
+        int width,
+        int height)
+    {
+        var adjust = new CollisionAdjust(top, bottom, left, right);
+        var result = adjust.ApplyTo(new Rectangle(100, 200, 16, 16));
+
+        Assert.Equal(new Rectangle(100 + left, 200 + top, width, height), result);
+        _ = Aabb.FromRectangle(result);
+    }
+
+    [Theory]
+    [InlineData(16, 16, 10, 3, 3)]
+    [InlineData(50, 50, 10, 10, 10)]
+    [InlineData(100, 25, 10, 20, 5)]
+    [InlineData(16, 16, -10, -3, -3)]
+    [InlineData(25, 25, 1, 1, 1)]
+    [InlineData(25, 25, -1, -1, -1)]
+    public void SpriteCollisionInsetsScaleFromSourceFramePixels(
+        int width, int height, int inset, int insetX, int insetY)
+    {
+        using var sheet = TilesheetRegistry.Instance.LoadFromBitmap(
+            "scaled-insets-" + Guid.NewGuid(), new SKBitmap(50, 50));
+        sheet.DefaultRegion.TileSize = new Size(50, 50);
+        var frame = sheet.GetFrame(0, 0);
+        var adjustment = new CollisionAdjust(inset, inset, inset, inset);
+        frame.CollisionAdjust = adjustment;
+        using var scene = new Scene();
+        var layer = scene.AddLayer(8, 8, 16, 16);
+        var sprite = SpriteManager.Instance.CreateSprite(layer, frame);
+
+        try
+        {
+            sprite.RenderSize = new Size(width, height);
+            var visual = sprite.DrawLocationWorld;
+            Assert.Equal(new Rectangle(
+                visual.X + insetX, visual.Y + insetY,
+                width - 2 * insetX, height - 2 * insetY), sprite.CollisionArea);
+            Assert.Equal(adjustment, sprite.AdjustCollisionArea);
+            Assert.Equal(adjustment, frame.CollisionAdjust);
+        }
+        finally
+        {
+            SpriteManager.Instance.Remove(sprite);
+        }
+    }
+
+    [Fact]
+    public void ResizeAndPulseScaleCollisionOnceWithoutRewritingSourceInsets()
+    {
+        using var sheet = TilesheetRegistry.Instance.LoadFromBitmap(
+            "resize-insets-" + Guid.NewGuid(), new SKBitmap(50, 50));
+        sheet.DefaultRegion.TileSize = new Size(50, 50);
+        using var scene = new Scene();
+        var sprite = SpriteManager.Instance.CreateSprite(scene.AddLayer(8, 8, 50, 50), sheet.GetFrame(0, 0));
+        var adjustment = new CollisionAdjust(10, 10, 0, 0);
+        sprite.AdjustCollisionArea = adjustment;
+
+        try
+        {
+            sprite.ResizeTo(new Size(16, 16), 1);
+            sprite.AdvanceResize(.5f);
+            Assert.Equal(new Size(33, 19), sprite.CollisionArea.Size);
+            sprite.AdvanceResize(.5f);
+            Assert.Equal(new Size(16, 10), sprite.CollisionArea.Size);
+            Assert.Equal(adjustment, sprite.AdjustCollisionArea);
+            sprite.PulseTo(new Size(100, 100), 1, 1);
+            sprite.AdvanceResize(1);
+            Assert.Equal(new Size(100, 60), sprite.CollisionArea.Size);
+            sprite.AdvanceResize(.5f);
+            Assert.Equal(new Size(58, 34), sprite.CollisionArea.Size);
+            sprite.StopPulse();
+            Assert.Equal(new Size(16, 10), sprite.CollisionArea.Size);
+            Assert.Equal(adjustment, sprite.AdjustCollisionArea);
+        }
+        finally
+        {
+            SpriteManager.Instance.Remove(sprite);
+        }
+    }
+
+    [Theory]
+    [InlineData(TileTransform.Identity, 4, 8, 2, 5)]
+    [InlineData(TileTransform.Rotate90, 2, 5, 8, 4)]
+    [InlineData(TileTransform.FlipHorizontal, 4, 8, 5, 2)]
+    public void FixedTileCollisionInsetsScaleAndFollowOrientation(
+        TileTransform transform, int top, int bottom, int left, int right)
+    {
+        using var sheet = TilesheetRegistry.Instance.LoadFromBitmap(
+            "fixed-insets-" + Guid.NewGuid(), new SKBitmap(50, 100));
+        sheet.DefaultRegion.TileSize = new Size(50, 100);
+        var frame = sheet.GetFrame(0, 0);
+        var adjustment = new CollisionAdjust(10, 20, 5, 15);
+        frame.CollisionAdjust = adjustment;
+        using var scene = new Scene();
+        var tile = scene.AddLayer(1, 1, 16, 40)[0, 0]!;
+        tile.CurrentFrame = frame;
+        tile.Transform = transform;
+        Assert.Equal(new CollisionAdjust(top, bottom, left, right), tile.EffectiveCollisionAdjust);
+        Assert.Equal(adjustment, tile.AdjustCollisionArea);
+        Assert.Equal(adjustment, frame.CollisionAdjust);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SpriteWithExhaustedFrameInsetsSkipsCollisionsUntilTheInsetsChange(bool wrapped)
+    {
+        using var sheet = TilesheetRegistry.Instance.LoadFromBitmap(
+            "oversized-insets-" + Guid.NewGuid(),
+            new SKBitmap(50, 50));
+        sheet.DefaultRegion.TileSize = new Size(50, 50);
+        var frame = sheet.GetFrame(0, 0);
+        frame.CollisionAdjust = new CollisionAdjust(30, 30, 0, 0);
+        frame.CollisionType = TileCollisionType.Blocking;
+        using var scene = new Scene();
+        var layer = scene.AddLayer(8, 8, 16, 16);
+        layer.WrapHorizontally = wrapped;
+        layer.WrapVertically = wrapped;
+        var sprite = SpriteManager.Instance.CreateSprite(layer, frame);
+
+        try
+        {
+            sprite.RenderSize = new Size(16, 16);
+            sprite.SetPosition(new System.Numerics.Vector2(2, 2));
+            sprite.Collider!.CollisionGroup = sprite.Collider.CollidesWith = 1;
+            var tile = layer[2, 2]!;
+            tile.CurrentFrame = frame;
+            tile.AdjustCollisionArea = CollisionAdjust.None;
+            tile.Collider!.CollisionGroup = tile.Collider.CollidesWith = 1;
+            var instances = new List<ColliderInstance>();
+            var position = sprite.SceneLayerCoordinates;
+
+            // Empty dynamic bounds must neither fault resolution nor appear in queries,
+            // including translated instances on wrapped layers.
+            layer.CollisionResolver.Resolve();
+            Assert.Equal(position, sprite.SceneLayerCoordinates);
+            layer.ColliderRegistry.QueryInstances(tile.Collider.BoundsWorldPx, 1, 1, instances, tile.Collider);
+            Assert.Empty(instances);
+            layer.ColliderRegistry.QueryInstances(sprite.Collider.BoundsWorldPx, 1, 1, instances);
+            Assert.Empty(instances);
+
+            sprite.AdjustCollisionArea = new CollisionAdjust(10, 10, 0, 0);
+            layer.ColliderRegistry.QueryInstances(tile.Collider.BoundsWorldPx, 1, 1, instances, tile.Collider);
+            Assert.Contains(instances, instance => ReferenceEquals(instance.Collider, sprite.Collider));
+            layer.CollisionResolver.Resolve();
+            Assert.NotEqual(position, sprite.SceneLayerCoordinates);
+        }
+        finally
+        {
+            SpriteManager.Instance.Remove(sprite);
+        }
     }
 
     /// <summary>

@@ -187,6 +187,8 @@ Rectangle collisionArea = frame.CollisionArea;
 
 A positive overhang grows outward. A positive collision adjustment moves inward.
 
+Collision adjustments are source-frame pixel amounts. Runtime tiles and sprites scale them by the rendered artwork size divided by `CurrentFrame.TileSize`, independently on each axis, rounding to the nearest world pixel with midpoint ties away from zero. Fixed tiles also orient the insets with their artwork. The GTS/GSCN/GSPR values remain unchanged. Insets that consume an entire axis produce an empty collision area, which collision queries ignore.
+
 For a fixed scene tile, the source footprint is the extracted `TileSize` minus the left/right and top/bottom overhang totals. Gondwana scales the horizontal and vertical overhang independently by the ratio of the layer cell size to that footprint, rounds to the nearest world pixel (midpoint ties away from zero), then applies the tile orientation and camera zoom. An invalid or nonpositive source footprint retains the original absolute overhang on that axis for compatibility.
 
 For example, 32 × 42 artwork with 10 pixels of top overhang has a 32 × 32 source footprint. A 24 × 24 layer draws it with 8 pixels of top overhang (24 × 32 total); a 48 × 48 layer draws it with 15 pixels of top overhang (48 × 63 total). The GTS source rectangle and serialized values remain unchanged. This scaling applies to fixed scene tiles, not independently sized sprites.

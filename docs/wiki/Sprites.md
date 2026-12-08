@@ -536,6 +536,8 @@ player.AdjustCollisionArea = new CollisionAdjust(
 
 Positive values inset that side toward the center. This lets a large character image use a smaller gameplay body—often only the feet and lower torso.
 
+Collision adjustments are measured in source-frame pixels and scale independently with `RenderSize` on each axis. A 10-pixel inset on a 50-pixel frame becomes 3.2 pixels at a 16-pixel render size, rounded to 3 world pixels for the integer collision rectangle. Midpoint ties round away from zero, matching overhang scaling. Negative adjustments expand proportionally. Resize and pulse animations derive these world-space bounds without rewriting the authored offsets. If the insets consume an axis, its collision size is zero and the object does not collide until it has a positive collision area again. A missing or nonpositive source-frame dimension retains unscaled offsets on that axis.
+
 ```csharp
 Rectangle collisionWorldPx = player.CollisionArea;
 RectangleF collisionScreenPx = player.GetCollisionAreaScreen(view);
