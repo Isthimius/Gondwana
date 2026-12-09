@@ -297,9 +297,11 @@ public sealed partial class CompositionTests
     private static Func<int> CountDirectoryRefreshes(MainForm studio)
     {
         int count = 0;
+        int ownerThread = Environment.CurrentManagedThreadId;
         var previous = studio.Browser.KnownArchivePassword;
         studio.Browser.KnownArchivePassword = path =>
         {
+            Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
             count++;
             return previous(path);
         };
@@ -338,8 +340,30 @@ public sealed partial class CompositionTests
         Assert.NotNull(studio.ValidateActiveDocument());
     });
 
-    [Fact]
-    public void SaveAllWritesGafBeforePackedChildrenRegardlessOfOpenOrder() => RunSta(root =>
+    // Native hosts and manually pumped STA tests may lack an ambient context.
+    // Force that case at entry, then pump the original owning UI thread.
+    private static bool SaveAllWithoutAmbientContext(MainForm studio)
+    {
+        var original = SynchronizationContext.Current;
+        Task<bool> save;
+
+        try
+        {
+            SynchronizationContext.SetSynchronizationContext(null);
+            save = studio.SaveAllDocuments();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(original);
+        }
+
+        return AwaitUi(save);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAllWritesGafBeforePackedChildrenRegardlessOfOpenOrder(bool withoutContext) => RunSta(root =>
     {
         var path = NativeArchive(root);
         using var studio = Host(root);
@@ -359,15 +383,17 @@ public sealed partial class CompositionTests
         var refreshes = CountDirectoryRefreshes(studio);
         var loose = studio.NewDocument("gsnd");
         string loosePath = Path.Combine(root, "loose.gsnd");
+        int ownerThread = Environment.CurrentManagedThreadId;
         studio.SavePath = _ =>
         {
+            Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
             // Both archive writes must finish without starting another browser scan.
             Assert.Same(originalRoot, studio.Browser.Tree.Nodes[0]);
             Assert.Equal(0, refreshes());
             return loosePath;
         };
 
-        Assert.True(AwaitUi(studio.SaveAllDocuments()));
+        Assert.True(withoutContext ? SaveAllWithoutAmbientContext(studio) : AwaitUi(studio.SaveAllDocuments()));
         WaitForArchives(studio.Browser);
         Assert.Equal(1, refreshes());
         Assert.NotSame(originalRoot, studio.Browser.Tree.Nodes[0]);
@@ -388,8 +414,10 @@ public sealed partial class CompositionTests
                 StudioArchiveSnapshot.Entry(saved.Archive, NativeLocation(path, "gani"))));
     });
 
-    [Fact]
-    public void SaveAllDoesNotOverwriteConflictingPackedEntryFromGaf() => RunSta(root =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAllDoesNotOverwriteConflictingPackedEntryFromGaf(bool withoutContext) => RunSta(root =>
     {
         var path = NativeArchive(root);
         using var studio = Host(root);
@@ -406,8 +434,13 @@ public sealed partial class CompositionTests
         WaitForArchives(studio.Browser);
         var refreshes = CountDirectoryRefreshes(studio);
         Exception? failure = null;
-        studio.ReportError = error => failure = error;
-        Assert.False(AwaitUi(studio.SaveAllDocuments()));
+        int ownerThread = Environment.CurrentManagedThreadId;
+        studio.ReportError = error =>
+        {
+            Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+            failure = error;
+        };
+        Assert.False(withoutContext ? SaveAllWithoutAmbientContext(studio) : AwaitUi(studio.SaveAllDocuments()));
         WaitForArchives(studio.Browser);
         Assert.Equal(1, refreshes());
         Assert.Null(failure); // Source conflicts now use the explicit resolution workflow.
