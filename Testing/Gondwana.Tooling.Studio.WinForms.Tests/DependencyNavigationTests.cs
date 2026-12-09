@@ -6,6 +6,7 @@ using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Audio.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Sprites.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Tooling.Studio.WinForms.Panels;
@@ -342,6 +343,27 @@ public sealed partial class CompositionTests
         Assert.Equal(DragDropEffects.Copy, DropDependencyResource(status, studio.CreateAddressDrag(memberAddress)));
         Assert.Contains("Selected member 'sibling'", panel.Status);
         Assert.Contains($"Target: {memberAddress.Location}", panel.Status);
+
+        foreach (string format in new[] { "gts", "gani", "gspr" })
+        {
+            var address = new ResourceAddress(NativeLocation(otherArchive, format), "sibling");
+
+            ResourceDragData source = format switch
+            {
+                "gts" => ResourceDragData.CreateTilesheetSource(address),
+                "gani" => new ResourceDragData<AnimationDrag>(new(address)),
+                _ => new ResourceDragData<SpriteTemplateDrag>(new(address, new object(), 0), allowSavedTemplateTransfer: true)
+            };
+
+            string transferFormat = format == "gani"
+                ? ResourceDragData.AnimationTransferFormat
+                : ResourceDragData.ResourceTransferFormat;
+            Assert.True(source.TryGetData<string>(transferFormat, out var json));
+            Assert.Equal(DragDropEffects.Copy, DropDependencyResource(status, new DataObject(transferFormat, json)));
+            Assert.Contains("Selected member 'sibling'", panel.Status);
+            Assert.Contains($"Target: {address.Location}", panel.Status);
+            Assert.Same(snapshot, studio.DependencyScan);
+        }
 
         // Windows Explorer drops use the same physical-file query and scope.
         Assert.Equal(DragDropEffects.Copy, DropDependencyResource(bar, new DataObject(DataFormats.FileDrop, new[] { sound })));

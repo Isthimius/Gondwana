@@ -266,9 +266,27 @@ Drag compatible tilesheet, animation, or scene resources from **Working
 directory** or **Dependency Explorer** onto supported editor targets. Studio
 prompts for a member, frame, or layer when a selection is needed.
 
-For visual sprite placement, open a GSPR and GSCN side by side. Drag a sprite
-from **Sprites** onto the desired scene layer, then reposition it in **Scene
-Preview**. Hold **Alt** for fractional placement and save the GSPR afterward.
+The preview toolbars also expose **Drag tilesheet**, **Drag animation**, and
+**Drag template**, each with its file-type icon. Saved selections work within
+Studio and between standalone tool windows, retaining the exact loose file or
+packed entry and logical definition.
+
+| Dragged selection | Compatible targets |
+| --- | --- |
+| GTS tilesheet | **Tilesheets** source panes in GANI, GSPR, and GSCN |
+| Selected GTS frame | GANI frame sequence, GSPR **Template preview**, GSCN scene or selection preview |
+| GANI animation | GSPR/GSCN **Animations** source panes, GSPR **Template preview**, GSCN scene or selection preview |
+| GSPR template | Selected layer in GSCN **Scene Preview** |
+| Any of these three | **Dependency Explorer** inspection and **Command Console** command drafting |
+
+Source-pane drops add the source without assigning a frame or animation. GTS
+frame assignment uses the frame selected when the drag begins; a tilesheet with
+no selected frame can still be imported as a source. Save changes before dragging
+between applications. Command Console drops prepare a command without running it.
+
+For visual sprite placement, use **Drag template** on the GSPR **Template preview**
+toolbar and drop onto the selected GSCN scene layer. Each drop creates an independent
+scene-owned placement. Hold **Alt** for fractional placement.
 See [Place and move sprites](../Gondwana.Tooling.Studio.Scenes.WinForms/README.md#place-and-move-sprites).
 
 ## Workspace session restoration

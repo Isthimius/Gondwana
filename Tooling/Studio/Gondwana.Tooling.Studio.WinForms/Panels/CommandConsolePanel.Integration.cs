@@ -30,25 +30,30 @@ internal sealed partial class CommandConsolePanel
         {
             target.AllowDrop = true;
             target.DragEnter += (_, e) =>
-                e.Effect = _cancellation is null && e.Data is ResourceDragData or ConsoleResourceDrag
+                e.Effect = ConsoleDropAddress(e) is not null
+                    ? DragDropEffects.Copy : DragDropEffects.None;
+            target.DragOver += (_, e) =>
+                e.Effect = ConsoleDropAddress(e) is not null
                     ? DragDropEffects.Copy : DragDropEffects.None;
             target.DragDrop += (_, e) =>
             {
-                if (_cancellation is not null)
+                e.Effect = DragDropEffects.None;
+
+                if (ConsoleDropAddress(e) is not { } address)
                     return;
 
-                var address = e.Data switch
-                {
-                    ResourceDragData resource => resource.Address,
-                    ConsoleResourceDrag resource => resource.Address,
-                    _ => null
-                };
-
-                if (address is not null)
-                    DraftResource(address.Location, "Inspect", execute: false);
+                DraftResource(address.Location, "Inspect", execute: false);
+                e.Effect = DragDropEffects.Copy;
             };
         }
     }
+
+    private ResourceAddress? ConsoleDropAddress(DragEventArgs e) =>
+        _cancellation is not null || (e.AllowedEffect & DragDropEffects.Copy) == 0
+            ? null
+            : e.Data is ConsoleResourceDrag physical
+                ? physical.Address
+                : ResourceDragData.Read(e.Data)?.Address;
 
     internal void DraftResource(AssetLocation location, string action, bool execute)
     {

@@ -84,7 +84,17 @@ GAF Add/Import and Replace also have document-scoped history. Reviewed archive R
 
 ### Assigning resources by drag and drop
 
-Drop a GTS file from the Working Directory onto **Tilesheets** to add its source without assigning a frame. Drop a loose or packed GANI from the Working Directory onto **Animations** to import it without assigning it. Drop a GTS frame or GANI animation on **Template preview** to assign it to the selected definition. The GSPR records the assignment and its source in one undo step. To instantiate a template in Studio, use **Drag template** on the Template preview toolbar and drop onto the selected layer in the GSCN editor. Save the document first; the handle retains the existing source identity, revision checks and scene placement behavior. Each drop adds an independent GSCN placement.
+Drop a GTS file or **Drag tilesheet** selection onto **Tilesheets** to add its source
+without assigning a frame. Drop a loose or packed GANI, including **Drag animation**,
+onto **Animations** to import it without assigning it. Drop a GTS frame or GANI
+animation on **Template preview** to assign it to the selected definition. The GSPR
+records the assignment and its source in one undo step.
+
+Use the centered **Drag template** handle with the GSPR icon on the Template preview
+toolbar to instantiate the selected template on a GSCN layer. Save changes first
+when dragging between standalone tool windows. Loose and packed source identities
+and logical template keys are retained, and each drop adds an independent GSCN
+placement. Studio's existing live-template revision checks remain in effect.
 
 ## External source changes
 

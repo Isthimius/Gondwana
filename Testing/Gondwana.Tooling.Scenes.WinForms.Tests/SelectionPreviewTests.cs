@@ -12,15 +12,19 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 public sealed partial class SceneEditorTests
 {
     [Theory]
-    [InlineData(false, false, false)]
-    [InlineData(false, false, true)]
-    [InlineData(false, true, false)]
-    [InlineData(false, true, true)]
-    [InlineData(true, false, false)]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, false)]
-    [InlineData(true, true, true)]
-    public void SelectionPreviewDropAssignsSelectionAndSourcesInOneUndo(bool packed, bool animation, bool multiple) =>
+    [InlineData(false, false, false, false)]
+    [InlineData(false, false, true, false)]
+    [InlineData(false, true, false, false)]
+    [InlineData(false, true, true, false)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, false, true, false)]
+    [InlineData(true, true, false, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(false, false, true, true)]
+    [InlineData(true, false, true, true)]
+    [InlineData(false, true, true, true)]
+    [InlineData(true, true, true, true)]
+    public void SelectionPreviewDropAssignsSelectionAndSourcesInOneUndo(bool packed, bool animation, bool multiple, bool external) =>
         WithResourceDropEditor((editor, scenePreview, root) =>
         {
             var document = editor.Document;
@@ -32,10 +36,24 @@ public sealed partial class SceneEditorTests
             var (frame, cycle) = CreateDropResources(root, packed);
             var preview = SelectionPreview(editor);
             ResourceDragData data = animation ? new ResourceDragData<AnimationDrag>(cycle) : new ResourceDragData<TilesheetFrameDrag>(frame);
-            var args = SelectionDragAt(preview, data);
+            string transferFormat = animation ? ResourceDragData.AnimationTransferFormat : ResourceDragData.ResourceTransferFormat;
+
+            IDataObject Transfer()
+            {
+                if (!external)
+                    return data;
+
+                Assert.True(data.TryGetData<string>(transferFormat, out var json));
+                return new DataObject(transferFormat, json);
+            }
+
+            var args = SelectionDragAt(preview, Transfer());
             RaiseSceneDrag(preview, "Enter", args);
             Assert.Equal(DragDropEffects.Copy, args.Effect);
             Assert.Empty(layer.Tiles);
+            args = SelectionDragAt(preview, Transfer());
+            RaiseSceneDrag(preview, "Over", args);
+            Assert.Equal(DragDropEffects.Copy, args.Effect);
             RaiseSceneDrag(preview, "Drop", args);
             Application.DoEvents();
             Assert.Equal(DragDropEffects.Copy, args.Effect);
@@ -74,6 +92,20 @@ public sealed partial class SceneEditorTests
         SelectPreviewCells(editor, scene, layer, new Rectangle(0, 0, 2, 2));
         var (frame, _) = CreateDropResources(root, false);
         var preview = SelectionPreview(editor);
+        var sourceOnly = ResourceDragData.CreateTilesheetSource(frame.Address);
+        Assert.True(sourceOnly.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var sourceJson));
+
+        foreach (IDataObject source in new IDataObject[]
+                 { sourceOnly, new DataObject(ResourceDragData.ResourceTransferFormat, sourceJson) })
+        {
+            var importOnly = SelectionDragAt(preview, source);
+            RaiseSceneDrag(preview, "Enter", importOnly);
+            RaiseSceneDrag(preview, "Drop", importOnly);
+            Assert.Equal(DragDropEffects.None, importOnly.Effect);
+            Assert.Empty(layer.Tiles);
+            Assert.Empty(editor.Definition.TilesheetSources);
+        }
+
         var args = SelectionDragAt(preview, new ResourceDragData<TilesheetFrameDrag>(frame));
         RaiseSceneDrag(preview, "Enter", args);
         Assert.Equal(DragDropEffects.Copy, args.Effect);

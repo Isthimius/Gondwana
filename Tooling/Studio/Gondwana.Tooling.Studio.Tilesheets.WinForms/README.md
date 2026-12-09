@@ -43,6 +43,11 @@ frame-metadata pruning. Undo restores existing instances and sparse-frame absenc
 
 ## Workflow
 
+- Save the GTS, then use **Drag tilesheet** in the Preview toolbar to add the
+  selected definition to another editor's Tilesheets sources. Source imports do
+  not assign a frame. Dropping on a frame-assignment target uses the currently
+  selected region and frame; a definition with no valid frame remains a source-only
+  drag. Loose paths, exact GAF entries, and logical definition names are retained.
 - **File → Open working directory** selects the workspace; **F5** refreshes it.
   Subdirectories load on expansion. Referenced images appear beneath their GTS,
   even when names differ. A “same name” child is only a browsing hint.

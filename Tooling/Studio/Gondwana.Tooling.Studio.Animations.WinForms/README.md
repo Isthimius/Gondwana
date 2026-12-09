@@ -53,6 +53,9 @@ application places that control inside a DockPanelSuite document, and Gondwana S
 - Save the GANI, then use **Drag animation** to assign the selected animation to a
   scene cell or sprite. This works within Studio and between separate tool windows.
   The target loads the saved GANI and its dependencies; save any edits before dragging.
+  Drop the same handle on a GSPR or GSCN **Animations** pane to add only the source.
+  **Drag tilesheet** from GTS likewise adds a source on **Tilesheets**, or inserts the
+  selected GTS frame when dropped into the frame sequence.
 - Structural errors come from `AnimationDefinitionValidator`. Missing or
   unresolvable loaded GTS sources appear as warnings because a GANI file is allowed
   to reference content that is not currently open in the editor.

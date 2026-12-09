@@ -5,6 +5,8 @@ using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
@@ -75,11 +77,34 @@ public sealed partial class SpriteEditorControl
     private ToolStripControlHost CreateTemplateDragHandle()
     {
         var label = new Label { Text = "Drag template", AutoSize = true, Cursor = Cursors.Hand };
+        var image = ToolingIconResources.TryCreateBitmap(
+            IconProvider.Icons8,
+            "icons8-frodo.png",
+            ToolbarSizing.Pixels(16, label.DeviceDpi));
+
+        if (image is not null)
+        {
+            Size textSize = label.GetPreferredSize(Size.Empty);
+            label.AutoSize = false;
+            label.Size = new Size(textSize.Width + image.Width + 6, Math.Max(textSize.Height, image.Height));
+            label.Image = image;
+            label.ImageAlign = ContentAlignment.MiddleLeft;
+            label.TextAlign = ContentAlignment.MiddleRight;
+            label.Disposed += (_, _) => image.Dispose();
+        }
+
         var handle = new ToolStripControlHost(label)
         {
             Name = "DragTemplate",
             ToolTipText = "Save the GSPR, then drag the selected template into a scene."
         };
+
+        if (image is not null)
+        {
+            handle.AutoSize = false;
+            handle.Size = label.Size;
+        }
+
         Point? start = null;
         SpriteDefinition? candidate = null;
 
@@ -113,7 +138,9 @@ public sealed partial class SpriteEditorControl
                 return;
 
             if (CreateTemplateDrag(sprite) is { } drag)
-                label.DoDragDrop(new ResourceDragData<SpriteTemplateDrag>(drag), DragDropEffects.Copy);
+                label.DoDragDrop(
+                    new ResourceDragData<SpriteTemplateDrag>(drag, allowSavedTemplateTransfer: !Document.IsDirty),
+                    DragDropEffects.Copy);
             else
                 SetResourceDropError("Save the GSPR document before dragging it into a scene.");
         };
@@ -193,8 +220,8 @@ public sealed partial class SpriteEditorControl
             ? null
             : ResourceDragData.Read(e.Data) switch
             {
-                ResourceDragData<TilesheetFrameDrag> frame when frame.Address.Location.AssetType ==
-                                                                AssetTypes.TilesheetDefinition => frame,
+                ResourceDragData<TilesheetFrameDrag> frame when frame.CanResolvePayload &&
+                    frame.Address.Location.AssetType == AssetTypes.TilesheetDefinition => frame,
                 ResourceDragData<AnimationDrag> animation when animation.Address.Location.AssetType ==
                                                                AssetTypes.AnimationDefinition => animation,
                 _ => null

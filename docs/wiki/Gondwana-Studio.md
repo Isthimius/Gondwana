@@ -392,17 +392,25 @@ directory**. **Dependency Explorer** resource rows can also start a drag and
 retain any recorded definition member. Arrange the source and destination
 panes so both are visible.
 
+The GTS, GANI, and GSPR preview toolbars provide **Drag tilesheet**, **Drag animation**,
+and **Drag template** handles with matching file-type icons. Save changes before
+dragging between separate applications; exact saved selections work in Studio and
+the standalone editors.
+
 | Saved resource | Drop targets |
 | --- | --- |
-| GTS frame | GANI frame sequence, GSCN scene cell, GSPR template |
-| GANI animation | GSCN scene cell, GSPR template |
+| GTS tilesheet | GANI, GSCN, and GSPR **Tilesheets** source panes |
+| Selected GTS frame | GANI frame sequence, GSCN scene or selection preview, GSPR **Template preview** |
+| GANI animation | GSCN/GSPR **Animations** source panes, GSCN scene or selection preview, GSPR **Template preview** |
 | GSPR template | GSCN scene layer |
+| Any of these three | **Dependency Explorer** inspection and **Command Console** command drafting |
 
-On release, Studio asks for any missing selection. Multi-definition files
-require an exact member. GTS requires frame coordinates, and GSCN requires a
-layer. Canceling the picker leaves the destination unchanged. Whole archives
-and other file types are inactive as drag sources. These authoring drags stay
-within the same application instance.
+Source-pane drops import the definition without assigning a frame or animation.
+The GTS handle carries the selected frame for assignment targets; a tilesheet with
+no selected frame remains usable as a source. For resource-browser drags, Studio
+asks for any missing member, frame, or layer on release. Canceling the picker
+leaves the destination unchanged. Command Console drops prepare a command without
+executing it. GSPR drops create independent scene-owned placements.
 
 ## Docking model
 

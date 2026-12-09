@@ -22,7 +22,9 @@ public sealed partial class SceneEditorControl
         SceneDefinition Scene,
         ResourceAddress? Target,
         SceneLayerDefinition Layer,
-        LayerPlacementGeometry Geometry);
+        LayerPlacementGeometry Geometry,
+        SpriteCandidate? SavedTemplate = null,
+        SpriteTemplateDrag? ImportedOwner = null);
 
     private readonly record struct LayerPlacementGeometry(
         string Id,
@@ -509,14 +511,54 @@ public sealed partial class SceneEditorControl
         return member is null ? null : new(drag.Address, member, owner);
     }
 
+    private bool SpriteOwnerIsCurrent(PlacementGesture gesture) =>
+        !gesture.Data.IsImported
+            ? gesture.Data.Payload is { } live && ResolveLiveSprite(live) is not null
+            : gesture.ImportedOwner is { } local
+                ? ResolveLiveSprite(local) is not null
+                : !LiveOwners().Any(owner => Owns(owner, gesture.Data.Address));
+
+    private SpriteCandidate? ResolveDraggedSprite(PlacementGesture gesture)
+    {
+        var data = gesture.Data;
+
+        if (data.Payload is not { } drag)
+            return null;
+
+        if (!data.IsImported)
+            return ResolveLiveSprite(drag);
+
+        var address = drag.Address;
+
+        if (address.Location.AssetType != AssetTypes.SpriteDefinition || string.IsNullOrWhiteSpace(address.Member) ||
+            !SpriteOwnerIsCurrent(gesture))
+            return null;
+
+        var resolver = new AuthoringResourceResolver(_packages, gesture.Reads.Observe);
+        var member = resolver.LoadTemplates(address.Resource).SingleOrDefault(item =>
+            string.Equals(item.Key, address.Member, StringComparison.OrdinalIgnoreCase));
+
+        if (member is null)
+            return null;
+
+        // A local editor remains authoritative for its live content and session guards.
+        return gesture.ImportedOwner is { } owner ? ResolveLiveSprite(owner) : new(address, member, null);
+    }
+
     private bool CommitSpritePlacement(PlacementGesture gesture, PointF position, bool requireSelection)
     {
         try
         {
             gesture.Reads.Verify();
 
-            if (!PlacementTargetIsCurrent(gesture, requireSelection) || gesture.Data.Payload is not { } payload ||
-                ResolveLiveSprite(payload) is not { } template)
+            if (!PlacementTargetIsCurrent(gesture, requireSelection) ||
+                ResolveDraggedSprite(gesture) is not { } template)
+                return false;
+
+            // A saved packed template can prompt for credentials while it is resolved.
+            gesture.Reads.Verify();
+
+            if (!PlacementTargetIsCurrent(gesture, requireSelection) || !SpriteOwnerIsCurrent(gesture))
                 return false;
 
             var placement = Document.PlaceTemplate(gesture.Layer, template.Address, position);
@@ -539,17 +581,27 @@ public sealed partial class SceneEditorControl
 
         try
         {
-            if (data.Payload is not { } drag || ResolveLiveSprite(drag) is not { } template)
-                return;
-
             var reads = data.BeginRead();
             var target = SceneAddress();
+            var owner = data.IsImported ? LiveOwners().SingleOrDefault(item => Owns(item, data.Address)) : null;
+            var guard = owner is null ? null : new SpriteTemplateDrag(data.Address, owner.Session, owner.Revision);
+            var gesture = new PlacementGesture(data, reads, Definition, target, layer, new(layer), ImportedOwner: guard);
 
             if (target is not null)
                 reads.Observe(target.Location.Path);
 
-            _spriteDrop = new(data, reads, Definition, target, layer, new(layer));
-            _dropSpriteVisual = CreateVisual(new() { TemplateKey = template.Member.Key }, layer, template);
+            if (ResolveDraggedSprite(gesture) is not { } template ||
+                !PlacementTargetIsCurrent(gesture, requireSelection: true))
+                return;
+
+            var visual = CreateVisual(new() { TemplateKey = template.Member.Key }, layer, template);
+            reads.Verify();
+
+            if (!PlacementTargetIsCurrent(gesture, requireSelection: true) || !SpriteOwnerIsCurrent(gesture))
+                return;
+
+            _spriteDrop = gesture with { SavedTemplate = data.IsImported ? template : null };
+            _dropSpriteVisual = visual;
             SpriteDragOver(e);
         }
         catch (Exception ex) when (IsAuthoringException(ex))
@@ -565,15 +617,32 @@ public sealed partial class SceneEditorControl
         const int AltKey = 32;
         position = default;
 
-        return gesture is not null && ReferenceEquals(gesture.Data, e.Data) &&
-               (e.AllowedEffect & DragDropEffects.Copy) != 0 &&
-               PlacementTargetIsCurrent(gesture, requireSelection: true) &&
-               ResolveLiveSprite(gesture.Data.Payload!) is not null &&
-               _preview.TryGetSpriteDropPosition(
-                   gesture.Layer,
-                   new Point(e.X, e.Y),
-                   (e.KeyState & AltKey) == 0,
-                   out position);
+        try
+        {
+            if (gesture is null || !gesture.Data.Matches(ResourceDragData.Read(e.Data)) ||
+                (e.AllowedEffect & DragDropEffects.Copy) == 0 ||
+                !PlacementTargetIsCurrent(gesture, requireSelection: true) || !SpriteOwnerIsCurrent(gesture))
+                return false;
+
+            if (gesture.Data.IsImported)
+            {
+                gesture.Reads.Verify();
+
+                if (gesture.SavedTemplate is null)
+                    return false;
+            }
+
+            return _preview.TryGetSpriteDropPosition(
+                gesture.Layer,
+                new Point(e.X, e.Y),
+                (e.KeyState & AltKey) == 0,
+                out position);
+        }
+        catch (Exception ex) when (IsAuthoringException(ex))
+        {
+            UpdateSpriteStatus(ex.Message);
+            return false;
+        }
     }
 
     private void SpriteDragOver(DragEventArgs e)

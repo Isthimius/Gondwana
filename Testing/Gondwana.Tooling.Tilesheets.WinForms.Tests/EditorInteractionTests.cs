@@ -92,6 +92,17 @@ public sealed partial class EditorInteractionTests
                 else
                     Assert.Equal(button, command.Width);
             }
+
+            if (strip.Name == "GtsPreviewToolbar")
+            {
+                var drag = strip.Items.OfType<ToolStripControlHost>().Single(item => item.Name == "DragTilesheet");
+                var label = Assert.IsType<Label>(drag.Control);
+                Assert.Equal("Drag tilesheet", label.Text);
+                Assert.Equal(new Size(image, image), Assert.IsType<Bitmap>(label.Image).Size);
+                Assert.Equal(ContentAlignment.MiddleLeft, label.ImageAlign);
+                Assert.Equal(ContentAlignment.MiddleRight, label.TextAlign);
+                Assert.Equal(ContentAlignment.MiddleCenter, drag.ControlAlign);
+            }
         }
     });
 

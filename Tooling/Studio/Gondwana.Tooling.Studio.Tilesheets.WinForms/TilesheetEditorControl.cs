@@ -417,6 +417,13 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
 
         bar.Items.Add(overlays);
         SetPaneGlyph(bar, overlays, ToolbarGlyphs.EditingCommand.Grid);
+
+        if (viewport.SelectedFrameOnly)
+        {
+            bar.Items.Add(new ToolStripSeparator());
+            bar.Items.Add(CreateTilesheetDragHandle());
+        }
+
         return bar;
     }
 

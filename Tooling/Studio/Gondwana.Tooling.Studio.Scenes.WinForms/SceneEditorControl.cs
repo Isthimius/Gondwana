@@ -1375,7 +1375,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 $"Paint: GTS {frame.Source.Definition.Name}:{frame.Region.Name} ({frame.X},{frame.Y})",
             PaintSourceKind.Animation when SelectedPaintAnimation() is { } animation =>
                 $"Paint: GANI {animation.Definition.Key}",
-            _ => "No source for painting selected"
+            _ => "No paint source selected"
         };
 
         _paintSourceLabel.ToolTipText = _paintSourceLabel.Text +
