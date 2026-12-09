@@ -395,7 +395,7 @@ public sealed partial class InteractionTests
         Assert.Contains("missing", converter.GetStandardValues(context)!.Cast<string?>());
         editor.ReloadSources();
         Assert.Contains("GANI animation 'missing' has no loaded authoring source",
-            Descendants(editor).OfType<TextBox>().Single(box => box.Multiline).Text);
+            Descendants(editor).OfType<ValidationTextBox>().Single().Text);
 
     });
 

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.ComponentModel;
 using System.Globalization;
+using System.Reflection;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Physics.Collisions;
@@ -33,13 +34,15 @@ internal sealed class SpriteProperties(
 
     public override PropertyDescriptorCollection GetProperties(Attribute[]? attributes)
     {
-        var properties = TypeDescriptor.GetProperties(this, attributes, noCustomTypeDesc: true);
-
-        if (!entry.AdjustCollisionAreaByFrame)
-            return properties;
+        // Expose only the adapter's authored properties, not framework metadata
+        // inherited from CustomTypeDescriptor (such as RequireRegisteredTypes).
+        var properties = TypeDescriptor.GetProperties(this, attributes, noCustomTypeDesc: true)
+            .Cast<PropertyDescriptor>()
+            .Where(property => typeof(SpriteProperties).GetProperty(
+                property.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly) is not null);
 
         return new PropertyDescriptorCollection(
-            properties.Cast<PropertyDescriptor>().Select(property => property.Name == nameof(AdjustCollisionArea)
+            properties.Select(property => entry.AdjustCollisionAreaByFrame && property.Name == nameof(AdjustCollisionArea)
                 ? TypeDescriptor.CreateProperty(typeof(SpriteProperties), property, ReadOnlyAttribute.Yes)
                 : property).ToArray(),
             readOnly: true);
