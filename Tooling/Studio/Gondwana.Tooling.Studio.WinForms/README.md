@@ -188,6 +188,16 @@ directory** pane groups loose files and entries from `.gaf` archives by asset
 type. Double-click a supported definition to open it in a document tab; the
 active tab is also highlighted in the directory tree when present.
 
+The main toolbar's **Refresh working directory** command opens a progress dialog
+while it checks document sources, verifies saved files, scans folders, and loads
+archive entries. File reads run in the background and large tree updates are
+published in small batches so the dialog remains responsive. The dialog shows
+the current stage and available work counts, and closes after archive entries
+have been published. Studio temporarily blocks other commands during this
+manual refresh; automatic refreshes after saves remain silent and coalesced.
+Refresh preserves unsaved edits, document history, accepted source versions, and
+the active file selection.
+
 Use **File > New** to create a document, or right-click a type group in the
 working directory and choose **Add New …**. **File > Open…** opens an existing
 file directly. Each document has its own editor panes; use **View** to reveal

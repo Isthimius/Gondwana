@@ -698,6 +698,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_cliMutation)
             return;
 
+        _workingDirectoryRefreshCancellation?.Cancel();
+
         InvalidateDependencies();
         path = Path.GetFullPath(path);
 
@@ -1054,7 +1056,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     internal Task<bool> SaveDocument(StudioDockDocument document, bool saveAs = false, string? destination = null)
     {
-        if (_cliMutation)
+        if (_cliMutation || _workingDirectoryRefreshCancellation is not null)
             return Task.FromResult(false);
 
         if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
@@ -1262,6 +1264,16 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     internal async Task<bool> ApproveShutdown()
     {
+        if (_workingDirectoryRefreshCancellation is { } refresh)
+        {
+            refresh.Cancel();
+            await WorkingDirectoryRefresh;
+
+            return InvokeRequired
+                ? await InvokeAsync<bool>(_ => new ValueTask<bool>(ApproveShutdown()), CancellationToken.None)
+                : await ApproveShutdown();
+        }
+
         await _commandConsole.StopAndWaitAsync();
 
         foreach (var document in _documents.ToArray())
@@ -1390,6 +1402,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (disposing && !_disposed)
         {
             _disposed = true;
+            _workingDirectoryRefreshCancellation?.Cancel();
             _sourceMonitor.Dispose();
 
             InvalidateDependencies();
