@@ -88,7 +88,6 @@ See **[Gondwana Studio](Tooling/Studio/Gondwana.Tooling.Studio.WinForms)** for d
 ## Documentation & Resources
 
 - **[Gondwana Project Portal](https://isthimius.github.io/Gondwana/)**
-- **[Repository Health Dashboard](https://isthimius.github.io/Gondwana/health/)**
 - 📘 **[Engine Wiki](https://github.com/Isthimius/Gondwana/wiki)**
 - 📚 **[API Reference — stable](https://isthimius.github.io/Gondwana/api/)** · [Development (`master`)](https://isthimius.github.io/Gondwana/api/latest/) · Historical releases are available in the API version selector.
 - 🤖 **[Using Gondwana with ChatGPT and Codex](https://github.com/Isthimius/Gondwana/wiki/Using-Gondwana-with-ChatGPT-and-Codex)**
@@ -97,6 +96,7 @@ See **[Gondwana Studio](Tooling/Studio/Gondwana.Tooling.Studio.WinForms)** for d
 - 📦 **[NuGet Package](https://www.nuget.org/packages/Gondwana)**
 - 🏷️ **[GitHub Releases](https://github.com/Isthimius/Gondwana/releases)**
 - 📜 **[Release History](https://github.com/Isthimius/Gondwana/blob/master/CHANGELOG.md)**
+- 🩺 **[Repository Health Dashboard](https://isthimius.github.io/Gondwana/health/)**
 - ✅ **[Latest CI Run](https://github.com/Isthimius/Gondwana/actions/workflows/ci-master.yml)**
 - 📣 **[What’s New in Gondwana 2.6.1](https://github.com/Isthimius/Gondwana/discussions/473)**
 
