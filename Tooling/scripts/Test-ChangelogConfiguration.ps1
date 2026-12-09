@@ -4,6 +4,21 @@ $ErrorActionPreference = 'Stop'
 function Assert($Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
 }
+function Assert-BreakingSection([string]$Content, [int]$ExpectedEntries) {
+    $headings = [regex]::Matches($Content, '(?m)^# (?:\[Unreleased\]|\[?v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\]?)(?=[ \r\n]|$)')
+    Assert ($headings.Count -gt 0) 'No release heading found for breaking-change assertions'
+    $start = $headings[0].Index
+    $end = if ($headings.Count -gt 1) { $headings[1].Index } else { $Content.Length }
+    $section = $Content.Substring($start, $end - $start)
+    $warning = '> **WARNING: This release contains breaking changes.**'
+    $warningPattern = [regex]::Escape($warning)
+    $warningCount = [regex]::Matches($section, "(?m)^$warningPattern\r?$").Count
+    Assert ($warningCount -eq [int]($ExpectedEntries -gt 0)) 'Current release must contain exactly one warning if and only if it has breaking entries'
+    Assert ([regex]::Matches($section, '(?m)^- \*\*\[BREAKING\]\*\* ').Count -eq $ExpectedEntries) 'Wrong number of breaking-change entries'
+    if ($ExpectedEntries -gt 0) {
+        Assert ($section -cmatch ('\A#[^\r\n]*\r?\n(?:[ \t]*\r?\n)+' + $warningPattern + '(?=\r?\n|$)')) 'Breaking-change warning is not directly below the release heading'
+    }
+}
 function Invoke-TestGit {
     & git @args | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "git failed: $args" }
@@ -41,6 +56,7 @@ try {
     Invoke-TestGit commit -qm 'feat: initial fixture'
     $initialSection = (& ./Tooling/scripts/Generate-Root-Changelog.ps1 -SectionOnly -Tag v1.0.0) -join "`n"
     Assert ($initialSection.Contains('Initial fixture')) 'First release without earlier tags lost its commits'
+    Assert-BreakingSection $initialSection 0
     Invoke-TestGit tag v1.0.0
     foreach ($name in @('Both', 'ProjectOnly', 'RootOnly', 'Neither')) {
         Add-Content "$name/code.txt" 'changed'
@@ -50,6 +66,18 @@ try {
     Add-Content LegacyBoth/code.txt 'legacy change'
     Invoke-TestGit add LegacyBoth/code.txt
     Invoke-TestGit commit -qm 'fix: legacy Both path'
+    Add-Content Both/code.txt 'breaking API'
+    Invoke-TestGit add Both/code.txt
+    Invoke-TestGit commit -qm 'refactor(core)!: replace Both API (#125)'
+    Add-Content Both/code.txt 'breaking behavior'
+    Invoke-TestGit add Both/code.txt
+    Invoke-TestGit commit -qm 'fix!: remove legacy Both behavior'
+    Add-Content RootOnly/code.txt 'breaking protocol'
+    Invoke-TestGit add RootOnly/code.txt
+    Invoke-TestGit commit -q -m 'feat: replace root protocol' -m 'BREAKING CHANGE: old protocol removed'
+    Add-Content Both/code.txt 'ordinary punctuation'
+    Invoke-TestGit add Both/code.txt
+    Invoke-TestGit commit -qm 'fix: keep existing API!'
     $env:CHANGELOG_PR_NUMBER = '123'
     $env:CHANGELOG_PR_COMMITS = '|' + ((& git rev-list v1.0.0..HEAD) -join '|') + '|'
     $root = './Tooling/scripts/Generate-Root-Changelog.ps1'
@@ -61,6 +89,16 @@ try {
     & $root
     & $projects
     $content = Get-Content CHANGELOG.md -Raw
+    $bothContent = Get-Content Both/CHANGELOG.md -Raw
+    Assert-BreakingSection $content 3
+    Assert-BreakingSection $bothContent 2
+    Assert-BreakingSection (Get-Content ProjectOnly/CHANGELOG.md -Raw) 0
+    foreach ($breakingContent in @($content, $bothContent)) {
+        Assert ($breakingContent.Contains('- **[BREAKING]** Replace Both API ([#125](https://github.com/Isthimius/Gondwana/pull/125))')) 'Squash PR link or scoped breaking marker was lost'
+        Assert ($breakingContent.Contains('- **[BREAKING]** Remove legacy Both behavior')) 'Unscoped breaking marker was lost'
+        Assert ($breakingContent.Contains('- Keep existing API!')) 'Ordinary punctuation was marked as breaking'
+    }
+    Assert ($content.Contains('- **[BREAKING]** Replace root protocol')) 'Breaking footer was not recognized'
     foreach ($name in @('Both', 'ProjectOnly', 'RootOnly', 'Neither')) {
         Assert ((Test-Path "$name/CHANGELOG.md") -eq ($name -in @('Both', 'ProjectOnly'))) "Wrong project output for $name"
         Assert (($content -match "(?m)^## $name\r?$") -eq ($name -in @('Both', 'RootOnly'))) "Wrong root output for $name"
@@ -98,6 +136,9 @@ try {
     Assert ((Get-Content ProjectOnly/CHANGELOG.md -Raw) -notmatch '\[Unreleased\]') 'Tagged bootstrap retained unreleased'
     $taggedRoot = Get-Content CHANGELOG.md -Raw
     $taggedProject = Get-Content Both/CHANGELOG.md -Raw
+    Assert-BreakingSection $taggedRoot 3
+    Assert-BreakingSection $taggedProject 2
+    Assert-BreakingSection (Get-Content ProjectOnly/CHANGELOG.md -Raw) 0
     & $root -Tag v2.0.0
     & $projects -Tag v2.0.0
     Assert ((Get-Content CHANGELOG.md -Raw) -ceq $taggedRoot) 'Untagged release retry duplicated root notes'
@@ -150,6 +191,7 @@ try {
     $extract = './Tooling/scripts/Extract-ReleaseNotes.ps1'
     & $extract -Tag v2.0.0
     $releaseNotes = Get-Content RELEASE_NOTES.md -Raw
+    Assert-BreakingSection $releaseNotes 3
     Assert ($releaseNotes.Contains('Update Both') -and $releaseNotes.Contains('Retry Both')) 'Extraction lost full release entries'
     Assert (-not $releaseNotes.Contains('Released root text')) 'Extraction included older history'
     foreach ($badContent in @(
@@ -182,6 +224,8 @@ try {
     & $projects -Tag v3.0.0
     $preReleaseRoot = Get-Content CHANGELOG.md -Raw
     $preReleaseProject = Get-Content Both/CHANGELOG.md -Raw
+    Assert-BreakingSection $preReleaseRoot 0
+    Assert-BreakingSection $preReleaseProject 0
     foreach ($section in @($preReleaseRoot, $preReleaseProject)) {
         Assert ($section.Contains('Pre-release feature')) 'Release section lost changes before an intermediate prerelease tag'
         Assert ($section.Contains('Post pre-release fix')) 'Release section lost changes after an intermediate prerelease tag'
@@ -202,7 +246,7 @@ try {
     foreach ($name in @('ProjectOnly', 'Neither')) {
         Add-Content "$name/code.txt" 'excluded change'
         Invoke-TestGit add "$name/code.txt"
-        Invoke-TestGit commit -qm "fix: excluded $name"
+        Invoke-TestGit commit -qm "fix!: excluded $name"
         [IO.File]::WriteAllText("$fixture/CHANGELOG.md", "# Changelog`n`n# [Unreleased]`n`nExisting derived text`n`n$rootHistory")
         $before = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$fixture/CHANGELOG.md"))
         & $root
@@ -218,10 +262,11 @@ try {
     Add-Content Both/code.txt 'beta feature'
     Add-Content ProjectOnly/code.txt 'beta feature'
     Invoke-TestGit add .
-    Invoke-TestGit commit -qm 'feat: beta feature'
+    Invoke-TestGit commit -qm 'feat!: beta feature'
     & $root -Tag v4.0.0-beta.1
     & $projects -Tag v4.0.0-beta.1
     foreach ($section in @((Get-Content CHANGELOG.md -Raw), (Get-Content Both/CHANGELOG.md -Raw))) {
+        Assert-BreakingSection $section 1
         Assert ($section.Contains('Beta feature')) 'Beta release lost initial changes'
         Assert ($section.Contains('v4.0.0-beta.1')) 'Beta release heading missing'
         Assert ($section.Contains('v3.0.0')) 'Beta release removed stable history'
@@ -257,6 +302,7 @@ try {
     & $projects -Tag v4.0.0
     & $extract -Tag v4.0.0
     foreach ($section in @((Get-Content CHANGELOG.md -Raw), (Get-Content Both/CHANGELOG.md -Raw))) {
+        Assert-BreakingSection $section 1
         Assert ($section.Contains('Beta feature') -and $section.Contains('Second beta fix')) 'Stable release lost beta/RC changes'
         Assert ($section.Contains('v4.0.0')) 'Stable release heading missing'
         Assert (-not $section.Contains('v4.0.0-rc.1')) 'Stable release retained temporary RC section'
@@ -266,7 +312,7 @@ try {
     & $projects
     Assert ((Get-Content CHANGELOG.md -Raw) -match '\[Unreleased\]') 'Unreleased refresh omitted version'
     Assert ((Get-Content CHANGELOG.md -Raw) -notmatch 'v4.0.0-rc.1') 'Unreleased refresh retained temporary prerelease section'
-    Write-Host 'PASS: configurations, previews, bootstrap, selection, history, retries, duplicate repair, release extraction, PR links, excluded-only no-op, beta/RC/stable lifecycle.'
+    Write-Host 'PASS: configurations, previews, bootstrap, selection, history, retries, duplicate repair, release extraction, PR links, breaking-change warnings and markers, excluded-only no-op, beta/RC/stable lifecycle.'
 }
 finally {
     if ((Get-Location).Path -eq $fixture) { Pop-Location }

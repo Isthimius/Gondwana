@@ -16,6 +16,10 @@ body = """
 # [Unreleased]
 {% endif %}
 
+{% if commits | filter(attribute="breaking", value=true) | length > 0 -%}
+> **WARNING: This release contains breaking changes.**
+
+{% endif -%}
 {% set open_pr_number = get_env(name="CHANGELOG_PR_NUMBER", default="") -%}
 {% set open_pr_commits = get_env(name="CHANGELOG_PR_COMMITS", default="") -%}
 {% for group, commits in commits | group_by(attribute="group") %}
@@ -23,7 +27,7 @@ body = """
 {% for commit in commits -%}
 {% set first_line = commit.message | split(pat="\n") | first | trim | upper_first -%}
 {% set commit_marker = "|" ~ commit.id ~ "|" -%}
-- {{ first_line }}{% if open_pr_number != "" and commit_marker in open_pr_commits and "github.com/Isthimius/Gondwana/pull/" not in first_line %} ([#{{ open_pr_number }}](https://github.com/Isthimius/Gondwana/pull/{{ open_pr_number }})){% endif %}
+- {% if commit.breaking %}**[BREAKING]** {% endif %}{{ first_line }}{% if open_pr_number != "" and commit_marker in open_pr_commits and "github.com/Isthimius/Gondwana/pull/" not in first_line %} ([#{{ open_pr_number }}](https://github.com/Isthimius/Gondwana/pull/{{ open_pr_number }})){% endif %}
 {% endfor %}
 
 {% endfor %}
