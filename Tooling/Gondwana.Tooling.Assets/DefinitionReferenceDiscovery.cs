@@ -78,6 +78,7 @@ public sealed class DefinitionReferenceDiscovery
     internal readonly HashSet<string> Included = [];
 
     private readonly string[] _scopeFiles;
+    private readonly HashSet<string> _ordinaryZips = new(Paths);
 
     /// <summary>Archive configuration and typed bytes.</summary>
     /// <param name="Password">This archive's password.</param>
@@ -151,7 +152,8 @@ public sealed class DefinitionReferenceDiscovery
         string scope,
         Func<string, string?>? credentials,
         CancellationToken cancellation,
-        bool diagnostic = false)
+        bool diagnostic = false,
+        string? explicitTargetPath = null)
     {
         Scope = Path.TrimEndingDirectorySeparator(Path.GetFullPath(scope));
         _credentials = credentials ?? (_ => null);
@@ -167,7 +169,18 @@ public sealed class DefinitionReferenceDiscovery
 
                 try
                 {
-                    Include(path, archive: File.Exists(Scope));
+                    bool explicitScope = Paths.Equals(path, Scope);
+
+                    if (!explicitScope &&
+                        !Paths.Equals(path, explicitTargetPath) &&
+                        AssetArchiveFormat.IsArchive(path) &&
+                        !AssetArchiveFormat.IsDiscoveryCandidate(path, cancellation))
+                    {
+                        _ordinaryZips.Add(path);
+                        continue;
+                    }
+
+                    Include(path, archive: explicitScope);
                 }
                 catch (Exception ex) when (diagnostic && ex is not OperationCanceledException)
                 {
@@ -221,9 +234,10 @@ public sealed class DefinitionReferenceDiscovery
             scope,
             credentials,
             cancellation,
-            diagnostic: true);
+            diagnostic: true,
+            explicitTargetPath: target?.Path);
 
-        project?.CaptureInventory(result, result._scopeFiles);
+        project?.CaptureInventory(result, result._scopeFiles.Where(path => !result._ordinaryZips.Contains(path)));
 
         var pending = new Queue<Content>();
         var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -611,6 +625,16 @@ public sealed class DefinitionReferenceDiscovery
     {
         if (!_scopeFiles.Order(StringComparer.Ordinal).SequenceEqual(Enumerate(Scope).Order(StringComparer.Ordinal)))
             throw new IOException("Search scope changed after planning; scan again.");
+
+        // Keep skipped ZIP paths in the scope inventory and reclassify them
+        // before mutation: a newly recognizable package may contain inbound references.
+        foreach (var path in _ordinaryZips)
+        {
+            CheckPath(path);
+
+            if (AssetArchiveFormat.IsDiscoveryCandidate(path))
+                throw new IOException($"Archive classification changed after planning: {path}.");
+        }
 
         foreach (var pair in Files)
         {

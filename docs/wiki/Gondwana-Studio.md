@@ -369,6 +369,16 @@ are grouped separately rather than attributed to a guessed member. Remote audio
 URIs are displayed without fetching or opening them as local documents. Arbitrary
 C# references are not discovered.
 
+Dependency Explorer and Project Diagnostics share package discovery: a GAF is
+always a package candidate, while an automatically discovered ZIP must contain
+at least one file entry with a recognized Gondwana asset-type prefix. Ordinary
+ZIPs are ignored and excluded from diagnostic archive counts. Unreadable ZIP
+directories and malformed package candidates remain errors, as do invalid
+explicit package references. Empty or wholly unrecognized legacy ZIP bundles
+cannot be distinguished from ordinary ZIPs; use the GAF extension or specify
+the archive explicitly. Refresh / Rescan after converting an ignored ZIP into
+a Gondwana package.
+
 The pane is built into Studio and does not require Project Diagnostics. That
 optional plugin continues to report validation problems; Dependency Explorer
 focuses on relationships and navigation. The shared identity, query, and navigation

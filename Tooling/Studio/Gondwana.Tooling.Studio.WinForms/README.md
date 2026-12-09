@@ -253,6 +253,12 @@ definition. **Refresh / Rescan** rebuilds
 the reference index after saved files change. Results cover saved definitions in
 the current working directory, not unsaved edits or arbitrary game code;
 incomplete scans report diagnostics rather than implying a resource has no users.
+Dependency Explorer and Project Diagnostics always inspect GAF files. During
+automatic discovery, ZIP files are inspected as packages only when their file
+entry names contain a recognized Gondwana asset-type prefix. Ordinary ZIPs are
+ignored; unreadable ZIP directories, malformed package candidates, and invalid
+explicit package references remain errors. A ZIP that has been skipped and later
+becomes a package requires Refresh / Rescan to appear in Dependency Explorer.
 
 ### Drag and drop
 

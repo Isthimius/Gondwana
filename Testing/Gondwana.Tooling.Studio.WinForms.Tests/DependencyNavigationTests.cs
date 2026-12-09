@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Reflection;
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
@@ -102,6 +103,28 @@ public sealed partial class CompositionTests
         Assert.Contains("Selected member 'sibling'", studio.DependencyPanel.Status);
         Assert.Same(snapshot, studio.DependencyScan);
         Assert.Equal(1, Volatile.Read(ref scans));
+    });
+
+    [Fact]
+    public void DependencyExplorerIgnoresOrdinaryZipInWorkingDirectory() => RunSta(root =>
+    {
+        var file = Path.Combine(root, "loose.gts");
+        File.WriteAllText(file, NativeJson("gts"));
+        var fonts = Path.Combine(root, "fonts.zip");
+
+        using (var zip = ZipFile.Open(fonts, ZipArchiveMode.Create))
+        {
+            using var stream = zip.CreateEntry("Architects_Daughter/OFL.txt").Open();
+            stream.WriteByte(1);
+        }
+
+        using var studio = Host(root);
+        studio.ShowDependencies(new(new AssetLocation(AssetTypes.TilesheetDefinition, file)), follow: false);
+        Assert.True(AwaitUi(CompleteDependencyTask(studio.DependencyRefresh)));
+        var scan = Assert.IsType<DefinitionReferenceDiscovery>(studio.DependencyScan);
+        Assert.DoesNotContain(scan.Problems, problem => problem.Source == fonts);
+        Assert.DoesNotContain(fonts, scan.InspectedFiles);
+        Assert.DoesNotContain(fonts, studio.DependencyPanel.Status);
     });
 
     [Fact]
