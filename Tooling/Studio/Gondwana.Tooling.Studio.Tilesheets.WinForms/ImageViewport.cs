@@ -17,6 +17,7 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
     private bool _updatingExtent;
     private TilesheetFrameDrag? _pendingFrameDrag;
     private Rectangle _dragThreshold;
+    private bool _isPickingColor;
 
     internal bool SelectedFrameOnly { get; }
 
@@ -81,6 +82,21 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
         }
     }
 
+    private PointF ImageOffset
+    {
+        get
+        {
+            if (!SelectedFrameOnly)
+                return PointF.Empty;
+
+            var content = ContentBounds;
+
+            return new PointF(
+                Math.Max(0, (ClientSize.Width / Zoom - content.Width) / 2) - content.X,
+                Math.Max(0, (ClientSize.Height / Zoom - content.Height) / 2) - content.Y);
+        }
+    }
+
     private TilesheetFrameDefinition? SelectedFrameMetadata() =>
         SelectedRegion?.Frames.FirstOrDefault(frame =>
             frame is not null && frame.XTile == SelectedFrame?.X && frame.YTile == SelectedFrame?.Y);
@@ -113,6 +129,25 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
 
     /// <summary>Occurs after a frame hit, supplying its region and zero-based column and row.</summary>
     public event Action<TilesheetRegionDefinition, Point>? FrameSelected;
+
+    /// <summary>Gets or sets whether clicks select source pixels instead of frames.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal bool IsPickingColor
+    {
+        get => _isPickingColor;
+        set
+        {
+            _isPickingColor = value;
+            _pendingFrameDrag = null;
+            Cursor = value ? Cursors.Cross : Cursors.Default;
+        }
+    }
+
+    /// <summary>Occurs when a visible image pixel is clicked while color picking is active.</summary>
+    internal event Action<Point>? SourcePixelPicked;
+
+    /// <summary>Occurs when Escape or a right click cancels color picking.</summary>
+    internal event Action? ColorPickingCancelled;
 
     /// <summary>Gets the displayed pixels per source-image pixel.</summary>
     public float Zoom { get; private set; } = 1;
@@ -359,6 +394,16 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
         _pendingFrameDrag = null;
         Focus();
 
+        if (IsPickingColor)
+        {
+            if (e.Button == MouseButtons.Right)
+                ColorPickingCancelled?.Invoke();
+            else if (e.Button == MouseButtons.Left && TryGetSourcePixel(e.Location, out var pixel))
+                SourcePixelPicked?.Invoke(pixel);
+
+            return;
+        }
+
         if (SelectedFrameOnly || Definition is null || e.Button != MouseButtons.Left)
             return;
 
@@ -380,6 +425,45 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
             e.Y - threshold.Height / 2,
             threshold.Width,
             threshold.Height);
+    }
+
+    /// <summary>Maps a viewport click to an original image pixel, excluding checkerboard outside the displayed slice.</summary>
+    internal bool TryGetSourcePixel(Point location, out Point pixel)
+    {
+        pixel = Point.Empty;
+
+        if (Image is null || !ClientRectangle.Contains(location) ||
+            (SelectedFrameOnly && SelectedFrameBounds is null))
+        {
+            return false;
+        }
+
+        var offset = ImageOffset;
+        float x = (location.X - AutoScrollPosition.X) / Zoom - offset.X;
+        float y = (location.Y - AutoScrollPosition.Y) / Zoom - offset.Y;
+
+        if (x < 0 || y < 0 || x >= Image.Width || y >= Image.Height)
+            return false;
+
+        var candidate = new Point((int)MathF.Floor(x), (int)MathF.Floor(y));
+
+        if (SelectedFrameOnly && !SelectedFrameBounds!.Value.Contains(candidate))
+            return false;
+
+        pixel = candidate;
+        return true;
+    }
+
+    /// <inheritdoc/>
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (IsPickingColor && keyData == Keys.Escape)
+        {
+            ColorPickingCancelled?.Invoke();
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -445,12 +529,10 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
 
         if (SelectedFrameOnly)
         {
-            var content = ContentBounds;
             var bounds = SelectedFrameBounds!.Value;
+            var offset = ImageOffset;
 
-            g.TranslateTransform(
-                Math.Max(0, (ClientSize.Width / Zoom - content.Width) / 2) - content.X,
-                Math.Max(0, (ClientSize.Height / Zoom - content.Height) / 2) - content.Y);
+            g.TranslateTransform(offset.X, offset.Y);
 
             // Draw only the selected slice. Padding and outward overlays must not
             // reveal neighboring source pixels, including for invalid image bounds.

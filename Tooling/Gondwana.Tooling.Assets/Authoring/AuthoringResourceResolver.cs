@@ -359,13 +359,26 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
         return SceneDefinitionSerializer.Instance.Load(stream, identity);
     }
 
-    /// <summary>Decodes the selected image source without applying the tilesheet's alpha mask.</summary>
+    /// <summary>Decodes the selected image using the decoder's default alpha representation.</summary>
+    /// <param name="definition">Tilesheet whose loose or exact packed image reference is used.</param>
+    /// <param name="baseDirectory">Absolute directory for resolving relative source paths.</param>
+    /// <param name="containingArchive">Fallback archive for an implicit packed image reference.</param>
+    /// <returns>An unmasked bitmap owned by the caller.</returns>
+    public SKBitmap DecodeImage(TilesheetDefinition definition, string baseDirectory, string? containingArchive = null) =>
+        DecodeImage(definition, baseDirectory, containingArchive, alphaType: null);
+
+    /// <summary>Decodes the selected image source with an explicit alpha representation and without applying its mask.</summary>
     /// <param name="definition">Tilesheet whose image reference is used; a packed entry takes precedence over a loose path.</param>
     /// <param name="baseDirectory">Absolute directory for resolving explicit relative image and archive paths.</param>
     /// <param name="containingArchive">Fallback archive path for an entry reference without an archive path, or null if none.</param>
+    /// <param name="alphaType">Optional decoded alpha representation; use Unpremul to sample original color components. Null preserves the decoder's default behavior.</param>
     /// <returns>A decoded bitmap owned by the caller, which must dispose it.</returns>
     /// <exception cref="InvalidDataException">The image reference is incomplete, the packed entry is unavailable, or decoding fails.</exception>
-    public SKBitmap DecodeImage(TilesheetDefinition definition, string baseDirectory, string? containingArchive = null)
+    public SKBitmap DecodeImage(
+        TilesheetDefinition definition,
+        string baseDirectory,
+        string? containingArchive,
+        SKAlphaType? alphaType)
     {
         var image = definition.Image ?? throw new InvalidDataException("GTS does not define an image source.");
 
@@ -382,7 +395,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
                 new AuthoringResource(archive, AssetTypes.Image, image.AssetEntryName),
                 AssetTypes.Image);
 
-            return Decode(stream) ?? throw new InvalidDataException(
+            return Decode(stream, alphaType) ?? throw new InvalidDataException(
                 $"Packed image '{image.AssetEntryName}' in '{archive}' is unsupported or corrupt.");
         }
 
@@ -391,11 +404,11 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
 
         var path = ResolvePath(image.FilePath!, baseDirectory);
         using var loose = Open(new(path, AssetTypes.Image), AssetTypes.Image);
-        return Decode(loose) ??
+        return Decode(loose, alphaType) ??
                throw new InvalidDataException($"Image '{path}' is missing, unsupported or corrupt.");
     }
 
-    private SKBitmap? Decode(Stream stream)
+    private SKBitmap? Decode(Stream stream, SKAlphaType? alphaType)
     {
         using var codec = SKCodec.Create(stream);
 
@@ -403,6 +416,9 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
             return null;
 
         packages.ReservePreviewImage(codec.Info.Width, codec.Info.Height);
-        return SKBitmap.Decode(codec);
+
+        return alphaType is { } requestedAlpha
+            ? SKBitmap.Decode(codec, codec.Info.WithAlphaType(requestedAlpha))
+            : SKBitmap.Decode(codec);
     }
 }

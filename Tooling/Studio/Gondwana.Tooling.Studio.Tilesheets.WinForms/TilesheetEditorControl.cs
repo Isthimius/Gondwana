@@ -13,9 +13,10 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 
 /// <summary>Hostable editor for tilesheet definitions, with image, selected-frame preview, inspector, and validation panes.</summary>
-public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
+public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusSource
 {
     string IEditorStatusSource.StatusContext =>
+        (_maskPickImage is not null ? "Pick mask color: click an image pixel; Esc cancels.  |  " : "") +
         $"{(ImageSize is { } size ? $"{size.Width} × {size.Height} px" : "No image")}  |  " +
         $"{SelectedRegion?.Name ?? "No region"}  |  X: {_column.Value}  Y: {_row.Value}  |  " +
         $"Zoom: {(_viewport.IsFit ? "Fit" : $"{_viewport.Zoom:P0}")}";
@@ -48,7 +49,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
     private readonly bool _ownsAssetPackages;
     private readonly ImageViewport _viewport = new();
     private readonly ImageViewport _framePreview = new(selectedFrameOnly: true);
-    private readonly PropertyGrid _definitionProperties = CreatePropertyGrid();
+    private readonly MaskColorPropertyGrid _definitionProperties = new();
     private readonly PropertyGrid _regionProperties = CreatePropertyGrid();
     private readonly PropertyGrid _frameProperties = CreatePropertyGrid();
 
@@ -282,6 +283,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
 
         Document.Changed += DocumentChanged;
         _overlaySettings.Changed += OverlayColorsChanged;
+        InitializeMaskColorPicking();
         RefreshView();
     }
 
@@ -309,6 +311,8 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
     /// <summary>Reloads the image without modifying the document.</summary>
     public void ReloadImage()
     {
+        CancelMaskColorPicking();
+
         if (Document.ResolveAssetsFilePath() is { } path)
             _assetPackages.Invalidate(path);
 
@@ -563,6 +567,8 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
+        CancelMaskColorPicking();
+
         // Rebind after PropertyGrid finishes committing, never while it is editing a descriptor.
         if (_refreshPending || !IsHandleCreated)
             return;
@@ -602,6 +608,8 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
     private void RefreshProperties()
     {
         BindProperties(_definitionProperties, PropertyFields.Definition(Document, Document.MarkChanged, ImageSize));
+        _definitionProperties.CanPickMaskColor = Document.Definition.Mask is not null && _viewport.Image is not null;
+        _definitionProperties.RefreshPickButton();
         PropertyFields? regionFields = null;
         PropertyFields? frameFields = null;
 
@@ -775,6 +783,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
         if (key == _previewKey)
             return;
 
+        CancelMaskColorPicking();
         _previewKey = key;
         _framePreview.Image = null;
         _viewport.Image?.Dispose();
@@ -878,6 +887,7 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
     {
         if (disposing)
         {
+            CancelMaskColorPicking();
             Document.Changed -= DocumentChanged;
             _overlaySettings.Changed -= OverlayColorsChanged;
 
@@ -893,10 +903,18 @@ public sealed class TilesheetEditorControl : UserControl, IEditorStatusSource
     }
 
     /// <inheritdoc/>
-    protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
-        UndoRedoMenu.TryShortcut(
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (_maskPickImage is not null && keyData == Keys.Escape)
+        {
+            CancelMaskColorPicking();
+            return true;
+        }
+
+        return UndoRedoMenu.TryShortcut(
             this,
             keyData,
             Document.History,
             CommitEdits) || base.ProcessCmdKey(ref msg, keyData);
+    }
 }

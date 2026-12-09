@@ -37,7 +37,7 @@ public sealed class PropertyHelpTests
     }
 
     [Fact]
-    public void ImageSizeIsReadonlyAndMaskColorEditsRgbAsOneUndoableValue()
+    public void ImageSizeIsReadonlyAndMaskColorEditsRgbaAsOneUndoableValue()
     {
         var document = TilesheetDocument.Create(Path.GetTempPath());
         var mask = new TilesheetMaskDefinition { Red = 2, Green = 10, Blue = 22, Alpha = 117, Tolerance = 6 };
@@ -60,37 +60,65 @@ public sealed class PropertyHelpTests
         Assert.Null(properties["Red"]);
         Assert.Null(properties["Green"]);
         Assert.Null(properties["Blue"]);
+        Assert.Null(properties["Alpha"]);
         Assert.Equal("Mask", properties["Color"]!.Category);
-        Assert.Equal(typeof(PropertyFields.MaskRgb), properties["Color"]!.PropertyType);
-        var initialColor = (PropertyFields.MaskRgb)properties["Color"]!.GetValue(fields)!;
-        Assert.Equal(((byte)2, (byte)10, (byte)22), (initialColor.Red, initialColor.Green, initialColor.Blue));
+        Assert.Equal(typeof(PropertyFields.MaskRgba), properties["Color"]!.PropertyType);
+        var initialColor = (PropertyFields.MaskRgba)properties["Color"]!.GetValue(fields)!;
+
+        Assert.Equal(
+            ((byte)2, (byte)10, (byte)22, (byte)117),
+            (initialColor.Red, initialColor.Green, initialColor.Blue, initialColor.Alpha));
+
         var colorConverter = properties["Color"]!.Converter;
 
         Assert.Equal(
-            new[] { "Red", "Green", "Blue" },
+            new[] { "Red", "Green", "Blue", "Alpha" },
             colorConverter.GetProperties(initialColor)!.Cast<PropertyDescriptor>().Select(property => property.Name));
 
-        Assert.Equal("2, 10, 22", colorConverter.ConvertToInvariantString(initialColor));
+        AssertChildren(properties["Color"]!, fields, "Red", "Green", "Blue", "Alpha");
+        Assert.Equal("2, 10, 22, 117", colorConverter.ConvertToInvariantString(initialColor));
         var editor = Assert.IsType<MaskColorEditor>(properties["Color"]!.GetEditor(typeof(UITypeEditor)));
         Assert.Equal(UITypeEditorEditStyle.Modal, editor.GetEditStyle(null));
         Assert.True(editor.GetPaintValueSupported(null));
 
-        properties["Color"]!.SetValue(fields, new PropertyFields.MaskRgb(80, 120, 160));
+        int changes = 0;
+        document.Changed += (_, _) => changes++;
+
+        properties["Color"]!.SetValue(fields, new PropertyFields.MaskRgba(80, 120, 160, 210));
         Assert.Equal((byte)80, mask.Red);
         Assert.Equal((byte)120, mask.Green);
         Assert.Equal((byte)160, mask.Blue);
-        Assert.Equal((byte)117, mask.Alpha);
+        Assert.Equal((byte)210, mask.Alpha);
         Assert.Equal((byte)6, mask.Tolerance);
         Assert.True(document.IsDirty);
+        Assert.Equal(1, changes);
 
         document.History.Undo();
         Assert.Equal((byte)2, mask.Red);
         Assert.Equal((byte)10, mask.Green);
         Assert.Equal((byte)22, mask.Blue);
+        Assert.Equal((byte)117, mask.Alpha);
+        Assert.False(document.History.CanUndo);
         document.History.Redo();
         Assert.Equal((byte)80, mask.Red);
+        Assert.Equal((byte)120, mask.Green);
+        Assert.Equal((byte)160, mask.Blue);
+        Assert.Equal((byte)210, mask.Alpha);
+        Assert.Equal(3, changes);
 
-        properties["Alpha"]!.SetValue(fields, (byte)210);
+        var currentColor = properties["Color"]!.GetValue(fields)!;
+
+        var components = colorConverter.GetProperties(currentColor)!.Cast<PropertyDescriptor>()
+            .ToDictionary(child => child.Name, child => child.GetValue(currentColor)!);
+
+        components["Alpha"] = (byte)77;
+        properties["Color"]!.SetValue(fields, colorConverter.CreateInstance(null, components));
+        Assert.Equal((byte)80, mask.Red);
+        Assert.Equal((byte)120, mask.Green);
+        Assert.Equal((byte)160, mask.Blue);
+        Assert.Equal((byte)77, mask.Alpha);
+
+        document.History.Undo();
         properties["Tolerance"]!.SetValue(fields, (byte)11);
         Assert.Equal((byte)210, mask.Alpha);
         Assert.Equal((byte)11, mask.Tolerance);

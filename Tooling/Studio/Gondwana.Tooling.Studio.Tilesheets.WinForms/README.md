@@ -63,6 +63,13 @@ frame-metadata pruning. Undo restores existing instances and sparse-frame absenc
   each property list scrolls independently.
   Values commit on Enter or focus change. Invalid numeric text stays in the
   property editor instead of reaching the model.
+- Under **Definition → Mask**, expand **Color** to edit **Red**, **Green**, **Blue**,
+  and **Alpha** together. The usual color dialog edits RGB while preserving Alpha.
+  Click the dropper beside Color, then click a pixel in **Preview** or **Image** to
+  copy its original RGBA values as one undoable edit. Picking follows zoom and
+  scrolling, ignores overlays and the transparency checkerboard, and works with
+  loose or packed images even when the current mask hides that pixel. Press
+  **Escape**, right-click the image, or click the dropper again to cancel.
 - Select a region from the region list; use **+ Region** / **− Region** to manage
   regions and the **Name** property to rename them. Every geometry edge is editable.
 - Click a frame in any region, or use the **Frame X / Y** navigator, to inspect a derived

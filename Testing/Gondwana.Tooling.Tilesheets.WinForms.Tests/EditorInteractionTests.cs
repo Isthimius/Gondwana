@@ -473,14 +473,14 @@ public sealed partial class EditorInteractionTests
         Assert.Equal(new[] { "Name" }, Children(Category(region, "Region")));
 
         Assert.Equal(
-            new[] { "Mask enabled", "Color", "Alpha", "Tolerance" },
+            new[] { "Mask enabled", "Color", "Tolerance" },
             Children(Category(details, "Mask")));
 
         var maskColor = Category(details, "Mask").GridItems.Cast<GridItem>()
             .Single(item => item.PropertyDescriptor?.Name == "Color");
 
         maskColor.Expanded = true;
-        Assert.Equal(new[] { "Red", "Green", "Blue" }, Children(maskColor));
+        Assert.Equal(new[] { "Red", "Green", "Blue", "Alpha" }, Children(maskColor));
 
         Assert.Equal(
             new[] { "CollisionType", "CollisionAdjust" },
