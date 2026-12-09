@@ -1,5 +1,7 @@
 using Gondwana.Assets;
+using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Assets.WinForms;
 
@@ -136,6 +138,54 @@ public sealed partial class CompositionTests
         plan.Commit();
         Assert.False(File.Exists(path));
     });
+
+    [Fact]
+    public void FileRenameKeepsLogicalKeysUpdatesSceneReferencesAndRefreshesDirectory() => RunSta(directory =>
+    {
+        string path = Path.Combine(directory, "untitled.gspr");
+        string target = AssetMoveDialog.RenameDestination(path, "rooster.gspr");
+        string scene = Path.Combine(directory, "level.gscn");
+        SpriteDefinitionSerializer.Instance.Save(path, new SpriteDefinition { Key = "rooster" });
+        SceneDefinitionSerializer.Instance.Save(scene, new SceneDefinition
+        {
+            ID = "level",
+            SpriteSources = [SceneSpriteSourceDefinition.Loose("rooster", "untitled.gspr")]
+        });
+
+        using var studio = Host(directory);
+        var plan = AssetRelocationPlan.Create(
+            directory,
+            [new(new(AssetTypes.SpriteDefinition, path), new(AssetTypes.SpriteDefinition, target))]);
+        Assert.Single(plan.InboundReferences);
+
+        var open = studio.OpenDocument(path);
+        Assert.Throws<InvalidOperationException>(() => studio.CommitContentRelocation(plan));
+        Assert.True(File.Exists(path));
+        Assert.False(File.Exists(target));
+        open.Close();
+        studio.CommitContentRelocation(plan);
+
+        Assert.False(File.Exists(path));
+        Assert.Equal("rooster", SpriteDefinitionSerializer.Instance.Load(target).Key);
+        var reference = Assert.Single(SceneDefinitionSerializer.Instance.Load(scene).SpriteSources);
+        Assert.Equal("rooster", reference.TemplateKey);
+        Assert.Equal(target, Path.GetFullPath(reference.GsprPath!, directory));
+
+        var category = studio.Browser.Tree.Nodes[0].Nodes.Cast<TreeNode>().Single(node => node.Name == "gspr");
+        Assert.Contains(category.Nodes.Cast<TreeNode>(), node => Equals(node.Tag, target));
+        Assert.DoesNotContain(category.Nodes.Cast<TreeNode>(), node => Equals(node.Tag, path));
+    });
+
+    [Theory]
+    [InlineData("../rooster.gspr")]
+    [InlineData("nested/rooster.gspr")]
+    [InlineData("rooster.gts")]
+    [InlineData("UNTITLED.gspr")]
+    [InlineData("untitled.gspr")]
+    [InlineData("")]
+    public void FileRenameRejectsDirectoryChangesExtensionChangesAndCaseOnlyMoves(string name) =>
+        Assert.ThrowsAny<ArgumentException>(() => AssetMoveDialog.RenameDestination(
+            Path.Combine(Path.GetTempPath(), "untitled.gspr"), name));
 
     /// <summary>Save As adopts the copied GAF while keeping its loose dependencies portable and preserving the original.</summary>
     [Fact]

@@ -1,207 +1,227 @@
 {
-  "ID": "scene",
-  "CollisionGroups": [],
-  "CollisionProfiles": [],
-  "TilesheetSources": [
+  "Definitions": [
     {
-      "Tilesheet": "rooster",
-      "Kind": "LooseDefinitionFile",
-      "GtsPath": "rooster.gts"
-    }
-  ],
-  "AnimationSources": [
-    {
-      "AnimationKey": "beach_tileset.tile.43",
-      "Kind": "LooseDefinitionFile",
-      "GaniPath": "beach_tileset-tile-43.gani"
-    }
-  ],
-  "Layers": [
-    {
-      "ID": "layer-1",
-      "CoordinateSystemType": 0,
-      "Columns": 10,
-      "Rows": 10,
-      "TileWidth": 32,
-      "TileHeight": 32,
-      "ZOrder": 0,
-      "Parallax": 1.0,
-      "Visible": true,
-      "WrapHorizontally": false,
-      "WrapVertically": false,
-      "ShowGridLines": false,
-      "ShowCollisionBoxes": false,
-      "OriginPx": "0, 0",
-      "DefaultTileCollisionProfile": "World",
-      "Tiles": [
+      "ID": "scene",
+      "CollisionGroups": [],
+      "CollisionProfiles": [],
+      "TilesheetSources": [
         {
-          "X": 0,
-          "Y": 0,
-          "Id": "00000000-0000-0000-0000-000000000000",
-          "Visible": true,
-          "Transform": 0,
-          "Frame": {
-            "Tilesheet": "rooster",
-            "RegionName": "default",
-            "XTile": 0,
-            "YTile": 0
-          },
-          "EnableAnimator": true,
+          "Tilesheet": "rooster",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "rooster.gts"
+        }
+      ],
+      "AnimationSources": [
+        {
           "AnimationKey": "beach_tileset.tile.43",
-          "StartAnimation": true,
-          "EnableFog": false,
-          "AdjustCollisionAreaByFrame": false,
-          "AdjustCollisionArea": {
-            "Top": 0,
-            "Bottom": 0,
-            "Left": 0,
-            "Right": 0
-          },
-          "CollisionType": "None",
-          "CollisionTypeByFrame": false
+          "Kind": "LooseDefinitionFile",
+          "GaniPath": "beach_tileset-tile-43.gani"
+        }
+      ],
+      "Layers": [
+        {
+          "ID": "layer-1",
+          "CoordinateSystemType": 0,
+          "Columns": 10,
+          "Rows": 10,
+          "TileWidth": 32,
+          "TileHeight": 32,
+          "ZOrder": 0,
+          "Parallax": 1.0,
+          "Visible": true,
+          "WrapHorizontally": false,
+          "WrapVertically": false,
+          "ShowGridLines": false,
+          "ShowCollisionBoxes": false,
+          "OriginPx": "0, 0",
+          "DefaultTileCollisionProfile": "World",
+          "Tiles": [
+            {
+              "X": 0,
+              "Y": 0,
+              "Id": "00000000-0000-0000-0000-000000000000",
+              "Visible": true,
+              "Transform": 0,
+              "Frame": {
+                "Tilesheet": "rooster",
+                "RegionName": "default",
+                "XTile": 0,
+                "YTile": 0
+              },
+              "EnableAnimator": true,
+              "AnimationKey": "beach_tileset.tile.43",
+              "StartAnimation": true,
+              "EnableFog": false,
+              "AdjustCollisionAreaByFrame": false,
+              "AdjustCollisionArea": {
+                "Top": 0,
+                "Bottom": 0,
+                "Left": 0,
+                "Right": 0
+              },
+              "CollisionType": "None",
+              "CollisionTypeByFrame": false
+            },
+            {
+              "X": 0,
+              "Y": 1,
+              "Id": "00000000-0000-0000-0000-000000000000",
+              "Visible": true,
+              "Transform": 0,
+              "Frame": {
+                "Tilesheet": "rooster",
+                "RegionName": "default",
+                "XTile": 1,
+                "YTile": 0
+              },
+              "EnableAnimator": false,
+              "StartAnimation": false,
+              "EnableFog": false,
+              "AdjustCollisionAreaByFrame": false,
+              "AdjustCollisionArea": {
+                "Top": 0,
+                "Bottom": 0,
+                "Left": 0,
+                "Right": 0
+              },
+              "CollisionType": "None",
+              "CollisionTypeByFrame": false
+            },
+            {
+              "X": 0,
+              "Y": 2,
+              "Id": "00000000-0000-0000-0000-000000000000",
+              "Visible": true,
+              "Transform": 0,
+              "Frame": {
+                "Tilesheet": "rooster",
+                "RegionName": "default",
+                "XTile": 2,
+                "YTile": 0
+              },
+              "EnableAnimator": false,
+              "StartAnimation": false,
+              "EnableFog": false,
+              "AdjustCollisionAreaByFrame": false,
+              "AdjustCollisionArea": {
+                "Top": 0,
+                "Bottom": 0,
+                "Left": 0,
+                "Right": 0
+              },
+              "CollisionType": "None",
+              "CollisionTypeByFrame": false
+            },
+            {
+              "X": 0,
+              "Y": 3,
+              "Id": "00000000-0000-0000-0000-000000000000",
+              "Visible": true,
+              "Transform": 0,
+              "Frame": {
+                "Tilesheet": "rooster",
+                "RegionName": "default",
+                "XTile": 3,
+                "YTile": 0
+              },
+              "EnableAnimator": false,
+              "StartAnimation": false,
+              "EnableFog": false,
+              "AdjustCollisionAreaByFrame": false,
+              "AdjustCollisionArea": {
+                "Top": 0,
+                "Bottom": 0,
+                "Left": 0,
+                "Right": 0
+              },
+              "CollisionType": "None",
+              "CollisionTypeByFrame": false
+            },
+            {
+              "X": 3,
+              "Y": 2,
+              "Id": "00000000-0000-0000-0000-000000000000",
+              "Visible": true,
+              "Transform": 0,
+              "Frame": {
+                "Tilesheet": "rooster",
+                "RegionName": "default",
+                "XTile": 0,
+                "YTile": 0
+              },
+              "EnableAnimator": false,
+              "StartAnimation": false,
+              "EnableFog": false,
+              "AdjustCollisionAreaByFrame": false,
+              "AdjustCollisionArea": {
+                "Top": 0,
+                "Bottom": 0,
+                "Left": 0,
+                "Right": 0
+              },
+              "CollisionType": "None",
+              "CollisionTypeByFrame": false
+            },
+            {
+              "X": 6,
+              "Y": 8,
+              "Id": "00000000-0000-0000-0000-000000000000",
+              "Visible": true,
+              "Transform": 0,
+              "EnableAnimator": true,
+              "AnimationKey": "beach_tileset.tile.43",
+              "StartAnimation": false,
+              "EnableFog": false,
+              "AdjustCollisionAreaByFrame": false,
+              "AdjustCollisionArea": {
+                "Top": 0,
+                "Bottom": 0,
+                "Left": 0,
+                "Right": 0
+              },
+              "CollisionType": "None",
+              "CollisionTypeByFrame": false
+            }
+          ],
+          "Sprites": [
+            {
+              "Id": "5c462af4-95e7-4634-8ace-c5c86742135c",
+              "Position": {
+                "IsEmpty": false,
+                "X": 5.0,
+                "Y": 5.0
+              },
+              "TemplateKey": "rooster"
+            }
+          ]
         },
         {
-          "X": 0,
-          "Y": 1,
-          "Id": "00000000-0000-0000-0000-000000000000",
+          "ID": "layer-2",
+          "CoordinateSystemType": 0,
+          "Columns": 10,
+          "Rows": 10,
+          "TileWidth": 32,
+          "TileHeight": 32,
+          "ZOrder": 1,
+          "Parallax": 1.0,
           "Visible": true,
-          "Transform": 0,
-          "Frame": {
-            "Tilesheet": "rooster",
-            "RegionName": "default",
-            "XTile": 1,
-            "YTile": 0
-          },
-          "EnableAnimator": false,
-          "StartAnimation": false,
-          "EnableFog": false,
-          "AdjustCollisionAreaByFrame": false,
-          "AdjustCollisionArea": {
-            "Top": 0,
-            "Bottom": 0,
-            "Left": 0,
-            "Right": 0
-          },
-          "CollisionType": "None",
-          "CollisionTypeByFrame": false
-        },
+          "WrapHorizontally": false,
+          "WrapVertically": false,
+          "ShowGridLines": false,
+          "ShowCollisionBoxes": false,
+          "OriginPx": "0, 0",
+          "DefaultTileCollisionProfile": "World",
+          "Tiles": [],
+          "Sprites": []
+        }
+      ],
+      "SpriteSources": [
         {
-          "X": 0,
-          "Y": 2,
-          "Id": "00000000-0000-0000-0000-000000000000",
-          "Visible": true,
-          "Transform": 0,
-          "Frame": {
-            "Tilesheet": "rooster",
-            "RegionName": "default",
-            "XTile": 2,
-            "YTile": 0
-          },
-          "EnableAnimator": false,
-          "StartAnimation": false,
-          "EnableFog": false,
-          "AdjustCollisionAreaByFrame": false,
-          "AdjustCollisionArea": {
-            "Top": 0,
-            "Bottom": 0,
-            "Left": 0,
-            "Right": 0
-          },
-          "CollisionType": "None",
-          "CollisionTypeByFrame": false
-        },
-        {
-          "X": 0,
-          "Y": 3,
-          "Id": "00000000-0000-0000-0000-000000000000",
-          "Visible": true,
-          "Transform": 0,
-          "Frame": {
-            "Tilesheet": "rooster",
-            "RegionName": "default",
-            "XTile": 3,
-            "YTile": 0
-          },
-          "EnableAnimator": false,
-          "StartAnimation": false,
-          "EnableFog": false,
-          "AdjustCollisionAreaByFrame": false,
-          "AdjustCollisionArea": {
-            "Top": 0,
-            "Bottom": 0,
-            "Left": 0,
-            "Right": 0
-          },
-          "CollisionType": "None",
-          "CollisionTypeByFrame": false
-        },
-        {
-          "X": 3,
-          "Y": 2,
-          "Id": "00000000-0000-0000-0000-000000000000",
-          "Visible": true,
-          "Transform": 0,
-          "Frame": {
-            "Tilesheet": "rooster",
-            "RegionName": "default",
-            "XTile": 0,
-            "YTile": 0
-          },
-          "EnableAnimator": false,
-          "StartAnimation": false,
-          "EnableFog": false,
-          "AdjustCollisionAreaByFrame": false,
-          "AdjustCollisionArea": {
-            "Top": 0,
-            "Bottom": 0,
-            "Left": 0,
-            "Right": 0
-          },
-          "CollisionType": "None",
-          "CollisionTypeByFrame": false
-        },
-        {
-          "X": 6,
-          "Y": 8,
-          "Id": "00000000-0000-0000-0000-000000000000",
-          "Visible": true,
-          "Transform": 0,
-          "EnableAnimator": true,
-          "AnimationKey": "beach_tileset.tile.43",
-          "StartAnimation": false,
-          "EnableFog": false,
-          "AdjustCollisionAreaByFrame": false,
-          "AdjustCollisionArea": {
-            "Top": 0,
-            "Bottom": 0,
-            "Left": 0,
-            "Right": 0
-          },
-          "CollisionType": "None",
-          "CollisionTypeByFrame": false
+          "TemplateKey": "rooster",
+          "Kind": "LooseDefinitionFile",
+          "GsprPath": "Untitled.gspr"
         }
       ]
-    },
-    {
-      "ID": "layer-2",
-      "CoordinateSystemType": 0,
-      "Columns": 10,
-      "Rows": 10,
-      "TileWidth": 32,
-      "TileHeight": 32,
-      "ZOrder": 1,
-      "Parallax": 1.0,
-      "Visible": true,
-      "WrapHorizontally": false,
-      "WrapVertically": false,
-      "ShowGridLines": false,
-      "ShowCollisionBoxes": false,
-      "OriginPx": "0, 0",
-      "DefaultTileCollisionProfile": "World",
-      "Tiles": []
     }
-  ],
-  "Source": {
-    "Kind": 3
-  }
+  ]
 }

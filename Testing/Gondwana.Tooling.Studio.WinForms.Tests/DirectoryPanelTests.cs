@@ -113,6 +113,57 @@ public sealed partial class CompositionTests
             Assert.Equal(file.Value, File.ReadAllBytes(file.Key));
     });
 
+    [Fact]
+    public void BrowserOffersRenameOnlyForPhysicalFilesAndUsesExactClickedPath() => RunSta(directory =>
+    {
+        string loose = Path.Combine(directory, "untitled.gspr");
+        File.WriteAllText(loose, "unchanged");
+        string archivePath = Path.Combine(directory, "assets.gaf");
+
+        using (var archive = AssetsFile.LoadOrCreate(archivePath, null, false, register: false))
+        {
+            using var stream = new MemoryStream([1, 2, 3]);
+            archive.Add(AssetTypes.SpriteDefinition, "packed.gspr", stream);
+            archive.Save();
+        }
+
+        using var panel = new DirectoryPanel(_ => { });
+        var requests = new List<string>();
+        panel.RenameFileRequested += requests.Add;
+        panel.SetDirectory(directory);
+        WaitForArchives(panel);
+
+        var root = panel.Tree.Nodes[0];
+        var category = root.Nodes.Cast<TreeNode>().Single(node => node.Name == "gspr");
+        var file = category.Nodes.Cast<TreeNode>().Single(node => Equals(node.Tag, loose));
+        var packed = category.Nodes.Cast<TreeNode>().SelectMany(node => node.Nodes.Cast<TreeNode>()).Single();
+        var rename = panel.FileMenu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "Rename file…");
+
+        Assert.True(panel.PrepareFileMenu(file));
+        Assert.True(rename.Available);
+        Assert.NotNull(rename.Image);
+        rename.PerformClick();
+        Assert.Equal(loose, Assert.Single(requests));
+
+        Assert.True(panel.PrepareFileMenu(packed));
+        Assert.False(rename.Available);
+        rename.PerformClick();
+        Assert.Single(requests);
+
+        Assert.True(panel.PrepareCategoryMenu(category));
+        rename.PerformClick();
+        Assert.Single(requests);
+
+        var archiveFile = root.Nodes.Cast<TreeNode>().Single(node => node.Name == "gaf")
+            .Nodes.Cast<TreeNode>().Single(node => Equals(node.Tag, archivePath));
+        Assert.True(panel.PrepareFileMenu(archiveFile));
+        Assert.True(rename.Available);
+        rename.PerformClick();
+        Assert.Equal(new[] { loose, archivePath }, requests);
+        Assert.Equal("unchanged", File.ReadAllText(loose));
+        Assert.True(File.Exists(archivePath));
+    });
+
     [Theory]
     [InlineData("gaf", "Add New Asset File")]
     [InlineData("gts", "Add New Tilesheet")]

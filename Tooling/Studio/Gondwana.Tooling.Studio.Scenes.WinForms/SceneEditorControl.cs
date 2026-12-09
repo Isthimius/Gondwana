@@ -149,13 +149,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         PropertySort = PropertySort.Categorized
     };
 
-    private readonly TextBox _validation = new()
-    {
-        Dock = DockStyle.Fill,
-        Multiline = true,
-        ReadOnly = true,
-        ScrollBars = ScrollBars.Vertical
-    };
+    private readonly ValidationTextBox _validation = new();
 
     private readonly NumericUpDown _tileX = new() { Minimum = 0, Width = 64 };
     private readonly NumericUpDown _tileY = new() { Minimum = 0, Width = 64 };
@@ -500,9 +494,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         lines.Add(
             "INFO: GSCN runtime references remain logical; TilesheetSources and AnimationSources store portable authoring locations only.");
 
-        _validation.Text = string.Join(
-            Environment.NewLine,
-            lines.Distinct(StringComparer.Ordinal));
+        _validation.SetMessages(lines.Distinct(StringComparer.Ordinal));
 
         return errors;
     }

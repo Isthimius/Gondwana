@@ -156,6 +156,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         Browser.KnownArchivePassword = path => _archivePasswords.GetValueOrDefault(Path.GetFullPath(path));
         Browser.FileActivated += path => TryOpen(path);
+        Browser.RenameFileRequested += RenameFile;
 
         Browser.PackedFileActivated += packed =>
             TryOpenPacked(new AssetLocation(packed.AssetType, packed.ArchivePath, packed.EntryName));
@@ -538,16 +539,26 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             this,
             new AssetLocation(AssetImportPlan.InferType(path), path),
             Browser.WorkingDirectory,
-            plan =>
-            {
-                ValidateRelocation(plan, null);
-                plan.Commit();
-                InvalidateDependencies();
-                _packages.Clear();
-                Browser.RefreshDirectory();
-                _output.Log("Move committed within scope: " + plan.Scope);
-            },
+            CommitContentRelocation,
             wholeArchive: archive);
+    }
+
+    private void RenameFile(string path) =>
+        AssetMoveDialog.ShowRenameFile(
+            this,
+            path,
+            Browser.WorkingDirectory,
+            CommitContentRelocation,
+            _archivePasswords);
+
+    internal void CommitContentRelocation(AssetRelocationPlan plan)
+    {
+        ValidateRelocation(plan, null);
+        plan.Commit();
+        InvalidateDependencies();
+        _packages.Clear();
+        Browser.RefreshDirectory();
+        _output.Log("Move committed within scope: " + plan.Scope);
     }
 
     private void DeleteContent()
@@ -1156,11 +1167,14 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 }
                 finally
                 {
-                    if (!document.IsDisposed)
-                        document.Enabled = true;
+                    await RunSaveUiAsync(() =>
+                    {
+                        if (!document.IsDisposed)
+                            document.Enabled = true;
 
-                    if (!IsDisposed && !_disposed)
-                        _undoRedo.Refresh();
+                        if (!IsDisposed && !_disposed)
+                            _undoRedo.Refresh();
+                    });
                 }
             }
             else
@@ -1177,17 +1191,34 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         }
         catch (Exception ex)
         {
-            if (ex is IOException && HandleSourceSaveFailure(document))
-                return false;
+            await RunSaveUiAsync(() =>
+            {
+                if (ex is not IOException || !HandleSourceSaveFailure(document))
+                    ReportError(ex);
+            });
 
-            ReportError(ex);
             return false;
         }
         finally
         {
-            if (!IsDisposed && !_disposed)
-                UpdateToolbarState();
+            await RunSaveUiAsync(() =>
+            {
+                if (!IsDisposed && !_disposed)
+                    UpdateToolbarState();
+            });
         }
+    }
+
+    // Archive I/O can suspend a save even when the calling STA has no ambient
+    // WinForms synchronization context. All subsequent model/control access must
+    // run on the form's owning thread.
+    private Task RunSaveUiAsync(Action action)
+    {
+        if (InvokeRequired)
+            return InvokeAsync(action);
+
+        action();
+        return Task.CompletedTask;
     }
 
     private string? ChooseSavePath(StudioDocument model)

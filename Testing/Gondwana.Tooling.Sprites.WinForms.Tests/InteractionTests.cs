@@ -1,9 +1,12 @@
+using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites;
+using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Physics.Collisions;
 using Gondwana.Scenes;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
@@ -16,6 +19,165 @@ namespace Gondwana.Tooling.Studio.Sprites.WinForms.Tests;
 /// </summary>
 public sealed partial class InteractionTests
 {
+    [Fact]
+    public void CollisionInsetsExpandInlineAndFollowFrameLockWithoutLosingOverrides() => Sta(directory =>
+    {
+        string gts = Path.Combine(directory, "actors.gts");
+        string gani = Path.Combine(directory, "actors.gani");
+        var initial = new CollisionAdjust(1, 2, 3, 4);
+        var animated = new CollisionAdjust(5, 6, 7, 8);
+
+        using (var bitmap = new Bitmap(32, 16))
+            bitmap.Save(Path.Combine(directory, "actors.png"));
+
+        TilesheetDefinitionSerializer.Instance.Save(gts, new TilesheetDefinition
+        {
+            Name = "actors",
+            Image = new() { FilePath = "actors.png" },
+            Regions =
+            [
+                new()
+                {
+                    Name = "body",
+                    Area = new Rectangle(0, 0, 32, 16),
+                    TileSize = new Size(16, 16),
+                    CollisionAdjust = initial,
+                    Frames = [new() { XTile = 1, YTile = 0, CollisionAdjust = animated }]
+                }
+            ]
+        });
+        AnimationDefinitionSerializer.Instance.Save(gani, new AnimationDefinition
+        {
+            Key = "walk",
+            ThrottleTime = .2,
+            Frames = [new() { Tilesheet = "actors", RegionName = "body", XTile = 1 }]
+        });
+
+        using var document = SpriteDocument.Create(directory);
+        var entry = document.Definition;
+        using var editor = new SpriteEditorControl(document);
+        using var host = ShowSpriteDropHost(editor);
+        editor.AddTilesheetSources([gts]);
+        editor.AddAnimationSources([gani]);
+        document.AssignFrame(entry, new SpriteFrameDefinition { Tilesheet = "actors", RegionName = "body" });
+        document.AssignAnimation(entry, "walk");
+        document.Edit(entry, "Start animation", () => entry.StartAnimation = true);
+        Application.DoEvents();
+        Assert.True(editor.ShowPane("Properties"));
+        Application.DoEvents();
+
+        var grid = Descendants(editor).OfType<PropertyGrid>().Single();
+        var properties = Assert.IsType<SpriteProperties>(grid.SelectedObject);
+        document.History.ResetSaved();
+        var property = InsetProperty();
+        var context = new PropertyContext(properties, property);
+        var converter = property.Converter;
+
+        Assert.Equal(initial, properties.AdjustCollisionArea);
+        Assert.Null(entry.AdjustCollisionArea);
+        Assert.False(property.ShouldSerializeValue(properties));
+        Assert.Equal("Inherit frame (1, 4, 2, 3)", converter.ConvertTo(context, null, property.GetValue(properties), typeof(string)));
+        Assert.Null(property.GetEditor(typeof(System.Drawing.Design.UITypeEditor)));
+        AssertEdges(property, readOnly: false);
+        Assert.False(document.IsDirty);
+
+        var edited = new CollisionAdjust(-2, 2, 3, 4);
+        // Exercise the actual inline PropertyGrid editor and its parent-value reconstruction.
+        var row = InsetRow();
+        row.Expanded = true;
+        var top = row.GridItems.Cast<GridItem>().Single(child => child.PropertyDescriptor?.Name == "Top");
+        grid.SelectedGridItem = top;
+        grid.Focus();
+        Application.DoEvents();
+        var input = Descendants(grid).OfType<TextBox>().Single(box => box.Visible);
+        Assert.False(input.ReadOnly);
+        input.Focus();
+        input.Text = "-2";
+        Assert.True((bool)input.GetType().GetMethod("ProcessDialogKey", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(input, [Keys.Enter])!);
+        Application.DoEvents();
+        Assert.Equal(edited, entry.AdjustCollisionArea);
+        Assert.True(document.History.CanUndo);
+        Assert.True(InsetProperty().CanResetValue(properties));
+        document.History.Undo();
+        Application.DoEvents();
+        Assert.Null(entry.AdjustCollisionArea);
+        Assert.Equal(initial, properties.AdjustCollisionArea);
+        Assert.False(document.IsDirty);
+        document.History.Redo();
+        Application.DoEvents();
+        Assert.Equal(edited, properties.AdjustCollisionArea);
+
+        properties.AdjustCollisionAreaByFrame = true;
+        Application.DoEvents();
+        Assert.Equal(edited, entry.AdjustCollisionArea);
+        Assert.Equal(animated, properties.AdjustCollisionArea);
+        property = InsetProperty();
+        Assert.True(property.IsReadOnly);
+        Assert.False(property.CanResetValue(properties));
+        AssertEdges(property, readOnly: true);
+        properties.AdjustCollisionArea = CollisionAdjust.None;
+        Assert.Equal(edited, entry.AdjustCollisionArea);
+
+        document.History.Undo();
+        Application.DoEvents();
+        Assert.False(InsetProperty().IsReadOnly);
+        Assert.Equal(edited, properties.AdjustCollisionArea);
+        document.History.Redo();
+        Application.DoEvents();
+        Assert.True(InsetProperty().IsReadOnly);
+        properties.AdjustCollisionAreaByFrame = false;
+        Application.DoEvents();
+        Assert.Equal(edited, properties.AdjustCollisionArea);
+
+        property = InsetProperty();
+        property.ResetValue(properties);
+        Application.DoEvents();
+        Assert.Null(entry.AdjustCollisionArea);
+        Assert.Equal(initial, properties.AdjustCollisionArea);
+        document.History.Undo();
+        Application.DoEvents();
+        Assert.Equal(edited, entry.AdjustCollisionArea);
+
+        context = new PropertyContext(properties, InsetProperty());
+        Assert.Null(context.PropertyDescriptor.Converter.ConvertFrom(context, null, "Inherit frame"));
+
+        PropertyDescriptor InsetProperty() => TypeDescriptor.GetProperties(properties)[nameof(SpriteProperties.AdjustCollisionArea)]!;
+
+        GridItem InsetRow()
+        {
+            var root = grid.SelectedGridItem!;
+
+            while (root.Parent is not null)
+                root = root.Parent;
+
+            return root.GridItems.Cast<GridItem>().Single(item => item.Label == "Collision")
+                .GridItems.Cast<GridItem>().Single(item => item.PropertyDescriptor?.Name == nameof(SpriteProperties.AdjustCollisionArea));
+        }
+
+        void AssertEdges(PropertyDescriptor descriptor, bool readOnly)
+        {
+            var edgeContext = new PropertyContext(properties, descriptor);
+            var children = descriptor.Converter.GetProperties(edgeContext, descriptor.GetValue(properties), null)!;
+            Assert.Equal(new[] { "Top", "Right", "Bottom", "Left" },
+                children.Cast<PropertyDescriptor>().Select(child => child.Name));
+            Assert.All(children.Cast<PropertyDescriptor>(), child =>
+            {
+                Assert.Equal(readOnly, child.IsReadOnly);
+                Assert.Contains("pixels", child.Description);
+                Assert.Contains("negative expands", child.Description);
+            });
+
+            var row = InsetRow();
+            Assert.True(row.Expandable);
+            Assert.Equal(readOnly, row.PropertyDescriptor!.IsReadOnly);
+            row.Expanded = true;
+            Assert.Equal(new[] { "Top", "Right", "Bottom", "Left" },
+                row.GridItems.Cast<GridItem>().Select(child => child.PropertyDescriptor!.Name));
+            Assert.All(row.GridItems.Cast<GridItem>(), child => Assert.Equal(readOnly, child.PropertyDescriptor!.IsReadOnly));
+        }
+    });
+
     /// <summary>
     /// Verifies source trees assign selected entry and preview responds to properties.
     /// </summary>
@@ -233,7 +395,7 @@ public sealed partial class InteractionTests
         Assert.Contains("missing", converter.GetStandardValues(context)!.Cast<string?>());
         editor.ReloadSources();
         Assert.Contains("GANI animation 'missing' has no loaded authoring source",
-            Descendants(editor).OfType<TextBox>().Single(box => box.Multiline).Text);
+            Descendants(editor).OfType<ValidationTextBox>().Single().Text);
 
     });
 

@@ -40,7 +40,7 @@ internal sealed class OverlayLegendRow : UserControl
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 30));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 42));
 
-        var toggle = new CheckBox
+        var toggle = new OverlayCheckBox
         {
             Text = label,
             Checked = visible,
@@ -90,6 +90,36 @@ internal sealed class OverlayLegendRow : UserControl
     }
 
     private void SettingsChanged(object? sender, EventArgs e) => _swatch.Invalidate();
+
+    private sealed class OverlayCheckBox : CheckBox
+    {
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Enabled)
+            {
+                base.OnPaint(e);
+                return;
+            }
+
+            // WinForms' flat checkbox paints disabled text with a shadow derived from
+            // BackColor, ignoring the disabled ForeColor supplied by ToolingAppearance.
+            // Keep this correction local to the shared legend's left-aligned toggles.
+            int glyphSize = ToolbarSizing.Pixels(11, DeviceDpi);
+            int textLeft = glyphSize + ToolbarSizing.Pixels(4, DeviceDpi);
+            var glyphBounds = new Rectangle(0, (Height - glyphSize) / 2, glyphSize, glyphSize);
+            var state = ButtonState.Flat | ButtonState.Inactive;
+
+            if (Checked)
+                state |= ButtonState.Checked;
+
+            ControlPaint.DrawCheckBox(e.Graphics, glyphBounds, state);
+            TextRenderer.DrawText(e.Graphics, Text, Font,
+                new Rectangle(textLeft, 0, Math.Max(0, Width - textLeft), Height),
+                ForeColor, BackColor,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                TextFormatFlags.HidePrefix);
+        }
+    }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)

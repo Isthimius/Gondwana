@@ -48,13 +48,7 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
 
     private EditorDockWorkspace _workspace = null!;
 
-    private readonly TextBox _validation = new()
-    {
-        Dock = DockStyle.Fill,
-        Multiline = true,
-        ReadOnly = true,
-        ScrollBars = ScrollBars.Vertical
-    };
+    private readonly ValidationTextBox _validation = new();
 
     /// <summary>Gets the mutable authoring document displayed by this editor.</summary>
     public AudioDocument Document { get; }
@@ -164,9 +158,9 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
     {
         var errors = Document.Validate();
 
-        _validation.Text = errors.Count == 0
-            ? "No validation errors."
-            : string.Join(Environment.NewLine, errors.Select(error => "ERROR: " + error));
+        _validation.SetMessages(errors.Count == 0
+            ? ["VALID: GSND structural validation passed."]
+            : errors.Select(error => "ERROR: " + error));
 
         return errors;
     }

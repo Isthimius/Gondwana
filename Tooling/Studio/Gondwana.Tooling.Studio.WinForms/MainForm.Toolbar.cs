@@ -1,6 +1,7 @@
 using Gondwana.Tooling.Studio.Scenes.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
+using Gondwana.Tooling.Studio.WinForms.Documents;
 
 namespace Gondwana.Tooling.Studio.WinForms;
 
@@ -196,34 +197,60 @@ public sealed partial class MainForm
 
         try
         {
-            // The GAF editor owns a buffered snapshot. Saving it before any packed child
-            // lets subsequent entry saves rebase against the updated archive, while
-            // SaveArchive still detects genuine same-entry conflicts.
-            foreach (var document in _documents.ToArray().OrderBy(item => item.Document.Kind == "asset" ? 0 : 1))
+            // A save may rebuild the browser directly or through the archive-reader gate.
+            // Defer both paths until the batch completes, including partial saves and failures.
+            var refreshBatch = Browser.DeferRefreshes();
+
+            try
             {
-                if (document.IsDisposed)
-                    continue;
+                // The GAF editor owns a buffered snapshot. Saving it before any packed child
+                // lets subsequent entry saves rebase against the updated archive, while
+                // SaveArchive still detects genuine same-entry conflicts.
+                foreach (var document in _documents.ToArray().OrderBy(item => item.Document.Kind == "asset" ? 0 : 1))
+                {
+                    // Do not depend on an ambient synchronization context surviving a save.
+                    bool saved = InvokeRequired
+                        ? await InvokeAsync<bool>(_ => new ValueTask<bool>(SaveModifiedDocument(document)), CancellationToken.None)
+                        : await SaveModifiedDocument(document);
 
-                // Commit pending PropertyGrid/text edits before deciding that a document is clean.
-                if (!document.Document.CommitEdits())
-                    return false;
+                    if (!saved)
+                        return false;
+                }
 
-                if (document.Document.Dirty() && !await SaveDocument(document))
-                    return false;
+                return true;
             }
-
-            return true;
+            finally
+            {
+                // Disposing the scope may rebuild the native tree. Await that work on
+                // the UI thread before returning, even on a partial save or conflict.
+                await RunSaveUiAsync(refreshBatch.Dispose);
+            }
         }
         catch (Exception ex)
         {
-            ReportError(ex);
+            await RunSaveUiAsync(() => ReportError(ex));
             return false;
         }
         finally
         {
-            _savingAll = false;
-            UpdateToolbarState();
+            await RunSaveUiAsync(() =>
+            {
+                _savingAll = false;
+                UpdateToolbarState();
+            });
         }
+    }
+
+    private Task<bool> SaveModifiedDocument(StudioDockDocument document)
+    {
+        if (document.IsDisposed)
+            return Task.FromResult(true);
+
+        // Commit pending PropertyGrid/text edits before deciding that a document is clean.
+        if (!document.Document.CommitEdits())
+            return Task.FromResult(false);
+
+        return document.Document.Dirty() ? SaveDocument(document) : Task.FromResult(true);
     }
 
     /// <summary>Runs the active editor's existing validation and reveals its diagnostics on failure.</summary>

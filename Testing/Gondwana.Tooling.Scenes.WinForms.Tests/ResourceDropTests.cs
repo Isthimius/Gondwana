@@ -671,7 +671,7 @@ public sealed partial class SceneEditorTests
             document.SetLooseTilesheetSource("unrelated", Path.Combine(root, "unrelated.gts"));
             Application.DoEvents();
 
-            var validation = (TextBox)typeof(SceneEditorControl)
+            var validation = (RichTextBox)typeof(SceneEditorControl)
                 .GetField("_validation", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!;
 
             Assert.Contains("Could not load GTS source 'terrain'", validation.Text);

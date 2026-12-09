@@ -17,6 +17,7 @@ public sealed class DirectoryPanel : UserControl
     private readonly TreeNavigationSizing _sizing;
     internal NavigationIconSize IconSize => _sizing.Size ?? NavigationIconSize.Small;
     private readonly ContextMenuStrip _fileMenu = new();
+    private readonly ToolStripMenuItem _renameFileItem = new("Rename file…");
     private readonly ContextMenuStrip _categoryMenu = new();
     private string? _menuCategoryFormat;
     private string? _menuCategoryDirectory;
@@ -24,9 +25,12 @@ public sealed class DirectoryPanel : UserControl
     private PackedAssetNodeIdentity? _menuPacked;
     private AssetLocation? _activeDocumentLocation;
     internal event Action<PackedAssetNodeIdentity>? PackedFileActivated;
+    internal event Action<string>? RenameFileRequested;
     internal event Action<AssetLocation, string>? CliRequested;
     internal event Action? CliDiagnosticsRequested;
     private CancellationTokenSource _archiveRefresh = new();
+    private int _refreshDeferrals;
+    private bool _refreshPending;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SemaphoreSlim _archiveGate = new(1, 1);
     private readonly SynchronizationContext _uiContext = new WindowsFormsSynchronizationContext();
@@ -114,6 +118,14 @@ public sealed class DirectoryPanel : UserControl
                         MessageBoxIcon.Error);
                 }
             });
+
+        _renameFileItem.Click += (_, _) =>
+        {
+            if (_menuPacked is null && _menuPath is { } path && File.Exists(path))
+                RenameFileRequested?.Invoke(path);
+        };
+        ToolbarGlyphs.SetEditingGlyph(_renameFileItem, ToolbarGlyphs.EditingCommand.Rename);
+        _fileMenu.Items.Add(_renameFileItem);
 
         foreach (var title in new[] { "Find References", "Show Dependencies", "Show Dependents" })
         {
@@ -222,13 +234,59 @@ public sealed class DirectoryPanel : UserControl
     public void SetDirectory(string path)
     {
         WorkingDirectory = Path.GetFullPath(path);
-        RefreshDirectory();
+        // Explicit navigation must update the root immediately, even during a save batch.
+        RefreshDirectoryCore();
+    }
+
+    /// <summary>Coalesces refresh requests until the outermost UI-thread batch ends.</summary>
+    internal IDisposable DeferRefreshes()
+    {
+        _refreshDeferrals++;
+        return new RefreshDeferral(this);
+    }
+
+    private void EndRefreshDeferral()
+    {
+        _refreshDeferrals--;
+
+        if (_refreshDeferrals == 0 && _refreshPending)
+            RefreshDirectory();
+    }
+
+    private sealed class RefreshDeferral(DirectoryPanel panel) : IDisposable
+    {
+        private DirectoryPanel? _owner = panel;
+
+        public void Dispose()
+        {
+            var owner = _owner;
+            _owner = null;
+            owner?.EndRefreshDeferral();
+        }
     }
 
     /// <summary>Rebuilds the browser root, restoring the active document selection when available and cancelling obsolete scans.</summary>
-    /// <remarks>Call on the UI thread. Loose files load synchronously; packed entries load asynchronously and subdirectories load when expanded.</remarks>
+    /// <remarks>Call on the UI thread. During a batch, refresh requests are deferred. Loose files load synchronously; packed entries load asynchronously and subdirectories load when expanded.</remarks>
     public void RefreshDirectory()
     {
+        if (IsDisposed || Disposing)
+            return;
+
+        if (_refreshDeferrals > 0)
+        {
+            _refreshPending = true;
+            return;
+        }
+
+        RefreshDirectoryCore();
+    }
+
+    private void RefreshDirectoryCore()
+    {
+        if (IsDisposed || Disposing)
+            return;
+
+        _refreshPending = false;
         Tree.BeginUpdate();
 
         try
@@ -677,6 +735,7 @@ public sealed class DirectoryPanel : UserControl
         _fileMenu.Close();
         _menuPath = null;
         _menuPacked = null;
+        _renameFileItem.Visible = false;
         Tree.SelectedNode = node;
 
         if (node.Tag is PackedAssetNodeIdentity packed)
@@ -692,6 +751,7 @@ public sealed class DirectoryPanel : UserControl
             return false;
 
         _menuPath = path;
+        _renameFileItem.Visible = File.Exists(path);
         _fileMenu.Items[0].Visible = StudioDocument.FormatFor(path) is not null;
         _fileMenu.Items[1].Visible = !Path.GetExtension(path).Equals(".gaf", StringComparison.OrdinalIgnoreCase);
 

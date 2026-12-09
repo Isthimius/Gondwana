@@ -1,4 +1,7 @@
+using System.Collections;
 using System.ComponentModel;
+using System.Globalization;
+using System.Reflection;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Physics.Collisions;
@@ -10,9 +13,42 @@ namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 internal sealed class SpriteProperties(
     SpriteDefinition entry,
     SpriteDocument? document = null,
-    Func<IEnumerable<string>>? animationKeys = null) : IAnimationKeySource
+    Func<IEnumerable<string>>? animationKeys = null) : CustomTypeDescriptor, IAnimationKeySource
 {
+    private CollisionAdjust _initialInsets;
+    private CollisionAdjust? _displayedInsets;
+
     IEnumerable<string> IAnimationKeySource.AnimationKeys => animationKeys?.Invoke() ?? [];
+
+    internal bool IsFor(SpriteDefinition definition) => ReferenceEquals(entry, definition);
+
+    internal void SetFrameInsets(CollisionAdjust initial, CollisionAdjust? displayed)
+    {
+        _initialInsets = initial;
+        _displayedInsets = displayed;
+    }
+
+    // A new descriptor is required when the source-of-truth flag changes. Do not
+    // modify the shared reflection descriptors for other SpriteProperties instances.
+    public override PropertyDescriptorCollection GetProperties() => GetProperties(null);
+
+    public override PropertyDescriptorCollection GetProperties(Attribute[]? attributes)
+    {
+        // Expose only the adapter's authored properties, not framework metadata
+        // inherited from CustomTypeDescriptor (such as RequireRegisteredTypes).
+        var properties = TypeDescriptor.GetProperties(this, attributes, noCustomTypeDesc: true)
+            .Cast<PropertyDescriptor>()
+            .Where(property => typeof(SpriteProperties).GetProperty(
+                property.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly) is not null);
+
+        return new PropertyDescriptorCollection(
+            properties.Select(property => entry.AdjustCollisionAreaByFrame && property.Name == nameof(AdjustCollisionArea)
+                ? TypeDescriptor.CreateProperty(typeof(SpriteProperties), property, ReadOnlyAttribute.Yes)
+                : property).ToArray(),
+            readOnly: true);
+    }
+
+    public override object GetPropertyOwner(PropertyDescriptor? pd) => this;
 
     /// <summary>Registered template key.</summary>
     [Category("Identity")]
@@ -133,7 +169,8 @@ internal sealed class SpriteProperties(
     /// <summary>Gets or sets whether the current frame supplies collision-area adjustments.</summary>
     [Category("Collision")]
     [Description(
-        "Use collision-box adjustments authored on the active tilesheet frame instead of this sprite's instance insets.")]
+        "Follow the active GTS frame's collision insets throughout animation. When true, the template's collision inset editor is read-only.")]
+    [RefreshProperties(RefreshProperties.All)]
     public bool AdjustCollisionAreaByFrame
     {
         get => entry.AdjustCollisionAreaByFrame;
@@ -179,17 +216,125 @@ internal sealed class SpriteProperties(
         set => Edit("Change sprite CollisionsEnabled", () => entry.CollisionsEnabled = value);
     }
 
-    /// <summary>Gets or sets the top collision inset in pixels; negative values expand the collision area.</summary>
+    /// <summary>Displays effective collision insets and writes optional template overrides.</summary>
     [Category("Collision")]
-    [Description("Optional collision insets. Clear to use the frame's initial adjustment.")]
-#if WINDOWS
-    [Editor(typeof(Gondwana.Tooling.Studio.Shared.WinForms.CollisionInsetsEditor), typeof(System.Drawing.Design.UITypeEditor))]
-#endif
-    [DefaultValue(null)]
+    [Description("Expand to edit Top, Right, Bottom and Left in pixels. Editing creates a template override; enter Inherit frame or use Reset to clear it. Frame-driven values are read-only.")]
+    [TypeConverter(typeof(SpriteCollisionAdjustConverter))]
+    [RefreshProperties(RefreshProperties.All)]
     public CollisionAdjust? AdjustCollisionArea
     {
-        get => entry.AdjustCollisionArea;
-        set => Edit("Change sprite collision insets", () => entry.AdjustCollisionArea = value);
+        get => entry.AdjustCollisionAreaByFrame && _displayedInsets is { } displayed
+            ? displayed
+            : entry.AdjustCollisionArea ?? _initialInsets;
+        set
+        {
+            if (!entry.AdjustCollisionAreaByFrame)
+                Edit("Change sprite collision insets", () => entry.AdjustCollisionArea = value);
+        }
+    }
+
+    public bool ShouldSerializeAdjustCollisionArea() =>
+        !entry.AdjustCollisionAreaByFrame && entry.AdjustCollisionArea.HasValue;
+
+    public void ResetAdjustCollisionArea() => AdjustCollisionArea = null;
+
+    private sealed class SpriteCollisionAdjustConverter : ExpandableObjectConverter
+    {
+        private static readonly string[] Edges = ["Top", "Right", "Bottom", "Left"];
+
+        public SpriteCollisionAdjustConverter() { }
+
+        private static bool IsLocked(ITypeDescriptorContext? context) =>
+            context?.PropertyDescriptor?.IsReadOnly == true ||
+            context?.Instance is SpriteProperties { AdjustCollisionAreaByFrame: true };
+
+        public override bool GetPropertiesSupported(ITypeDescriptorContext? context) => true;
+
+        public override PropertyDescriptorCollection GetProperties(
+            ITypeDescriptorContext? context,
+            object? value,
+            Attribute[]? attributes)
+        {
+            var properties = TypeDescriptor.GetProperties(typeof(CollisionAdjust));
+            bool locked = IsLocked(context);
+
+            return new PropertyDescriptorCollection(
+                Edges.Select(edge => TypeDescriptor.CreateProperty(
+                    typeof(CollisionAdjust),
+                    properties[edge]!,
+                    new DescriptionAttribute(
+                        $"Collision-box inset on the {edge.ToLowerInvariant()} edge, in pixels. Positive shrinks; negative expands." +
+                        (locked ? " Read-only because AdjustCollisionAreaByFrame is true." : "")),
+                    locked ? ReadOnlyAttribute.Yes : ReadOnlyAttribute.No,
+                    NotifyParentPropertyAttribute.Yes)).ToArray(),
+                readOnly: true);
+        }
+
+        public override bool GetCreateInstanceSupported(ITypeDescriptorContext? context) => !IsLocked(context);
+
+        public override object CreateInstance(ITypeDescriptorContext? context, IDictionary values) =>
+            new CollisionAdjust(
+                (int)values["Top"]!,
+                (int)values["Bottom"]!,
+                (int)values["Left"]!,
+                (int)values["Right"]!);
+
+        public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType) =>
+            destinationType == typeof(string) || base.CanConvertTo(context, destinationType);
+
+        public override object? ConvertTo(
+            ITypeDescriptorContext? context,
+            CultureInfo? culture,
+            object? value,
+            Type destinationType)
+        {
+            if (destinationType == typeof(string) && value is CollisionAdjust insets)
+            {
+                string edges = $"{insets.Top}, {insets.Right}, {insets.Bottom}, {insets.Left}";
+
+                if (context?.Instance is SpriteProperties owner)
+                {
+                    if (owner.AdjustCollisionAreaByFrame)
+                        return $"Follow frame ({edges})";
+
+                    if (!owner.ShouldSerializeAdjustCollisionArea())
+                        return $"Inherit frame ({edges})";
+                }
+
+                return edges;
+            }
+
+            return base.ConvertTo(context, culture, value, destinationType);
+        }
+
+        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) =>
+            !IsLocked(context) && (sourceType == typeof(string) || base.CanConvertFrom(context, sourceType));
+
+        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
+        {
+            if (IsLocked(context) || value is not string text)
+                return base.ConvertFrom(context, culture, value);
+
+            text = text.Trim();
+
+            if (text.Length == 0 || text.Equals("Inherit frame", StringComparison.OrdinalIgnoreCase) ||
+                text.StartsWith("Inherit frame (", StringComparison.OrdinalIgnoreCase) && text.EndsWith(')'))
+                return null;
+
+            var components = text.Split(',', StringSplitOptions.TrimEntries);
+            var edges = new int[4];
+
+            if (components.Length != edges.Length)
+                throw new FormatException("Specify Top, Right, Bottom, Left as four comma-separated integers, or Inherit frame.");
+
+            for (int i = 0; i < edges.Length; i++)
+            {
+                if (!int.TryParse(components[i], NumberStyles.Integer, culture ?? CultureInfo.CurrentCulture, out edges[i]))
+                    throw new FormatException("Specify Top, Right, Bottom, Left as four comma-separated integers, or Inherit frame.");
+            }
+
+            return new CollisionAdjust(edges[0], edges[2], edges[3], edges[1]);
+        }
     }
 
     private void Edit(string description, Action change)

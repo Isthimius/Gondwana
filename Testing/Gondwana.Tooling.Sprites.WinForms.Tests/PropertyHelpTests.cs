@@ -6,10 +6,12 @@ namespace Gondwana.Tooling.Studio.Sprites.WinForms.Tests;
 /// <summary>Guards the help shown for authored sprite properties.</summary>
 public sealed class PropertyHelpTests
 {
-    [Fact]
-    public void SpritePropertiesHaveDescriptions()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SpritePropertiesHaveDescriptions(bool followFrame)
     {
-        var model = new SpriteProperties(new SpriteDefinition());
+        var model = new SpriteProperties(new SpriteDefinition { AdjustCollisionAreaByFrame = followFrame });
 
         foreach (PropertyDescriptor property in TypeDescriptor.GetProperties(model))
         {
@@ -19,13 +21,19 @@ public sealed class PropertyHelpTests
                     $"SpriteProperties.{property.Name} must explain its effect.");
         }
 
-        Assert.Contains("pixels", TypeDescriptor.GetProperties(model)[nameof(SpriteProperties.NudgeX)]!.Description);
+        var properties = TypeDescriptor.GetProperties(model);
+        Assert.Null(properties["RequireRegisteredTypes"]);
+        Assert.Equal(followFrame, properties[nameof(SpriteProperties.AdjustCollisionArea)]!.IsReadOnly);
+        Assert.Contains("pixels", properties[nameof(SpriteProperties.NudgeX)]!.Description);
     }
 
-    [Fact]
-    public void SpritePropertiesAreGroupedByPurpose()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SpritePropertiesAreGroupedByPurpose(bool followFrame)
     {
-        var properties = TypeDescriptor.GetProperties(new SpriteProperties(new SpriteDefinition()));
+        var properties = TypeDescriptor.GetProperties(
+            new SpriteProperties(new SpriteDefinition { AdjustCollisionAreaByFrame = followFrame }));
 
         foreach (PropertyDescriptor property in properties)
             if (property.IsBrowsable)

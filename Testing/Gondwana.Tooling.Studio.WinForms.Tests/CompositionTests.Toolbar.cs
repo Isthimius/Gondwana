@@ -205,12 +205,23 @@ public sealed partial class CompositionTests
     [Fact]
     public void SaveAllPersistsDirtyDocumentsAndRemainsAvailableForPendingEdits() => RunSta(directory =>
     {
+        NativeArchive(directory);
         using var studio = Host(directory);
+        WaitForArchives(studio.Browser);
         var animation = studio.NewDocument("gani");
         var sound = studio.NewDocument("gsnd");
-        studio.SavePath = document => Path.Combine(directory, "all." + document.Extension);
+        var originalRoot = studio.Browser.Tree.Nodes[0];
+        var refreshes = CountDirectoryRefreshes(studio);
+        studio.SavePath = document =>
+        {
+            Assert.Same(originalRoot, studio.Browser.Tree.Nodes[0]);
+            return Path.Combine(directory, "all." + document.Extension);
+        };
 
         Assert.True(AwaitUi(studio.SaveAllDocuments()));
+        WaitForArchives(studio.Browser);
+        Assert.Equal(1, refreshes());
+        Assert.NotSame(originalRoot, studio.Browser.Tree.Nodes[0]);
         Assert.True(File.Exists(Path.Combine(directory, "all.gani")));
         Assert.True(File.Exists(Path.Combine(directory, "all.gsnd")));
         Assert.False(animation.Document.Dirty());
@@ -221,33 +232,81 @@ public sealed partial class CompositionTests
 
         // Remains enabled with clean documents so pending PropertyGrid edits can be committed.
         Assert.True(saveAll.Enabled);
+        var cleanRoot = studio.Browser.Tree.Nodes[0];
         Assert.True(AwaitUi(studio.SaveAllDocuments()));
+        Assert.Same(cleanRoot, studio.Browser.Tree.Nodes[0]);
+        Assert.Equal(1, refreshes());
 
         var editor = Assert.IsType<AudioEditorControl>(sound.Document.Editor);
         editor.Document.MarkChanged();
         Assert.True(saveAll.Enabled);
         Assert.True(AwaitUi(studio.SaveAllDocuments()));
+        WaitForArchives(studio.Browser);
+        Assert.Equal(2, refreshes());
         Assert.True(saveAll.Enabled);
     });
 
-    [Fact]
-    public void SaveAllStopsOnCancelledSaveWithoutWritingOtherDocuments() => RunSta(directory =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAllStopsOnCancelledSaveAndRefreshesOnlyAfterPartialSuccess(bool saveFirst) => RunSta(directory =>
     {
+        NativeArchive(directory);
         using var studio = Host(directory);
+        WaitForArchives(studio.Browser);
         var animation = studio.NewDocument("gani");
         var sound = studio.NewDocument("gsnd");
-        studio.SavePath = _ => null;
+        var originalRoot = studio.Browser.Tree.Nodes[0];
+        var refreshes = CountDirectoryRefreshes(studio);
+        string animationPath = Path.Combine(directory, "partial.gani");
+        studio.SavePath = document =>
+        {
+            Assert.Same(originalRoot, studio.Browser.Tree.Nodes[0]);
+            return saveFirst && document.Extension == "gani" ? animationPath : null;
+        };
 
         Assert.False(AwaitUi(studio.SaveAllDocuments()));
-        Assert.True(animation.Document.Dirty());
+        WaitForArchives(studio.Browser);
+        Assert.Equal(saveFirst ? 1 : 0, refreshes());
+        Assert.Equal(!saveFirst, animation.Document.Dirty());
         Assert.True(sound.Document.Dirty());
-        Assert.Empty(Directory.GetFiles(directory, "*.gani"));
+        Assert.Equal(saveFirst, File.Exists(animationPath));
         Assert.Empty(Directory.GetFiles(directory, "*.gsnd"));
+
+        if (saveFirst)
+        {
+            Assert.NotSame(originalRoot, studio.Browser.Tree.Nodes[0]);
+            var category = studio.Browser.Tree.Nodes[0].Nodes.Cast<TreeNode>().Single(node => node.Name == "gani");
+            Assert.Contains(category.Nodes.Cast<TreeNode>(), node => Equals(node.Tag, animationPath));
+        }
+        else
+            Assert.Same(originalRoot, studio.Browser.Tree.Nodes[0]);
 
         Assert.True(
             studio.StudioToolbar.Items.OfType<ToolStripButton>()
                 .Single(button => button.Name == "SaveAll").Enabled);
+
+        // A later individual save must refresh immediately, even after a cancelled batch.
+        Assert.True(AwaitUi(studio.SaveDocument(sound, destination: Path.Combine(directory, "later.gsnd"))));
+        Assert.Equal(saveFirst ? 2 : 1, refreshes());
+        WaitForArchives(studio.Browser);
     });
+
+    // This fixture has exactly one GAF in the root. The password lookup runs once
+    // per directory rebuild, even if the resulting asynchronous scan is cancelled.
+    private static Func<int> CountDirectoryRefreshes(MainForm studio)
+    {
+        int count = 0;
+        int ownerThread = Environment.CurrentManagedThreadId;
+        var previous = studio.Browser.KnownArchivePassword;
+        studio.Browser.KnownArchivePassword = path =>
+        {
+            Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+            count++;
+            return previous(path);
+        };
+        return () => count;
+    }
 
     [Fact]
     public void ValidationUsesCurrentDocumentAndIsUnavailableWithNoDocument() => RunSta(directory =>
@@ -281,8 +340,30 @@ public sealed partial class CompositionTests
         Assert.NotNull(studio.ValidateActiveDocument());
     });
 
-    [Fact]
-    public void SaveAllWritesGafBeforePackedChildrenRegardlessOfOpenOrder() => RunSta(root =>
+    // Native hosts and manually pumped STA tests may lack an ambient context.
+    // Force that case at entry, then pump the original owning UI thread.
+    private static bool SaveAllWithoutAmbientContext(MainForm studio)
+    {
+        var original = SynchronizationContext.Current;
+        Task<bool> save;
+
+        try
+        {
+            SynchronizationContext.SetSynchronizationContext(null);
+            save = studio.SaveAllDocuments();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(original);
+        }
+
+        return AwaitUi(save);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAllWritesGafBeforePackedChildrenRegardlessOfOpenOrder(bool withoutContext) => RunSta(root =>
     {
         var path = NativeArchive(root);
         using var studio = Host(root);
@@ -297,9 +378,30 @@ public sealed partial class CompositionTests
 
         asset.MarkChanged();
 
-        Assert.True(AwaitUi(studio.SaveAllDocuments()));
+        WaitForArchives(studio.Browser);
+        var originalRoot = studio.Browser.Tree.Nodes[0];
+        var refreshes = CountDirectoryRefreshes(studio);
+        var loose = studio.NewDocument("gsnd");
+        string loosePath = Path.Combine(root, "loose.gsnd");
+        int ownerThread = Environment.CurrentManagedThreadId;
+        studio.SavePath = _ =>
+        {
+            Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+            // Both archive writes must finish without starting another browser scan.
+            Assert.Same(originalRoot, studio.Browser.Tree.Nodes[0]);
+            Assert.Equal(0, refreshes());
+            return loosePath;
+        };
+
+        Assert.True(withoutContext ? SaveAllWithoutAmbientContext(studio) : AwaitUi(studio.SaveAllDocuments()));
+        WaitForArchives(studio.Browser);
+        Assert.Equal(1, refreshes());
+        Assert.NotSame(originalRoot, studio.Browser.Tree.Nodes[0]);
+        Assert.True(File.Exists(loosePath));
+        Assert.False(loose.Document.Dirty());
         Assert.False(parent.Document.Dirty());
         Assert.False(child.Document.Dirty());
+        Assert.Equal(loosePath, studio.Browser.Tree.SelectedNode?.Tag);
         using var saved = StudioArchiveSnapshot.Open(path, null);
 
         Assert.Equal(
@@ -312,8 +414,10 @@ public sealed partial class CompositionTests
                 StudioArchiveSnapshot.Entry(saved.Archive, NativeLocation(path, "gani"))));
     });
 
-    [Fact]
-    public void SaveAllDoesNotOverwriteConflictingPackedEntryFromGaf() => RunSta(root =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAllDoesNotOverwriteConflictingPackedEntryFromGaf(bool withoutContext) => RunSta(root =>
     {
         var path = NativeArchive(root);
         using var studio = Host(root);
@@ -327,9 +431,18 @@ public sealed partial class CompositionTests
 
         asset.MarkChanged();
 
+        WaitForArchives(studio.Browser);
+        var refreshes = CountDirectoryRefreshes(studio);
         Exception? failure = null;
-        studio.ReportError = error => failure = error;
-        Assert.False(AwaitUi(studio.SaveAllDocuments()));
+        int ownerThread = Environment.CurrentManagedThreadId;
+        studio.ReportError = error =>
+        {
+            Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+            failure = error;
+        };
+        Assert.False(withoutContext ? SaveAllWithoutAmbientContext(studio) : AwaitUi(studio.SaveAllDocuments()));
+        WaitForArchives(studio.Browser);
+        Assert.Equal(1, refreshes());
         Assert.Null(failure); // Source conflicts now use the explicit resolution workflow.
         Assert.True(child.Document.ContentStale);
         Assert.Contains("[conflict]", child.Text);

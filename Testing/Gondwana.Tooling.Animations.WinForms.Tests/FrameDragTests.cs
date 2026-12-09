@@ -331,7 +331,7 @@ public sealed partial class AnimationEditorTests
             File.Delete(gts);
             RaiseDrag(frames, "Drop", canceled);
             Assert.Equal(DragDropEffects.None, canceled.Effect);
-            Assert.Contains("Frame drop rejected", Field<TextBox>(host.Editor, "_validation").Text);
+            Assert.Contains("Frame drop rejected", Field<RichTextBox>(host.Editor, "_validation").Text);
             AssertBaseline();
 
             void AssertBaseline()
