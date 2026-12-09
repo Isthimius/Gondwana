@@ -68,6 +68,10 @@ internal sealed class AssetsReferencesCommand : Command<AssetsReferencesCommand.
                 path => credentials.GetValueOrDefault(path),
                 cancellationToken);
 
+            if (target is not null && scan.RequiresExplicitArchiveInspection(target))
+                scan = DefinitionReferenceDiscovery.InspectIncludingArchive(
+                    settings.Scope, target.Path, path => credentials.GetValueOrDefault(path), cancellationToken);
+
             AnsiConsole.WriteLine($"Scope: {scan.Scope}");
             var references = target is null ? scan.References : scan.FindInbound(target);
 

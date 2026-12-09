@@ -19,15 +19,9 @@ public sealed partial class MainForm
         if (node.Tag is not string path)
             return null;
 
-        var type = Path.GetExtension(path).ToLowerInvariant() switch
-        {
-            ".gts" => AssetTypes.TilesheetDefinition,
-            ".gani" => AssetTypes.AnimationDefinition,
-            ".gscn" => AssetTypes.SceneDefinition,
-            _ => AssetTypes.Misc
-        };
-
-        return type == AssetTypes.Misc ? null : new(new AssetLocation(type, path));
+        // Physical-file inspection is not limited to definition types that have
+        // specialized editor drop handlers. Use the shared asset type map.
+        return new(new AssetLocation(AssetImportPlan.InferType(path), path));
     }
 
     private void StartResourceDrag(Control source, ResourceAddress address)
@@ -35,11 +29,12 @@ public sealed partial class MainForm
         if (_cliMutation)
             return;
 
-        DataObject data = CreateResourceDrag(address) is { } resource
-            ? resource
-            : new ConsoleResourceDrag(address);
-        source.DoDragDrop(data, DragDropEffects.Copy);
+        source.DoDragDrop(CreateAddressDrag(address), DragDropEffects.Copy);
     }
+
+    internal DataObject CreateAddressDrag(ResourceAddress address) => CreateResourceDrag(address) is { } resource
+        ? resource
+        : new ConsoleResourceDrag(address);
 
     internal ResourceDragData? CreateResourceDrag(ResourceAddress address) => address.Location.AssetType switch
     {

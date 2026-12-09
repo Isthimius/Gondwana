@@ -78,6 +78,7 @@ public sealed class DefinitionReferenceDiscovery
     internal readonly HashSet<string> Included = [];
 
     private readonly string[] _scopeFiles;
+    private readonly HashSet<string> _ordinaryZips = new(Paths);
 
     /// <summary>Archive configuration and typed bytes.</summary>
     /// <param name="Password">This archive's password.</param>
@@ -151,7 +152,8 @@ public sealed class DefinitionReferenceDiscovery
         string scope,
         Func<string, string?>? credentials,
         CancellationToken cancellation,
-        bool diagnostic = false)
+        bool diagnostic = false,
+        string? explicitTargetPath = null)
     {
         Scope = Path.TrimEndingDirectorySeparator(Path.GetFullPath(scope));
         _credentials = credentials ?? (_ => null);
@@ -167,7 +169,18 @@ public sealed class DefinitionReferenceDiscovery
 
                 try
                 {
-                    Include(path, archive: File.Exists(Scope));
+                    bool explicitScope = Paths.Equals(path, Scope);
+
+                    if (!explicitScope &&
+                        !Paths.Equals(path, explicitTargetPath) &&
+                        AssetArchiveFormat.IsArchive(path) &&
+                        !AssetArchiveFormat.IsDiscoveryCandidate(path, cancellation))
+                    {
+                        _ordinaryZips.Add(path);
+                        continue;
+                    }
+
+                    Include(path, archive: explicitScope);
                 }
                 catch (Exception ex) when (diagnostic && ex is not OperationCanceledException)
                 {
@@ -210,20 +223,61 @@ public sealed class DefinitionReferenceDiscovery
         CancellationToken cancellation = default) =>
         InspectCore(scope, credentials, cancellation, null);
 
+    /// <summary>Whether an explicit archive query inside the scope needs an additional full-scope inspection.</summary>
+    public bool RequiresExplicitArchiveInspection(AssetLocation target) =>
+        IsWithinScope(target) &&
+        (target.AssetEntryName is not null || AssetArchiveFormat.IsArchive(target.Path)) &&
+        (_ordinaryZips.Contains(target.Path) || !_scopeFiles.Contains(target.Path, Paths));
+
+    /// <summary>Inspects the full scope, treating an explicitly queried archive as a package regardless of its entry names.</summary>
+    /// <remarks>Only in-scope archives are inspected. Other automatically discovered ZIPs still use the normal heuristic.</remarks>
+    public static DefinitionReferenceDiscovery InspectIncludingArchive(
+        string scope,
+        string archivePath,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default) =>
+        InspectCore(scope, credentials, cancellation, null, explicitArchivePath: Path.GetFullPath(archivePath));
+
     internal static DefinitionReferenceDiscovery InspectCore(
         string scope,
         Func<string, string?>? credentials,
         CancellationToken cancellation,
         ProjectContentDiagnostics? project,
-        AssetLocation? target = null)
+        AssetLocation? target = null,
+        string? explicitArchivePath = null)
     {
         var result = new DefinitionReferenceDiscovery(
             scope,
             credentials,
             cancellation,
-            diagnostic: true);
+            diagnostic: true,
+            explicitTargetPath: explicitArchivePath ?? target?.Path);
 
-        project?.CaptureInventory(result, result._scopeFiles);
+        // Explicit queries may target an archive that was not enumerated (for
+        // example a new file after a cached scan). Do not widen the scope.
+        if (!result.IsCancelled && explicitArchivePath is not null)
+        {
+            if (!result.IsWithinScope(new(AssetTypes.Misc, explicitArchivePath)))
+                throw new ArgumentException("The explicit archive must be inside the declared scope.");
+
+            if (!result._scopeFiles.Contains(explicitArchivePath, Paths))
+            {
+                try
+                {
+                    result.Include(explicitArchivePath, archive: true);
+                }
+                catch (OperationCanceledException)
+                {
+                    result.IsCancelled = true;
+                }
+                catch (Exception ex)
+                {
+                    result._problems.Add(new(explicitArchivePath, ex.Message, Kind: Classify(ex)));
+                }
+            }
+        }
+
+        project?.CaptureInventory(result, result._scopeFiles.Where(path => !result._ordinaryZips.Contains(path)));
 
         var pending = new Queue<Content>();
         var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -611,6 +665,16 @@ public sealed class DefinitionReferenceDiscovery
     {
         if (!_scopeFiles.Order(StringComparer.Ordinal).SequenceEqual(Enumerate(Scope).Order(StringComparer.Ordinal)))
             throw new IOException("Search scope changed after planning; scan again.");
+
+        // Keep skipped ZIP paths in the scope inventory and reclassify them
+        // before mutation: a newly recognizable package may contain inbound references.
+        foreach (var path in _ordinaryZips)
+        {
+            CheckPath(path);
+
+            if (AssetArchiveFormat.IsDiscoveryCandidate(path))
+                throw new IOException($"Archive classification changed after planning: {path}.");
+        }
 
         foreach (var pair in Files)
         {

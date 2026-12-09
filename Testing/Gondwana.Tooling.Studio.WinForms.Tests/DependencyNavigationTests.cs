@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Reflection;
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Sprites.GSPR;
@@ -104,6 +106,130 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void DependencyExplorerIgnoresOrdinaryZipInWorkingDirectory() => RunSta(root =>
+    {
+        var file = Path.Combine(root, "loose.gts");
+        File.WriteAllText(file, NativeJson("gts"));
+        var fonts = Path.Combine(root, "fonts.zip");
+
+        using (var zip = ZipFile.Open(fonts, ZipArchiveMode.Create))
+        {
+            using var stream = zip.CreateEntry("Architects_Daughter/OFL.txt").Open();
+            stream.WriteByte(1);
+        }
+
+        using var studio = Host(root);
+        studio.ShowDependencies(new(new AssetLocation(AssetTypes.TilesheetDefinition, file)), follow: false);
+        Assert.True(AwaitUi(CompleteDependencyTask(studio.DependencyRefresh)));
+        var scan = Assert.IsType<DefinitionReferenceDiscovery>(studio.DependencyScan);
+        Assert.DoesNotContain(scan.Problems, problem => problem.Source == fonts);
+        Assert.DoesNotContain(fonts, scan.InspectedFiles);
+        Assert.DoesNotContain(fonts, studio.DependencyPanel.Status);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DependencyExplorerValidatesExplicitZipEvenWithCachedOrPendingScopeScan(bool pendingScan) => RunSta(root =>
+    {
+        var file = Path.Combine(root, "loose.gts");
+        File.WriteAllText(file, NativeJson("gts"));
+        var fonts = Path.Combine(root, "fonts.zip");
+
+        using (var zip = ZipFile.Open(fonts, ZipArchiveMode.Create))
+        {
+            using var stream = zip.CreateEntry("Architects_Daughter/OFL.txt").Open();
+            stream.WriteByte(1);
+        }
+
+        var snapshot = DefinitionReferenceDiscovery.Inspect(root);
+        using var studio = Host(root);
+        var pending = new TaskCompletionSource<DefinitionReferenceDiscovery>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int scans = 0;
+        studio.InspectDependencies = (_, _, _) =>
+        {
+            Interlocked.Increment(ref scans);
+            return pending.Task;
+        };
+
+        var loose = new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, file));
+
+        try
+        {
+            studio.ShowDependencies(loose, follow: false);
+            var originalTask = studio.DependencyRefresh;
+
+            if (!pendingScan)
+            {
+                pending.SetResult(snapshot);
+                Assert.True(AwaitUi(CompleteDependencyTask(originalTask)));
+            }
+
+            var tree = studio.DependencyPanel.Controls.OfType<TreeView>().Single();
+            Assert.Equal(DragDropEffects.Copy, DropDependencyResource(
+                tree, new DataObject(DataFormats.FileDrop, new[] { fonts })));
+
+            if (pendingScan)
+            {
+                Assert.Same(originalTask, studio.DependencyRefresh);
+                pending.SetResult(snapshot);
+            }
+
+            Assert.True(AwaitUi(CompleteDependencyTask(studio.DependencyRefresh)));
+            var explicitScan = Assert.IsType<DefinitionReferenceDiscovery>(studio.DependencyScan);
+            Assert.False(explicitScan.IsComplete);
+            Assert.Contains(explicitScan.Problems, problem => problem.Source == fonts);
+            Assert.Equal(root, explicitScan.Scope);
+            Assert.Contains("Incomplete scan", studio.DependencyPanel.Status);
+            Assert.Contains(fonts, studio.DependencyPanel.Status);
+
+            studio.ShowDependencies(loose, follow: false);
+            Assert.True(AwaitUi(CompleteDependencyTask(studio.DependencyRefresh)));
+            Assert.Same(snapshot, studio.DependencyScan);
+            Assert.DoesNotContain(fonts, studio.DependencyPanel.Status);
+            Assert.Equal(1, Volatile.Read(ref scans));
+        }
+        finally
+        {
+            pending.TrySetResult(snapshot);
+        }
+    });
+
+    [Fact]
+    public void DependencyExplorerClearsTargetWhenLastDocumentClosesDuringScan() => RunSta(root =>
+    {
+        var file = Path.Combine(root, "loose.gts");
+        File.WriteAllText(file, NativeJson("gts"));
+        var snapshot = DefinitionReferenceDiscovery.Inspect(root);
+        using var studio = Host(root);
+        var document = studio.OpenDocument(file);
+        var pending = new TaskCompletionSource<DefinitionReferenceDiscovery>(TaskCreationOptions.RunContinuationsAsynchronously);
+        studio.InspectDependencies = (_, _, _) => pending.Task;
+
+        try
+        {
+            studio.ShowDependencies();
+            var originalTask = studio.DependencyRefresh;
+            document.Close();
+            Application.DoEvents();
+            Assert.Empty(studio.Documents);
+            Assert.Same(originalTask, studio.DependencyRefresh);
+            Assert.Contains("Select a saved document", studio.DependencyPanel.Status);
+            Assert.Empty(studio.DependencyPanel.Controls.OfType<TreeView>().Single().Nodes.Cast<TreeNode>());
+
+            pending.SetResult(snapshot);
+            Assert.True(AwaitUi(CompleteDependencyTask(originalTask)));
+            Assert.Same(snapshot, studio.DependencyScan);
+            Assert.Contains("Select a saved document", studio.DependencyPanel.Status);
+            Assert.Empty(studio.DependencyPanel.Controls.OfType<TreeView>().Single().Nodes.Cast<TreeNode>());
+        }
+        finally
+        {
+            pending.TrySetResult(snapshot);
+        }
+    });
+
+    [Fact]
     public void DependencyScopeSelectorDisablesMemberModeForPhysicalFileQueries() => RunSta(root =>
     {
         var file = Path.Combine(root, "loose.gts");
@@ -150,6 +276,146 @@ public sealed partial class CompositionTests
 
         Assert.Equal(2, studio.Documents.Count);
     });
+
+    [Fact]
+    public void DependencyExplorerAcceptsAllPhysicalFilesAndPackedEntriesWithoutPickers() => RunSta(root =>
+    {
+        var archive = CreatePreviewArchive(root, "assets.gaf", Color.LimeGreen);
+        var otherArchive = NativeArchive(root, "other.gaf");
+        var sprite = Path.Combine(root, "sprite.gspr");
+        var sound = Path.Combine(root, "sound.gsnd");
+        var unknown = Path.Combine(root, "future.gvid");
+        File.WriteAllText(sprite, NativeJson("gspr"));
+        File.WriteAllText(sound, NativeJson("gsnd"));
+        File.WriteAllText(unknown, "future format");
+
+        using var studio = Host(root);
+        studio.ChooseDragItem = (_, _, _) => throw new InvalidOperationException("A dependency query must not request a member or layer.");
+        studio.ChooseDragCoordinates = (_, _, _) => throw new InvalidOperationException("A dependency query must not request coordinates.");
+        WaitForArchives(studio.Browser);
+        studio.ShowDependencies();
+        Application.DoEvents();
+
+        var panel = studio.DependencyPanel;
+        var tree = panel.Controls.OfType<TreeView>().Single();
+        var status = panel.Controls.OfType<Label>().Single();
+        var bar = panel.Controls.OfType<ToolStrip>().Single();
+        Assert.All(new Control[] { panel, tree, status, bar }, control => Assert.True(control.AllowDrop));
+
+        var files = new[]
+        {
+            archive, Path.Combine(root, "world.gts"), Path.Combine(root, "water.gani"),
+            Path.Combine(root, "island.gscn"), sprite, sound, Path.Combine(root, "atlas.png"), unknown
+        };
+        var addresses = files.Select(path => Assert.IsType<ResourceAddress>(
+            MainForm.DirectoryDragAddress(new TreeNode { Tag = path }))).ToList();
+
+        foreach (string format in new[] { "gts", "gani", "gscn", "gspr", "gsnd" })
+        {
+            var location = NativeLocation(otherArchive, format);
+            addresses.Add(Assert.IsType<ResourceAddress>(MainForm.DirectoryDragAddress(
+                new TreeNode { Tag = new PackedAssetNodeIdentity(location.Path, location.AssetType, location.AssetEntryName!) })));
+        }
+
+        addresses.Add(new(new AssetLocation(AssetTypes.Image, archive, "images/atlas.png")));
+        DefinitionReferenceDiscovery? snapshot = null;
+
+        foreach (var address in addresses)
+        {
+            Assert.Equal(DragDropEffects.Copy, DropDependencyResource(tree, studio.CreateAddressDrag(address)));
+            Assert.True(AwaitUi(CompleteDependencyTask(studio.DependencyRefresh)));
+            snapshot ??= Assert.IsType<DefinitionReferenceDiscovery>(studio.DependencyScan);
+            Assert.Same(snapshot, studio.DependencyScan);
+            Assert.Contains("Query: Whole document", panel.Status);
+            Assert.Contains($"Target: {address.Location}", panel.Status);
+            var query = new DefinitionReferenceQuery(snapshot);
+            Assert.Equal($"Dependencies / Used By This Resource ({query.Dependencies(address).Count})", tree.Nodes[0].Text);
+            Assert.Equal($"Referenced By / Dependents ({query.Dependents(address).Count})", tree.Nodes[1].Text);
+            Assert.Same(tree.Nodes[0], tree.SelectedNode);
+            Assert.Empty(studio.Documents);
+        }
+
+        // The fixture's packed GTS references the image in the same archive.
+        Assert.NotEmpty(new DefinitionReferenceQuery(snapshot!).Dependents(addresses[^1]));
+
+        var memberAddress = new ResourceAddress(NativeLocation(otherArchive, "gani"), "sibling", "diagnostic.field");
+        Assert.Equal(DragDropEffects.Copy, DropDependencyResource(status, studio.CreateAddressDrag(memberAddress)));
+        Assert.Contains("Selected member 'sibling'", panel.Status);
+        Assert.Contains($"Target: {memberAddress.Location}", panel.Status);
+
+        // Windows Explorer drops use the same physical-file query and scope.
+        Assert.Equal(DragDropEffects.Copy, DropDependencyResource(bar, new DataObject(DataFormats.FileDrop, new[] { sound })));
+        Assert.Contains($"Target: {new AssetLocation(AssetTypes.AudioDefinition, sound)}", panel.Status);
+        Assert.Contains("Query: Whole document", panel.Status);
+
+        var previousStatus = panel.Status;
+        Assert.Equal(DragDropEffects.None, DropDependencyResource(tree, new DataObject(DataFormats.UnicodeText, sound)));
+        Assert.Equal(DragDropEffects.None, DropDependencyResource(tree, new DataObject(DataFormats.FileDrop, new[] { sprite, sound })));
+        Assert.Equal(DragDropEffects.None, DropDependencyResource(tree, new DataObject(DataFormats.FileDrop, new[] { root })));
+        Assert.Equal(DragDropEffects.None, DropDependencyResource(tree, new DataObject(DataFormats.FileDrop, new[] { Path.Combine(root, "missing.gts") })));
+        Assert.Equal(DragDropEffects.None, DropDependencyResource(tree, studio.CreateAddressDrag(addresses[0]), DragDropEffects.Move));
+        Assert.Equal(previousStatus, panel.Status);
+
+        panel.CanAcceptResourceDrop = () => false;
+        Assert.Equal(DragDropEffects.None, DropDependencyResource(tree, studio.CreateAddressDrag(addresses[0])));
+        Assert.Equal(previousStatus, panel.Status);
+        panel.CanAcceptResourceDrop = () => true;
+
+        // Dropping a target pins it; activating a different editor does not retarget it.
+        studio.OpenDocument(sprite);
+        Application.DoEvents();
+        Assert.Contains($"Target: {new AssetLocation(AssetTypes.AudioDefinition, sound)}", panel.Status);
+    });
+
+    [Fact]
+    public void DependencyExplorerDropDuringScanPublishesLatestTargetWithoutStartingAnotherScan() => RunSta(root =>
+    {
+        var first = Path.Combine(root, "first.gspr");
+        var second = Path.Combine(root, "second.gsnd");
+        File.WriteAllText(first, NativeJson("gspr"));
+        File.WriteAllText(second, NativeJson("gsnd"));
+        var scan = DefinitionReferenceDiscovery.Inspect(root);
+        using var studio = Host(root);
+        var pending = new TaskCompletionSource<DefinitionReferenceDiscovery>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        studio.InspectDependencies = (_, _, _) =>
+        {
+            Interlocked.Increment(ref calls);
+            return pending.Task;
+        };
+        studio.ShowDependencies();
+        var tree = studio.DependencyPanel.Controls.OfType<TreeView>().Single();
+
+        try
+        {
+            Assert.Equal(DragDropEffects.Copy, DropDependencyResource(tree, new DataObject(DataFormats.FileDrop, new[] { first })));
+            var firstTask = studio.DependencyRefresh;
+            Assert.Equal(DragDropEffects.Copy, DropDependencyResource(tree, new DataObject(DataFormats.FileDrop, new[] { second })));
+            Assert.Same(firstTask, studio.DependencyRefresh);
+            pending.SetResult(scan);
+            Assert.True(AwaitUi(CompleteDependencyTask(studio.DependencyRefresh)));
+            Assert.Equal(1, Volatile.Read(ref calls));
+            Assert.Contains($"Target: {new AssetLocation(AssetTypes.AudioDefinition, second)}", studio.DependencyPanel.Status);
+        }
+        finally
+        {
+            pending.TrySetResult(scan);
+        }
+    });
+
+    private static DragDropEffects DropDependencyResource(
+        Control target,
+        IDataObject data,
+        DragDropEffects allowed = DragDropEffects.Copy)
+    {
+        var point = target.PointToScreen(new Point(5, 5));
+        var args = new DragEventArgs(data, 0, point.X, point.Y, allowed, DragDropEffects.None);
+
+        foreach (string method in new[] { "OnDragEnter", "OnDragOver", "OnDragDrop" })
+            typeof(Control).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(target, [args]);
+
+        return args.Effect;
+    }
 
     private static async Task<bool> CompleteDependencyTask(Task task)
     {
