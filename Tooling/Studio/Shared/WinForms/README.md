@@ -92,10 +92,13 @@ independent of the entry application. The settings-root override still applies.
 On first use it migrates Studio's previous
 `Gondwana.Studio.WinForms/Studio/directory-icon-size.txt` (or its configured
 application scope). The original is retained as a backup; the shared preference
-then takes precedence. With no valid saved preference, controls retain their
-existing defaults (including Studio's Small default). A successful menu choice
-updates every registered tree in the process immediately, including hosted editors;
-new controls read the saved choice. Other running tools read it when activated or
+then takes precedence. With no valid saved preference, all registered Studio and
+standalone navigation trees use Small (16 logical pixels, 9-point font), matching
+the Icon Size menu. The fallback does not write a preference file. Embedding hosts
+may explicitly pass `defaultSize: null` to preserve their original control defaults.
+A successful menu choice updates every registered tree in the process immediately,
+including hosted editors; new controls read the saved choice. Other running tools
+read it when activated or
 when opening the size submenu. Layout reset does not change the shared preference.
 Failed writes report a warning and retain the current presentation.
 

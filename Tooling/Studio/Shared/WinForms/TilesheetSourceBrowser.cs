@@ -87,7 +87,7 @@ internal sealed class TilesheetSourceBrowser : UserControl
         };
 
         Frames.ItemActivate += (_, _) => FrameActivated?.Invoke(this, EventArgs.Empty);
-        NavigationSizing.Attach(SourceTree, CreateSourceTreeImages, NavigationIconSize.Medium);
+        NavigationSizing.Attach(SourceTree, CreateSourceTreeImages);
     }
 
     private void NotifyFrameSelection()

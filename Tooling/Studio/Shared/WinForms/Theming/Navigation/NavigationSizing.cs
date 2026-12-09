@@ -6,6 +6,7 @@ namespace Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 /// <summary>Explicit opt-in navigation sizing; never walks editor controls or changes theme infrastructure.</summary>
 public static class NavigationSizing
 {
+    private const NavigationIconSize DefaultSize = NavigationIconSize.Small;
     private static readonly ConditionalWeakTable<TreeView, TreeNavigationSizing> Trees = new();
     private static readonly ConditionalWeakTable<Form, NavigationPreferenceStore> ShellStores = new();
     public static event Action<string>? PreferenceChanged;
@@ -13,13 +14,13 @@ public static class NavigationSizing
     /// <summary>Registers a tree for immediate size changes and DPI updates, releasing resources when it is disposed.</summary>
     /// <param name="tree">Navigation tree to resize.</param>
     /// <param name="createImages">Optional factory for a new owned image list at the supplied device-pixel size.</param>
-    /// <param name="defaultSize">Optional fallback; null leaves existing defaults untouched until a size is saved.</param>
+    /// <param name="defaultSize">Fallback when no valid preference exists; Small by default. Explicit null preserves the original control defaults.</param>
     /// <param name="store">Preference source; pass the same store to the shell/menu when using an isolated root.</param>
     /// <returns>The tree's presentation binding.</returns>
     public static TreeNavigationSizing Attach(
         TreeView tree,
         Func<int, ImageList>? createImages = null,
-        NavigationIconSize? defaultSize = null,
+        NavigationIconSize? defaultSize = DefaultSize,
         NavigationPreferenceStore? store = null)
     {
         var binding = Trees.GetValue(
@@ -124,7 +125,7 @@ public static class NavigationSizing
 
         void RefreshChecks()
         {
-            var size = store.Read() ?? NavigationIconSize.Small;
+            var size = store.Read() ?? DefaultSize;
 
             foreach (ToolStripMenuItem item in menu.DropDownItems)
                 item.Checked = Equals(item.Tag, size);
