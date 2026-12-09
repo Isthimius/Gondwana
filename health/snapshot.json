@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-09T05:43:02+00:00",
+  "collected_at": "2026-12-09T05:44:53+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -6073,36 +6073,36 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 48231105101,
+        "id": 48238332242,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-09T04:47:18Z",
-        "updated_at": "2026-12-09T04:47:21Z",
-        "sha": "def63a3e3751",
+        "created_at": "2026-12-09T05:44:38Z",
+        "updated_at": "2026-12-09T05:44:41Z",
+        "sha": "acba3926919e",
         "duration_seconds": 3,
         "status": "warning",
         "jobs": [
           {
-            "id": 148054856255,
+            "id": 148078888771,
             "name": "build",
             "status": "warning",
-            "check_id": 148054856255,
+            "check_id": 148078888771,
             "duration_seconds": 0,
             "steps": []
           },
           {
-            "id": 148054864467,
+            "id": 148078894581,
             "name": "deploy",
             "status": "warning",
-            "check_id": 148054864467,
+            "check_id": 148078894581,
             "duration_seconds": 0,
             "steps": []
           },
           {
-            "id": 148054864568,
+            "id": 148078894967,
             "name": "report-build-status",
             "status": "warning",
-            "check_id": 148054864568,
+            "check_id": 148078894967,
             "duration_seconds": 0,
             "steps": []
           }
@@ -6111,7 +6111,7 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 148054856255,
+              "id": 148078888771,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 1,
@@ -6136,7 +6136,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 148054864467,
+              "id": 148078894581,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6148,7 +6148,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 148054864568,
+              "id": 148078894967,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6185,8 +6185,18 @@
         "sha": "def63a3e3751",
         "duration_seconds": 46
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 48238332956,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-09T05:44:38Z",
+          "updated_at": "2026-12-09T05:45:07Z",
+          "sha": "acba3926919e",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-11-10",
@@ -6365,11 +6375,20 @@
         {
           "date": "2026-12-09",
           "status": "warning",
-          "count": 18,
+          "count": 20,
           "partial": false
         }
       ],
       "recent_failures": [
+        {
+          "id": 48238332242,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-09T05:44:38Z",
+          "updated_at": "2026-12-09T05:44:41Z",
+          "sha": "acba3926919e",
+          "duration_seconds": 3
+        },
         {
           "id": 48231105101,
           "attempt": 1,
@@ -6387,15 +6406,6 @@
           "updated_at": "2026-12-09T03:49:26Z",
           "sha": "6d53ca0e693e",
           "duration_seconds": 3
-        },
-        {
-          "id": 48223560476,
-          "attempt": 1,
-          "event": "dynamic",
-          "created_at": "2026-12-09T03:47:40Z",
-          "updated_at": "2026-12-09T03:47:42Z",
-          "sha": "fcde379742bd",
-          "duration_seconds": 2
         }
       ]
     },
@@ -10673,16 +10683,16 @@
       "stream": "pages",
       "kind": "workflow-warning",
       "first_seen": "2026-12-08T21:57:54+00:00",
-      "occurrences": 5,
-      "last_seen": "2026-12-09T05:43:02+00:00",
+      "occurrences": 6,
+      "last_seen": "2026-12-09T05:44:53+00:00",
       "state": "open",
       "label": "GitHub Pages deployment — workflow cancellation or warning",
-      "evidence": "48231105101:1",
+      "evidence": "48238332242:1",
       "run": {
-        "id": 48231105101,
+        "id": 48238332242,
         "attempt": 1
       },
-      "run_created_at": "2026-12-09T04:47:18Z",
+      "run_created_at": "2026-12-09T05:44:38Z",
       "count": null,
       "resolved_at": null,
       "recovery_run": null,
