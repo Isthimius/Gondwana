@@ -193,8 +193,7 @@ internal sealed class RecordingBackbuffer : BackbufferBase
 
     internal SKPicture Complete()
     {
-        FlushTileBatch();
-        FlushSnappedVertexBatch();
+        FlushTileBatches();
         var picture = _recorder.EndRecording();
         _canvas = null;
         ResetPendingBatch();
@@ -712,8 +711,22 @@ internal sealed class RecordingBackbuffer : BackbufferBase
         _atlasShaderCache.Clear();
     }
 
-    internal bool TryQueueTile(SceneLayerTile tile, RectangleF destination)
+    internal bool TryDrawTile(View view, SceneLayerTile tile, RectangleF destination)
     {
+        var layer = tile.SceneLayer;
+
+        // Mixed layers must use the same shared pixel edges as tile-only layers.
+        // A sprite or direct drawing changes batching, not fixed-tile geometry.
+        if (layer.CoordinateSystem is OrthogonalCoordinates)
+        {
+            FlushTileBatch();
+            var screen = LayerScreenMap.Create(view, layer);
+            DrawOrthogonalFixedGridTileSnapped(layer, screen, tile);
+            return true;
+        }
+
+        FlushSnappedVertexBatch();
+
         if (tile.Transform != TileTransform.Identity ||
             !TryGetFrameAtlasInfo(tile.CurrentFrame, out var frame))
         {
@@ -721,6 +734,12 @@ internal sealed class RecordingBackbuffer : BackbufferBase
         }
 
         return TryQueueAtlas(frame.Atlas, frame.Source, destination);
+    }
+
+    internal void FlushTileBatches()
+    {
+        FlushTileBatch();
+        FlushSnappedVertexBatch();
     }
 
     private bool TryGetFrameAtlasInfo(Frame frame, out FrameAtlasInfo info)
