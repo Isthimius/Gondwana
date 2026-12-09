@@ -6,7 +6,7 @@ namespace Gondwana.Tooling.Studio.Tilesheets.WinForms.Tests;
 public sealed partial class EditorInteractionTests
 {
     [Fact]
-    public void MaskEyedropper_StaysBesideColorWithoutReplacingItsEditor() => RunSta(() =>
+    public void MaskEyedropper_StaysInsideColorRowWithoutReplacingItsEditor() => RunSta(() =>
     {
         using var document = TilesheetDocument.Create(Path.GetTempPath());
         document.Definition.Mask = new();
@@ -54,20 +54,30 @@ public sealed partial class EditorInteractionTests
         grid.RefreshPickButton();
         AssertEyedropperAligned(grid);
 
+        var table = grid.Controls.Cast<Control>().Single(control => control.AccessibilityObject.Role == AccessibleRole.Table);
+        int tableWidth = table.Width;
+        int previousButtonLeft = grid.PickButton.Left;
+        int divider = (int)table.GetType().GetProperty("LabelWidth")!.GetValue(table)!;
+        table.GetType().GetMethod("MoveSplitterTo", PrivateInstance)!.Invoke(table, [divider + 30]);
+        Application.DoEvents();
+        grid.RefreshPickButton();
+        AssertEyedropperAligned(grid);
+        Assert.True(grid.PickButton.Left > previousButtonLeft);
+        Assert.Equal(tableWidth, table.Width);
+
         document.Definition.Mask = null;
         grid.SelectedObject = PropertyFields.Definition(document, document.MarkChanged);
         Application.DoEvents();
         grid.RefreshPickButton();
         Assert.False(grid.PickButton.Visible);
-        var table = grid.Controls.Cast<Control>().Single(control => control.AccessibilityObject.Role == AccessibleRole.Table);
-        Assert.Equal(grid.ClientSize.Width, table.Right);
+        Assert.Equal(tableWidth, table.Width);
     });
 
     [Fact]
     public void MaskEyedropper_HidesWhenColorScrollsOutOfViewAndReturnsWithTheRow() => RunSta(() =>
     {
         var fields = new PropertyFields();
-        fields.Add("Color", "Mask", () => Color.Red, _ => { }, "Mask color.");
+        fields.Add("Color", "Mask", () => new PropertyFields.MaskRgba(255, 0, 0, 255), _ => { }, "Mask color.");
 
         for (int index = 0; index < 30; index++)
         {
@@ -109,7 +119,10 @@ public sealed partial class EditorInteractionTests
         Rectangle bounds = grid.RectangleToClient(row.Bounds);
         Assert.Equal(bounds.Top, grid.PickButton.Top);
         Assert.Equal(bounds.Bottom, grid.PickButton.Bottom);
-        Assert.True(grid.PickButton.Left >= table.Right);
-        Assert.True(grid.PickButton.Right <= grid.ClientSize.Width);
+        Assert.True(bounds.Contains(grid.PickButton.Bounds));
+
+        // Check against native geometry independently of the paint-origin bridge.
+        int divider = (int)table.GetType().GetProperty("LabelWidth")!.GetValue(table)!;
+        Assert.True(grid.PickButton.Right <= table.Left + divider - 4);
     }
 }

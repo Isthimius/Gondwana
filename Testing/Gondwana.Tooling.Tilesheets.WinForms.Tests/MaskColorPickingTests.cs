@@ -18,7 +18,7 @@ public sealed partial class EditorInteractionTests
             var mask = document.Definition.Mask!;
             var viewport = Field<ImageViewport>(host.Editor, "_viewport");
             var preview = Field<ImageViewport>(host.Editor, "_framePreview");
-            Field<NumericUpDown>(host.Editor, "_column").Value = 1;
+            Field<NumericUpDown>(host.Editor, "_column").Value = 3;
             preview.SetZoom(8f);
             Application.DoEvents();
             Assert.Equal((byte)0, viewport.Image!.GetPixel(1, 0).A);
@@ -27,6 +27,17 @@ public sealed partial class EditorInteractionTests
             StartMaskDropper(host);
             Assert.True(viewport.IsPickingColor);
             Assert.True(preview.IsPickingColor);
+            Assert.NotSame(viewport.Image, preview.Image);
+            Assert.Equal((byte)0, viewport.Image.GetPixel(3, 0).A);
+            Assert.Equal((byte)1, preview.Image!.GetPixel(1, 0).A);
+            AssertMaskPreviewCenterColor(preview, Color.FromArgb(19, 83, 167));
+            Assert.False(document.IsDirty);
+            Assert.False(document.History.CanUndo);
+
+            var unmaskedPreview = preview.Image;
+            Field<NumericUpDown>(host.Editor, "_column").Value = 1;
+            Application.DoEvents();
+            Assert.Same(unmaskedPreview, preview.Image);
 
             PressMaskViewport(preview, Point.Empty);
             Assert.True(preview.IsPickingColor);
@@ -41,6 +52,8 @@ public sealed partial class EditorInteractionTests
             Assert.Equal((byte)255, mask.Tolerance);
             Assert.False(viewport.IsPickingColor);
             Assert.False(preview.IsPickingColor);
+            Assert.Same(viewport.Image, preview.Image);
+            Assert.Equal((byte)0, preview.Image!.GetPixel(3, 0).A);
             Assert.True(document.IsDirty);
 
             document.History.Undo();
@@ -62,9 +75,14 @@ public sealed partial class EditorInteractionTests
         WithMaskPickingEditor(false, host =>
         {
             var before = host.Document.SerializePacked();
+            var viewport = Field<ImageViewport>(host.Editor, "_viewport");
             var preview = Field<ImageViewport>(host.Editor, "_framePreview");
+            var maskedPreview = viewport.Image;
             StartMaskDropper(host);
             Assert.True(preview.IsPickingColor);
+            Assert.NotSame(maskedPreview, preview.Image);
+            Assert.Equal((byte)255, preview.Image!.GetPixel(3, 0).A);
+            Assert.False(host.Document.IsDirty);
 
             if (escape)
             {
@@ -78,7 +96,9 @@ public sealed partial class EditorInteractionTests
 
             Application.DoEvents();
             Assert.False(preview.IsPickingColor);
-            Assert.False(Field<ImageViewport>(host.Editor, "_viewport").IsPickingColor);
+            Assert.False(viewport.IsPickingColor);
+            Assert.Same(maskedPreview, preview.Image);
+            Assert.Equal((byte)0, preview.Image!.GetPixel(3, 0).A);
             Assert.Equal(before, host.Document.SerializePacked());
             Assert.False(host.Document.History.CanUndo);
             Assert.False(host.Document.IsDirty);
@@ -98,6 +118,8 @@ public sealed partial class EditorInteractionTests
             Assert.Same(host.Document.Definitions[1], host.Document.Definition);
             Assert.False(preview.IsPickingColor);
             Assert.False(Field<ImageViewport>(host.Editor, "_viewport").IsPickingColor);
+            Assert.Same(Field<ImageViewport>(host.Editor, "_viewport").Image, preview.Image);
+            Assert.Equal((byte)0, preview.Image!.GetPixel(3, 0).A);
 
             PressMaskViewport(
                 preview,
@@ -177,6 +199,16 @@ public sealed partial class EditorInteractionTests
             [new MouseEventArgs(button, 1, position.X, position.Y, 0)]);
 
         Application.DoEvents();
+    }
+
+    private static void AssertMaskPreviewCenterColor(ImageViewport preview, Color expected)
+    {
+        using var rendered = new Bitmap(preview.ClientSize.Width, preview.ClientSize.Height);
+        preview.DrawToBitmap(rendered, new Rectangle(Point.Empty, preview.ClientSize));
+
+        Assert.Equal(
+            expected.ToArgb(),
+            rendered.GetPixel(rendered.Width / 2, rendered.Height / 2).ToArgb());
     }
 
     private static void AssertOrdinaryFrameClick(EditorDocument host)

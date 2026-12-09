@@ -5,7 +5,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 
-/// <summary>Keeps a one-click eyedropper beside the mask Color row without replacing its native editor.</summary>
+/// <summary>Keeps a one-click eyedropper inside the mask Color row without replacing its native editor.</summary>
 internal sealed class MaskColorPropertyGrid : PropertyGrid
 {
     private readonly Button _pickButton = new()
@@ -24,7 +24,7 @@ internal sealed class MaskColorPropertyGrid : PropertyGrid
     private bool _picking;
     private bool _positionPending;
     private bool _positioning;
-    private int _gutterWidth;
+    private int? _colorValueLeft;
     private int _glyphSize;
     private Color _glyphColor;
 
@@ -72,9 +72,9 @@ internal sealed class MaskColorPropertyGrid : PropertyGrid
         ToolingAppearance.Apply(_tooltip);
         _pickButton.Click += (_, _) => PickMaskColorRequested?.Invoke(this, EventArgs.Empty);
         _pickButton.SizeChanged += (_, _) => RefreshButtonAppearance();
-        SelectedObjectsChanged += (_, _) => QueuePosition();
+        SelectedObjectsChanged += (_, _) => ResetColorValueOrigin();
         SelectedGridItemChanged += (_, _) => QueuePosition();
-        PropertySortChanged += (_, _) => QueuePosition();
+        PropertySortChanged += (_, _) => ResetColorValueOrigin();
         RefreshButtonAppearance();
     }
 
@@ -87,13 +87,14 @@ internal sealed class MaskColorPropertyGrid : PropertyGrid
     protected override void OnHandleDestroyed(EventArgs e)
     {
         _positionPending = false;
+        _colorValueLeft = null;
         base.OnHandleDestroyed(e);
     }
 
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        QueuePosition();
+        ResetColorValueOrigin();
     }
 
     protected override void OnVisibleChanged(EventArgs e)
@@ -114,19 +115,43 @@ internal sealed class MaskColorPropertyGrid : PropertyGrid
     {
         base.OnDpiChangedAfterParent(e);
         RefreshButtonAppearance();
-        QueuePosition();
+        ResetColorValueOrigin();
+    }
+
+    protected override void OnFontChanged(EventArgs e)
+    {
+        base.OnFontChanged(e);
+        ResetColorValueOrigin();
     }
 
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
+        QueuePosition();
+    }
 
-        if (_table is not null && _gutterWidth > 0)
-        {
-            using var brush = new SolidBrush(ViewBackColor);
-            e.Graphics.FillRectangle(brush, new Rectangle(_table.Right, _table.Top, _gutterWidth, _table.Height));
-        }
+    /// <summary>Receives the native value-cell origin from the Color editor's paint callback.</summary>
+    internal void ObserveColorValueOrigin(Control table, PointF origin)
+    {
+        if (!ReferenceEquals(table.Parent, this) || !float.IsFinite(origin.X))
+            return;
 
+        BindTable(table);
+        _colorValueLeft = (int)MathF.Round(origin.X);
+
+        // Move the real button after native painting finishes, using the actual
+        // divider position instead of assuming a column ratio or resizing the grid.
+        QueuePosition();
+    }
+
+    private void ResetColorValueOrigin()
+    {
+        _colorValueLeft = null;
+
+        if (_pickButton is not null)
+            _pickButton.Visible = false;
+
+        _table?.Invalidate();
         QueuePosition();
     }
 
@@ -173,34 +198,39 @@ internal sealed class MaskColorPropertyGrid : PropertyGrid
                 : TypeDescriptor.GetProperties(SelectedObject)["Color"];
 
             bool hasColor = color?.Category == "Mask";
-            int gutter = hasColor ? ToolbarSizing.Pixels(24, DeviceDpi) : 0;
-            int width = Math.Max(0, ClientSize.Width - table.Left - gutter);
-
-            // Reserve space outside the native table instead of covering its value,
-            // color swatch, modal builder, scrollbar, or movable column divider.
-            if (_gutterWidth != gutter || table.Width != width)
-            {
-                _gutterWidth = gutter;
-                table.Width = width;
-                Invalidate();
-            }
-
             var row = hasColor ? FindColorRow(table.AccessibilityObject, color!.DisplayName) : null;
             Rectangle bounds = row is null ? Rectangle.Empty : RectangleToClient(row.Bounds);
-            int margin = ToolbarSizing.Pixels(2, DeviceDpi);
 
-            if (bounds.IsEmpty || bounds.Top < table.Top || bounds.Bottom > table.Bottom ||
+            if (_colorValueLeft is not { } valueLeft || bounds.IsEmpty ||
+                bounds.Top < table.Top || bounds.Bottom > table.Bottom ||
                 bounds.Height < ToolbarSizing.Pixels(12, DeviceDpi))
             {
                 _pickButton.Visible = false;
                 return;
             }
 
+            int size = bounds.Height;
+            int left = table.Left + valueLeft - ToolbarSizing.Pixels(5, DeviceDpi) - size;
+
+            int labelEnd = bounds.Left + ToolbarSizing.Pixels(24, DeviceDpi) + TextRenderer.MeasureText(
+                color!.DisplayName,
+                Font,
+                Size.Empty,
+                TextFormatFlags.NoPadding).Width;
+
+            // Leave the label, expansion glyph and native divider usable even
+            // when the user makes the label column very narrow.
+            if (left < labelEnd || left + size > bounds.Right)
+            {
+                _pickButton.Visible = false;
+                return;
+            }
+
             _pickButton.Bounds = new Rectangle(
-                table.Right + margin,
+                left,
                 bounds.Top,
-                Math.Max(1, gutter - 2 * margin),
-                bounds.Height);
+                size,
+                size);
 
             _pickButton.Visible = true;
             _pickButton.BringToFront();
@@ -245,6 +275,7 @@ internal sealed class MaskColorPropertyGrid : PropertyGrid
         }
 
         _table = table;
+        _colorValueLeft = null;
 
         if (_table is not null)
         {
@@ -258,7 +289,7 @@ internal sealed class MaskColorPropertyGrid : PropertyGrid
     }
 
     private void TablePainted(object? sender, PaintEventArgs e) => QueuePosition();
-    private void TableChanged(object? sender, EventArgs e) => QueuePosition();
+    private void TableChanged(object? sender, EventArgs e) => ResetColorValueOrigin();
     private void TableMouseChanged(object? sender, MouseEventArgs e) => QueuePosition();
     private void TableKeyChanged(object? sender, KeyEventArgs e) => QueuePosition();
 

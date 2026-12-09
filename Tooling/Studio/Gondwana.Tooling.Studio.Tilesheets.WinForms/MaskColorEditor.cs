@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Drawing.Design;
+using System.Windows.Forms.Design;
 using MaskRgba = Gondwana.Tooling.Studio.Tilesheets.WinForms.PropertyFields.MaskRgba;
 
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
@@ -36,6 +37,15 @@ internal sealed class MaskColorEditor : UITypeEditor
     {
         if (e.Value is not MaskRgba color)
             return;
+
+        if (e.Context?.GetService(typeof(IWindowsFormsEditorService)) is Control table &&
+            table.Parent is MaskColorPropertyGrid grid)
+        {
+            using var transform = e.Graphics.Transform;
+            PointF[] origin = [PointF.Empty];
+            transform.TransformPoints(origin);
+            grid.ObserveColorValueOrigin(table, origin[0]);
+        }
 
         using var brush = new SolidBrush(Color.FromArgb(color.Red, color.Green, color.Blue));
 

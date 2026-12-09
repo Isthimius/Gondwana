@@ -36,6 +36,16 @@ public static class AuthoringPreviewImage
         return Convert(decoded, null);
     }
 
+    /// <summary>Copies decoded source pixels into an independent GDI bitmap without applying a color mask.</summary>
+    /// <param name="decoded">Borrowed source bitmap; its original alpha is preserved and it is not disposed.</param>
+    /// <returns>An unmasked preview bitmap owned by the caller, which must dispose it.</returns>
+    /// <exception cref="InvalidDataException">The decoded pixels cannot be converted.</exception>
+    public static Bitmap FromDecoded(SKBitmap decoded)
+    {
+        ArgumentNullException.ThrowIfNull(decoded);
+        return Convert(decoded, null);
+    }
+
     private static Bitmap Convert(SKBitmap decoded, TilesheetDefinition? definition)
     {
 

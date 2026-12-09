@@ -763,7 +763,7 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
 
     private void RefreshFramePreview()
     {
-        _framePreview.Image = _viewport.Image;
+        _framePreview.Image = _maskPickPreviewImage ?? _viewport.Image;
         _framePreview.Definition = _viewport.Definition;
         _framePreview.SelectedRegion = _viewport.SelectedRegion;
         _framePreview.SelectedFrame = _viewport.SelectedFrame;

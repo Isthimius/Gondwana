@@ -1,5 +1,6 @@
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using SkiaSharp;
 
@@ -8,6 +9,7 @@ namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 public sealed partial class TilesheetEditorControl
 {
     private SKBitmap? _maskPickImage;
+    private Bitmap? _maskPickPreviewImage;
     private TilesheetDefinition? _maskPickDefinition;
     private TilesheetMaskDefinition? _maskPickMask;
 
@@ -66,6 +68,11 @@ public sealed partial class TilesheetEditorControl
                 throw new InvalidDataException("The image has changed. Reload it before picking a mask color.");
             }
 
+            // Preview temporarily shows the original artwork so the existing mask
+            // cannot hide a pixel the user wants to sample. Source alpha is retained.
+            _maskPickPreviewImage = AuthoringPreviewImage.FromDecoded(_maskPickImage);
+            _framePreview.Image = _maskPickPreviewImage;
+            _framePreview.Invalidate();
             _maskPickDefinition = Document.Definition;
             _maskPickMask = mask;
             _viewport.IsPickingColor = true;
@@ -135,6 +142,11 @@ public sealed partial class TilesheetEditorControl
 
     private void CancelMaskColorPicking()
     {
+        // Detach the borrowed preview reference before releasing its temporary bitmap.
+        _framePreview.Image = _viewport.Image;
+        _framePreview.Invalidate();
+        _maskPickPreviewImage?.Dispose();
+        _maskPickPreviewImage = null;
         _maskPickImage?.Dispose();
         _maskPickImage = null;
         _maskPickDefinition = null;
