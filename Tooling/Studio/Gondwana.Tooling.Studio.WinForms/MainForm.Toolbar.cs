@@ -175,7 +175,8 @@ public sealed partial class MainForm
         bool hasDocuments = _documents.Any(document => !document.IsDisposed);
         _saveAllButton.Enabled = !_savingAll && hasDocuments;
         _saveAllMenuItem.Enabled = !_savingAll && hasDocuments;
-        _refreshButton.Enabled = _workingDirectoryRefreshCancellation is null && !_savingAll && !_cliMutation;
+        _refreshButton.Enabled = !_startupPending && _workingDirectoryRefreshCancellation is null &&
+                                 !_savingAll && !_cliMutation;
         UpdateNavigationButtons();
     }
 

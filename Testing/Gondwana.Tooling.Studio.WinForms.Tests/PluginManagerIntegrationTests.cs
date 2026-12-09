@@ -123,6 +123,8 @@ public sealed partial class PluginPackageTests
         preferences.TrySetEnabled("gondwana.external-import", false, out _);
         using var studio = new MainForm(loadPlugins: true) { ShowInTaskbar = false };
         studio.Show();
+        WaitForPackageTask(studio.StartupTask);
+        Assert.True(studio.StartupTask.GetAwaiter().GetResult());
         Application.DoEvents();
         Assert.Empty(studio.PluginHost.Plugins);
         Assert.Empty(studio.PluginHost.GetPluginMenuItems());
@@ -153,6 +155,8 @@ public sealed partial class PluginPackageTests
         using (var studio = new MainForm(loadPlugins: true, pluginDirectory: missing) { ShowInTaskbar = false })
         {
             studio.Show();
+            WaitForPackageTask(studio.StartupTask);
+            Assert.True(studio.StartupTask.GetAwaiter().GetResult());
             Application.DoEvents();
             Assert.Contains("No plugins", studio.PluginManager.StatusLabel.Text);
             Assert.False(studio.PluginManager.EnabledChoice.Enabled);
@@ -170,6 +174,8 @@ public sealed partial class PluginPackageTests
         using (var restored = new MainForm(loadPlugins: true, pluginDirectory: missing) { ShowInTaskbar = false })
         {
             restored.Show();
+            WaitForPackageTask(restored.StartupTask);
+            Assert.True(restored.StartupTask.GetAwaiter().GetResult());
             Application.DoEvents();
             var pane = restored.Workspace.Contents.OfType<DockContent>().Single(tool => tool.Text == "Plugin Manager");
             Assert.True(pane.IsHidden);

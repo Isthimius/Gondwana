@@ -461,6 +461,7 @@ public sealed partial class CompositionTests
         studio.AskSourceConflict = _ => MainForm.SourceConflictChoice.KeepEdits;
         studio.SetWorkingDirectory(directory);
         studio.Show();
+        Assert.True(AwaitUi(studio.StartupTask));
         Application.DoEvents();
         return studio;
     }

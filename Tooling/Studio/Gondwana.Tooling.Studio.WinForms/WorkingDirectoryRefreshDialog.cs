@@ -23,10 +23,10 @@ internal sealed class WorkingDirectoryRefreshDialog : Form, IProgress<WorkingDir
     internal int ProgressMaximum => _progress.Maximum;
 
     /// <summary>Creates the dialog and captures its owning UI thread before any background work begins.</summary>
-    internal WorkingDirectoryRefreshDialog()
+    internal WorkingDirectoryRefreshDialog(string title = "Refreshing working directory")
     {
         Name = "WorkingDirectoryRefreshDialog";
-        Text = "Refreshing working directory";
+        Text = title;
         AccessibleName = Text;
         Icon = ToolingBranding.CreateIcon();
         StartPosition = FormStartPosition.CenterParent;
@@ -103,6 +103,14 @@ internal sealed class WorkingDirectoryRefreshDialog : Form, IProgress<WorkingDir
         {
             StopReporting();
         }
+    }
+
+    /// <summary>Paints a startup status before constructing an editor on the owning UI thread.</summary>
+    internal void ReportImmediately(WorkingDirectoryRefreshProgress value)
+    {
+        Report(value);
+        PublishProgress();
+        Update();
     }
 
     private void PublishProgress()

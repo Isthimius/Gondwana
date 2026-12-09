@@ -244,6 +244,7 @@ public sealed partial class CompositionTests
             };
 
             restored.Show();
+            Assert.True(AwaitUi(restored.StartupTask));
             Application.DoEvents();
             Assert.Equal(1, prompts);
             Assert.Equal(loose, Assert.Single(restored.Documents).Document.Path());
@@ -307,6 +308,7 @@ public sealed partial class CompositionTests
         };
 
         restored.Show();
+        Assert.True(AwaitUi(restored.StartupTask));
         Application.DoEvents();
         Assert.Equal(1, prompts);
         var animation = Assert.Single(restored.Documents, document => document.Document.Path() == loose);

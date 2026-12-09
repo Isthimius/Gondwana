@@ -198,6 +198,13 @@ manual refresh; automatic refreshes after saves remain silent and coalesced.
 Refresh preserves unsaved edits, document history, accepted source versions, and
 the active file selection.
 
+Startup uses the same progress window, titled **Loading workspace**. Studio shows
+the window before scanning the working directory, reports each restored document,
+then loads the directory and archive entries in one pass after the previous tabs
+and any archive passwords have been restored. The window closes when the browser
+is populated and the previous active document is selected. Cancelling an archive
+password prompt skips that archive while allowing other documents to reopen.
+
 Use **File > New** to create a document, or right-click a type group in the
 working directory and choose **Add New …**. **File > Open…** opens an existing
 file directly. Each document has its own editor panes; use **View** to reveal

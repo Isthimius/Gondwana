@@ -422,6 +422,8 @@ public sealed class DockLayoutTests
         var studio = new MainForm(loadPlugins: false) { Opacity = 0, ShowInTaskbar = false };
         studio.SetWorkingDirectory(Root);
         studio.Show();
+        PumpUntil(() => studio.StartupTask.IsCompleted);
+        Assert.True(studio.StartupTask.GetAwaiter().GetResult());
         Application.DoEvents();
         return studio;
     }

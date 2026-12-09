@@ -151,6 +151,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         packageOperations?.StartSession(); // Transactions finish before any plugin construction.
         PluginManager = new PluginManagerPanel(_plugins, _pluginPreferences, packageOperations);
         Browser = new DirectoryPanel(_output.Log);
+        _startupRefreshDeferral = Browser.DeferRefreshes(discardPendingOnDispose: true);
 
         NavigationSizing.SynchronizeOnActivation(this);
 
@@ -235,7 +236,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         AssetPassword = path => InputDialog.Show(
             $"Password for {Path.GetFileName(path)}:",
             "Asset password",
-            owner: this,
+            owner: (IWin32Window?)_refreshProgressDialog ?? this,
             password: true);
 
         _packages.PasswordProvider = path =>
@@ -296,12 +297,11 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         _layout.Start();
         SetWorkingDirectory(_session.InitialWorkingDirectory(_projectFolder.Read()));
-        Shown += (_, _) => RestoreSession();
+        Shown += (_, _) => StartWorkspaceLoading();
         ToolingAppearance.Apply(this);
 
         // Restore the ToolStrip's native hover tooltips after appearance is applied.
         StudioToolbar.ShowItemToolTips = true;
-        _output.Log("Gondwana Studio ready.");
     }
 
     private MenuStrip BuildMenu()
@@ -462,8 +462,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         return menu;
     }
 
-    internal void RestoreSession()
+    internal void RestoreSession() => RestoreSession(null, CancellationToken.None);
+
+    private void RestoreSession(WorkingDirectoryRefreshDialog? progress, CancellationToken token)
     {
+        int opened = 0;
+
         try
         {
             _session.Restore(
@@ -471,24 +475,40 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 path =>
                 {
                     if (!string.Equals(Browser.WorkingDirectory, path, StringComparison.OrdinalIgnoreCase))
-                        SetWorkingDirectory(path);
+                    {
+                        if (_loadingWorkspace)
+                            ApplyWorkingDirectory(path, populateBrowser: false);
+                        else
+                            SetWorkingDirectory(path);
+                    }
                 },
-                document => OpenDocument(SessionLocation(document)),
+                document =>
+                {
+                    opened++;
+                    string name = document.EntryName ?? Path.GetFileName(document.Path);
+                    progress?.ReportImmediately(new($"Restoring document {opened}: {name}"));
+                    OpenDocument(SessionLocation(document));
+                },
                 path => _documents.FirstOrDefault(document => string.Equals(
                     document.Document.Path(),
                     path,
                     StringComparison.OrdinalIgnoreCase))?.Activate(),
                 _output.Log,
                 _output.Log,
-                document => _paths.GetValueOrDefault(SessionLocation(document))?.Activate());
+                document => _paths.GetValueOrDefault(SessionLocation(document))?.Activate(),
+                cancellationToken: token);
         }
         finally
         {
-            foreach (string path in _failedRestoreArchives)
-                _packages.Invalidate(path);
+            if (!_disposed)
+            {
+                foreach (string path in _failedRestoreArchives)
+                    _packages.Invalidate(path);
+
+                ResetDocumentNavigation();
+            }
 
             _failedRestoreArchives.Clear();
-            ResetDocumentNavigation();
         }
     }
 
@@ -514,11 +534,17 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 location.AssetEntryName)
             : null;
 
-    private void SaveSession() => _session.SaveDocuments(
-        Browser.WorkingDirectory,
-        WorkspaceSessionController.DocumentOrder(Workspace, _documents)
-            .Select(document => SessionIdentity(document.Document)),
-        SessionIdentity(ActiveDocument?.Document));
+    private void SaveSession()
+    {
+        if (_preserveStartupSessionOnClose)
+            return;
+
+        _session.SaveDocuments(
+            Browser.WorkingDirectory,
+            WorkspaceSessionController.DocumentOrder(Workspace, _documents)
+                .Select(document => SessionIdentity(document.Document)),
+            SessionIdentity(ActiveDocument?.Document));
+    }
 
     private void MoveContent()
     {
@@ -691,7 +717,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             active.Document.ResetLayout);
     }
 
-    private void SyncActiveDocumentSelection() => Browser.SelectActiveDocument(ActiveDocument?.Document.Location);
+    private void SyncActiveDocumentSelection() => Browser.SelectActiveDocument(
+        ActiveDocument?.Document.Location,
+        loadDirectories: !_startupPending && !_loadingWorkspace);
 
     internal void SetWorkingDirectory(string path)
     {
@@ -699,14 +727,22 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             return;
 
         _workingDirectoryRefreshCancellation?.Cancel();
+        ApplyWorkingDirectory(path, populateBrowser: !_startupPending);
+    }
 
+    private void ApplyWorkingDirectory(string path, bool populateBrowser)
+    {
         InvalidateDependencies();
         path = Path.GetFullPath(path);
 
         if (_workingDirectory is not null)
             _plugins.NotifyProjectClosed();
 
-        Browser.SetDirectory(path);
+        if (populateBrowser)
+            Browser.SetDirectory(path);
+        else
+            Browser.PrepareDirectory(path);
+
         _commandConsole.SetWorkingDirectory(path);
 
         foreach (var document in _documents.ToArray())
@@ -1307,6 +1343,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             return;
         }
 
+        _preserveStartupSessionOnClose = _startupPending || _loadingWorkspace;
         var approval = ApproveShutdown();
 
         if (approval.IsCompleted)
@@ -1315,6 +1352,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
             if (!e.Cancel)
                 SaveSession();
+            else
+                _preserveStartupSessionOnClose = false;
 
             return;
         }
@@ -1341,7 +1380,10 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             _shutdownPending = false;
 
             if (!IsDisposed)
+            {
+                _preserveStartupSessionOnClose = false;
                 Enabled = true;
+            }
         }
     }
 
@@ -1403,6 +1445,17 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         {
             _disposed = true;
             _workingDirectoryRefreshCancellation?.Cancel();
+            _startupRefreshDeferral?.Dispose();
+            _startupRefreshDeferral = null;
+
+            if (_startupPending)
+            {
+                _startupPending = false;
+                _startupCompletion.TrySetResult(false);
+            }
+
+            _refreshProgressDialog?.Dispose();
+            _refreshProgressDialog = null;
             _sourceMonitor.Dispose();
 
             InvalidateDependencies();

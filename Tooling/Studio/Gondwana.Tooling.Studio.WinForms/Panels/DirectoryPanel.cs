@@ -238,6 +238,14 @@ public sealed partial class DirectoryPanel : UserControl
         RefreshDirectoryCore();
     }
 
+    /// <summary>Selects a startup root without enumerating it before the shell is visible.</summary>
+    internal void PrepareDirectory(string path)
+    {
+        WorkingDirectory = Path.GetFullPath(path);
+        StartDirectoryRefresh();
+        Tree.Nodes.Clear();
+    }
+
     /// <summary>Coalesces refresh requests until the outermost UI-thread batch ends.</summary>
     internal IDisposable DeferRefreshes(bool discardPendingOnDispose = false)
     {
@@ -317,11 +325,12 @@ public sealed partial class DirectoryPanel : UserControl
 
     /// <summary>Selects the active document in the tree without changing editor keyboard focus.</summary>
     /// <param name="location">Physical location of the active document, or null for an untitled document.</param>
+    /// <param name="loadDirectories">Whether missing ancestor nodes may be loaded synchronously.</param>
     /// <remarks>Packed entries may not be selectable until an asynchronous archive scan finishes.</remarks>
-    internal void SelectActiveDocument(AssetLocation? location)
+    internal void SelectActiveDocument(AssetLocation? location, bool loadDirectories = true)
     {
         _activeDocumentLocation = location;
-        SelectActiveDocumentNode();
+        SelectActiveDocumentNode(loadDirectories);
     }
 
     private void SelectActiveDocumentNode(bool loadDirectories = true)

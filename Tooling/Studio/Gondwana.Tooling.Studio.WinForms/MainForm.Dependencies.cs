@@ -166,6 +166,10 @@ public sealed partial class MainForm : IResourceNavigator
 
         _dependencyTarget = ActiveAddress();
         UpdateDependencyScopeControls();
+
+        if (_startupPending || _loadingWorkspace)
+            return;
+
         RequestDependencyRefresh();
     }
 
