@@ -96,6 +96,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private readonly ToolStripLabel _paintSourceLabel = new()
     {
         AutoSize = true,
+        Anchor = AnchorStyles.Left,
         Margin = new Padding(6, 0, 6, 0),
         TextAlign = ContentAlignment.MiddleLeft
     };
@@ -1374,7 +1375,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 $"Paint: GTS {frame.Source.Definition.Name}:{frame.Region.Name} ({frame.X},{frame.Y})",
             PaintSourceKind.Animation when SelectedPaintAnimation() is { } animation =>
                 $"Paint: GANI {animation.Definition.Key}",
-            _ => "Paint unavailable: select a valid GTS frame or GANI animation"
+            _ => "No source for painting selected"
         };
 
         _paintSourceLabel.ToolTipText = _paintSourceLabel.Text +
