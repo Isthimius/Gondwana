@@ -30,6 +30,7 @@
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Animations.WinForms" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Scenes.WinForms" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Sprites.WinForms" />
+        <InternalsVisibleTo Include="Gondwana.Tooling.Studio.WinForms" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.WinForms.Tests" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Animations.WinForms.Tests" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Scenes.WinForms.Tests" />
