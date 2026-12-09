@@ -131,10 +131,18 @@ function New-CurrentSection {
     }
 
     $hasChanges = $false
+    $hasBreakingChanges = $false
+    # Match the leading release warning from cliff.toml; emit it only once for the root.
+    $breakingWarning = '> **WARNING: This release contains breaking changes.**'
     foreach ($projectGroup in @($ChangelogProjects | Where-Object { $_.IncludeInRootChangelog })) {
         $body = Get-ProjectBody -ProjectGroup $projectGroup
         if ([string]::IsNullOrWhiteSpace($body)) {
             continue
+        }
+
+        if ($body -cmatch ('\A' + [regex]::Escape($breakingWarning) + '(?=\r?\n|$)')) {
+            $hasBreakingChanges = $true
+            $body = $body.Substring($breakingWarning.Length).TrimStart()
         }
 
         $hasChanges = $true
@@ -146,6 +154,10 @@ function New-CurrentSection {
 
     if (-not $hasChanges) {
         return ""
+    }
+
+    if ($hasBreakingChanges) {
+        $lines = @($lines[0], "", $breakingWarning) + @($lines | Select-Object -Skip 1)
     }
 
     if ($Tag) {
