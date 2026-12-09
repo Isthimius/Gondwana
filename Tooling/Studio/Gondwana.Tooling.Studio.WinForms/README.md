@@ -241,8 +241,15 @@ entry for the same commands.
 
 ### Dependency Explorer
 
-**View > Dependency Explorer** restores the results pane. Open a result to
-navigate to the referenced document or definition. **Refresh / Rescan** rebuilds
+**View > Dependency Explorer** restores the results pane. Drop a saved file,
+whole archive, or packed entry from **Working directory** onto this pane to pin
+it as the query target and immediately inspect its dependencies and dependents.
+A single file dropped from Windows Explorer also works. Physical files use
+Whole Document scope; a dragged resource with an explicit logical member uses
+Selected Member. No editor is opened and no frame or layer picker is required.
+The current working directory remains the scan scope, and an existing scan is
+reused when available. Open a result to navigate to the referenced document or
+definition. **Refresh / Rescan** rebuilds
 the reference index after saved files change. Results cover saved definitions in
 the current working directory, not unsaved edits or arbitrary game code;
 incomplete scans report diagnostics rather than implying a resource has no users.

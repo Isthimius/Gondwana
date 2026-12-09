@@ -1,5 +1,8 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
+using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -29,6 +32,9 @@ internal sealed class DependencyExplorerPanel : UserControl
     internal event Action<ResourceAddress>? NavigateRequested;
     internal event Action<Control, ResourceAddress>? ResourceDragRequested;
     internal event Action<ResourceAddress, bool>? InspectRequested;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Func<bool> CanAcceptResourceDrop { get; set; } = () => true;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool? RequestedSection { get; set; }
@@ -93,11 +99,63 @@ internal sealed class DependencyExplorerPanel : UserControl
         Controls.Add(_tree);
         Controls.Add(_status);
         Controls.Add(bar);
+
+        // Accept drops on the results, status summary and toolbar as well as the
+        // panel itself, including when there are no existing query results.
+        foreach (var surface in new Control[] { this, _tree, _status, bar })
+        {
+            surface.AllowDrop = true;
+            surface.DragEnter += PreviewResourceDrop;
+            surface.DragOver += PreviewResourceDrop;
+            surface.DragDrop += InspectResourceDrop;
+        }
+
         // The scan summary can span more lines as the pane narrows or DPI/font size grows.
         _status.SizeChanged += (_, _) => UpdateStatusHeight();
         _status.FontChanged += (_, _) => UpdateStatusHeight();
         ToolingAppearance.Apply(this);
-        SetStatus("Select a saved document or use Find References in the working directory.");
+        SetStatus("Select a saved document, drop a file or resource here, or use Find References in the working directory.");
+    }
+
+    private void PreviewResourceDrop(object? sender, DragEventArgs e) =>
+        e.Effect = DropAddress(e) is not null ? DragDropEffects.Copy : DragDropEffects.None;
+
+    private void InspectResourceDrop(object? sender, DragEventArgs e)
+    {
+        e.Effect = DragDropEffects.None;
+
+        if (DropAddress(e) is not { } address)
+            return;
+
+        // A query reads saved content and never needs the deferred assignment
+        // picker for a frame, layer, or member. Preserve any explicit member.
+        InspectRequested?.Invoke(address with { FieldPath = null }, false);
+        e.Effect = DragDropEffects.Copy;
+    }
+
+    private ResourceAddress? DropAddress(DragEventArgs e)
+    {
+        if (!CanAcceptResourceDrop() || (e.AllowedEffect & DragDropEffects.Copy) == 0)
+            return null;
+
+        try
+        {
+            var address = e.Data is ConsoleResourceDrag physical
+                ? physical.Address
+                : ResourceDragData.Read(e.Data)?.Address;
+
+            if (address is null && e.Data is ITypedDataObject typed &&
+                typed.TryGetData<string[]>(DataFormats.FileDrop, autoConvert: false, out var paths) &&
+                paths is { Length: 1 } && Path.IsPathFullyQualified(paths[0]))
+                address = new(new AssetLocation(AssetImportPlan.InferType(paths[0]), paths[0]));
+
+            return address is not null && File.Exists(address.Location.Path) ? address : null;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or
+                                   NotSupportedException or InvalidOperationException or COMException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Updates the mutually exclusive query choices without issuing another query.</summary>

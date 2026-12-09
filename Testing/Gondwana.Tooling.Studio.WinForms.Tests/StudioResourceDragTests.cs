@@ -104,7 +104,10 @@ public sealed partial class CompositionTests
 
         var packedAddress = Assert.IsType<ResourceAddress>(MainForm.DirectoryDragAddress(packedNode));
         Assert.Equal(sceneEntry, packedAddress.Location.AssetEntryName);
-        Assert.Null(MainForm.DirectoryDragAddress(new TreeNode("Archive") { Tag = gaf }));
+        var archiveAddress = Assert.IsType<ResourceAddress>(MainForm.DirectoryDragAddress(new TreeNode("Archive") { Tag = gaf }));
+        Assert.Equal(AssetTypes.Misc, archiveAddress.Location.AssetType);
+        Assert.Null(archiveAddress.Location.AssetEntryName);
+        Assert.IsType<ConsoleResourceDrag>(studio.CreateAddressDrag(archiveAddress));
 
         const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         var sourceDocument = studio.OpenDocument(packedAddress.Location);

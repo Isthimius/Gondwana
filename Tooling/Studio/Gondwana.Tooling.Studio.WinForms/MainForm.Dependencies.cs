@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Tooling.Studio.WinForms.Panels;
@@ -86,7 +85,7 @@ public sealed partial class MainForm : IResourceNavigator
         _dependencies.RefreshRequested += () =>
         {
             InvalidateDependencies();
-            _ = RefreshDependenciesAsync();
+            RequestDependencyRefresh();
         };
 
         _dependencies.ScopeRequested += wholeDocument =>
@@ -96,7 +95,7 @@ public sealed partial class MainForm : IResourceNavigator
 
             _dependencyWholeDocument = wholeDocument;
             UpdateDependencyScopeControls();
-            _ = RefreshDependenciesAsync(); // Requery the existing scan, never rescan just to switch scope.
+            RequestDependencyRefresh(); // Requery the existing scan, never rescan just to switch scope.
         };
 
         _dependencies.NavigateRequested += address =>
@@ -115,11 +114,10 @@ public sealed partial class MainForm : IResourceNavigator
 
             if (DirectoryDragAddress(node) is { } address)
                 StartResourceDrag(Browser.Tree, address);
-            else if (node.Tag is string path)
-                StartResourceDrag(Browser.Tree, new ResourceAddress(new AssetLocation(AssetImportPlan.InferType(path), path)));
         };
 
         _dependencies.ResourceDragRequested += StartResourceDrag;
+        _dependencies.CanAcceptResourceDrop = () => !_disposed && !_cliMutation;
 
         Browser.ReferencesRequested +=
             (location, dependents) => ShowDependencies(new(location), follow: false, dependents);
@@ -135,7 +133,15 @@ public sealed partial class MainForm : IResourceNavigator
         UpdateDependencyScopeControls();
         _dependencies.RequestedSection = dependents;
         _dependencyTool?.Show(Workspace);
-        DependencyRefresh = RefreshDependenciesAsync();
+        RequestDependencyRefresh();
+    }
+
+    private void RequestDependencyRefresh()
+    {
+        // A new target can reuse an in-flight scan. Its eventual publication
+        // queries the latest target; keep the task representing that actual scan.
+        if (_dependencyCancellation is null)
+            DependencyRefresh = RefreshDependenciesAsync();
     }
 
     private ResourceAddress? ActiveAddress() => ActiveDocument?.Document is { Location: { } location } document
@@ -155,7 +161,7 @@ public sealed partial class MainForm : IResourceNavigator
 
         _dependencyTarget = ActiveAddress();
         UpdateDependencyScopeControls();
-        _ = RefreshDependenciesAsync();
+        RequestDependencyRefresh();
     }
 
     private void InvalidateDependencies()
@@ -183,7 +189,7 @@ public sealed partial class MainForm : IResourceNavigator
         if (_dependencyTarget is null)
         {
             UpdateDependencyScopeControls();
-            _dependencies.SetStatus("Select a saved document or use Find References in the working directory.");
+            _dependencies.SetStatus("Select a saved document, drop a file or resource here, or use Find References in the working directory.");
             return;
         }
 
