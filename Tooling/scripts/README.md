@@ -175,6 +175,8 @@ Generates a `CHANGELOG.md` for each library project using [`git-cliff`](https://
 
 PR provenance is handled by the shared `cliff.toml` configuration. Squash-merged commits already contain GitHub's `(#NNN)` suffix, which is converted directly into a link to the originating PR. The weekly refresh runs only against merged `master` history, so normal scheduled and manual generation requires no GitHub API access and leaves direct, non-PR commits unlinked. `CHANGELOG_PR_NUMBER` and `CHANGELOG_PR_COMMITS` remain supported for isolated preview/test scenarios involving commits that have not yet been squash-merged.
 
+Breaking changes are detected from Conventional Commit `!` markers (for example, a squash-merged `refactor(core)!: change API`) or `BREAKING CHANGE:` footers. Newly generated release and Unreleased sections receive one warning below the heading and a **[BREAKING]** prefix on each affected entry. The root changelog consolidates warnings from its included project groups into one release-level warning; project changelogs warn only for breaking commits that touch their included paths. Existing released history and version selection remain unchanged.
+
 **What it does:**
 1. Loads `Changelog-ProjectGroups.ps1` and selects entries with `GenerateChangelog = $true` (optionally narrowed by `-Projects`).
 2. Filters each project's history with `git-cliff --include-path "Project/**/*"`.
