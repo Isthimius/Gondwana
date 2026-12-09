@@ -14,11 +14,13 @@ public sealed partial class MainForm : IResourceNavigator
     private CancellationTokenSource? _dependencyCancellation;
     private long _dependencyGeneration;
     private DefinitionReferenceDiscovery? _dependencyScan;
+    private DefinitionReferenceDiscovery? _dependencyArchiveScan;
+    private string? _dependencyArchivePath;
     private readonly List<DocumentSourceMonitor.Registration> _dependencySources = [];
     private ResourceAddress? _dependencyTarget;
     private bool _followDependencySelection;
     private bool _dependencyWholeDocument;
-    internal DefinitionReferenceDiscovery? DependencyScan => _dependencyScan;
+    internal DefinitionReferenceDiscovery? DependencyScan => DisplayDependencyScan();
     internal DependencyExplorerPanel DependencyPanel => _dependencies;
     internal Task DependencyRefresh { get; private set; } = Task.CompletedTask;
 
@@ -140,6 +142,9 @@ public sealed partial class MainForm : IResourceNavigator
     {
         // A new target can reuse an in-flight scan. Its eventual publication
         // queries the latest target; keep the task representing that actual scan.
+        if (_dependencyTarget is null)
+            PresentNoDependencyTarget();
+
         if (_dependencyCancellation is null)
             DependencyRefresh = RefreshDependenciesAsync();
     }
@@ -176,9 +181,36 @@ public sealed partial class MainForm : IResourceNavigator
         _dependencyCancellation?.Dispose();
         _dependencyCancellation = null;
         _dependencyScan = null;
+        _dependencyArchiveScan = null;
+        _dependencyArchivePath = null;
 
         if (!_disposed)
             _dependencies.SetStatus("Saved content changed. Refresh / Rescan to update dependencies.");
+    }
+
+    private string? ExplicitDependencyArchive() =>
+        _dependencyTarget is { } target && _dependencyScan?.RequiresExplicitArchiveInspection(target.Location) == true
+            ? target.Location.Path
+            : null;
+
+    private string? PendingDependencyArchive()
+    {
+        var path = ExplicitDependencyArchive();
+        return path is not null && !StringComparer.OrdinalIgnoreCase.Equals(path, _dependencyArchivePath)
+            ? path
+            : null;
+    }
+
+    private DefinitionReferenceDiscovery? DisplayDependencyScan() =>
+        ExplicitDependencyArchive() is { } path && StringComparer.OrdinalIgnoreCase.Equals(path, _dependencyArchivePath)
+            ? _dependencyArchiveScan
+            : _dependencyScan;
+
+    private void PresentNoDependencyTarget()
+    {
+        UpdateDependencyScopeControls();
+        _dependencies.ClearResults();
+        _dependencies.SetStatus("Select a saved document, drop a file or resource here, or use Find References in the working directory.");
     }
 
     internal async Task RefreshDependenciesAsync()
@@ -188,28 +220,41 @@ public sealed partial class MainForm : IResourceNavigator
 
         if (_dependencyTarget is null)
         {
-            UpdateDependencyScopeControls();
-            _dependencies.SetStatus("Select a saved document, drop a file or resource here, or use Find References in the working directory.");
+            PresentNoDependencyTarget();
             return;
         }
 
-        if (_dependencyScan is null)
+        if (_dependencyCancellation is not null)
+            return;
+
+        var nextArchive = PendingDependencyArchive();
+
+        if (_dependencyScan is not null && nextArchive is null)
         {
-            if (_dependencyCancellation is not null)
-                return;
+            PresentDependencies();
+            return;
+        }
 
-            var cancellation = _dependencyCancellation = new CancellationTokenSource();
-            var token = cancellation.Token;
-            var generation = _dependencyGeneration;
-            var scope = Browser.WorkingDirectory;
-            // Never prompt or access the UI-owned credential cache from the scanner thread.
-            var credentials = new Dictionary<string, string?>(_archivePasswords, StringComparer.OrdinalIgnoreCase);
-            _dependencies.SetStatus($"Scanning saved content in {scope}…");
+        var cancellation = _dependencyCancellation = new CancellationTokenSource();
+        var token = cancellation.Token;
+        var generation = _dependencyGeneration;
+        var scope = Browser.WorkingDirectory;
+        // Never prompt or access the UI-owned credential cache from the scanner thread.
+        var credentials = new Dictionary<string, string?>(_archivePasswords, StringComparer.OrdinalIgnoreCase);
+        _dependencies.SetStatus($"Scanning saved content in {scope}…");
 
-            try
+        try
+        {
+            bool finished = false;
+
+            while (!finished)
             {
+                var archive = nextArchive;
                 var scan = await Browser.RunArchiveReadAsync(
-                    () => InspectDependencies(scope, path => credentials.GetValueOrDefault(path), token),
+                    () => archive is null
+                        ? InspectDependencies(scope, path => credentials.GetValueOrDefault(path), token)
+                        : Task.Run(() => DefinitionReferenceDiscovery.InspectIncludingArchive(
+                            scope, archive, path => credentials.GetValueOrDefault(path), token), token),
                     token).ConfigureAwait(false);
 
                 await Task.Run(
@@ -227,65 +272,108 @@ public sealed partial class MainForm : IResourceNavigator
                     () =>
                     {
                         if (_disposed || generation != _dependencyGeneration || token.IsCancellationRequested)
+                        {
+                            finished = true;
+                            return;
+                        }
+
+                        if (archive is null)
+                        {
+                            _dependencyScan = scan;
+                        }
+                        else
+                        {
+                            _dependencyArchiveScan = scan;
+                            _dependencyArchivePath = archive;
+                        }
+
+                        // Retain the ordinary scope scan separately: an explicit
+                        // archive error must not affect unrelated later queries.
+                        foreach (var source in _dependencySources)
+                            source.Dispose();
+
+                        _dependencySources.Clear();
+                        RegisterDependencyScanSources(_dependencyScan!, generation);
+
+                        if (_dependencyArchiveScan is not null)
+                            RegisterDependencyScanSources(_dependencyArchiveScan, generation, _dependencyScan);
+
+                        // The latest target may have arrived while either scan
+                        // was running. Keep the original task until it is ready.
+                        nextArchive = PendingDependencyArchive();
+
+                        if (nextArchive is not null)
                             return;
 
-                        _dependencyScan = scan;
-                        RegisterDependencyScanSources(scan, generation);
                         _dependencyCancellation = null;
                         PresentDependencies();
+                        finished = true;
+                    },
+                    token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                await OnDependencyUiAsync(
+                    () =>
+                    {
+                        if (!_disposed && generation == _dependencyGeneration)
+                        {
+                            _dependencyCancellation = null;
+
+                            if (_dependencyTarget is null)
+                                PresentNoDependencyTarget();
+                            else
+                                _dependencies.SetStatus($"Scan failed: {ex.Message}");
+                        }
                     },
                     token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
             }
-            catch (Exception ex)
-            {
-                try
-                {
-                    await OnDependencyUiAsync(
-                        () =>
-                        {
-                            if (!_disposed && generation == _dependencyGeneration)
-                            {
-                                _dependencyCancellation = null;
-                                _dependencies.SetStatus($"Scan failed: {ex.Message}");
-                            }
-                        },
-                        token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (token.IsCancellationRequested)
-                {
-                }
-            }
-            finally
-            {
-                credentials.Clear();
-                cancellation.Dispose();
-            }
-
-            return;
         }
-
-        PresentDependencies();
+        finally
+        {
+            credentials.Clear();
+            cancellation.Dispose();
+        }
     }
 
     private void PresentDependencies()
     {
-        if (_dependencyTarget is not null && _dependencyScan is not null && !_disposed)
+        if (_disposed)
+            return;
+
+        if (_dependencyTarget is null)
+        {
+            PresentNoDependencyTarget();
+            return;
+        }
+
+        if (DisplayDependencyScan() is { } scan)
             _dependencies.ShowResults(
                 _dependencyWholeDocument ? new ResourceAddress(_dependencyTarget.Location) : _dependencyTarget,
-                _dependencyScan,
+                scan,
                 _documents.Any(d => d.Document.Dirty()));
     }
 
-    private void RegisterDependencyScanSources(DefinitionReferenceDiscovery scan, long generation)
+    private void RegisterDependencyScanSources(
+        DefinitionReferenceDiscovery scan,
+        long generation,
+        DefinitionReferenceDiscovery? alreadyRegistered = null)
     {
         // The existing scan owns the inventory and captured bytes. Watch only those files;
         // additions outside this inventory still require explicit Refresh / Rescan.
         foreach (var (path, version) in scan.SourceVersions)
         {
-            if (!Directory.Exists(Path.GetDirectoryName(path)))
+            if (alreadyRegistered?.SourceVersions.ContainsKey(path) == true ||
+                !Directory.Exists(Path.GetDirectoryName(path)))
                 continue;
 
             _dependencySources.Add(

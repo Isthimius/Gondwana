@@ -173,6 +173,8 @@ internal sealed class DependencyExplorerPanel : UserControl
             NavigateRequested?.Invoke(address);
     }
 
+    internal void ClearResults() => _tree.Nodes.Clear();
+
     internal void SetStatus(string text)
     {
         _status.Text = text;

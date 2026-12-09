@@ -95,6 +95,37 @@ public sealed partial class SemanticAssetPackTests
     }
 
     [Fact]
+    public void ExplicitZipInspectionPreservesFullScopeAndAutomaticDiscoveryRules()
+    {
+        Content(true, false);
+        var fonts = Path.Combine(Source, "fonts.zip");
+        var other = Path.Combine(Source, "other.zip");
+        WriteDiscoveryZip(fonts, "OFL.txt");
+        WriteDiscoveryZip(other, "README.txt");
+        var target = new AssetLocation(AssetTypes.Misc, fonts);
+        var baseline = DefinitionReferenceDiscovery.Inspect(Source);
+        Assert.True(baseline.IsComplete);
+        Assert.True(baseline.RequiresExplicitArchiveInspection(target));
+
+        var scan = DefinitionReferenceDiscovery.InspectIncludingArchive(Source, fonts);
+        Assert.False(scan.IsComplete);
+        Assert.Contains(scan.Problems, problem => problem.Source == fonts);
+        Assert.DoesNotContain(scan.Problems, problem => problem.Source == other);
+        Assert.Equal(baseline.References.Count, scan.References.Count);
+        Assert.Equal(baseline.Scope, scan.Scope);
+        Assert.False(scan.RequiresExplicitArchiveInspection(target));
+        Assert.True(baseline.IsComplete);
+
+        // Explicit empty ZIPs are valid empty packages; classification is not validation.
+        File.Delete(fonts);
+        WriteDiscoveryZip(fonts);
+        var empty = DefinitionReferenceDiscovery.InspectIncludingArchive(Source, fonts);
+        Assert.True(empty.IsComplete);
+        Assert.Contains(fonts, empty.InspectedFiles);
+        Assert.DoesNotContain(other, empty.InspectedFiles);
+    }
+
+    [Fact]
     public void DiscoveryRecognizesProtectedZipWithoutCredentials()
     {
         var path = Path.Combine(Source, "protected.zip");

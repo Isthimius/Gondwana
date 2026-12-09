@@ -223,19 +223,59 @@ public sealed class DefinitionReferenceDiscovery
         CancellationToken cancellation = default) =>
         InspectCore(scope, credentials, cancellation, null);
 
+    /// <summary>Whether an explicit archive query inside the scope needs an additional full-scope inspection.</summary>
+    public bool RequiresExplicitArchiveInspection(AssetLocation target) =>
+        IsWithinScope(target) &&
+        (target.AssetEntryName is not null || AssetArchiveFormat.IsArchive(target.Path)) &&
+        (_ordinaryZips.Contains(target.Path) || !_scopeFiles.Contains(target.Path, Paths));
+
+    /// <summary>Inspects the full scope, treating an explicitly queried archive as a package regardless of its entry names.</summary>
+    /// <remarks>Only in-scope archives are inspected. Other automatically discovered ZIPs still use the normal heuristic.</remarks>
+    public static DefinitionReferenceDiscovery InspectIncludingArchive(
+        string scope,
+        string archivePath,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default) =>
+        InspectCore(scope, credentials, cancellation, null, explicitArchivePath: Path.GetFullPath(archivePath));
+
     internal static DefinitionReferenceDiscovery InspectCore(
         string scope,
         Func<string, string?>? credentials,
         CancellationToken cancellation,
         ProjectContentDiagnostics? project,
-        AssetLocation? target = null)
+        AssetLocation? target = null,
+        string? explicitArchivePath = null)
     {
         var result = new DefinitionReferenceDiscovery(
             scope,
             credentials,
             cancellation,
             diagnostic: true,
-            explicitTargetPath: target?.Path);
+            explicitTargetPath: explicitArchivePath ?? target?.Path);
+
+        // Explicit queries may target an archive that was not enumerated (for
+        // example a new file after a cached scan). Do not widen the scope.
+        if (!result.IsCancelled && explicitArchivePath is not null)
+        {
+            if (!result.IsWithinScope(new(AssetTypes.Misc, explicitArchivePath)))
+                throw new ArgumentException("The explicit archive must be inside the declared scope.");
+
+            if (!result._scopeFiles.Contains(explicitArchivePath, Paths))
+            {
+                try
+                {
+                    result.Include(explicitArchivePath, archive: true);
+                }
+                catch (OperationCanceledException)
+                {
+                    result.IsCancelled = true;
+                }
+                catch (Exception ex)
+                {
+                    result._problems.Add(new(explicitArchivePath, ex.Message, Kind: Classify(ex)));
+                }
+            }
+        }
 
         project?.CaptureInventory(result, result._scopeFiles.Where(path => !result._ordinaryZips.Contains(path)));
 

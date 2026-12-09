@@ -127,6 +127,108 @@ public sealed partial class CompositionTests
         Assert.DoesNotContain(fonts, studio.DependencyPanel.Status);
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DependencyExplorerValidatesExplicitZipEvenWithCachedOrPendingScopeScan(bool pendingScan) => RunSta(root =>
+    {
+        var file = Path.Combine(root, "loose.gts");
+        File.WriteAllText(file, NativeJson("gts"));
+        var fonts = Path.Combine(root, "fonts.zip");
+
+        using (var zip = ZipFile.Open(fonts, ZipArchiveMode.Create))
+        {
+            using var stream = zip.CreateEntry("Architects_Daughter/OFL.txt").Open();
+            stream.WriteByte(1);
+        }
+
+        var snapshot = DefinitionReferenceDiscovery.Inspect(root);
+        using var studio = Host(root);
+        var pending = new TaskCompletionSource<DefinitionReferenceDiscovery>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int scans = 0;
+        studio.InspectDependencies = (_, _, _) =>
+        {
+            Interlocked.Increment(ref scans);
+            return pending.Task;
+        };
+
+        var loose = new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, file));
+
+        try
+        {
+            studio.ShowDependencies(loose, follow: false);
+            var originalTask = studio.DependencyRefresh;
+
+            if (!pendingScan)
+            {
+                pending.SetResult(snapshot);
+                Assert.True(AwaitUi(CompleteDependencyTask(originalTask)));
+            }
+
+            var tree = studio.DependencyPanel.Controls.OfType<TreeView>().Single();
+            Assert.Equal(DragDropEffects.Copy, DropDependencyResource(
+                tree, new DataObject(DataFormats.FileDrop, new[] { fonts })));
+
+            if (pendingScan)
+            {
+                Assert.Same(originalTask, studio.DependencyRefresh);
+                pending.SetResult(snapshot);
+            }
+
+            Assert.True(AwaitUi(CompleteDependencyTask(studio.DependencyRefresh)));
+            var explicitScan = Assert.IsType<DefinitionReferenceDiscovery>(studio.DependencyScan);
+            Assert.False(explicitScan.IsComplete);
+            Assert.Contains(explicitScan.Problems, problem => problem.Source == fonts);
+            Assert.Equal(root, explicitScan.Scope);
+            Assert.Contains("Incomplete scan", studio.DependencyPanel.Status);
+            Assert.Contains(fonts, studio.DependencyPanel.Status);
+
+            studio.ShowDependencies(loose, follow: false);
+            Assert.True(AwaitUi(CompleteDependencyTask(studio.DependencyRefresh)));
+            Assert.Same(snapshot, studio.DependencyScan);
+            Assert.DoesNotContain(fonts, studio.DependencyPanel.Status);
+            Assert.Equal(1, Volatile.Read(ref scans));
+        }
+        finally
+        {
+            pending.TrySetResult(snapshot);
+        }
+    });
+
+    [Fact]
+    public void DependencyExplorerClearsTargetWhenLastDocumentClosesDuringScan() => RunSta(root =>
+    {
+        var file = Path.Combine(root, "loose.gts");
+        File.WriteAllText(file, NativeJson("gts"));
+        var snapshot = DefinitionReferenceDiscovery.Inspect(root);
+        using var studio = Host(root);
+        var document = studio.OpenDocument(file);
+        var pending = new TaskCompletionSource<DefinitionReferenceDiscovery>(TaskCreationOptions.RunContinuationsAsynchronously);
+        studio.InspectDependencies = (_, _, _) => pending.Task;
+
+        try
+        {
+            studio.ShowDependencies();
+            var originalTask = studio.DependencyRefresh;
+            document.Close();
+            Application.DoEvents();
+            Assert.Empty(studio.Documents);
+            Assert.Same(originalTask, studio.DependencyRefresh);
+            Assert.Contains("Select a saved document", studio.DependencyPanel.Status);
+            Assert.Empty(studio.DependencyPanel.Controls.OfType<TreeView>().Single().Nodes.Cast<TreeNode>());
+
+            pending.SetResult(snapshot);
+            Assert.True(AwaitUi(CompleteDependencyTask(originalTask)));
+            Assert.Same(snapshot, studio.DependencyScan);
+            Assert.Contains("Select a saved document", studio.DependencyPanel.Status);
+            Assert.Empty(studio.DependencyPanel.Controls.OfType<TreeView>().Single().Nodes.Cast<TreeNode>());
+        }
+        finally
+        {
+            pending.TrySetResult(snapshot);
+        }
+    });
+
     [Fact]
     public void DependencyScopeSelectorDisablesMemberModeForPhysicalFileQueries() => RunSta(root =>
     {
