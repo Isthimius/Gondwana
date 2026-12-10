@@ -374,7 +374,9 @@ public sealed partial class InteractionTests
     private static (TilesheetFrameDrag Frame, AnimationDrag Animation, SceneLayerDrag Layer) MakeSpriteDragResources(
         string root,
         bool packed,
-        string? password = null)
+        string? password = null,
+        Action<Bitmap>? paint = null,
+        Action<AnimationDefinition>? configureAnimation = null)
     {
         Directory.CreateDirectory(root);
         const string pack = "assets.gaf";
@@ -418,6 +420,8 @@ public sealed partial class InteractionTests
             ]
         };
 
+        configureAnimation?.Invoke(animation);
+
         var scene = new SceneDefinition
         {
             ID = "level",
@@ -429,6 +433,7 @@ public sealed partial class InteractionTests
         };
 
         using var image = new Bitmap(32, 32);
+        paint?.Invoke(image);
 
         if (packed)
         {

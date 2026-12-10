@@ -19,7 +19,9 @@ Choose a working directory from File. The tree recognizes GSPR, GANI and GTS. Do
 
 ## Editing templates
 
-Each GSPR member has a unique template key. The outer Definition toolbar selects, renames, adds, imports, duplicates and removes members; Rename opens a dialog. The selected definition is the editor selection. Use Properties to edit rendering and collision defaults and the nullable AnimationKey dropdown to assign a loaded logical GANI key. The dropdown retains unresolved assignments for diagnosis, compares keys without regard to case, and distinguishes the null `(none)` choice from an animation named `"(none)"`. Clearing the assignment also clears StartAnimation; assigning a key retains the authored startup preference. A new template is initially invisible and uses automatic sizing.
+Each GSPR member has a unique template key. The outer Definition toolbar selects, renames, adds, imports, duplicates and removes members; Rename opens a dialog. The selected definition is the editor selection. Use Properties to edit rendering and collision defaults. **Frame** and **AnimationKey** use the same image-and-text dropdowns as GSCN, including thumbnails beside the selected values. Frame lists the template's associated GTS frames; AnimationKey lists its loaded logical GANI keys. Loose and packed choices preserve their source/member identities, and unresolved assignments remain visible for diagnosis.
+
+The Frame dropdown includes `(none)` to clear only the static frame. Assigning a frame preserves AnimationKey and StartAnimation. Animation keys compare without regard to case and distinguish the null `(none)` choice from an animation named `"(none)"`. Clearing AnimationKey also clears StartAnimation; assigning a key retains the authored startup preference. Browsing or cancelling a picker does not edit the document; accepted changes use the existing undo history. A new template is initially invisible and uses automatic sizing.
 
 The preview uses local geometry and authoring resources and can display a template before a scene exists. Validation checks template configuration and declared physical references. Game code registers the template through SpriteManager when it loads the GSPR.
 
@@ -37,6 +39,14 @@ stored for use when frame-following is disabled.
 Five panes show **Template preview**, **Tilesheets**, **Animations**, **Properties** and **Validation**. There is no separate Templates list. The Tilesheets pane uses the same source tree, resizable divider, virtual frame thumbnails and source toolbar as GANI and GSCN. Select a region to browse frames; double-click a frame to assign it to the current template.
 
 The Animations pane shares its physical source tree, logical members, adjustable horizontal divider and ordered frame thumbnails with GSCN. Use Add GANI, Add from GAF, or Remove; a loose-file import includes every GANI member, while packed picks and Working Directory drops select a member. Source imports never assign an animation. Drag an animation's frame thumbnail to assign that GTS frame.
+
+Dropping a frame or animation onto **Template preview**, activating a tilesheet
+frame, or choosing either property immediately previews that assignment. An
+animation assignment shows its representative first frame even when StartAnimation
+is false; an explicit frame assignment shows that frame even when an animation
+is configured to start. This preview choice is local to the editor. Undo/redo
+restores the associated view, and switching templates returns to the template's
+startup view. The saved Visible and StartAnimation settings retain their meaning.
 
 TilesheetSources and AnimationSources belong to the selected SpriteDefinition. Switching definitions replaces both browsers and Properties without changing document contents. Removing a source retains any logical assignment for diagnosis. Imports, removal and assignments support undo/redo; source refresh and external dependency monitoring update previews and available animation keys.
 

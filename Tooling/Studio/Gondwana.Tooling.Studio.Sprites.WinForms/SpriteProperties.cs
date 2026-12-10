@@ -10,7 +10,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
-internal sealed class SpriteProperties(
+internal sealed partial class SpriteProperties(
     SpriteDefinition entry,
     SpriteDocument? document = null,
     Func<IEnumerable<string>>? animationKeys = null) : CustomTypeDescriptor, IAnimationKeySource
@@ -42,26 +42,57 @@ internal sealed class SpriteProperties(
                 property.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly) is not null);
 
         return new PropertyDescriptorCollection(
-            properties.Select(property => entry.AdjustCollisionAreaByFrame && property.Name == nameof(AdjustCollisionArea)
-                ? TypeDescriptor.CreateProperty(typeof(SpriteProperties), property, ReadOnlyAttribute.Yes)
-                : property).ToArray(),
+            properties.Select(property =>
+            {
+                if (entry.AdjustCollisionAreaByFrame && property.Name == nameof(AdjustCollisionArea))
+                    property = TypeDescriptor.CreateProperty(typeof(SpriteProperties), property, ReadOnlyAttribute.Yes);
+
+                ConfigureVisualProperty(ref property);
+                return property;
+            }).ToArray(),
             readOnly: true);
     }
 
     public override object GetPropertyOwner(PropertyDescriptor? pd) => this;
+
+    // The portable adapter is also source-linked into model tests. Windows supplies
+    // optional property editors and local preview notifications in its own partial.
+    partial void ConfigureVisualProperty(ref PropertyDescriptor property);
+    partial void FrameAssigned();
+    partial void AnimationAssigned();
 
     /// <summary>Registered template key.</summary>
     [Category("Identity")]
     [Description("Logical key used by scene placements to select this registered template.")]
     public string Key => entry.Key;
 
-    /// <summary>Gets the assigned tilesheet, region, and grid coordinates as display text, or <c>Unassigned</c>.</summary>
-    [Category("Source")]
+    /// <summary>Gets or sets a copied logical source frame without changing the authored animation startup preference.</summary>
+    [Category("Source"), TypeConverter(typeof(SpriteFrameConverter))]
     [Description(
-        "Current source tilesheet, region, and frame coordinates; assign a frame using the editor's source picker.")]
-    public string Frame => entry.Frame is { } frame
-        ? $"{frame.Tilesheet} / {frame.RegionName} ({frame.XTile}, {frame.YTile})"
-        : "Unassigned";
+        "Choose a frame from this template's associated GTS sources; (none) clears its frame. AnimationKey and StartAnimation are preserved.")]
+    public SpriteFrameDefinition? Frame
+    {
+        get => entry.Frame;
+        set
+        {
+            var frame = CopyFrame(value);
+
+            if (document is not null && frame is not null)
+                document.AssignFrame(entry, frame);
+            else
+                Edit("Change sprite frame", () => entry.Frame = frame);
+
+            FrameAssigned();
+        }
+    }
+
+    internal static SpriteFrameDefinition? CopyFrame(SpriteFrameDefinition? frame) => frame is null
+        ? null
+        : new() { Tilesheet = frame.Tilesheet, RegionName = frame.RegionName, XTile = frame.XTile, YTile = frame.YTile };
+
+    internal static string FrameText(SpriteFrameDefinition? frame) => frame is null
+        ? "(none)"
+        : $"{frame.Tilesheet}:{frame.RegionName} ({frame.XTile},{frame.YTile})";
 
     /// <summary>Logical key of the assigned animation cycle (GANI).</summary>
     [Category("Animation")]
@@ -83,6 +114,8 @@ internal sealed class SpriteProperties(
                 if (key is null)
                     entry.StartAnimation = false;
             }
+
+            AnimationAssigned();
         }
     }
 
@@ -344,4 +377,15 @@ internal sealed class SpriteProperties(
         else
             document.Edit(entry, description, change);
     }
+}
+
+internal sealed class SpriteFrameConverter : TypeConverter
+{
+    public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType) =>
+        destinationType == typeof(string) || base.CanConvertTo(context, destinationType);
+
+    public override object? ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType) =>
+        destinationType == typeof(string)
+            ? SpriteProperties.FrameText(value as SpriteFrameDefinition)
+            : base.ConvertTo(context, culture, value, destinationType);
 }

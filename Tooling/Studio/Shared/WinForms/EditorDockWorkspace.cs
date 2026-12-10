@@ -10,7 +10,7 @@ public sealed class EditorDockWorkspace : UserControl
 {
     private readonly DockLayoutPersistence _layout;
     private readonly string _profile;
-    private readonly ThemeBase _theme = ToolingAppearance.CreateDockTheme();
+    private readonly ThemeBase _theme = ToolingAppearance.CreateEditorWorkspaceTheme();
     private readonly List<DockContent> _contents = [];
 
     private readonly Dictionary<string, DockContent> _contentsByTitle =

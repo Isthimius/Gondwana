@@ -12,7 +12,7 @@ public sealed partial class SceneEditorControl
     private readonly AnimationPreviewControl _paintSourcePreview = new() { AccessibleName = "Active paint source" };
     private readonly ToolStripButton _paintSourcePlay = new("Play") { Enabled = false };
     private SceneAnimationSource? _paintSourceAnimation;
-    private bool _paintSourcePlaybackRequested;
+    private bool _paintSourcePlaybackRequested = true;
 
     private ToolStrip BuildPaintSourcePreviewToolbar()
     {
@@ -42,6 +42,8 @@ public sealed partial class SceneEditorControl
         if (IsDisposed || Disposing || _restoringSourceSelection)
             return;
 
+        UpdateApplyToSelectionCommands();
+
         if (_paintSourceKind == PaintSourceKind.Animation && SelectedPaintAnimation() is { } animation)
         {
             bool restart = !ReferenceEquals(animation, _paintSourceAnimation);
@@ -54,17 +56,17 @@ public sealed partial class SceneEditorControl
             if (restart)
             {
                 _paintSourcePreview.Restart();
-                _paintSourcePlaybackRequested = true;
 
-                if (IsFramePreviewVisible(_paintSourcePreview))
+                if (_paintSourcePlaybackRequested && IsFramePreviewVisible(_paintSourcePreview))
                     _paintSourcePreview.Play();
+                else
+                    _paintSourcePreview.Pause();
             }
 
             return;
         }
 
         _paintSourceAnimation = null;
-        _paintSourcePlaybackRequested = false;
         _paintSourcePlay.Enabled = false;
 
         if (_paintSourceKind == PaintSourceKind.Frame && SelectedPaintFrame() is { } selected)
@@ -89,7 +91,19 @@ public sealed partial class SceneEditorControl
         Action<bool> playbackChanged)
     {
         var bar = new PaneToolStrip(name);
-        play.Click += (_, _) => preview.TogglePlay();
+
+        play.Click += (_, _) =>
+        {
+            // Automatic stops for static sources or hidden panes must not change this preference.
+            bool playing = !preview.IsPlaying;
+            playbackChanged(playing);
+
+            if (playing && IsFramePreviewVisible(preview))
+                preview.Play();
+            else
+                preview.Pause();
+        };
+
         bar.Items.Add(play);
         bar.SetCommandGlyph(play, pixels => ToolbarGlyphs.CreateEditingBitmap(
             preview.IsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play,
@@ -97,9 +111,6 @@ public sealed partial class SceneEditorControl
 
         preview.PlaybackChanged += (_, _) =>
         {
-            if (IsFramePreviewVisible(preview))
-                playbackChanged(preview.IsPlaying);
-
             play.Text = preview.IsPlaying ? "Pause" : "Play";
             play.ToolTipText = play.Text;
             play.AccessibleName = play.Text;

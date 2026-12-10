@@ -33,7 +33,25 @@ The same editor control provides five panes: **Template preview**, **Tilesheets*
 
 Both source collections belong to each individual SpriteDefinition. Switching the selected definition refreshes both source browsers and Properties without dirtying the document. The Animations pane shares GSCN's source tree, logical animation members, adjustable divider, ordered frame thumbnails and frame dragging. Add GANI imports loose document members; Add from GAF and Working Directory drops select a packed or loose member. Removing a source leaves its logical assignment visible for diagnosis. Source edits and assignments support undo/redo and dependency preview refresh.
 
-Use the nullable **AnimationKey** dropdown in Properties to assign a key from the selected definition's imported sources. Keys match without regard to case; missing assignments remain visible. `(none)` clears the assignment and StartAnimation. A literal animation key named `(none)` is displayed in quotes so it remains distinct. Assigning a non-null key preserves the authored StartAnimation setting.
+The **Frame** and **AnimationKey** properties share GSCN's image-and-text dropdowns,
+with thumbnails both in the list and beside the selected values. Frame offers the
+selected definition's associated GTS frames; `(none)` clears only its static frame,
+and assigning a frame preserves AnimationKey and StartAnimation.
+
+Use **AnimationKey** to assign a key from the selected definition's imported
+sources. Keys match without regard to case; missing assignments remain visible.
+`(none)` clears the assignment and StartAnimation. A literal animation key named
+`(none)` is displayed in quotes so it remains distinct. Assigning a non-null key
+preserves the authored StartAnimation setting. Cancelling either dropdown leaves
+the document unchanged; accepted edits support undo/redo and exact loose/packed
+source resolution.
+
+An explicit frame or animation assignment immediately updates **Template preview**
+to show the assigned frame or animation's representative first frame, including
+assignments from the source panes and property dropdowns. This inspection choice
+does not change the saved startup flags. Undo/redo restores the associated view;
+switching definitions returns to the selected template's startup view. Invisible
+templates continue to respect their Visible setting.
 
 The **Overlays** dropdown uses the GTS legend, visibility toggles, color swatches and persisted color preferences. It can show rotated rendered-frame bounds, effective axis-aligned collision geometry, the unrotated footprint after subtracting the frame's unscaled overhang (runtime sorting metadata), and independent origin and anchor indicators. Atlas regions, grid, margins and padding are explicitly marked not applicable. Overlay choices do not change GSPR content; asset previews keep their existing presentation. Retained docking IDs are unchanged, and old layouts with a Templates pane recover through the shared layout loader.
 

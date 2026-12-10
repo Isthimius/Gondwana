@@ -1,8 +1,10 @@
 using System.ComponentModel;
+using System.Drawing.Design;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Physics.Collisions;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 
@@ -12,7 +14,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 /// PropertyGrid adapter that preserves sparse GSCN tiles: selecting a cell does
 /// not create a definition until the user changes a value or assigns content.
 /// </summary>
-internal sealed class TilePropertyAdapter : IAnimationKeySource
+internal sealed class TilePropertyAdapter : IAnimationKeySource, IThumbnailPropertySource
 {
     private readonly SceneDocument _document;
     private readonly SceneLayerDefinition _layer;
@@ -23,8 +25,18 @@ internal sealed class TilePropertyAdapter : IAnimationKeySource
     private readonly Func<IEnumerable<string>>? _animationKeys;
     private readonly Func<string, SceneFrameDefinition?>? _animationFrame;
 
+    internal ITileVisualPropertySource? Visuals { get; }
     internal IEnumerable<string> AnimationKeys => _animationKeys?.Invoke() ?? [];
     IEnumerable<string> IAnimationKeySource.AnimationKeys => AnimationKeys;
+    bool IThumbnailPropertySource.ThumbnailContextIsCurrent => Visuals?.IsCurrent(this) == true;
+
+    ThumbnailChoices IThumbnailPropertySource.GetThumbnailChoices(string propertyName, object? current) =>
+        propertyName == nameof(Frame) ? Visuals!.Frames(current as SceneFrameDefinition) : Visuals!.Animations(current as string);
+
+    FramePreview? IThumbnailPropertySource.GetThumbnailPreview(string propertyName, object? value) =>
+        propertyName == nameof(Frame)
+            ? Visuals!.FramePreview(value as SceneFrameDefinition, AnimationKey)
+            : Visuals!.AnimationPreview(value as string);
 
     /// <summary>Creates a property-grid view of a sparse cell; setters materialize the cell, mark the document dirty, and notify the editor.</summary>
     /// <param name="document">The scene document containing the cell.</param>
@@ -35,6 +47,7 @@ internal sealed class TilePropertyAdapter : IAnimationKeySource
     /// <param name="region">Optional resolver for the cell's source region and frame, used to display effective geometry.</param>
     /// <param name="animationKeys">Available animation keys in the current scene.</param>
     /// <param name="animationFrame">Resolves an animation key to a new copy of its first frame.</param>
+    /// <param name="visuals">Optional source of frame choices and borrowed thumbnail artwork.</param>
     public TilePropertyAdapter(
         SceneDocument document,
         SceneLayerDefinition layer,
@@ -43,7 +56,8 @@ internal sealed class TilePropertyAdapter : IAnimationKeySource
         Action changed,
         Func<(TilesheetRegionDefinition? Region, SceneFrameDefinition? Frame)>? region = null,
         Func<IEnumerable<string>>? animationKeys = null,
-        Func<string, SceneFrameDefinition?>? animationFrame = null)
+        Func<string, SceneFrameDefinition?>? animationFrame = null,
+        ITileVisualPropertySource? visuals = null)
     {
         _document = document;
         _layer = layer;
@@ -53,6 +67,7 @@ internal sealed class TilePropertyAdapter : IAnimationKeySource
         _region = region;
         _animationKeys = animationKeys;
         _animationFrame = animationFrame;
+        Visuals = visuals;
     }
 
     private SceneLayerTileDefinition? Tile =>
@@ -117,14 +132,31 @@ internal sealed class TilePropertyAdapter : IAnimationKeySource
         set => Change(tile => tile.Visible = value);
     }
 
-    /// <summary>Gets the assigned tilesheet, region, and grid coordinates as display text, or <c>(none)</c>.</summary>
-    [Category("Appearance"), ReadOnly(true)]
+    /// <summary>Gets or sets a copied logical source frame, clearing animation playback when a static frame is chosen.</summary>
+    [Category("Appearance"), TypeConverter(typeof(TileFrameConverter))]
+    [Editor(typeof(ThumbnailPropertyEditor), typeof(UITypeEditor))]
     [Description(
-        "Source tilesheet, region, and frame coordinates assigned to this cell; use the source pane to change the frame.")]
-    public string Frame =>
-        Tile?.Frame is { } frame
-            ? $"{frame.Tilesheet}:{frame.RegionName} ({frame.XTile},{frame.YTile})"
-            : "(none)";
+        "Choose a frame from the scene's associated GTS sources. Choosing a static frame clears AnimationKey and StartAnimation; (none) clears the frame.")]
+    public SceneFrameDefinition? Frame
+    {
+        get => Tile?.Frame;
+        set => Change(tile =>
+        {
+            tile.Frame = CopyFrame(value);
+            tile.AnimationKey = null;
+            tile.StartAnimation = false;
+        });
+    }
+
+    internal static SceneFrameDefinition? CopyFrame(SceneFrameDefinition? frame) => frame is null
+        ? null
+        : new()
+        {
+            Tilesheet = frame.Tilesheet,
+            RegionName = frame.RegionName,
+            XTile = frame.XTile,
+            YTile = frame.YTile
+        };
 
     /// <summary>Gets or sets the placement orientation without modifying source atlas metadata.</summary>
     [Category("Appearance"), TypeConverter(typeof(TileTransformConverter))]
@@ -211,6 +243,7 @@ internal sealed class TilePropertyAdapter : IAnimationKeySource
     [Category("Animation")]
     [Description("Optional GANI cycle key. Choosing a loaded animation also sets Frame to its first frame; (none) clears the key.")]
     [TypeConverter(typeof(AnimationKeyConverter))]
+    [Editor(typeof(ThumbnailPropertyEditor), typeof(UITypeEditor))]
     public string? AnimationKey
     {
         get => Tile?.AnimationKey;

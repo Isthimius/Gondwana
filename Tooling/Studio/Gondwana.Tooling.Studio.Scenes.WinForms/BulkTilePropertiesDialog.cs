@@ -11,7 +11,7 @@ internal sealed class BulkTilePropertiesDialog : Form
 {
     internal static readonly PropertyDescriptor[] EditableProperties = TypeDescriptor
         .GetProperties(typeof(TilePropertyAdapter))
-        .Cast<PropertyDescriptor>().Where(p => !p.IsReadOnly && p.Name is not "Id" and not "Nickname").ToArray();
+        .Cast<PropertyDescriptor>().Where(p => !p.IsReadOnly && p.Name is not "Id" and not "Nickname" and not "Frame").ToArray();
 
     private readonly CheckedListBox _apply = new()
     {

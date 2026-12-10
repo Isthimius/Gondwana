@@ -260,6 +260,45 @@ public sealed class Phase2HistoryTests : IDisposable
         Assert.True(first.StartAnimation);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TemplateFramePropertyCopiesAssignmentsAndPreservesAnimationSettings(bool startAnimation)
+    {
+        using var document = SpriteDocument.Create(_root);
+        var template = document.Definition;
+        template.AnimationKey = "walk";
+        template.StartAnimation = startAnimation;
+        document.History.ResetSaved();
+        var properties = new SpriteProperties(template, document);
+        var selected = new SpriteFrameDefinition { Tilesheet = "actors", RegionName = "idle", XTile = 1, YTile = 2 };
+        properties.Frame = selected;
+        var assigned = template.Frame;
+        Assert.NotSame(selected, assigned);
+        Assert.True(SpriteDocument.FramesMatch(assigned, selected));
+        selected.XTile = 8;
+        Assert.Equal(1, assigned!.XTile);
+        Assert.Equal("walk", template.AnimationKey);
+        Assert.Equal(startAnimation, template.StartAnimation);
+        Assert.True(document.IsDirty);
+
+        document.History.Undo();
+        Assert.Null(template.Frame);
+        Assert.False(document.IsDirty);
+        document.History.Redo();
+        Assert.Same(assigned, template.Frame);
+        properties.Frame = null;
+        Assert.Null(template.Frame);
+        Assert.Equal("walk", template.AnimationKey);
+        Assert.Equal(startAnimation, template.StartAnimation);
+        document.History.Undo();
+        Assert.Same(assigned, template.Frame);
+
+        var frameProperty = TypeDescriptor.GetProperties(properties)[nameof(SpriteProperties.Frame)]!;
+        Assert.False(frameProperty.IsReadOnly);
+        Assert.Equal("actors:idle (1,2)", frameProperty.Converter.ConvertToInvariantString(assigned));
+    }
+
     [Fact]
     public void AudioResourcesAndDescriptorsRetainSourceKindsOrderingAndProperties()
     {
@@ -352,6 +391,7 @@ public sealed class Phase2HistoryTests : IDisposable
             object? before = property.GetValue(adapter);
 
             object next = property.PropertyType == typeof(string) ? "edited-" + property.Name :
+                property.PropertyType == typeof(SpriteFrameDefinition) ? new SpriteFrameDefinition { Tilesheet = "actors", RegionName = "idle", XTile = 1 } :
                 property.PropertyType == typeof(bool) ? !(bool)before! :
                 property.PropertyType == typeof(bool?) ? true :
                 property.PropertyType == typeof(Gondwana.Physics.Collisions.TileCollisionType?) ? Gondwana.Physics.Collisions.TileCollisionType.Trigger :
@@ -370,7 +410,12 @@ public sealed class Phase2HistoryTests : IDisposable
             document.History.Undo();
             Assert.Equal(before, property.GetValue(adapter));
             document.History.Redo();
-            Assert.Equal(next, property.GetValue(adapter));
+
+            if (next is SpriteFrameDefinition frame)
+                Assert.True(SpriteDocument.FramesMatch((SpriteFrameDefinition?)property.GetValue(adapter), frame));
+            else
+                Assert.Equal(next, property.GetValue(adapter));
+
             document.History.Clear();
             property.SetValue(adapter, next);
             Assert.False(document.History.CanUndo, property.Name);

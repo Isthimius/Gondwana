@@ -87,6 +87,7 @@ use `ToDocumentJson(document)` for canonical document JSON. Singleton JSON examp
 below remain supported and can also be placed inside the envelope.
 
 The editor's **Definition** toolbar selects, adds, duplicates, removes, and renames roots.
+Rename opens the same popup used by the GTS and GANI editors.
 Saving writes every member, and Save As rebases references for every member without
 modifying unrelated content. At least one member remains in an editable session.
 
@@ -495,6 +496,8 @@ removes explicit entries from the selected cells.
 
 Selection preview shares the scene's projection cache and defers image rebuilding
 while hidden; showing the pane refreshes its current selection.
+Its Play/Pause choice persists across new selections, including intervening static
+or empty cells and multi-cell selections.
 
 **Animations** groups physical GANI sources (loose documents or packed entries),
 then their animation keys. Select a key to see its frames in cycle order in a
@@ -514,11 +517,16 @@ It appears below Tilesheets by default. A blue **Scene selection** header identi
 the selected-cell preview; an amber **Paint source** header identifies the paint
 preview. Distinct icons and text keep their roles clear without relying on color.
 Existing saved layouts retain the selected-cell pane’s position; use the View menu
-to show either preview or reset the editor layout.
+to show either preview or reset the editor layout. Each preview remembers its own
+Play/Pause choice. Pane tabs fit their titles when enough width is available.
 
-The **Tile properties** `AnimationKey` dropdown lists valid loaded keys associated
-with the active scene, with **(none)** to clear the key. The toolbar wraps as the
-pane narrows. Property edits continue to affect only the active cell; selection
+The **Tile properties** `Frame` and `AnimationKey` dropdowns show a thumbnail beside
+each choice and retain that image-and-text display after selection. `Frame` lists
+frames from the scene's associated GTS sources; choosing one clears `AnimationKey`
+and `StartAnimation`. `AnimationKey` lists valid loaded keys and updates the frame
+to the cycle's first frame while preserving the existing animator flags. Both
+include **(none)**; unresolved current values stay visible for diagnosis.
+The toolbar wraps as the pane narrows. Property edits continue to affect only the active cell; selection
 commands and drops onto Selection preview apply to the whole selection. Browsing and preview
 playback do not edit the scene or change runtime playback settings.
 
@@ -585,7 +593,8 @@ and erase buttons. Their tooltips are **Apply Paint source to Scene selection**
 and **Erase selection**. Apply assigns the active GTS or GANI paint source to the
 highlighted set, including a single selected cell. Erase removes all authored
 tile data from that set, including static frames and assigned animations.
-Each action is one Undo operation.
+Each action is one Undo operation. Apply is disabled when no valid paint source
+is selected.
 
 **Bulk Update**, in **Tile properties**, opens a resizable dialog for multi-cell selections. The button is
 disabled for a single selected cell or a selection containing no authored tiles.

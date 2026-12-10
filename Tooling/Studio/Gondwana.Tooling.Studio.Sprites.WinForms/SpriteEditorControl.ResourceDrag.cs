@@ -360,7 +360,7 @@ public sealed partial class SpriteEditorControl
                     return;
             }
 
-            if (!SameTarget() || (!changes && !needsSource))
+            if (!SameTarget())
                 return;
 
             // Preview construction can read images too. Prepare it before the final
@@ -400,8 +400,10 @@ public sealed partial class SpriteEditorControl
             if (NeedsDropSource(address) != needsSource)
                 return;
 
-            using (var edit = Document.History.BeginTransaction("Drop sprite resource"))
+            if (changes || needsSource)
             {
+                using var edit = Document.History.BeginTransaction("Drop sprite resource");
+
                 if (needsSource)
                     RegisterDropSource(address);
 
@@ -432,7 +434,10 @@ public sealed partial class SpriteEditorControl
                 RememberDisplayedSources();
             }
 
-            RefreshSelection();
+            if (frame is not null)
+                PreviewFrameAssignment(sprite);
+            else
+                PreviewAnimationAssignment(sprite);
 
             _preview.DropSurface.Focus();
         }
