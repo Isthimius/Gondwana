@@ -127,6 +127,7 @@ internal sealed class ThumbnailChoiceList : ListView
     private readonly ThumbnailChoices _choices;
     private readonly Action _close;
     private readonly ImageList _rowHeight;
+    private readonly Bitmap _rowHeightImage;
     private readonly int _initialIndex;
     internal int? AcceptedIndex { get; private set; }
     internal ThumbnailChoices Choices => _choices;
@@ -148,9 +149,10 @@ internal sealed class ThumbnailChoiceList : ListView
         AccessibleName = "Source choices";
         int rowSize = ToolbarSizing.Pixels(44, DeviceDpi);
         _rowHeight = new ImageList { ImageSize = new(1, rowSize), ColorDepth = ColorDepth.Depth32Bit };
-
-        using (var placeholder = new Bitmap(1, rowSize))
-            _rowHeight.Images.Add(placeholder);
+        _rowHeightImage = new Bitmap(1, rowSize);
+        // ImageList reads the original bitmap when the native list handle is created.
+        // Keep it alive with the dropdown instead of disposing it after Images.Add.
+        _rowHeight.Images.Add(_rowHeightImage);
 
         SmallImageList = _rowHeight;
         Size = new(ToolbarSizing.Pixels(520, DeviceDpi), Math.Min(8, Math.Max(2, choices.Count)) * (rowSize + 2));
@@ -260,6 +262,7 @@ internal sealed class ThumbnailChoiceList : ListView
         {
             SmallImageList = null;
             _rowHeight.Dispose();
+            _rowHeightImage.Dispose();
         }
 
         base.Dispose(disposing);
