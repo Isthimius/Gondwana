@@ -1,5 +1,6 @@
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.WinForms.Documents;
+using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.WinForms;
 
@@ -64,6 +65,7 @@ public sealed partial class MainForm
     {
         var token = cancellation.Token;
         WorkingDirectoryRefreshDialog? progress = null;
+        DockContent? focusedContent = null;
         IDisposable? deferredRefreshes = null;
         StudioDockDocument[] documents = [];
         string directory = string.Empty;
@@ -88,6 +90,7 @@ public sealed partial class MainForm
 
                     progress = _refreshProgressDialog = new WorkingDirectoryRefreshDialog(
                         restoreWorkspace ? "Loading workspace" : "Refreshing working directory");
+                    focusedContent = Workspace.ActiveContent as DockContent ?? ActiveDocument;
                     wasEnabled = Enabled;
                     progress.Show(this);
                     Enabled = false;
@@ -104,6 +107,7 @@ public sealed partial class MainForm
                         token.ThrowIfCancellationRequested();
                         progress!.ReportImmediately(new("Restoring workspace…"));
                         RestoreSession(progress, token);
+                        focusedContent = ActiveDocument;
                         directory = Browser.WorkingDirectory;
                     },
                     // A modal password prompt can pump messages inside this action.
@@ -159,6 +163,13 @@ public sealed partial class MainForm
                             if (ReferenceEquals(_workingDirectoryRefreshCancellation, cancellation))
                                 _workingDirectoryRefreshCancellation = null;
 
+                            bool restoreActivation = progress is { IsDisposed: false } &&
+                                                     ReferenceEquals(ActiveForm, progress);
+
+                            // Closing an active owned window can only reactivate an enabled owner.
+                            // Otherwise dock tabs can select content without obtaining native focus.
+                            Enabled = wasEnabled && !_shutdownPending;
+
                             if (progress is { IsDisposed: false })
                             {
                                 progress.Close();
@@ -170,7 +181,16 @@ public sealed partial class MainForm
                             if (_disposed)
                                 return;
 
-                            Enabled = wasEnabled && !_shutdownPending;
+                            if (restoreActivation && Enabled && Visible)
+                            {
+                                Activate();
+
+                                if (focusedContent is { IsDisposed: false } && focusedContent.DockPanel == Workspace)
+                                    focusedContent.Activate();
+                                else
+                                    ActiveDocument?.Activate();
+                            }
+
                             UpdateToolbarState();
 
                             if (restoreWorkspace && completed && !token.IsCancellationRequested)

@@ -16,7 +16,10 @@ public sealed partial class InteractionTests
         var settings = OverlaySettings.Load(Path.Combine(root, "colors.json"));
         using var font = new Font("Segoe UI", 9f * dpi / 96f);
         using var row = new OverlayLegendRow(OverlayKind.Regions,
-            "Selected region: atlas only (not applicable)", settings, _ => { }, () => { }) { Enabled = false };
+            "Selected region: atlas only (not applicable)", settings, _ => { }, () => { })
+        {
+            Enabled = false
+        };
         row.Size = row.MeasureLayout(dpi, font);
         row.PerformLayout();
         var toggle = Descendants(row).OfType<CheckBox>().Single();

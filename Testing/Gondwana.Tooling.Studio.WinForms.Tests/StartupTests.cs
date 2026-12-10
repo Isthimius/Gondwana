@@ -113,6 +113,8 @@ public sealed partial class CompositionTests
 
             PumpRefreshUntil(() => entered.IsSet);
             var dialog = Assert.IsType<WorkingDirectoryRefreshDialog>(studio.RefreshProgressDialog);
+            bool ownerEnabledWhenClosed = false;
+            dialog.FormClosed += (_, _) => ownerEnabledWhenClosed = studio.Enabled;
             Assert.True(studio.Visible);
             Assert.True(dialog.Visible);
             Assert.Equal("Loading workspace", dialog.Text);
@@ -136,11 +138,20 @@ public sealed partial class CompositionTests
             Assert.Equal(1, credentialReads);
             Assert.Equal(1, Volatile.Read(ref reads));
             Assert.True(dialog.IsDisposed);
+            Assert.True(ownerEnabledWhenClosed);
             Assert.Null(studio.RefreshProgressDialog);
             Assert.True(studio.Enabled);
             Assert.All(studio.Documents, document => Assert.False(document.Document.Dirty()));
             var selected = Assert.IsType<PackedAssetNodeIdentity>(studio.Browser.Tree.SelectedNode?.Tag);
             Assert.Equal(new PackedAssetNodeIdentity(archive, location.AssetType, location.AssetEntryName!), selected);
+            var packedDocument = studio.ActiveDocument;
+            var archiveDocument = Assert.Single(studio.Documents, document => document.Document.Kind == "asset");
+            archiveDocument.Activate();
+            Application.DoEvents();
+            Assert.Same(archiveDocument, studio.ActiveDocument);
+            packedDocument!.Activate();
+            Application.DoEvents();
+            Assert.Same(packedDocument, studio.ActiveDocument);
             Assert.Equal(sessionBytes, File.ReadAllBytes(store.FilePath));
             Assert.Equal(archiveBytes, File.ReadAllBytes(archive));
         }

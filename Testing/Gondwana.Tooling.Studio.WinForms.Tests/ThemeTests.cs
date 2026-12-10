@@ -439,10 +439,12 @@ public sealed class ThemeTests
         {
             var textFlags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter |
                 TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
-            int textWidth = TextRenderer.MeasureText(preview.TabText, font, new Size(int.MaxValue, int.MaxValue), textFlags).Width;
+            // DockHandler resolves the form's Text when TabText has not been explicitly set.
+            string title = preview.DockHandler.TabText;
+            int textWidth = TextRenderer.MeasureText(title, font, new Size(int.MaxValue, int.MaxValue), textFlags).Width;
             var tab = strip.AccessibilityObject.GetChild(0)!;
             Assert.True(tab.Bounds.Width >= textWidth + metrics.CloseIconSize + metrics.HorizontalPadding * 3);
-            Assert.Equal(preview.TabText, tab.Name);
+            Assert.Equal(title, tab.Name);
         }
 
         AssertTitleFits();
@@ -456,7 +458,7 @@ public sealed class ThemeTests
         Application.DoEvents();
         var clipped = strip.AccessibilityObject.GetChild(0)!;
         Assert.InRange(clipped.Bounds.Width, 1, strip.ClientSize.Width);
-        Assert.Equal(preview.TabText, clipped.Name);
+        Assert.Equal(preview.DockHandler.TabText, clipped.Name);
         preview.Close();
         Assert.True(preview.IsHidden);
         Assert.False(preview.IsDisposed);

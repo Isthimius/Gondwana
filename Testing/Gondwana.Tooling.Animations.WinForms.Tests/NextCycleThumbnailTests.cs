@@ -7,6 +7,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 
@@ -23,7 +24,6 @@ public sealed partial class AnimationEditorTests
             var context = new NextCycleContext(adapter, property);
             var chooser = Assert.IsType<ThumbnailPropertyEditor>(property.GetEditor(typeof(UITypeEditor)));
             var borrowed = Assert.Single(Field<List<TilesheetSource>>(editor, "_sources"));
-            var provider = adapter.Visuals!;
             TilesheetSource[] owned = [];
             AssertNextCycleColor(adapter, Color.Red);
             var service = new NextCycleEditorService(list =>
@@ -37,7 +37,7 @@ public sealed partial class AnimationEditorTests
                 Assert.Equal(Color.Blue.ToArgb(), choice.Preview.Value.Image.GetPixel(20, 8).ToArgb());
                 Assert.Same(borrowed.Image, list.Choices[list.Choices.IndexOf("actor.walk")].Preview!.Value.Image);
                 Assert.NotSame(borrowed.Image, choice.Preview.Value.Image);
-                owned = Field<List<TilesheetSource>>(provider, "_owned").ToArray();
+                owned = CachedNextCycleSources(editor);
                 Assert.Single(owned); // The two members using the second GTS share its decoded image.
                 SelectNextCycleRow(list, idle, Keys.Enter);
             });
@@ -49,7 +49,8 @@ public sealed partial class AnimationEditorTests
             Application.DoEvents();
             Assert.Equal("actor.idle", document.Definition.NextCycleKey);
             AssertNextCycleColor(adapter, Color.Blue);
-            Assert.All(owned, source => Assert.Null(source.Image));
+            Assert.All(owned, source => Assert.NotNull(source.Image));
+            Assert.Same(Assert.Single(owned).Image, adapter.Visuals!.Preview("actor.idle")!.Value.Image);
             Assert.NotNull(borrowed.Image);
             Assert.Equal(new[] { "actor.walk", "actor.idle", "actor.jump", "(self)" }, document.Definitions.Select(member => member.Key));
             document.History.Undo();
@@ -61,6 +62,124 @@ public sealed partial class AnimationEditorTests
             document.History.Redo();
             Application.DoEvents();
             Assert.Equal("actor.idle", document.Definition.NextCycleKey);
+            AssertNextCycleColor(adapter, Color.Blue);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NextCycleMetadataEditsReuseDecodedSourcesAndInvalidateOldChoices(bool packed) =>
+        WithNextCycleEditor(packed, (editor, document) =>
+        {
+            var adapter = Field<AnimationPropertyAdapter>(editor, "_propertyAdapter");
+            var packages = Field<AssetPackageCatalog>(editor, "_packages");
+            int imageReads = 0;
+            packages.OpenAssetOverride = (_, type, _) =>
+            {
+                if (type == AssetTypes.Image)
+                    imageReads++;
+
+                return null;
+            };
+
+            adapter.NextCycleKey = "actor.idle";
+            Application.DoEvents();
+            var snapshot = adapter.Visuals!;
+            var choices = snapshot.Choices(adapter.NextCycleKey);
+            int idle = choices.IndexOf("actor.idle");
+            var cached = Assert.Single(CachedNextCycleSources(editor));
+            var image = cached.Image;
+            int previousReads = imageReads;
+
+            if (packed)
+                Assert.True(previousReads > 0);
+
+            adapter.ThrottleTime = .25;
+            Assert.False(choices[idle].CanSelect);
+            Assert.Null(choices[idle].Preview);
+            Assert.Same(image, cached.Image);
+            Application.DoEvents();
+            Assert.NotSame(snapshot, adapter.Visuals);
+            Assert.Same(cached, Assert.Single(CachedNextCycleSources(editor)));
+            Assert.Same(image, adapter.Visuals!.Preview("actor.idle")!.Value.Image);
+            Assert.False(choices[0].CanSelect);
+            adapter.SelectedFrameIndex = 0;
+            adapter.DurationSeconds = .5;
+            Application.DoEvents();
+            Assert.Same(image, adapter.Visuals!.Preview("actor.idle")!.Value.Image);
+            Assert.Equal(previousReads, imageReads);
+            AssertNextCycleColor(adapter, Color.Blue);
+            editor.ReloadSources();
+            Application.DoEvents();
+            var reloaded = Assert.Single(CachedNextCycleSources(editor));
+            Assert.Null(cached.Image);
+            Assert.NotSame(image, reloaded.Image);
+            AssertNextCycleColor(adapter, Color.Blue);
+
+            if (packed)
+                Assert.True(imageReads > previousReads);
+
+            editor.Dispose();
+            Assert.Null(reloaded.Image);
+        });
+
+    [Fact]
+    public void NextCycleSourceReplacementPrunesUnusedImagesAndSaveAsReloadsTheirContext() =>
+        WithNextCycleEditor(false, (editor, document) =>
+        {
+            var adapter = Field<AnimationPropertyAdapter>(editor, "_propertyAdapter");
+            adapter.NextCycleKey = "actor.idle";
+            Application.DoEvents();
+            var cached = Assert.Single(CachedNextCycleSources(editor));
+            var image = cached.Image;
+            var idle = document.Definitions[1];
+            var literal = document.Definitions[3];
+            document.Edit(idle, "Change next cycle source", () => idle.TilesheetSources =
+                [AnimationTilesheetSourceDefinition.Loose("test-sheet", "first/sheet.gts")]);
+            Application.DoEvents();
+            AssertNextCycleColor(adapter, Color.Red);
+            Assert.Same(image, cached.Image); // The literal-key member still uses this exact source.
+            document.Edit(literal, "Change remaining cycle source", () => literal.TilesheetSources =
+                [AnimationTilesheetSourceDefinition.Loose("test-sheet", "first/sheet.gts")]);
+            Application.DoEvents();
+            Assert.Null(cached.Image);
+            Assert.Empty(CachedNextCycleSources(editor));
+            document.Edit(idle, "Restore next cycle source", () => idle.TilesheetSources =
+                [AnimationTilesheetSourceDefinition.Loose("test-sheet", "second/sheet.gts")]);
+            Application.DoEvents();
+            cached = Assert.Single(CachedNextCycleSources(editor));
+            image = cached.Image;
+            string destination = Path.Combine(document.BaseDirectory, "saved-as", "renamed.gani");
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            document.Save(destination);
+            Application.DoEvents();
+            Assert.Null(cached.Image);
+            Assert.NotSame(image, Assert.Single(CachedNextCycleSources(editor)).Image);
+            AssertNextCycleColor(adapter, Color.Blue);
+            Assert.False(document.IsDirty);
+        });
+
+    [Fact]
+    public void NextCycleUnavailablePreviewRecoversOnExplicitReload() =>
+        WithNextCycleEditor(false, (editor, document) =>
+        {
+            var adapter = Field<AnimationPropertyAdapter>(editor, "_propertyAdapter");
+            string imagePath = Path.Combine(document.BaseDirectory, "second", "sheet.png");
+            byte[] bytes = File.ReadAllBytes(imagePath);
+            File.Delete(imagePath);
+            adapter.NextCycleKey = "actor.idle";
+            Application.DoEvents();
+            var unavailable = Assert.Single(CachedNextCycleSources(editor));
+            Assert.Null(unavailable.Image);
+            Assert.Null(adapter.Visuals!.Preview("actor.idle"));
+            File.WriteAllBytes(imagePath, bytes);
+            adapter.ThrottleTime = .25;
+            Application.DoEvents();
+            Assert.Same(unavailable, Assert.Single(CachedNextCycleSources(editor)));
+            Assert.Null(adapter.Visuals!.Preview("actor.idle"));
+            editor.ReloadSources();
+            Application.DoEvents();
+            Assert.NotSame(unavailable, Assert.Single(CachedNextCycleSources(editor)));
             AssertNextCycleColor(adapter, Color.Blue);
         });
 
@@ -156,6 +275,9 @@ public sealed partial class AnimationEditorTests
             Assert.False(ambiguous.CanSelect);
             Assert.Null(ambiguous.Preview);
         });
+
+    private static TilesheetSource[] CachedNextCycleSources(AnimationEditorControl editor) =>
+        Field<List<TilesheetSource>>(Field<AnimationNextCyclePreviewCache>(editor, "_nextCyclePreviewCache"), "_owned").ToArray();
 
     private static void AssertNextCycleColor(AnimationPropertyAdapter adapter, Color expected)
     {

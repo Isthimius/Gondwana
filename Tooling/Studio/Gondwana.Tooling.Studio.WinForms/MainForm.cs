@@ -467,6 +467,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     private void RestoreSession(WorkingDirectoryRefreshDialog? progress, CancellationToken token)
     {
         int opened = 0;
+        // Restoration runs behind the progress window with this owner disabled.
+        // Publish its final active pane together instead of relying on focus events.
+        Workspace.SuspendLayout(true);
 
         try
         {
@@ -502,6 +505,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         {
             if (!_disposed)
             {
+                Workspace.ResumeLayout(performLayout: true, allWindows: true);
+
                 foreach (string path in _failedRestoreArchives)
                     _packages.Invalidate(path);
 
