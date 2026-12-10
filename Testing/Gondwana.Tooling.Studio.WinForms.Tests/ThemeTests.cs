@@ -459,7 +459,14 @@ public sealed class ThemeTests
         var clipped = strip.AccessibilityObject.GetChild(0)!;
         Assert.InRange(clipped.Bounds.Width, 1, strip.ClientSize.Width);
         Assert.Equal(preview.DockHandler.TabText, clipped.Name);
-        preview.Close();
+        // Exercise the tab close command: Form.Close bypasses DockPanel's HideOnClose behavior.
+        var bounds = strip.RectangleToClient(clipped.Bounds);
+        var mouse = new MouseEventArgs(MouseButtons.Left, 1,
+            bounds.Right - metrics.HorizontalPadding - metrics.CloseIconSize / 2,
+            bounds.Top + bounds.Height / 2, 0);
+        typeof(DocumentTabStrip).GetMethod("OnMouseDown", flags)!.Invoke(strip, [mouse]);
+        typeof(DocumentTabStrip).GetMethod("OnMouseUp", flags)!.Invoke(strip, [mouse]);
+        Application.DoEvents();
         Assert.True(preview.IsHidden);
         Assert.False(preview.IsDisposed);
     });

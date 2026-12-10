@@ -229,19 +229,50 @@ public sealed partial class CompositionTests
         toggle.PerformClick();
         Assert.NotNull(Hit(center));
 
-        Mouse("Down", center);
+        var destination = new Point(center.X + 65, center.Y + 26);
+
+        bool HasSpriteGesture() => (bool)previewType.GetProperty("HasSpriteGesture", Private)!.GetValue(preview)!;
+        bool HasMoveGuard() => typeof(SceneEditorControl).GetField("_spriteMove", Private)!.GetValue(editor) is not null;
+
+        PointF? GhostPosition() => previewType.GetField("_spriteGhost", Private)!.GetValue(preview) is
+            ValueTuple<SceneSpriteVisual, PointF> ghost ? ghost.Item2 : null;
+
+        string GestureState(string phase) =>
+            $"{phase}: owner active={ReferenceEquals(Form.ActiveForm, studio)}, scene active={ReferenceEquals(studio.ActiveDocument, sceneTab)}, " +
+            $"enabled={studio.Enabled}/{preview.Enabled}, visible={preview.Visible}, focused={preview.Focused}, capture={preview.Capture}, " +
+            $"gesture={HasSpriteGesture()}, move guard={HasMoveGuard()}, ghost={GhostPosition()?.ToString() ?? "none"}, " +
+            $"bounds={preview.ClientRectangle}, start={center}, destination={destination}.";
+
+        void BeginSpriteMove(string phase)
+        {
+            Mouse("Down", center);
+            Assert.True(preview.Capture && HasSpriteGesture() && HasMoveGuard(), GestureState(phase));
+        }
+
+        void MoveSprite(string phase)
+        {
+            Mouse("Move", destination);
+            Assert.True(preview.Capture && HasSpriteGesture() && HasMoveGuard(), GestureState(phase));
+            Assert.True(GhostPosition() is { } ghost && ghost != sprite.Position, GestureState(phase));
+        }
+
+        Assert.True(ReferenceEquals(studio.ActiveDocument, sceneTab), GestureState("Before mouse input"));
+        Assert.True(preview.ClientRectangle.Contains(center) && preview.ClientRectangle.Contains(destination),
+            GestureState("Pointer bounds"));
+        BeginSpriteMove("Click start");
         Mouse("Up", center);
         Assert.Equal(new PointF(1.25f, 1.5f), sprite.Position);
-        Mouse("Down", center);
-        Mouse("Move", new(center.X + 65, center.Y + 26));
+        BeginSpriteMove("Canceled move start");
+        MoveSprite("Canceled move preview");
         Assert.Equal(new PointF(1.25f, 1.5f), sprite.Position);
         Assert.True(Shortcut(Keys.Escape));
-        Mouse("Up", new(center.X + 65, center.Y + 26));
+        Assert.False(HasSpriteGesture(), GestureState("After Escape"));
+        Mouse("Up", destination);
         Assert.Equal(new PointF(1.25f, 1.5f), sprite.Position);
 
-        Mouse("Down", center);
-        Mouse("Move", new(center.X + 65, center.Y + 26));
-        Mouse("Up", new(center.X + 65, center.Y + 26));
+        BeginSpriteMove("Committed move start");
+        MoveSprite("Committed move preview");
+        Mouse("Up", destination);
         Assert.Equal(new PointF(3, 3), sprite.Position);
         Assert.Empty(layer.Tiles);
         Assert.True(Assert.IsType<ToolStripButton>(controls.Single(item => item.Text == "Fill")).Checked);
