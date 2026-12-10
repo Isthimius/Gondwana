@@ -1,3 +1,19 @@
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased-1">Unreleased</a></summary>
+<ul>
+<li><a href="#maintenance">Maintenance</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 # Slider.Blazor Changelog
 
 ## Unreleased

@@ -2,6 +2,44 @@
 
 All notable changes to this project will be documented in this file.
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+<li><a href="#other-changes">Other Changes</a></li>
+<li><a href="#refactor">Refactor</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v262---november-03-2026">v2.6.2</a></summary>
+<ul>
+<li><a href="#added-1">Added</a></li>
+<li><a href="#documentation">Documentation</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
+<ul>
+<li><a href="#other-changes-1">Other Changes</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 ## Historical implementation notes
 
 > Retained from the manually maintained changelog before automated release-note generation.
@@ -12,6 +50,8 @@ All notable changes to this project will be documented in this file.
 # [Unreleased]
 
 
+> **WARNING: This release contains breaking changes.**
+
 
 ## Added
 - Add manifest-based plugin packaging and discovery (#471, phase 1) ([#568](https://github.com/Isthimius/Gondwana/pull/568))
@@ -19,8 +59,8 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactoring
-- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
-- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- **[BREAKING]** Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -41,7 +81,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactor
-- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+- **[BREAKING]** Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # v2.6.2 - November 03, 2026
 
