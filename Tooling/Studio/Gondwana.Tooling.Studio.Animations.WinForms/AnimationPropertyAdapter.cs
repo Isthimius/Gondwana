@@ -4,7 +4,7 @@ using Gondwana.Tooling.Animations.Editing;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
-internal sealed class AnimationPropertyAdapter
+internal sealed partial class AnimationPropertyAdapter
 {
     private readonly AnimationDocument _document;
 

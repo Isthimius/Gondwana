@@ -186,3 +186,8 @@ redistributed license notices, and the bundle check verifies native plugins.
 `AnimationKeyConverter` reads logical choices through `IAnimationKeySource`. It includes null and unresolved current assignments, deduplicates case-insensitively, and reversibly quotes keys that would collide with the null display label.
 
 `Overlays/` owns the common overlay kinds, color settings (including the existing GTS filename and legacy fallback), legend rows and menu/color-dialog interaction. GTS and GSPR supply their own applicable geometry and visibility. Sprite authoring opts into overlays; asset previews keep their original presentation. None of these preferences is serialized into native content.
+
+Disabled legend checkboxes paint their full background before drawing their glyph
+and text, preventing stale pixels when the dropdown repaints. Rows and their
+ToolStrip hosts follow the active font and DPI so labels, swatches and color buttons
+remain aligned without changing applicability or saved overlay settings.

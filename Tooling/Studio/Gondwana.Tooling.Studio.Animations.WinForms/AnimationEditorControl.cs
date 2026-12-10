@@ -53,10 +53,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         Array.AsReadOnly(
         [
             "Tilesheets",
-            "Frame properties",
+            "Frame",
             "Preview",
             "Animation frames",
-            "Animation properties",
+            "Animation",
             "Validation"
         ]);
 
@@ -376,6 +376,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     /// <remarks>Also clears a cache supplied by the host. Does not save or change the authoring document.</remarks>
     public void ReloadSources()
     {
+        ClearNextCycleProperties();
         _packages.Clear();
         _preview.ClearSourceFrame();
 
@@ -684,8 +685,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _frames,
             BuildSequenceToolbar());
 
-        var properties = _workspace.AddPane("properties", "Animation properties", _properties);
-        var tileProperties = _workspace.AddPane("tile-properties", "Frame properties", _sourceProperties);
+        var properties = _workspace.AddPane("properties", "Animation", _properties);
+        var tileProperties = _workspace.AddPane("tile-properties", "Frame", _sourceProperties);
         var validation = _workspace.AddPane("validation", "Validation", _validation);
         _workspace.Place(preview, () => preview.Show(dock, DockState.Document));
         _workspace.Place(sources, () => sources.Show(preview.Pane, DockAlignment.Left, 360d / 1200));
@@ -906,6 +907,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void RefreshSelectedDefinition()
     {
+        ClearNextCycleProperties();
         _sourceBrowser.ShowRegion(null);
 
         foreach (var source in _sources)
@@ -929,6 +931,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void RefreshFrameList()
     {
+        RefreshNextCycleProperties();
         int selected = _frames.SelectedIndices.Count == 1
             ? _frames.SelectedIndices[0]
             : -1;
@@ -1126,6 +1129,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (disposing)
         {
             Document.Changed -= DocumentChanged;
+            ClearNextCycleProperties();
 
             _sourceBrowser.ShowRegion(null);
 

@@ -7,7 +7,10 @@ internal sealed class OverlayLegendRow : UserControl
 {
     private readonly OverlaySettings _settings;
     private readonly OverlayKind _kind;
+    private readonly TableLayoutPanel _layout;
+    private readonly CheckBox _toggle;
     private readonly Panel _swatch;
+    private readonly Button _colorButton;
 
     /// <summary>Creates an initially checked visibility toggle and a color swatch that follows shared settings.</summary>
     /// <param name="kind">Overlay whose color the swatch displays.</param>
@@ -26,21 +29,21 @@ internal sealed class OverlayLegendRow : UserControl
     {
         _kind = kind;
         _settings = settings;
-        Size = new Size(450, 32);
+        AutoScaleMode = AutoScaleMode.None; // The menu measures physical sizes for its current DPI and font.
 
-        var layout = new TableLayoutPanel
+        _layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 3,
             RowCount = 1
         };
 
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 30));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 42));
+        _layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 30));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 42));
 
-        var toggle = new OverlayCheckBox
+        _toggle = new OverlayCheckBox
         {
             Text = label,
             Checked = visible,
@@ -48,7 +51,7 @@ internal sealed class OverlayLegendRow : UserControl
             AutoSize = false
         };
 
-        toggle.CheckedChanged += (_, _) => visibilityChanged(toggle.Checked);
+        _toggle.CheckedChanged += (_, _) => visibilityChanged(_toggle.Checked);
 
         _swatch = new Panel
         {
@@ -67,7 +70,7 @@ internal sealed class OverlayLegendRow : UserControl
             e.Graphics.FillRectangle(brush, _swatch.ClientRectangle);
         };
 
-        var button = new Button
+        _colorButton = new Button
         {
             Text = "...",
             UseCompatibleTextRendering = true,
@@ -76,20 +79,37 @@ internal sealed class OverlayLegendRow : UserControl
             AccessibleName = $"Choose {label} color"
         };
 
-        ToolbarGlyphs.SetEditingGlyph(button, ToolbarGlyphs.EditingCommand.Color);
-        button.Click += (_, _) => chooseColor();
+        ToolbarGlyphs.SetEditingGlyph(_colorButton, ToolbarGlyphs.EditingCommand.Color);
+        _colorButton.Click += (_, _) => chooseColor();
 
-        layout.Controls.Add(toggle, 0, 0);
-        layout.Controls.Add(_swatch, 1, 0);
-        layout.Controls.Add(button, 2, 0);
-        Controls.Add(layout);
+        _layout.Controls.Add(_toggle, 0, 0);
+        _layout.Controls.Add(_swatch, 1, 0);
+        _layout.Controls.Add(_colorButton, 2, 0);
+        Controls.Add(_layout);
 
         ToolingAppearance.Apply(this);
+        Size = MeasureLayout(DeviceDpi, Font);
         _settings.Changed += SettingsChanged;
         SettingsChanged(this, EventArgs.Empty);
     }
 
     private void SettingsChanged(object? sender, EventArgs e) => _swatch.Invalidate();
+
+    internal Size MeasureLayout(int dpi, Font font)
+    {
+        int Px(int logical) => ToolbarSizing.Pixels(logical, dpi);
+        Font = font;
+        _layout.ColumnStyles[1].Width = Px(30);
+        _layout.ColumnStyles[2].Width = Px(42);
+        _toggle.Margin = new Padding(Px(3));
+        _swatch.Margin = new Padding(Px(4), Px(7), Px(4), Px(7));
+        _colorButton.Margin = new Padding(Px(2));
+        var toggleSize = _toggle.GetPreferredSize(Size.Empty);
+
+        return new Size(
+            Math.Max(Px(450), toggleSize.Width + _toggle.Margin.Horizontal + Px(30) + Px(42)),
+            Math.Max(Px(32), toggleSize.Height + _toggle.Margin.Vertical));
+    }
 
     private sealed class OverlayCheckBox : CheckBox
     {
@@ -104,6 +124,10 @@ internal sealed class OverlayLegendRow : UserControl
             // WinForms' flat checkbox paints disabled text with a shadow derived from
             // BackColor, ignoring the disabled ForeColor supplied by ToolingAppearance.
             // Keep this correction local to the shared legend's left-aligned toggles.
+            // ButtonBase is opaque: replacing its paint path must also erase the reused
+            // buffer, otherwise old labels and neighboring control images remain visible.
+            using var background = new SolidBrush(BackColor);
+            e.Graphics.FillRectangle(background, ClientRectangle);
             int glyphSize = ToolbarSizing.Pixels(11, DeviceDpi);
             int textLeft = glyphSize + ToolbarSizing.Pixels(4, DeviceDpi);
             var glyphBounds = new Rectangle(0, (Height - glyphSize) / 2, glyphSize, glyphSize);
@@ -117,7 +141,7 @@ internal sealed class OverlayLegendRow : UserControl
                 new Rectangle(textLeft, 0, Math.Max(0, Width - textLeft), Height),
                 ForeColor, BackColor,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
-                TextFormatFlags.HidePrefix);
+                TextFormatFlags.HidePrefix | TextFormatFlags.EndEllipsis);
         }
     }
 

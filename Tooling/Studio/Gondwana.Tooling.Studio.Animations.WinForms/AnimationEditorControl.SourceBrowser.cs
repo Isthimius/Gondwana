@@ -14,7 +14,7 @@ public sealed partial class AnimationEditorControl
         Dock = DockStyle.Fill,
         ToolbarVisible = false,
         HelpVisible = true,
-        PropertySort = PropertySort.NoSort,
+        PropertySort = PropertySort.Categorized,
         AccessibleName = "Inherited frame properties"
     };
 
