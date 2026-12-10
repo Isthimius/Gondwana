@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using System.Drawing.Drawing2D;
-using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
@@ -9,19 +7,10 @@ namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
 internal sealed class AnimationPreviewControl : Control
 {
-    private readonly System.Windows.Forms.Timer _timer = new()
-    {
-        Interval = 10
-    };
-
-    private readonly Stopwatch _clock = new();
+    private readonly AnimationPreviewPlayback _playback = new();
     private Func<AnimationFrameDefinition, FramePreview?>? _resolver;
     private AnimationDefinition? _definition;
     private string? _captionPrefix;
-    private int _index;
-    private int _direction = 1;
-    private double _lastAdvanceSeconds;
-    private bool _hiddenAtEnd;
     private float? _zoom;
     private bool _sourcePreviewActive;
     private FramePreview? _sourcePreview;
@@ -66,12 +55,12 @@ internal sealed class AnimationPreviewControl : Control
     /// <summary>
     /// Gets whether playback is active.
     /// </summary>
-    public bool IsPlaying => _timer.Enabled;
+    public bool IsPlaying => _playback.IsPlaying;
 
     /// <summary>
     /// Gets the current frame index.
     /// </summary>
-    public int CurrentFrameIndex => _index;
+    public int CurrentFrameIndex => _playback.CurrentFrameIndex;
 
     /// <summary>Gets whether a source selection is displayed instead of the animation playback frame.</summary>
     public bool IsShowingSourceFrame => _sourcePreviewActive;
@@ -94,7 +83,17 @@ internal sealed class AnimationPreviewControl : Control
         ResizeRedraw = true;
         BackColor = ToolingAppearance.Palette.Surface;
         ForeColor = ToolingAppearance.Palette.Foreground;
-        _timer.Tick += (_, _) => TickPreview();
+        _playback.CurrentFrameChanged += (_, e) =>
+        {
+            CurrentFrameChanged?.Invoke(this, e);
+            Invalidate();
+        };
+
+        _playback.PlaybackChanged += (_, e) =>
+        {
+            PlaybackChanged?.Invoke(this, e);
+            Invalidate();
+        };
     }
 
     /// <summary>Assigns the preview definition and resolver, clamps the current frame index, and requests a repaint.</summary>
@@ -109,10 +108,7 @@ internal sealed class AnimationPreviewControl : Control
         _definition = definition;
         _resolver = resolver;
         _captionPrefix = captionPrefix;
-        _hiddenAtEnd = false;
-
-        if (_index >= definition.Frames.Count)
-            _index = Math.Max(0, definition.Frames.Count - 1);
+        _playback.Configure(definition);
 
         Invalidate();
     }
@@ -128,7 +124,7 @@ internal sealed class AnimationPreviewControl : Control
         _sourcePreviewActive = true;
         _sourcePreview = preview;
         _sourcePreviewCaption = caption;
-        _hiddenAtEnd = false;
+        _playback.ClearEndState();
         Invalidate();
     }
 
@@ -161,70 +157,30 @@ internal sealed class AnimationPreviewControl : Control
     public void Play()
     {
         ClearSourceFrame();
-        CurrentFrameChanged?.Invoke(this, EventArgs.Empty);
-
-        if (_definition is null ||
-            _definition.Frames.Count == 0 ||
-            EffectiveDuration <= 0 ||
-            !double.IsFinite(EffectiveDuration))
-        {
-            Pause();
-            Invalidate();
-            return;
-        }
-
-        _hiddenAtEnd = false;
-        _clock.Restart();
-        _lastAdvanceSeconds = 0;
-        bool wasPlaying = IsPlaying;
-        _timer.Start();
+        _playback.Play();
         Invalidate();
-
-        if (!wasPlaying)
-            PlaybackChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>
-    /// Pauses playback at the current position.
-    /// </summary>
+    /// <summary>Pauses playback at the current position.</summary>
     public void Pause()
     {
-        bool wasPlaying = IsPlaying;
-        _timer.Stop();
-        _clock.Stop();
+        _playback.Pause();
         Invalidate();
-
-        if (wasPlaying)
-            PlaybackChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Resets to the first frame and forward traversal while preserving whether playback is running or paused.</summary>
+    /// <summary>Resets to the first frame while preserving whether playback is running or paused.</summary>
     public void Restart()
     {
         ClearSourceFrame();
-        _index = 0;
-        _direction = 1;
-        _hiddenAtEnd = false;
-        _lastAdvanceSeconds = 0;
-        CurrentFrameChanged?.Invoke(this, EventArgs.Empty);
+        _playback.Restart();
         Invalidate();
-
-        if (IsPlaying)
-        {
-            _clock.Restart();
-            _lastAdvanceSeconds = 0;
-        }
     }
 
     /// <summary>Pauses playback and advances once using the configured cycle traversal behavior.</summary>
     public void Step()
     {
         ClearSourceFrame();
-        Pause();
-
-        if (!Advance())
-            CurrentFrameChanged?.Invoke(this, EventArgs.Empty);
-
+        _playback.Step();
         Invalidate();
     }
 
@@ -236,112 +192,7 @@ internal sealed class AnimationPreviewControl : Control
         Invalidate();
     }
 
-    private void TickPreview()
-    {
-        if (_definition is null ||
-            _definition.Frames.Count == 0)
-        {
-            Pause();
-            return;
-        }
-
-        var throttle = EffectiveDuration;
-
-        if (throttle <= 0 || !double.IsFinite(throttle))
-        {
-            Pause();
-            return;
-        }
-
-        var elapsed = _clock.Elapsed.TotalSeconds;
-        int guard = 0;
-
-        while (elapsed - _lastAdvanceSeconds >= throttle &&
-               guard++ < 100)
-        {
-            _lastAdvanceSeconds += throttle;
-
-            if (!Advance())
-                break;
-
-            throttle = EffectiveDuration;
-
-            if (throttle <= 0 || !double.IsFinite(throttle))
-            {
-                Pause();
-                break;
-            }
-        }
-
-        Invalidate();
-    }
-
-    private double EffectiveDuration => _definition is null || _definition.Frames.Count == 0
-        ? 0
-        : _definition.Frames[_index].DurationSeconds ?? _definition.ThrottleTime;
-
-    private bool Advance()
-    {
-        if (_definition is null ||
-            _definition.Frames.Count == 0)
-        {
-            return false;
-        }
-
-        int count = _definition.Frames.Count;
-
-        switch (_definition.CycleType)
-        {
-            case CycleType.Simple:
-                if (_index < count - 1)
-                {
-                    _index++;
-                }
-                else
-                {
-                    _hiddenAtEnd = _definition.HideTileOnCycleEnd;
-                    Pause();
-                    return false;
-                }
-
-                break;
-
-            case CycleType.Repeating:
-                _index = (_index + 1) % count;
-                break;
-
-            case CycleType.PingPong:
-                if (count == 1)
-                {
-                    _index = 0;
-                }
-                else
-                {
-                    _index += _direction;
-
-                    if (_index >= count - 1)
-                    {
-                        _index = count - 1;
-                        _direction = -1;
-                    }
-                    else if (_index <= 0)
-                    {
-                        _index = 0;
-                        _direction = 1;
-                    }
-                }
-
-                break;
-
-            default:
-                Pause();
-                return false;
-        }
-
-        _hiddenAtEnd = false;
-        CurrentFrameChanged?.Invoke(this, EventArgs.Empty);
-        return true;
-    }
+    private bool Advance() => _playback.Advance();
 
     /// <inheritdoc/>
     protected override void OnPaint(PaintEventArgs e)
@@ -386,14 +237,14 @@ internal sealed class AnimationPreviewControl : Control
             return;
         }
 
-        if (_hiddenAtEnd)
+        if (_playback.IsHiddenAtEnd)
         {
             DrawMessage(graphics, "Tile hidden at end of Simple cycle.");
             return;
         }
 
         var frame = _definition.Frames[
-            Math.Clamp(_index, 0, _definition.Frames.Count - 1)];
+            Math.Clamp(CurrentFrameIndex, 0, _definition.Frames.Count - 1)];
 
         var preview = _resolver?.Invoke(frame);
 
@@ -408,7 +259,7 @@ internal sealed class AnimationPreviewControl : Control
 
         var caption =
             (_captionPrefix is null ? "" : _captionPrefix + " · ") +
-            $"Frame {_index + 1}/{_definition.Frames.Count}  " +
+            $"Frame {CurrentFrameIndex + 1}/{_definition.Frames.Count}  " +
             $"{frame.Tilesheet}:{frame.RegionName} ({frame.XTile},{frame.YTile})";
 
         DrawFrame(graphics, preview.Value, caption);
@@ -510,9 +361,7 @@ internal sealed class AnimationPreviewControl : Control
             if (_overlaySettings is not null)
                 _overlaySettings.Changed -= OverlayColorsChanged;
 
-            _timer.Stop();
-            _timer.Dispose();
-            _clock.Stop();
+            _playback.Dispose();
             _sourcePreview = null;
             _resolver = null;
             _definition = null;

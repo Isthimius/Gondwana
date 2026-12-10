@@ -98,6 +98,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<string, string?> AssetPassword { get; set; }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal ResourceAddress? StartupSource { get; set; }
+
     /// <summary>Creates the Studio workspace, discovers plugins, and selects the saved or fallback working directory.</summary>
     /// <remarks>Registers workspace restoration for the Shown event and starts layout persistence. Construct on the UI thread.</remarks>
     public MainForm() : this(loadPlugins: true) { }
@@ -500,6 +503,14 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 _output.Log,
                 document => _paths.GetValueOrDefault(SessionLocation(document))?.Activate(),
                 cancellationToken: token);
+
+            if (StartupSource is { } source)
+            {
+                token.ThrowIfCancellationRequested();
+                StartupSource = null;
+                progress?.ReportImmediately(new($"Opening source: {source.Location.AssetEntryName ?? Path.GetFileName(source.Location.Path)}"));
+                OpenSceneSource(source);
+            }
         }
         finally
         {
@@ -937,6 +948,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             {
                 sceneEditor.SaveRequestedAsync = () => SaveDocument(document);
                 sceneEditor.SetSpriteOwners(GetSpriteOwners);
+                sceneEditor.OpenSourceRequested += OpenSceneSource;
             }
 
             _documents.Add(document);
@@ -1043,6 +1055,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 model.Changed -= DependencySelectionChanged;
                 model.Changed -= SourcesChanged;
                 model.Changed -= SpriteDocumentChanged;
+
+                if (model.Editor is Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl scene)
+                    scene.OpenSourceRequested -= OpenSceneSource;
 
                 referencesMenu.Dispose();
                 _documents.Remove(document);

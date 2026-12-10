@@ -172,6 +172,7 @@ public sealed partial class SceneEditorControl
 
     private void ResourceDragEnter(object? sender, DragEventArgs e)
     {
+        CancelSpriteClickPlacement();
         ClearResourceDrop();
         e.Effect = DragDropEffects.None;
 

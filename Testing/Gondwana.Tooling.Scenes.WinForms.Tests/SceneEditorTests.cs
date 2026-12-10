@@ -616,6 +616,7 @@ public sealed partial class SceneEditorTests
                         "Scene preview",
                         "Scene structure",
                         "Selection preview",
+                        "Sprites",
                         "Tile properties",
                         "Tilesheets",
                         "Validation"

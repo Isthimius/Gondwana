@@ -24,7 +24,8 @@ public sealed partial class SceneEditorControl
         SceneLayerDefinition Layer,
         LayerPlacementGeometry Geometry,
         SpriteCandidate? SavedTemplate = null,
-        SpriteTemplateDrag? ImportedOwner = null);
+        SpriteTemplateDrag? ImportedOwner = null,
+        SpriteTemplateDrag? SavedSelection = null);
 
     private readonly record struct LayerPlacementGeometry(
         string Id,
@@ -48,10 +49,12 @@ public sealed partial class SceneEditorControl
     }
 
     private readonly AssetPackageCatalog _spriteDiscoveryPackages = new();
-    private readonly SceneSpriteArtworkCache _spriteArtwork = new();
+    private SceneSpriteArtworkCache _spriteArtwork = new();
+    private readonly List<SceneSpriteArtworkCache> _retiredSpriteArtwork = [];
     private readonly Dictionary<ResourceAddress, IReadOnlyList<SpriteDefinition>> _savedSprites = [];
     private readonly List<string> _placementDiagnostics = [];
-    private readonly HashSet<string> _explicitSpriteSources = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<ResourceAddress, string> _spriteSourceReadErrors = [];
+    private readonly Dictionary<string, string> _spriteSourcePathErrors = new(StringComparer.OrdinalIgnoreCase);
     private Func<IReadOnlyList<ISceneSpriteOwner>>? _getSpriteOwners;
     private IReadOnlyList<SceneSpriteVisual> _spriteVisuals = [];
     private SceneSpriteVisual? _selectedSprite;
@@ -78,7 +81,10 @@ public sealed partial class SceneEditorControl
     public void InvalidateSpriteOwners(bool reloadSaved = false)
     {
         if (reloadSaved)
+        {
             _spriteSourcesScanned = false;
+            _spriteSourcePreviewSignature = null;
+        }
 
         if (IsDisposed || Disposing || _refreshSpritesPending || !IsHandleCreated)
             return;
@@ -97,6 +103,7 @@ public sealed partial class SceneEditorControl
     /// <summary>Cancels an active sprite drag when the host switches or closes a document.</summary>
     public void CancelSpritePlacement()
     {
+        CancelSpriteClickPlacement();
         _preview.CancelSpriteGesture();
         _spriteMove = null;
         ClearSpriteDrop();
@@ -138,33 +145,6 @@ public sealed partial class SceneEditorControl
         bar.Items.Add(show);
         bar.SetCommandGlyph(show, ToolbarGlyphs.EditingCommand.Show, showText: true);
 
-        bar.AddCommand(
-            "Sprite Sources…",
-            ToolbarGlyphs.EditingCommand.Import,
-            (_, _) =>
-            {
-                using var dialog = new OpenFileDialog
-                {
-                    InitialDirectory = Document.BaseDirectory,
-                    Filter = "Sprite sources (*.gspr;*.gaf)|*.gspr;*.gaf",
-                    Multiselect = true,
-                    Title = "Load saved sprite previews"
-                };
-
-                if (dialog.ShowDialog(this) != DialogResult.OK)
-                    return;
-
-                foreach (var path in dialog.FileNames)
-                    _explicitSpriteSources.Add(path);
-
-                _spriteSourcesScanned = false;
-                RefreshSpriteVisuals();
-            },
-            showText: true);
-
-        var placements = new ToolStripDropDownButton("Placements");
-        placements.DropDownOpening += (_, _) => PopulatePlacements(placements);
-        bar.Items.Add(placements);
     }
 
     private ResourceAddress? SceneAddress()
@@ -179,17 +159,35 @@ public sealed partial class SceneEditorControl
 
     private void ScanSavedSprites(string? root, IReadOnlyList<ISceneSpriteOwner> owners)
     {
+        CancelSpritePlacement();
         _spriteContentRoot = root;
+        _spriteSourcePreviewSignature = null;
+        _retiredSpriteArtwork.Add(_spriteArtwork);
+        _spriteArtwork = new SceneSpriteArtworkCache();
         _spriteSourcesScanned = true;
         _spriteDiscoveryWarning = null;
         _savedSprites.Clear();
+        _spriteSourceReadErrors.Clear();
+        _spriteSourcePathErrors.Clear();
         _neighborArtwork.Clear();
         _neighborFiles = [];
         _spriteDiscoveryPackages.Clear();
 
-        var authored = Definition.SpriteSources.Select(source =>
-            AuthoringResourceResolver.SceneSpriteSource(source, Document.BaseDirectory).Location.Path).ToArray();
-        IEnumerable<string> paths = _explicitSpriteSources.Concat(authored);
+        var authored = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var source in Definition.SpriteSources)
+        {
+            try
+            {
+                authored.Add(AuthoringResourceResolver.SceneSpriteSource(source, Document.BaseDirectory).Location.Path);
+            }
+            catch (Exception ex) when (IsAuthoringException(ex))
+            {
+                _spriteDiscoveryWarning = ex.Message;
+            }
+        }
+
+        IEnumerable<string> paths = authored;
 
         if (root is not null && Directory.Exists(root))
         {
@@ -207,7 +205,7 @@ public sealed partial class SceneEditorControl
         foreach (string path in paths.Distinct(StringComparer.OrdinalIgnoreCase)
                      .OrderBy(path => path, StringComparer.Ordinal))
         {
-            bool explicitSource = _explicitSpriteSources.Contains(path) || authored.Contains(path, StringComparer.OrdinalIgnoreCase);
+            bool explicitSource = authored.Contains(path);
             var packages = explicitSource ? _packages : _spriteDiscoveryPackages;
 
             try
@@ -233,12 +231,14 @@ public sealed partial class SceneEditorControl
                     catch (Exception ex) when (IsAuthoringException(ex))
                     {
                         _spriteDiscoveryWarning = ex.Message;
+                        _spriteSourceReadErrors[address] = ex.Message;
                     }
                 }
             }
             catch (Exception ex) when (IsAuthoringException(ex) || ex is OperationCanceledException)
             {
                 _spriteDiscoveryWarning = ex.Message;
+                _spriteSourcePathErrors[path] = ex.Message;
             }
         }
     }
@@ -320,61 +320,6 @@ public sealed partial class SceneEditorControl
         return matches.SingleOrDefault();
     }
 
-    private void PopulatePlacements(ToolStripDropDownButton menu)
-    {
-        menu.DropDownItems.Clear();
-
-        if (_selectedLayer is not { } layer)
-            return;
-
-        var available = new ToolStripMenuItem("Place template");
-        menu.DropDownItems.Add(available);
-        var templates = Candidates(LiveOwners()).ToArray();
-
-        foreach (var template in templates)
-        {
-            available.DropDownItems.Add(template.Address.ToString(), null, (_, _) =>
-            {
-                try
-                {
-                    Document.PlaceTemplate(layer, template.Address, PointF.Empty);
-                    RefreshSpriteVisuals();
-                }
-                catch (Exception ex) when (IsAuthoringException(ex))
-                {
-                    UpdateSpriteStatus(ex.Message);
-                }
-            });
-        }
-
-        foreach (var placement in layer.Sprites)
-        {
-            var item = new ToolStripMenuItem(placement.Nickname ?? placement.TemplateKey ?? placement.Id.ToString());
-            menu.DropDownItems.Add(item);
-            item.DropDownItems.Add("Edit", null, (_, _) =>
-            {
-                SpriteCandidate? template = null;
-
-                try
-                {
-                    if (placement.TemplateKey is { } key)
-                        template = FindTemplate(key, templates);
-                }
-                catch (Exception ex) when (IsAuthoringException(ex))
-                {
-                    UpdateSpriteStatus(ex.Message);
-                }
-
-                EditPlacement(layer, placement, template?.Member);
-            });
-            item.DropDownItems.Add("Remove", null, (_, _) =>
-            {
-                Document.RemovePlacement(layer, placement);
-                RefreshSpriteVisuals();
-            });
-        }
-    }
-
     private void RefreshSpriteVisuals()
     {
         var owners = LiveOwners();
@@ -441,6 +386,13 @@ public sealed partial class SceneEditorControl
         _spriteSelection = _selectedSprite;
         _preview.SetSprites(visuals);
         _preview.SelectSprite(_selectedSprite);
+
+        foreach (var previousArtwork in _retiredSpriteArtwork)
+            previousArtwork.Dispose();
+
+        _retiredSpriteArtwork.Clear();
+        RefreshSpriteSources();
+        RefreshSpriteStructureNodes();
         UpdateSpriteStatus();
         UpdateValidation();
     }
@@ -468,6 +420,7 @@ public sealed partial class SceneEditorControl
     {
         _selectedSprite = _spriteSelection = visual;
         _spriteMove = visual is null ? null : (visual, new LayerPlacementGeometry(visual.Layer));
+        SynchronizeSpriteStructureSelection(visual);
         UpdateSpriteStatus();
         return visual is not null;
     }
@@ -507,21 +460,27 @@ public sealed partial class SceneEditorControl
         return member is null ? null : new(drag.Address, member, owner);
     }
 
-    private bool SpriteOwnerIsCurrent(PlacementGesture gesture) =>
-        !gesture.Data.IsImported
-            ? gesture.Data.Payload is { } live && ResolveLiveSprite(live) is not null
-            : gesture.ImportedOwner is { } local
-                ? ResolveLiveSprite(local) is not null
-                : !LiveOwners().Any(owner => Owns(owner, gesture.Data.Address));
+    private bool SpriteOwnerIsCurrent(PlacementGesture gesture)
+    {
+        if (!gesture.Data.IsSavedTemplateSource)
+            return gesture.Data.Payload is { } live && ResolveLiveSprite(live) is not null;
+
+        var owner = LiveOwners().SingleOrDefault(item => Owns(item, gesture.Data.Address));
+
+        return gesture.ImportedOwner is { } local
+            ? owner is not null && owner.CanPlace && ReferenceEquals(owner.Session, local.Session) &&
+              owner.Revision == local.Revision
+            : owner is null;
+    }
 
     private SpriteCandidate? ResolveDraggedSprite(PlacementGesture gesture)
     {
         var data = gesture.Data;
 
-        if (data.Payload is not { } drag)
+        if ((gesture.SavedSelection ?? data.Payload) is not { } drag)
             return null;
 
-        if (!data.IsImported)
+        if (!data.IsSavedTemplateSource)
             return ResolveLiveSprite(drag);
 
         var address = drag.Address;
@@ -538,7 +497,9 @@ public sealed partial class SceneEditorControl
             return null;
 
         // A local editor remains authoritative for its live content and session guards.
-        return gesture.ImportedOwner is { } owner ? ResolveLiveSprite(owner) : new(address, member, null);
+        return gesture.ImportedOwner is { } owner
+            ? ResolveLiveSprite(new SpriteTemplateDrag(address, owner.Session, owner.Revision))
+            : new(address, member, null);
     }
 
     private bool CommitSpritePlacement(PlacementGesture gesture, PointF position, bool requireSelection)
@@ -558,6 +519,7 @@ public sealed partial class SceneEditorControl
                 return false;
 
             var placement = Document.PlaceTemplate(gesture.Layer, template.Address, position);
+            _structureSpriteSelection = new(gesture.Layer, placement);
             _spriteSelection = CreateVisual(placement, gesture.Layer, template);
             RefreshSpriteVisuals();
             return true;
@@ -579,12 +541,23 @@ public sealed partial class SceneEditorControl
         {
             var reads = data.BeginRead();
             var target = SceneAddress();
-            var owner = data.IsImported ? LiveOwners().SingleOrDefault(item => Owns(item, data.Address)) : null;
+            var owner = data.IsSavedTemplateSource ? LiveOwners().SingleOrDefault(item => Owns(item, data.Address)) : null;
             var guard = owner is null ? null : new SpriteTemplateDrag(data.Address, owner.Session, owner.Revision);
             var gesture = new PlacementGesture(data, reads, Definition, target, layer, new(layer), ImportedOwner: guard);
 
             if (target is not null)
                 reads.Observe(target.Location.Path);
+
+            if (data.IsSavedTemplateSource && data.Payload is null)
+            {
+                if (!PlacementTargetIsCurrent(gesture, requireSelection: true) || !SpriteOwnerIsCurrent(gesture))
+                    return;
+
+                _spriteDrop = gesture;
+                _dropSpriteVisual = null;
+                SpriteDragOver(e);
+                return;
+            }
 
             if (ResolveDraggedSprite(gesture) is not { } template ||
                 !PlacementTargetIsCurrent(gesture, requireSelection: true))
@@ -596,7 +569,7 @@ public sealed partial class SceneEditorControl
             if (!PlacementTargetIsCurrent(gesture, requireSelection: true) || !SpriteOwnerIsCurrent(gesture))
                 return;
 
-            _spriteDrop = gesture with { SavedTemplate = data.IsImported ? template : null };
+            _spriteDrop = gesture with { SavedTemplate = data.IsSavedTemplateSource ? template : null };
             _dropSpriteVisual = visual;
             SpriteDragOver(e);
         }
@@ -620,11 +593,11 @@ public sealed partial class SceneEditorControl
                 !PlacementTargetIsCurrent(gesture, requireSelection: true) || !SpriteOwnerIsCurrent(gesture))
                 return false;
 
-            if (gesture.Data.IsImported)
+            if (gesture.Data.IsSavedTemplateSource)
             {
                 gesture.Reads.Verify();
 
-                if (gesture.SavedTemplate is null)
+                if (gesture.SavedTemplate is null && gesture.Data.Payload is not null)
                     return false;
             }
 
@@ -654,9 +627,33 @@ public sealed partial class SceneEditorControl
         bool valid = SpriteDropPosition(gesture, e, out var position);
         ClearSpriteDrop();
 
-        e.Effect = valid && CommitSpritePlacement(gesture!, position, requireSelection: true)
-            ? DragDropEffects.Copy
-            : DragDropEffects.None;
+        e.Effect = DragDropEffects.None;
+
+        if (!valid || gesture is null)
+            return;
+
+        try
+        {
+            if (gesture.Data.IsSavedTemplateSource && gesture.Data.Payload is null)
+            {
+                var resolver = new AuthoringResourceResolver(_packages, gesture.Reads.Observe);
+
+                if (gesture.Data.Resolve(this, resolver) is not SpriteTemplateDrag selected)
+                    return;
+
+                gesture = gesture with { SavedSelection = selected };
+            }
+
+            if (CommitSpritePlacement(gesture, position, requireSelection: true))
+                e.Effect = DragDropEffects.Copy;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (IsAuthoringException(ex))
+        {
+            UpdateSpriteStatus(ex.Message);
+        }
     }
 
     private void ClearSpriteDrop()
@@ -673,7 +670,13 @@ public sealed partial class SceneEditorControl
     private void DisposeSpritePreview()
     {
         CancelSpritePlacement();
+        DisposeSpriteSources();
         _spriteArtwork.Dispose();
+
+        foreach (var previousArtwork in _retiredSpriteArtwork)
+            previousArtwork.Dispose();
+
+        _retiredSpriteArtwork.Clear();
         _spriteDiscoveryPackages.Dispose();
     }
 }

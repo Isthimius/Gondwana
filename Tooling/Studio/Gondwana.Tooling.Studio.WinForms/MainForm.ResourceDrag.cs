@@ -50,6 +50,9 @@ public sealed partial class MainForm
             address,
             (owner, resolver) =>
                 PickMember(owner, address, resolver) is { } selected ? new(selected) : null),
+        AssetTypes.SpriteDefinition => ResourceDragData.CreateSavedTemplateSource(
+            address,
+            (owner, resolver) => PickMember(owner, address, resolver)),
         AssetTypes.SceneDefinition => new ResourceDragData<SceneLayerDrag>(
             address,
             (owner, resolver) =>
@@ -58,7 +61,7 @@ public sealed partial class MainForm
     };
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    internal Func<IWin32Window, string, IReadOnlyList<string>, string?> ChooseDragItem { get; set; } = ChooseItem;
+    internal Func<IWin32Window, string, IReadOnlyList<string>, string?> ChooseDragItem { get; set; } = ResourceDragItemPicker.Choose;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<IWin32Window, long, long, Point?> ChooseDragCoordinates { get; set; } = ChooseCoordinates;
@@ -122,21 +125,6 @@ public sealed partial class MainForm
         return ChooseDragItem(owner, "Choose a scene layer to assign", layers) is { } layer
             ? new(selected, layer)
             : null;
-    }
-
-    private static string? ChooseItem(IWin32Window owner, string title, IReadOnlyList<string> choices)
-    {
-        using var dialog = CreateDragPicker(title);
-        var items = new ListBox { Dock = DockStyle.Fill, HorizontalScrollbar = true };
-        items.Items.AddRange(choices.Cast<object>().ToArray());
-        var accept = AddPickerButtons(dialog);
-        accept.Enabled = false;
-        items.SelectedIndexChanged += (_, _) => accept.Enabled = items.SelectedIndex >= 0;
-        items.DoubleClick += (_, _) => accept.PerformClick();
-        dialog.Controls.Add(items);
-        items.BringToFront();
-        ToolingAppearance.Apply(dialog);
-        return dialog.ShowDialog(owner) == DialogResult.OK ? items.SelectedItem as string : null;
     }
 
     private static Point? ChooseCoordinates(IWin32Window owner, long columns, long rows)
@@ -258,28 +246,4 @@ public sealed partial class MainForm
         return dialog;
     }
 
-    private static Form CreateDragPicker(string title) => new()
-    {
-        Text = title,
-        ClientSize = new Size(440, 300),
-        StartPosition = FormStartPosition.CenterParent,
-        ShowInTaskbar = false,
-        MinimizeBox = false,
-        MaximizeBox = false
-    };
-
-    private static Button AddPickerButtons(Form dialog)
-    {
-        var bar = new FlowLayoutPanel
-        { Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft };
-
-        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
-        var accept = new Button { Text = "Assign", DialogResult = DialogResult.OK, AutoSize = true };
-        ToolbarGlyphs.SetEditingGlyph(cancel, ToolbarGlyphs.EditingCommand.Cancel);
-        bar.Controls.AddRange([cancel, accept]);
-        dialog.Controls.Add(bar);
-        dialog.CancelButton = cancel;
-        dialog.AcceptButton = accept;
-        return accept;
-    }
 }

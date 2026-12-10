@@ -112,6 +112,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             "Scene preview",
             "Tilesheets",
             "Animations",
+            "Sprites",
             "Selection preview",
             "Paint source preview",
             "Scene Layer properties",
@@ -263,16 +264,23 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             };
 
             layerImages.Images.Add(layerIcon);
+            var spriteIcon = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, "icons8-frodo.png", layerIconPixels);
+
+            if (spriteIcon is not null)
+                layerImages.Images.Add("sprite", spriteIcon);
+
             _structure.ImageList = layerImages;
             _structure.Disposed += (_, _) =>
             {
                 layerImages.Dispose();
                 layerIcon.Dispose();
+                spriteIcon?.Dispose();
             };
         }
 
         _structure.AfterSelect += (_, _) => StructureSelectionChanged();
         _structure.AfterCheck += StructureLayerCheckChanged;
+        WireSpriteStructure();
 
         AnimationTree.NodeMouseDoubleClick += (_, e) =>
         {
@@ -291,6 +299,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         WireResourceDragDrop();
         WireSpritePlacement();
+        WireSpriteClickPlacement();
         _preview.NavigationKey += NavigateSelection;
         _properties.Enter += (_, _) => _preview.CancelGesture();
         _tileProperties.Enter += (_, _) => _preview.CancelGesture();
@@ -441,6 +450,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             lines.Add("WARNING: Resource drop rejected. " + _resourceDropError);
 
         lines.AddRange(_placementDiagnostics);
+        lines.AddRange(_spriteSourceDiagnostics);
         lines.AddRange(_sourceDiagnostics);
         lines.AddRange(_declaredSourceDiagnostics.Values);
 
@@ -596,6 +606,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             _animationBrowser,
             BuildAnimationToolbar());
 
+        var sprites = _workspace.AddPane(
+            "gspr-sources",
+            "Sprites",
+            BuildSpriteSourcesContent());
+        sprites.DockStateChanged += (_, _) => UpdateSpriteSourcePreviewVisibility();
+
         var selectionPreview = _workspace.AddPane(
             "selection-preview",
             "Selection preview",
@@ -637,6 +653,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                      preview,
                      gts,
                      animations,
+                     sprites,
                      selectionPreview,
                      paintSourcePreview,
                      properties,
@@ -653,6 +670,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _workspace.Place(tileProperties, () => tileProperties.Show(properties.Pane, DockAlignment.Bottom, .52));
         _workspace.Place(gts, () => gts.Show(structure.Pane, DockAlignment.Bottom, .72));
         _workspace.Place(animations, () => animations.Show(preview.Pane, DockAlignment.Bottom, .34));
+        _workspace.Place(sprites, () => sprites.Show(gts.Pane, null));
         _workspace.Place(validation, () => validation.Show(tileProperties.Pane, DockAlignment.Bottom, .28));
         _workspace.Place(selectionPreview, () => selectionPreview.Show(animations.Pane, DockAlignment.Right, .5));
         _workspace.Place(paintSourcePreview, () => paintSourcePreview.Show(gts.Pane, DockAlignment.Bottom, .38));
@@ -694,6 +712,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             button.Click += (_, _) =>
             {
                 _preview.CancelGesture();
+                CancelSpritePlacement();
                 ClearMultiSelection();
                 ActiveTool = tool;
                 _preview.RequireSelectedLayer = tool != SceneEditorTool.Select;
@@ -1051,7 +1070,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     {
         CancelSpritePlacement();
         _preview.SetSprites([]);
-        _spriteArtwork.Dispose();
         InvalidateSpriteOwners(reloadSaved: true);
         _preview.CancelGesture();
         ClearMultiSelection();
@@ -1429,6 +1447,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (!ReferenceEquals(_selectedLayer, layer))
         {
             _preview.CancelGesture();
+            CancelSpriteClickPlacement();
             preserveSelection = false;
         }
 
@@ -1478,6 +1497,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             layer,
             (int)_tileX.Value,
             (int)_tileY.Value);
+        UpdateSpriteSourceCommands();
     }
 
     private void ClampTileSelection()
@@ -1623,6 +1643,16 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (_refreshingStructure)
             return;
 
+        if (_structure.SelectedNode?.Tag is SpritePlacementNode placement)
+        {
+            SelectStructureSprite(placement);
+            return;
+        }
+
+        _structureSpriteSelection = null;
+        CancelSpritePlacement();
+        ClearPreviewSpriteSelection();
+
         if (!ReferenceEquals(_structure.SelectedNode?.Tag, _selectedLayer))
             ClearResourceDrop();
 
@@ -1638,6 +1668,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         }
 
         RefreshPreview();
+        UpdateSpriteSourceCommands();
     }
 
     /// <summary>Selects an owned definition and refreshes its source previews and controls without reloading or saving the document.</summary>
@@ -1708,7 +1739,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         try
         {
-            object? selected = _structure.SelectedNode?.Tag;
+            object? selected = _structureSpriteSelection ?? _structure.SelectedNode?.Tag;
+            var expandedLayers = _structure.Nodes.Count == 0
+                ? new HashSet<SceneLayerDefinition>()
+                : _structure.Nodes[0].Nodes.Cast<TreeNode>()
+                    .Where(node => node.IsExpanded && node.Tag is SceneLayerDefinition)
+                    .Select(node => (SceneLayerDefinition)node.Tag).ToHashSet();
 
             // Discard viewer-only state for deleted layers and removed scene members.
             var currentLayers = Document.Definitions.SelectMany(definition => definition.Layers).ToHashSet();
@@ -1736,18 +1772,23 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 foreach (var layer in Definition.Layers
                              .OrderBy(layer => layer.ZOrder))
                 {
-                    root.Nodes.Add(
-                        new TreeNode(
+                    var layerNode = new TreeNode(
                             $"{LayerLabel(layer)}  [{layer.Columns}×{layer.Rows}]  Z={layer.ZOrder}")
                         {
                             Tag = layer,
                             Checked = IsLayerVisibleInPreview(layer),
                             ToolTipText = "Toggle this layer in the preview only; does not change the GSCN"
-                        });
+                        };
+                    root.Nodes.Add(layerNode);
+                    AddSpriteStructureNodes(layerNode, layer);
+
+                    if (expandedLayers.Contains(layer) || layer.Sprites.Count > 0 && selected is null)
+                        layerNode.Expand();
                 }
 
                 _structure.Nodes.Add(root);
                 root.Expand();
+                HideSpriteStructureCheckboxes();
             }
             finally
             {
@@ -1755,17 +1796,24 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 _syncingStructureChecks = false;
             }
 
-            if (selected is SceneLayerDefinition selectedLayer &&
+            if (selected is SpritePlacementNode selectedPlacement &&
+                CurrentSpritePlacement(selectedPlacement) is { } current)
+            {
+                _structureSpriteSelection = current;
+                SelectSpriteStructureNode(current);
+            }
+            else if (selected is SceneLayerDefinition selectedLayer &&
                 Definition.Layers.Contains(selectedLayer))
             {
                 SelectLayerNode(selectedLayer);
             }
             else if (_structure.Nodes.Count > 0)
             {
+                _structureSpriteSelection = null;
                 _structure.SelectedNode = _structure.Nodes[0];
             }
 
-            _properties.SelectedObject = _structure.SelectedNode?.Tag is { } target
+            _properties.SelectedObject = StructurePropertyTarget(_structure.SelectedNode?.Tag) is { } target
                 ? new ScenePropertyView(Document, target)
                 : null;
         }
@@ -2069,6 +2117,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     /// <inheritdoc/>
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (keyData == Keys.Escape && _preview.HasSpritePlacement)
+        {
+            CancelSpriteClickPlacement();
+            return true;
+        }
+
         if (keyData == Keys.Escape && _preview.HasGesture)
         {
             _preview.CancelGesture();

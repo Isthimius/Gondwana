@@ -339,11 +339,54 @@ outline continues to mark the fixed grid cell. Source GTS thumbnails and source
 atlas slicing are unchanged. GSCN stores the orientation per tile, with Identity
 as the default for older documents.
 
-## Place and move sprites
+## Sprite sources and placements
 
-**Show Sprites** displays visible placements from the selected GSCN. Select the destination layer, then use **Placements > Place template** to select a GSPR template from a loose file or GAF. Using **Drag template** on an open GSPR's Template preview toolbar creates a fresh placement in Studio or between standalone tools. Save template changes before dragging between applications. Repeated drops create independent IDs. GSPR owns the sprite configuration; GSCN owns its placements, template references and explicit instance overrides. The scene records the source archive, entry and logical template key when applicable.
+The **Sprites** pane sits beside **Tilesheets** and **Animations**. It lists the
+GSPR template members associated with the selected scene definition, including
+unresolved templates referenced by existing placements. Entries show the logical
+template key, exact loose file or typed GAF entry, thumbnail, and placement count
+across every layer. Missing, unreadable, and ambiguous sources remain visible with
+diagnostics.
 
-Use the placement menu to edit an instance, including invisible placements. Change its nickname, layer, position or individual template overrides. Resetting an override restores inheritance. Dragging a visible sprite moves it on its layer. Hold **Alt** for fractional coordinates. Placement edits, removal, undo, redo and save belong to the GSCN document.
+Use **Add GSPR…** or **Add from GAF…** to select source members. Adding a source is
+an undoable edit to the scene's `SpriteSources` collection; Save persists it even
+when no instance uses that template yet. Adding the same member from the same
+source again is a no-op. A different source claiming the same case-insensitive
+template key reports a conflict. **Remove** removes an unused association; its
+tooltip explains when placements still use it. Removing a placement retains its
+source for reuse.
+
+Selecting a template shows its preview with Fit/zoom and animation Play/Pause.
+These controls change only preview state. **Open source**, or double-clicking a
+template, opens the exact document and selects its member. Studio activates an
+existing document tab when available. The standalone Scene editor launches Studio
+for this command so packed and loose members use the same complete editing and
+save workflow; an unavailable Studio installation is reported.
+
+Select a destination layer, select a valid template, and click **Place**. Move the
+pointer over **Scene preview** to position its ghost, then click to create one
+instance. **Escape** cancels. Dragging a source row into Scene preview uses the
+same placement rules. **Drag template** in an open GSPR editor also works in
+Studio and between standalone tools; save changes before dragging between
+applications. Default placement snaps to the layer grid; hold **Alt** for
+fractional coordinates. Each placement receives a fresh ID. Importing an
+unassociated template and placing it is one Undo action.
+
+**Scene structure** lists each instance under its owning layer, including hidden
+and unresolved instances. Selecting a visible sprite in Scene preview selects
+its tree node and owning layer; selecting its node selects the same instance.
+The instance context menu provides **Edit placement**, **Duplicate placement**,
+**Remove placement**, and **Select template source**. Duplication keeps the same
+template and copies instance overrides independently, with a fresh ID and a
+one-cell offset in both grid directions.
+
+**Edit placement** retains the Placement, Overrides, and Effective configuration
+views. Change the nickname, position, layer, or individual template overrides;
+**Inherit selected property** restores inheritance. **Show Sprites** on Scene
+preview controls their display. Dragging a visible sprite moves it on its owning
+layer. Placement edits, source associations, removal, undo, redo, and save belong
+to the GSCN document. GSPR owns the reusable sprite configuration; GSCN owns the
+placements, exact template-source references, and explicit instance overrides.
 
 ## Scene Preview and View Scene
 

@@ -254,7 +254,17 @@ internal sealed partial class MainForm : Form
                 case ".gani":
                     EnsureEditor().AddAnimationSources([path]);
                     break;
+                case ".gspr":
+                    EnsureEditor().Editor.AddSpriteSources([path]);
+                    break;
             }
+        };
+
+        _tree.ItemDrag += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && e.Item is TreeNode { Tag: string path } &&
+                string.Equals(Path.GetExtension(path), ".gspr", StringComparison.OrdinalIgnoreCase))
+                _tree.DoDragDrop(CreateSpriteSourceDrag(path), DragDropEffects.Copy);
         };
 
         NavigationSizing.Attach(_tree);
@@ -420,7 +430,8 @@ internal sealed partial class MainForm : Form
 
         return extension.Equals(".gscn", StringComparison.OrdinalIgnoreCase) ||
                extension.Equals(".gts", StringComparison.OrdinalIgnoreCase) ||
-               extension.Equals(".gani", StringComparison.OrdinalIgnoreCase);
+               extension.Equals(".gani", StringComparison.OrdinalIgnoreCase) ||
+               extension.Equals(".gspr", StringComparison.OrdinalIgnoreCase);
     }
 
     private void OpenFiles()
@@ -515,8 +526,13 @@ internal sealed partial class MainForm : Form
     private SceneEditorDocument ShowDocument(SceneDocument document)
     {
         var editor = new SceneEditorDocument(document, SaveDocument);
+        editor.Editor.OpenSourceRequested += OpenSource;
         _documents.Add(editor);
-        editor.Disposed += (_, _) => _documents.Remove(editor);
+        editor.Disposed += (_, _) =>
+        {
+            editor.Editor.OpenSourceRequested -= OpenSource;
+            _documents.Remove(editor);
+        };
         editor.Show(_dock, DockState.Document);
         _statusBar.RefreshStatus();
         MonitorDocument(editor);

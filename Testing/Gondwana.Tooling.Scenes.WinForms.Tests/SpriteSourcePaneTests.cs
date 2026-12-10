@@ -1,0 +1,234 @@
+using System.Reflection;
+using Gondwana.Assets;
+using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Drawing.Sprites.GSPR;
+using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Scenes.Editing;
+using Gondwana.Tooling.Sprites.Editing;
+using Gondwana.Tooling.Studio.Animations.WinForms;
+
+namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
+
+public sealed partial class SceneEditorTests
+{
+    [Fact]
+    public void SpritesPanePersistsUnusedSourcesWithoutDiscoveringUnrelatedRowsOrDirtyingOnSelection() =>
+        WithResourceDropEditor((editor, _, root) =>
+        {
+            var document = editor.Document;
+            var scene = document.Definition;
+            string path = Path.Combine(root, "actors.gspr");
+            SpriteDefinitionSerializer.Instance.Save(path, new SpriteDefinition { Key = "guard" });
+            SpriteDefinitionSerializer.Instance.Save(Path.Combine(root, "ambient.gspr"), new SpriteDefinition { Key = "ambient" });
+            document.Save(Path.Combine(root, "scene.gscn"));
+
+            editor.AddSpriteSources([path]);
+            var source = Assert.Single(scene.SpriteSources);
+            Assert.Equal("guard", source.TemplateKey);
+            Assert.Empty(scene.Layers.SelectMany(layer => layer.Sprites));
+            var tree = SpriteSourceTree(editor);
+            var row = Assert.Single(SpriteSourceNodes(tree));
+            Assert.StartsWith("guard", row.Text);
+            Assert.Contains("0 placements", row.Text);
+            Assert.True(document.IsDirty);
+
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Empty(scene.SpriteSources);
+            Assert.Empty(SpriteSourceNodes(tree));
+            Assert.False(document.IsDirty);
+            document.History.Redo();
+            Application.DoEvents();
+            Assert.Equal("guard", Assert.Single(scene.SpriteSources).TemplateKey);
+            document.Save(document.FilePath!);
+
+            ResourceAddress? opened = null;
+            editor.OpenSourceRequested += address => opened = address;
+            tree.SelectedNode = Assert.Single(SpriteSourceNodes(tree));
+            tree.ContextMenuStrip!.Items.Cast<ToolStripItem>().Single(item => item.Text == "Open source").PerformClick();
+            Assert.Equal(new ResourceAddress(new AssetLocation(AssetTypes.SpriteDefinition, path), "guard"), opened);
+            Assert.False(document.IsDirty);
+            Assert.Empty(scene.Layers.SelectMany(layer => layer.Sprites));
+
+            var other = document.AddDefinition();
+            Application.DoEvents();
+            Assert.Same(other, document.Definition);
+            Assert.Empty(SpriteSourceNodes(tree));
+            editor.SelectDefinition(scene);
+            Application.DoEvents();
+            Assert.StartsWith("guard", Assert.Single(SpriteSourceNodes(tree)).Text);
+        });
+
+    [Fact]
+    public void MissingSourceRemainsVisibleAndHiddenLayerPlacementPreventsRemoval() =>
+        WithResourceDropEditor((editor, _, root) =>
+        {
+            var document = editor.Document;
+            var layer = document.Definition.Layers[0];
+            layer.Visible = false;
+            var address = new ResourceAddress(new AssetLocation(AssetTypes.SpriteDefinition,
+                Path.Combine(root, "missing.gspr")), "lost.guard");
+            var placement = document.PlaceTemplate(layer, address, new PointF(3, 4));
+            editor.InvalidateSpriteOwners(reloadSaved: true);
+            Application.DoEvents();
+            var tree = SpriteSourceTree(editor);
+            tree.SelectedNode = Assert.Single(SpriteSourceNodes(tree));
+            var remove = SpriteSourceCommand(editor, "RemoveSpriteSource");
+            Assert.Contains("1 placement", tree.SelectedNode.Text);
+            Assert.Contains("lost.guard", tree.SelectedNode.ToolTipText);
+            Assert.False(remove.Enabled);
+            Assert.Equal("Used by 1 sprite placements.", remove.ToolTipText);
+            Assert.False(SpriteSourceCommand(editor, "PlaceSpriteTemplate").Enabled);
+            Assert.Contains("missing", Descendants(editor).OfType<TextBox>().Single(box => box.Name == "SpriteSourceDetails").Text,
+                StringComparison.OrdinalIgnoreCase);
+
+            document.RemovePlacement(layer, placement);
+            Application.DoEvents();
+            Assert.True(remove.Enabled);
+            remove.PerformClick();
+            Application.DoEvents();
+            Assert.Empty(document.Definition.SpriteSources);
+            Assert.Empty(layer.Sprites);
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Single(document.Definition.SpriteSources);
+            Assert.Empty(layer.Sprites);
+        });
+
+    [Fact]
+    public void SpriteTemplatePreviewUsesExactAnimationSourceAndReloadsArtworkWithoutChangingPlaybackPreference() =>
+        WithResourceDropEditor((editor, _, root) =>
+        {
+            string authored = Path.Combine(root, "authored");
+            string ambient = Path.Combine(root, "ambient");
+            Directory.CreateDirectory(authored);
+            Directory.CreateDirectory(ambient);
+            WriteSpritePreviewAnimation(authored, Color.Red);
+            WriteSpritePreviewAnimation(ambient, Color.Blue);
+            string templatePath = Path.Combine(root, "actors.gspr");
+            var template = new SpriteDefinition
+            {
+                Key = "guard",
+                AnimationKey = "walk",
+                StartAnimation = true,
+                Rotation = 25f,
+                RenderSize = new Size(40, 24),
+                AnimationSources = [SpriteAnimationSourceDefinition.Loose("walk", "authored/walk.gani")]
+            };
+            SpriteDefinitionSerializer.Instance.Save(templatePath, template);
+            var document = editor.Document;
+            document.SetLooseAnimationSource("walk", Path.Combine(ambient, "walk.gani"));
+            editor.ReloadSources();
+            editor.AddSpriteSources([templatePath]);
+            document.Save(Path.Combine(root, "scene.gscn"));
+            Application.DoEvents();
+            Assert.Equal(Color.Red.ToArgb(), SpritePreviewSheets(editor).Single().Image!.GetPixel(0, 0).ToArgb());
+            var playback = SpriteSourceField<AnimationPreviewPlayback>(editor, "_spriteSourcePlayback");
+            var play = SpriteSourceField<ToolStripButton>(editor, "_spriteSourcePlay");
+
+            if (!playback.IsPlaying)
+                play.PerformClick();
+
+            play.PerformClick();
+            Assert.False(playback.IsPlaying);
+            Assert.False(SpriteSourceField<bool>(editor, "_spriteSourcePlaybackRequested"));
+            playback.Step();
+            Assert.Equal(1, playback.CurrentFrameIndex);
+            Assert.False(document.IsDirty);
+
+            WriteSpritePreviewAnimation(authored, Color.Lime);
+            editor.ReloadSources();
+            Application.DoEvents();
+            Assert.Equal(Color.Lime.ToArgb(), SpritePreviewSheets(editor).Single().Image!.GetPixel(0, 0).ToArgb());
+            Assert.False(playback.IsPlaying);
+            Assert.False(SpriteSourceField<bool>(editor, "_spriteSourcePlaybackRequested"));
+            Assert.False(document.IsDirty);
+            var saved = SpriteDefinitionSerializer.Instance.Load(templatePath);
+            Assert.Equal(25f, saved.Rotation);
+            Assert.Equal(new Size(40, 24), saved.RenderSize);
+            Assert.Empty(document.Definition.Layers.SelectMany(layer => layer.Sprites));
+        });
+
+    [Fact]
+    public void SpriteSourceThumbnailsKeepBackingBitmapsAliveBeforeNativeHandlesExist() => RunSta(() =>
+    {
+        string root = Path.Combine(Path.GetTempPath(), "GscnSpriteSources-" + Guid.NewGuid());
+        Directory.CreateDirectory(root);
+
+        try
+        {
+            WriteSpritePreviewAnimation(root, Color.Orange);
+            string path = Path.Combine(root, "actor.gspr");
+            SpriteDefinitionSerializer.Instance.Save(path, new SpriteDefinition
+            {
+                Key = "guard",
+                Frame = new() { Tilesheet = "atlas", RegionName = "body" },
+                TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("atlas", "atlas.gts")]
+            });
+            var document = SceneDocument.Create(root);
+            document.AddLayer();
+            document.AddSpriteSource(new ResourceAddress(new AssetLocation(AssetTypes.SpriteDefinition, path), "guard"));
+            using var editor = new SceneEditorControl(document);
+            typeof(SceneEditorControl).GetMethod("RefreshSpriteVisuals", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(editor, null);
+            var tree = SpriteSourceTree(editor);
+            Assert.Single(SpriteSourceNodes(tree));
+            Assert.True(tree.ImageList!.Images.Count > 1);
+            Assert.NotEqual(IntPtr.Zero, tree.ImageList.Handle);
+            using var thumbnail = new Bitmap(tree.ImageList.Images[1]);
+            Assert.Equal(Color.Orange.ToArgb(), thumbnail.GetPixel(thumbnail.Width / 2, thumbnail.Height / 2).ToArgb());
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    });
+
+    private static TreeView SpriteSourceTree(SceneEditorControl editor) =>
+        Descendants(editor).OfType<TreeView>().Single(tree => tree.Name == "SpriteSources");
+
+    private static TreeNode[] SpriteSourceNodes(TreeView tree) =>
+        tree.Nodes.Cast<TreeNode>().SelectMany(group => group.Nodes.Cast<TreeNode>()).ToArray();
+
+    private static ToolStripItem SpriteSourceCommand(SceneEditorControl editor, string name) =>
+        Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.Cast<ToolStripItem>())
+            .Single(item => item.Name == name);
+
+    private static T SpriteSourceField<T>(SceneEditorControl editor, string name) =>
+        (T)typeof(SceneEditorControl).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!;
+
+    private static SpriteTilesheetSource[] SpritePreviewSheets(SceneEditorControl editor) =>
+        SpriteSourceField<Dictionary<ResourceAddress, SpriteTilesheetSource>>(editor, "_spriteSourcePreviewSheets")
+            .Values.ToArray();
+
+    private static void WriteSpritePreviewAnimation(string root, Color color)
+    {
+        using (var image = new Bitmap(8, 4))
+        {
+            using var graphics = Graphics.FromImage(image);
+            graphics.Clear(color);
+            image.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
+        }
+
+        TilesheetDefinitionSerializer.Instance.Save(Path.Combine(root, "atlas.gts"), new TilesheetDefinition
+        {
+            Name = "atlas",
+            Image = new() { FilePath = "atlas.png" },
+            Regions = [new() { Name = "body", Area = new Rectangle(0, 0, 8, 4), TileSize = new Size(4, 4) }]
+        });
+        AnimationDefinitionSerializer.Instance.Save(Path.Combine(root, "walk.gani"), new AnimationDefinition
+        {
+            Key = "walk",
+            ThrottleTime = 60,
+            CycleType = CycleType.Repeating,
+            Frames =
+            [
+                new() { Tilesheet = "atlas", RegionName = "body" },
+                new() { Tilesheet = "atlas", RegionName = "body", XTile = 1 }
+            ],
+            TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("atlas", "atlas.gts")]
+        });
+    }
+}

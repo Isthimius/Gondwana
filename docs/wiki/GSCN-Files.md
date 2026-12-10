@@ -676,7 +676,21 @@ Each layer owns an ordered `Sprites` collection. Every placement supplies a nonb
 }
 ```
 
-A missing override inherits the template’s value at instantiation. Explicit false, zero, an empty size, or a null optional resource persists as an authored choice even if the template currently agrees. The **Placements > Place template** menu in the scene preview adds a reference to a GSPR member. The placement menu also lets you edit, move between layers, or remove instances. The property editor shows overrides and effective configuration. **Inherit selected property** restores inheritance. Open template edits refresh inherited previews. The scene history owns placement edits and undo.
+A missing override inherits the template’s value at instantiation. Explicit false, zero, an empty size, or a null optional resource persists as an authored choice even if the template currently agrees.
+
+### Sprites pane
+
+The GSCN editor's **Sprites** pane lists the template members associated with the selected scene definition, with thumbnails, exact loose/GAF identities, and placement counts across all layers. Missing or ambiguous sources remain visible with diagnostics. **Add GSPR…** and **Add from GAF…** select logical members and persist their associations through the normal scene Save and Undo workflow. An unused association is valid. Re-adding the same exact source is a no-op; a different source with the same case-insensitive template key reports a conflict. **Remove** is disabled while any placement uses that key. Removing an instance retains its source association.
+
+Select a template to inspect its static or animated preview using Fit/zoom and Play/Pause. Preview selection and playback do not dirty the scene. Double-click a template, or use **Open source**, to open its exact document and logical member. Studio reuses an existing tab. The standalone Scene editor launches Studio for exact loose and packed source editing.
+
+Select the destination layer and use **Place**, then click the destination in **Scene preview**; **Escape** cancels. A placement ghost follows the pointer. Dragging a template row or a GSPR editor's **Drag template** into Scene preview also creates an instance. Placement snaps to the layer grid, with **Alt** allowing fractional coordinates. Each instance has a fresh ID, and adding a missing source association together with its placement is one Undo action.
+
+### Instance editing
+
+**Scene structure** lists placements beneath their owning layers, including hidden or unresolved instances. Canvas and tree instance selection stay synchronized, and selecting an instance selects its layer. The instance context menu provides **Edit placement**, **Duplicate placement**, **Remove placement**, and **Select template source**. A duplicate receives independent overrides and a fresh ID at a one-cell offset in each grid direction.
+
+**Edit placement** lets you edit the nickname, position, destination layer, and explicit overrides while inspecting the effective configuration. **Inherit selected property** restores inheritance. Open template edits refresh inherited previews. The scene history owns source associations, placement edits, and undo.
 
 Load the required GTS artwork and GANI cycles, register the GSPR templates, then load the GSCN. Optional `SpriteSources` use `TemplateKey`, with `GsprPath` for a loose source or `AssetsFilePath` and `AssetEntryName` for a packed source. The logical key selects the exact GSPR member. Overridden resources can use the scene’s direct artwork and animation sources.
 

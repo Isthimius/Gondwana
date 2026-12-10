@@ -1,12 +1,13 @@
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
+using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tooling.Studio.WinForms;
 
 static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
         // Keep the existing per-user settings directory across the assembly rename.
         // This preserves docking, workspace sessions, and disabled-plugin choices.
@@ -15,6 +16,18 @@ static class Program
 
         ApplicationConfiguration.Initialize();
         ToolingAppearance.Initialize();
-        Application.Run(new MainForm());
+        ResourceAddress? source;
+
+        try
+        {
+            source = StudioSourceLauncher.ParseArguments(args);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            ThemedMessageBox.Show(ex.Message, "Open source", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        Application.Run(new MainForm { StartupSource = source });
     }
 }

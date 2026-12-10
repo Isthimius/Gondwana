@@ -10,7 +10,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 public sealed partial class SceneEditorTests
 {
     [Fact]
-    public void PlacementsMenuCreatesTemplatesAndKeepsOverrideEditingAtomic() =>
+    public void SpriteInstanceMenuKeepsOverrideEditingAtomic() =>
         WithResourceDropEditor((editor, _, root) =>
         {
             var document = editor.Document;
@@ -24,10 +24,7 @@ public sealed partial class SceneEditorTests
             SelectDropLayer(editor, layer);
             document.History.ResetSaved();
 
-            var menu = OpenPlacementsMenu(editor);
-            Assert.Equal(["Place template"], menu.DropDownItems.Cast<ToolStripItem>().Select(item => item.Text));
-            var templates = Assert.IsType<ToolStripMenuItem>(menu.DropDownItems[0]);
-            Assert.Single(templates.DropDownItems.Cast<ToolStripItem>()).PerformClick();
+            document.PlaceTemplate(layer, new(new AssetLocation(AssetTypes.SpriteDefinition, path), "guard"), PointF.Empty);
             Application.DoEvents();
             var placement = Assert.Single(layer.Sprites);
             Assert.Equal("guard", placement.TemplateKey);
@@ -38,8 +35,8 @@ public sealed partial class SceneEditorTests
 
             foreach (bool apply in new[] { false, true })
             {
-                var item = OpenPlacementsMenu(editor).DropDownItems.OfType<ToolStripMenuItem>().Single(candidate => candidate.Text == "guard");
-                var edit = item.DropDownItems.Cast<ToolStripItem>().Single(candidate => candidate.Text == "Edit");
+                var menu = OpenSpritePlacementMenu(editor, placement);
+                var edit = menu.Items.Cast<ToolStripItem>().Single(candidate => candidate.Text == "Edit placement");
 
                 InteractWithPlacementDialog(editor, edit, dialog =>
                 {
@@ -122,14 +119,22 @@ public sealed partial class SceneEditorTests
             Assert.False(document.History.CanUndo);
         });
 
-    private static ToolStripDropDownButton OpenPlacementsMenu(SceneEditorControl editor)
+    private static ContextMenuStrip OpenSpritePlacementMenu(SceneEditorControl editor, SpritePlacementDefinition placement)
     {
-        var menu = Descendants(editor).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripDropDownButton>())
-            .Single(item => item.Text == "Placements");
-        menu.ShowDropDown();
-        menu.HideDropDown();
+        var tree = SpriteStructureTree(editor);
+        tree.SelectedNode = SpriteStructureNode(editor, placement);
+        var menu = tree.ContextMenuStrip!;
+        menu.Show(tree, new Point(10, 10));
+        menu.Hide();
         return menu;
     }
+
+    private static TreeView SpriteStructureTree(SceneEditorControl editor) => Descendants(editor).OfType<TreeView>()
+        .Single(tree => tree.Nodes.Count > 0 && tree.Nodes[0].Tag is SceneDefinition);
+
+    private static TreeNode SpriteStructureNode(SceneEditorControl editor, SpritePlacementDefinition placement) =>
+        SpriteStructureTree(editor).Nodes[0].Nodes.Cast<TreeNode>().SelectMany(layer => layer.Nodes.Cast<TreeNode>())
+            .Single(node => ReferenceEquals(node.Tag?.GetType().GetProperty("Placement")?.GetValue(node.Tag), placement));
 
     private static void InteractWithPlacementDialog(SceneEditorControl editor, ToolStripItem edit, Action<Form> interact)
     {

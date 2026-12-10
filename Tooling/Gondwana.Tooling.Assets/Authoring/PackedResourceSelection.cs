@@ -1,5 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Tilesheets.Sources;
@@ -55,6 +56,13 @@ public sealed record PackedResourceSelection(
             case AssetTypes.SceneDefinition:
                 RequireMember();
                 errors = SceneDefinitionValidator.Validate(resolver.LoadScene(Resource, Member));
+                break;
+            case AssetTypes.SpriteDefinition:
+                RequireMember();
+                var sprite = resolver.LoadTemplates(Resource).SingleOrDefault(definition =>
+                    DefinitionReferenceQuery.MembersEqual(AssetTypes.SpriteDefinition, definition.Key, Member!))
+                    ?? throw new InvalidDataException($"Template '{Member}' is missing from '{Resource.EntryName}'.");
+                errors = SpriteDefinitionValidator.Validate(sprite);
                 break;
             case AssetTypes.Audio:
             case AssetTypes.Image:
