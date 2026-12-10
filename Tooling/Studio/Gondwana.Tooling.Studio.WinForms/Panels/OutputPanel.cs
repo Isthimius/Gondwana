@@ -27,12 +27,17 @@ public sealed class OutputPanel : UserControl
         {
             Dock = DockStyle.Fill,
             ReadOnly = true,
-            BackColor = ToolingAppearance.Palette.Background,
+            BackColor = ToolingAppearance.Palette.Surface,
             ForeColor = ToolingAppearance.Palette.Foreground,
+            BorderStyle = BorderStyle.FixedSingle,
             Font = new Font("Consolas", 9f),
             ScrollBars = RichTextBoxScrollBars.Vertical,
             WordWrap = false
         };
+
+        // Generic enabled-state theming assigns ForeColor, which replaces every
+        // RichTextBox run's color when startup or refresh disables the owner.
+        ToolingAppearance.PreserveColors(_textBox);
 
         Controls.Add(_textBox);
 
