@@ -2,6 +2,52 @@
 
 All notable changes to this project will be documented in this file.
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#fixed">Fixed</a></li>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v262---november-03-2026">v2.6.2</a></summary>
+<ul>
+<li><a href="#fixed-1">Fixed</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
+<ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#maintenance-1">Maintenance</a></li>
+<li><a href="#other-changes">Other Changes</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v260---september-17-2026">v2.6.0</a></summary>
+<ul>
+<li><a href="#added-1">Added</a></li>
+<li><a href="#other-changes-1">Other Changes</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 # [Unreleased]
 
 

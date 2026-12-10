@@ -2,8 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
+<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+<li><a href="#refactor">Refactor</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 # [Unreleased]
 
+
+> **WARNING: This release contains breaking changes.**
 
 
 ## Added
@@ -14,6 +37,8 @@ All notable changes to this project will be documented in this file.
 - Add project-wide content diagnostics ([#614](https://github.com/Isthimius/Gondwana/pull/614))
 - Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
 - Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Improve dependency explorer drag-and-drop and archive discovery ([#651](https://github.com/Isthimius/Gondwana/pull/651))
+- Improve authoring UX and workspace responsiveness ([#653](https://github.com/Isthimius/Gondwana/pull/653))
 
 
 
@@ -23,7 +48,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactoring
-- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -39,4 +64,4 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactor
-- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+- **[BREAKING]** Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))

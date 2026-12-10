@@ -83,3 +83,5 @@ function Split-ChangelogContent {
         ReleasedHistory = $history.ToString()
     }
 }
+
+. (Join-Path $PSScriptRoot 'Changelog-TableOfContents.ps1')

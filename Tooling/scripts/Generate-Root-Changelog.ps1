@@ -219,6 +219,7 @@ if ($SectionOnly) {
 
 $existingContent = Get-Content $ChangelogPath -Raw
 $finalContent = Join-RootChangelog -ExistingContent $existingContent -CurrentSection $currentSection
+$finalContent = Set-ChangelogTableOfContents -Content $finalContent
 
 if ($PreviewOnly) {
     Write-Host $finalContent

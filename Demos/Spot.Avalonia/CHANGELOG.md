@@ -2,8 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+</ul>
+</details>
+</li>
+<li><a href="#v262---november-03-2026">v2.6.2</a></li>
+<li>
+<details>
+<summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
+<ul>
+<li><a href="#other-changes">Other Changes</a></li>
+</ul>
+</details>
+</li>
+<li><a href="#v260---september-17-2026">v2.6.0</a></li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 # [Unreleased]
 
+
+> **WARNING: This release contains breaking changes.**
 
 
 ## Added
@@ -12,7 +43,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactoring
-- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- **[BREAKING]** Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 
 
 
