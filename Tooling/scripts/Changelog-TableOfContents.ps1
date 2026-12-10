@@ -43,7 +43,8 @@ function Set-ChangelogTableOfContents {
     # Recompute against the document without the old ToC. Every real heading
     # consumes an anchor, even when it is not displayed in this two-level tree.
     $document = $prefix + $body
-    $headings = @(Get-ChangelogMarkdownHeadings -Content $document)
+    $textLineOffsets = [System.Collections.Generic.HashSet[int]]::new()
+    $headings = @(Get-ChangelogMarkdownHeadings -Content $document -TextLineOffsets $textLineOffsets)
     $releaseMatches = @{}
     foreach ($match in [regex]::Matches($document, $ChangelogHeadingPattern)) {
         $releaseMatches[$match.Index] = $match.Groups['Version'].Value
@@ -112,15 +113,19 @@ function Set-ChangelogTableOfContents {
         return $prefix + $body
     }
 
-    $anchor = [regex]::Match($prefix, '(?m)^As of: [^\r\n]+(?:\r?\n|$)')
-    if (-not $anchor.Success) {
-        $anchor = [regex]::Match($prefix, '(?m)^All notable changes to this project will be documented in this file\.[ \t]*(?:\r?\n|$)')
-    }
-    if (-not $anchor.Success) {
-        $anchor = [regex]::Match($prefix, '(?m)^# Changelog[ \t]*(?:\r?\n|$)')
+    $anchor = $null
+    foreach ($pattern in @(
+        '(?m)^As of: [^\r\n]+(?:\r?\n|$)',
+        '(?m)^All notable changes to this project will be documented in this file\.[ \t]*(?:\r?\n|$)',
+        '(?m)^# Changelog[ \t]*(?:\r?\n|$)'
+    )) {
+        $anchor = [regex]::Matches($prefix, $pattern) |
+            Where-Object { $textLineOffsets.Contains($_.Index) } |
+            Select-Object -First 1
+        if ($null -ne $anchor) { break }
     }
 
-    if ($anchor.Success) {
+    if ($null -ne $anchor) {
         $insertionIndex = $anchor.Index + $anchor.Length
         $afterBlock = if ($prefix.Substring($insertionIndex).StartsWith($newLine)) { $newLine } else { $newLine + $newLine }
         $prefix = $prefix.Insert($insertionIndex, $newLine + $block + $afterBlock)

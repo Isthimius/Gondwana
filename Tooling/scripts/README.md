@@ -275,7 +275,7 @@ The helper owns only the header block between these markers:
 <!-- generated-changelog-toc:end -->
 ```
 
-Regeneration replaces that block in place. Manual notes, manually authored disclosures, and released-history text remain authoritative; marker examples in fenced header code or released history are left alone. A new block follows an existing `As of: ...` line, otherwise the standard introduction, otherwise `# Changelog`; a custom header with none of those anchors receives navigation at the start. This helper does not create or update timestamps. Repeated generation preserves line endings and does not accumulate navigation blocks or blank lines.
+Regeneration replaces that block in place. Manual notes, manually authored disclosures, and released-history text remain authoritative; marker examples in fenced header code or released history are left alone. A new block follows an existing `As of: ...` line, otherwise the standard introduction, otherwise `# Changelog`; a custom header with none of those anchors receives navigation at the start. Placement anchors inside code, comments, or raw HTML blocks are ignored. This helper does not create or update timestamps. Repeated generation preserves line endings and does not accumulate navigation blocks or blank lines.
 
 `-PreviewOnly` includes the resulting navigation without writing files. Root `-SectionOnly` and `Extract-ReleaseNotes.ps1` return release content without this header. A root refresh with no visible changes still leaves the entire file unchanged, including any existing navigation.
 

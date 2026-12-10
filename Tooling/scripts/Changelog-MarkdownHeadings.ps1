@@ -95,7 +95,8 @@ function Get-ChangelogMarkdownHeadings {
     #>
     param(
         [AllowEmptyString()][string]$Content,
-        [AllowEmptyCollection()][System.Collections.Generic.List[object]]$TocMarkers
+        [AllowEmptyCollection()][System.Collections.Generic.List[object]]$TocMarkers,
+        [AllowEmptyCollection()][System.Collections.Generic.HashSet[int]]$TextLineOffsets
     )
 
     $candidates = New-Object 'System.Collections.Generic.List[object]'
@@ -171,6 +172,12 @@ function Get-ChangelogMarkdownHeadings {
         if ([string]::IsNullOrWhiteSpace($line) -or $line -match '^(?: {4}|\t)') {
             $paragraph.Clear()
             continue
+        }
+
+        # Placement anchors must be real Markdown text, not matching text in
+        # code, comments, or an HTML block. Preserve original LF/CRLF offsets.
+        if ($null -ne $TextLineOffsets) {
+            [void]$TextLineOffsets.Add($lineMatch.Index)
         }
 
         $heading = [regex]::Match($line, '^ {0,3}(?<Marks>#{1,6})(?:[ \t]+(?<Text>.*)|[ \t]*)$')

@@ -151,6 +151,40 @@ function Test-ChangelogTableOfContents {
     Assert-ChangelogTocLinks $updated @('#unreleased', '#added')
     Assert-TocTest ($updated.EndsWith($headerExample + $release, [StringComparison]::Ordinal)) 'Navigation replaced a fenced example in the manual header'
     Assert-TocTest ((Set-ChangelogTableOfContents -Content $updated) -ceq $updated) 'Fenced header marker examples prevent idempotent refresh'
+
+    # Literal examples must not become insertion anchors, even when they match
+    # a higher-priority timestamp or precede a genuine introduction/title.
+    foreach ($newLine in @("`n", "`r`n")) {
+        $releaseBody = @('# [Unreleased]', '', '## Added', '', '- Entry.', '') -join $newLine
+        foreach ($literal in @(
+            @{ Start = '```text'; End = '```' },
+            @{ Start = '~~~text'; End = '~~~' },
+            @{ Start = '<!--'; End = '-->' },
+            @{ Start = '<pre>'; End = '</pre>' }
+        )) {
+            $example = @(
+                $literal.Start, 'As of: 2000-01-01 00:00:00 UTC.', $intro,
+                '# Changelog', $literal.End, '', ''
+            ) -join $newLine
+            foreach ($realAnchor in @($stamp, $intro, '# Changelog')) {
+                $header = "Maintainer's header.${newLine}${newLine}" + $example + $realAnchor + $newLine + $newLine
+                $updated = Set-ChangelogTableOfContents -Content ($header + $releaseBody)
+                Assert-ChangelogTocLinks $updated @('#unreleased', '#added')
+                Assert-TocTest ($updated.StartsWith($header, [StringComparison]::Ordinal)) 'A literal anchor displaced the genuine header anchor'
+                Assert-TocTest ($updated.Contains($realAnchor + $newLine + $newLine + $startMarker)) 'Navigation was not placed immediately after the genuine anchor'
+                Assert-TocTest ($updated.Contains($example)) 'Navigation changed a literal header example'
+                Assert-TocTest ($updated.EndsWith($releaseBody, [StringComparison]::Ordinal)) 'Literal-anchor filtering changed release content'
+                Assert-TocTest ((Set-ChangelogTableOfContents -Content $updated) -ceq $updated) 'A literal insertion anchor causes duplicate navigation on refresh'
+                Assert-TocTest ([regex]::Matches($updated, [regex]::Escape($startMarker)).Count -eq 1) 'Literal-anchor handling duplicated navigation'
+            }
+
+            $header = "Maintainer's custom header.${newLine}${newLine}" + $example
+            $updated = Set-ChangelogTableOfContents -Content ($header + $releaseBody)
+            Assert-TocTest ($updated.StartsWith($startMarker, [StringComparison]::Ordinal)) 'Only literal candidate anchors must use the start-of-document fallback'
+            Assert-TocTest ($updated.EndsWith($header + $releaseBody, [StringComparison]::Ordinal)) 'Literal-only anchors changed the original document'
+            Assert-TocTest ((Set-ChangelogTableOfContents -Content $updated) -ceq $updated) 'Literal-only anchors prevent idempotent navigation'
+        }
+    }
     Write-Host 'PASS: nested collapsed release navigation, exact anchors, header placement, preservation, replacement, and idempotence.'
 }
 
