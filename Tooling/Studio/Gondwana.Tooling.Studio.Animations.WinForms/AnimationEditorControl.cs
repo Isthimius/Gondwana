@@ -973,7 +973,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 item.SubItems.Add(frame.YTile.ToString());
 
                 item.SubItems.Add(
-                    frame.DurationSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "Default");
+                    frame.DurationSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture) ??
+                    $"{Definition.ThrottleTime.ToString(System.Globalization.CultureInfo.InvariantCulture)} (default)");
 
                 _frames.Items.Add(item);
             }
