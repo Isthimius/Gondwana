@@ -188,6 +188,23 @@ directory** pane groups loose files and entries from `.gaf` archives by asset
 type. Double-click a supported definition to open it in a document tab; the
 active tab is also highlighted in the directory tree when present.
 
+The main toolbar's **Refresh working directory** command opens a progress dialog
+while it checks document sources, verifies saved files, scans folders, and loads
+archive entries. File reads run in the background and large tree updates are
+published in small batches so the dialog remains responsive. The dialog shows
+the current stage and available work counts, and closes after archive entries
+have been published. Studio temporarily blocks other commands during this
+manual refresh; automatic refreshes after saves remain silent and coalesced.
+Refresh preserves unsaved edits, document history, accepted source versions, and
+the active file selection.
+
+Startup uses the same progress window, titled **Loading workspace**. Studio shows
+the window before scanning the working directory, reports each restored document,
+then loads the directory and archive entries in one pass after the previous tabs
+and any archive passwords have been restored. The window closes when the browser
+is populated and the previous active document is selected. Cancelling an archive
+password prompt skips that archive while allowing other documents to reopen.
+
 Use **File > New** to create a document, or right-click a type group in the
 working directory and choose **Add New …**. **File > Open…** opens an existing
 file directly. Each document has its own editor panes; use **View** to reveal
@@ -266,9 +283,27 @@ Drag compatible tilesheet, animation, or scene resources from **Working
 directory** or **Dependency Explorer** onto supported editor targets. Studio
 prompts for a member, frame, or layer when a selection is needed.
 
-For visual sprite placement, open a GSPR and GSCN side by side. Drag a sprite
-from **Sprites** onto the desired scene layer, then reposition it in **Scene
-Preview**. Hold **Alt** for fractional placement and save the GSPR afterward.
+The preview toolbars also expose **Drag tilesheet**, **Drag animation**, and
+**Drag template**, each with its file-type icon. Saved selections work within
+Studio and between standalone tool windows, retaining the exact loose file or
+packed entry and logical definition.
+
+| Dragged selection | Compatible targets |
+| --- | --- |
+| GTS tilesheet | **Tilesheets** source panes in GANI, GSPR, and GSCN |
+| Selected GTS frame | GANI frame sequence, GSPR **Template preview**, GSCN scene or selection preview |
+| GANI animation | GSPR/GSCN **Animations** source panes, GSPR **Template preview**, GSCN scene or selection preview |
+| GSPR template | Selected layer in GSCN **Scene Preview** |
+| Any of these three | **Dependency Explorer** inspection and **Command Console** command drafting |
+
+Source-pane drops add the source without assigning a frame or animation. GTS
+frame assignment uses the frame selected when the drag begins; a tilesheet with
+no selected frame can still be imported as a source. Save changes before dragging
+between applications. Command Console drops prepare a command without running it.
+
+For visual sprite placement, use **Drag template** on the GSPR **Template preview**
+toolbar and drop onto the selected GSCN scene layer. Each drop creates an independent
+scene-owned placement. Hold **Alt** for fractional placement.
 See [Place and move sprites](../Gondwana.Tooling.Studio.Scenes.WinForms/README.md#place-and-move-sprites).
 
 ## Workspace session restoration

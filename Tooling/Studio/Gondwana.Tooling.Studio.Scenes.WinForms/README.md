@@ -68,6 +68,9 @@ WinForms tools:
 
 The working-directory browser shows `.gscn`, `.gts`, and `.gani` files.
 
+The Definition toolbar uses the same selector and command order as GTS and GANI.
+**Rename** opens a dialog for the selected scene definition.
+
 ## Editor-local docking
 
 Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
@@ -86,6 +89,8 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 
 These panes can be split or tabbed only inside their owning scene editor.
 Floating and auto-hide are disabled by the shared `EditorDockWorkspace`.
+Pane tabs fit their full titles when the available width permits, including
+**Paint source preview**.
 
 Closing a pane hides it rather than disposing it. Use **View** to restore any
 individual pane in the active scene document, or choose **Show all scene panes**.
@@ -151,6 +156,8 @@ layer, cell, and frame or animation. Selecting multiple cells shows the entire
 selection as a static composite, including tile transforms and overhang.
 Selection preview shares the scene's projection cache and defers image rebuilding
 while hidden; showing the pane refreshes its current selection.
+Its Play/Pause choice carries across animated, static, empty, and multi-cell
+selections and through hiding and reopening the pane.
 
 **Paint source preview** follows the active painting source from Tilesheets or
 Animations, independently of the selected scene cells. It shows a static GTS frame
@@ -159,6 +166,7 @@ and Fit/1x/2x/4x zoom. It appears below Tilesheets by default. The two preview p
 have distinct titles, role labels, icons, and blue/amber header accents. Browsing
 sources and controlling either preview does not edit the scene. Existing pane
 arrangements are retained; the View menu can show either pane or reset the layout.
+Each pane remembers its own Play/Pause choice independently.
 
 Drag an animation key or a frame thumbnail onto **Scene preview** to assign one
 cell, or onto **Selection preview** to assign every selected cell. Each drop, including any
@@ -169,12 +177,18 @@ animator. The animation browser groups loose documents and packed entries by
 physical source, then lists their animation keys. Its frame strip scrolls
 horizontally; individual frames can also be dragged as GTS frame assignments.
 
-In **Tile properties**, `AnimationKey` is a dropdown of valid loaded animation
-keys, with **(none)** to clear it. Choosing a loaded key also updates `Frame` to
-the animation's first frame. Existing unresolved keys remain visible for
-diagnosis. Editing the property still affects the active cell only. The pane’s
-command toolbar wraps and grows vertically as the pane narrows. The scene toolbar
-also wraps to keep the complete Paint source label visible.
+In **Tile properties**, `Frame` and `AnimationKey` use thumbnail-and-text
+dropdowns. The selected value keeps its thumbnail beside the text. `Frame`
+offers frames from the scene's associated GTS sources; choosing a static frame
+clears `AnimationKey` and `StartAnimation`. Choosing a loaded animation key
+updates `Frame` to that animation's first frame while retaining the existing
+animator flags. Both lists include **(none)**, and unresolved current values
+remain visible for diagnosis. Loose and packed choices use the same source
+resolution as the scene preview. Browsing or cancelling a dropdown makes no edit;
+an accepted change affects only the active cell and can be undone.
+
+The pane’s command toolbar wraps and grows vertically as the pane narrows. The
+scene toolbar also wraps to keep the complete Paint source label visible.
 
 Painting, rectangle painting, filling, source assignment, and **Apply to selection**
 use the same replacement rules: GANI sets the animation key and first frame; GTS
@@ -186,7 +200,8 @@ and erase buttons. **Apply Paint source to Scene selection** uses the active GTS
 or GANI paint source for every selected cell, including a single-cell selection.
 **Erase selection** removes every selected cell's authored tile data, including
 static frames and assigned animations. Each action is one Undo operation.
-These names appear as tooltips.
+These names appear as tooltips. Both Apply buttons are disabled until a valid
+frame or animation is selected as the paint source.
 
 **Bulk Update**, in **Tile properties**, edits checked properties on authored tiles in a multi-cell
 selection. It is disabled for a single cell or a selection with no authored tiles.
@@ -318,7 +333,7 @@ as the default for older documents.
 
 ## Place and move sprites
 
-**Show Sprites** displays visible placements from the selected GSCN. Select the destination layer, then use **Placements** to add an inline sprite or select a template from a loose GSPR or GAF. In Studio, using **Drag template** on an open GSPR's Template preview toolbar creates a fresh placement. Repeated drops create independent IDs. The scene records the source archive, entry and logical template key when applicable.
+**Show Sprites** displays visible placements from the selected GSCN. Select the destination layer, then use **Placements** to add an inline sprite or select a template from a loose GSPR or GAF. Using **Drag template** on an open GSPR's Template preview toolbar creates a fresh placement in Studio or between standalone tools. Save template changes before dragging between applications. Repeated drops create independent IDs. The scene records the source archive, entry and logical template key when applicable.
 
 Use the placement menu to edit an instance, including invisible placements. Change its nickname, layer, position, inline properties or individual template overrides. Resetting an override restores inheritance. Dragging a visible sprite moves it on its layer. Hold **Alt** for fractional coordinates. Placement edits, removal, undo, redo and save belong to the GSCN document.
 

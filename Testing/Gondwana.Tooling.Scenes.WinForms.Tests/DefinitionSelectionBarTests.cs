@@ -21,25 +21,26 @@ public sealed class DefinitionSelectionBarTests
         ToolingAppearance.Apply(host);
 
         var bar = Assert.Single(
-            editor.Controls.OfType<ToolStrip>()
-                .Where(strip => strip.GetType().Name.StartsWith("DefinitionSelectionBar", StringComparison.Ordinal)));
+            editor.Controls.OfType<ToolStrip>(),
+            strip => strip.GetType().Name.StartsWith("DefinitionSelectionBar", StringComparison.Ordinal));
 
         int buttonPixels = ToolbarSizing.Pixels(32, bar.DeviceDpi);
         int imagePixels = ToolbarSizing.Pixels(24, bar.DeviceDpi);
         Assert.Equal(new Size(imagePixels, imagePixels), bar.ImageScalingSize);
         Assert.True(bar.ShowItemToolTips);
         Assert.Single(bar.Items.OfType<ToolStripComboBox>());
-        Assert.Single(bar.Items.OfType<ToolStripTextBox>());
+        Assert.Empty(bar.Items.OfType<ToolStripTextBox>());
+        Assert.Equal("RenameDefinition", bar.Items[2].Name);
 
         var buttons = bar.Items.OfType<ToolStripButton>().ToArray();
 
         string[] labels =
         [
+            "Rename",
             "Add definition",
             "Import definition…",
             "Duplicate definition",
-            "Remove definition",
-            "Rename"
+            "Remove definition"
         ];
 
         Assert.Equal(labels, buttons.Select(button => button.ToolTipText));
@@ -56,7 +57,7 @@ public sealed class DefinitionSelectionBarTests
         }
 
         int before = document.Definitions.Count;
-        buttons[0].PerformClick();
+        buttons.Single(button => button.Name == "AddDefinition").PerformClick();
         Assert.Equal(before + 1, document.Definitions.Count);
     });
 

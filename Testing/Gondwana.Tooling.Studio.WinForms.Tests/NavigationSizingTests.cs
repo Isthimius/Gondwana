@@ -2,6 +2,7 @@ using System.Reflection;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
+using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
@@ -126,7 +127,7 @@ public sealed partial class CompositionTests
     }
 
     [Fact]
-    public void NavigationDefaultsRemainUntouchedUntilAnExplicitChoiceAndFailedSaveRetainsPresentation() =>
+    public void ExplicitNullFallbackPreservesControlDefaultsAndFailedSaveRetainsPresentation() =>
         RunSta(directory =>
         {
             using var owner = new Form();
@@ -135,7 +136,7 @@ public sealed partial class CompositionTests
             tree.Font = font;
             using var images = new ImageList { ImageSize = new Size(32, 32) };
             tree.ImageList = images;
-            using var binding = NavigationSizing.Attach(tree);
+            using var binding = NavigationSizing.Attach(tree, defaultSize: null);
             Assert.Null(binding.Size);
             Assert.Same(font, tree.Font);
             Assert.Same(images, tree.ImageList);
@@ -151,6 +152,74 @@ public sealed partial class CompositionTests
             Assert.Null(store.Read());
             Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(store.FilePath)!, "*.tmp"));
         });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NavigationUsesSmallFallbackWithoutSavingAnExplicitChoice(bool invalidPreference) => RunSta(directory =>
+    {
+        var store = new NavigationPreferenceStore();
+
+        if (invalidPreference)
+            File.WriteAllText(store.FilePath, "invalid");
+
+        Assert.Null(store.Read());
+        using var owner = new Form();
+        using var images = new ImageList { ImageSize = new Size(32, 32) };
+        using var tree = new TreeView { ImageList = images };
+        owner.Controls.Add(tree);
+        using var binding = NavigationSizing.Attach(tree);
+        using var menu = NavigationSizing.CreateMenu(owner);
+
+        Assert.Equal(NavigationIconSize.Small, binding.Size);
+        Assert.Equal(NavigationIconSize.Small, Assert.Single(menu.DropDownItems.OfType<ToolStripMenuItem>(), item => item.Checked).Tag);
+        AssertSmallNavigation(tree);
+        Assert.Null(store.Read());
+        Assert.Equal(invalidPreference, File.Exists(store.FilePath));
+
+        if (invalidPreference)
+            Assert.Equal("invalid", File.ReadAllText(store.FilePath));
+
+        menu.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == "Medium").PerformClick();
+        Assert.Equal(NavigationIconSize.Medium, store.Read());
+
+        using var later = new TreeView();
+        using var laterBinding = NavigationSizing.Attach(later);
+        Assert.Equal(NavigationIconSize.Medium, laterBinding.Size);
+        Assert.Equal(11f, later.Font.SizeInPoints);
+    });
+
+    [Theory]
+    [InlineData("gani", 1)]
+    [InlineData("gscn", 3)]
+    [InlineData("gspr", 2)]
+    public void StudioHostedEditorNavigationUsesSmallBeforeAnyMenuSelection(string format, int expectedTrees) => RunSta(directory =>
+    {
+        var store = new NavigationPreferenceStore();
+        Assert.Null(store.Read());
+        using var studio = Host(directory);
+        var document = studio.NewDocument(format);
+        document.Activate();
+        Application.DoEvents();
+
+        // Include inactive dock tabs, not just the currently presented tree.
+        var dock = Descendants(document.Document.Editor).OfType<DockPanel>().Single();
+        var trees = dock.Contents.OfType<DockContent>().SelectMany(Descendants).OfType<TreeView>().ToArray();
+        Assert.Equal(expectedTrees, trees.Length);
+        Assert.All(trees, AssertSmallNavigation);
+        AssertSmallNavigation(studio.Browser.Tree);
+        Assert.False(File.Exists(store.FilePath));
+    });
+
+    private static void AssertSmallNavigation(TreeView tree)
+    {
+        Assert.Equal(NavigationSizing.FontPoints(NavigationIconSize.Small), tree.Font.SizeInPoints);
+        int pixels = NavigationSizing.IconPixels(NavigationIconSize.Small, tree.DeviceDpi);
+        Assert.True(tree.ItemHeight > pixels);
+
+        if (tree.ImageList is { } images)
+            Assert.Equal(new Size(pixels, pixels), images.ImageSize);
+    }
 
     [Fact]
     public void AnotherApplicationsPreferenceIsAppliedOnActivationWithoutRestart() => RunSta(directory =>
@@ -360,6 +429,8 @@ public sealed partial class CompositionTests
             Application.DoEvents();
             var trees = Descendants(shell).OfType<TreeView>().ToArray();
             Assert.NotEmpty(trees);
+            Assert.All(trees, AssertSmallNavigation);
+            Assert.False(File.Exists(new NavigationPreferenceStore().FilePath));
 
             var paneBars = Descendants(shell).OfType<DpiToolStrip>()
                 .Where(strip => strip is PaneToolStrip || strip.Name is "GtsImageToolbar" or "GtsRegionToolbar")
@@ -400,6 +471,9 @@ public sealed partial class CompositionTests
             Assert.Equal(
                 new[] { "Small", "Medium", "Large" },
                 menu.DropDownItems.Cast<ToolStripMenuItem>().Select(i => i.Text));
+
+            Assert.Equal(NavigationIconSize.Small,
+                Assert.Single(menu.DropDownItems.Cast<ToolStripMenuItem>(), item => item.Checked).Tag);
 
             foreach (var size in Enum.GetValues<NavigationIconSize>())
             {

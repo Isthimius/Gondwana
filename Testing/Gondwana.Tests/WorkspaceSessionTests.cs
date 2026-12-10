@@ -93,6 +93,102 @@ public sealed class WorkspaceSessionTests : IDisposable
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SuppliedCancellationDuringOpenStopsRemainingDocumentsAndActivation(bool throwFromOpen)
+    {
+        var first = FileDocument("first.gts");
+        var second = FileDocument("second.gts");
+        var opened = new List<WorkspaceSessionDocument>();
+        using var cancellation = new CancellationTokenSource();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => WorkspaceSessionRestore.Restore(
+            new() { Documents = [first, second], ActiveDocument = second.Path },
+            ["gts"],
+            _ => Assert.Fail(),
+            document =>
+            {
+                opened.Add(document);
+                cancellation.Cancel();
+
+                if (throwFromOpen)
+                    throw new OperationCanceledException("Startup was cancelled.", cancellation.Token);
+            },
+            _ => Assert.Fail("A cancelled restoration must not activate another document."),
+            _messages.Add,
+            cancellationToken: cancellation.Token));
+
+        Assert.Equal(first, Assert.Single(opened));
+        Assert.Empty(_messages);
+    }
+
+    [Fact]
+    public void CancelledSingleOpenWithoutStartupCancellationStillRestoresOtherDocuments()
+    {
+        var cancelled = FileDocument("protected.gaf");
+        var good = FileDocument("good.gts");
+        var opened = new List<WorkspaceSessionDocument>();
+        string? active = null;
+        using var cancellation = new CancellationTokenSource();
+
+        WorkspaceSessionRestore.Restore(
+            new() { Documents = [cancelled, good], ActiveDocument = good.Path },
+            ["gaf", "gts"],
+            _ => Assert.Fail(),
+            document =>
+            {
+                if (document == cancelled)
+                    throw new OperationCanceledException("Archive password prompt was cancelled.");
+
+                opened.Add(document);
+            },
+            path => active = path,
+            _messages.Add,
+            cancellationToken: cancellation.Token);
+
+        Assert.Equal(good, Assert.Single(opened));
+        Assert.Equal(good.Path, active);
+        Assert.Contains(cancelled.Path, Assert.Single(_messages));
+        Assert.False(cancellation.IsCancellationRequested);
+    }
+
+    [Fact]
+    public void SuppliedCancellationDuringDirectoryRestorationAbortsDocumentRestoration()
+    {
+        using var cancellation = new CancellationTokenSource();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => WorkspaceSessionRestore.Restore(
+            new() { WorkingDirectory = _directory, Documents = [FileDocument("file.gts")] },
+            ["gts"],
+            _ =>
+            {
+                cancellation.Cancel();
+                throw new OperationCanceledException(cancellation.Token);
+            },
+            _ => Assert.Fail("Document opening must stop after startup cancellation."),
+            _ => Assert.Fail(),
+            _messages.Add,
+            cancellationToken: cancellation.Token));
+
+        Assert.Empty(_messages);
+    }
+
+    [Fact]
+    public void PreCancelledStartupDoesNotInvokeWorkspaceCallbacks()
+    {
+        Assert.ThrowsAny<OperationCanceledException>(() => WorkspaceSessionRestore.Restore(
+            new() { WorkingDirectory = _directory, Documents = [FileDocument("file.gts")] },
+            ["gts"],
+            _ => Assert.Fail(),
+            _ => Assert.Fail(),
+            _ => Assert.Fail(),
+            _messages.Add,
+            cancellationToken: new CancellationToken(canceled: true)));
+
+        Assert.Empty(_messages);
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
     public void OptOutAndEmptyStartupDoNotTouchWorkspace(bool restore, bool empty)

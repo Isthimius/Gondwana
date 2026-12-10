@@ -11,7 +11,7 @@ using ICSharpCode.SharpZipLib;
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
 /// <summary>One lazy filesystem browser for all supported Studio authoring formats.</summary>
-public sealed class DirectoryPanel : UserControl
+public sealed partial class DirectoryPanel : UserControl
 {
     private readonly Action<string> _log;
     private readonly TreeNavigationSizing _sizing;
@@ -211,7 +211,7 @@ public sealed class DirectoryPanel : UserControl
 
         Tree.BeforeExpand += (_, e) =>
         {
-            if (e.Node?.Tag is DirectoryInfo directory && e.Node.Nodes.Count == 1 && e.Node.Nodes[0].Tag is null)
+            if (e.Node?.Tag is DirectoryInfo directory && IsUnloadedDirectory(e.Node))
                 FillDirectory(e.Node, directory.FullName);
         };
 
@@ -238,22 +238,33 @@ public sealed class DirectoryPanel : UserControl
         RefreshDirectoryCore();
     }
 
-    /// <summary>Coalesces refresh requests until the outermost UI-thread batch ends.</summary>
-    internal IDisposable DeferRefreshes()
+    /// <summary>Selects a startup root without enumerating it before the shell is visible.</summary>
+    internal void PrepareDirectory(string path)
     {
-        _refreshDeferrals++;
-        return new RefreshDeferral(this);
+        WorkingDirectory = Path.GetFullPath(path);
+        StartDirectoryRefresh();
+        Tree.Nodes.Clear();
     }
 
-    private void EndRefreshDeferral()
+    /// <summary>Coalesces refresh requests until the outermost UI-thread batch ends.</summary>
+    internal IDisposable DeferRefreshes(bool discardPendingOnDispose = false)
     {
+        _refreshDeferrals++;
+        return new RefreshDeferral(this, discardPendingOnDispose);
+    }
+
+    private void EndRefreshDeferral(bool discardPending)
+    {
+        if (discardPending)
+            _refreshPending = false;
+
         _refreshDeferrals--;
 
         if (_refreshDeferrals == 0 && _refreshPending)
             RefreshDirectory();
     }
 
-    private sealed class RefreshDeferral(DirectoryPanel panel) : IDisposable
+    private sealed class RefreshDeferral(DirectoryPanel panel, bool discardPending) : IDisposable
     {
         private DirectoryPanel? _owner = panel;
 
@@ -261,7 +272,7 @@ public sealed class DirectoryPanel : UserControl
         {
             var owner = _owner;
             _owner = null;
-            owner?.EndRefreshDeferral();
+            owner?.EndRefreshDeferral(discardPending);
         }
     }
 
@@ -286,20 +297,11 @@ public sealed class DirectoryPanel : UserControl
         if (IsDisposed || Disposing)
             return;
 
-        _refreshPending = false;
         Tree.BeginUpdate();
 
         try
         {
-            _archiveRefresh.Cancel();
-            _archiveRefresh.Dispose();
-            _archiveRefresh = new CancellationTokenSource();
-            _fileMenu.Close();
-            _categoryMenu.Close();
-            _menuPath = null;
-            _menuPacked = null;
-            _menuCategoryFormat = null;
-            _menuCategoryDirectory = null;
+            StartDirectoryRefresh();
             Tree.Nodes.Clear();
 
             var root = new TreeNode(WorkingDirectory)
@@ -323,16 +325,17 @@ public sealed class DirectoryPanel : UserControl
 
     /// <summary>Selects the active document in the tree without changing editor keyboard focus.</summary>
     /// <param name="location">Physical location of the active document, or null for an untitled document.</param>
+    /// <param name="loadDirectories">Whether missing ancestor nodes may be loaded synchronously.</param>
     /// <remarks>Packed entries may not be selectable until an asynchronous archive scan finishes.</remarks>
-    internal void SelectActiveDocument(AssetLocation? location)
+    internal void SelectActiveDocument(AssetLocation? location, bool loadDirectories = true)
     {
         _activeDocumentLocation = location;
-        SelectActiveDocumentNode();
+        SelectActiveDocumentNode(loadDirectories);
     }
 
-    private void SelectActiveDocumentNode()
+    private void SelectActiveDocumentNode(bool loadDirectories = true)
     {
-        var node = FindActiveDocumentNode();
+        var node = FindActiveDocumentNode(loadDirectories);
 
         if (!ReferenceEquals(Tree.SelectedNode, node))
             Tree.SelectedNode = node;
@@ -340,10 +343,10 @@ public sealed class DirectoryPanel : UserControl
         node?.EnsureVisible();
     }
 
-    private TreeNode? FindActiveDocumentNode()
+    private TreeNode? FindActiveDocumentNode(bool loadDirectories)
     {
         if (_activeDocumentLocation is not { } location || Tree.Nodes.Count == 0 ||
-            !File.Exists(location.Path))
+            loadDirectories && !File.Exists(location.Path))
             return null;
 
         string relative = Path.GetRelativePath(WorkingDirectory, location.Path);
@@ -369,8 +372,13 @@ public sealed class DirectoryPanel : UserControl
                 return null;
 
             // Materialize only ancestors of the selected file, leaving unrelated folders lazy.
-            if (directory.Nodes.Count == 1 && directory.Nodes[0].Tag is null)
+            if (IsUnloadedDirectory(directory))
+            {
+                if (!loadDirectories)
+                    return null;
+
                 FillDirectory(directory, parentPath);
+            }
 
             directory.Expand();
             parent = directory;
@@ -411,90 +419,46 @@ public sealed class DirectoryPanel : UserControl
 
     private void FillDirectory(TreeNode parent, string path)
     {
-        parent.Nodes.Clear();
+        var snapshot = ReadDirectorySnapshot(path, CancellationToken.None, null);
+        var groups = CreateDirectoryGroups(parent, snapshot);
 
-        try
-        {
-            var groups = Categories.ToDictionary(
-                category => category.Key,
-                category => new TreeNode(category.Label)
-                {
-                    // Keep the format identity separate from the shared folder artwork.
-                    Name = category.Key,
-                    ImageKey = category.Key == "misc" ? "misc" : "directory",
-                    SelectedImageKey = category.Key == "misc" ? "misc" : "directory"
-                });
+        if (groups is null)
+            return;
 
-            parent.Nodes.AddRange(Categories.Select(category => groups[category.Key]).ToArray());
+        foreach (string directory in snapshot.Directories)
+            parent.Nodes.Add(CreateDirectoryNode(directory));
 
-            foreach (var directory in new DirectoryInfo(path).EnumerateDirectories().OrderBy(item => item.Name))
-            {
-                if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
-                    continue;
+        foreach (string file in snapshot.Files)
+            AddFileNode(groups, file);
 
-                var node = new TreeNode(directory.Name)
-                { Tag = directory, ImageKey = "directory", SelectedImageKey = "directory" };
-
-                node.Nodes.Add("Expand to load…");
-                parent.Nodes.Add(node);
-            }
-
-            var files = Directory.EnumerateFiles(path).OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-
-            foreach (var file in files)
-            {
-                var key = StudioDocument.FormatFor(file) ?? "misc";
-
-                groups[key].Nodes.Add(
-                    new TreeNode(Path.GetFileName(file))
-                    {
-                        Tag = file,
-                        ToolTipText = file,
-                        ImageKey = key,
-                        SelectedImageKey = key
-                    });
-            }
-
-            foreach (var group in groups.Values)
-            {
-                group.Expand();
-                // Ensure correct artwork even if the tree's native handle was not created yet.
-                SetFolderIcon(group, group.IsExpanded);
-            }
-
-            var scan = FillPackedEntriesAsync(
-                groups,
-                files.Where(file => Path.GetExtension(file).Equals(".gaf", StringComparison.OrdinalIgnoreCase))
-                    .Select(file => (Path: file, Password: KnownArchivePassword(file))).ToArray(),
-                _archiveRefresh.Token);
-
-            PendingArchiveLoads = PendingArchiveLoads.IsCompleted ? scan : Task.WhenAll(PendingArchiveLoads, scan);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            parent.Nodes.Clear();
-            parent.Nodes.Add("Cannot read directory: " + ex.Message);
-            _log($"Warning: Cannot read {path}: {ex.Message}");
-        }
+        ExpandDirectoryGroups(groups);
+        QueuePackedEntries(groups, snapshot.Files, _archiveRefresh.Token);
     }
 
     private async Task FillPackedEntriesAsync(
         Dictionary<string, TreeNode> groups,
         (string Path, string? Password)[] archives,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IProgress<WorkingDirectoryRefreshProgress>? progress = null,
+        bool loadSelectionDirectories = true)
     {
         try
         {
             // Serialize scans across expanded folders and refreshes. AssetsFile buffers payloads;
             // only one archive is loaded at a time, off the UI thread, without runtime registration.
+            if (archives.Length == 0)
+                return;
+
+            progress?.Report(new("Waiting for archive readers…"));
             await _archiveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
             try
             {
-                foreach (var (archivePath, password) in archives)
+                for (int archiveIndex = 0; archiveIndex < archives.Length; archiveIndex++)
                 {
+                    var (archivePath, password) = archives[archiveIndex];
                     cancellationToken.ThrowIfCancellationRequested();
+                    progress?.Report(new($"Reading archive {archiveIndex + 1} of {archives.Length}: {archivePath}…"));
 
                     try
                     {
@@ -524,60 +488,8 @@ public sealed class DirectoryPanel : UserControl
                             },
                             cancellationToken).ConfigureAwait(false);
 
-                        await OnUiAsync(
-                            () =>
-                            {
-                                Tree.BeginUpdate();
-
-                                try
-                                {
-                                    foreach (var group in entries.GroupBy(entry => entry.AssetType switch
-                                             {
-                                                 AssetTypes.TilesheetDefinition => "gts",
-                                                 AssetTypes.AnimationDefinition => "gani",
-                                                 AssetTypes.SceneDefinition => "gscn",
-                                                 AssetTypes.SpriteDefinition => "gspr",
-                                                 AssetTypes.AudioDefinition => "gsnd",
-                                                 _ => "misc"
-                                             }))
-                                    {
-                                        // A grouping node has no file/packed identity: only its children activate.
-                                        var archiveNode = new TreeNode(Path.GetFileName(archivePath))
-                                        {
-                                            ToolTipText = archivePath,
-                                            ImageKey = "gaf",
-                                            SelectedImageKey = "gaf"
-                                        };
-
-                                        foreach (var entry in group)
-                                            archiveNode.Nodes.Add(
-                                                new TreeNode(entry.EntryName)
-                                                {
-                                                    Tag = entry,
-                                                    ToolTipText =
-                                                        $"Archive: {entry.ArchivePath}\nEntry: {entry.EntryName}\nAsset type: {entry.AssetType}",
-                                                    ImageKey = group.Key,
-                                                    SelectedImageKey = group.Key
-                                                });
-
-                                        groups[group.Key].Nodes.Add(archiveNode);
-                                        groups[group.Key].Expand();
-                                    }
-                                }
-                                finally
-                                {
-                                    Tree.EndUpdate();
-                                }
-
-                                // A packed tab may have become active before this archive finished loading.
-                                if (_activeDocumentLocation?.AssetEntryName is not null &&
-                                    string.Equals(
-                                        _activeDocumentLocation.Path,
-                                        archivePath,
-                                        StringComparison.OrdinalIgnoreCase))
-                                    SelectActiveDocumentNode();
-                            },
-                            cancellationToken).ConfigureAwait(false);
+                        await PublishPackedEntriesAsync(groups, archivePath, entries, progress,
+                            loadSelectionDirectories, cancellationToken).ConfigureAwait(false);
                     }
                     catch (Exception ex) when
                         (ex is IOException or UnauthorizedAccessException or SharpZipBaseException)

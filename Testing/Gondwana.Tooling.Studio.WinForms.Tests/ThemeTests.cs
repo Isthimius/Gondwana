@@ -411,6 +411,70 @@ public sealed class ThemeTests
     [InlineData(ToolingTheme.Dark)]
     [InlineData(ToolingTheme.DarkBlue)]
     [InlineData(ToolingTheme.Light)]
+    public void EditorPaneTabsFitTitlesAndKeepCompactNativeFonts(ToolingTheme theme) => Sta(() =>
+    {
+        using var dockTheme = ToolingAppearance.CreateEditorWorkspaceTheme(theme);
+        using var form = new Form { Size = new Size(1400, 600), ShowInTaskbar = false, Opacity = 0 };
+        using var dock = new DockPanel
+        {
+            Theme = dockTheme,
+            Dock = DockStyle.Fill,
+            DocumentStyle = DocumentStyle.DockingWindow,
+            ShowDocumentIcon = false
+        };
+        form.Controls.Add(dock);
+        using var preview = new DockContent { Text = "Paint source preview", HideOnClose = true };
+        preview.Show(dock, DockState.Document);
+        form.Show();
+        Application.DoEvents();
+
+        var strip = Assert.IsType<DocumentTabStrip>(preview.Pane.TabStripControl);
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var font = Assert.IsType<Font>(typeof(DocumentTabStrip).GetProperty("TabFont", flags)!.GetValue(strip));
+        Assert.Same(dockTheme.Skin.DockPaneStripSkin.TextFont, font);
+        var metrics = DocumentTabSizing.ForDpi(strip.DeviceDpi);
+        Assert.True(strip.Height < metrics.TabHeight);
+
+        void AssertTitleFits()
+        {
+            var textFlags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+            // DockHandler resolves the form's Text when TabText has not been explicitly set.
+            string title = preview.DockHandler.TabText;
+            int textWidth = TextRenderer.MeasureText(title, font, new Size(int.MaxValue, int.MaxValue), textFlags).Width;
+            var tab = strip.AccessibilityObject.GetChild(0)!;
+            Assert.True(tab.Bounds.Width >= textWidth + metrics.CloseIconSize + metrics.HorizontalPadding * 3);
+            Assert.Equal(title, tab.Name);
+        }
+
+        AssertTitleFits();
+        preview.Text = "Paint source preview — " + new string('W', 50);
+        preview.TabText = preview.Text;
+        Application.DoEvents();
+        AssertTitleFits();
+        Assert.True(strip.AccessibilityObject.GetChild(0)!.Bounds.Width > metrics.MaximumTabWidth);
+
+        form.Width = ToolbarSizing.Pixels(180, strip.DeviceDpi);
+        Application.DoEvents();
+        var clipped = strip.AccessibilityObject.GetChild(0)!;
+        Assert.InRange(clipped.Bounds.Width, 1, strip.ClientSize.Width);
+        Assert.Equal(preview.DockHandler.TabText, clipped.Name);
+        // Exercise the tab close command: Form.Close bypasses DockPanel's HideOnClose behavior.
+        var bounds = strip.RectangleToClient(clipped.Bounds);
+        var mouse = new MouseEventArgs(MouseButtons.Left, 1,
+            bounds.Right - metrics.HorizontalPadding - metrics.CloseIconSize / 2,
+            bounds.Top + bounds.Height / 2, 0);
+        typeof(DocumentTabStrip).GetMethod("OnMouseDown", flags)!.Invoke(strip, [mouse]);
+        typeof(DocumentTabStrip).GetMethod("OnMouseUp", flags)!.Invoke(strip, [mouse]);
+        Application.DoEvents();
+        Assert.True(preview.IsHidden);
+        Assert.False(preview.IsDisposed);
+    });
+
+    [Theory]
+    [InlineData(ToolingTheme.Dark)]
+    [InlineData(ToolingTheme.DarkBlue)]
+    [InlineData(ToolingTheme.Light)]
     public void DockThemesAreIndependentlyOwnedAndSupportFloatingAndDisposal(ToolingTheme theme) => Sta(() =>
     {
         using var first = ToolingAppearance.CreateDockTheme(theme);

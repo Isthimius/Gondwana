@@ -141,9 +141,12 @@ public static class WorkspaceSessionRestore
         Action<string> activate,
         Action<string> report,
         bool startEmpty = false,
-        Action<WorkspaceSessionDocument>? activatePacked = null)
+        Action<WorkspaceSessionDocument>? activatePacked = null,
+        CancellationToken cancellationToken = default)
 #pragma warning restore S107
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (startEmpty || !session.RestoreOnStartup)
             return;
 
@@ -154,10 +157,12 @@ public static class WorkspaceSessionRestore
                 if (!Directory.Exists(directory))
                     throw new DirectoryNotFoundException(directory);
 
+                cancellationToken.ThrowIfCancellationRequested();
                 setDirectory(Path.GetFullPath(directory));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 report($"Working directory was not restored: {ex.Message} Choose File > Open working directory.");
             }
         }
@@ -167,6 +172,8 @@ public static class WorkspaceSessionRestore
 
         foreach (var document in (session.Documents ?? []).Take(1024))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
                 if (document is null)
@@ -194,14 +201,19 @@ public static class WorkspaceSessionRestore
                 if (!File.Exists(identity.Path))
                     throw new FileNotFoundException("File was moved or removed.", identity.Path);
 
+                cancellationToken.ThrowIfCancellationRequested();
                 open(identity);
+                cancellationToken.ThrowIfCancellationRequested();
                 opened.Add(identity);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 report($"Could not restore {document?.Path}: {ex.Message} Reopen it with File > Open.");
             }
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (session.ActivePackedDocument is { } packed && opened.Any(item => item.SameIdentity(packed)))
         {
@@ -209,8 +221,9 @@ public static class WorkspaceSessionRestore
             {
                 activatePacked?.Invoke(packed);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 report($"Active packed document was not restored: {ex.Message}");
             }
         }
@@ -226,10 +239,13 @@ public static class WorkspaceSessionRestore
                     activate(active);
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 report($"Active document was not restored: {ex.Message}");
             }
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
     }
 }

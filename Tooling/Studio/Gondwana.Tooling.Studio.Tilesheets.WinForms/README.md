@@ -43,6 +43,11 @@ frame-metadata pruning. Undo restores existing instances and sparse-frame absenc
 
 ## Workflow
 
+- Save the GTS, then use **Drag tilesheet** in the Preview toolbar to add the
+  selected definition to another editor's Tilesheets sources. Source imports do
+  not assign a frame. Dropping on a frame-assignment target uses the currently
+  selected region and frame; a definition with no valid frame remains a source-only
+  drag. Loose paths, exact GAF entries, and logical definition names are retained.
 - **File → Open working directory** selects the workspace; **F5** refreshes it.
   Subdirectories load on expansion. Referenced images appear beneath their GTS,
   even when names differ. A “same name” child is only a browsing hint.
@@ -63,6 +68,15 @@ frame-metadata pruning. Undo restores existing instances and sparse-frame absenc
   each property list scrolls independently.
   Values commit on Enter or focus change. Invalid numeric text stays in the
   property editor instead of reaching the model.
+- Under **Definition → Mask**, expand **Color** to edit **Red**, **Green**, **Blue**,
+  and **Alpha** together. The usual color dialog edits RGB while preserving Alpha.
+  Click the dropper inside the Color row, then click a pixel in **Preview** or **Image** to
+  copy its original RGBA values as one undoable edit. Picking follows zoom and
+  scrolling, ignores overlays and the transparency checkerboard, and works with
+  loose or packed images even when the current mask hides that pixel. While picking,
+  **Preview** shows the original frame without the mask, preserving any transparency
+  already in the image. Picking or cancelling restores the normal masked preview. Press
+  **Escape**, right-click the image, or click the dropper again to cancel.
 - Select a region from the region list; use **+ Region** / **− Region** to manage
   regions and the **Name** property to rename them. Every geometry edge is editable.
 - Click a frame in any region, or use the **Frame X / Y** navigator, to inspect a derived

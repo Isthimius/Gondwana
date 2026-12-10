@@ -3,7 +3,7 @@ using Gondwana.Tooling.Assets;
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
 /// <summary>Transport for a saved resource and any selection needed on release.</summary>
-/// <remarks>Saved animations also carry a versioned JSON address for drags between tool processes.</remarks>
+/// <remarks>Saved GTS, GANI and explicitly enabled GSPR selections carry versioned JSON for drags between tool processes.</remarks>
 public abstract partial class ResourceDragData : DataObject
 {
     private readonly (long Length, DateTime Modified)? _initialStamp;
@@ -75,15 +75,30 @@ public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAut
     /// <summary>Gets the original payload if its logical selection was already complete.</summary>
     public T? Payload { get; }
 
+    /// <summary>Whether an assignment target can resolve a payload, rather than only importing its source.</summary>
+    internal bool CanResolvePayload => Payload is not null || _select is not null;
+
     /// <summary>Creates a drag from a complete editor selection.</summary>
-    public ResourceDragData(T payload) : this(payload, null)
+    public ResourceDragData(T payload) : this(payload, allowSavedTemplateTransfer: false) { }
+
+    /// <summary>Creates a drag and optionally exposes the saved content of a confirmed clean template.</summary>
+    /// <param name="payload">The complete editor selection, retaining live template session guards.</param>
+    /// <param name="allowSavedTemplateTransfer">Whether a template's saved content matches its current live definition.</param>
+    public ResourceDragData(T payload, bool allowSavedTemplateTransfer) : this(payload, null)
     {
         if (payload is AnimationDrag animation)
             WriteAnimationTransfer(animation);
+        else if (payload is TilesheetFrameDrag frame)
+            WriteTilesheetTransfer(frame.Address, frame);
+        else if (allowSavedTemplateTransfer && payload is SpriteTemplateDrag template)
+            WriteSavedTemplateTransfer(template.Address);
     }
 
     internal ResourceDragData(T payload, (long Length, DateTime Modified)? initialStamp)
         : base(typeof(T), payload.Address, payload, initialStamp) => Payload = payload;
+
+    internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp)
+        : base(typeof(T), address, address, initialStamp) { }
 
     /// <summary>Creates a drag that completes its selection only when released onto a compatible target.</summary>
     public ResourceDragData(ResourceAddress address, Func<IWin32Window, AuthoringResourceResolver, T?> select)

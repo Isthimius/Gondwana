@@ -334,7 +334,7 @@ internal sealed class PropertyFields : CustomTypeDescriptor
             fields.Add(
                 "Color",
                 "Mask",
-                () => new MaskRgb(mask.Red, mask.Green, mask.Blue),
+                () => new MaskRgba(mask.Red, mask.Green, mask.Blue, mask.Alpha),
                 color => document.Edit(
                     mask,
                     "Change mask color",
@@ -343,15 +343,9 @@ internal sealed class PropertyFields : CustomTypeDescriptor
                         mask.Red = color.Red;
                         mask.Green = color.Green;
                         mask.Blue = color.Blue;
+                        mask.Alpha = color.Alpha;
                     }),
-                "RGB color to match for transparency masking. Use the builder button to open the color picker.");
-
-            fields.Add(
-                "Alpha",
-                "Mask",
-                () => mask.Alpha,
-                value => document.Edit(mask, "Change mask alpha", () => mask.Alpha = value),
-                "Stored alpha component (0 to 255); runtime mask matching uses only RGB and ignores alpha.");
+                "Color components stored for transparency masking. Expand to edit Red, Green, Blue, and Alpha; runtime matching uses only RGB.");
 
             fields.Add(
                 "Tolerance",
@@ -465,7 +459,7 @@ internal sealed class PropertyFields : CustomTypeDescriptor
         {
             List<Attribute> attributes = [new CategoryAttribute(category), new DescriptionAttribute(description)];
 
-            if (typeof(T) == typeof(MaskRgb))
+            if (typeof(T) == typeof(MaskRgba))
             {
                 // The property descriptors also compile into platform-neutral Gondwana.Tests.
                 // Resolve the Windows editor only when the UI assembly is available.
@@ -477,8 +471,8 @@ internal sealed class PropertyFields : CustomTypeDescriptor
                     attributes.Add(new EditorAttribute(editorType, editorBaseType));
             }
 
-            if (typeof(T) == typeof(MaskRgb))
-                attributes.Add(new TypeConverterAttribute(typeof(MaskRgbConverter)));
+            if (typeof(T) == typeof(MaskRgba))
+                attributes.Add(new TypeConverterAttribute(typeof(MaskRgbaConverter)));
 
             return [.. attributes];
         }
@@ -578,16 +572,24 @@ internal sealed class PropertyFields : CustomTypeDescriptor
         public override bool ShouldSerializeValue(object component) => false;
     }
 
-    /// <summary>RGB components that do not expose framework named colors in the grid.</summary>
-    internal struct MaskRgb(byte red, byte green, byte blue)
+    /// <summary>RGBA components that do not expose framework named colors in the grid.</summary>
+    internal struct MaskRgba(byte red, byte green, byte blue, byte alpha)
     {
+        [Description("Red component (0 to 255) of the color matched for transparency masking.")]
         public byte Red { get; set; } = red;
+
+        [Description("Green component (0 to 255) of the color matched for transparency masking.")]
         public byte Green { get; set; } = green;
+
+        [Description("Blue component (0 to 255) of the color matched for transparency masking.")]
         public byte Blue { get; set; } = blue;
+
+        [Description("Stored alpha component (0 to 255); runtime mask matching uses only RGB and ignores alpha.")]
+        public byte Alpha { get; set; } = alpha;
     }
 
-    /// <summary>Reconstructs the RGB value when an expanded byte component changes.</summary>
-    internal sealed class MaskRgbConverter : ExpandableObjectConverter
+    /// <summary>Reconstructs the RGBA value when an expanded byte component changes.</summary>
+    internal sealed class MaskRgbaConverter : ExpandableObjectConverter
     {
         public override bool GetPropertiesSupported(ITypeDescriptorContext? context) => true;
 
@@ -596,12 +598,12 @@ internal sealed class PropertyFields : CustomTypeDescriptor
             object? value,
             Attribute[]? attributes)
         {
-            var properties = TypeDescriptor.GetProperties(typeof(MaskRgb), attributes ?? []);
+            var properties = TypeDescriptor.GetProperties(typeof(MaskRgba), attributes ?? []);
 
             return new PropertyDescriptorCollection(
-                new[] { "Red", "Green", "Blue" }.Select(name =>
+                new[] { "Red", "Green", "Blue", "Alpha" }.Select(name =>
                     TypeDescriptor.CreateProperty(
-                        typeof(MaskRgb),
+                        typeof(MaskRgba),
                         properties[name]!,
                         NotifyParentPropertyAttribute.Yes)).ToArray(),
                 true);
@@ -610,7 +612,11 @@ internal sealed class PropertyFields : CustomTypeDescriptor
         public override bool GetCreateInstanceSupported(ITypeDescriptorContext? context) => true;
 
         public override object CreateInstance(ITypeDescriptorContext? context, System.Collections.IDictionary values) =>
-            new MaskRgb((byte)values["Red"]!, (byte)values["Green"]!, (byte)values["Blue"]!);
+            new MaskRgba(
+                (byte)values["Red"]!,
+                (byte)values["Green"]!,
+                (byte)values["Blue"]!,
+                (byte)values["Alpha"]!);
 
         public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType) =>
             destinationType == typeof(string) || base.CanConvertTo(context, destinationType);
@@ -620,8 +626,8 @@ internal sealed class PropertyFields : CustomTypeDescriptor
             System.Globalization.CultureInfo? culture,
             object? value,
             Type destinationType) =>
-            destinationType == typeof(string) && value is MaskRgb rgb
-                ? $"{rgb.Red}, {rgb.Green}, {rgb.Blue}"
+            destinationType == typeof(string) && value is MaskRgba rgba
+                ? $"{rgba.Red}, {rgba.Green}, {rgba.Blue}, {rgba.Alpha}"
                 : base.ConvertTo(
                     context,
                     culture,

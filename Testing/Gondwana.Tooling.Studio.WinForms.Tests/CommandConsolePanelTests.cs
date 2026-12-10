@@ -2,7 +2,9 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Gondwana.Assets;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Core.Commands;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
@@ -226,6 +228,81 @@ public sealed class CommandConsolePanelTests
         Assert.Equal(new[] { "assets", "diagnostics", "--scope", directory, "--target", archive },
             ConsoleResourceCommands.Create(location, directory, "Diagnostics"));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResourceTransfersDraftExactInspectCommandsWithoutExecuting(bool packed) => Sta(() =>
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ConsoleTransfer-" + Guid.NewGuid());
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            using var panel = new CommandConsolePanel(() => false);
+            panel.SetWorkingDirectory(directory);
+            var input = panel.Controls.Find("CommandInput", true).OfType<TextBox>().Single();
+            var transcript = Transcript(panel);
+            string originalTranscript = transcript.Text;
+
+            foreach (var (type, extension) in new[]
+                     {
+                         (AssetTypes.TilesheetDefinition, "gts"),
+                         (AssetTypes.AnimationDefinition, "gani"),
+                         (AssetTypes.SpriteDefinition, "gspr")
+                     })
+            {
+                string path = Path.Combine(directory, packed ? "resources.gaf" : "resource." + extension);
+                File.WriteAllText(path, "saved content");
+                var location = new AssetLocation(type, path, packed ? "nested/member." + extension : null);
+                var address = new ResourceAddress(location, "selected.member");
+
+                ResourceDragData source = type switch
+                {
+                    AssetTypes.TilesheetDefinition => new ResourceDragData<TilesheetFrameDrag>(new(address, "region", 1, 2)),
+                    AssetTypes.AnimationDefinition => new ResourceDragData<AnimationDrag>(new(address)),
+                    _ => new ResourceDragData<SpriteTemplateDrag>(new(address, new object(), 0), allowSavedTemplateTransfer: true)
+                };
+
+                string format = type == AssetTypes.AnimationDefinition
+                    ? ResourceDragData.AnimationTransferFormat
+                    : ResourceDragData.ResourceTransferFormat;
+                Assert.True(source.TryGetData<string>(format, out var json));
+
+                foreach (Control target in new Control[] { panel, input, transcript })
+                {
+                    input.Text = "untouched draft";
+
+                    foreach (string phase in new[] { "Enter", "Over", "Drop" })
+                    {
+                        var args = new DragEventArgs(new DataObject(format, json), 0, 0, 0,
+                            DragDropEffects.Copy, DragDropEffects.None);
+                        typeof(Control).GetMethod("OnDrag" + phase,
+                            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                            .Invoke(target, [args]);
+                        Assert.Equal(DragDropEffects.Copy, args.Effect);
+                    }
+
+                    Assert.Equal(string.Join(' ', ConsoleResourceCommands.Create(location, directory, "Inspect")
+                        .Select(ConsoleCompletion.Quote)), input.Text);
+                    Assert.Equal(originalTranscript, transcript.Text);
+
+                    var rejected = new DragEventArgs(new DataObject(format, json), 0, 0, 0,
+                        DragDropEffects.Move, DragDropEffects.None);
+                    input.Text = "retain this draft";
+                    typeof(Control).GetMethod("OnDragDrop",
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                        .Invoke(target, [rejected]);
+                    Assert.Equal(DragDropEffects.None, rejected.Effect);
+                    Assert.Equal("retain this draft", input.Text);
+                }
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    });
 
     [Fact]
     public void NativeDraftsUseWorkingRootOnlyForContainedSupportedDocuments()

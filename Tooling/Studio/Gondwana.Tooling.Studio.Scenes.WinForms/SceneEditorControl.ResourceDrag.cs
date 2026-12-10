@@ -161,18 +161,21 @@ public sealed partial class SceneEditorControl
     }
 
     private static ResourceDragData? GetResourceData(DragEventArgs e) =>
-        (e.AllowedEffect & DragDropEffects.Copy) != 0 &&
-        ResourceDragData.Read(e.Data) is { } data and
-            (ResourceDragData<TilesheetFrameDrag> or ResourceDragData<AnimationDrag>)
-            ? data
-            : null;
+        (e.AllowedEffect & DragDropEffects.Copy) == 0
+            ? null
+            : ResourceDragData.Read(e.Data) switch
+            {
+                ResourceDragData<TilesheetFrameDrag> { CanResolvePayload: true } frame => frame,
+                ResourceDragData<AnimationDrag> animation => animation,
+                _ => null
+            };
 
     private void ResourceDragEnter(object? sender, DragEventArgs e)
     {
         ClearResourceDrop();
         e.Effect = DragDropEffects.None;
 
-        if (e.Data is ResourceDragData<SpriteTemplateDrag> sprite)
+        if (ResourceDragData.Read(e.Data) is ResourceDragData<SpriteTemplateDrag> sprite)
         {
             if (ReferenceEquals(sender, _preview))
                 SpriteDragEnter(sprite, e);
@@ -220,7 +223,7 @@ public sealed partial class SceneEditorControl
 
     private void ResourceDragOver(object? sender, DragEventArgs e)
     {
-        if (e.Data is ResourceDragData<SpriteTemplateDrag>)
+        if (ResourceDragData.Read(e.Data) is ResourceDragData<SpriteTemplateDrag>)
         {
             e.Effect = DragDropEffects.None;
 
@@ -268,7 +271,7 @@ public sealed partial class SceneEditorControl
 
     private void ResourceDragDrop(object? sender, DragEventArgs e)
     {
-        if (e.Data is ResourceDragData<SpriteTemplateDrag>)
+        if (ResourceDragData.Read(e.Data) is ResourceDragData<SpriteTemplateDrag>)
         {
             e.Effect = DragDropEffects.None;
 

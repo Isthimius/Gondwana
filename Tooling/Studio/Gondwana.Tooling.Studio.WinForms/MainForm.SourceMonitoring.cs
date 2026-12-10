@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
@@ -10,11 +11,47 @@ public sealed partial class MainForm
 {
     private readonly DocumentSourceMonitor _sourceMonitor = new();
     private bool _sourceBrowserRefreshQueued;
+    private readonly ConditionalWeakTable<StudioDocument, SourceRefreshEpoch> _sourceRefreshEpochs = new();
+
+    private sealed class SourceRefreshEpoch
+    {
+        internal long Value;
+    }
+
+    private sealed record SourceRegistrationCapture(
+        AssetLocation Owner,
+        AssetLocation? Primary,
+        (AssetLocation Location, byte[] Bytes)[] Roots,
+        bool ArchiveOwner,
+        bool Complete,
+        long Generation,
+        long ChangeEpoch,
+        DocumentSourceVersion? AcceptedSource,
+        string? SourceSignature,
+        string? PrimaryPassword,
+        bool VerifyPrimary,
+        Dictionary<AssetLocation, DocumentSourceVersion> Previous,
+        AssetLocation[] PreviousDependencies,
+        IReadOnlyDictionary<AssetLocation, DocumentSourceVersion>? RefreshedPreviews,
+        Dictionary<string, string?> Credentials);
+
+    private sealed record PreparedSourceRegistrations(
+        bool Complete,
+        AssetLocation[] Dependencies,
+        Dictionary<AssetLocation, DocumentSourceVersion> Versions,
+        HashSet<AssetLocation> Watchable,
+        bool PrimaryReverted);
+
     internal int SourceRegistrationCount => _documents.Sum(d => d.Document.Sources.Count) + _dependencySources.Count;
 
     private void SourcesChanged(object? sender, EventArgs e)
     {
-        if (sender is not StudioDocument model || model.SourcesQueued || _disposed)
+        if (sender is not StudioDocument model || _disposed)
+            return;
+
+        _sourceRefreshEpochs.GetValue(model, static _ => new()).Value++;
+
+        if (model.SourcesQueued)
             return;
 
         model.SourcesQueued = true;
@@ -48,31 +85,128 @@ public sealed partial class MainForm
             ? scene.Document.SourceReferenceSignature()
             : null;
 
-    // Reuse the existing format/reference walker, including every logical member. This is a
-    // subscription inventory, not a second graph or workspace scan. Remote URIs are omitted by References.
-    private IEnumerable<AssetLocation> DocumentDependencies(
+    private SourceRegistrationCapture CaptureSourceRegistrations(
         StudioDocument model,
-        Dictionary<AssetLocation, DocumentSourceVersion> discovered,
-        HashSet<AssetLocation> observed)
+        IReadOnlyDictionary<AssetLocation, DocumentSourceVersion>? refreshedPreviews)
     {
-        var owner = model.Location ?? new AssetLocation(
+        var primary = model.Location;
+        var owner = primary ?? new AssetLocation(
             StudioDocument.TypeFor(model.Extension),
             Path.Combine(model.ReferenceDirectory, "Untitled." + model.Extension));
 
-        var roots = model.SerializePacked is not null
-            ? new[] { (owner, model.SerializePacked()) }
-            : model.Editor is Gondwana.Tooling.Studio.Assets.WinForms.AssetEditorControl assets
-                ? DocumentSourceDependencies.ArchiveRoots(assets.AssetsFile)
-                : Enumerable.Empty<(AssetLocation, byte[])>();
+        (AssetLocation Location, byte[] Bytes)[] roots = [];
+        bool complete = true;
+        string? signature = null;
 
-        return DocumentSourceDependencies.Discover(
+        try
+        {
+            // Serialize and copy live editors only on their owning UI thread. Workers
+            // receive detached bytes, never a model delegate, editor or adopted archive.
+            roots = model.SerializePacked is not null
+                ? [(owner, model.SerializePacked())]
+                : model.Editor is Gondwana.Tooling.Studio.Assets.WinForms.AssetEditorControl assets
+                    ? DocumentSourceDependencies.ArchiveRoots(assets.AssetsFile).ToArray()
+                    : [];
+
+            signature = SceneSourceSignature(model);
+        }
+        catch (Exception ex) when (IsSourceDiscoveryError(ex))
+        {
+            complete = false;
+        }
+
+        return new(
             owner,
+            primary,
             roots,
             model.Kind == "asset",
-            path => _archivePasswords.GetValueOrDefault(path),
-            discovered,
-            observed);
+            complete,
+            model.SourceGeneration,
+            _sourceRefreshEpochs.GetValue(model, static _ => new()).Value,
+            model.AcceptedSource,
+            signature,
+            model.ArchivePassword,
+            model.ContentStale,
+            model.Sources.ToDictionary(p => p.Key, p => p.Value.Accepted, DocumentLocationComparer.Instance),
+            model.Sources.Where(p => p.Value.Role == DocumentSourceRole.Dependency).Select(p => p.Key).ToArray(),
+            refreshedPreviews?.ToDictionary(p => p.Key, p => p.Value, DocumentLocationComparer.Instance),
+            new Dictionary<string, string?>(_archivePasswords, StringComparer.OrdinalIgnoreCase));
     }
+
+    // Reuse the existing format/reference walker, including every logical member. This is a
+    // subscription inventory, not a second graph or workspace scan. Remote URIs are omitted by References.
+    private static PreparedSourceRegistrations ReadSourceRegistrations(
+        SourceRegistrationCapture captured,
+        CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        bool complete = captured.Complete;
+        var discovered = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentLocationComparer.Instance);
+        var observed = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
+
+        try
+        {
+            if (complete)
+            {
+                foreach (var dependency in DocumentSourceDependencies.Discover(
+                             captured.Owner,
+                             captured.Roots,
+                             captured.ArchiveOwner,
+                             path => captured.Credentials.GetValueOrDefault(path),
+                             discovered,
+                             observed))
+                {
+                    token.ThrowIfCancellationRequested();
+                }
+            }
+        }
+        catch (Exception ex) when (IsSourceDiscoveryError(ex))
+        {
+            complete = false;
+        }
+
+        if (!complete)
+        {
+            // Keep prior transitive subscriptions and references yielded before a malformed
+            // member or unavailable archive interrupted discovery, including on first open.
+            observed.UnionWith(captured.PreviousDependencies);
+        }
+
+        var dependencies = observed.ToArray();
+        var versions = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentLocationComparer.Instance);
+        var watchable = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
+
+        foreach (var dependency in dependencies)
+        {
+            token.ThrowIfCancellationRequested();
+            versions[dependency] = captured.RefreshedPreviews?.GetValueOrDefault(dependency)
+                ?? captured.Previous.GetValueOrDefault(dependency)
+                ?? discovered.GetValueOrDefault(dependency)
+                ?? DocumentSourceVersion.Read(dependency, captured.Credentials.GetValueOrDefault(dependency.Path));
+
+            if (Directory.Exists(Path.GetDirectoryName(dependency.Path)))
+                watchable.Add(dependency);
+        }
+
+        bool primaryReverted = false;
+
+        if (captured.Primary is { } primary)
+        {
+            token.ThrowIfCancellationRequested();
+
+            if (Directory.Exists(Path.GetDirectoryName(primary.Path)))
+                watchable.Add(primary);
+
+            if (captured.VerifyPrimary && captured.AcceptedSource is { } accepted)
+                primaryReverted = DocumentSourceVersion.Read(primary, captured.PrimaryPassword) == accepted;
+        }
+
+        token.ThrowIfCancellationRequested();
+        return new(complete, dependencies, versions, watchable, primaryReverted);
+    }
+
+    private static bool IsSourceDiscoveryError(Exception ex) => ex is IOException or InvalidDataException
+        or ArgumentException or InvalidOperationException or NullReferenceException or Newtonsoft.Json.JsonException;
 
     private void RefreshSourceRegistrations(
         StudioDockDocument tab,
@@ -81,45 +215,86 @@ public sealed partial class MainForm
         if (_disposed || tab.IsDisposed)
             return;
 
-        var model = tab.Document;
-        model.RegisteredSourceSignature = null;
-        bool complete = true;
-        var previous = model.Sources.ToDictionary(p => p.Key, p => p.Value.Accepted, DocumentLocationComparer.Instance);
-        var discovered = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentLocationComparer.Instance);
-        var observed = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
-        AssetLocation[] dependencies;
+        var captured = CaptureSourceRegistrations(tab.Document, refreshedPreviews);
 
         try
         {
-            dependencies = DocumentDependencies(model, discovered, observed).ToArray();
+            ApplySourceRegistrations(tab, captured, ReadSourceRegistrations(captured, CancellationToken.None));
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
-                                       or InvalidOperationException or
-                                       NullReferenceException or Newtonsoft.Json.JsonException)
+        finally
         {
-            // Preserve both previously monitored dependencies and valid references yielded
-            // before an invalid member interrupted the walk (including on the first open).
-            complete = false;
-            observed.UnionWith(
-                model.Sources.Where(p => p.Value.Role == DocumentSourceRole.Dependency).Select(p => p.Key));
-
-            dependencies = observed.ToArray();
+            captured.Credentials.Clear();
         }
+    }
 
+    /// <summary>Rebuilds source subscriptions without reading or hashing dependencies on the UI thread.</summary>
+    internal async Task RefreshSourceRegistrationsAsync(StudioDockDocument tab, CancellationToken token)
+    {
+        SourceRegistrationCapture? captured = null;
+
+        try
+        {
+            await OnDependencyUiAsync(
+                () =>
+                {
+                    if (!_disposed && !tab.IsDisposed && _documents.Contains(tab))
+                        captured = CaptureSourceRegistrations(tab.Document, null);
+                },
+                token).ConfigureAwait(false);
+
+            if (captured is null)
+                return;
+
+            var snapshot = captured;
+            var prepared = await Browser.RunArchiveReadAsync(
+                () => Task.Run(() => ReadSourceRegistrations(snapshot, token), token),
+                token).ConfigureAwait(false);
+
+            await OnDependencyUiAsync(
+                () =>
+                {
+                    if (_disposed || tab.IsDisposed || !_documents.Contains(tab))
+                        return;
+
+                    var model = tab.Document;
+
+                    if (model.SourceGeneration != snapshot.Generation ||
+                        _sourceRefreshEpochs.GetValue(model, static _ => new()).Value != snapshot.ChangeEpoch ||
+                        !DocumentLocationComparer.Instance.Equals(model.Location, snapshot.Primary) ||
+                        model.AcceptedSource != snapshot.AcceptedSource)
+                        return;
+
+                    ApplySourceRegistrations(tab, snapshot, prepared);
+                },
+                token).ConfigureAwait(false);
+        }
+        finally
+        {
+            captured?.Credentials.Clear();
+        }
+    }
+
+    private void ApplySourceRegistrations(
+        StudioDockDocument tab,
+        SourceRegistrationCapture captured,
+        PreparedSourceRegistrations prepared)
+    {
+        var model = tab.Document;
+        model.RegisteredSourceSignature = null;
         var generation = ++model.SourceGeneration;
 
         foreach (var registration in model.Sources.Values)
             registration.Dispose();
 
         model.Sources.Clear();
-        var primary = model.Location;
+        var primary = captured.Primary;
 
-        if (primary is not null && model.AcceptedSource is { } accepted)
+        if (primary is not null && captured.AcceptedSource is { } accepted)
             Register(primary, accepted, DocumentSourceRole.Primary);
 
         model.DependencyArchives.Clear();
 
-        foreach (var dependency in dependencies)
+        foreach (var dependency in prepared.Dependencies)
         {
             if (model.Sources.ContainsKey(dependency))
                 continue;
@@ -127,23 +302,16 @@ public sealed partial class MainForm
             if (dependency.AssetEntryName is not null)
                 model.DependencyArchives.Add(dependency.Path);
 
-            var version = refreshedPreviews?.GetValueOrDefault(dependency) ?? previous.GetValueOrDefault(dependency)
-                ?? discovered.GetValueOrDefault(dependency) ?? DocumentSourceVersion.Read(
-                    dependency,
-                    _archivePasswords.GetValueOrDefault(dependency.Path));
-
-            Register(dependency, version, DocumentSourceRole.Dependency);
+            Register(dependency, prepared.Versions[dependency], DocumentSourceRole.Dependency);
         }
 
-        if (complete && dependencies.All(model.Sources.ContainsKey) &&
+        if (prepared.Complete && prepared.Dependencies.All(model.Sources.ContainsKey) &&
             (primary is null || model.Sources.ContainsKey(primary)))
-            model.RegisteredSourceSignature = SceneSourceSignature(model);
+            model.RegisteredSourceSignature = captured.SourceSignature;
 
-        // A registration recreated after a file reverted starts at the accepted bytes;
-        // no change notification will fire for that recovery. Clear an obsolete conflict
-        // only after verifying the primary, without adopting an external revision.
-        if (primary is not null && model.ContentStale && model.AcceptedSource is { } baseline &&
-            DocumentSourceVersion.Read(primary, model.ArchivePassword) == baseline)
+        // A recreated registration starts at the accepted bytes, so it will not emit
+        // a recovery event. Clear only a primary verified against that same baseline.
+        if (model.ContentStale && prepared.PrimaryReverted)
         {
             model.ContentStale = false;
             model.SourceProblem = null;
@@ -153,13 +321,13 @@ public sealed partial class MainForm
 
         void Register(AssetLocation location, DocumentSourceVersion version, DocumentSourceRole role)
         {
-            // Missing parent directories cannot be watched by FileSystemWatcher. Retry on edits/Refresh.
-            if (!Directory.Exists(Path.GetDirectoryName(location.Path)))
+            // Missing parent directories cannot be watched. A later edit/Refresh retries them.
+            if (!prepared.Watchable.Contains(location))
                 return;
 
             var password = role == DocumentSourceRole.Primary
-                ? model.ArchivePassword
-                : _archivePasswords.GetValueOrDefault(location.Path);
+                ? captured.PrimaryPassword
+                : captured.Credentials.GetValueOrDefault(location.Path);
 
             model.Sources.Add(
                 location,
@@ -188,6 +356,7 @@ public sealed partial class MainForm
     private void ApplySourceChange(StudioDockDocument tab, DocumentSourceChange change)
     {
         var model = tab.Document;
+        _sourceRefreshEpochs.GetValue(model, static _ => new()).Value++;
 
         if (change.Role == DocumentSourceRole.Primary)
         {
@@ -249,7 +418,11 @@ public sealed partial class MainForm
                 if (!_disposed)
                 {
                     Browser.RefreshDirectory();
-                    SyncActiveDocumentSelection();
+
+                    // The manual refresh restores selection after its batched publication.
+                    // Avoid synchronously materializing an unfinished ancestor here.
+                    if (_workingDirectoryRefreshCancellation is null)
+                        SyncActiveDocumentSelection();
                 }
             },
             null);

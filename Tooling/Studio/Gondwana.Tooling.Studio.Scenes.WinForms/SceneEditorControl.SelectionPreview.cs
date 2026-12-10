@@ -11,13 +11,27 @@ public sealed partial class SceneEditorControl
 {
     private readonly AnimationPreviewControl _selectionPreview = new() { AccessibleName = "Selected scene cells" };
     private readonly ToolStripButton _selectionPlay = new("Play");
+    private readonly List<ToolStripButton> _applyToSelectionButtons = [];
     private readonly Dictionary<(string, string, int, int, TileTransform), Bitmap> _selectionFrames = [];
     private Bitmap? _selectionImage;
     private SceneAnimationSource? _selectionAnimation;
     private SceneLayerDefinition? _previewedLayer;
     private Rectangle _previewedCells;
-    private bool _selectionPlaybackRequested;
+    private bool _selectionPlaybackRequested = true;
     private bool _selectionPreviewNeedsRefresh;
+
+    private void UpdateApplyToSelectionCommands()
+    {
+        bool hasPaintSource = _paintSourceKind switch
+        {
+            PaintSourceKind.Frame => SelectedPaintFrame() is not null,
+            PaintSourceKind.Animation => SelectedPaintAnimation() is not null,
+            _ => false
+        };
+
+        foreach (var button in _applyToSelectionButtons)
+            button.Enabled = hasPaintSource;
+    }
 
     private ToolStrip BuildSelectionPreviewToolbar()
     {
@@ -91,7 +105,6 @@ public sealed partial class SceneEditorControl
         if (layer is null || cells.Width <= 0 || cells.Height <= 0)
         {
             _selectionAnimation = null;
-            _selectionPlaybackRequested = false;
             _selectionPlay.Enabled = false;
             _selectionPreview.ShowSourceFrame(null, "selected cells");
             return;
@@ -122,17 +135,17 @@ public sealed partial class SceneEditorControl
             if (restart)
             {
                 _selectionPreview.Restart();
-                _selectionPlaybackRequested = true;
 
-                if (IsFramePreviewVisible(_selectionPreview))
+                if (_selectionPlaybackRequested && IsFramePreviewVisible(_selectionPreview))
                     _selectionPreview.Play();
+                else
+                    _selectionPreview.Pause();
             }
 
             return;
         }
 
         _selectionAnimation = null;
-        _selectionPlaybackRequested = false;
 
         if (cells.Width == 1 && cells.Height == 1)
         {

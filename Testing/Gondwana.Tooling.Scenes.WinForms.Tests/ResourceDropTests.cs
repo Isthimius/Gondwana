@@ -4,6 +4,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Coordinates;
+using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Physics.Collisions;
 using Gondwana.Scenes.GSCN;
@@ -105,6 +106,8 @@ public sealed partial class SceneEditorTests
     [Theory]
     [InlineData(false, false, false)]
     [InlineData(true, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, true)]
     [InlineData(false, true, false)]
     [InlineData(true, true, false)]
     [InlineData(false, true, true)]
@@ -145,11 +148,12 @@ public sealed partial class SceneEditorTests
             var data = animation
                 ? (IDataObject)new ResourceDragData<AnimationDrag>(cycle)
                 : new ResourceDragData<TilesheetFrameDrag>(frame);
+            string transferFormat = animation ? ResourceDragData.AnimationTransferFormat : ResourceDragData.ResourceTransferFormat;
 
             if (external)
             {
-                Assert.True(((DataObject)data).TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
-                data = new DataObject(ResourceDragData.AnimationTransferFormat, json);
+                Assert.True(((DataObject)data).TryGetData<string>(transferFormat, out var json));
+                data = new DataObject(transferFormat, json);
             }
 
             var args = SceneDragAt(
@@ -198,8 +202,8 @@ public sealed partial class SceneEditorTests
 
             if (external)
             {
-                Assert.True(((DataObject)data).TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
-                args = new DragEventArgs(new DataObject(ResourceDragData.AnimationTransferFormat, json),
+                Assert.True(((DataObject)data).TryGetData<string>(transferFormat, out var json));
+                args = new DragEventArgs(new DataObject(transferFormat, json),
                     args.KeyState, args.X, args.Y, args.AllowedEffect, DragDropEffects.None);
             }
 
@@ -363,9 +367,13 @@ public sealed partial class SceneEditorTests
             structure.SelectedNode.Checked = true;
 
             var (differentFrame, differentCycle) = CreateDropResources(Path.Combine(root, "another"), packed: false);
+            var sourceOnly = ResourceDragData.CreateTilesheetSource(frame.Address);
+            Assert.True(sourceOnly.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var sourceJson));
 
             foreach (IDataObject invalid in new IDataObject[]
                      {
+                         sourceOnly,
+                         new DataObject(ResourceDragData.ResourceTransferFormat, sourceJson),
                          new ResourceDragData<TilesheetFrameDrag>(differentFrame),
                          new ResourceDragData<AnimationDrag>(differentCycle),
                          new ResourceDragData<TilesheetFrameDrag>(frame with { X = 999 }),
@@ -796,6 +804,161 @@ public sealed partial class SceneEditorTests
             Assert.NotNull(painted);
             Assert.Equal(("terrain", "detail", 1, 1), FrameValues(painted));
         });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SavedTemplateTransferPreservesExactSourceHistoryAndSessionGuards(bool packed) =>
+        WithResourceDropEditor((editor, preview, root) =>
+        {
+            string path = Path.Combine(root, packed ? "templates.gaf" : "templates.gspr");
+            string? entry = packed ? "actors/nested/templates.gspr" : null;
+            SpriteDefinition[] definitions = [new() { Key = "decoy" }, new() { Key = "heroes.selected" }];
+
+            if (packed)
+            {
+                using var archive = AssetsFile.LoadOrCreate(path, null, false, register: false);
+                using var data = new MemoryStream(Encoding.UTF8.GetBytes(
+                    SpriteDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = definitions.ToList() })));
+                archive.Add(AssetTypes.SpriteDefinition, entry!, data);
+                archive.Save();
+            }
+            else
+                SpriteDefinitionSerializer.Instance.SaveAll(path, definitions);
+
+            var document = editor.Document;
+            var layer = Assert.Single(document.Definition.Layers);
+            SelectDropLayer(editor, layer);
+            document.History.ResetSaved();
+            var address = new ResourceAddress(new AssetLocation(AssetTypes.SpriteDefinition, path, entry), "heroes.selected");
+            var payload = new SpriteTemplateDrag(address, new object(), 0);
+            var point = PreviewCellPoint(preview, layer, 1, 2);
+
+            string Transfer(SpriteTemplateDrag selected)
+            {
+                var source = new ResourceDragData<SpriteTemplateDrag>(selected, allowSavedTemplateTransfer: true);
+                Assert.True(source.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var json));
+                return json;
+            }
+
+            DragEventArgs Wrapped(string json) => SceneDragAt(
+                preview,
+                new DataObject(ResourceDragData.ResourceTransferFormat, json),
+                point);
+
+            // A failed live session must never fall back to saved contents.
+            var unowned = SceneDragAt(preview, new ResourceDragData<SpriteTemplateDrag>(payload), point);
+            RaiseSceneDrag(preview, "Enter", unowned);
+            Assert.Equal(DragDropEffects.None, unowned.Effect);
+
+            var missing = Wrapped(Transfer(payload with { Address = address with { Member = "missing" } }));
+            RaiseSceneDrag(preview, "Enter", missing);
+            RaiseSceneDrag(preview, "Drop", missing);
+            Assert.Equal(DragDropEffects.None, missing.Effect);
+
+            string json = Transfer(payload);
+            var enter = Wrapped(json);
+            RaiseSceneDrag(preview, "Enter", enter);
+            Assert.Equal(DragDropEffects.Copy, enter.Effect);
+            Assert.Empty(layer.Sprites);
+            Assert.False(document.IsDirty);
+
+            // The same address in a different drag is not continuity of this gesture.
+            var unrelated = Wrapped(Transfer(payload));
+            RaiseSceneDrag(preview, "Over", unrelated);
+            Assert.Equal(DragDropEffects.None, unrelated.Effect);
+
+            var release = Wrapped(json);
+            RaiseSceneDrag(preview, "Over", release);
+            Assert.Equal(DragDropEffects.Copy, release.Effect);
+            RaiseSceneDrag(preview, "Drop", release);
+            Assert.Equal(DragDropEffects.Copy, release.Effect);
+            Application.DoEvents();
+
+            var placement = Assert.Single(layer.Sprites);
+            Assert.Equal("heroes.selected", placement.TemplateKey);
+            Assert.NotEqual(Guid.Empty, placement.Id);
+            Assert.Null(placement.Configuration);
+            Assert.Null(placement.Overrides);
+            Assert.Equal(address, AuthoringResourceResolver.SceneSpriteSource(
+                Assert.Single(document.Definition.SpriteSources), document.BaseDirectory));
+            Assert.Empty(layer.Tiles);
+            Assert.True(document.IsDirty);
+
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Empty(layer.Sprites);
+            Assert.Empty(document.Definition.SpriteSources);
+            Assert.False(document.IsDirty);
+            document.History.Redo();
+            Application.DoEvents();
+            Assert.Same(placement, Assert.Single(layer.Sprites));
+            document.History.Undo();
+            Application.DoEvents();
+
+            var stale = Wrapped(json);
+            RaiseSceneDrag(preview, "Enter", stale);
+            Assert.Equal(DragDropEffects.Copy, stale.Effect);
+            File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddSeconds(10));
+            release = Wrapped(json);
+            RaiseSceneDrag(preview, "Over", release);
+            Assert.Equal(DragDropEffects.None, release.Effect);
+            RaiseSceneDrag(preview, "Drop", release);
+            Assert.Equal(DragDropEffects.None, release.Effect);
+            Assert.Empty(layer.Sprites);
+            Assert.Empty(document.Definition.SpriteSources);
+            Assert.False(document.IsDirty);
+            Assert.False(document.History.CanUndo);
+            Assert.True(document.History.CanRedo);
+
+            var live = new SpriteDropOwner(address.Location, definitions[1]);
+            editor.SetSpriteOwners(() => [live]);
+            Application.DoEvents();
+            json = Transfer(payload);
+            enter = Wrapped(json);
+            RaiseSceneDrag(preview, "Enter", enter);
+            Assert.Equal(DragDropEffects.Copy, enter.Effect);
+            definitions[1].Key = "renamed.live.member";
+            live.Revision++;
+            release = Wrapped(json);
+            RaiseSceneDrag(preview, "Over", release);
+            Assert.Equal(DragDropEffects.None, release.Effect);
+            RaiseSceneDrag(preview, "Drop", release);
+            Assert.Equal(DragDropEffects.None, release.Effect);
+
+            definitions[1].Key = address.Member!;
+            live.Revision++;
+            enter = Wrapped(json);
+            RaiseSceneDrag(preview, "Enter", enter);
+            Assert.Equal(DragDropEffects.Copy, enter.Effect);
+            live.CanPlace = false;
+            release = Wrapped(json);
+            RaiseSceneDrag(preview, "Drop", release);
+            Assert.Equal(DragDropEffects.None, release.Effect);
+
+            live.CanPlace = true;
+            enter = Wrapped(json);
+            RaiseSceneDrag(preview, "Enter", enter);
+            Assert.Equal(DragDropEffects.Copy, enter.Effect);
+            editor.SetSpriteOwners(() => []);
+            release = Wrapped(json);
+            RaiseSceneDrag(preview, "Drop", release);
+            Assert.Equal(DragDropEffects.None, release.Effect);
+            Assert.Empty(layer.Sprites);
+            Assert.Empty(document.Definition.SpriteSources);
+            Assert.False(document.IsDirty);
+            Assert.False(document.History.CanUndo);
+            Assert.True(document.History.CanRedo);
+        });
+
+    private sealed class SpriteDropOwner(AssetLocation location, SpriteDefinition definition) : ISceneSpriteOwner
+    {
+        public AssetLocation? Location { get; } = location;
+        public object Session { get; } = new();
+        public long Revision { get; set; }
+        public IReadOnlyList<SpriteDefinition> Definitions { get; } = [definition];
+        public bool CanPlace { get; set; } = true;
+    }
 
     private static void WithResourceDropEditor(Action<SceneEditorControl, ScenePreviewControl, string> test) =>
         RunSta(() =>

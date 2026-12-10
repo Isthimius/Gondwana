@@ -23,7 +23,7 @@ public sealed partial class SpriteEditorControl
                 return;
 
             Document.AssignFrame(entry, frame.Source.CreateFrame(frame.Region, frame.X, frame.Y));
-            RefreshSelection();
+            PreviewFrameAssignment(entry);
         };
     }
 

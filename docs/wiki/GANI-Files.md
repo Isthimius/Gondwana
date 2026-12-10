@@ -44,8 +44,9 @@ for comparison semantics, physical resolution, and loading order.
 ## Definition documents and logical members
 
 One physical `.gani` file contains a document object with a `Definitions` array.
-Every member has a unique, non-empty, case-sensitive `Key`. The document location
-(loose path, or GAF path plus typed entry name) is independent of that logical identity.
+Every member has a unique, non-empty `Key`; animation identity comparison is case-insensitive.
+The document location (loose path, or GAF path plus typed entry name) is independent
+of that logical identity.
 
 ```json
 {
@@ -566,6 +567,22 @@ Animation
 ```
 
 The editor can validate and save the definition without needing to serialize a live `Animator`.
+
+### Animation and frame inspectors
+
+The **Animation** pane edits the selected definition. **Next cycle key** uses the
+shared image-and-text picker: animations in the current GANI document show their
+first-frame thumbnails in the dropdown and beside the selected key. Choose
+**(self)** or clear the field for the default self link. Manual keys remain supported
+for cycles registered elsewhere by the game; an unresolved or ambiguous local key
+stays visible without borrowing an unrelated animation's thumbnail.
+
+The **Frame** pane follows the source frame being inspected or played. Its fields
+are grouped under Definition, Region, Coordinates, Geometry, Collision and Mask,
+using the same categories as the GTS inspectors. Expand compound values to inspect
+individual coordinates, edge insets or mask RGBA components. Every value is
+read-only, and the collision source labels still distinguish inherited region
+defaults from independent frame overrides. Edit these source values in GTS.
 
 ### Dragging frames into an animation
 

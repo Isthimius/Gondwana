@@ -92,10 +92,13 @@ independent of the entry application. The settings-root override still applies.
 On first use it migrates Studio's previous
 `Gondwana.Studio.WinForms/Studio/directory-icon-size.txt` (or its configured
 application scope). The original is retained as a backup; the shared preference
-then takes precedence. With no valid saved preference, controls retain their
-existing defaults (including Studio's Small default). A successful menu choice
-updates every registered tree in the process immediately, including hosted editors;
-new controls read the saved choice. Other running tools read it when activated or
+then takes precedence. With no valid saved preference, all registered Studio and
+standalone navigation trees use Small (16 logical pixels, 9-point font), matching
+the Icon Size menu. The fallback does not write a preference file. Embedding hosts
+may explicitly pass `defaultSize: null` to preserve their original control defaults.
+A successful menu choice updates every registered tree in the process immediately,
+including hosted editors; new controls read the saved choice. Other running tools
+read it when activated or
 when opening the size submenu. Layout reset does not change the shared preference.
 Failed writes report a warning and retain the current presentation.
 
@@ -183,3 +186,8 @@ redistributed license notices, and the bundle check verifies native plugins.
 `AnimationKeyConverter` reads logical choices through `IAnimationKeySource`. It includes null and unresolved current assignments, deduplicates case-insensitively, and reversibly quotes keys that would collide with the null display label.
 
 `Overlays/` owns the common overlay kinds, color settings (including the existing GTS filename and legacy fallback), legend rows and menu/color-dialog interaction. GTS and GSPR supply their own applicable geometry and visibility. Sprite authoring opts into overlays; asset previews keep their original presentation. None of these preferences is serialized into native content.
+
+Disabled legend checkboxes paint their full background before drawing their glyph
+and text, preventing stale pixels when the dropdown repaints. Rows and their
+ToolStrip hosts follow the active font and DPI so labels, swatches and color buttons
+remain aligned without changing applicability or saved overlay settings.

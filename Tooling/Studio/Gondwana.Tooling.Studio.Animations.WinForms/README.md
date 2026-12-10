@@ -38,21 +38,31 @@ application places that control inside a DockPanelSuite document, and Gondwana S
 - The **Tilesheets** browser is shared with GSCN and shows a tree of tilesheets and regions. Select a region
   to browse its frames in a continuous, wrapping thumbnail grid beneath the tree.
   Thumbnails load on demand and are labeled with their zero-based region index.
-  Single-click a frame to inspect its read-only **Frame properties** and **Preview**;
+  Single-click a frame to inspect its read-only **Frame** pane and **Preview**;
   double-click the thumbnail or preview to append it. The **Add** action performs
   the same append explicitly. Keyboard selection and frame drag-and-drop are supported.
-- **Frame properties** displays source position, size, region geometry, image settings,
+- **Frame** displays source position, size, region geometry, image settings,
   and effective collision values, identifying region defaults and per-frame overrides.
+  Definition, Region, Coordinates, Geometry, Collision and Mask categories match the
+  GTS inspectors. Compound values expand into their components, including collision
+  insets and mask RGBA; every field remains read-only, including expanded children.
   It follows the frame shown during playback, restart, and manual stepping.
   Edit these inherited settings in the GTS editor; browsing does not modify the GANI.
 - The sequence panel provides **Add**, **Remove**, **Up**, and **Down** actions.
-- The property panel edits the GANI key, throttle, cycle type, hide-on-end flag and
-  next-cycle key.
+- **Animation** edits the GANI key, throttle, cycle type, hide-on-end flag and
+  next-cycle key. **Next cycle key** offers an image-and-text dropdown of the current
+  document's animations, with a first-frame thumbnail in the list and selected value.
+  Clear the key or choose **(self)** to retain the existing self behavior. Keys can
+  still be entered manually, including references resolved by the game at runtime;
+  missing or ambiguous local matches remain visible without a misleading thumbnail.
 - **Play/Pause**, **Restart**, and **Step** preview the current sequence. Fit, 1x, 2x
   and 4x preview scales use nearest-neighbor sampling.
 - Save the GANI, then use **Drag animation** to assign the selected animation to a
   scene cell or sprite. This works within Studio and between separate tool windows.
   The target loads the saved GANI and its dependencies; save any edits before dragging.
+  Drop the same handle on a GSPR or GSCN **Animations** pane to add only the source.
+  **Drag tilesheet** from GTS likewise adds a source on **Tilesheets**, or inserts the
+  selected GTS frame when dropped into the frame sequence.
 - Structural errors come from `AnimationDefinitionValidator`. Missing or
   unresolvable loaded GTS sources appear as warnings because a GANI file is allowed
   to reference content that is not currently open in the editor.
@@ -106,7 +116,7 @@ Studio already hosts `AnimationEditorControl` directly inside its own document a
 ## Editor-local docking
 
 AnimationEditorControl remains a reusable WinForms UserControl. Each instance owns an
-inner DockPanelSuite surface with these panes: Tilesheets, Frame properties, Preview, Animation frames, Animation properties, and Validation.
+inner DockPanelSuite surface with these panes: Tilesheets, Frame, Preview, Animation frames, Animation, and Validation.
 The standalone application still hosts the entire editor as **one outer document**;
 the working-directory browser and other documents belong to the outer DockPanel.
 An embedding host does not need to create or manage the internal panes.

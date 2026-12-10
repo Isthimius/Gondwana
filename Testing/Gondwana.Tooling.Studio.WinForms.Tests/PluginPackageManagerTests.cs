@@ -137,6 +137,8 @@ public sealed partial class PluginPackageTests
         operations.Queue(operations.Preview(SourcePackage()), true);
         using var studio = new MainForm(loadPlugins: true, packageOperations: operations) { ShowInTaskbar = false };
         studio.Show();
+        WaitForPackageTask(studio.StartupTask);
+        Assert.True(studio.StartupTask.GetAwaiter().GetResult());
         Application.DoEvents();
         Assert.Empty(operations.Operations);
         Assert.Single(studio.PluginHost.Plugins);

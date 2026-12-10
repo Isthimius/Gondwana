@@ -263,6 +263,7 @@ public sealed partial class CompositionTests
 
         reopened.ReportError = _ => Assert.Fail("Restore errors must be logged, not shown as modal failures.");
         reopened.Show();
+        Assert.True(AwaitUi(reopened.StartupTask));
         Application.DoEvents();
         Assert.Equal(1, prompts);
         Assert.Equal(tiles, Assert.Single(reopened.Documents).Document.Path());

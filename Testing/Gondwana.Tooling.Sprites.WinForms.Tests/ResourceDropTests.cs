@@ -40,18 +40,26 @@ public sealed partial class InteractionTests
             var target = Descendants(editor).OfType<SpritePreviewControl>().Single().DropSurface;
             Assert.Same(second, editor.SelectedTemplate);
 
-            void Drop(IDataObject data)
+            void Drop(ResourceDragData data)
             {
-                var args = AtTemplatePreview(target, data);
+                string format = data is ResourceDragData<AnimationDrag>
+                    ? ResourceDragData.AnimationTransferFormat
+                    : ResourceDragData.ResourceTransferFormat;
+                string? transfer = null;
+
+                if (external)
+                {
+                    Assert.True(data.TryGetData<string>(format, out var json));
+                    transfer = json;
+                }
+
+                var args = AtTemplatePreview(target, external ? new DataObject(format, transfer) : data);
                 RaiseSpriteDrag(target, "Enter", args);
                 Assert.Equal(DragDropEffects.Copy, args.Effect);
                 RaiseSpriteDrag(target, "Over", args);
 
-                if (external && data is not ResourceDragData)
-                {
-                    Assert.True(((DataObject)data).TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
-                    args = AtTemplatePreview(target, new DataObject(ResourceDragData.AnimationTransferFormat, json));
-                }
+                if (external)
+                    args = AtTemplatePreview(target, new DataObject(format, transfer));
 
                 RaiseSpriteDrag(target, "Drop", args);
                 Assert.Equal(DragDropEffects.Copy, args.Effect);
@@ -67,15 +75,7 @@ public sealed partial class InteractionTests
 
             Assert.True(second.StartAnimation);
             Assert.Null(second.AnimationKey);
-            var animationData = new ResourceDragData<AnimationDrag>(animation);
-
-            if (external)
-            {
-                Assert.True(animationData.TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
-                Drop(new DataObject(ResourceDragData.AnimationTransferFormat, json));
-            }
-            else
-                Drop(animationData);
+            Drop(new ResourceDragData<AnimationDrag>(animation));
 
             Assert.Equal("torch.burn", second.AnimationKey);
             Assert.True(second.StartAnimation);
@@ -152,6 +152,10 @@ public sealed partial class InteractionTests
 
         Reject(target, AtTemplatePreview(target, new ResourceDragData<TilesheetFrameDrag>(conflicting)));
         Reject(target, AtTemplatePreview(target, new ResourceDragData<TilesheetFrameDrag>(frame with { X = 200 })));
+        var sourceOnly = ResourceDragData.CreateTilesheetSource(frame.Address);
+        Reject(target, AtTemplatePreview(target, sourceOnly));
+        Assert.True(sourceOnly.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var sourceJson));
+        Reject(target, AtTemplatePreview(target, new DataObject(ResourceDragData.ResourceTransferFormat, sourceJson)));
 
         Reject(
             target,
@@ -301,6 +305,16 @@ public sealed partial class InteractionTests
             Assert.Equal(frame.Address, SpriteTilesheetAddress(document));
             Assert.Single(tree.Nodes.Cast<TreeNode>());
             Assert.Null(template.Frame);
+
+            document.History.Undo();
+            Application.DoEvents();
+            var transfer = new ResourceDragData<TilesheetFrameDrag>(frame);
+            Assert.True(transfer.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var json));
+            Assert.Equal(DragDropEffects.Copy, Drop(new DataObject(ResourceDragData.ResourceTransferFormat, json)));
+            Assert.Equal(frame.Address, SpriteTilesheetAddress(document));
+            Assert.Null(template.Frame);
+            Assert.Null(template.AnimationKey);
+            Assert.Single(template.TilesheetSources);
         });
 
     private static Form ShowSpriteDropHost(SpriteEditorControl editor)
@@ -360,7 +374,9 @@ public sealed partial class InteractionTests
     private static (TilesheetFrameDrag Frame, AnimationDrag Animation, SceneLayerDrag Layer) MakeSpriteDragResources(
         string root,
         bool packed,
-        string? password = null)
+        string? password = null,
+        Action<Bitmap>? paint = null,
+        Action<AnimationDefinition>? configureAnimation = null)
     {
         Directory.CreateDirectory(root);
         const string pack = "assets.gaf";
@@ -404,6 +420,8 @@ public sealed partial class InteractionTests
             ]
         };
 
+        configureAnimation?.Invoke(animation);
+
         var scene = new SceneDefinition
         {
             ID = "level",
@@ -415,6 +433,7 @@ public sealed partial class InteractionTests
         };
 
         using var image = new Bitmap(32, 32);
+        paint?.Invoke(image);
 
         if (packed)
         {

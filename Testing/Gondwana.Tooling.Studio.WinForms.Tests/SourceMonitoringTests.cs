@@ -249,6 +249,7 @@ public sealed partial class CompositionTests
         Assert.True(tab.Document.ContentStale);
         File.WriteAllBytes(path, original);
         studio.StudioToolbar.Items["Refresh"]!.PerformClick();
+        Assert.True(AwaitUi(studio.WorkingDirectoryRefresh));
         Application.DoEvents();
         Assert.False(tab.Document.ContentStale);
         Assert.Null(tab.Document.SourceProblem);

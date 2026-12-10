@@ -92,6 +92,17 @@ public sealed partial class EditorInteractionTests
                 else
                     Assert.Equal(button, command.Width);
             }
+
+            if (strip.Name == "GtsPreviewToolbar")
+            {
+                var drag = strip.Items.OfType<ToolStripControlHost>().Single(item => item.Name == "DragTilesheet");
+                var label = Assert.IsType<Label>(drag.Control);
+                Assert.Equal("Drag tilesheet", label.Text);
+                Assert.Equal(new Size(image, image), Assert.IsType<Bitmap>(label.Image).Size);
+                Assert.Equal(ContentAlignment.MiddleLeft, label.ImageAlign);
+                Assert.Equal(ContentAlignment.MiddleRight, label.TextAlign);
+                Assert.Equal(ContentAlignment.MiddleCenter, drag.ControlAlign);
+            }
         }
     });
 
@@ -473,14 +484,14 @@ public sealed partial class EditorInteractionTests
         Assert.Equal(new[] { "Name" }, Children(Category(region, "Region")));
 
         Assert.Equal(
-            new[] { "Mask enabled", "Color", "Alpha", "Tolerance" },
+            new[] { "Mask enabled", "Color", "Tolerance" },
             Children(Category(details, "Mask")));
 
         var maskColor = Category(details, "Mask").GridItems.Cast<GridItem>()
             .Single(item => item.PropertyDescriptor?.Name == "Color");
 
         maskColor.Expanded = true;
-        Assert.Equal(new[] { "Red", "Green", "Blue" }, Children(maskColor));
+        Assert.Equal(new[] { "Red", "Green", "Blue", "Alpha" }, Children(maskColor));
 
         Assert.Equal(
             new[] { "CollisionType", "CollisionAdjust" },

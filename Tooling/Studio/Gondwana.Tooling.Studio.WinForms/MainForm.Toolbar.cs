@@ -15,6 +15,7 @@ public sealed partial class MainForm
     private ToolStripButton _validateButton = null!;
     private ToolStripButton _backButton = null!;
     private ToolStripButton _forwardButton = null!;
+    private ToolStripButton _refreshButton = null!;
     private bool _savingAll;
 
     /// <summary>The Studio-level toolbar, below the menu strip and outside the editor dock panel.</summary>
@@ -87,20 +88,12 @@ public sealed partial class MainForm
             "folder",
             ChooseDirectory);
 
-        AddButton(
+        _refreshButton = AddButton(
             bar,
             "Refresh",
             "Refresh working directory",
             "refresh",
-            () =>
-            {
-                foreach (var document in _documents.ToArray())
-                    RefreshSourceRegistrations(document);
-
-                VerifyDocumentSources();
-                Browser.RefreshDirectory();
-                SyncActiveDocumentSelection();
-            });
+            async () => await RefreshWorkingDirectoryAsync());
 
         bar.Items.Add(new ToolStripSeparator());
 
@@ -182,6 +175,8 @@ public sealed partial class MainForm
         bool hasDocuments = _documents.Any(document => !document.IsDisposed);
         _saveAllButton.Enabled = !_savingAll && hasDocuments;
         _saveAllMenuItem.Enabled = !_savingAll && hasDocuments;
+        _refreshButton.Enabled = !_startupPending && _workingDirectoryRefreshCancellation is null &&
+                                 !_savingAll && !_cliMutation;
         UpdateNavigationButtons();
     }
 
@@ -189,7 +184,7 @@ public sealed partial class MainForm
     /// <returns>True only when every modified document was saved.</returns>
     internal async Task<bool> SaveAllDocuments()
     {
-        if (_savingAll || _cliMutation)
+        if (_savingAll || _cliMutation || _workingDirectoryRefreshCancellation is not null)
             return false;
 
         _savingAll = true;

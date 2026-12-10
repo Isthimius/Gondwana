@@ -253,9 +253,11 @@ public sealed partial class CompositionTests
     });
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DirectorySourceDropsImportMembersWithoutChangingFramesOrTiles(bool packed) => RunSta(root =>
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void DirectoryAndTransferredSourceDropsImportMembersWithoutChangingFramesOrTiles(bool packed, bool external) => RunSta(root =>
     {
         const string sheetEntry = "tiles/atlas.gts";
         const string animationEntry = "animations/torch.gani";
@@ -351,8 +353,25 @@ public sealed partial class CompositionTests
         DragDropEffects Drop(Control target, ResourceAddress address)
         {
             var point = target.PointToScreen(new Point(10, 10));
+            IDataObject data = studio.CreateResourceDrag(address)!;
+            string? transfer = null;
+            string format = address.Location.AssetType == AssetTypes.TilesheetDefinition
+                ? ResourceDragData.ResourceTransferFormat
+                : ResourceDragData.AnimationTransferFormat;
+
+            if (external)
+            {
+                ResourceDragData source = address.Location.AssetType == AssetTypes.TilesheetDefinition
+                    ? new ResourceDragData<TilesheetFrameDrag>(new(address with { Member = "terrain" }, "ground", 1, 1))
+                    : new ResourceDragData<AnimationDrag>(new(address with { Member = "torch.burn" }));
+
+                Assert.True(source.TryGetData<string>(format, out var json));
+                transfer = json;
+                data = new DataObject(format, transfer);
+            }
+
             var args = new DragEventArgs(
-                studio.CreateResourceDrag(address),
+                data,
                 0,
                 point.X,
                 point.Y,
@@ -363,6 +382,11 @@ public sealed partial class CompositionTests
             typeof(Control).GetMethod("OnDragEnter", Private)!.Invoke(target, [args]);
             typeof(Control).GetMethod("OnDragOver", Private)!.Invoke(target, [args]);
             Assert.Equal(before, selections);
+
+            if (external)
+                args = new DragEventArgs(new DataObject(format, transfer), 0, point.X, point.Y,
+                    DragDropEffects.Copy, DragDropEffects.None);
+
             typeof(Control).GetMethod("OnDragDrop", Private)!.Invoke(target, [args]);
             Application.DoEvents();
             return args.Effect;
@@ -374,11 +398,15 @@ public sealed partial class CompositionTests
         animation.Document.History.ResetSaved();
         var ganiTree = (TreeView)typeof(AnimationEditorControl).GetField("_sourceTree", Private)!.GetValue(animation)!;
 
-        cancel = true;
-        Assert.Equal(DragDropEffects.None, Drop(ganiTree, gtsAddress));
-        Assert.False(animation.Document.IsDirty);
-        Assert.Empty(animation.Definition.TilesheetSources);
-        cancel = false;
+        if (!external)
+        {
+            cancel = true;
+            Assert.Equal(DragDropEffects.None, Drop(ganiTree, gtsAddress));
+            Assert.False(animation.Document.IsDirty);
+            Assert.Empty(animation.Definition.TilesheetSources);
+            cancel = false;
+        }
+
         Assert.Equal(DragDropEffects.Copy, Drop(ganiTree, gtsAddress));
         var ganiSource = Assert.Single(animation.Definition.TilesheetSources);
         Assert.Equal("terrain", ganiSource.Tilesheet);

@@ -83,7 +83,11 @@ GANI and GSCN share the **Tilesheets** pane: select a region in the tree to brow
 its numbered frame thumbnails. Both use the same source toolbar, transparency
 checkerboard, keyboard selection, and frame drag behavior. In GANI, activation
 adds a frame to the animation; in GSCN, it assigns the frame to the selected tile.
-Scene **Assign frame** and **Clear frame** commands live in **Tile properties**.
+GSCN **Tile properties** and GSPR **Properties** offer image-and-text `Frame` and
+`AnimationKey` dropdowns. Thumbnails remain visible beside the selected values;
+`Frame` includes **(none)** to clear a frame assignment. GSCN property edits affect
+the active cell; Apply uses the selected paint source for the entire scene selection
+and is disabled when no valid paint source is selected.
 
 ## Docking and layout preferences
 

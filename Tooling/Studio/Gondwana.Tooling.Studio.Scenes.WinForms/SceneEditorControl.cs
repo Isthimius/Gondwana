@@ -96,6 +96,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private readonly ToolStripLabel _paintSourceLabel = new()
     {
         AutoSize = true,
+        Anchor = AnchorStyles.Left,
         Margin = new Padding(6, 0, 6, 0),
         TextAlign = ContentAlignment.MiddleLeft
     };
@@ -329,6 +330,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             "gscn",
             (path, select) => Document.ImportDefinitions(path, select));
 
+        definitionBar.UseModalRenameAfterSelector();
         Controls.Add(definitionBar);
         Document.Changed += definitionBar.RefreshMembers;
         definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
@@ -977,9 +979,13 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         return bar;
     }
 
-    private void AddApplyToSelectionCommand(PaneToolStrip bar) =>
-        bar.AddCommand("Apply to selection", ToolbarGlyphs.EditingCommand.Apply, (_, _) => EditSelectedCells(erase: false))
-            .ToolTipText = "Apply Paint source to Scene selection";
+    private void AddApplyToSelectionCommand(PaneToolStrip bar)
+    {
+        var button = bar.AddCommand("Apply to selection", ToolbarGlyphs.EditingCommand.Apply, (_, _) => EditSelectedCells(erase: false));
+        button.ToolTipText = "Apply Paint source to Scene selection";
+        _applyToSelectionButtons.Add(button);
+        UpdateApplyToSelectionCommands();
+    }
 
     private void AddEraseSelectionCommand(PaneToolStrip bar) =>
         bar.AddCommand("Erase selection", ToolbarGlyphs.EditingCommand.Erase, (_, _) => EditSelectedCells(erase: true));
@@ -1374,7 +1380,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 $"Paint: GTS {frame.Source.Definition.Name}:{frame.Region.Name} ({frame.X},{frame.Y})",
             PaintSourceKind.Animation when SelectedPaintAnimation() is { } animation =>
                 $"Paint: GANI {animation.Definition.Key}",
-            _ => "Paint unavailable: select a valid GTS frame or GANI animation"
+            _ => "No paint source selected"
         };
 
         _paintSourceLabel.ToolTipText = _paintSourceLabel.Text +
@@ -1579,7 +1585,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 return (source?.TryResolve(frame, out var region, out _) == true ? region : null, frame);
             },
             AvailableAnimationKeys,
-            key => FindAnimation(key)?.FirstPreviewFrame());
+            key => FindAnimation(key)?.FirstPreviewFrame(),
+            visuals: this);
     }
 
     private IEnumerable<string> AvailableAnimationKeys() =>

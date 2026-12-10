@@ -11,10 +11,13 @@ namespace Gondwana.Tooling.Studio.Sprites.WinForms.Tests;
 public sealed partial class InteractionTests
 {
     [Theory]
-    [InlineData(false, null)]
-    [InlineData(true, null)]
-    [InlineData(true, "secret")]
-    public void AnimationSourceDropsSelectMembersWithoutAssigningAndReplay(bool packed, string? password) => Sta(root =>
+    [InlineData(false, null, false)]
+    [InlineData(true, null, false)]
+    [InlineData(true, "secret", false)]
+    [InlineData(false, null, true)]
+    [InlineData(true, null, true)]
+    [InlineData(true, "secret", true)]
+    public void AnimationSourceDropsSelectMembersWithoutAssigningAndReplay(bool packed, string? password, bool external) => Sta(root =>
     {
         var (_, animation, _) = MakeSpriteDragResources(root, packed, password);
         using var document = SpriteDocument.Create(root);
@@ -36,13 +39,28 @@ public sealed partial class InteractionTests
             Assert.Contains("torch.burn", resolver.GetMembers(animation.Address.Resource));
             return animation;
         });
-        var args = SpriteDragAt(tree, data, new Point(10, 10));
+        string? transfer = null;
+        IDataObject input = data;
+
+        if (external)
+        {
+            var source = new ResourceDragData<AnimationDrag>(animation);
+            Assert.True(source.TryGetData<string>(ResourceDragData.AnimationTransferFormat, out var json));
+            transfer = json;
+            input = new DataObject(ResourceDragData.AnimationTransferFormat, transfer);
+        }
+
+        var args = SpriteDragAt(tree, input, new Point(10, 10));
         RaiseSpriteDrag(tree, "Enter", args);
         Assert.Equal(DragDropEffects.Copy, args.Effect);
         Assert.Equal(0, choices);
+
+        if (external)
+            args = SpriteDragAt(tree, new DataObject(ResourceDragData.AnimationTransferFormat, transfer), new Point(10, 10));
+
         RaiseSpriteDrag(tree, "Drop", args);
         Assert.Equal(DragDropEffects.Copy, args.Effect);
-        Assert.Equal(1, choices);
+        Assert.Equal(external ? 0 : 1, choices);
         Application.DoEvents();
         Assert.Equal(animation.Address, SpriteAnimationAddress(document));
         Assert.Null(first.AnimationKey);

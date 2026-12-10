@@ -461,7 +461,14 @@ public sealed partial class CompositionTests
         studio.AskSourceConflict = _ => MainForm.SourceConflictChoice.KeepEdits;
         studio.SetWorkingDirectory(directory);
         studio.Show();
+        Assert.True(AwaitUi(studio.StartupTask));
+
+        // Invisible fixtures receive no real top-level click after the progress window.
+        // Native dock activation and mouse capture require an active owner.
+        Assert.True(studio.Enabled);
+        studio.Activate();
         Application.DoEvents();
+        Assert.Same(studio, Form.ActiveForm);
         return studio;
     }
 

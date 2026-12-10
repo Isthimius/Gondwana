@@ -121,23 +121,23 @@ public sealed partial class AnimationEditorTests
         Assert.Equal(TileCollisionType.Blocking, inherited.CollisionType);
         Assert.Equal("Region default", inherited.CollisionTypeSource);
         Assert.Equal("Region default", inherited.CollisionAdjustSource);
-        Assert.Equal("L 3, T 1, R 4, B 2", inherited.CollisionAdjust);
-        Assert.Equal("L 0, T 4, R 0, B 0", inherited.Overhang);
+        Assert.Equal("L 3, T 1, R 4, B 2", inherited.CollisionAdjust.ToString());
+        Assert.Equal("L 0, T 4, R 0, B 0", inherited.Overhang.ToString());
 
         var typeOverride = new SourceFramePropertyAdapter(sheet, region, 1, 1);
         Assert.Equal(5, typeOverride.Index);
-        Assert.Equal("35, 48", typeOverride.Position);
-        Assert.Equal("16 × 16", typeOverride.Size);
+        Assert.Equal("35, 48", typeOverride.Position.ToString());
+        Assert.Equal("16 × 16", typeOverride.Size.ToString());
         Assert.Equal(TileCollisionType.None, typeOverride.CollisionType);
         Assert.Equal("Frame override", typeOverride.CollisionTypeSource);
         Assert.Equal("Region default", typeOverride.CollisionAdjustSource);
-        Assert.Equal(inherited.CollisionAdjust, typeOverride.CollisionAdjust);
+        Assert.Equal(inherited.CollisionAdjust.ToString(), typeOverride.CollisionAdjust.ToString());
 
         var adjustOverride = new SourceFramePropertyAdapter(sheet, region, 2, 1);
         Assert.Equal(TileCollisionType.Blocking, adjustOverride.CollisionType);
         Assert.Equal("Region default", adjustOverride.CollisionTypeSource);
         Assert.Equal("Frame override", adjustOverride.CollisionAdjustSource);
-        Assert.Equal("L 0, T 0, R 0, B 0", adjustOverride.CollisionAdjust);
+        Assert.Equal("L 0, T 0, R 0, B 0", adjustOverride.CollisionAdjust.ToString());
         Assert.All(TypeDescriptor.GetProperties(typeOverride).Cast<PropertyDescriptor>(), property => Assert.True(property.IsReadOnly));
     }
 
@@ -173,13 +173,14 @@ public sealed partial class AnimationEditorTests
             var grid = Field<ListView>(editor, "_sourceFrames");
             var properties = Field<PropertyGrid>(editor, "_sourceProperties");
             var preview = Field<AnimationPreviewControl>(editor, "_preview");
+            Assert.Equal(PropertySort.Categorized, properties.PropertySort);
             Assert.Equal(8, grid.VirtualListSize);
             Assert.Empty(tree.Nodes[0].Nodes[0].Nodes.Cast<TreeNode>());
             grid.Items[5].Selected = true;
             Application.DoEvents();
             var selected = Assert.IsType<SourceFramePropertyAdapter>(properties.SelectedObject);
             Assert.Equal((5L, 1, 1), (selected.Index, selected.Column, selected.Row));
-            Assert.Equal("8, 8", selected.Position);
+            Assert.Equal("8, 8", selected.Position.ToString());
             Assert.Equal(TileCollisionType.Blocking, selected.CollisionType);
             Assert.True(preview.IsShowingSourceFrame);
             Assert.False(document.IsDirty);

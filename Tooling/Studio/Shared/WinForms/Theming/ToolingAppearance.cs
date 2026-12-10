@@ -48,6 +48,17 @@ public static class ToolingAppearance
         return result;
     }
 
+    /// <summary>Creates compact editor pane tabs that fit their titles within the available pane width.</summary>
+    public static ThemeBase CreateEditorWorkspaceTheme() => CreateEditorWorkspaceTheme(Current);
+
+    /// <summary>Keeps the native theme font while allowing pane titles to size without a fixed width cap.</summary>
+    public static ThemeBase CreateEditorWorkspaceTheme(ToolingTheme theme)
+    {
+        var result = CreateDockTheme(theme);
+        result.Extender.DockPaneStripFactory = new DocumentTabStripFactory(fitPaneTitles: true);
+        return result;
+    }
+
     public static ThemeBase CreateDockTheme() => CreateDockTheme(Current);
 
     public static ThemeBase CreateDockTheme(ToolingTheme theme)

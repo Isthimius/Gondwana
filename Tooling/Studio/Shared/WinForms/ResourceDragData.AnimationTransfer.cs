@@ -19,22 +19,29 @@ public abstract partial class ResourceDragData
         long Length,
         DateTime Modified);
 
-    private sealed record ImportedAnimation(ResourceDragData<AnimationDrag>? Data);
+    private sealed record ImportedResource(ResourceDragData? Data);
 
     private AnimationTransfer? _importedAnimation;
 
     // Avoid repeated OLE reads during DragOver. Windows can supply a new wrapper for Drop.
-    private static readonly ConditionalWeakTable<IDataObject, ImportedAnimation> ImportedAnimations = new();
+    private static readonly ConditionalWeakTable<IDataObject, ImportedResource> ImportedResources = new();
 
     internal static ResourceDragData? Read(IDataObject? data) => data switch
     {
         ResourceDragData resource => resource,
         null => null,
-        _ => ImportedAnimations.GetValue(data, ReadAnimationTransfer).Data
+        _ => ImportedResources.GetValue(data, ReadImportedResource).Data
     };
 
+    /// <summary>Whether the payload describes saved content imported from a versioned drag transfer.</summary>
+    internal bool IsImported => _importedAnimation is not null || _importedResource is not null;
+
     internal bool Matches(ResourceDragData? other) => ReferenceEquals(this, other) ||
-        _importedAnimation is { } transfer && transfer == other?._importedAnimation;
+        _importedAnimation is { } animation && animation == other?._importedAnimation ||
+        _importedResource is { } resource && resource == other?._importedResource;
+
+    private static ImportedResource ReadImportedResource(IDataObject data) =>
+        new(ReadAnimationTransfer(data) ?? ReadResourceTransfer(data));
 
     private protected void WriteAnimationTransfer(AnimationDrag animation)
     {
@@ -53,7 +60,7 @@ public abstract partial class ResourceDragData
         SetData(AnimationTransferFormat, autoConvert: false, JsonSerializer.Serialize(transfer));
     }
 
-    private static ImportedAnimation ReadAnimationTransfer(IDataObject data)
+    private static ResourceDragData? ReadAnimationTransfer(IDataObject data)
     {
         try
         {
@@ -61,25 +68,25 @@ public abstract partial class ResourceDragData
             if (data is not ITypedDataObject typed ||
                 !typed.TryGetData<string>(AnimationTransferFormat, autoConvert: false, out var json) ||
                 json.Length > MaximumTransferLength)
-                return new(null);
+                return null;
 
             var transfer = JsonSerializer.Deserialize<AnimationTransfer>(json);
 
             if (transfer is null || transfer.Id == Guid.Empty ||
                 string.IsNullOrWhiteSpace(transfer.Member) || transfer.Length < 0 ||
                 transfer.Modified.Kind != DateTimeKind.Utc)
-                return new(null);
+                return null;
 
             var location = new AssetLocation(AssetTypes.AnimationDefinition, transfer.Path, transfer.Entry);
             var animation = new AnimationDrag(new ResourceAddress(location, transfer.Member));
             var imported = new ResourceDragData<AnimationDrag>(animation, (transfer.Length, transfer.Modified));
             imported._importedAnimation = transfer;
-            return new(imported);
+            return imported;
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException or COMException or
                                    InvalidOperationException)
         {
-            return new(null);
+            return null;
         }
     }
 }

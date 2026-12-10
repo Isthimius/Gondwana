@@ -4,9 +4,10 @@ using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 
-/// <summary>Outer workspace tab renderer. DockPanel Suite retains ownership of docking and document lifetimes.</summary>
+/// <summary>Workspace tab renderer. DockPanel Suite retains ownership of docking and document lifetimes.</summary>
 internal sealed class DocumentTabStrip : DockPaneStripBase
 {
+    private readonly bool _fitPaneTitles;
     private readonly Font _documentFont = new(DocumentTabSizing.FontFamilyName, DocumentTabSizing.FontPoints, FontStyle.Regular, GraphicsUnit.Point);
     private readonly ToolTip _toolTip = new();
     private readonly ContextMenuStrip _windowList = new();
@@ -21,8 +22,9 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
     private const TextFormatFlags TabTextFlags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter |
         TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
 
-    internal DocumentTabStrip(DockPane pane) : base(pane)
+    internal DocumentTabStrip(DockPane pane, bool fitPaneTitles = false) : base(pane)
     {
+        _fitPaneTitles = fitPaneTitles;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
         ToolingAppearance.Apply(_toolTip);
         ToolingAppearance.Apply(_windowList);
@@ -31,14 +33,21 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
 
     private bool IsDocument => Appearance == DockPane.AppearanceStyle.Document;
 
-    private Font TabFont => IsDocument ? _documentFont : DockPane.DockPanel.Theme.Skin.DockPaneStripSkin.TextFont;
+    private Font TabFont => IsDocument && !_fitPaneTitles
+        ? _documentFont
+        : DockPane.DockPanel.Theme.Skin.DockPaneStripSkin.TextFont;
 
     private DocumentTabMetrics Metrics => DocumentTabSizing.ForDpi(DeviceDpi);
 
     protected override int MeasureHeight()
     {
         if (IsDocument)
+        {
+            if (_fitPaneTitles)
+                return Math.Max(TabFont.Height, Metrics.FileIconSize) + ToolbarSizing.Pixels(6, DeviceDpi);
+
             return Metrics.TabHeight;
+        }
 
         if (DockPane.IsAutoHide || Tabs.Count <= 1)
             return 0;
@@ -75,7 +84,8 @@ internal sealed class DocumentTabStrip : DockPaneStripBase
             {
                 int icon = DockPane.DockPanel.ShowDocumentIcon ? metrics.FileIconSize + metrics.IconTextGap : 0;
                 int close = metrics.CloseIconSize + metrics.HorizontalPadding;
-                widths[i] = Math.Min(metrics.MaximumTabWidth, text + metrics.HorizontalPadding * 2 + icon + close);
+                int preferred = text + metrics.HorizontalPadding * 2 + icon + close;
+                widths[i] = _fitPaneTitles ? preferred : Math.Min(metrics.MaximumTabWidth, preferred);
             }
             else
                 widths[i] = TextRenderer.MeasureText(handler.TabText, TabFont).Width + 5;

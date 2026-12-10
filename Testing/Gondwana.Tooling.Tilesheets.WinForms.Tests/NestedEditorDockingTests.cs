@@ -47,7 +47,7 @@ public sealed class NestedEditorDockingTests
             {
                 "GTS" => ["Image", "Preview", "Definition", "Region", "Frame", "Validation"],
                 "GAF" => ["Assets", "Preview"],
-                _ => ["Tilesheets", "Preview", "Animation frames", "Animation properties", "Frame properties", "Validation"]
+                _ => ["Tilesheets", "Preview", "Animation frames", "Animation", "Frame", "Validation"]
             };
 
             // Construction/disposal must also work without ever attaching a host.
@@ -387,8 +387,8 @@ public sealed class NestedEditorDockingTests
         {
             Assert.True(At("Tilesheets").X < At("Preview").X);
             Assert.True(At("Preview").Y < At("Animation frames").Y);
-            Assert.True(At("Animation frames").X < At("Animation properties").X);
-            Assert.True(At("Animation properties").Y < At("Validation").Y);
+            Assert.True(At("Animation frames").X < At("Animation").X);
+            Assert.True(At("Animation").Y < At("Validation").Y);
         }
         else
             Assert.True(At("Assets").X < At("Preview").X);

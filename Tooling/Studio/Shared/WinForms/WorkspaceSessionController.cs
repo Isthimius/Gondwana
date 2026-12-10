@@ -83,6 +83,7 @@ public sealed class WorkspaceSessionController
         file.DropDownItems.AddRange([restore, empty]);
     }
 
+#pragma warning disable S107
     public void Restore(
         IReadOnlyCollection<string> formats,
         Action<string> setDirectory,
@@ -90,7 +91,9 @@ public sealed class WorkspaceSessionController
         Action<string> activate,
         Action<string> reportStartup,
         Action<string> reportPersistenceError,
-        Action<WorkspaceSessionDocument>? activatePacked = null)
+        Action<WorkspaceSessionDocument>? activatePacked = null,
+        CancellationToken cancellationToken = default)
+#pragma warning restore S107
     {
         if (_restored)
             return;
@@ -118,7 +121,8 @@ public sealed class WorkspaceSessionController
                     reportStartup(message);
                 },
                 StartEmpty,
-                activatePacked);
+                activatePacked,
+                cancellationToken);
         }
         finally
         {

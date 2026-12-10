@@ -37,7 +37,7 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
         Controls.Add(_frames);
         Controls.Add(new Splitter { Dock = DockStyle.Top, Height = 4, MinSize = 45, MinExtra = 100 });
         Controls.Add(SourceTree);
-        NavigationSizing.Attach(SourceTree, CreateTreeImages, NavigationIconSize.Medium);
+        NavigationSizing.Attach(SourceTree, CreateTreeImages);
         SourceTree.AfterSelect += (_, _) => _frames.Configure(SelectedSource is { } selected ? _definition(selected) : null,
             frame => SelectedSource is { } source ? resolve(source, frame) : null);
         _frames.FrameDragged += frame =>

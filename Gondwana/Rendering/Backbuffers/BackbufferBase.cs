@@ -319,7 +319,9 @@ public abstract class BackbufferBase : IDisposable
 
     internal void DrawDrawables(View view, IEnumerable<IDrawable> drawables, Rectangle clipRect)
     {
-        if (this is RecordingBackbuffer recording &&
+        var recording = this as RecordingBackbuffer;
+
+        if (recording is not null &&
             drawables is IReadOnlyList<IDrawable> ordered &&
             recording.TryDrawFixedGridDrawables(view, ordered, clipRect))
         {
@@ -347,15 +349,15 @@ public abstract class BackbufferBase : IDisposable
                 destRectScreen = sprite.ApplyJiggleToDestRect(destRectScreen);
             }
 
-            bool batched = this is RecordingBackbuffer recorder &&
-                           instance is null &&
-                           drawable.GetType() == typeof(SceneLayerTile) &&
-                           drawable is SceneLayerTile layerTile &&
-                           recorder.TryQueueTile(layerTile, destRectScreen);
+            bool recorded = recording is not null &&
+                            instance is null &&
+                            drawable.GetType() == typeof(SceneLayerTile) &&
+                            drawable is SceneLayerTile layerTile &&
+                            recording.TryDrawTile(view, layerTile, destRectScreen);
 
-            if (!batched)
+            if (!recorded)
             {
-                (this as RecordingBackbuffer)?.FlushTileBatch();
+                recording?.FlushTileBatches();
                 drawable.Draw(this, destRectScreen);
             }
 
@@ -374,7 +376,7 @@ public abstract class BackbufferBase : IDisposable
                 tiles.Add((tile, instance));
         }
 
-        (this as RecordingBackbuffer)?.FlushTileBatch();
+        recording?.FlushTileBatches();
 
         PostDrawTiles(view, tiles);
 

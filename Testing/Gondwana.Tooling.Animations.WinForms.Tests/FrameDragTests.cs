@@ -172,9 +172,11 @@ public sealed partial class AnimationEditorTests
     });
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DropAddsOnlyExactMemberAndReplaysReferenceAcrossSaveAs(bool packed) => RunSta(() =>
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void DropAddsOnlyExactMemberAndReplaysReferenceAcrossSaveAs(bool packed, bool external) => RunSta(() =>
     {
         string directory = CreateTempDirectory();
 
@@ -205,11 +207,25 @@ public sealed partial class AnimationEditorTests
                 Assert.False(document.History.CanUndo);
             }
 
-            var drop = DragAt(frames, new ResourceDragData<TilesheetFrameDrag>(drag), 50);
+            var transport = new ResourceDragData<TilesheetFrameDrag>(drag);
+
+            IDataObject Transfer()
+            {
+                if (!external)
+                    return transport;
+
+                Assert.True(transport.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var json));
+                return new DataObject(ResourceDragData.ResourceTransferFormat, json);
+            }
+
+            var drop = DragAt(frames, Transfer(), 50);
             RaiseDrag(frames, "Enter", drop);
             Assert.Equal(0, frames.InsertionIndex);
             Assert.Empty(target.Frames);
             Assert.False(document.IsDirty);
+            drop = DragAt(frames, Transfer(), 50);
+            RaiseDrag(frames, "Over", drop);
+            Assert.Equal(DragDropEffects.Copy, drop.Effect);
             RaiseDrag(frames, "Drop", drop);
             Assert.Equal(DragDropEffects.Copy, drop.Effect);
             Assert.Empty(original.Frames);
@@ -319,6 +335,19 @@ public sealed partial class AnimationEditorTests
             var external = DragAt(frames, new DataObject(typeof(TilesheetFrameDrag).FullName!, Drag(gts)), 50);
             RaiseDrag(frames, "Enter", external);
             Assert.Equal(DragDropEffects.None, external.Effect);
+
+            var sourceOnly = ResourceDragData.CreateTilesheetSource(Drag(gts).Address);
+            Assert.True(sourceOnly.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var sourceJson));
+
+            foreach (IDataObject source in new IDataObject[]
+                     { sourceOnly, new DataObject(ResourceDragData.ResourceTransferFormat, sourceJson) })
+            {
+                var importOnly = DragAt(frames, source, 50);
+                RaiseDrag(frames, "Enter", importOnly);
+                RaiseDrag(frames, "Drop", importOnly);
+                Assert.Equal(DragDropEffects.None, importOnly.Effect);
+                AssertBaseline();
+            }
 
             var canceled = DragAt(frames, new ResourceDragData<TilesheetFrameDrag>(Drag(gts)), 50);
             RaiseDrag(frames, "Enter", canceled);

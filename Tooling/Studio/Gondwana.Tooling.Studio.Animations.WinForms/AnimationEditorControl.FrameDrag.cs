@@ -326,10 +326,13 @@ public sealed partial class AnimationEditorControl
         or ArgumentException or NotSupportedException or InvalidOperationException or OperationCanceledException;
 
     private static ResourceDragData<TilesheetFrameDrag>? GetDraggedFrame(DragEventArgs e) =>
-        (e.AllowedEffect & DragDropEffects.Copy) != 0 ? e.Data as ResourceDragData<TilesheetFrameDrag> : null;
+        (e.AllowedEffect & DragDropEffects.Copy) != 0 &&
+        ResourceDragData.Read(e.Data) is ResourceDragData<TilesheetFrameDrag> { CanResolvePayload: true } frame
+            ? frame
+            : null;
 
     private int HoveredInsertionIndex(DragEventArgs e) =>
-        _hoveredFrame is not null && ReferenceEquals(GetDraggedFrame(e), _hoveredFrame) &&
+        _hoveredFrame is not null && _hoveredFrame.Matches(GetDraggedFrame(e)) &&
         ReferenceEquals(_hoveredDefinition, Definition) && !IsDisposed && !Disposing && Enabled &&
         !Document.History.InTransaction && !Document.History.IsExecuting &&
         _frames.Items.Count == Definition.Frames.Count

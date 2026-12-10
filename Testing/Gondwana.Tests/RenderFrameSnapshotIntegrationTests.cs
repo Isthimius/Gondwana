@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Reflection;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Direct;
+using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Effects;
 using Gondwana.Rendering;
@@ -510,6 +511,154 @@ public sealed class RenderFrameSnapshotIntegrationTests
         using var actual = SKBitmap.FromImage(image!);
 
         AssertGridInteriorContainsNoBlackPixels(actual, layer, view);
+    }
+
+    /// <summary>
+    /// Verifies a sprite does not expose tile seams while panning at fractional zoom.
+    /// </summary>
+    /// <param name="zoom">The fractional zoom applied to the mixed-content layer.</param>
+    [Theory]
+    [InlineData(0.8333333f)]
+    [InlineData(0.6944444f)]
+    [InlineData(0.335f)]
+    public void FractionalZoomAtlasTiles_WithSprite_DoNotExposeBackgroundSeamsWhilePanning(float zoom)
+    {
+        using var bitmap = CreateOpaqueAtlas();
+        using var sheet = new Tilesheet("fractional-zoom-seam-sprite-test", bitmap);
+        sheet.DefaultRegion.TileSize = new Size(16, 16);
+
+        using var scene = new Scene();
+
+        var layer = scene.AddLayer(
+            40,
+            30,
+            16,
+            16);
+
+        PopulateOpaqueAtlasGrid(layer, sheet);
+        layer[6, 3]!.Transform = TileTransform.Rotate90;
+
+        using var host = new RenderSurfaceHost<GpuBackbuffer>(new Adapter());
+        using var backbuffer = host.Backbuffer;
+        host.Bind(scene, false);
+
+        var sprite = SpriteManager.Instance.CreateSprite(layer, sheet.GetFrame(1, 1));
+
+        try
+        {
+            sprite.HorizAlign = HorizontalAlignment.Left;
+            sprite.VertAlign = VerticalAlignment.Top;
+            sprite.RenderSize = new Size(16, 16);
+            sprite.SetPosition(new(4f, 4f));
+            sprite.Visible = true;
+
+            var view = Assert.Single(host.ViewManager.Views);
+            view.Viewport.SnapZoom(zoom);
+            backbuffer.ClearColor = SKColors.Black;
+
+            // Include pixel phases that expose a one-pixel crack in independently
+            // mapped atlas tiles, plus nearby positions moving right to left.
+            float[] cameraPositions = [14.2f, 14.075f, 13.825f, 13.2f, 12.4f, -11.049f, -13.2f];
+
+            for (int frame = 0; frame < cameraPositions.Length; frame++)
+            {
+                view.Camera.SnapTo(new PointF(cameraPositions[frame], -7.6f));
+                host.ProduceRenderFrameSnapshot(frame + 1);
+
+                using var image = host.GlRenderAndSnapshot();
+                using var actual = SKBitmap.FromImage(image!);
+
+                AssertGridInteriorContainsNoBlackPixels(actual, layer, view);
+
+                PointF spriteCenter = view.WorldPxToScreenPx(layer, new PointF(72f, 72f));
+
+                Assert.Equal(
+                    SKColors.Yellow,
+                    actual.GetPixel(
+                        (int)MathF.Floor(spriteCenter.X),
+                        (int)MathF.Floor(spriteCenter.Y)));
+            }
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveImmediately(sprite);
+        }
+    }
+
+    /// <summary>
+    /// Verifies fixed tile batches preserve sprite and direct-drawing depth order.
+    /// </summary>
+    [Fact]
+    public void MixedFixedTileBatches_PreserveSpriteAndDirectDrawingOrder()
+    {
+        using var bitmap = CreateOpaqueAtlas();
+        using var sheet = new Tilesheet("mixed-fixed-tile-order-test", bitmap);
+        sheet.DefaultRegion.TileSize = new Size(16, 16);
+
+        using var scene = new Scene();
+
+        var layer = scene.AddLayer(
+            3,
+            1,
+            16,
+            16);
+
+        layer[0, 0]!.CurrentFrame = sheet.GetFrame(0, 0);
+        layer[1, 0]!.CurrentFrame = sheet.GetFrame(1, 1);
+        layer[1, 0]!.ZOrder = 2;
+        layer[2, 0]!.CurrentFrame = sheet.GetFrame(0, 0);
+        layer[2, 0]!.ZOrder = 4;
+
+        using var host = new RenderSurfaceHost<GpuBackbuffer>(new Adapter());
+        using var backbuffer = host.Backbuffer;
+        host.Bind(scene, false);
+
+        var sprite = SpriteManager.Instance.CreateSprite(layer, sheet.GetFrame(0, 1));
+
+        try
+        {
+            sprite.HorizAlign = HorizontalAlignment.Left;
+            sprite.VertAlign = VerticalAlignment.Top;
+            sprite.RenderSize = new Size(48, 16);
+            sprite.SetPosition(new(0f, 0f));
+            sprite.ZOrder = 1;
+            sprite.Visible = true;
+
+            using var drawing = new DirectRectangle(
+                Color.Magenta,
+                host,
+                layer,
+                new Rectangle(4, 4, 40, 8))
+            {
+                ZOrder = 3
+            }.SetFilled(true);
+
+            var view = Assert.Single(host.ViewManager.Views);
+            view.Viewport.SnapZoom(0.6944444f);
+            view.Camera.SnapTo(new PointF(-3.2f, -2.6f));
+            host.ProduceRenderFrameSnapshot(1);
+
+            using var image = host.GlRenderAndSnapshot();
+            using var actual = SKBitmap.FromImage(image!);
+
+            SKColor PixelAtWorld(float x, float y)
+            {
+                PointF screen = view.WorldPxToScreenPx(layer, new PointF(x, y));
+
+                return actual.GetPixel(
+                    (int)MathF.Floor(screen.X),
+                    (int)MathF.Floor(screen.Y));
+            }
+
+            Assert.Equal(SKColors.Blue, PixelAtWorld(8f, 2f));
+            Assert.Equal(SKColors.Yellow, PixelAtWorld(24f, 2f));
+            Assert.Equal(SKColors.Magenta, PixelAtWorld(24f, 8f));
+            Assert.Equal(SKColors.Red, PixelAtWorld(40f, 8f));
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveImmediately(sprite);
+        }
     }
 
     private static SKBitmap CreateOpaqueAtlas()

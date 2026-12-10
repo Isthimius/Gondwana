@@ -1,10 +1,11 @@
 using System.ComponentModel;
 using System.Drawing.Design;
-using MaskRgb = Gondwana.Tooling.Studio.Tilesheets.WinForms.PropertyFields.MaskRgb;
+using System.Windows.Forms.Design;
+using MaskRgba = Gondwana.Tooling.Studio.Tilesheets.WinForms.PropertyFields.MaskRgba;
 
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 
-/// <summary>Edits the RGB components of a GTS mask with a single modal color picker.</summary>
+/// <summary>Edits the RGB components of a GTS mask while preserving its stored alpha.</summary>
 internal sealed class MaskColorEditor : UITypeEditor
 {
     /// <inheritdoc/>
@@ -15,12 +16,16 @@ internal sealed class MaskColorEditor : UITypeEditor
     {
         using var dialog = new ColorDialog
         {
-            Color = value is MaskRgb current ? Color.FromArgb(current.Red, current.Green, current.Blue) : Color.Black,
+            Color = value is MaskRgba current ? Color.FromArgb(current.Red, current.Green, current.Blue) : Color.Black,
             FullOpen = true
         };
 
         return dialog.ShowDialog() == DialogResult.OK
-            ? new MaskRgb(dialog.Color.R, dialog.Color.G, dialog.Color.B)
+            ? new MaskRgba(
+                dialog.Color.R,
+                dialog.Color.G,
+                dialog.Color.B,
+                value is MaskRgba original ? original.Alpha : (byte)255)
             : value;
     }
 
@@ -30,8 +35,17 @@ internal sealed class MaskColorEditor : UITypeEditor
     /// <inheritdoc/>
     public override void PaintValue(PaintValueEventArgs e)
     {
-        if (e.Value is not MaskRgb color)
+        if (e.Value is not MaskRgba color)
             return;
+
+        if (e.Context?.GetService(typeof(IWindowsFormsEditorService)) is Control table &&
+            table.Parent is MaskColorPropertyGrid grid)
+        {
+            using var transform = e.Graphics.Transform;
+            PointF[] origin = [PointF.Empty];
+            transform.TransformPoints(origin);
+            grid.ObserveColorValueOrigin(table, origin[0]);
+        }
 
         using var brush = new SolidBrush(Color.FromArgb(color.Red, color.Green, color.Blue));
 

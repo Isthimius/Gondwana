@@ -364,13 +364,14 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private void RefreshSelection()
     {
+        ObservePreviewAssignments();
         _animationBrowser.RefreshSources(_animationDefinitions);
         var entry = SelectedTemplate;
-        var matches = _sources.Where(source => source.Definition.Name == entry?.Frame?.Tilesheet).ToList();
+        var matches = _sources.Where(source => source.Definition.Name == entry.Frame?.Tilesheet).ToList();
         var initialSource = matches.Count == 1 ? matches[0] : null;
-        SpriteFrameDefinition? previewFrame = entry?.Frame;
+        SpriteFrameDefinition? previewFrame = entry.Frame;
 
-        if (entry?.StartAnimation == true && entry.AnimationKey is { } animationKey)
+        if (PreviewUsesAnimation(entry) && entry.AnimationKey is { } animationKey)
         {
             var animation = _animationDefinitions.FirstOrDefault(item => string.Equals(
                 item.Key,
@@ -402,6 +403,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
             ? (SpriteProperties)_properties.SelectedObject!
             : new SpriteProperties(entry, Document, () => _animationDefinitions.Select(animation => animation.Key));
 
+        properties.Visuals = this;
         properties.SetFrameInsets(initial.Adjustment, displayed.Size.IsEmpty ? null : displayed.Adjustment);
 
         if (sameDefinition)
@@ -434,7 +436,12 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
-        if (_historyRefreshPending || IsDisposed || Disposing)
+        if (IsDisposed || Disposing)
+            return;
+
+        ObservePreviewAssignments();
+
+        if (_historyRefreshPending)
             return;
 
         if (!IsHandleCreated)
@@ -559,6 +566,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         {
             _resourceHover = null;
             Document.Changed -= DocumentChanged;
+            ClearPreviewAssignments();
             _preview.SetSelection(null, null, null);
             ClearTilesheetBrowser();
             _animationBrowser.RefreshSources([]);

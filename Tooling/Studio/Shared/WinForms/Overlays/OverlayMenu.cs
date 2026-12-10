@@ -19,6 +19,8 @@ internal static class OverlayMenu
             AccessibleName = "Overlays / legend",
             AutoToolTip = false
         };
+        var rows = new List<(ToolStripControlHost Host, OverlayLegendRow Row)>();
+        bool updatingLayout = false;
 
         foreach (var (kind, label, applicable) in options)
         {
@@ -29,13 +31,15 @@ internal static class OverlayMenu
                 Enabled = applicable
             };
 
-            menu.DropDownItems.Add(new ToolStripControlHost(row)
+            var host = new ToolStripControlHost(row)
             {
                 AutoSize = false,
                 Size = row.Size,
                 Margin = Padding.Empty,
                 Padding = Padding.Empty
-            });
+            };
+            rows.Add((host, row));
+            menu.DropDownItems.Add(host);
 
             void ChooseColor()
             {
@@ -58,6 +62,35 @@ internal static class OverlayMenu
             }
         }
 
+        menu.DropDownOpening += (_, _) => RefreshLayout();
+        menu.DropDown.FontChanged += (_, _) => RefreshLayout();
+        menu.DropDown.DpiChangedAfterParent += (_, _) => RefreshLayout();
+        RefreshLayout();
         return menu;
+
+        void RefreshLayout()
+        {
+            if (updatingLayout || rows.Count == 0 || rows[0].Row.IsDisposed)
+                return;
+
+            updatingLayout = true;
+            var dropdown = menu.DropDown;
+            dropdown.SuspendLayout();
+
+            try
+            {
+                int dpi = dropdown.IsHandleCreated ? dropdown.DeviceDpi : owner.DeviceDpi;
+                var sizes = rows.Select(pair => pair.Row.MeasureLayout(dpi, dropdown.Font)).ToArray();
+                int width = sizes.Max(size => size.Width);
+
+                for (int index = 0; index < rows.Count; index++)
+                    rows[index].Host.Size = new Size(width, sizes[index].Height);
+            }
+            finally
+            {
+                dropdown.ResumeLayout(performLayout: true);
+                updatingLayout = false;
+            }
+        }
     }
 }
