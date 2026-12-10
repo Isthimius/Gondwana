@@ -8,6 +8,7 @@ using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Animations.WinForms;
+using Gondwana.Tooling.Studio.Sprites.WinForms;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 
@@ -185,6 +186,81 @@ public sealed partial class SceneEditorTests
             Directory.Delete(root, recursive: true);
         }
     });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SpriteTemplateAnimationKeepsTheZoomSelectorStableWhileUpdatingFrames(bool fit) =>
+        WithResourceDropEditor((editor, _, root) =>
+        {
+            WriteSpritePreviewAnimation(root, Color.Orange);
+            string path = Path.Combine(root, "actor.gspr");
+            SpriteDefinitionSerializer.Instance.Save(path, new SpriteDefinition
+            {
+                Key = "guard",
+                AnimationKey = "walk",
+                StartAnimation = true,
+                RenderSize = new Size(40, 24),
+                AnimationSources = [SpriteAnimationSourceDefinition.Loose("walk", "walk.gani")]
+            });
+            editor.AddSpriteSources([path]);
+            Application.DoEvents();
+            editor.Document.History.ResetSaved();
+            var playback = SpriteSourceField<AnimationPreviewPlayback>(editor, "_spriteSourcePlayback");
+            var play = SpriteSourceField<ToolStripButton>(editor, "_spriteSourcePlay");
+
+            if (playback.IsPlaying)
+                play.PerformClick();
+
+            var preview = SpriteSourceField<SpritePreviewControl>(editor, "_spriteSourcePreview");
+            var zoom = preview.Toolbar.Items.OfType<ToolStripComboBox>().Single();
+            var canvas = preview.DropSurface;
+            var setZoom = canvas.GetType().GetMethod("SetZoom")!;
+
+            if (fit)
+                zoom.SelectedItem = "Fit";
+            else
+                setZoom.Invoke(canvas, [3.8147f]);
+
+            string label = fit ? "Fit" : "381.47%";
+            Assert.Equal(label, zoom.Text);
+            float initialZoom = preview.Zoom;
+            int itemCount = zoom.Items.Count;
+            int selectionChanges = 0;
+            int zoomChanges = 0;
+            zoom.SelectedIndexChanged += (_, _) => selectionChanges++;
+            canvas.GetType().GetEvent("ZoomChanged")!.AddEventHandler(canvas, new Action(() => zoomChanges++));
+
+            for (int index = 0; index < 5; index++)
+            {
+                playback.Step();
+                Assert.Equal((index + 1) % 2, playback.CurrentFrameIndex);
+                Assert.Equal(label, zoom.Text);
+                Assert.Equal(itemCount, zoom.Items.Count);
+            }
+
+            Assert.Equal(0, selectionChanges);
+            Assert.Equal(0, zoomChanges);
+            Assert.Equal(initialZoom, preview.Zoom);
+
+            // Geometry changes still update Fit without transient percentage/blank selections.
+            preview.SetSelection(new SpriteDefinition { Key = "larger", RenderSize = new Size(512, 256) }, null, null);
+            Assert.Equal(label, zoom.Text);
+            Assert.Equal(0, selectionChanges);
+
+            if (fit)
+            {
+                Assert.True(preview.Zoom < initialZoom);
+                Assert.Equal(1, zoomChanges);
+            }
+            else
+            {
+                Assert.Equal(initialZoom, preview.Zoom);
+                Assert.Equal(0, zoomChanges);
+            }
+
+            Assert.False(editor.Document.IsDirty);
+        });
 
     private static TreeView SpriteSourceTree(SceneEditorControl editor) =>
         Descendants(editor).OfType<TreeView>().Single(tree => tree.Name == "SpriteSources");
