@@ -327,11 +327,6 @@ public sealed partial class SceneEditorControl
         if (_selectedLayer is not { } layer)
             return;
 
-        menu.DropDownItems.Add("New inline sprite", null, (_, _) =>
-        {
-            EditPlacement(layer, new() { Configuration = new() }, null, newInline: true);
-        });
-
         var available = new ToolStripMenuItem("Place template");
         menu.DropDownItems.Add(available);
         var templates = Candidates(LiveOwners()).ToArray();
@@ -452,13 +447,14 @@ public sealed partial class SceneEditorControl
 
     private SceneSpriteVisual CreateVisual(SpritePlacementDefinition placement, SceneLayerDefinition layer, SpriteCandidate? template)
     {
-        var settings = placement.Configuration ?? (template is not null
-            ? placement.Overrides?.Apply(template.Member) ?? template.Member
-            : throw new InvalidDataException($"Missing GSPR template '{placement.TemplateKey}' on layer '{layer.ID}'."));
+        if (template is null)
+            throw new InvalidDataException($"Missing GSPR template '{placement.TemplateKey}' on layer '{layer.ID}'.");
+
+        var settings = placement.Overrides?.Apply(template.Member) ?? template.Member;
 
         var art = _spriteArtwork.Find(
-            template?.Address.Location,
-            template?.Member,
+            template.Address.Location,
+            template.Member,
             settings,
             _packages,
             FindTilesheet,
@@ -487,7 +483,7 @@ public sealed partial class SceneEditorControl
     private void UpdateSpriteStatus(string? message = null)
     {
         _preview.SpriteStatus = message ?? _spriteDiscoveryWarning ?? _placementDiagnostics.FirstOrDefault() ?? (_selectedSprite is { } selected
-            ? $"{selected.Placement.Nickname ?? selected.Placement.TemplateKey ?? "Inline sprite"}  {selected.Placement.Position}"
+            ? $"{selected.Placement.Nickname ?? selected.Placement.TemplateKey}  {selected.Placement.Position}"
             : null);
         _preview.Invalidate();
     }

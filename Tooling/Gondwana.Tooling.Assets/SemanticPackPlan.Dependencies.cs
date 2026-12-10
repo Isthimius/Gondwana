@@ -114,7 +114,7 @@ internal sealed partial class SemanticPackPlan
                                 label,
                                 AssetTypes.TilesheetDefinition,
                                 tiles.Select(tile => tile.Frame?.Tilesheet).Concat(placements.Select(sprite =>
-                                    sprite.Configuration?.Frame?.Tilesheet ?? sprite.Overrides?.Frame?.Tilesheet)),
+                                    sprite.Overrides?.Frame?.Tilesheet)),
                                 scene.TilesheetSources,
                                 source => source.Tilesheet,
                                 source => Physical(
@@ -137,7 +137,7 @@ internal sealed partial class SemanticPackPlan
                                 label,
                                 AssetTypes.AnimationDefinition,
                                 tiles.Select(tile => tile.AnimationKey).Concat(placements.Select(sprite =>
-                                    sprite.Configuration?.AnimationKey ?? sprite.Overrides?.AnimationKey)),
+                                    sprite.Overrides?.AnimationKey)),
                                 scene.AnimationSources,
                                 source => source.AnimationKey,
                                 source => Physical(

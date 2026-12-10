@@ -39,8 +39,8 @@ rectangle "GSPR member\nReusable template defaults" as TemplateMember
 rectangle "GSCN layer\nOrdered sprite placements" as Placements
 Definitions --> TemplateMember
 Definitions --> Placements
-Placements ..> TemplateMember : optional template key + typed overrides
-Placements --> Runtime : inline or configured sprite
+Placements ..> TemplateMember : required template key + optional overrides
+Placements --> Runtime : scene-owned sprite instance
 TemplateMember --> Runtime : registered SpriteTemplate
 note bottom of Definitions
  Runtime properties: geometry, frames, collisions, playback settings.

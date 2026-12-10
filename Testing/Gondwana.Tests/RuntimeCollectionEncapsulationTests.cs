@@ -174,6 +174,8 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
     {
         var manager = SpriteManager.Instance;
         var existing = CreateSprite();
+        var template = manager.CreateTemplate("rollback-origin-" + Guid.NewGuid());
+        template.CollisionsEnabled = true;
         var disposalError = new InvalidOperationException("disposal callback");
         var created = new List<Sprite>();
 
@@ -184,7 +186,7 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         }
 
         var failed = new SceneDefinition { ID = "failed", Layers = [new() { ID = "actors", Columns = 1, Rows = 1 }] };
-        failed.Layers[0].Sprites.Add(new() { Configuration = new() { CollisionsEnabled = true } });
+        failed.Layers[0].Sprites.Add(new() { TemplateKey = template.Key });
         failed.Layers[0].Sprites.Add(new() { TemplateKey = "missing-rollback-template" });
         manager.SpriteCreated += Track;
 
@@ -201,6 +203,7 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         finally
         {
             manager.SpriteCreated -= Track;
+            manager.RemoveTemplate(template);
         }
     }
 
@@ -362,11 +365,15 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         var cycle = CreateCycle("sprite-rollback");
         existing.TileAnimator.StartAnimation(cycle.CycleKey);
         existing.CollisionsEnabled = true;
+        var template = SpriteManager.Instance.CreateTemplate("rollback-origin-" + Guid.NewGuid());
+        template.AnimationKey = cycle.CycleKey;
+        template.StartAnimation = true;
+        template.CollisionsEnabled = true;
         var original = new SpritePlacementDefinition
         {
             Id = Guid.NewGuid(),
             Nickname = "created-before-rollback",
-            Configuration = new() { AnimationKey = cycle.CycleKey, StartAnimation = true, CollisionsEnabled = true }
+            TemplateKey = template.Key
         };
         var failing = new SpritePlacementDefinition { Id = Guid.NewGuid(), TemplateKey = "missing-rollback-template" };
         var created = new List<Sprite>();
@@ -415,6 +422,8 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
 
             foreach (var sprite in created)
                 SpriteManager.Instance.RemoveImmediately(sprite);
+
+            SpriteManager.Instance.RemoveTemplate(template);
         }
     }
 

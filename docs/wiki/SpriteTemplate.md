@@ -184,7 +184,7 @@ The manager's `SpriteCreated` event fires after the new sprite has been configur
 
 Use a template to create new actors from reusable defaults. Use `CloneSprite` when the existing live sprite is the source of the copy, subject to the ordinary cloning contract.
 
-GSPR stores reusable templates. Register them using `Engine.Instance.Serializers.Sprites.LoadTemplate` or `LoadAllTemplates` before loading a GSCN that uses their keys. A live sprite retains its exact originating object through `Sprite.Template`, including after cloning or registry replacement. Runtime property values are copied on creation. GSCN capture uses inline configuration when the original registration has gone away.
+GSPR stores reusable templates. Register them using `Engine.Instance.Serializers.Sprites.LoadTemplate` or `LoadAllTemplates` before loading a GSCN that uses their keys. A live sprite retains its exact originating object through `Sprite.Template`, including after cloning or registry replacement. Runtime property values are copied on creation. GSCN capture records the template key and instance overrides, and requires the exact originating template to remain registered. A sprite created without a template, or whose original template was removed or replaced, causes capture to fail with a diagnostic identifying the sprite and layer.
 
 The existing rendering pipeline, engine lifecycle, and direct sprite APIs are unchanged.
 

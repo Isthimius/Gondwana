@@ -32,7 +32,7 @@ Relevant pages include:
 - **Tilesheets**
   - **.gts Files**
 - **Scenes and SceneLayers**
-  - **GSCN Files** for layer-owned placements, inline sprites and overrides
+  - **GSCN Files** for layer-owned GSPR template placements and overrides
   - **Coordinate Spaces**
   - **Coordinate Systems**
 - **Sprites**
@@ -76,7 +76,7 @@ Do not assume the CPU bitmap and GPU paths use the same invalidation or presenta
 - **Sprites** — snapshot inspection, deferred removal, movement and disposal callbacks.
 - **SpriteTemplate** — manager-owned template registration, scene-independent defaults, and independent sprite creation.
 - **Scenes and SceneLayers**
-  - **GSCN Files** for layer-owned placements, inline sprites and overrides, **Tilesheets**, **Collision Detection**, **Rendering Pipeline** —
+  - **GSCN Files** for layer-owned GSPR template placements and overrides, **Tilesheets**, **Collision Detection**, **Rendering Pipeline** —
   live views, cached snapshots and supported owner mutation APIs.
 - [Runtime collection inventory](runtime-collection-inventory.md) — source-level review,
   synchronization and performance considerations.

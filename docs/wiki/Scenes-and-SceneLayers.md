@@ -85,4 +85,4 @@ See the [core class diagram](Architecture-Diagrams#core-class-relationships) and
 
 ## Authored sprite placements
 
-Each GSCN layer owns a `Sprites` collection. A placement specifies its grid position, optional ID and nickname, and either a template key or inline configuration. Loading a scene creates its placements after the scene's collision profiles exist. Saving a live scene captures the sprites attached to each layer. See [[GSCN Files]] for both placement modes.
+Each GSCN layer owns a `Sprites` collection. Every placement specifies a GSPR template key, its grid position, optional ID and nickname, and optional explicit overrides. GSPR owns the reusable sprite configuration; GSCN owns where its instances are placed. Loading a scene creates its placements after the scene's collision profiles exist. Capturing a live scene requires every sprite's exact originating template to remain registered. See [[GSCN Files]] for the placement contract.

@@ -485,7 +485,9 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         layer.ID = "actors";
         layer[0, 0]!.CurrentFrame = sheet.GetFrame(1, 0);
         layer[0, 0]!.CollisionsEnabled = true;
-        var sprite = SpriteManager.Instance.CreateSprite(layer, sheet.GetFrame(0, 0), "hero");
+        var template = SpriteManager.Instance.CreateTemplate("hero");
+        template.Frame = sheet.GetFrame(0, 0);
+        var sprite = SpriteManager.Instance.CreateSprite(template, layer, System.Numerics.Vector2.Zero, "hero");
         sprite.SetPosition(new(1.25f, 2.5f));
         sprite.Rotation = 35;
         sprite.RenderSize = new Size(24, 30);
@@ -500,11 +502,13 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         AnimationDefinitionSerializer.Instance.Save(PathFor("gani"), cycle);
         SceneDefinitionSerializer.Instance.Save(PathFor("gscn"), scene);
         Assert.False(File.Exists(PathFor("gspr")));
+        SpriteDefinitionSerializer.Instance.Save(PathFor("gspr"), template);
         Assert.True(File.Exists(PathFor("png")));
         Clear();
 
         var restoredSheet = TilesheetRegistry.Instance.LoadFromDefinitionFile(PathFor("gts"));
         var restoredCycle = AnimationDefinitionSerializer.Instance.LoadCycle(PathFor("gani"));
+        var restoredTemplate = SpriteDefinitionSerializer.Instance.LoadTemplate(PathFor("gspr"));
         var restoredScene = SceneDefinitionSerializer.Instance.LoadScene(PathFor("gscn"));
         var restored = Assert.Single(SpriteManager.Instance.AllSprites);
         var restoredLayer = Assert.Single(restoredScene.SceneLayers);
@@ -528,7 +532,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         Assert.Equal("walk", restored.TileAnimator.CurrentCycle!.CycleKey);
         Assert.NotSame(restoredCycle, restored.TileAnimator.CurrentCycle);
         Assert.Contains(restored, Gondwana.Drawing.Animation.AnimationManager.Instance.AnimatingTiles);
-        Assert.Null(restored.Template);
+        Assert.Same(restoredTemplate, restored.Template);
     }
 
     /// <summary>Engine disposal preserves cleanup order, metadata lifetime, and deferred sprite disposal.</summary>

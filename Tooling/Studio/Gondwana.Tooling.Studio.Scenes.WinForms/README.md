@@ -341,9 +341,9 @@ as the default for older documents.
 
 ## Place and move sprites
 
-**Show Sprites** displays visible placements from the selected GSCN. Select the destination layer, then use **Placements** to add an inline sprite or select a template from a loose GSPR or GAF. Using **Drag template** on an open GSPR's Template preview toolbar creates a fresh placement in Studio or between standalone tools. Save template changes before dragging between applications. Repeated drops create independent IDs. The scene records the source archive, entry and logical template key when applicable.
+**Show Sprites** displays visible placements from the selected GSCN. Select the destination layer, then use **Placements > Place template** to select a GSPR template from a loose file or GAF. Using **Drag template** on an open GSPR's Template preview toolbar creates a fresh placement in Studio or between standalone tools. Save template changes before dragging between applications. Repeated drops create independent IDs. GSPR owns the sprite configuration; GSCN owns its placements, template references and explicit instance overrides. The scene records the source archive, entry and logical template key when applicable.
 
-Use the placement menu to edit an instance, including invisible placements. Change its nickname, layer, position, inline properties or individual template overrides. Resetting an override restores inheritance. Dragging a visible sprite moves it on its layer. Hold **Alt** for fractional coordinates. Placement edits, removal, undo, redo and save belong to the GSCN document.
+Use the placement menu to edit an instance, including invisible placements. Change its nickname, layer, position or individual template overrides. Resetting an override restores inheritance. Dragging a visible sprite moves it on its layer. Hold **Alt** for fractional coordinates. Placement edits, removal, undo, redo and save belong to the GSCN document.
 
 ## Scene Preview and View Scene
 

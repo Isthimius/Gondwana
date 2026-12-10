@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Numerics;
+using System.Text;
 using Gondwana.Assets;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
@@ -17,6 +18,127 @@ public sealed class SpriteGsprPersistenceTests
 {
     private readonly SpriteManager _manager = SpriteManager.Instance;
     private readonly SceneDefinitionSerializer _scenes = SceneDefinitionSerializer.Instance;
+
+    [Theory]
+    [InlineData("Configuration", "{}", false)]
+    [InlineData("Configuration", "{\"Visible\":true}", true)]
+    [InlineData("configuration", "null", true)]
+    public void LegacyPlacementConfigurationIsRejectedByEveryLoadPath(string field, string value, bool withTemplate)
+    {
+        var placement = new JObject { [field] = JToken.Parse(value) };
+
+        if (withTemplate)
+            placement["TemplateKey"] = "legacy-source";
+
+        var member = new JObject
+        {
+            ["ID"] = "legacy-scene",
+            ["lAyErS"] = new JArray(new JObject
+            {
+                ["ID"] = "actors",
+                ["Columns"] = 1,
+                ["Rows"] = 1,
+                ["sPrItEs"] = new JArray(placement)
+            })
+        };
+        var directory = Path.Combine(Path.GetTempPath(), "LegacySpritePlacement-" + Guid.NewGuid());
+        Directory.CreateDirectory(directory);
+        var template = _manager.CreateTemplate("legacy-source");
+        var sprites = _manager.AllSprites.ToArray();
+
+        void AssertRejected(Action read)
+        {
+            var error = Assert.Throws<InvalidDataException>(read);
+            Assert.Contains("unsupported Configuration", error.Message);
+            Assert.Contains("TemplateKey", error.Message);
+        }
+
+        try
+        {
+            using var archive = AssetsFile.LoadOrCreate(Path.Combine(directory, "legacy.gaf"), null, false, register: false);
+
+            foreach (bool envelope in new[] { false, true })
+            {
+                string json = envelope ? new JObject { ["Definitions"] = new JArray(member) }.ToString() : member.ToString();
+                string entry = envelope ? "document.gscn" : "singleton.gscn";
+                string path = Path.Combine(directory, entry);
+                File.WriteAllText(path, json);
+                byte[] bytes = Encoding.UTF8.GetBytes(json);
+                using var input = new MemoryStream(bytes);
+                archive.Add(AssetTypes.SceneDefinition, entry, input);
+
+                void AssertStreamRejected(Action<Stream> read)
+                {
+                    using var stream = new MemoryStream(bytes);
+                    AssertRejected(() => read(stream));
+                    Assert.True(stream.CanRead);
+                }
+
+                AssertRejected(() => _scenes.FromJson(json));
+                AssertRejected(() => _scenes.FromDocumentJson(json));
+                AssertRejected(() => _scenes.Load(path));
+                AssertRejected(() => _scenes.LoadDocument(path));
+                AssertRejected(() => _scenes.LoadScene(path));
+                AssertRejected(() => _scenes.LoadAllScenes(path, trackProvenance: false));
+                AssertStreamRejected(stream => _scenes.Load(stream));
+                AssertStreamRejected(stream => _scenes.LoadDocument(stream));
+                AssertStreamRejected(stream => _scenes.LoadScene(stream));
+                AssertStreamRejected(stream => _scenes.LoadAllScenes(stream, trackProvenance: false));
+                AssertRejected(() => _scenes.Load(archive, entry));
+                AssertRejected(() => _scenes.LoadDocument(archive, entry));
+                AssertRejected(() => _scenes.LoadScene(archive, entry));
+                AssertRejected(() => _scenes.LoadAllScenes(archive, entry, trackProvenance: false));
+                Assert.Equal(sprites, _manager.AllSprites);
+                Assert.Same(template, _manager.GetTemplate(template.Key));
+            }
+        }
+        finally
+        {
+            _manager.RemoveTemplate(template);
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CaptureRejectsDirectSpritesWithoutChangingRuntimeStateOrSavedFiles(bool includeAuthoringReferences)
+    {
+        using var scene = new Scene();
+        var layer = scene.AddLayer(1, 1, 16, 16);
+        layer.ID = "actors";
+        var template = _manager.CreateTemplate("capture-origin-" + Guid.NewGuid());
+        var templated = _manager.CreateSprite(template, layer, Vector2.Zero);
+        var direct = _manager.CreateSprite(layer, default, "direct");
+        var sprites = _manager.AllSprites.ToArray();
+        var templates = _manager.AllTemplates.ToArray();
+        var directory = Path.Combine(Path.GetTempPath(), "UnsaveableSprite-" + Guid.NewGuid());
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            var error = Assert.Throws<InvalidDataException>(() => _scenes.FromScene(scene, includeAuthoringReferences));
+            Assert.Contains("direct", error.Message);
+            Assert.Contains("actors", error.Message);
+            Assert.Contains("originating sprite template", error.Message);
+            string path = Path.Combine(directory, "scene.gscn");
+            File.WriteAllText(path, "existing content");
+            Assert.Throws<InvalidDataException>(() => _scenes.Save(path, scene, includeAuthoringReferences));
+            Assert.Equal("existing content", File.ReadAllText(path));
+            Assert.Equal(path, Assert.Single(Directory.GetFiles(directory)));
+            Assert.Equal(sprites, _manager.AllSprites);
+            Assert.Equal(templates, _manager.AllTemplates);
+            Assert.Null(direct.Template);
+            Assert.False(direct.IsDisposed);
+            Assert.Same(template, templated.Template);
+        }
+        finally
+        {
+            _manager.RollbackSprites([templated, direct]);
+            _manager.RemoveTemplate(template);
+            Directory.Delete(directory, true);
+        }
+    }
 
     [Theory]
     [InlineData(false, false)]
@@ -66,14 +188,17 @@ public sealed class SpriteGsprPersistenceTests
             Assert.NotSame(live.Movement, copy.Movement);
 
             _manager.RemoveTemplate(template);
+            var missing = Assert.Throws<InvalidDataException>(() => _scenes.FromScene(source));
+            Assert.Contains(template.Key, missing.Message);
             var replacement = _manager.CreateTemplate(template.Key);
 
             try
             {
-                var stale = _scenes.FromScene(source).Layers[0].Sprites.Single();
-                Assert.Null(stale.TemplateKey);
-                Assert.Equal(live.RenderSize, stale.Configuration!.RenderSize);
+                var stale = Assert.Throws<InvalidDataException>(() => _scenes.FromScene(source));
+                Assert.Contains("no longer the registered instance", stale.Message);
                 Assert.Same(template, live.Template);
+                Assert.Equal(new Size(17, 19), live.RenderSize);
+                Assert.Same(replacement, _manager.GetTemplate(template.Key));
             }
             finally
             {
@@ -135,7 +260,11 @@ public sealed class SpriteGsprPersistenceTests
         };
         var definition = new SceneDefinition { ID = "guards-room", Layers = [new() { ID = "actors", Columns = 1, Rows = 1 }] };
         definition.Layers[0].Sprites.Add(new() { TemplateKey = template.Key, Id = id, Nickname = "guard", Position = new(2.5f, 1), Overrides = changes });
-        definition.Layers[0].Sprites.Add(new() { Configuration = new() { Visible = true } });
+        definition.Layers[0].Sprites.Add(new()
+        {
+            TemplateKey = template.Key,
+            Overrides = new() { Visible = true, AnimationKey = null }
+        });
         var json = _scenes.ToJson(definition);
         var fields = (JObject)JObject.Parse(json)["Layers"]![0]!["Sprites"]![0]!["Overrides"]!;
         Assert.Equal(JTokenType.Null, fields["AnimationKey"]!.Type);
@@ -169,7 +298,7 @@ public sealed class SpriteGsprPersistenceTests
             template.Visible = false;
             using var scene = _scenes.ToScene(parsed);
             Assert.Equal(2, seen.Count);
-            Assert.Null(seen[1].Template);
+            Assert.Same(template, seen[1].Template);
             Assert.NotEqual(id, seen[1].Id);
             scene.RemoveLayer(seen[0].SceneLayer);
             Assert.All(seen, sprite => Assert.False(_manager.Contains(sprite)));
@@ -189,7 +318,8 @@ public sealed class SpriteGsprPersistenceTests
         using var scene = new Scene();
         using var other = new Scene();
         var layer = scene.AddLayer(1, 1, 16, 16);
-        var direct = _manager.CreateSprite(layer, default);
+        var template = _manager.CreateTemplate("capture-active-" + Guid.NewGuid());
+        var active = _manager.CreateSprite(template, layer, Vector2.Zero);
         var pending = _manager.CreateSprite(layer, default);
         var unrelated = _manager.CreateSprite(other.AddLayer(1, 1, 16, 16), default);
 
@@ -197,35 +327,34 @@ public sealed class SpriteGsprPersistenceTests
         {
             pending.Dispose();
             var captured = Assert.Single(_scenes.FromScene(scene).Layers[0].Sprites);
-            Assert.Equal(direct.Id, captured.Id);
-            Assert.Null(captured.TemplateKey);
-            Assert.NotNull(captured.Configuration);
+            Assert.Equal(active.Id, captured.Id);
+            Assert.Equal(template.Key, captured.TemplateKey);
         }
         finally
         {
-            _manager.RollbackSprites([direct, pending, unrelated]);
+            _manager.RollbackSprites([active, pending, unrelated]);
+            _manager.RemoveTemplate(template);
         }
     }
 
     [Fact]
-    public void ContradictoryModesDuplicateIdsAndInvalidEffectiveSettingsFail()
+    public void MissingTemplatesDuplicateIdsAndInvalidEffectiveSettingsFail()
     {
         var scene = new SceneDefinition { ID = "invalid", Layers = [new() { ID = "layer" }] };
         var placement = new SpritePlacementDefinition { Id = Guid.NewGuid() };
         scene.Layers[0].Sprites.Add(placement);
-        Assert.NotEmpty(SceneDefinitionValidator.ValidateRuntime(scene));
-        placement.Configuration = new();
-        placement.TemplateKey = "same";
-        Assert.NotEmpty(SceneDefinitionValidator.ValidateRuntime(scene));
-        placement.TemplateKey = null;
-        placement.Overrides = new();
-        Assert.NotEmpty(SceneDefinitionValidator.ValidateRuntime(scene));
-        placement.Overrides = null;
-        scene.Layers[0].Sprites.Add(new() { Id = placement.Id, Configuration = new() });
+
+        foreach (var key in new string?[] { null, string.Empty, "   " })
+        {
+            placement.TemplateKey = key;
+            Assert.Contains(SceneDefinitionValidator.ValidateRuntime(scene), error => error.Contains("nonblank TemplateKey"));
+            Assert.Throws<InvalidDataException>(() => _scenes.ToScene(scene));
+        }
+
+        placement.TemplateKey = "missing";
+        scene.Layers[0].Sprites.Add(new() { Id = placement.Id, TemplateKey = placement.TemplateKey });
         Assert.Contains(SceneDefinitionValidator.ValidateRuntime(scene), error => error.Contains("duplicate sprite Id"));
         scene.Layers[0].Sprites.RemoveAt(1);
-        scene.Layers[0].Sprites[0].Configuration = null;
-        placement.TemplateKey = "missing";
         Assert.Throws<InvalidDataException>(() => _scenes.ToScene(scene));
         var template = _manager.CreateTemplate("missing");
 

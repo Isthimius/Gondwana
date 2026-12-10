@@ -29,7 +29,7 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Verifies GPU pixels and running/paused states with template and inline sprite placements.
+    /// Verifies GPU pixels and running/paused states with inherited and overridden template placements.
     /// </summary>
     /// <returns>A task that represents completion of the operation.</returns>
     [DogfoodFact]
@@ -73,7 +73,7 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
     private static string CreateSpriteRegressionScene(string scene, string directory)
     {
         // Keep the input scene intact. A 50px frame with 10px insets must retain
-        // proportional collisions when placed at 16px, through both authoring paths.
+        // proportional collisions when placed at 16px, both inherited and overridden.
         var definition = SceneDefinitionSerializer.Instance.Load(scene);
         const string sheet = "viewer-collision-regression";
         using var bitmap = new SKBitmap(50, 50);
@@ -108,8 +108,16 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
             RenderSize = new Size(16, 16)
         };
         var templatePath = Path.Combine(directory, "sprite.gspr");
-        SpriteDefinitionSerializer.Instance.Save(templatePath, template);
+        var largerTemplate = new SpriteDefinition
+        {
+            Key = "viewer-collision-regression-large",
+            Frame = new SpriteFrameDefinition { Tilesheet = sheet },
+            Visible = true,
+            RenderSize = new Size(32, 32)
+        };
+        SpriteDefinitionSerializer.Instance.SaveAll(templatePath, [template, largerTemplate]);
         definition.SpriteSources.Add(SceneSpriteSourceDefinition.Loose(template.Key, templatePath));
+        definition.SpriteSources.Add(SceneSpriteSourceDefinition.Loose(largerTemplate.Key, templatePath));
         var layer = definition.Layers.Last();
         layer.Sprites.Add(new SpritePlacementDefinition
         {
@@ -119,15 +127,9 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
         });
         layer.Sprites.Add(new SpritePlacementDefinition
         {
-            Nickname = "dogfood-inline",
-            Configuration = new SpriteConfigurationDefinition
-            {
-                Frame = template.Frame,
-                Visible = true,
-                RenderSize = template.RenderSize,
-                AdjustCollisionArea = template.AdjustCollisionArea,
-                CollisionType = template.CollisionType
-            },
+            Nickname = "dogfood-overridden",
+            TemplateKey = largerTemplate.Key,
+            Overrides = new SpriteOverrideDefinition { RenderSize = new Size(16, 16) },
             Position = new PointF(4, 2)
         });
         var path = Path.Combine(directory, "island-with-sprites.gscn");
@@ -185,9 +187,14 @@ public sealed class SceneViewerSnapshotDogfoodTests(ITestOutputHelper output)
                 Assert.Same(host.Scene, surface.Host.Scene);
                 Assert.Single(surface.Host.ViewManager.Views);
                 Assert.NotNull(SpriteManager.Instance.GetSpriteByID("dogfood-template")!.Template);
-                Assert.Null(SpriteManager.Instance.GetSpriteByID("dogfood-inline")!.Template);
+                Assert.NotNull(SpriteManager.Instance.GetSpriteByID("dogfood-overridden")!.Template);
+                Assert.Same(SpriteManager.Instance.GetTemplate("viewer-collision-regression"),
+                    SpriteManager.Instance.GetSpriteByID("dogfood-template")!.Template);
+                Assert.Same(SpriteManager.Instance.GetTemplate("viewer-collision-regression-large"),
+                    SpriteManager.Instance.GetSpriteByID("dogfood-overridden")!.Template);
+                Assert.Equal(new Size(32, 32), SpriteManager.Instance.GetTemplate("viewer-collision-regression-large")!.RenderSize);
 
-                foreach (string nickname in new[] { "dogfood-template", "dogfood-inline" })
+                foreach (string nickname in new[] { "dogfood-template", "dogfood-overridden" })
                 {
                     var sprite = SpriteManager.Instance.GetSpriteByID(nickname)!;
                     Assert.Equal(new CollisionAdjust(10, 10, 0, 0), sprite.AdjustCollisionArea);

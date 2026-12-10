@@ -8,14 +8,14 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 public sealed partial class SceneEditorControl
 {
-    private void EditPlacement(SceneLayerDefinition layer, SpritePlacementDefinition placement, SpriteDefinition? template, bool newInline = false)
+    private void EditPlacement(SceneLayerDefinition layer, SpritePlacementDefinition placement, SpriteDefinition? template)
     {
         var original = JsonConvert.SerializeObject(placement);
         var draft = JsonConvert.DeserializeObject<SpritePlacementDefinition>(original)!;
         var fields = new PlacementFields { Nickname = draft.Nickname, Position = draft.Position };
         using var dialog = new Form
         {
-            Text = draft.TemplateKey is { } key ? $"Sprite placement — {key}" : "Inline sprite placement",
+            Text = $"Sprite placement — {draft.TemplateKey}",
             Size = new Size(720, 600),
             StartPosition = FormStartPosition.CenterParent,
             MinimizeBox = false,
@@ -23,7 +23,7 @@ public sealed partial class SceneEditorControl
         };
         var tabs = new TabControl { Dock = DockStyle.Fill };
         var placementPage = new TabPage("Placement");
-        var settingsPage = new TabPage(draft.Configuration is null ? "Overrides" : "Configuration");
+        var settingsPage = new TabPage("Overrides");
         var location = new PropertyGrid { Dock = DockStyle.Fill, SelectedObject = fields };
         var layers = new ComboBox { Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "ID" };
         layers.Items.AddRange(Definition.Layers.Cast<object>().ToArray());
@@ -32,45 +32,39 @@ public sealed partial class SceneEditorControl
         placementPage.Controls.Add(layers);
         var settings = new PropertyGrid { Dock = DockStyle.Fill, PropertySort = PropertySort.Alphabetical };
         var actions = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, WrapContents = true };
-        var overrides = draft.Configuration is null ? draft.Overrides ?? new SpriteOverrideDefinition() : null;
-        settings.SelectedObject = (object?)draft.Configuration ?? overrides;
+        var overrides = draft.Overrides ?? new SpriteOverrideDefinition();
+        settings.SelectedObject = overrides;
         settingsPage.Controls.Add(settings);
         settingsPage.Controls.Add(actions);
         tabs.TabPages.Add(placementPage);
         tabs.TabPages.Add(settingsPage);
 
-        if (overrides is not null)
-        {
-            var effective = new PropertyGrid { Dock = DockStyle.Fill, Enabled = false };
-            var effectivePage = new TabPage("Effective configuration");
-            effectivePage.Controls.Add(effective);
-            tabs.TabPages.Add(effectivePage);
-            tabs.SelectedIndexChanged += (_, _) =>
-                effective.SelectedObject = template is null ? null : overrides.Apply(template);
+        var effective = new PropertyGrid { Dock = DockStyle.Fill, Enabled = false };
+        var effectivePage = new TabPage("Effective configuration");
+        effectivePage.Controls.Add(effective);
+        tabs.TabPages.Add(effectivePage);
+        tabs.SelectedIndexChanged += (_, _) =>
+            effective.SelectedObject = template is null ? null : overrides.Apply(template);
 
-            var inherit = new Button { Text = "Inherit selected property", AutoSize = true };
-            inherit.Click += (_, _) =>
-            {
-                ResetOverride(overrides, settings.SelectedGridItem?.PropertyDescriptor?.Name);
-                settings.Refresh();
-            };
-            var clear = new Button { Text = "Clear optional value", AutoSize = true };
-            clear.Click += (_, _) =>
-            {
-                ClearOptional(overrides, settings.SelectedGridItem?.PropertyDescriptor?.Name);
-                settings.Refresh();
-            };
-            actions.Controls.Add(inherit);
-            actions.Controls.Add(clear);
-        }
+        var inherit = new Button { Text = "Inherit selected property", AutoSize = true };
+        inherit.Click += (_, _) =>
+        {
+            ResetOverride(overrides, settings.SelectedGridItem?.PropertyDescriptor?.Name);
+            settings.Refresh();
+        };
+        var clear = new Button { Text = "Clear optional value", AutoSize = true };
+        clear.Click += (_, _) =>
+        {
+            ClearOptional(overrides, settings.SelectedGridItem?.PropertyDescriptor?.Name);
+            settings.Refresh();
+        };
+        actions.Controls.Add(inherit);
+        actions.Controls.Add(clear);
 
         var frameButton = new Button { Text = "Set frame", AutoSize = true };
         frameButton.Click += (_, _) =>
         {
-            if (draft.Configuration is { } inline)
-                inline.Frame ??= new SpriteFrameDefinition();
-            else
-                overrides!.Frame ??= template?.Frame is { } frame ? frame with { } : new SpriteFrameDefinition();
+            overrides.Frame ??= template?.Frame is { } frame ? frame with { } : new SpriteFrameDefinition();
 
             settings.Refresh();
         };
@@ -78,17 +72,12 @@ public sealed partial class SceneEditorControl
         var insets = new Button { Text = "Edit collision insets", AutoSize = true };
         insets.Click += (_, _) =>
         {
-            var current = draft.Configuration is { } config ? config.AdjustCollisionArea
-                : overrides!.AdjustCollisionAreaSpecified ? overrides.AdjustCollisionArea : template?.AdjustCollisionArea;
+            var current = overrides.AdjustCollisionAreaSpecified ? overrides.AdjustCollisionArea : template?.AdjustCollisionArea;
 
             if (!CollisionInsetsEditor.TryEdit(dialog, current, out var value))
                 return;
 
-            if (draft.Configuration is { } inline)
-                inline.AdjustCollisionArea = value;
-            else
-                overrides!.AdjustCollisionArea = value;
-
+            overrides.AdjustCollisionArea = value;
             settings.Refresh();
         };
         actions.Controls.Add(insets);
@@ -109,13 +98,11 @@ public sealed partial class SceneEditorControl
         draft.Position = fields.Position;
         draft.Nickname = fields.Nickname;
         var serialization = new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore };
-        draft.Overrides = overrides is not null && JsonConvert.SerializeObject(overrides, serialization) != "{}"
+        draft.Overrides = JsonConvert.SerializeObject(overrides, serialization) != "{}"
             ? overrides
             : null;
 
-        if (newInline)
-            Document.PlaceInline(destination, draft.Position, draft.Nickname, draft.Configuration);
-        else if (!ReferenceEquals(destination, layer) || JsonConvert.SerializeObject(draft) != original)
+        if (!ReferenceEquals(destination, layer) || JsonConvert.SerializeObject(draft) != original)
             Document.UpdatePlacement(layer, destination, placement, draft);
 
         RefreshSpriteVisuals();

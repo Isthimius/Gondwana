@@ -178,7 +178,7 @@ public sealed class ProjectContentDiagnostics
                             {
                                 cancellation.ThrowIfCancellationRequested();
 
-                                if ((placement.Configuration?.Frame ?? placement.Overrides?.Frame) is { } artworkFrame)
+                                if (placement.Overrides?.Frame is { } artworkFrame)
                                     CheckFrame(sheets, content.Location, identity, artworkFrame.Tilesheet, artworkFrame.RegionName, artworkFrame.XTile, artworkFrame.YTile);
                             }
                         }

@@ -13,24 +13,12 @@ public sealed partial class SceneDefinitionSerializer
     private static void MaterializePlacement(SceneLayer layer, SpritePlacementDefinition placement)
     {
         var manager = SpriteManager.Instance;
-        SpriteTemplate? origin = null;
-        SpriteConfigurationDefinition settings;
-        Frame frame;
-
-        if (placement.TemplateKey is { } key)
-        {
-            origin = manager.GetTemplate(key)
+        var key = placement.TemplateKey!;
+        var origin = manager.GetTemplate(key)
                      ?? throw new InvalidDataException($"GSCN layer '{layer.ID}' references unregistered sprite template '{key}'.");
-            var defaults = SpriteDefinitionSerializer.Instance.FromTemplate(origin, includeAuthoringReferences: false);
-            settings = placement.Overrides?.Apply(defaults) ?? defaults;
-            frame = placement.Overrides?.FrameSpecified == true ? settings.Frame?.Resolve() ?? default : origin.Frame;
-        }
-        else
-        {
-            settings = placement.Configuration!;
-            frame = settings.Frame?.Resolve() ?? default;
-        }
-
+        var defaults = SpriteDefinitionSerializer.Instance.FromTemplate(origin, includeAuthoringReferences: false);
+        var settings = placement.Overrides?.Apply(defaults) ?? defaults;
+        var frame = placement.Overrides?.FrameSpecified == true ? settings.Frame?.Resolve() ?? default : origin.Frame;
         var errors = new List<string>();
         SpriteDefinitionValidator.ValidateConfiguration(settings, $"Layer '{layer.ID}' sprite '{placement.Nickname ?? placement.TemplateKey}'", errors);
 
@@ -64,11 +52,20 @@ public sealed partial class SceneDefinitionSerializer
 
     private static SpritePlacementDefinition CapturePlacement(Sprite sprite)
     {
+        if (sprite.Template is not { } template)
+            throw new InvalidDataException(
+                $"Sprite '{sprite.Nickname ?? sprite.Id.ToString()}' on layer '{sprite.SceneLayer.ID}' cannot be saved in GSCN without an originating sprite template.");
+
+        if (!SpriteManager.Instance.ContainsTemplate(template))
+            throw new InvalidDataException(
+                $"Sprite '{sprite.Nickname ?? sprite.Id.ToString()}' on layer '{sprite.SceneLayer.ID}' cannot be saved in GSCN because its originating template '{template.Key}' is no longer the registered instance.");
+
         var placement = new SpritePlacementDefinition
         {
             Id = sprite.Id,
             Nickname = sprite.Nickname,
-            Position = sprite.SceneLayerCoordinates
+            Position = sprite.SceneLayerCoordinates,
+            TemplateKey = template.Key
         };
 
         var actual = new SpriteConfigurationDefinition
@@ -93,13 +90,6 @@ public sealed partial class SceneDefinitionSerializer
             CollisionsEnabled = sprite.CollisionsEnabled
         };
 
-        if (sprite.Template is not { } template || !SpriteManager.Instance.ContainsTemplate(template))
-        {
-            placement.Configuration = actual;
-            return placement;
-        }
-
-        placement.TemplateKey = template.Key;
         var defaults = SpriteDefinitionSerializer.Instance.FromTemplate(template, includeAuthoringReferences: false);
         NormalizeDefaults(defaults, sprite);
         placement.Overrides = CaptureOverrides(actual, defaults);

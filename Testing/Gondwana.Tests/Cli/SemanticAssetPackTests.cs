@@ -184,11 +184,11 @@ public sealed partial class SemanticAssetPackTests : IDisposable
     }
 
     [Fact]
-    public void PackDiscoversResourcesUsedOnlyByLayerSpriteConfigurationsAndOverrides()
+    public void PackDiscoversResourcesUsedOnlyBySpriteTemplatesAndPlacementOverrides()
     {
         string FileAt(string name) => Path.Combine(Source, name);
 
-        foreach (string name in new[] { "inline", "override" })
+        foreach (string name in new[] { "template", "override" })
         {
             Image(name + ".png");
             TilesheetDefinitionSerializer.Instance.Save(FileAt(name + ".gts"), Sheet(name, name + ".png"));
@@ -200,7 +200,11 @@ public sealed partial class SemanticAssetPackTests : IDisposable
             ThrottleTime = .1,
             Frames = [new() { Tilesheet = "override" }]
         });
-        SpriteDefinitionSerializer.Instance.Save(FileAt("actors.gspr"), new SpriteDefinition { Key = "Actor" });
+        SpriteDefinitionSerializer.Instance.Save(FileAt("actors.gspr"), new SpriteDefinition
+        {
+            Key = "Actor",
+            Frame = new() { Tilesheet = "template" }
+        });
         SceneDefinitionSerializer.Instance.Save(FileAt("room.gscn"), new SceneDefinition
         {
             ID = "room",
@@ -211,7 +215,7 @@ public sealed partial class SemanticAssetPackTests : IDisposable
                     ID = "foreground", Columns = 1, Rows = 1,
                     Sprites =
                     [
-                        new() { Configuration = new() { Frame = new() { Tilesheet = "inline" } } },
+                        new() { TemplateKey = "Actor" },
                         new() { TemplateKey = "ACTOR", Overrides = new() { Frame = new() { Tilesheet = "override" }, AnimationKey = "wave" } }
                     ]
                 }
@@ -220,12 +224,14 @@ public sealed partial class SemanticAssetPackTests : IDisposable
         Assert.Equal(0, Run("pack", Source, Output));
         using var archive = AssetsFile.LoadOrCreate(Output);
         var scene = SceneDefinitionSerializer.Instance.Load(archive, "room.gscn");
-        Assert.Equal(new[] { "inline", "override" }, scene.TilesheetSources.Select(source => source.Tilesheet).Order());
+        Assert.Equal("override", Assert.Single(scene.TilesheetSources).Tilesheet);
         Assert.Equal("wave.gani", Assert.Single(scene.AnimationSources).AssetEntryName);
         Assert.Equal("actors.gspr", Assert.Single(scene.SpriteSources).AssetEntryName);
         var template = SpriteDefinitionSerializer.Instance.Load(archive, "actors.gspr");
         Assert.Empty(template.AnimationSources);
-        Assert.Empty(template.TilesheetSources);
+        var templateSheet = Assert.Single(template.TilesheetSources);
+        Assert.Equal("template", templateSheet.Tilesheet);
+        Assert.Equal("template.gts", templateSheet.AssetEntryName);
     }
 
     /// <summary>All five formats and every member materialize from the package without loose inputs.</summary>

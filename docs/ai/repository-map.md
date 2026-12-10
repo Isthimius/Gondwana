@@ -181,4 +181,4 @@ access does not require engine initialization. See [Native Content Serialization
 
 The source-gated diagram workflow regenerates SVGs on feature branches; wiki-sync publishes them after merge. Use current code and tests to validate diagram relationships.
 
-GSCN layer sprite placements live in `Scenes/GSCN`. Scene materialization and capture share the registered template identity and inline configuration contracts. Studio, the standalone editors and Scene Viewer consume the same definitions.
+GSCN layer sprite placements live in `Scenes/GSCN`. Every placement references a registered GSPR template by key and can supply explicit instance overrides. Scene capture requires the sprite's exact originating template to remain registered. Studio, the standalone editors and Scene Viewer consume the same definitions.

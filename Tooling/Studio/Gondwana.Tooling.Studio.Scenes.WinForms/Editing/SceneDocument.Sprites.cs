@@ -1,5 +1,4 @@
 using Gondwana.Assets;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Editing;
@@ -38,25 +37,6 @@ public sealed partial class SceneDocument
         return placement;
     }
 
-    /// <summary>Adds an independent inline configuration to the selected layer.</summary>
-    public SpritePlacementDefinition PlaceInline(SceneLayerDefinition layer, System.Drawing.PointF position,
-        string? nickname = null, SpriteConfigurationDefinition? configuration = null)
-    {
-        if (!Definition.Layers.Contains(layer) || !float.IsFinite(position.X) || !float.IsFinite(position.Y))
-            throw new ArgumentException("A placement requires an owned layer and finite coordinates.");
-
-        var placement = new SpritePlacementDefinition
-        {
-            Id = Guid.NewGuid(),
-            Position = position,
-            Nickname = nickname,
-            Configuration = configuration ?? new SpriteConfigurationDefinition()
-        };
-
-        History.Insert("Place inline sprite", layer.Sprites, layer.Sprites.Count, placement);
-        return placement;
-    }
-
     /// <summary>Removes the selected placement from its owning layer.</summary>
     public bool RemovePlacement(SceneLayerDefinition layer, SpritePlacementDefinition placement) =>
         Definition.Layers.Contains(layer) && History.Remove("Remove sprite placement", layer.Sprites, placement);
@@ -76,7 +56,6 @@ public sealed partial class SceneDocument
         {
             placement.Nickname = values.Nickname;
             placement.Position = values.Position;
-            placement.Configuration = values.Configuration;
             placement.Overrides = values.Overrides;
         });
 
