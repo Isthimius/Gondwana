@@ -2,8 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+<li><a href="#refactor">Refactor</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 # [Unreleased]
 
+
+> **WARNING: This release contains breaking changes.**
 
 
 ## Build
@@ -17,4 +37,4 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactor
-- Encapsulate mutable runtime collections ([#631](https://github.com/Isthimius/Gondwana/pull/631))
+- **[BREAKING]** Encapsulate mutable runtime collections ([#631](https://github.com/Isthimius/Gondwana/pull/631))

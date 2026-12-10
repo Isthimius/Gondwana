@@ -1,6 +1,85 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
+<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+<li><a href="#other-changes">Other Changes</a></li>
+<li><a href="#refactor">Refactor</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v262---november-03-2026">v2.6.2</a></summary>
+<ul>
+<li><a href="#added-1">Added</a></li>
+<li><a href="#fixed-1">Fixed</a></li>
+<li><a href="#refactoring-1">Refactoring</a></li>
+<li><a href="#documentation">Documentation</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
+<ul>
+<li><a href="#added-2">Added</a></li>
+<li><a href="#fixed-2">Fixed</a></li>
+<li><a href="#maintenance-1">Maintenance</a></li>
+<li><a href="#other-changes-1">Other Changes</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v260---september-17-2026">v2.6.0</a></summary>
+<ul>
+<li><a href="#added-3">Added</a></li>
+<li><a href="#fixed-3">Fixed</a></li>
+<li><a href="#documentation-1">Documentation</a></li>
+<li><a href="#ci">CI</a></li>
+<li><a href="#maintenance-2">Maintenance</a></li>
+</ul>
+</details>
+</li>
+<li><a href="#v252---july-26-2026">v2.5.2</a></li>
+<li><a href="#v251---july-19-2026">v2.5.1</a></li>
+<li><a href="#v250---july-09-2026">v2.5.0</a></li>
+<li><a href="#v243---june-16-2026">v2.4.3</a></li>
+<li><a href="#v242---june-11-2026">v2.4.2</a></li>
+<li><a href="#v241---june-09-2026">v2.4.1</a></li>
+<li><a href="#v240---june-09-2026">v2.4.0</a></li>
+<li>
+<details>
+<summary><a href="#v230---may-20-2026">v2.3.0</a></summary>
+<ul>
+<li><a href="#documentation-2">Documentation</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v210---april-20-2026">v2.1.0</a></summary>
+<ul>
+<li><a href="#other-changes-2">Other Changes</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 ## Historical implementation notes
 
 > Retained from the manually maintained changelog before automated release-note generation.
@@ -15,10 +94,14 @@ All notable changes to this project will be documented in this file.
 # [Unreleased]
 
 
+> **WARNING: This release contains breaking changes.**
+
 
 ## Added
 - Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
 - Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Improve file workflows, sprite editing, and theme readability ([#650](https://github.com/Isthimius/Gondwana/pull/650))
+- Improve authoring UX and workspace responsiveness ([#653](https://github.com/Isthimius/Gondwana/pull/653))
 
 
 
@@ -28,7 +111,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactoring
-- Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
+- **[BREAKING]** Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 
 
 
@@ -49,7 +132,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactor
-- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+- **[BREAKING]** Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
 
 # v2.6.2 - November 03, 2026
 

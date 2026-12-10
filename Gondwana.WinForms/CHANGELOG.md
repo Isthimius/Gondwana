@@ -2,6 +2,89 @@
 
 All notable changes to this project will be documented in this file.
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+</ul>
+</details>
+</li>
+<li><a href="#v262---november-03-2026">v2.6.2</a></li>
+<li>
+<details>
+<summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
+<ul>
+<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#maintenance-1">Maintenance</a></li>
+<li><a href="#other-changes">Other Changes</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v260---september-17-2026">v2.6.0</a></summary>
+<ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
+<li><a href="#refactoring-1">Refactoring</a></li>
+<li><a href="#documentation">Documentation</a></li>
+<li><a href="#ci">CI</a></li>
+<li><a href="#maintenance-2">Maintenance</a></li>
+</ul>
+</details>
+</li>
+<li><a href="#v252---july-26-2026">v2.5.2</a></li>
+<li>
+<details>
+<summary><a href="#v251---july-19-2026">v2.5.1</a></summary>
+<ul>
+<li><a href="#added-1">Added</a></li>
+<li><a href="#documentation-1">Documentation</a></li>
+</ul>
+</details>
+</li>
+<li><a href="#v250---july-09-2026">v2.5.0</a></li>
+<li>
+<details>
+<summary><a href="#v243---june-16-2026">v2.4.3</a></summary>
+<ul>
+<li><a href="#added-2">Added</a></li>
+</ul>
+</details>
+</li>
+<li><a href="#v242---june-11-2026">v2.4.2</a></li>
+<li><a href="#v241---june-09-2026">v2.4.1</a></li>
+<li><a href="#v240---june-09-2026">v2.4.0</a></li>
+<li>
+<details>
+<summary><a href="#v230---may-20-2026">v2.3.0</a></summary>
+<ul>
+<li><a href="#added-3">Added</a></li>
+<li><a href="#fixed-1">Fixed</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v210---april-20-2026">v2.1.0</a></summary>
+<ul>
+<li><a href="#added-4">Added</a></li>
+<li><a href="#changed">Changed</a></li>
+<li><a href="#documentation-2">Documentation</a></li>
+<li><a href="#packaging">Packaging</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 
 # [Unreleased]
 

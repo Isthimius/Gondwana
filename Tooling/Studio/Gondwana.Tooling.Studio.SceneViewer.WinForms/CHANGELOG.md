@@ -1,5 +1,43 @@
 # Changelog
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+<li><a href="#refactor">Refactor</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v262---november-03-2026">v2.6.2</a></summary>
+<ul>
+<li><a href="#added-1">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
+<li><a href="#documentation">Documentation</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
+<ul>
+<li><a href="#other-changes">Other Changes</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 ## Historical implementation notes
 
 > Retained from the manually maintained changelog before automated release-note generation.
@@ -11,6 +49,8 @@
 # [Unreleased]
 
 
+> **WARNING: This release contains breaking changes.**
+
 
 ## Added
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
@@ -19,7 +59,7 @@
 
 
 ## Refactoring
-- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -34,8 +74,8 @@
 
 
 ## Refactor
-- Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
-- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+- **[BREAKING]** Consolidate runtime registry ownership into managers ([#632](https://github.com/Isthimius/Gondwana/pull/632))
+- **[BREAKING]** Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # v2.6.2 - November 03, 2026
 

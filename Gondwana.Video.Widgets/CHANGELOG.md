@@ -1,5 +1,32 @@
 # Changelog
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+</ul>
+</details>
+</li>
+<li><a href="#v262---november-03-2026">v2.6.2</a></li>
+<li>
+<details>
+<summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
+<ul>
+<li><a href="#other-changes">Other Changes</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 # [Unreleased]
 
 

@@ -2,8 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#build">Build</a></li>
+<li><a href="#maintenance">Maintenance</a></li>
+<li><a href="#refactor">Refactor</a></li>
+</ul>
+</details>
+</li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
+
 # [Unreleased]
 
+
+> **WARNING: This release contains breaking changes.**
 
 
 ## Added
@@ -16,7 +38,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactoring
-- Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 
 
 
@@ -32,4 +54,4 @@ All notable changes to this project will be documented in this file.
 
 
 ## Refactor
-- Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
+- **[BREAKING]** Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))

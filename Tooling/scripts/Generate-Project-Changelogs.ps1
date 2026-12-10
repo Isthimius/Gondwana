@@ -304,6 +304,7 @@ foreach ($group in $selectedGroups) {
                 -ReleasedHistory $existingParts.ReleasedHistory
         }
 
+        $finalContent = Set-ChangelogTableOfContents -Content $finalContent
         $finalContent = Set-ChangelogAsOf -ExistingContent $existingContent -Content $finalContent
 
         if ($PreviewOnly) {

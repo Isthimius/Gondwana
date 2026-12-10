@@ -177,14 +177,15 @@ PR provenance is handled by the shared `cliff.toml` configuration. Squash-merged
 
 Breaking changes are detected from Conventional Commit `!` markers (for example, a squash-merged `refactor(core)!: change API`) or `BREAKING CHANGE:` footers. Newly generated release and Unreleased sections receive one warning below the heading and a **[BREAKING]** prefix on each affected entry. The root changelog consolidates warnings from its included project groups into one release-level warning; project changelogs warn only for breaking commits that touch their included paths. Existing released history and version selection remain unchanged.
 
-Both generators add an `As of: YYYY-MM-DD HH:mm:ss UTC.` timestamp below the file's introductory paragraph. It records when that changelog's content was generated, updates when the content changes, and stays unchanged on an identical rerun so a scheduled refresh does not create timestamp-only commits. Preview output includes the proposed timestamp without writing it; section-only release notes omit the file header. Manually maintained header notes and released history are preserved, and an empty root-visible range remains a complete no-op.
+Both generators add an `As of: YYYY-MM-DD HH:mm:ss UTC.` timestamp below the file's introductory paragraph. It records when that changelog's content was generated, updates when the content changes, and stays unchanged on an identical rerun so a scheduled refresh does not create timestamp-only commits. Navigation is refreshed before this comparison, and timestamp handling ignores literal examples in code, comments, and raw HTML. Preview output includes the proposed timestamp without writing it; section-only release notes omit the file header. Manually maintained header notes and released history are preserved, and an empty root-visible range remains a complete no-op.
 
 **What it does:**
 1. Loads `Changelog-ProjectGroups.ps1` and selects entries with `GenerateChangelog = $true` (optionally narrowed by `-Projects`).
 2. Filters each project's history with `git-cliff --include-path "Project/**/*"`.
 3. If a project has no `CHANGELOG.md`, bootstraps history from stable Git tags, ignoring prerelease tags as permanent boundaries.
 4. For an existing changelog, discards temporary `[Unreleased]` and `-alpha`/`-beta`/`-rc` sections and regenerates from the preceding reachable stable tag. Without `-Tag`, the new section is `[Unreleased]`; with `-Tag`, the new section uses the requested stable or prerelease version. Earlier stable history remains authoritative.
-5. Writes through a temporary file so a failed `git-cliff` run does not destroy the existing changelog, and reports all project failures at the end.
+5. Refreshes the collapsed **Release ToC** header navigation for every generated project changelog, including bootstrap and preview output. Releases expand to their H2 change categories.
+6. Writes through a temporary file so a failed `git-cliff` run does not destroy the existing changelog, and reports all project failures at the end.
 
 > A single commit that touches multiple projects will appear in each matching project changelog — correct behaviour for a monorepo.
 >
@@ -228,7 +229,7 @@ Regenerates the repository-level `CHANGELOG.md`'s current section. Normal refres
 1. Loads entries with `IncludeInRootChangelog = $true` from `Changelog-ProjectGroups.ps1`.
 2. Uses `git-cliff` to collect commits since the preceding reachable **stable** tag; intermediate prerelease tags do not truncate the range.
 3. Replaces existing temporary `[Unreleased]` and prerelease sections when root-visible entries exist. Empty changes still no-op without inventing an empty section.
-4. Preserves the header and previous stable sections. Changelog generation can be retried for a version, but `release.ps1` refuses to reuse or move an already published tag.
+4. Preserves manually maintained header notes and previous stable sections, while refreshing the managed **Release ToC** navigation. Root releases expand to their H2 project/area headings. Changelog generation can be retried for a version, but `release.ps1` refuses to reuse or move an already published tag.
 
 > The canonical root `CHANGELOG.md` must already exist and contain a recognized `[Unreleased]` or versioned release heading. Unlike the project generator, this script deliberately does not bootstrap missing root history.
 
@@ -260,6 +261,33 @@ Regenerates the repository-level `CHANGELOG.md`'s current section. Normal refres
 # Use a non-default root changelog path
 .\Generate-Root-Changelog.ps1 -ChangelogPath docs\CHANGELOG.md
 ```
+
+---
+
+### `Changelog-TableOfContents.ps1` (support file)
+
+Both changelog generators use this helper through `Changelog-Common.ps1`. Each complete generated changelog contains an outer **Release ToC** disclosure, collapsed by default. A release with H2 headings has its own independently collapsed disclosure: projects/areas in the root changelog, and change categories in project changelogs. Release titles and children are clickable. Releases without children remain simple links.
+
+The navigation uses the document's actual GitHub-style heading anchors, including release dates and duplicate-heading suffixes. Manually maintained headings and deeper headings still count when resolving duplicate anchors, even though they are not added as release entries. Generated navigation uses HTML links without adding headings of its own.
+
+The helper owns only the header block between these markers:
+
+```html
+<!-- generated-changelog-toc:start -->
+<!-- generated-changelog-toc:end -->
+```
+
+Regeneration replaces that block in place. Manual notes, manually authored disclosures, and released-history text remain authoritative; marker examples in fenced header code or released history are left alone. A new block follows an existing `As of: ...` line, otherwise the standard introduction, otherwise `# Changelog`; a custom header with none of those anchors receives navigation at the start. Placement anchors inside code, comments, or raw HTML blocks are ignored. This helper does not create or update timestamps. Repeated generation preserves line endings and does not accumulate navigation blocks or blank lines.
+
+`-PreviewOnly` includes the resulting navigation without writing files. Root `-SectionOnly` and `Extract-ReleaseNotes.ps1` return release content without this header. A root refresh with no visible changes still leaves the entire file unchanged, including any existing navigation.
+
+Focused navigation tests require PowerShell 7 and can run independently:
+
+```powershell
+./Tooling/scripts/Test-ChangelogTableOfContents.ps1
+```
+
+The existing `Test-ChangelogConfiguration.ps1` suite also runs these checks and verifies navigation through the real generators with `git-cliff`.
 
 ---
 
@@ -297,7 +325,7 @@ Run the isolated integration suite with PowerShell 7 and `git-cliff` on PATH:
 ./Tooling/scripts/Test-ChangelogConfiguration.ps1
 ```
 
-It creates temporary Git history and exercises all four combinations, missing-file bootstrap, preview safety, selection policy, PR links, repeated refreshes, tagged generation, retries before and after tagging, duplicate repair, released-history preservation, and excluded-only root no-ops. CI and the weekly workflow run this suite.
+It creates temporary Git history and exercises all four combinations, missing-file bootstrap, preview safety, selection policy, PR links, repeated refreshes, tagged generation, retries before and after tagging, duplicate repair, released-history preservation, and excluded-only root no-ops. It also checks collapsed release/category navigation, exact duplicate and dated anchors, managed-block replacement, LF/CRLF and manual-note preservation, and exclusion of navigation from release notes. CI and the weekly workflow run this suite.
 
 ---
 
@@ -309,7 +337,7 @@ The release workflow calls this before changing the release branch or publishing
 ./Tooling/scripts/Extract-ReleaseNotes.ps1 -Tag v2.6.2
 ```
 
-`-ChangelogPath` and `-OutputPath` default to `CHANGELOG.md` and `RELEASE_NOTES.md`, relative to the current working directory. `Changelog-Common.ps1` provides shared section parsing and release-range selection for these scripts.
+`-ChangelogPath` and `-OutputPath` default to `CHANGELOG.md` and `RELEASE_NOTES.md`, relative to the current working directory. `Changelog-Common.ps1` provides shared section parsing and release-range selection for these scripts. The generated **Release ToC** belongs to the changelog header and is excluded from extracted release notes.
 
 ---
 

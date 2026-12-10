@@ -2,7 +2,348 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-10 14:06:59 UTC.
+As of: 2026-12-10 15:43:38 UTC.
+
+<!-- generated-changelog-toc:start -->
+<details>
+<summary>Release ToC</summary>
+<ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#gondwana">Gondwana</a></li>
+<li><a href="#gondwanaaudiobrowser">Gondwana.Audio.Browser</a></li>
+<li><a href="#gondwanaaudiomidi">Gondwana.Audio.Midi</a></li>
+<li><a href="#gondwanaaudionaudio">Gondwana.Audio.NAudio</a></li>
+<li><a href="#gondwanaavalonia">Gondwana.Avalonia</a></li>
+<li><a href="#gondwanaavaloniahosting">Gondwana.Avalonia.Hosting</a></li>
+<li><a href="#gondwanablazor">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting">Gondwana.Hosting</a></li>
+<li><a href="#gondwanainputsdl2">Gondwana.Input.SDL2</a></li>
+<li><a href="#gondwanavideo">Gondwana.Video</a></li>
+<li><a href="#gondwanavideowidgets">Gondwana.Video.Widgets</a></li>
+<li><a href="#gondwanawidgets">Gondwana.Widgets</a></li>
+<li><a href="#gondwanawinforms">Gondwana.WinForms</a></li>
+<li><a href="#gondwanawinformshosting">Gondwana.WinForms.Hosting</a></li>
+<li><a href="#tooling--gondwanatoolingstudiopluginprojectdiagnostics">Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics</a></li>
+<li><a href="#tooling--gondwanatoolingstudiopluginexternalimport">Tooling / Gondwana.Tooling.Studio.Plugin.ExternalImport</a></li>
+<li><a href="#tooling--gondwanatoolingassets">Tooling / Gondwana.Tooling.Assets</a></li>
+<li><a href="#tooling--gondwanatoolingimporters">Tooling / Gondwana.Tooling.Importers</a></li>
+<li><a href="#tooling--gondwanacli">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanamcp">Tooling / Gondwana.Mcp</a></li>
+<li><a href="#tooling--gondwanatemplates">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatoolingstudioassetswinforms">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudioanimationswinforms">Tooling / Gondwana.Tooling.Studio.Animations.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudioaudiowinforms">Tooling / Gondwana.Tooling.Studio.Audio.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiocore">Tooling / Gondwana.Tooling.Studio.Core</a></li>
+<li><a href="#tooling--gondwanatoolingstudiowinforms">Tooling / Gondwana.Tooling.Studio.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneswinforms">Tooling / Gondwana.Tooling.Studio.Scenes.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiospriteswinforms">Tooling / Gondwana.Tooling.Studio.Sprites.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
+<li><a href="#tooling--studio-shared">Tooling / Studio Shared</a></li>
+<li><a href="#build--repository">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v262---2026-11-03">v2.6.2</a></summary>
+<ul>
+<li><a href="#gondwana-1">Gondwana</a></li>
+<li><a href="#gondwanaaudiobrowser-1">Gondwana.Audio.Browser</a></li>
+<li><a href="#tooling--gondwanatoolingstudiopluginprojectdiagnostics-1">Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics</a></li>
+<li><a href="#tooling--gondwanacli-1">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanatemplates-1">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatoolingstudioassetswinforms-1">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudioanimationswinforms-1">Tooling / Gondwana.Tooling.Studio.Animations.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingaudiowinforms">Tooling / Gondwana.Tooling.Audio.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiocore-1">Tooling / Gondwana.Tooling.Studio.Core</a></li>
+<li><a href="#tooling--gondwanatoolingstudiowinforms-1">Tooling / Gondwana.Tooling.Studio.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneswinforms-1">Tooling / Gondwana.Tooling.Studio.Scenes.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms-1">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiospriteswinforms-1">Tooling / Gondwana.Tooling.Studio.Sprites.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-1">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
+<li><a href="#build--repository-1">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v261---2026-10-08">v2.6.1</a></summary>
+<ul>
+<li><a href="#gondwana-2">Gondwana</a></li>
+<li><a href="#gondwanaaudiobrowser-2">Gondwana.Audio.Browser</a></li>
+<li><a href="#gondwanaaudiomidi-1">Gondwana.Audio.Midi</a></li>
+<li><a href="#gondwanaaudionaudio-1">Gondwana.Audio.NAudio</a></li>
+<li><a href="#gondwanaavalonia-1">Gondwana.Avalonia</a></li>
+<li><a href="#gondwanaavaloniahosting-1">Gondwana.Avalonia.Hosting</a></li>
+<li><a href="#gondwanablazor-1">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-1">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting-1">Gondwana.Hosting</a></li>
+<li><a href="#gondwanainputsdl2-1">Gondwana.Input.SDL2</a></li>
+<li><a href="#gondwanavideo-1">Gondwana.Video</a></li>
+<li><a href="#gondwanavideowidgets-1">Gondwana.Video.Widgets</a></li>
+<li><a href="#gondwanawidgets-1">Gondwana.Widgets</a></li>
+<li><a href="#gondwanawinforms-1">Gondwana.WinForms</a></li>
+<li><a href="#gondwanawinformshosting-1">Gondwana.WinForms.Hosting</a></li>
+<li><a href="#tooling--gondwanatoolingstudiopluginprojectdiagnostics-2">Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics</a></li>
+<li><a href="#tooling--gondwanacli-2">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanamcp-1">Tooling / Gondwana.Mcp</a></li>
+<li><a href="#tooling--gondwanatemplates-2">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatoolingstudioassetswinforms-2">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudioanimationswinforms-2">Tooling / Gondwana.Tooling.Studio.Animations.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingaudiowinforms-1">Tooling / Gondwana.Tooling.Audio.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiocore-2">Tooling / Gondwana.Tooling.Studio.Core</a></li>
+<li><a href="#tooling--gondwanatoolingstudiowinforms-2">Tooling / Gondwana.Tooling.Studio.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneswinforms-2">Tooling / Gondwana.Tooling.Studio.Scenes.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms-2">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiospriteswinforms-2">Tooling / Gondwana.Tooling.Studio.Sprites.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-2">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
+<li><a href="#build--repository-2">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v260---2026-09-17">v2.6.0</a></summary>
+<ul>
+<li><a href="#gondwana-3">Gondwana</a></li>
+<li><a href="#gondwanaaudiobrowser-3">Gondwana.Audio.Browser</a></li>
+<li><a href="#gondwanaaudiomidi-2">Gondwana.Audio.Midi</a></li>
+<li><a href="#gondwanaavalonia-2">Gondwana.Avalonia</a></li>
+<li><a href="#gondwanaavaloniahosting-2">Gondwana.Avalonia.Hosting</a></li>
+<li><a href="#gondwanablazor-2">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-2">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting-2">Gondwana.Hosting</a></li>
+<li><a href="#gondwanainputsdl2-2">Gondwana.Input.SDL2</a></li>
+<li><a href="#gondwanavideo-2">Gondwana.Video</a></li>
+<li><a href="#gondwanawidgets-2">Gondwana.Widgets</a></li>
+<li><a href="#gondwanawinforms-2">Gondwana.WinForms</a></li>
+<li><a href="#gondwanawinformshosting-2">Gondwana.WinForms.Hosting</a></li>
+<li><a href="#tooling--gondwanacli-3">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanamcp-2">Tooling / Gondwana.Mcp</a></li>
+<li><a href="#tooling--gondwanatemplates-3">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatoolingstudioassetswinforms-3">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudioavalonia">Tooling / Gondwana.Tooling.Studio.Avalonia</a></li>
+<li><a href="#tooling--gondwanatoolingstudiocore-3">Tooling / Gondwana.Tooling.Studio.Core</a></li>
+<li><a href="#tooling--gondwanatoolingstudiowinforms-3">Tooling / Gondwana.Tooling.Studio.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-3">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
+<li><a href="#build--repository-3">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v252---2026-07-26">v2.5.2</a></summary>
+<ul>
+<li><a href="#gondwana-4">Gondwana</a></li>
+<li><a href="#gondwanawidgets-3">Gondwana.Widgets</a></li>
+<li><a href="#tooling--gondwanastudio">Tooling / Gondwana.Studio</a></li>
+<li><a href="#build--repository-4">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v251---2026-07-18">v2.5.1</a></summary>
+<ul>
+<li><a href="#gondwana-5">Gondwana</a></li>
+<li><a href="#gondwanaaudiobrowser-4">Gondwana.Audio.Browser</a></li>
+<li><a href="#gondwanaaudiomidi-3">Gondwana.Audio.Midi</a></li>
+<li><a href="#gondwanaavalonia-3">Gondwana.Avalonia</a></li>
+<li><a href="#gondwanaavaloniahosting-3">Gondwana.Avalonia.Hosting</a></li>
+<li><a href="#gondwanablazor-3">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-3">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting-3">Gondwana.Hosting</a></li>
+<li><a href="#gondwanavideo-3">Gondwana.Video</a></li>
+<li><a href="#gondwanawidgets-4">Gondwana.Widgets</a></li>
+<li><a href="#gondwanawinforms-3">Gondwana.WinForms</a></li>
+<li><a href="#gondwanawinformshosting-3">Gondwana.WinForms.Hosting</a></li>
+<li><a href="#tooling--gondwanatemplates-4">Tooling / Gondwana.Templates</a></li>
+<li><a href="#build--repository-5">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v250---2026-07-09">v2.5.0</a></summary>
+<ul>
+<li><a href="#gondwana-6">Gondwana</a></li>
+<li><a href="#gondwanaaudiobrowser-5">Gondwana.Audio.Browser</a></li>
+<li><a href="#gondwanaavaloniahosting-4">Gondwana.Avalonia.Hosting</a></li>
+<li><a href="#gondwanablazor-4">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-4">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting-4">Gondwana.Hosting</a></li>
+<li><a href="#gondwanawidgets-5">Gondwana.Widgets</a></li>
+<li><a href="#gondwanawinformshosting-4">Gondwana.WinForms.Hosting</a></li>
+<li><a href="#tooling--gondwanacli-4">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanastudio-1">Tooling / Gondwana.Studio</a></li>
+<li><a href="#tooling--gondwanatemplates-5">Tooling / Gondwana.Templates</a></li>
+<li><a href="#build--repository-6">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v243---2026-06-16">v2.4.3</a></summary>
+<ul>
+<li><a href="#gondwana-7">Gondwana</a></li>
+<li><a href="#gondwanaavaloniahosting-5">Gondwana.Avalonia.Hosting</a></li>
+<li><a href="#gondwanablazor-5">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-5">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanawinforms-4">Gondwana.WinForms</a></li>
+<li><a href="#tooling--gondwanacli-5">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanatemplates-6">Tooling / Gondwana.Templates</a></li>
+<li><a href="#build--repository-7">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v242---2026-06-11">v2.4.2</a></summary>
+<ul>
+<li><a href="#gondwana-8">Gondwana</a></li>
+<li><a href="#gondwanaavalonia-4">Gondwana.Avalonia</a></li>
+<li><a href="#tooling--gondwanastudio-2">Tooling / Gondwana.Studio</a></li>
+<li><a href="#build--repository-8">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v241---2026-06-09">v2.4.1</a></summary>
+<ul>
+<li><a href="#build--repository-9">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v240---2026-06-09">v2.4.0</a></summary>
+<ul>
+<li><a href="#gondwana-9">Gondwana</a></li>
+<li><a href="#gondwanahosting-5">Gondwana.Hosting</a></li>
+<li><a href="#gondwanawinformshosting-5">Gondwana.WinForms.Hosting</a></li>
+<li><a href="#tooling--gondwanacli-6">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanatemplates-7">Tooling / Gondwana.Templates</a></li>
+<li><a href="#build--repository-10">Build / Repository</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v230---may-19-2026">v2.3.0</a></summary>
+<ul>
+<li><a href="#added-100">Added</a></li>
+<li><a href="#fixed-61">Fixed</a></li>
+<li><a href="#documentation-55">Documentation</a></li>
+<li><a href="#ci-21">CI</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v224---may-09-2026">v2.2.4</a></summary>
+<ul>
+<li><a href="#added-101">Added</a></li>
+<li><a href="#fixed-62">Fixed</a></li>
+<li><a href="#documentation-56">Documentation</a></li>
+<li><a href="#maintenance-80">Maintenance</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v223---may-05-2026">v2.2.3</a></summary>
+<ul>
+<li><a href="#added-102">Added</a></li>
+<li><a href="#fixed-63">Fixed</a></li>
+<li><a href="#ci-22">CI</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v222---may-03-2026">v2.2.2</a></summary>
+<ul>
+<li><a href="#added-103">Added</a></li>
+<li><a href="#fixed-64">Fixed</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v221---april-30-2026">v2.2.1</a></summary>
+<ul>
+<li><a href="#added-104">Added</a></li>
+<li><a href="#fixed-65">Fixed</a></li>
+<li><a href="#documentation-57">Documentation</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v220---april-29-2026">v2.2.0</a></summary>
+<ul>
+<li><a href="#added-105">Added</a></li>
+<li><a href="#ci-23">CI</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v212">v2.1.2</a></summary>
+<ul>
+<li><a href="#versioning--packaging">Versioning &amp; Packaging</a></li>
+<li><a href="#core-engine-enhancements">Core Engine Enhancements</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v211">v2.1.1</a></summary>
+<ul>
+<li><a href="#versioning--packaging-1">Versioning &amp; Packaging</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v210">v2.1.0</a></summary>
+<ul>
+<li><a href="#versioning--packaging-2">Versioning &amp; Packaging</a></li>
+<li><a href="#core-engine-enhancements-1">Core Engine Enhancements</a></li>
+<li><a href="#rendering--particles">Rendering &amp; Particles</a></li>
+<li><a href="#input-system-updates">Input System Updates</a></li>
+<li><a href="#assets--resource-management">Assets &amp; Resource Management</a></li>
+<li><a href="#serialization--data-handling">Serialization &amp; Data Handling</a></li>
+<li><a href="#collision-system">Collision System</a></li>
+<li><a href="#tilesheets--drawing">Tilesheets &amp; Drawing</a></li>
+<li><a href="#scene--layer-enhancements">Scene &amp; Layer Enhancements</a></li>
+<li><a href="#audio--video">Audio &amp; Video</a></li>
+<li><a href="#documentation-improvements">Documentation Improvements</a></li>
+<li><a href="#spot-demo-game">Spot Demo Game</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v201">v2.0.1</a></summary>
+<ul>
+<li><a href="#versioning--packaging-3">Versioning &amp; Packaging</a></li>
+<li><a href="#nuget-packaging-improvements">NuGet Packaging Improvements</a></li>
+<li><a href="#dependencies">Dependencies</a></li>
+<li><a href="#project-updates">Project Updates</a></li>
+</ul>
+</details>
+</li>
+<li><a href="#v200">v2.0.0</a></li>
+</ul>
+</details>
+<!-- generated-changelog-toc:end -->
 
 # [Unreleased]
 

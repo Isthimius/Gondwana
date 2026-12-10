@@ -13,32 +13,45 @@ function Set-ChangelogAsOf {
         [DateTimeOffset]$AsOfUtc = [DateTimeOffset]::UtcNow
     )
 
-    $heading = [regex]::Match($Content, $ChangelogHeadingPattern)
-    if (-not $heading.Success) {
+    $textLineOffsets = [System.Collections.Generic.HashSet[int]]::new()
+    $null = Get-ChangelogMarkdownHeadings -Content $Content -TextLineOffsets $textLineOffsets
+    $heading = [regex]::Matches($Content, $ChangelogHeadingPattern) |
+        Where-Object { $textLineOffsets.Contains($_.Index) } |
+        Select-Object -First 1
+    if ($null -eq $heading) {
         return $Content
     }
 
     # Only the file header is generated metadata. Released sections may contain
-    # the same words and must remain byte-for-byte authoritative.
+    # the same words and must remain byte-for-byte authoritative. Literal header
+    # examples are excluded by the same Markdown scan used for navigation.
     $prefix = $Content.Substring(0, $heading.Index)
-    $stamp = [regex]::Match($prefix, '(?m)^As of: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC\.[ \t]*(?=\r?$)')
-    if ($stamp.Success -and [string]::Equals($ExistingContent, $Content, [StringComparison]::Ordinal)) {
+    $stamp = [regex]::Matches($prefix, '(?m)^As of: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC\.[ \t]*(?=\r?$)') |
+        Where-Object { $textLineOffsets.Contains($_.Index) } |
+        Select-Object -First 1
+    if ($null -ne $stamp -and [string]::Equals($ExistingContent, $Content, [StringComparison]::Ordinal)) {
         return $ExistingContent
     }
 
     $timestamp = $AsOfUtc.UtcDateTime.ToString('yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
     $line = "As of: $timestamp UTC."
-    if ($stamp.Success) {
+    if ($null -ne $stamp) {
         $prefix = $prefix.Remove($stamp.Index, $stamp.Length).Insert($stamp.Index, $line)
     }
     else {
         $newLine = if ($Content.Contains("`r`n")) { "`r`n" } else { "`n" }
-        $anchor = [regex]::Match($prefix, '(?m)^All notable changes to this project will be documented in this file\.[ \t]*(?:\r?\n|$)')
-        if (-not $anchor.Success) {
-            $anchor = [regex]::Match($prefix, '(?m)^# Changelog[ \t]*(?:\r?\n|$)')
+        $anchor = $null
+        foreach ($pattern in @(
+            '(?m)^All notable changes to this project will be documented in this file\.[ \t]*(?:\r?\n|$)',
+            '(?m)^# Changelog[ \t]*(?:\r?\n|$)'
+        )) {
+            $anchor = [regex]::Matches($prefix, $pattern) |
+                Where-Object { $textLineOffsets.Contains($_.Index) } |
+                Select-Object -First 1
+            if ($null -ne $anchor) { break }
         }
 
-        if ($anchor.Success) {
+        if ($null -ne $anchor) {
             $prefix = $prefix.Insert($anchor.Index + $anchor.Length, $newLine + $line + $newLine)
         }
         else {
@@ -126,3 +139,5 @@ function Split-ChangelogContent {
         ReleasedHistory = $history.ToString()
     }
 }
+
+. (Join-Path $PSScriptRoot 'Changelog-TableOfContents.ps1')
