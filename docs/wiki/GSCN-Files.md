@@ -588,13 +588,22 @@ Square-derived layouts use four grid neighbors; flat-top hex columns and
 pointed-top hex rows use their six edge-sharing staggered neighbors. Filling is
 bounded by the selected layer and does not wrap.
 
-Both **Tile properties** and **Selection preview** have matching icon-only apply
-and erase buttons. Their tooltips are **Apply Paint source to Scene selection**
-and **Erase selection**. Apply assigns the active GTS or GANI paint source to the
-highlighted set, including a single selected cell. Erase removes all authored
-tile data from that set, including static frames and assigned animations.
-Each action is one Undo operation. Apply is disabled when no valid paint source
-is selected.
+**Paint source preview** contains the icon-only **Apply Paint source to Scene
+selection** button. It assigns the active GTS frame or GANI cycle to every
+highlighted cell, including empty cells and a single-cell selection. It is
+disabled when no valid paint source is selected.
+
+The **Tilesheets** and **Animations** panes each provide the same operation through
+an icon-and-text **Assign** button. Tilesheets enables Assign only when its frame
+is the active paint source; Animations enables Assign only when its animation key
+is the active paint source. A physical GANI file node is not a paintable cycle.
+Double-clicking or pressing Enter on a source also assigns it to the full selection.
+
+The icon-only **Erase selection** button stays in **Selection preview**. It removes
+all authored tile data from every selected cell, including static frames, assigned
+animations, and other tile settings. **Tile properties** retains both Apply and
+Erase. Each action is one Undo operation, and the selected rectangle is preserved
+through editing and undo/redo.
 
 **Bulk Update**, in **Tile properties**, opens a resizable dialog for multi-cell selections. The button is
 disabled for a single selected cell or a selection containing no authored tiles.

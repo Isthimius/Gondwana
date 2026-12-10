@@ -11,11 +11,12 @@ public sealed partial class SceneEditorTests
     [InlineData("Paint", 2)]
     [InlineData("Rectangle Paint", 2)]
     [InlineData("Fill", 2)]
-    [InlineData("GscnSelectionPreviewToolbar", 1)]
-    [InlineData("GscnSelectionPreviewToolbar", 2)]
+    [InlineData("GscnPaintSourcePreviewToolbar", 1)]
+    [InlineData("GscnPaintSourcePreviewToolbar", 2)]
     [InlineData("GscnTileToolbar", 1)]
     [InlineData("GscnTileToolbar", 2)]
     [InlineData("Assign", 1)]
+    [InlineData("Assign", 2)]
     public void PaintAndAssignmentCommandsReplaceStaticAndAnimatedContent(string command, int cellCount) =>
         WithPaintingEditor((editor, scene, source, root) =>
         {
@@ -45,12 +46,12 @@ public sealed partial class SceneEditorTests
                 else
                     SelectPaintFrame(source, 1, 1);
 
-                if (command is "GscnSelectionPreviewToolbar" or "GscnTileToolbar")
+                if (command is "GscnPaintSourcePreviewToolbar" or "GscnTileToolbar")
                     Tool(editor, "Apply to selection", command).PerformClick();
                 else if (command == "Assign")
                 {
                     if (animation)
-                        Tool(editor, "Assign").PerformClick();
+                        Tool(editor, "Assign", "GscnAnimationToolbar").PerformClick();
                     else
                     {
                         var frames = Assert.IsType<TilesheetSourceBrowser>(source.Parent).Frames;
@@ -187,7 +188,7 @@ public sealed partial class SceneEditorTests
         Assert.Equal(bar, bulk.Owner);
         var apply = Tool(editor, "Apply to selection", "GscnTileToolbar");
         Assert.Equal(bulk.Owner, apply.Owner);
-        Assert.Equal(apply.ToolTipText, Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar").ToolTipText);
+        Assert.Equal(apply.ToolTipText, Tool(editor, "Apply to selection", "GscnPaintSourcePreviewToolbar").ToolTipText);
         Assert.Equal(bulk.Owner, Tool(editor, "Erase selection", "GscnTileToolbar").Owner);
         var notice = bar.Items.OfType<ToolStripControlHost>().Single(host => host.Control is Label);
         Assert.False(bulk.Enabled);

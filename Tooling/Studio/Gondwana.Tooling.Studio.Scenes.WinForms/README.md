@@ -126,11 +126,11 @@ size, and zero-based frame numbers. Thumbnails preserve aspect ratio, use
 nearest-neighbor scaling, and show transparency over a checkerboard. Frames are
 loaded on demand, including for large regions; missing artwork remains selectable.
 
-Select a thumbnail to choose the paint source. Double-click it (or press Enter)
-to assign its logical tilesheet/region/X/Y reference to the selected scene tile.
+Select a thumbnail to choose the paint source. Double-click it (or press Enter),
+or use **Assign**, to assign its logical tilesheet/region/X/Y reference to every
+selected scene cell.
 Drag a thumbnail to a scene or animation target using its exact loose or packed
-source identity. Apply and erase selection buttons are available in both
-**Tile properties** and **Selection preview**.
+source identity.
 The GSCN runtime still resolves frame references through the tilesheet registry.
 
 The default layout places Tilesheets below Scene structure to give the grid room.
@@ -140,8 +140,8 @@ the new default. Browsing, selection, and source reloads do not edit the documen
 ## Animation sources
 
 **Add GANI…** loads a loose `.gani` definition and records its logical
-animation key plus authoring path. Double-click an animation, or use **Assign**,
-to set the selected tile's `AnimationKey` and initial `Frame` to the first frame
+animation key plus authoring path. Double-click an animation, press Enter, or use
+**Assign** to set every selected cell's `AnimationKey` and initial `Frame` to the first frame
 of that animation. This replaces an existing frame assignment; if no GANI frame
 is available, the existing frame is left intact.
 
@@ -195,13 +195,21 @@ use the same replacement rules: GANI sets the animation key and first frame; GTS
 sets the static frame and clears the animation key. Unrelated tile properties are
 preserved, and each operation can be undone.
 
-Both **Tile properties** and **Selection preview** have matching icon-only apply
-and erase buttons. **Apply Paint source to Scene selection** uses the active GTS
-or GANI paint source for every selected cell, including a single-cell selection.
-**Erase selection** removes every selected cell's authored tile data, including
-static frames and assigned animations. Each action is one Undo operation.
-These names appear as tooltips. Both Apply buttons are disabled until a valid
-frame or animation is selected as the paint source.
+**Paint source preview** has the icon-only **Apply Paint source to Scene selection**
+button. It uses the active GTS frame or GANI animation for every selected cell,
+including empty cells and a single-cell selection. It is enabled only while a
+valid paint source is selected.
+
+**Tilesheets** and **Animations** each have an icon-and-text **Assign** button for
+the same operation. Only the pane supplying the active paint source enables its
+Assign button: a selected GTS frame for Tilesheets, or a selected animation key
+for Animations. Selecting a physical GANI file does not select a paintable cycle.
+
+**Selection preview** retains the icon-only **Erase selection** button. It removes
+every selected cell's authored tile data, including static frames, assigned
+animations, and other tile settings. **Tile properties** also retains its Apply
+and Erase buttons. Each assignment or erase is one Undo operation, and the full
+cell selection remains highlighted after editing and undo/redo.
 
 **Bulk Update**, in **Tile properties**, edits checked properties on authored tiles in a multi-cell
 selection. It is disabled for a single cell or a selection with no authored tiles.

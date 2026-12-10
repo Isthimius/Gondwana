@@ -216,9 +216,7 @@ public sealed partial class SceneEditorTests
 
             Assert.Equal("water.flow", animations.SelectedNode!.Text);
 
-            var assign = Descendants(editor).OfType<ToolStrip>()
-                .SelectMany(bar => bar.Items.Cast<ToolStripItem>())
-                .Single(item => item.Text == "Assign");
+            var assign = Tool(editor, "Assign", "GscnAnimationToolbar");
 
             Assert.Empty(layer.Tiles);
             assign.PerformClick();

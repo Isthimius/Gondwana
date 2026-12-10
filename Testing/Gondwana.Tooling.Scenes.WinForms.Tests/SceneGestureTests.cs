@@ -420,7 +420,7 @@ public sealed partial class SceneEditorTests
                 3,
                 2));
 
-        var apply = Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar");
+        var apply = Tool(editor, "Apply to selection", "GscnPaintSourcePreviewToolbar");
 
         apply.PerformClick();
         apply.PerformClick();
@@ -569,7 +569,7 @@ public sealed partial class SceneEditorTests
         });
 
     [Theory]
-    [InlineData(false, "GscnSelectionPreviewToolbar")]
+    [InlineData(false, "GscnPaintSourcePreviewToolbar")]
     [InlineData(true, "GscnSelectionPreviewToolbar")]
     [InlineData(false, "GscnTileToolbar")]
     [InlineData(true, "GscnTileToolbar")]
@@ -982,7 +982,7 @@ public sealed partial class SceneEditorTests
                 3,
                 2));
 
-        var apply = Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar");
+        var apply = Tool(editor, "Apply to selection", "GscnPaintSourcePreviewToolbar");
 
         apply.PerformClick();
         Assert.Empty(layer.Tiles);
@@ -1047,7 +1047,7 @@ public sealed partial class SceneEditorTests
                     1),
                 editor.SelectedCells);
 
-            Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar").PerformClick();
+            Tool(editor, "Apply to selection", "GscnPaintSourcePreviewToolbar").PerformClick();
             var tile = Assert.Single(layer.Tiles);
             Assert.Equal((x, y), (tile.X, tile.Y));
             Tool(editor, "Erase selection", "GscnSelectionPreviewToolbar").PerformClick();

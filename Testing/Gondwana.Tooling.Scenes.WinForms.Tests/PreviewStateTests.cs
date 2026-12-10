@@ -5,17 +5,25 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 
 public sealed partial class SceneEditorTests
 {
-    /// <summary>Both Apply commands follow the same validated paint source used by the scene editing tools.</summary>
+    /// <summary>Apply and source Assign commands follow the same validated paint source used by the scene editing tools.</summary>
     [Fact]
     public void ApplyCommandsRequireAValidSelectedPaintSource() => WithPaintingEditor((editor, _, sources, root) =>
     {
         var commands = new[]
         {
-            Tool(editor, "Apply to selection", "GscnSelectionPreviewToolbar"),
+            Tool(editor, "Apply to selection", "GscnPaintSourcePreviewToolbar"),
             Tool(editor, "Apply to selection", "GscnTileToolbar")
         };
 
-        void AssertAvailable(bool enabled) => Assert.All(commands, command => Assert.Equal(enabled, command.Enabled));
+        var frameAssign = Tool(editor, "Assign", "GscnGtsToolbar");
+        var animationAssign = Tool(editor, "Assign", "GscnAnimationToolbar");
+
+        void AssertAvailable(bool enabled, bool animation = false)
+        {
+            Assert.All(commands, command => Assert.Equal(enabled, command.Enabled));
+            Assert.Equal(enabled && !animation, frameAssign.Enabled);
+            Assert.Equal(enabled && animation, animationAssign.Enabled);
+        }
 
         sources.SelectedNode = sources.Nodes[0];
         sources.Focus();
@@ -44,11 +52,11 @@ public sealed partial class SceneEditorTests
 
         AddPaintPreviewAnimation(editor, root);
         var animations = AnimationSourceTree(editor);
-        AssertAvailable(true);
+        AssertAvailable(true, animation: true);
         animations.SelectedNode = animations.Nodes[0];
         AssertAvailable(false);
         animations.SelectedNode = animations.Nodes[0].Nodes[0];
-        AssertAvailable(true);
+        AssertAvailable(true, animation: true);
         editor.Document.History.ResetSaved();
 
         string path = Path.Combine(root, "paint.gani");

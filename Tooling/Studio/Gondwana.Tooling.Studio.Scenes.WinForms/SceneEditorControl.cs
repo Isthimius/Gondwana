@@ -248,9 +248,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             if (_restoringSourceSelection)
                 return;
 
-            if (_animationBrowser.SelectedSource is not null)
-                _paintSourceKind = PaintSourceKind.Animation;
-
+            _paintSourceKind = PaintSourceKind.Animation;
             UpdatePaintSourceLabel();
         };
 
@@ -895,17 +893,23 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         return bar;
     }
 
-    private ToolStrip BuildGtsToolbar() => TilesheetSourceBrowser.CreateToolbar(
-        "GscnGtsToolbar",
-        ReloadSources,
-        ChooseTilesheetSources,
-        () => PackedResourcePicker.PickAndApply(
-            this,
-            _packages,
-            Document.BaseDirectory,
-            AssetTypes.TilesheetDefinition,
-            AddPackedTilesheetSource),
-        RemoveSelectedTilesheetSource);
+    private ToolStrip BuildGtsToolbar()
+    {
+        var bar = TilesheetSourceBrowser.CreateToolbar(
+            "GscnGtsToolbar",
+            ReloadSources,
+            ChooseTilesheetSources,
+            () => PackedResourcePicker.PickAndApply(
+                this,
+                _packages,
+                Document.BaseDirectory,
+                AssetTypes.TilesheetDefinition,
+                AddPackedTilesheetSource),
+            RemoveSelectedTilesheetSource);
+        bar.Items.Add(new ToolStripSeparator());
+        AddApplyToSelectionCommand(bar, PaintSourceKind.Frame, showText: true);
+        return bar;
+    }
 
     private ToolStrip BuildAnimationToolbar()
     {
@@ -925,8 +929,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSource());
         bar.Items.Add(new ToolStripSeparator());
-        bar.AddCommand("Assign", ToolbarGlyphs.EditingCommand.Apply, (_, _) => AssignSelectedAnimation(), showText: true);
-        bar.AddCommand("Clear", ToolbarGlyphs.EditingCommand.Erase, (_, _) => ClearAnimation(), showText: true);
+        AddApplyToSelectionCommand(bar, PaintSourceKind.Animation, showText: true);
         return bar;
     }
 
@@ -979,16 +982,24 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         return bar;
     }
 
-    private void AddApplyToSelectionCommand(PaneToolStrip bar)
+    private void AddApplyToSelectionCommand(
+        PaneToolStrip bar,
+        PaintSourceKind? requiredSource = null,
+        bool showText = false)
     {
-        var button = bar.AddCommand("Apply to selection", ToolbarGlyphs.EditingCommand.Apply, (_, _) => EditSelectedCells(erase: false));
+        var button = bar.AddCommand(
+            showText ? "Assign" : "Apply to selection",
+            ToolbarGlyphs.EditingCommand.Apply,
+            (_, _) => EditSelectedCells(erase: false),
+            showText: showText);
         button.ToolTipText = "Apply Paint source to Scene selection";
-        _applyToSelectionButtons.Add(button);
+        _applyToSelectionButtons.Add((button, requiredSource));
         UpdateApplyToSelectionCommands();
     }
 
     private void AddEraseSelectionCommand(PaneToolStrip bar) =>
-        bar.AddCommand("Erase selection", ToolbarGlyphs.EditingCommand.Erase, (_, _) => EditSelectedCells(erase: true));
+        bar.AddCommand("Erase selection", ToolbarGlyphs.EditingCommand.Erase, (_, _) => EditSelectedCells(erase: true))
+            .ToolTipText = "Erase all selected scene cells";
 
     private void ChooseTilesheetSources()
     {
@@ -1388,71 +1399,14 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         RefreshPaintSourcePreview();
     }
 
-    private void AssignFrame(FrameTag frame)
-    {
-        if (_selectedLayer is null)
-            return;
-
-        Document.EditTile(
-            _selectedLayer,
-            (int)_tileX.Value,
-            (int)_tileY.Value,
-            "Assign frame",
-            FrameAssignment(frame));
-
-        RefreshTileProperties();
-        RefreshPreview();
-        UpdateValidation();
-    }
-
     private void AssignSelectedAnimation()
     {
-        if (_selectedLayer is null ||
-            _animationBrowser.SelectedSource is not { } source)
-        {
-            return;
-        }
-
-        Document.EditTile(
-            _selectedLayer,
-            (int)_tileX.Value,
-            (int)_tileY.Value,
-            "Assign animation",
-            AnimationAssignment(source));
-
-        RefreshTileProperties();
-        RefreshPreview();
-        UpdateValidation();
-    }
-
-    private void ClearAnimation()
-    {
-        if (_selectedLayer is null)
+        if (SelectedPaintAnimation() is null)
             return;
 
-        var tile = Document.FindTile(
-            _selectedLayer,
-            (int)_tileX.Value,
-            (int)_tileY.Value);
-
-        if (tile is null ||
-            (tile.AnimationKey is null && !tile.StartAnimation))
-        {
-            return;
-        }
-
-        Document.Edit(
-            tile,
-            "Clear animation",
-            () =>
-            {
-                tile.AnimationKey = null;
-                tile.StartAnimation = false;
-            });
-
-        RefreshTileProperties();
-        RefreshPreview();
-        UpdateValidation();
+        _paintSourceKind = PaintSourceKind.Animation;
+        UpdatePaintSourceLabel();
+        EditSelectedCells(erase: false);
     }
 
     private void TileCoordinateChanged()

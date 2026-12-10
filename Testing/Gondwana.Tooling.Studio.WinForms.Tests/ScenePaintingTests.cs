@@ -129,8 +129,8 @@ public sealed partial class CompositionTests
                     0)
             ]);
 
-        void Command(string text) => Descendants(editor).OfType<ToolStrip>()
-            .Where(bar => bar.Name == "GscnSelectionPreviewToolbar")
+        void Command(string toolbar, string text) => Descendants(editor).OfType<ToolStrip>()
+            .Where(bar => bar.Name == toolbar)
             .SelectMany(bar => bar.Items.Cast<ToolStripItem>())
             .Single(item => item.Text == text).PerformClick();
 
@@ -138,7 +138,7 @@ public sealed partial class CompositionTests
         Pointer("OnMouseDown", Cell(1, 1));
         Pointer("OnMouseMove", Cell(3, 2));
         Pointer("OnMouseUp", Cell(3, 2));
-        Command("Apply to selection");
+        Command("GscnPaintSourcePreviewToolbar", "Apply to selection");
         Application.DoEvents();
         Assert.Equal(6, layer.Tiles.Count);
         edit.DropDownItems[0].PerformClick();
@@ -147,7 +147,7 @@ public sealed partial class CompositionTests
         edit.DropDownItems[1].PerformClick();
         Application.DoEvents();
         Assert.Equal(6, layer.Tiles.Count);
-        Command("Erase selection");
+        Command("GscnSelectionPreviewToolbar", "Erase selection");
         Application.DoEvents();
         Assert.Empty(layer.Tiles);
         edit.DropDownItems[0].PerformClick();
