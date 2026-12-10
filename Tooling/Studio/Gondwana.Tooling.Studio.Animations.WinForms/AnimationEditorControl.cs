@@ -788,6 +788,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         bar.Items.Add(zoom);
         bar.SetLogicalWidth(zoom, 80);
 
+        var overlays = _preview.CreateAuthoringOverlayMenu();
+        bar.Items.Add(overlays);
+        bar.SetGlyph(overlays, pixels => ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Grid, pixels) ?? new Bitmap(pixels, pixels));
+
         bar.Items.Add(new ToolStripSeparator());
         bar.Items.Add(CreateAnimationDragHandle());
 
@@ -1036,7 +1040,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         if (!source.TryResolve(
                 frame,
-                out _,
+                out var region,
                 out var bounds))
         {
             return null;
@@ -1044,7 +1048,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         return new FramePreview(
             source.Image,
-            bounds);
+            bounds)
+        {
+            Overlays = FrameOverlayGeometry.Create(
+                region!,
+                bounds,
+                region!.Frames.FirstOrDefault(metadata => metadata is not null &&
+                    metadata.XTile == frame.XTile && metadata.YTile == frame.YTile))
+        };
     }
 
     private TilesheetSource? FindSource(string logicalName) =>

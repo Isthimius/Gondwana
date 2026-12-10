@@ -57,6 +57,13 @@ application places that control inside a DockPanelSuite document, and Gondwana S
   missing or ambiguous local matches remain visible without a misleading thumbnail.
 - **Play/Pause**, **Restart**, and **Step** preview the current sequence. Fit, 1x, 2x
   and 4x preview scales use nearest-neighbor sampling.
+- **Overlays** in Preview shares the GTS frame legend, visibility toggles, and color
+  picker: frame bounds, selected frame, padding, overhang, and effective collision
+  bounds. Overlays follow the selected source frame and each playback frame, including
+  per-frame collision overrides. Fit includes visible outward geometry. These are
+  source-scale GTS values; sprite placement, rendering size, and rotation belong to
+  GSPR/GSCN. Visibility stays local to the preview, shared colors use the existing
+  overlay preferences, and neither changes the GANI or its history.
 - Save the GANI, then use **Drag animation** to assign the selected animation to a
   scene cell or sprite. This works within Studio and between separate tool windows.
   The target loads the saved GANI and its dependencies; save any edits before dragging.

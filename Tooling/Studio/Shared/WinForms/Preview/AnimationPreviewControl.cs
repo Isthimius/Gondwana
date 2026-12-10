@@ -3,6 +3,7 @@ using System.Drawing.Drawing2D;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
@@ -25,6 +26,42 @@ internal sealed class AnimationPreviewControl : Control
     private bool _sourcePreviewActive;
     private FramePreview? _sourcePreview;
     private string? _sourcePreviewCaption;
+    private OverlaySettings? _overlaySettings;
+    private readonly Func<OverlayKind, bool> _overlayVisible;
+
+    internal HashSet<OverlayKind> Overlays { get; } =
+        [OverlayKind.Frames, OverlayKind.SelectedFrame, OverlayKind.Padding, OverlayKind.Overhang, OverlayKind.Collision];
+
+    /// <summary>Opts the authoring preview into the shared GTS frame overlays and returns its toolbar menu.</summary>
+    internal ToolStripDropDownButton CreateAuthoringOverlayMenu(OverlaySettings? settings = null)
+    {
+        if (_overlaySettings is null)
+        {
+            _overlaySettings = settings ?? OverlaySettings.Default;
+            _overlaySettings.Changed += OverlayColorsChanged;
+        }
+
+        return OverlayMenu.Create(this, _overlaySettings,
+        [
+            (OverlayKind.Frames, "Frames: tile bounds", true),
+            (OverlayKind.SelectedFrame, "Selected frame", true),
+            (OverlayKind.Padding, "Padding: padded cell", true),
+            (OverlayKind.Overhang, "Overhang: world extent at source scale", true),
+            (OverlayKind.Collision, "Collision: effective bounds", true)
+        ], _overlayVisible, SetOverlayVisible);
+    }
+
+    internal void SetOverlayVisible(OverlayKind kind, bool visible)
+    {
+        if (visible)
+            Overlays.Add(kind);
+        else
+            Overlays.Remove(kind);
+
+        Invalidate();
+    }
+
+    private void OverlayColorsChanged(object? sender, EventArgs e) => Invalidate();
 
     /// <summary>
     /// Gets whether playback is active.
@@ -50,6 +87,7 @@ internal sealed class AnimationPreviewControl : Control
     /// <summary>Creates a double-buffered animation preview with playback initially paused.</summary>
     public AnimationPreviewControl()
     {
+        _overlayVisible = Overlays.Contains;
         ToolingAppearance.PreserveColors(this);
         Dock = DockStyle.Fill;
         DoubleBuffered = true;
@@ -389,28 +427,44 @@ internal sealed class AnimationPreviewControl : Control
             return;
         }
 
-        float scale = _zoom ?? Math.Min(
-            Math.Max(0.01f, (ClientSize.Width - 40f) / source.Width),
-            Math.Max(0.01f, (ClientSize.Height - 60f) / source.Height));
-
-        var width = Math.Max(1, (int)Math.Round(source.Width * scale));
-        var height = Math.Max(1, (int)Math.Round(source.Height * scale));
-
-        var destination = new Rectangle(
-            (ClientSize.Width - width) / 2,
-            (ClientSize.Height - height) / 2,
-            width,
-            height);
-
         graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
         graphics.PixelOffsetMode = PixelOffsetMode.Half;
         graphics.SmoothingMode = SmoothingMode.None;
 
-        graphics.DrawImage(
-            preview.Image,
-            destination,
-            source,
-            GraphicsUnit.Pixel);
+        if (_overlaySettings is not null && preview.Overlays is { } overlays)
+        {
+            var extent = overlays.VisibleBounds(_overlayVisible);
+            extent.Inflate(4, 4);
+            float scale = _zoom ?? Math.Min(
+                Math.Max(0.01f, (ClientSize.Width - 40f) / extent.Width),
+                Math.Max(0.01f, (ClientSize.Height - 60f) / extent.Height));
+
+            var state = graphics.Save();
+            graphics.TranslateTransform(
+                (ClientSize.Width - extent.Width * scale) / 2 - extent.X * scale,
+                (ClientSize.Height - extent.Height * scale) / 2 - extent.Y * scale);
+            graphics.ScaleTransform(scale, scale);
+            graphics.DrawImage(preview.Image, source, source, GraphicsUnit.Pixel);
+            overlays.Draw(graphics, _overlaySettings, _overlayVisible, scale, selected: true);
+            graphics.Restore(state);
+        }
+        else
+        {
+            float scale = _zoom ?? Math.Min(
+                Math.Max(0.01f, (ClientSize.Width - 40f) / source.Width),
+                Math.Max(0.01f, (ClientSize.Height - 60f) / source.Height));
+
+            var width = Math.Max(1, (int)Math.Round(source.Width * scale));
+            var height = Math.Max(1, (int)Math.Round(source.Height * scale));
+
+            var destination = new Rectangle(
+                (ClientSize.Width - width) / 2,
+                (ClientSize.Height - height) / 2,
+                width,
+                height);
+
+            graphics.DrawImage(preview.Image, destination, source, GraphicsUnit.Pixel);
+        }
 
         TextRenderer.DrawText(
             graphics,
@@ -453,9 +507,15 @@ internal sealed class AnimationPreviewControl : Control
     {
         if (disposing)
         {
+            if (_overlaySettings is not null)
+                _overlaySettings.Changed -= OverlayColorsChanged;
+
             _timer.Stop();
             _timer.Dispose();
             _clock.Stop();
+            _sourcePreview = null;
+            _resolver = null;
+            _definition = null;
         }
 
         base.Dispose(disposing);

@@ -18,6 +18,7 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
     private TilesheetFrameDrag? _pendingFrameDrag;
     private Rectangle _dragThreshold;
     private bool _isPickingColor;
+    private readonly Func<OverlayKind, bool> _overlayVisible;
 
     internal bool SelectedFrameOnly { get; }
 
@@ -58,27 +59,12 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
             if (SelectedFrameBounds is not { } bounds)
                 return RectangleF.Empty;
 
-            var region = SelectedRegion!;
-            RectangleF content = bounds;
-
-            if (Overlays.Contains("Padding"))
-                Include(PaddingBounds(region, bounds));
-
-            if (Overlays.Contains("Overhang"))
-                Include(OverhangBounds(region, bounds));
-
-            if (Overlays.Contains("Collision"))
-                Include((SelectedFrameMetadata()?.CollisionAdjust ?? region.CollisionAdjust).ApplyTo(bounds));
+            var content = FrameOverlayGeometry.Create(SelectedRegion!, bounds, SelectedFrameMetadata())
+                .VisibleBounds(_overlayVisible);
 
             // Leave space for the outlines even when the frame fills the viewport.
             content.Inflate(4, 4);
             return content;
-
-            void Include(RectangleF overlay)
-            {
-                if (overlay.Width >= 0 && overlay.Height >= 0)
-                    content = RectangleF.Union(content, overlay);
-            }
         }
     }
 
@@ -165,6 +151,7 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
     /// <summary>Creates a scrollable image viewport, optionally fitting only the selected frame.</summary>
     public ImageViewport(bool selectedFrameOnly = false)
     {
+        _overlayVisible = kind => Overlays.Contains(kind.ToString());
         SelectedFrameOnly = selectedFrameOnly;
         _fitSelected = selectedFrameOnly;
         ToolingAppearance.PreserveColors(this);
@@ -636,81 +623,19 @@ internal sealed class ImageViewport : ScrollableControl, IMessageFilter
         }
     }
 
-    private static RectangleF PaddingBounds(TilesheetRegionDefinition region, Rectangle bounds) =>
-        RectangleF.FromLTRB(
-            (float)bounds.X - region.TilePadding.Left,
-            (float)bounds.Y - region.TilePadding.Top,
-            (float)bounds.X + bounds.Width + region.TilePadding.Right,
-            (float)bounds.Y + bounds.Height + region.TilePadding.Bottom);
-
-    private static RectangleF OverhangBounds(TilesheetRegionDefinition region, Rectangle bounds) =>
-        RectangleF.FromLTRB(
-            (float)bounds.X - region.Overhang.Left,
-            (float)bounds.Y - region.Overhang.Top,
-            (float)bounds.X + bounds.Width + region.Overhang.Right,
-            (float)bounds.Y + bounds.Height + region.Overhang.Bottom);
-
     private void DrawFrameOverlays(
         Graphics g,
         TilesheetRegionDefinition r,
         Rectangle bounds,
         TilesheetFrameDefinition? frame,
-        bool selected)
-    {
-        if (Overlays.Contains("Padding"))
-            Outline(
-                g,
-                PaddingBounds(r, bounds),
-                Colors[OverlayKind.Padding],
-                1,
-                DashStyle.Dot);
-
-        if (Overlays.Contains("Overhang"))
-            Outline(
-                g,
-                OverhangBounds(r, bounds),
-                Colors[OverlayKind.Overhang],
-                1,
-                DashStyle.Dash);
-
-        if (Overlays.Contains("Frames"))
-            Outline(g, bounds, Colors[OverlayKind.Frames]);
-
-        if (Overlays.Contains("Collision"))
-        {
-            Outline(
-                g,
-                (frame?.CollisionAdjust ?? r.CollisionAdjust).ApplyTo(bounds),
-                Colors[OverlayKind.Collision],
-                1,
-                DashStyle.DashDot);
-        }
-
-        if (selected && Overlays.Contains("SelectedFrame"))
-            Outline(
-                g,
-                bounds,
-                Colors[OverlayKind.SelectedFrame],
-                3);
-    }
+        bool selected) =>
+        FrameOverlayGeometry.Create(r, bounds, frame).Draw(g, Colors, _overlayVisible, Zoom, selected);
 
     private void Outline(
         Graphics graphics,
         RectangleF rectangle,
         Color color,
         float width = 1,
-        DashStyle style = DashStyle.Solid)
-    {
-        if (rectangle.Width < 0 || rectangle.Height < 0)
-            return;
-
-        using var pen = new Pen(color, width / Zoom) { DashStyle = style };
-
-        graphics.DrawRectangle(
-            pen,
-            rectangle.X,
-            rectangle.Y,
-            rectangle.Width,
-            rectangle.Height);
-    }
+        DashStyle style = DashStyle.Solid) =>
+        FrameOverlayGeometry.Outline(graphics, rectangle, color, Zoom, width, style);
 }
