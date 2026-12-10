@@ -177,6 +177,8 @@ PR provenance is handled by the shared `cliff.toml` configuration. Squash-merged
 
 Breaking changes are detected from Conventional Commit `!` markers (for example, a squash-merged `refactor(core)!: change API`) or `BREAKING CHANGE:` footers. Newly generated release and Unreleased sections receive one warning below the heading and a **[BREAKING]** prefix on each affected entry. The root changelog consolidates warnings from its included project groups into one release-level warning; project changelogs warn only for breaking commits that touch their included paths. Existing released history and version selection remain unchanged.
 
+Both generators add an `As of: YYYY-MM-DD HH:mm:ss UTC.` timestamp below the file's introductory paragraph. It records when that changelog's content was generated, updates when the content changes, and stays unchanged on an identical rerun so a scheduled refresh does not create timestamp-only commits. Preview output includes the proposed timestamp without writing it; section-only release notes omit the file header. Manually maintained header notes and released history are preserved, and an empty root-visible range remains a complete no-op.
+
 **What it does:**
 1. Loads `Changelog-ProjectGroups.ps1` and selects entries with `GenerateChangelog = $true` (optionally narrowed by `-Projects`).
 2. Filters each project's history with `git-cliff --include-path "Project/**/*"`.

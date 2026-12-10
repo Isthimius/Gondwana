@@ -6,6 +6,49 @@ $ChangelogTagPattern = '^' + $ChangelogVersionPattern + '$'
 $ChangelogPrereleaseTagPattern = '^v?\d+\.\d+\.\d+-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*$'
 $ChangelogHeadingPattern = '(?m)^#[ \t]+(?:\[(?<Version>Unreleased|' + $ChangelogVersionPattern + ')\]|(?<Version>' + $ChangelogVersionPattern + '))(?=[ \t\r\n]|$)[^\r\n]*(?:\r?\n|$)'
 
+function Set-ChangelogAsOf {
+    param(
+        [AllowEmptyString()][string]$ExistingContent,
+        [AllowEmptyString()][string]$Content,
+        [DateTimeOffset]$AsOfUtc = [DateTimeOffset]::UtcNow
+    )
+
+    $heading = [regex]::Match($Content, $ChangelogHeadingPattern)
+    if (-not $heading.Success) {
+        return $Content
+    }
+
+    # Only the file header is generated metadata. Released sections may contain
+    # the same words and must remain byte-for-byte authoritative.
+    $prefix = $Content.Substring(0, $heading.Index)
+    $stamp = [regex]::Match($prefix, '(?m)^As of: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC\.[ \t]*(?=\r?$)')
+    if ($stamp.Success -and [string]::Equals($ExistingContent, $Content, [StringComparison]::Ordinal)) {
+        return $ExistingContent
+    }
+
+    $timestamp = $AsOfUtc.UtcDateTime.ToString('yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
+    $line = "As of: $timestamp UTC."
+    if ($stamp.Success) {
+        $prefix = $prefix.Remove($stamp.Index, $stamp.Length).Insert($stamp.Index, $line)
+    }
+    else {
+        $newLine = if ($Content.Contains("`r`n")) { "`r`n" } else { "`n" }
+        $anchor = [regex]::Match($prefix, '(?m)^All notable changes to this project will be documented in this file\.[ \t]*(?:\r?\n|$)')
+        if (-not $anchor.Success) {
+            $anchor = [regex]::Match($prefix, '(?m)^# Changelog[ \t]*(?:\r?\n|$)')
+        }
+
+        if ($anchor.Success) {
+            $prefix = $prefix.Insert($anchor.Index + $anchor.Length, $newLine + $line + $newLine)
+        }
+        else {
+            $prefix = $line + $newLine + $newLine + $prefix
+        }
+    }
+
+    return $prefix + $Content.Substring($heading.Index)
+}
+
 function Get-ReachableStableTags {
     param([Parameter(Mandatory = $true)][string]$RepoRoot)
 

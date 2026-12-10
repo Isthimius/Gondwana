@@ -304,6 +304,8 @@ foreach ($group in $selectedGroups) {
                 -ReleasedHistory $existingParts.ReleasedHistory
         }
 
+        $finalContent = Set-ChangelogAsOf -ExistingContent $existingContent -Content $finalContent
+
         if ($PreviewOnly) {
             Write-Host "  (preview only)"
             Write-Host $finalContent
