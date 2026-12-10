@@ -218,7 +218,18 @@ public sealed partial class CompositionTests
         Assert.False(spriteEditor.Document.IsDirty);
 
         var anchor = projection.GridToWorldPx(sprite.Position);
-        var center = Client(new(anchor.X + 20, anchor.Y + 14));
+        var hitWorld = new PointF(anchor.X + 20, anchor.Y + 14);
+        var delta = new Point(65, 26);
+        var center = Client(hitWorld);
+        var viewport = Assert.IsAssignableFrom<ScrollableControl>(preview);
+        var scroll = viewport.AutoScrollPosition;
+
+        // Nested dock panes vary in size; center the complete gesture by panning the viewport.
+        viewport.AutoScrollPosition = new(
+            Math.Max(0, center.X - scroll.X - (preview.ClientSize.Width - delta.X) / 2),
+            Math.Max(0, center.Y - scroll.Y - (preview.ClientSize.Height - delta.Y) / 2));
+
+        center = Client(hitWorld);
         var hit = Hit(center);
         Assert.NotNull(hit);
         Assert.NotNull(hit.GetType().GetProperty("Artwork")!.GetValue(hit));
@@ -229,7 +240,7 @@ public sealed partial class CompositionTests
         toggle.PerformClick();
         Assert.NotNull(Hit(center));
 
-        var destination = new Point(center.X + 65, center.Y + 26);
+        var destination = new Point(center.X + delta.X, center.Y + delta.Y);
 
         bool HasSpriteGesture() => (bool)previewType.GetProperty("HasSpriteGesture", Private)!.GetValue(preview)!;
         bool HasMoveGuard() => typeof(SceneEditorControl).GetField("_spriteMove", Private)!.GetValue(editor) is not null;
