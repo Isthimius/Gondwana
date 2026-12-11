@@ -120,6 +120,8 @@ public sealed class DockLayoutTests
         string[] names;
         DockContent[] owned;
         int splitWidth;
+        // GSCN's Tilesheets and Sprites are separate tabs in one dock pane.
+        int defaultPaneGroups = kind == "gscn" ? count - 1 : count;
 
         using (var editor = Editor(kind))
         {
@@ -172,13 +174,13 @@ public sealed class DockLayoutTests
             Assert.All(panes, pane => Assert.False(pane.IsHidden));
             editor.Model.ResetLayout();
             Assert.False(File.Exists(Layout(kind)));
-            Assert.Equal(count, Panes(editor.Model).Select(p => p.Pane).Distinct().Count());
+            Assert.Equal(defaultPaneGroups, Panes(editor.Model).Select(p => p.Pane).Distinct().Count());
         }
 
         using (var editor = Editor(kind))
         {
             Assert.All(Panes(editor.Model), pane => Assert.False(pane.IsHidden));
-            Assert.Equal(count, Panes(editor.Model).Select(p => p.Pane).Distinct().Count());
+            Assert.Equal(defaultPaneGroups, Panes(editor.Model).Select(p => p.Pane).Distinct().Count());
         }
     });
 

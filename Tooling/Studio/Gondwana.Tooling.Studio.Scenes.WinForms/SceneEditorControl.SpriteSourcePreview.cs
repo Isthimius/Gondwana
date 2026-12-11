@@ -46,6 +46,7 @@ public sealed partial class SceneEditorControl
             _spriteSourceDetails.Height = _spriteSourceDetails.Font.Height * 4 + ToolbarSizing.Pixels(12, _spriteSourceDetails.DeviceDpi);
         _spriteSourcePreview.EnableAuthoringOverlays();
         var bar = _spriteSourcePreview.Toolbar;
+        bar.ShowItemToolTips = true;
         bar.Items.Insert(0, new ToolStripSeparator());
         bar.Items.Insert(0, _spriteSourcePlay);
         bar.SetCommandGlyph(_spriteSourcePlay, pixels => ToolbarGlyphs.CreateEditingBitmap(
