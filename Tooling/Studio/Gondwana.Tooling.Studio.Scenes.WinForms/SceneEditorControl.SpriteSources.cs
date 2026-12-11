@@ -5,6 +5,7 @@ using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
@@ -115,6 +116,10 @@ public sealed partial class SceneEditorControl
         };
         _spriteSourcesTree.ContextMenuStrip = menu;
         _spriteSourcesTree.Disposed += (_, _) => menu.Dispose();
+        NavigationSizing.Attach(_spriteSourcesTree, pixels =>
+            _spriteSourceImages is { } sourceImages
+                ? NavigationSizing.CopyImages(sourceImages, pixels)
+                : new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit });
 
         SourcePaneDrop.Attach(
             _spriteSourcesTree,
@@ -397,7 +402,6 @@ public sealed partial class SceneEditorControl
             var previousImages = _spriteSourceImages;
             int pixels = Math.Clamp(ToolbarSizing.Pixels(28, _spriteSourcesTree.DeviceDpi), 16, 128);
             _spriteSourceImages = new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit };
-            _spriteSourcesTree.ImageList = _spriteSourceImages;
             previousImages?.Dispose();
 
             foreach (var thumbnail in _spriteSourceThumbnailBitmaps)
@@ -454,6 +458,7 @@ public sealed partial class SceneEditorControl
             _refreshingSpriteSources = false;
         }
 
+        NavigationSizing.RefreshImages(_spriteSourcesTree);
         UpdateSpriteSourceCommands();
         RefreshSpriteSourcePreview();
     }
