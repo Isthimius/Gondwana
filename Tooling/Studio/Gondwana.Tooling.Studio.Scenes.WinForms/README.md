@@ -83,7 +83,7 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 - **Animations** — physical GANI sources, animation-key members, and a horizontal strip of the selected cycle’s frames.
 - **Selection preview** — the selected grid cell’s frame or animation, or a static composite of a cell selection, identified by a blue Scene selection header.
 - **Paint source preview** — the active tilesheet frame or animation used by painting, identified by an amber Paint source header.
-- **Scene Layer properties** — selected scene or layer properties.
+- **Properties** — selected scene, layer, or sprite placement properties.
 - **Tile properties** — selected grid cell state.
 - **Validation** — structural errors and authoring-source diagnostics.
 
@@ -380,13 +380,18 @@ The instance context menu provides **Edit placement**, **Duplicate placement**,
 template and copies instance overrides independently, with a fresh ID and a
 one-cell offset in both grid directions.
 
-**Edit placement** retains the Placement, Overrides, and Effective configuration
-views. Change the nickname, position, layer, or individual template overrides;
-**Inherit selected property** restores inheritance. **Show Sprites** on Scene
-preview controls their display. Dragging a visible sprite moves it on its owning
-layer. Placement edits, source associations, removal, undo, redo, and save belong
-to the GSCN document. GSPR owns the reusable sprite configuration; GSCN owns the
-placements, exact template-source references, and explicit instance overrides.
+Selecting a sprite in **Scene structure** or **Scene preview** displays that
+sprite's own properties in the shared **Properties** pane, not the owning layer's.
+Values are grouped under Identity, Placement, Source, Animation, Rendering,
+Alignment, and Collision. Inherited values are shown alongside instance
+overrides; explicitly overridden values can be reset to inherit from GSPR.
+Double-click a sprite in either view, or choose **Edit placement**, to open one
+categorized editor instead of separate Placement, Overrides, and Effective tabs.
+This editor stages its changes until Apply; Cancel leaves the document unchanged.
+**Show Sprites** on Scene preview controls their display. Dragging a visible
+sprite moves it on its owning layer. Placement edits, source associations,
+removal, undo, redo, and save belong to GSCN. GSPR owns reusable configuration;
+GSCN owns placements, exact template-source references, and instance overrides.
 
 ## Scene Preview and View Scene
 

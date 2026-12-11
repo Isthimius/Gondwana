@@ -112,6 +112,7 @@ public sealed partial class SceneEditorControl
     private void WireSpritePlacement()
     {
         _preview.SpriteSelected += SelectPreviewSprite;
+        _preview.SpriteDoubleClicked += visual => EditStructurePlacement(new SpritePlacementNode(visual.Layer, visual.Placement));
         _preview.HandleCreated += (_, _) => InvalidateSpriteOwners();
 
         _preview.SpriteMoved += (visual, position) =>

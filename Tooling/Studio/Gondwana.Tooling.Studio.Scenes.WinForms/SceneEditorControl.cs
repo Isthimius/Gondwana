@@ -115,7 +115,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             "Sprites",
             "Selection preview",
             "Paint source preview",
-            "Scene Layer properties",
+            "Properties",
             "Tile properties",
             "Validation"
         ]);
@@ -132,7 +132,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     {
         Dock = DockStyle.Fill,
         ToolbarVisible = false,
-        HelpVisible = true
+        HelpVisible = true,
+        PropertySort = PropertySort.Categorized
     };
 
     private readonly ScenePreviewControl _preview = new();
@@ -310,6 +311,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         _properties.PropertyValueChanged += (_, _) =>
         {
+            if (_properties.SelectedObject is SpritePlacementProperties placement)
+                placement.CommitEditedFrame();
+
             ClampTileSelection();
             RefreshStructure();
             RefreshPreview();
@@ -557,7 +561,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (string.Equals(name, "Preview", StringComparison.OrdinalIgnoreCase))
             return "Selection preview";
 
-        return string.Equals(name, "Properties", StringComparison.OrdinalIgnoreCase) ? "Scene Layer properties" : name;
+        return string.Equals(name, "Scene Layer properties", StringComparison.OrdinalIgnoreCase) ? "Properties" : name;
     }
 
     /// <summary>Restore the default pane arrangement for this editor type.</summary>
@@ -631,7 +635,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         var properties = _workspace.AddPane(
             "properties",
-            "Scene Layer properties",
+            "Properties",
             _properties);
 
         var tileProperties = _workspace.AddPane(
@@ -1813,9 +1817,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 _structure.SelectedNode = _structure.Nodes[0];
             }
 
-            _properties.SelectedObject = StructurePropertyTarget(_structure.SelectedNode?.Tag) is { } target
-                ? new ScenePropertyView(Document, target)
-                : null;
+            if (_structure.SelectedNode?.Tag is SpritePlacementNode sprite)
+                ShowPlacementProperties(sprite);
+            else
+                _properties.SelectedObject = _structure.SelectedNode?.Tag is { } target
+                    ? new ScenePropertyView(Document, target)
+                    : null;
         }
         finally
         {

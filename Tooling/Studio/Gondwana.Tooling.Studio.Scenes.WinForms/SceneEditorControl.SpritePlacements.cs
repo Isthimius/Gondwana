@@ -168,9 +168,35 @@ public sealed partial class SceneEditorControl
         _structure.Disposed += (_, _) => menu.Dispose();
     }
 
-    private static object? StructurePropertyTarget(object? value) => value is SpritePlacementNode placement
-        ? placement.Layer
-        : value;
+    /// <summary>Bind sprite selections to their own categorized properties, not layer metadata.</summary>
+    private void ShowPlacementProperties(SpritePlacementNode selected)
+    {
+        if (CurrentSpritePlacement(selected) is not { } placement)
+            return;
+
+        SpriteDefinition? template = null;
+
+        try
+        {
+            template = FindTemplate(placement.Placement.TemplateKey!, Candidates(LiveOwners()).ToArray())?.Member;
+        }
+        catch (Exception ex) when (IsAuthoringException(ex))
+        {
+            UpdateSpriteStatus(ex.Message);
+        }
+
+        if (_properties.SelectedObject is SpritePlacementProperties existing &&
+            existing.IsFor(placement.Placement))
+        {
+            existing.RefreshTemplate(template);
+            _properties.Refresh();
+        }
+        else
+        {
+            _properties.SelectedObject = new SpritePlacementProperties(
+                Document, placement.Layer, placement.Placement, template);
+        }
+    }
 
     private void AddSpriteStructureNodes(TreeNode parent, SceneLayerDefinition layer)
     {
@@ -246,7 +272,7 @@ public sealed partial class SceneEditorControl
         _selectedSprite = _spriteSelection = _spriteVisuals.FirstOrDefault(visual =>
             ReferenceEquals(visual.Placement, placement.Placement));
         _preview.SelectSprite(_selectedSprite);
-        _properties.SelectedObject = new ScenePropertyView(Document, placement.Layer);
+        ShowPlacementProperties(placement);
         SelectSpriteStructureNode(placement);
         UpdateSpriteStatus();
         UpdateSpriteSourceCommands();
@@ -270,7 +296,7 @@ public sealed partial class SceneEditorControl
             }
 
             SelectSpriteStructureNode(placement);
-            _properties.SelectedObject = new ScenePropertyView(Document, visual.Layer);
+            ShowPlacementProperties(placement);
         }
         else
         {
@@ -287,6 +313,10 @@ public sealed partial class SceneEditorControl
             {
                 _refreshingStructure = refreshing;
             }
+
+            _properties.SelectedObject = _selectedLayer is { } layer && Definition.Layers.Contains(layer)
+                ? new ScenePropertyView(Document, layer)
+                : new ScenePropertyView(Document, Definition);
         }
 
         UpdateSpriteSourceCommands();
@@ -338,7 +368,11 @@ public sealed partial class SceneEditorControl
             if (!ReferenceEquals(_selectedLayer, selected.Layer))
                 SetSelectedTile(selected.Layer, 0, 0);
 
-            _properties.SelectedObject = new ScenePropertyView(Document, selected.Layer);
+            ShowPlacementProperties(selected);
+        }
+        else if (removedSelection && _selectedLayer is { } layer)
+        {
+            _properties.SelectedObject = new ScenePropertyView(Document, layer);
         }
 
         UpdateSpriteSourceCommands();

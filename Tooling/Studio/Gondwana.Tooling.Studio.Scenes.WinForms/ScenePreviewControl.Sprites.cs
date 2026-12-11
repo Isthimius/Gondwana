@@ -16,6 +16,7 @@ internal sealed partial class ScenePreviewControl
     private bool _placingSprite;
 
     internal event Func<SceneSpriteVisual?, bool>? SpriteSelected;
+    internal event Action<SceneSpriteVisual>? SpriteDoubleClicked;
     internal event Action<SceneSpriteVisual, PointF>? SpriteMoved;
     internal event Action? SpriteMoveCanceled;
     internal bool HasSpriteGesture => _spriteGesture is not null;
@@ -167,6 +168,25 @@ internal sealed partial class ScenePreviewControl
         }
 
         return null;
+    }
+
+    /// <summary>Open instance properties on double-click without turning the gesture into a move.</summary>
+    protected override void OnMouseDoubleClick(MouseEventArgs e)
+    {
+        base.OnMouseDoubleClick(e);
+
+        if (e.Button != MouseButtons.Left || _placingSprite || _spriteGhost is not null)
+            return;
+
+        var sprite = HitSprite(e.Location);
+
+        if (sprite is null)
+            return;
+
+        CancelSpriteGesture();
+        SelectSprite(sprite);
+        SpriteSelected?.Invoke(sprite);
+        SpriteDoubleClicked?.Invoke(sprite);
     }
 
     private bool TryStartSpriteGesture(Point point)
