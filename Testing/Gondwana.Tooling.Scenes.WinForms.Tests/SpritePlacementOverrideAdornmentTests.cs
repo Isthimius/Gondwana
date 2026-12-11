@@ -1,8 +1,23 @@
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 
 public sealed partial class SceneEditorTests
 {
+    [Theory]
+    [InlineData(16)]
+    [InlineData(22)]
+    [InlineData(32)]
+    [InlineData(48)]
+    public void SpriteOverrideResetArtworkIsAvailableAtSupportedSizes(int pixels)
+    {
+        using var image = ToolingIconResources.TryCreateBitmap(IconProvider.Oxygen, "edit-undo.png", pixels);
+
+        Assert.NotNull(image);
+        Assert.Equal(pixels, image.Width);
+        Assert.Equal(pixels, image.Height);
+    }
+
     [Fact]
     public void SpriteOverrideAdornmentMarksEditedRowsAndInlineResetUsesSceneUndo() =>
         WithResourceDropEditor((editor, _, root) =>

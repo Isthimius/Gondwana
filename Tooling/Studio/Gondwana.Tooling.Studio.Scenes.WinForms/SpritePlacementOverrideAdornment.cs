@@ -31,6 +31,8 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
     private static readonly ConditionalWeakTable<PropertyGrid, SpritePlacementOverrideAdornment> Instances = new();
 
     private readonly PropertyGrid _grid;
+    private Bitmap? _resetGlyph;
+    private int _resetGlyphPixels;
     private Control? _view;
     private ViewHook? _hook;
     private MethodInfo? _entryAtRow;
@@ -306,32 +308,22 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
             using (var background = new SolidBrush(Color.FromArgb(hover ? 67 : 31, accent)))
                 graphics.FillEllipse(background, row.Button);
 
-            DrawUndoGlyph(graphics, row.Button, accent);
+            graphics.DrawImageUnscaled(GetResetGlyph(row.Button.Width), row.Button.Location);
         }
 
         graphics.Restore(state);
     }
 
-    private static void DrawUndoGlyph(Graphics graphics, Rectangle bounds, Color color)
+    private Bitmap GetResetGlyph(int pixels)
     {
-        float scale = bounds.Width / 16f;
-        float x = bounds.X;
-        float y = bounds.Y;
-        using var pen = new Pen(color, Math.Max(1.25f, 1.55f * scale))
-        {
-            StartCap = LineCap.Round,
-            EndCap = LineCap.Round,
-            LineJoin = LineJoin.Round
-        };
+        if (_resetGlyph is not null && _resetGlyphPixels == pixels)
+            return _resetGlyph;
 
-        graphics.DrawArc(pen, x + 4 * scale, y + 3 * scale, 9 * scale, 9 * scale, 195, 300);
-        PointF[] arrow =
-        [
-            new(x + 3 * scale, y + 5 * scale),
-            new(x + 3 * scale, y + 10 * scale),
-            new(x + 8 * scale, y + 10 * scale)
-        ];
-        graphics.DrawLines(pen, arrow);
+        _resetGlyph?.Dispose();
+        _resetGlyph = ToolingIconResources.TryCreateBitmap(IconProvider.Oxygen, "edit-undo.png", pixels)
+            ?? ToolingIconResources.CreateBitmap(IconProvider.Icons8, "icons8-reset.png", pixels);
+        _resetGlyphPixels = pixels;
+        return _resetGlyph;
     }
 
     private static Point MousePoint(nint parameter)
@@ -386,6 +378,8 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
         _grid.SelectedGridItemChanged -= GridItemChanged;
         _grid.PropertyValueChanged -= GridPropertyChanged;
         _grid.Disposed -= GridDisposed;
+        _resetGlyph?.Dispose();
+        _resetGlyph = null;
         DetachView();
     }
 }
