@@ -202,26 +202,30 @@ input:focus-visible,
 
 .history-row {
     display: grid;
-    grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr);
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 0.75rem;
     align-items: center;
     margin-block: 0.5rem;
 }
 
+.history-row > span {
+    white-space: nowrap;
+}
+
 .days {
     display: grid;
-    grid-template-columns: repeat(30, minmax(24px, 1fr));
+    grid-template-columns: repeat(30, minmax(0, 1fr));
     gap: 2px;
     min-width: 0;
-    overflow-x: auto;
     padding: 4px;
 }
 
 .day {
     display: block;
     width: 100%;
-    min-width: 24px;
+    min-width: 0;
     min-height: 24px;
+    aspect-ratio: 1;
     border-radius: 2px;
     border: 1px solid var(--status-color);
     background: var(--status-color);
@@ -248,13 +252,28 @@ input:focus-visible,
     font-size: 1.15rem;
 }
 
-@media (max-width: 42rem) {
+@media (max-width: 70rem) {
     .history-row {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 0.2rem;
     }
+}
+
+@media (max-width: 52rem) {
+    .days {
+        grid-template-columns: repeat(15, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 42rem) {
     .check-heading {
         justify-content: flex-start;
+    }
+}
+
+@media (max-width: 29rem) {
+    .days {
+        grid-template-columns: repeat(10, minmax(0, 1fr));
     }
 }
 
