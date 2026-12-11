@@ -267,9 +267,15 @@ public sealed partial class SceneEditorTests
             if (playback.IsPlaying)
                 play.PerformClick();
 
+            Assert.True(editor.ShowPane("Sprites"));
+            Application.DoEvents();
             var preview = SpriteSourceField<SpritePreviewControl>(editor, "_spriteSourcePreview");
             var zoom = preview.Toolbar.Items.OfType<ToolStripComboBox>().Single();
             var canvas = preview.DropSurface;
+            // Exercise Fit with stable viewport geometry, independent of the
+            // offscreen test host's initial dock splitter dimensions.
+            canvas.Dock = DockStyle.None;
+            canvas.Size = new Size(480, 350);
             var setZoom = canvas.GetType().GetMethod("SetZoom")!;
 
             if (fit)

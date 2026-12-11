@@ -621,6 +621,10 @@ public sealed partial class SceneEditorTests
                 host.Controls.Add(editor);
                 host.Show();
                 Application.DoEvents();
+                // Explicitly activate the source browser for keyboard-focus tests.
+                // The GSCN workspace may restore a previous tab selection.
+                Assert.True(editor.ShowPane("Tilesheets"));
+                Application.DoEvents();
                 editor.AddTilesheetSources([Path.Combine(root, "terrain.gts")]);
                 Application.DoEvents();
                 var preview = Descendants(editor).OfType<ScenePreviewControl>().Single();

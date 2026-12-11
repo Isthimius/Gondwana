@@ -158,7 +158,8 @@ public sealed partial class SceneEditorTests
             original.Layer = destination.ID;
             Application.DoEvents();
             var moved = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
-            Assert.NotSame(original, moved);
+            // An edit through this adapter updates its owning layer in place.
+            Assert.Same(original, moved);
             Assert.Equal(destination.ID, moved.Layer);
             Assert.Same(placement, Assert.Single(destination.Sprites));
 
@@ -170,12 +171,16 @@ public sealed partial class SceneEditorTests
             document.History.Undo(); // Layer move
             Application.DoEvents();
             Assert.Same(placement, Assert.Single(originalLayer.Sprites));
-            Assert.Equal(originalLayer.ID, Assert.IsType<SpritePlacementProperties>(grid.SelectedObject).Layer);
+            var undone = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+            Assert.NotSame(moved, undone);
+            Assert.Equal(originalLayer.ID, undone.Layer);
 
             document.History.Redo();
             Application.DoEvents();
             Assert.Same(placement, Assert.Single(destination.Sprites));
-            Assert.Equal(destination.ID, Assert.IsType<SpritePlacementProperties>(grid.SelectedObject).Layer);
+            var redone = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+            Assert.NotSame(undone, redone);
+            Assert.Equal(destination.ID, redone.Layer);
 
             // Modal Apply must also replace a cached adapter with an outdated owning layer.
             var menu = OpenSpritePlacementMenu(editor, placement);

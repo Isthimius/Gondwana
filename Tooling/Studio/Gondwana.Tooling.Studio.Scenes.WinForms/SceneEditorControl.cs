@@ -672,7 +672,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _workspace.Place(tileProperties, () => tileProperties.Show(properties.Pane, DockAlignment.Bottom, .52));
         _workspace.Place(gts, () => gts.Show(structure.Pane, DockAlignment.Bottom, .72));
         _workspace.Place(animations, () => animations.Show(preview.Pane, DockAlignment.Bottom, .34));
-        _workspace.Place(sprites, () => sprites.Show(gts.Pane, null));
+        _workspace.Place(sprites, () =>
+        {
+            sprites.Show(gts.Pane, null);
+            // Retain the Tilesheets tab as the initial active source pane.
+            gts.Show(gts.Pane, null);
+        });
         _workspace.Place(validation, () => validation.Show(tileProperties.Pane, DockAlignment.Bottom, .28));
         _workspace.Place(selectionPreview, () => selectionPreview.Show(animations.Pane, DockAlignment.Right, .5));
         _workspace.Place(paintSourcePreview, () => paintSourcePreview.Show(gts.Pane, DockAlignment.Bottom, .38));

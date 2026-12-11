@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Numerics;
-using Gondwana.Drawing;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;

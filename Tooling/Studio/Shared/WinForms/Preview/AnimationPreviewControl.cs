@@ -192,7 +192,8 @@ internal sealed class AnimationPreviewControl : Control
         Invalidate();
     }
 
-    private bool Advance() => _playback.Advance();
+    /// <summary>Advances playback deterministically for authoring regression tests.</summary>
+    internal bool Advance() => _playback.Advance();
 
     /// <inheritdoc/>
     protected override void OnPaint(PaintEventArgs e)
