@@ -1,3 +1,4 @@
+using System.Reflection;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
@@ -57,10 +58,24 @@ public sealed partial class SceneEditorTests
 
             // Exercise the same native mouse messages as the visible inline arrow.
             nint position = (nint)((center.Y << 16) | (center.X & 0xffff));
+            var hoverDelay = Assert.IsType<System.Windows.Forms.Timer>(
+                typeof(SpritePlacementOverrideAdornment).GetField("_hoverDelay", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(adorner));
+            SendResetGlyphMouseMessage(view.Handle, 0x0200, 0, position);
+            Assert.True(hoverDelay.Enabled);
+            nint besideArrow = (nint)((center.Y << 16) | ((button.Left - 1) & 0xffff));
+            SendResetGlyphMouseMessage(view.Handle, 0x0200, 0, besideArrow);
+            Assert.False(hoverDelay.Enabled);
+            SendResetGlyphMouseMessage(view.Handle, 0x0200, 0, position);
+            Assert.True(hoverDelay.Enabled);
+            SendResetGlyphMouseMessage(view.Handle, 0x02A3, 0, 0);
+            Assert.False(hoverDelay.Enabled);
+            SendResetGlyphMouseMessage(view.Handle, 0x0200, 0, position);
             SendResetGlyphMouseMessage(view.Handle, 0x0201, 0, position);
             SendResetGlyphMouseMessage(view.Handle, 0x0202, 0, position);
             Application.DoEvents();
 
+            Assert.False(hoverDelay.Enabled);
             Assert.Null(placement.Overrides);
             Assert.False(adorner.TryGetResetButton(nameof(model.Rotation), out _));
             document.History.Undo();
