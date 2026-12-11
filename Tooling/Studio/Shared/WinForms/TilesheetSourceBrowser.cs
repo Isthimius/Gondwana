@@ -223,10 +223,14 @@ internal sealed class TilesheetSourceBrowser : UserControl
         Action reload,
         Action addLoose,
         Action addPacked,
-        Action remove)
+        Action remove,
+        bool showReload = true)
     {
         var bar = new PaneToolStrip(name);
-        bar.AddCommand("Reload sources", ToolbarGlyphs.EditingCommand.Reload, (_, _) => reload());
+
+        if (showReload)
+            bar.AddCommand("Reload sources", ToolbarGlyphs.EditingCommand.Reload, (_, _) => reload());
+
         bar.AddCommand("Add GTS…", ToolbarGlyphs.EditingCommand.Add, (_, _) => addLoose(), showText: true);
         bar.AddCommand("Add from GAF…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) => addPacked(), showText: true);
         bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => remove());

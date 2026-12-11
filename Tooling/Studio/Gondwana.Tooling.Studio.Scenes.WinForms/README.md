@@ -241,8 +241,8 @@ paths are stored relative to the GSCN whenever possible and are rebased by
 through the [shared authoring resolver](../../Gondwana.Tooling.Assets/README.md).
 An animation's explicit tilesheet source is respected even if the scene declares
 a different source with the same logical name. Missing packed dependencies produce
-warnings instead of falling back to loose duplicates. **Reload sources** refreshes
-the loaded definitions and images without changing source metadata or dirty state.
+warnings instead of falling back to loose duplicates. Host-requested source reloads
+refresh loaded definitions and images without changing source metadata or dirty state.
 
 For older GSCN files that have logical references but no authoring-source
 metadata, the editor performs conservative same-directory recovery:

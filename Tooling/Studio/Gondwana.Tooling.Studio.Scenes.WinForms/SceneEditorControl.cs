@@ -926,7 +926,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 Document.BaseDirectory,
                 AssetTypes.TilesheetDefinition,
                 AddPackedTilesheetSource),
-            RemoveSelectedTilesheetSource);
+            RemoveSelectedTilesheetSource,
+            showReload: false);
         bar.Items.Add(new ToolStripSeparator());
         AddApplyToSelectionCommand(bar, PaintSourceKind.Frame, showText: true);
         return bar;
