@@ -1,6 +1,7 @@
 using Gondwana.Assets;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Physics.Collisions;
+using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
