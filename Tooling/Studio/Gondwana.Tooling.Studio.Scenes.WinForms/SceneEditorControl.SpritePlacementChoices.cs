@@ -108,7 +108,7 @@ public sealed partial class SceneEditorControl : ISpritePlacementVisualSource
     /// <summary>Expose template inheritance through the native property context menu.</summary>
     private static void AttachPlacementResetMenu(PropertyGrid grid)
     {
-        var menu = new ContextMenuStrip();
+        var menu = new ContextMenuStrip { ShowItemToolTips = true };
         menu.Opening += (_, e) =>
         {
             menu.Items.Clear();
@@ -121,8 +121,10 @@ public sealed partial class SceneEditorControl : ISpritePlacementVisualSource
 
             var item = grid.SelectedGridItem;
 
+            // Width/Height and frame-address children reset their owning override.
             while (item is not null &&
-                   (item.PropertyDescriptor is not { } descriptor || !properties.CanInherit(descriptor.Name)))
+                   (item.PropertyDescriptor is not { } descriptor ||
+                    !SpritePlacementProperties.CanResetToTemplate(descriptor.Name)))
                 item = item.Parent;
 
             if (item?.PropertyDescriptor?.Name is not { } property)
@@ -131,11 +133,16 @@ public sealed partial class SceneEditorControl : ISpritePlacementVisualSource
                 return;
             }
 
-            menu.Items.Add("Reset to template", null, (_, _) =>
+            bool overridden = properties.CanInherit(property);
+            var reset = menu.Items.Add("Reset to template", null, (_, _) =>
             {
                 properties.Inherit(property);
                 grid.Refresh();
             });
+            reset.Enabled = overridden;
+            reset.ToolTipText = overridden
+                ? $"Restore {property} from the referenced SpriteTemplate."
+                : $"{property} already inherits its value from the SpriteTemplate.";
             ToolingAppearance.Apply(menu);
         };
         grid.ContextMenuStrip = menu;

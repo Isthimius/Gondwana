@@ -42,14 +42,48 @@ public sealed partial class SceneEditorTests
                     Assert.Empty(Descendants(dialog).OfType<TabControl>());
                     var grid = Assert.Single(Descendants(dialog).OfType<PropertyGrid>());
                     var view = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
-                    view.Visible = false;
-                    Assert.True(view.CanInherit(nameof(view.Visible)));
                     SelectPlacementProperty(grid, nameof(view.Visible));
                     var resetMenu = Assert.IsType<ContextMenuStrip>(grid.ContextMenuStrip);
                     resetMenu.Show(grid, new Point(10, 10));
                     resetMenu.Hide();
                     var reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
                     Assert.Equal("Reset to template", reset.Text);
+                    Assert.False(reset.Enabled);
+                    Assert.Contains("already inherits", reset.ToolTipText);
+
+                    // An expanded Width child offers the same action for its
+                    // owning RenderSize override, even when still inherited.
+                    SelectPlacementProperty(grid, nameof(view.RenderSize));
+                    var sizeRow = grid.SelectedGridItem!;
+                    sizeRow.Expanded = true;
+                    grid.SelectedGridItem = sizeRow.GridItems.Cast<GridItem>()
+                        .Single(item => item.PropertyDescriptor?.Name == "Width");
+                    resetMenu.Show(grid, new Point(10, 10));
+                    resetMenu.Hide();
+                    Assert.False(Assert.Single(resetMenu.Items.Cast<ToolStripItem>()).Enabled);
+
+                    view.RenderSize = new Size(40, 50);
+                    grid.Refresh();
+                    SelectPlacementProperty(grid, nameof(view.RenderSize));
+                    sizeRow = grid.SelectedGridItem!;
+                    sizeRow.Expanded = true;
+                    grid.SelectedGridItem = sizeRow.GridItems.Cast<GridItem>()
+                        .Single(item => item.PropertyDescriptor?.Name == "Width");
+                    resetMenu.Show(grid, new Point(10, 10));
+                    resetMenu.Hide();
+                    reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
+                    Assert.True(reset.Enabled);
+                    reset.PerformClick();
+                    Assert.Equal(template.RenderSize, view.RenderSize);
+                    Assert.False(view.CanInherit(nameof(view.RenderSize)));
+
+                    SelectPlacementProperty(grid, nameof(view.Visible));
+                    view.Visible = false;
+                    Assert.True(view.CanInherit(nameof(view.Visible)));
+                    resetMenu.Show(grid, new Point(10, 10));
+                    resetMenu.Hide();
+                    reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
+                    Assert.True(reset.Enabled);
                     reset.PerformClick();
                     Assert.False(view.CanInherit(nameof(view.Visible)));
                     Assert.Equal(template.Visible, view.Visible);

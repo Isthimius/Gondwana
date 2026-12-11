@@ -36,7 +36,21 @@ internal sealed class SpritePlacementFrameConverter : ExpandableObjectConverter
             TypeDescriptor.GetProperties(typeof(SpriteFrameDefinition))
                 .Cast<PropertyDescriptor>()
                 .Select(property => TypeDescriptor.CreateProperty(
-                    typeof(SpriteFrameDefinition), property, ReadOnlyAttribute.Yes))
+                    typeof(SpriteFrameDefinition),
+                    property,
+                    ReadOnlyAttribute.Yes,
+                    new DescriptionAttribute(property.Name switch
+                    {
+                        nameof(SpriteFrameDefinition.Tilesheet) =>
+                            "Logical GTS tilesheet name supplying the selected frame. Read-only; use the Frame dropdown to choose another.",
+                        nameof(SpriteFrameDefinition.RegionName) =>
+                            "Named GTS region containing the selected frame. Read-only; choose a different frame through the Frame dropdown.",
+                        nameof(SpriteFrameDefinition.XTile) =>
+                            "Zero-based column of the selected frame within its GTS region. Read-only; use the Frame dropdown to change it.",
+                        nameof(SpriteFrameDefinition.YTile) =>
+                            "Zero-based row of the selected frame within its GTS region. Read-only; use the Frame dropdown to change it.",
+                        _ => property.Description
+                    })))
                 .ToArray(),
             readOnly: true);
 
@@ -51,6 +65,34 @@ internal sealed class SpritePlacementFrameConverter : ExpandableObjectConverter
         destinationType == typeof(string)
             ? FrameText(value as SpriteFrameDefinition)
             : base.ConvertTo(context, culture, value, destinationType);
+}
+
+/// <summary>Preserves the native Size editor while describing its expanded dimensions.</summary>
+internal sealed class SpritePlacementRenderSizeConverter : SizeConverter
+{
+    public override PropertyDescriptorCollection GetProperties(
+        ITypeDescriptorContext? context,
+        object? value,
+        Attribute[]? attributes)
+    {
+        var properties = TypeDescriptor.GetProperties(typeof(Size), attributes);
+
+        return new PropertyDescriptorCollection(
+        [
+            TypeDescriptor.CreateProperty(
+                typeof(Size),
+                properties[nameof(Size.Width)]!,
+                new DescriptionAttribute(
+                    "Rendered sprite width in pixels. When both width and height are zero, the engine uses automatic sprite sizing."),
+                NotifyParentPropertyAttribute.Yes),
+            TypeDescriptor.CreateProperty(
+                typeof(Size),
+                properties[nameof(Size.Height)]!,
+                new DescriptionAttribute(
+                    "Rendered sprite height in pixels. When both height and width are zero, the engine uses automatic sprite sizing."),
+                NotifyParentPropertyAttribute.Yes)
+        ], readOnly: true);
+    }
 }
 
 /// <summary>A thumbnail grid indexed without allocating a model object per frame.</summary>

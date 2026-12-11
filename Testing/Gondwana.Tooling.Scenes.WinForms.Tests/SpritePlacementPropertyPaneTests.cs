@@ -168,8 +168,24 @@ public sealed partial class SceneEditorTests
         Assert.Equal(["Tilesheet", "RegionName", "XTile", "YTile"],
             details.Select(property => property.Name).OrderBy(name =>
                 name switch { "Tilesheet" => 0, "RegionName" => 1, "XTile" => 2, _ => 3 }));
-        Assert.All(details, property => Assert.True(property.IsReadOnly));
+        Assert.All(details, property =>
+        {
+            Assert.True(property.IsReadOnly);
+            Assert.False(string.IsNullOrWhiteSpace(property.Description));
+        });
+        Assert.Contains("GTS region", details.Single(property => property.Name == nameof(SpriteFrameDefinition.RegionName)).Description);
+        Assert.Contains("Zero-based", details.Single(property => property.Name == nameof(SpriteFrameDefinition.XTile)).Description);
         Assert.Equal("atlas:body (0,0)", frame.Converter.ConvertToString(view.Frame));
+
+        var renderSize = properties[nameof(view.RenderSize)]!;
+        Assert.IsType<SpritePlacementRenderSizeConverter>(renderSize.Converter);
+        var dimensions = renderSize.Converter.GetProperties(view.RenderSize)!.Cast<PropertyDescriptor>().ToArray();
+        Assert.Equal(["Width", "Height"], dimensions.Select(property => property.Name));
+        Assert.All(dimensions, property => Assert.False(string.IsNullOrWhiteSpace(property.Description)));
+        Assert.Contains("pixels", dimensions.Single(property => property.Name == "Width").Description);
+        Assert.Contains("pixels", dimensions.Single(property => property.Name == "Height").Description);
+        Assert.True(SpritePlacementProperties.CanResetToTemplate(nameof(view.RenderSize)));
+        Assert.False(view.CanInherit(nameof(view.RenderSize)));
 
         var insets = properties[nameof(view.AdjustCollisionArea)]!;
         Assert.IsType<SpritePlacementCollisionInsetsConverter>(insets.Converter);

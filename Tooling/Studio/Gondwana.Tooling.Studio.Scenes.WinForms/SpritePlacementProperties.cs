@@ -127,7 +127,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     }
 
     [Category("Source")]
-    [Description("Select a GTS frame associated with this SpriteTemplate. The frame address is read-only when expanded.")]
+    [Description("Choose a GTS frame using the thumbnail dropdown. Expanded address fields are read-only. Right-click to reset an override to the template.")]
     [TypeConverter(typeof(SpritePlacementFrameConverter))]
     [Editor(typeof(ThumbnailPropertyEditor), typeof(UITypeEditor))]
     [RefreshProperties(RefreshProperties.All)]
@@ -148,7 +148,8 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeFrame() => IsOverridden(nameof(Frame));
 
     [Category("Rendering")]
-    [Description("Effective RenderSize value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Effective sprite dimensions in pixels. Expand Width and Height; right-click to reset an override to the template.")]
+    [TypeConverter(typeof(SpritePlacementRenderSizeConverter))]
     [RefreshProperties(RefreshProperties.All)]
     public Size RenderSize
     {
@@ -480,6 +481,27 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
                 next.Overrides = null;
         });
     }
+
+    /// <summary>Whether a property supports an authored instance override and template reset.</summary>
+    internal static bool CanResetToTemplate(string? name) => name is
+        nameof(Frame) or
+        nameof(RenderSize) or
+        nameof(Visible) or
+        nameof(ZOrder) or
+        nameof(Rotation) or
+        nameof(HorizAlign) or
+        nameof(VertAlign) or
+        nameof(NudgeX) or
+        nameof(NudgeY) or
+        nameof(EnableFog) or
+        nameof(AnimationKey) or
+        nameof(StartAnimation) or
+        nameof(CollisionProfileName) or
+        nameof(AdjustCollisionArea) or
+        nameof(AdjustCollisionAreaByFrame) or
+        nameof(CollisionType) or
+        nameof(CollisionTypeByFrame) or
+        nameof(CollisionsEnabled);
 
     internal bool CanInherit(string? name) =>
         !string.IsNullOrWhiteSpace(name) && IsOverridden(name);
