@@ -393,7 +393,12 @@ referenced template, with read-only expanded coordinates and region names. Choos
 **(none)** explicitly clears the instance's frame; right-click a property
 (including an expanded frame or size field) and choose **Reset to template**
 to restore inheritance instead. Reset remains visible but disabled for
-properties that already inherit from the template.
+properties that already inherit from the template. Overridden properties also
+receive a subtle accent-tinted row background and a small curved-arrow reset
+glyph at the right edge of their name cell; clicking the glyph restores that
+property from the template with the same undoable action as the context menu.
+Inherited properties have neither the tint nor the glyph. These visual cues
+apply to both the docked Properties pane and the Sprite placement dialog.
 **AdjustCollisionArea** expands to inline Top, Right, Bottom, and Left insets,
 read-only when frame-following is enabled. The old separate Set frame, Edit
 collision insets, Inherit, and Clear optional value buttons are gone.

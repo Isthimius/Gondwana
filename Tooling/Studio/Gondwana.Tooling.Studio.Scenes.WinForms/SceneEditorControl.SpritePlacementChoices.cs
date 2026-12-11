@@ -146,6 +146,7 @@ public sealed partial class SceneEditorControl : ISpritePlacementVisualSource
             ToolingAppearance.Apply(menu);
         };
         grid.ContextMenuStrip = menu;
+        SpritePlacementOverrideAdornment.Attach(grid);
         grid.Disposed += (_, _) => menu.Dispose();
     }
 }

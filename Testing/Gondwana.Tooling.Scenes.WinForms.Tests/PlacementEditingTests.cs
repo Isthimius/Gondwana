@@ -88,6 +88,12 @@ public sealed partial class SceneEditorTests
                     Assert.False(view.CanInherit(nameof(view.Visible)));
                     Assert.Equal(template.Visible, view.Visible);
                     view.Rotation = 45f;
+                    grid.Refresh();
+                    SelectPlacementProperty(grid, nameof(view.Rotation));
+                    Application.DoEvents();
+                    var adornment = Assert.IsType<SpritePlacementOverrideAdornment>(
+                        SpritePlacementOverrideAdornment.For(grid));
+                    Assert.True(adornment.TryGetResetButton(nameof(view.Rotation), out _));
                     Assert.Equal(template.RenderSize, view.RenderSize);
                     Assert.Equal(45f, view.Rotation);
                     view.Nickname = "sentry";
