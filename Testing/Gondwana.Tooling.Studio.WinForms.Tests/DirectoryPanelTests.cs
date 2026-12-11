@@ -495,7 +495,7 @@ public sealed partial class CompositionTests
     [InlineData("icons8-nature.png")]
     [InlineData("icons8-small-icons.png")]
     [InlineData("icons8-video.png")]
-    [InlineData("icons8-frodo.png")]
+    [InlineData(ToolingIconResources.SpriteFileName)]
     [InlineData("icons8-deployment.png")]
     [InlineData("icons8-sound.png")]
     public void SharedIconsAreCompiledIntoThemingAssembly(string fileName)

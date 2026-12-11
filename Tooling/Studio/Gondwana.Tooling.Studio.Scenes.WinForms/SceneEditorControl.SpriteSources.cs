@@ -181,7 +181,7 @@ public sealed partial class SceneEditorControl
         bar.Items.Add(new ToolStripSeparator());
         bar.Items.Add(_spriteSourcePlace);
         bar.SetCommandGlyph(_spriteSourcePlace, pixels =>
-            ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, "icons8-frodo.png", pixels) ?? new Bitmap(pixels, pixels),
+            ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, ToolingIconResources.SpriteFileName, pixels) ?? new Bitmap(pixels, pixels),
             showText: true);
         _spriteSourcePlace.Click += (_, _) => PlaceSelectedSpriteSource();
         UpdateSpriteSourceCommands();
@@ -426,7 +426,7 @@ public sealed partial class SceneEditorControl
                 thumbnail.Dispose();
 
             _spriteSourceThumbnailBitmaps.Clear();
-            var icon = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, "icons8-frodo.png", pixels) ?? new Bitmap(pixels, pixels);
+            var icon = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, ToolingIconResources.SpriteFileName, pixels) ?? new Bitmap(pixels, pixels);
             _spriteSourceThumbnailBitmaps.Add(icon);
             _spriteSourceImages.Images.Add("sprite", icon);
             var groups = new Dictionary<string, TreeNode>(StringComparer.Ordinal);

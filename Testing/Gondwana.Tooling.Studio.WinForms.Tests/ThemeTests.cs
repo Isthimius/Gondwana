@@ -382,7 +382,10 @@ public sealed class ThemeTests
         var body = Assert.Single(dialog.Controls.OfType<Panel>(), panel => panel is not FlowLayoutPanel);
         var message = Assert.Single(body.Controls.OfType<TextBox>());
         Assert.Contains("MIT License", message.Text, StringComparison.Ordinal);
-        Assert.Contains("Icons8", message.Text, StringComparison.Ordinal);
+        var footer = Assert.Single(dialog.Controls.OfType<FlowLayoutPanel>());
+        var credit = Assert.Single(footer.Controls.OfType<LinkLabel>());
+        Assert.Equal("Icons by Icons8", credit.Text);
+        Assert.Equal("https://icons8.com/", credit.AccessibleDescription);
         Assert.Contains("KDE Oxygen", message.Text, StringComparison.Ordinal);
         Assert.Contains("LGPL v3 or later", message.Text, StringComparison.Ordinal);
         Assert.Contains("THIRD-PARTY-NOTICES.md", message.Text, StringComparison.Ordinal);

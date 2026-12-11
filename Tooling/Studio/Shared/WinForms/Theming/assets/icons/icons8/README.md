@@ -26,6 +26,7 @@ Rectangle Paint uses `icons8-rectangle.png`, Layers uses `icons8-layers.png`, an
 | --- | --- | --- |
 | Import | [Icons8 Import](https://icons8.com/icon/zpOGO1isHIaa/import) | `48x48/icons8-import.png`, `96x96/icons8-import.png` |
 | Move to Folder | [Icons8 Move to Folder](https://icons8.com/icon/hkFlMzuC0WxN/move-to-folder) | `48x48/icons8-move-to-folder.png`, `96x96/icons8-move-to-folder.png` |
+| Alien Monster Emoji | [Icons8 Alien Monster Emoji](https://icons8.com/icon/JDQzGI4Km19p/alien-monster-emoji) | `16x16/icons8-alien-monster.png`, `48x48/icons8-alien-monster.png`, `96x96/icons8-alien-monster.png` |
 
 ## Existing artwork inventory
 

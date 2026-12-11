@@ -265,7 +265,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             };
 
             layerImages.Images.Add(layerIcon);
-            var spriteIcon = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, "icons8-frodo.png", layerIconPixels);
+            var spriteIcon = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, ToolingIconResources.SpriteFileName, layerIconPixels);
 
             if (spriteIcon is not null)
                 layerImages.Images.Add("sprite", spriteIcon);
