@@ -337,17 +337,29 @@ internal sealed class SpritePreviewControl : UserControl
 
         /// <summary>Sets explicit magnification and disables automatic fitting.</summary>
         /// <param name="zoom">Scale factor clamped to 0.05 through 16.</param>
-        public void SetZoom(float zoom)
+        public void SetZoom(float zoom) => ApplyZoom(zoom, fit: false);
+
+        private void ApplyZoom(float zoom, bool fit)
         {
+            float nextZoom = Math.Clamp(zoom, AssetPreview ? .000001f : .05f, 16f);
+            bool changed = Zoom != nextZoom || _fit != fit;
+
+            // Scrollbar layout can raise Resize; publish the final Fit state after layout.
             _fit = false;
-            Zoom = Math.Clamp(zoom, AssetPreview ? .000001f : .05f, 16f);
+            Zoom = nextZoom;
 
             AutoScrollMinSize = new Size(
                 (int)Math.Ceiling(_extent.Width * Zoom + 80),
                 (int)Math.Ceiling(_extent.Height * Zoom + 80));
 
+            if (fit)
+                AutoScrollPosition = Point.Empty;
+
+            _fit = fit;
             Invalidate();
-            ZoomChanged?.Invoke();
+
+            if (changed)
+                ZoomChanged?.Invoke();
         }
 
         /// <summary>
@@ -355,14 +367,11 @@ internal sealed class SpritePreviewControl : UserControl
         /// </summary>
         public void Fit()
         {
-            SetZoom(
+            ApplyZoom(
                 Math.Min(
                     Math.Max(1, ClientSize.Width - 80) / Math.Max(1, _extent.Width),
-                    Math.Max(1, ClientSize.Height - 80) / Math.Max(1, _extent.Height)));
-
-            _fit = true;
-            AutoScrollPosition = Point.Empty;
-            ZoomChanged?.Invoke();
+                    Math.Max(1, ClientSize.Height - 80) / Math.Max(1, _extent.Height)),
+                fit: true);
         }
 
         /// <inheritdoc/>

@@ -52,11 +52,18 @@ public sealed partial class CompositionTests
         var torch = SceneSpriteSourceDefinition.Packed("torch", "preview.gaf", "actors.gspr");
         torch.GsprPath = "unused.gspr";
         scene.SpriteSources.Add(torch);
-        scene.Layers[0].Sprites = [new() { TemplateKey = "GUARD" }, new() { TemplateKey = "torch" }, new() { TemplateKey = "Missing" }];
+        scene.Layers[0].Sprites =
+        [
+            new() { TemplateKey = "GUARD" },
+            new() { TemplateKey = "torch" },
+            new() { TemplateKey = "Missing" },
+            new()
+        ];
         var content = session.Load(scene);
         Assert.Equal(1, reads);
         Assert.Same(scene, content.Scene);
         Assert.Contains("Missing", content.Metadata);
+        Assert.Contains("requires a GSPR template key", content.Metadata);
         var renderer = content.SceneRenderer!;
         Assert.Equal(2, renderer.Placements.Count);
         var animated = renderer.Placements[0];
@@ -211,11 +218,12 @@ public sealed partial class CompositionTests
         authoredSource.AssetEntryName = "unused.gspr";
         scene.SpriteSources.Add(authoredSource);
         scene.Layers[0].Sprites.Add(new() { TemplateKey = "actor", Overrides = new() { NudgeX = 3 } });
-        scene.Layers[0].Sprites.Add(new() { Configuration = new() { Visible = true, Frame = new() { Tilesheet = "terrain" } } });
+        scene.Layers[0].Sprites.Add(new() { TemplateKey = "actor" });
         var scenePreview = session.Load(scene);
         var placements = scenePreview.SceneRenderer!.Placements;
         Assert.Equal(2, placements.Count);
         Assert.Equal(3, placements[0].Sprite.NudgeX);
+        Assert.Equal(0, placements[1].Sprite.NudgeX);
         Assert.All(placements, placement => Assert.NotNull(placement.Artwork));
         Assert.False(scenePreview.SceneBounds.IsEmpty);
         using var sceneControl = new SceneAssetPreviewControl(scene, scenePreview.SceneRenderer!, scenePreview.SceneBounds);

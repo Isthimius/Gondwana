@@ -109,7 +109,7 @@ public sealed partial class SceneEditorTests
             var toolbar = Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GscnGtsToolbar");
 
             Assert.Equal(
-                ["Reload sources", "Add GTS…", "Add from GAF…", "Remove"],
+                ["Add GTS…", "Add from GAF…", "Remove", "Assign"],
                 toolbar.Items.OfType<ToolStripButton>().Select(button => button.Text));
 
             Assert.True(browser.SelectFrame(1, 1));

@@ -128,6 +128,6 @@ public sealed class SceneLayerDefinition
     public List<SceneLayerTileDefinition> Tiles { get; set; } = [];
     /// <summary>Initial sprite placements in authored creation order.</summary>
     [Category("Content")]
-    [Description("Initial sprite placements on this layer, including template keys, explicit overrides and inline configurations.")]
+    [Description("Initial sprite placements on this layer, each referencing a template key with optional explicit overrides.")]
     public List<SpritePlacementDefinition> Sprites { get; set; } = [];
 }

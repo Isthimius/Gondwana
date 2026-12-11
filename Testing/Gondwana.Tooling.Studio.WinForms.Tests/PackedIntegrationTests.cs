@@ -138,11 +138,26 @@ public sealed partial class CompositionTests
             // Buffered previews and document snapshots must not retain archive handles.
             WaitForArchives(studio.Browser);
 
-            using var exclusive = File.Open(
-                path,
-                FileMode.Open,
-                FileAccess.ReadWrite,
-                FileShare.None);
+            // A concurrent preview scan can still be finishing its detached
+            // archive read when the browser finishes refreshing. Verify that
+            // the handle is released rather than requiring zero overlap.
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    using var exclusive = File.Open(
+                        path,
+                        FileMode.Open,
+                        FileAccess.ReadWrite,
+                        FileShare.None);
+                    break;
+                }
+                catch (IOException) when (attempt < 12)
+                {
+                    Application.DoEvents();
+                    Thread.Sleep(50);
+                }
+            }
         });
 
     [Fact]

@@ -42,9 +42,17 @@ The Animations pane shares its physical source tree, logical members, adjustable
 
 Dropping a frame or animation onto **Template preview**, activating a tilesheet
 frame, or choosing either property immediately previews that assignment. An
-animation assignment shows its representative first frame even when StartAnimation
-is false; an explicit frame assignment shows that frame even when an animation
-is configured to start. This preview choice is local to the editor. Undo/redo
+animation assignment plays its frame sequence unless the preview is paused, even
+when StartAnimation is false;
+an explicit frame assignment shows that frame even when an animation is configured
+to start. The preview toolbar's **Play/Pause** button uses the same playback as the
+GSCN Sprites pane, including frame durations, repeating/ping-pong cycles and
+hide-at-end behavior. Play can preview an assigned animation without changing
+StartAnimation. Pause remains selected across template changes and source reloads;
+hidden previews and inactive documents suspend playback. Frame-aware overlays and
+read-only collision insets follow each displayed frame when the corresponding
+template settings are enabled. Playback does not change the authored Frame,
+document dirty state or undo history. This preview choice is local to the editor. Undo/redo
 restores the associated view, and switching templates returns to the template's
 startup view. The saved Visible and StartAnimation settings retain their meaning.
 

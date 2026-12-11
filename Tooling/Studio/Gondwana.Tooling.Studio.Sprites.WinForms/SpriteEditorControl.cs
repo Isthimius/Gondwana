@@ -99,6 +99,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         _workspace.Place(validation, () => validation.Show(properties.Pane, DockAlignment.Bottom, 0.4));
         _workspace.InitializeLayout();
         _preview.EnableAuthoringOverlays();
+        ConfigureTemplatePreviewPlayback(preview);
         _preview.Toolbar.Items.Add(CreateTemplateDragHandle());
         _properties.PropertyValueChanged += (_, _) => RefreshSelection();
 
@@ -150,7 +151,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private void RefreshSelectedDefinition()
     {
-        _preview.SetSelection(null, null, null);
+        ClearTemplatePreviewPlayback();
         ClearTilesheetBrowser();
         _animationBrowser.RefreshSources([]);
 
@@ -367,57 +368,19 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         ObservePreviewAssignments();
         _animationBrowser.RefreshSources(_animationDefinitions);
         var entry = SelectedTemplate;
-        var matches = _sources.Where(source => source.Definition.Name == entry.Frame?.Tilesheet).ToList();
-        var initialSource = matches.Count == 1 ? matches[0] : null;
-        SpriteFrameDefinition? previewFrame = entry.Frame;
-
-        if (PreviewUsesAnimation(entry) && entry.AnimationKey is { } animationKey)
-        {
-            var animation = _animationDefinitions.FirstOrDefault(item => string.Equals(
-                item.Key,
-                animationKey,
-                StringComparison.OrdinalIgnoreCase));
-
-            if (animation?.Frames.FirstOrDefault() is { } frame)
-            {
-                previewFrame = new()
-                {
-                    Tilesheet = frame.Tilesheet,
-                    RegionName = frame.RegionName,
-                    XTile = frame.XTile,
-                    YTile = frame.YTile
-                };
-
-                matches = animation.TilesheetSources.Any(source => source.Tilesheet == frame.Tilesheet)
-                    ? _animationTilesheets[animationKey].Where(source => source.Definition.Name == frame.Tilesheet)
-                        .ToList()
-                    : _sources.Where(source => source.Definition.Name == frame.Tilesheet).ToList();
-            }
-        }
-
-        var displayedSource = matches.Count == 1 ? matches[0] : null;
-        var initial = SpritePreviewControl.FrameDefaults(entry.Frame, initialSource);
-        var displayed = SpritePreviewControl.FrameDefaults(previewFrame, displayedSource);
         bool sameDefinition = _properties.SelectedObject is SpriteProperties current && current.IsFor(entry);
         var properties = sameDefinition
             ? (SpriteProperties)_properties.SelectedObject!
             : new SpriteProperties(entry, Document, () => _animationDefinitions.Select(animation => animation.Key));
 
         properties.Visuals = this;
-        properties.SetFrameInsets(initial.Adjustment, displayed.Size.IsEmpty ? null : displayed.Adjustment);
 
-        if (sameDefinition)
-            _properties.Refresh();
-        else
+        if (!sameDefinition)
             _properties.SelectedObject = properties;
 
-        _preview.SetSelection(
-            entry,
-            displayedSource,
-            null,
-            previewFrame,
-            initialSource);
-
+        RefreshTemplatePreviewPlayback();
+        _previewInsetsRefreshPending = false;
+        _properties.Refresh();
         UpdateValidation();
     }
 
@@ -566,8 +529,10 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         {
             _resourceHover = null;
             Document.Changed -= DocumentChanged;
+            _previewActivity?.Dispose();
+            ClearTemplatePreviewPlayback();
+            _previewPlayback.Dispose();
             ClearPreviewAssignments();
-            _preview.SetSelection(null, null, null);
             ClearTilesheetBrowser();
             _animationBrowser.RefreshSources([]);
 

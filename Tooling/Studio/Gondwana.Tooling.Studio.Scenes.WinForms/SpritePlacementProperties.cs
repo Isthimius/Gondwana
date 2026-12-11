@@ -1,0 +1,674 @@
+using System.ComponentModel;
+using System.Drawing.Design;
+using Gondwana.Drawing.Sprites;
+using Gondwana.Drawing.Sprites.GSPR;
+using Gondwana.Physics.Collisions;
+using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Scenes.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
+using Newtonsoft.Json;
+
+namespace Gondwana.Tooling.Studio.Scenes.WinForms;
+
+/// <summary>
+/// One categorized view of a scene-owned sprite placement. Inherited values are
+/// displayed alongside explicit overrides; Reset restores template inheritance.
+/// The live view commits through scene history, while the modal view edits a draft.
+/// </summary>
+internal sealed class SpritePlacementProperties : IThumbnailPropertySource
+{
+    private readonly SceneDocument _document;
+    private readonly SpritePlacementDefinition _placement;
+    private readonly bool _staged;
+    private readonly SceneLayerDefinition _initialLayer;
+    private readonly string _initialSignature;
+    private SceneLayerDefinition _layer;
+    private SpriteDefinition? _template;
+    private ResourceAddress? _templateAddress;
+    internal SpriteDefinition? TemplateDefinition => _template;
+    internal ResourceAddress? TemplateAddress => _templateAddress;
+    internal ISpritePlacementVisualSource? Visuals { get; set; }
+
+    bool IThumbnailPropertySource.ThumbnailContextIsCurrent => Visuals?.IsCurrent(this) == true;
+
+    ThumbnailChoices IThumbnailPropertySource.GetThumbnailChoices(string propertyName, object? current) =>
+        propertyName == nameof(Frame)
+            ? Visuals!.Frames(this, current as SpriteFrameDefinition)
+            : throw new ArgumentOutOfRangeException(nameof(propertyName));
+
+    FramePreview? IThumbnailPropertySource.GetThumbnailPreview(string propertyName, object? value) =>
+        propertyName == nameof(Frame) ? Visuals?.FramePreview(this, value as SpriteFrameDefinition) : null;
+
+    internal SpritePlacementProperties(
+        SceneDocument document,
+        SceneLayerDefinition layer,
+        SpritePlacementDefinition placement,
+        SpriteDefinition? template,
+        bool staged = false,
+        ResourceAddress? templateAddress = null)
+    {
+        _document = document;
+        _layer = layer;
+        _placement = placement;
+        _template = template;
+        _templateAddress = templateAddress;
+        _staged = staged;
+        _initialLayer = layer;
+        _initialSignature = Signature(placement);
+    }
+
+    internal SceneLayerDefinition LayerDefinition => _layer;
+    internal SpritePlacementDefinition PlacementDefinition => _placement;
+    internal bool HasChanges => !ReferenceEquals(_initialLayer, _layer) || _initialSignature != Signature(_placement);
+
+    internal bool IsFor(SpritePlacementDefinition placement) => ReferenceEquals(_placement, placement);
+
+    internal void RefreshTemplate(SpriteDefinition? template, ResourceAddress? address)
+    {
+        _template = template;
+        _templateAddress = address;
+    }
+
+    private SpriteConfigurationDefinition Effective =>
+        _placement.Overrides?.Apply(_template ?? new SpriteConfigurationDefinition())
+        ?? _template ?? new SpriteConfigurationDefinition();
+
+    [Category("Identity")]
+    [ReadOnly(true)]
+    [Description("Unique instance ID. A template may have any number of independent placements.")]
+    public Guid Id => _placement.Id;
+
+    [Category("Identity")]
+    [ReadOnly(true)]
+    [Description("GSPR SpriteTemplate key associated with this instance.")]
+    public string? TemplateKey => _placement.TemplateKey;
+
+    [Category("Identity")]
+    [Description("Optional nickname for this scene-owned instance.")]
+    public string? Nickname
+    {
+        get => _placement.Nickname;
+        set => Mutate(next => next.Nickname = value);
+    }
+
+    [Category("Placement")]
+    [Description("Owning scene layer. The list contains only layers in this scene.")]
+    [TypeConverter(typeof(SceneLayerChoiceConverter))]
+    public string Layer
+    {
+        get => _layer.ID;
+        set
+        {
+            var destination = _document.Definition.Layers.SingleOrDefault(layer =>
+                string.Equals(layer.ID, value, StringComparison.Ordinal));
+
+            if (destination is null)
+                throw new ArgumentException("Choose a layer belonging to this scene.", nameof(value));
+
+            Mutate(_ => { }, destination);
+        }
+    }
+
+    [Category("Placement")]
+    [Description("Fractional grid position on the owning layer.")]
+    public PointF Position
+    {
+        get => _placement.Position;
+        set
+        {
+            if (!float.IsFinite(value.X) || !float.IsFinite(value.Y))
+                throw new ArgumentOutOfRangeException(nameof(value), "Sprite position must be finite.");
+
+            Mutate(next => next.Position = value);
+        }
+    }
+
+    [Category("Source")]
+    [Description("Choose a GTS frame using the thumbnail dropdown. Expanded address fields are read-only. Right-click to reset an override to the template.")]
+    [TypeConverter(typeof(SpritePlacementFrameConverter))]
+    [Editor(typeof(ThumbnailPropertyEditor), typeof(UITypeEditor))]
+    [RefreshProperties(RefreshProperties.All)]
+    public SpriteFrameDefinition? Frame
+    {
+        get => Effective.Frame;
+        set
+        {
+            // Selecting the already inherited frame is a no-op, not a new override.
+            if (!ShouldSerializeFrame() && Equals(value, Effective.Frame))
+                return;
+
+            SetOverride(overrides => overrides.Frame = value is null ? null : value with { });
+        }
+    }
+
+    public void ResetFrame() => Inherit(nameof(Frame));
+    public bool ShouldSerializeFrame() => IsOverridden(nameof(Frame));
+
+    [Category("Rendering")]
+    [Description("Effective sprite dimensions in pixels. Expand Width and Height; right-click to reset an override to the template.")]
+    [TypeConverter(typeof(SpritePlacementRenderSizeConverter))]
+    [RefreshProperties(RefreshProperties.All)]
+    public Size RenderSize
+    {
+        get => Effective.RenderSize;
+        set
+        {
+            SetOverride(o => o.RenderSize = value);
+        }
+    }
+
+    public void ResetRenderSize() => Inherit(nameof(RenderSize));
+    public bool ShouldSerializeRenderSize() => IsOverridden(nameof(RenderSize));
+
+    [Category("Rendering")]
+    [Description("Effective Visible value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public bool Visible
+    {
+        get => Effective.Visible;
+        set
+        {
+            SetOverride(o => o.Visible = value);
+        }
+    }
+
+    public void ResetVisible() => Inherit(nameof(Visible));
+    public bool ShouldSerializeVisible() => IsOverridden(nameof(Visible));
+
+    [Category("Rendering")]
+    [Description("Effective ZOrder value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public int ZOrder
+    {
+        get => Effective.ZOrder;
+        set
+        {
+            SetOverride(o => o.ZOrder = value);
+        }
+    }
+
+    public void ResetZOrder() => Inherit(nameof(ZOrder));
+    public bool ShouldSerializeZOrder() => IsOverridden(nameof(ZOrder));
+
+    [Category("Rendering")]
+    [Description("Effective Rotation value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public float Rotation
+    {
+        get => Effective.Rotation;
+        set
+        {
+            SetOverride(o => o.Rotation = value);
+        }
+    }
+
+    public void ResetRotation() => Inherit(nameof(Rotation));
+    public bool ShouldSerializeRotation() => IsOverridden(nameof(Rotation));
+
+    [Category("Alignment")]
+    [Description("Effective HorizAlign value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public Gondwana.Drawing.Sprites.HorizontalAlignment HorizAlign
+    {
+        get => Effective.HorizAlign;
+        set
+        {
+            SetOverride(o => o.HorizAlign = value);
+        }
+    }
+
+    public void ResetHorizAlign() => Inherit(nameof(HorizAlign));
+    public bool ShouldSerializeHorizAlign() => IsOverridden(nameof(HorizAlign));
+
+    [Category("Alignment")]
+    [Description("Effective VertAlign value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public VerticalAlignment VertAlign
+    {
+        get => Effective.VertAlign;
+        set
+        {
+            SetOverride(o => o.VertAlign = value);
+        }
+    }
+
+    public void ResetVertAlign() => Inherit(nameof(VertAlign));
+    public bool ShouldSerializeVertAlign() => IsOverridden(nameof(VertAlign));
+
+    [Category("Alignment")]
+    [Description("Effective NudgeX value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public int NudgeX
+    {
+        get => Effective.NudgeX;
+        set
+        {
+            SetOverride(o => o.NudgeX = value);
+        }
+    }
+
+    public void ResetNudgeX() => Inherit(nameof(NudgeX));
+    public bool ShouldSerializeNudgeX() => IsOverridden(nameof(NudgeX));
+
+    [Category("Alignment")]
+    [Description("Effective NudgeY value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public int NudgeY
+    {
+        get => Effective.NudgeY;
+        set
+        {
+            SetOverride(o => o.NudgeY = value);
+        }
+    }
+
+    public void ResetNudgeY() => Inherit(nameof(NudgeY));
+    public bool ShouldSerializeNudgeY() => IsOverridden(nameof(NudgeY));
+
+    [Category("Rendering")]
+    [Description("Effective EnableFog value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public bool EnableFog
+    {
+        get => Effective.EnableFog;
+        set
+        {
+            SetOverride(o => o.EnableFog = value);
+        }
+    }
+
+    public void ResetEnableFog() => Inherit(nameof(EnableFog));
+    public bool ShouldSerializeEnableFog() => IsOverridden(nameof(EnableFog));
+
+    [Category("Animation")]
+    [Description("Effective AnimationKey value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public string? AnimationKey
+    {
+        get => Effective.AnimationKey;
+        set
+        {
+            SetOverride(o => o.AnimationKey = value);
+        }
+    }
+
+    public void ResetAnimationKey() => Inherit(nameof(AnimationKey));
+    public bool ShouldSerializeAnimationKey() => IsOverridden(nameof(AnimationKey));
+
+    [Category("Animation")]
+    [Description("Effective StartAnimation value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public bool StartAnimation
+    {
+        get => Effective.StartAnimation;
+        set
+        {
+            SetOverride(o => o.StartAnimation = value);
+        }
+    }
+
+    public void ResetStartAnimation() => Inherit(nameof(StartAnimation));
+    public bool ShouldSerializeStartAnimation() => IsOverridden(nameof(StartAnimation));
+
+    [Category("Collision")]
+    [Description("Effective CollisionProfileName value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public string? CollisionProfileName
+    {
+        get => Effective.CollisionProfileName;
+        set
+        {
+            SetOverride(o => o.CollisionProfileName = value);
+        }
+    }
+
+    public void ResetCollisionProfileName() => Inherit(nameof(CollisionProfileName));
+    public bool ShouldSerializeCollisionProfileName() => IsOverridden(nameof(CollisionProfileName));
+
+    [Category("Collision")]
+    [Description("Expand to edit Top, Right, Bottom, and Left. Positive insets shrink the collision box; negative insets expand it.")]
+    [TypeConverter(typeof(SpritePlacementCollisionInsetsConverter))]
+    [RefreshProperties(RefreshProperties.All)]
+    public CollisionAdjust? AdjustCollisionArea
+    {
+        get => Effective.AdjustCollisionAreaByFrame
+            ? Visuals?.FrameInsets(this) ?? Effective.AdjustCollisionArea ?? CollisionAdjust.None
+            : Effective.AdjustCollisionArea ?? Visuals?.FrameInsets(this) ?? CollisionAdjust.None;
+        set
+        {
+            if (Effective.AdjustCollisionAreaByFrame)
+                return;
+
+            SetOverride(o => o.AdjustCollisionArea = value);
+        }
+    }
+
+    public void ResetAdjustCollisionArea() => Inherit(nameof(AdjustCollisionArea));
+    public bool ShouldSerializeAdjustCollisionArea() => IsOverridden(nameof(AdjustCollisionArea));
+
+    [Category("Collision")]
+    [Description("Effective AdjustCollisionAreaByFrame value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public bool AdjustCollisionAreaByFrame
+    {
+        get => Effective.AdjustCollisionAreaByFrame;
+        set
+        {
+            SetOverride(o => o.AdjustCollisionAreaByFrame = value);
+        }
+    }
+
+    public void ResetAdjustCollisionAreaByFrame() => Inherit(nameof(AdjustCollisionAreaByFrame));
+    public bool ShouldSerializeAdjustCollisionAreaByFrame() => IsOverridden(nameof(AdjustCollisionAreaByFrame));
+
+    [Category("Collision")]
+    [Description("Effective CollisionType value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public TileCollisionType? CollisionType
+    {
+        get => Effective.CollisionType;
+        set
+        {
+            SetOverride(o => o.CollisionType = value);
+        }
+    }
+
+    public void ResetCollisionType() => Inherit(nameof(CollisionType));
+    public bool ShouldSerializeCollisionType() => IsOverridden(nameof(CollisionType));
+
+    [Category("Collision")]
+    [Description("Effective CollisionTypeByFrame value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public bool CollisionTypeByFrame
+    {
+        get => Effective.CollisionTypeByFrame;
+        set
+        {
+            SetOverride(o => o.CollisionTypeByFrame = value);
+        }
+    }
+
+    public void ResetCollisionTypeByFrame() => Inherit(nameof(CollisionTypeByFrame));
+    public bool ShouldSerializeCollisionTypeByFrame() => IsOverridden(nameof(CollisionTypeByFrame));
+
+    [Category("Collision")]
+    [Description("Effective CollisionsEnabled value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [RefreshProperties(RefreshProperties.All)]
+    public bool? CollisionsEnabled
+    {
+        get => Effective.CollisionsEnabled;
+        set
+        {
+            SetOverride(o => o.CollisionsEnabled = value);
+        }
+    }
+
+    public void ResetCollisionsEnabled() => Inherit(nameof(CollisionsEnabled));
+    public bool ShouldSerializeCollisionsEnabled() => IsOverridden(nameof(CollisionsEnabled));
+
+    /// <summary>Restores one instance property to its GSPR template default.</summary>
+    internal void Inherit(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || !IsOverridden(name))
+            return;
+
+        Mutate(next =>
+        {
+            var overrides = next.Overrides!;
+
+            switch (name)
+            {
+                case nameof(Frame):
+                    overrides.FrameSpecified = false;
+                    break;
+                case nameof(AnimationKey):
+                    overrides.AnimationKeySpecified = false;
+                    break;
+                case nameof(CollisionProfileName):
+                    overrides.CollisionProfileNameSpecified = false;
+                    break;
+                case nameof(AdjustCollisionArea):
+                    overrides.AdjustCollisionAreaSpecified = false;
+                    break;
+                case nameof(CollisionType):
+                    overrides.CollisionTypeSpecified = false;
+                    break;
+                case nameof(CollisionsEnabled):
+                    overrides.CollisionsEnabledSpecified = false;
+                    break;
+                case nameof(RenderSize):
+                    overrides.RenderSize = null;
+                    break;
+                case nameof(Visible):
+                    overrides.Visible = null;
+                    break;
+                case nameof(ZOrder):
+                    overrides.ZOrder = null;
+                    break;
+                case nameof(Rotation):
+                    overrides.Rotation = null;
+                    break;
+                case nameof(HorizAlign):
+                    overrides.HorizAlign = null;
+                    break;
+                case nameof(VertAlign):
+                    overrides.VertAlign = null;
+                    break;
+                case nameof(NudgeX):
+                    overrides.NudgeX = null;
+                    break;
+                case nameof(NudgeY):
+                    overrides.NudgeY = null;
+                    break;
+                case nameof(EnableFog):
+                    overrides.EnableFog = null;
+                    break;
+                case nameof(StartAnimation):
+                    overrides.StartAnimation = null;
+                    break;
+                case nameof(AdjustCollisionAreaByFrame):
+                    overrides.AdjustCollisionAreaByFrame = null;
+                    break;
+                case nameof(CollisionTypeByFrame):
+                    overrides.CollisionTypeByFrame = null;
+                    break;
+            }
+
+            if (IsEmpty(overrides))
+                next.Overrides = null;
+        });
+    }
+
+    /// <summary>Whether a property supports an authored instance override and template reset.</summary>
+    internal static bool CanResetToTemplate(string? name) => name is
+        nameof(Frame) or
+        nameof(RenderSize) or
+        nameof(Visible) or
+        nameof(ZOrder) or
+        nameof(Rotation) or
+        nameof(HorizAlign) or
+        nameof(VertAlign) or
+        nameof(NudgeX) or
+        nameof(NudgeY) or
+        nameof(EnableFog) or
+        nameof(AnimationKey) or
+        nameof(StartAnimation) or
+        nameof(CollisionProfileName) or
+        nameof(AdjustCollisionArea) or
+        nameof(AdjustCollisionAreaByFrame) or
+        nameof(CollisionType) or
+        nameof(CollisionTypeByFrame) or
+        nameof(CollisionsEnabled);
+
+    internal bool CanInherit(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && IsOverridden(name);
+
+    private bool IsOverridden(string name)
+    {
+        var overrides = _placement.Overrides;
+
+        if (overrides is null)
+            return false;
+
+        return name switch
+        {
+            nameof(Frame) => overrides.FrameSpecified,
+            nameof(AnimationKey) => overrides.AnimationKeySpecified,
+            nameof(CollisionProfileName) => overrides.CollisionProfileNameSpecified,
+            nameof(AdjustCollisionArea) => overrides.AdjustCollisionAreaSpecified,
+            nameof(CollisionType) => overrides.CollisionTypeSpecified,
+            nameof(CollisionsEnabled) => overrides.CollisionsEnabledSpecified,
+            nameof(RenderSize) => overrides.RenderSize is not null,
+            nameof(Visible) => overrides.Visible is not null,
+            nameof(ZOrder) => overrides.ZOrder is not null,
+            nameof(Rotation) => overrides.Rotation is not null,
+            nameof(HorizAlign) => overrides.HorizAlign is not null,
+            nameof(VertAlign) => overrides.VertAlign is not null,
+            nameof(NudgeX) => overrides.NudgeX is not null,
+            nameof(NudgeY) => overrides.NudgeY is not null,
+            nameof(EnableFog) => overrides.EnableFog is not null,
+            nameof(StartAnimation) => overrides.StartAnimation is not null,
+            nameof(AdjustCollisionAreaByFrame) => overrides.AdjustCollisionAreaByFrame is not null,
+            nameof(CollisionTypeByFrame) => overrides.CollisionTypeByFrame is not null,
+            _ => false
+        };
+    }
+
+    private void SetOverride(Action<SpriteOverrideDefinition> setter) => Mutate(next =>
+    {
+        next.Overrides ??= new SpriteOverrideDefinition();
+        setter(next.Overrides);
+
+        if (IsEmpty(next.Overrides))
+            next.Overrides = null;
+    });
+
+    private void Mutate(Action<SpritePlacementDefinition> mutation, SceneLayerDefinition? destination = null)
+    {
+        var copy = Clone(_placement);
+        mutation(copy);
+        var target = destination ?? _layer;
+
+        if (ReferenceEquals(_layer, target) && Signature(copy) == Signature(_placement))
+            return;
+
+        if (_staged)
+        {
+            _placement.Nickname = copy.Nickname;
+            _placement.Position = copy.Position;
+            _placement.Overrides = copy.Overrides;
+        }
+        else
+        {
+            _document.UpdatePlacement(_layer, target, _placement, copy);
+        }
+
+        _layer = target;
+    }
+
+    internal static SpritePlacementDefinition Clone(SpritePlacementDefinition placement)
+    {
+        var source = placement.Overrides;
+        SpriteOverrideDefinition? overrides = null;
+
+        if (source is not null)
+        {
+            overrides = new SpriteOverrideDefinition
+            {
+                RenderSize = source.RenderSize,
+                Visible = source.Visible,
+                ZOrder = source.ZOrder,
+                Rotation = source.Rotation,
+                HorizAlign = source.HorizAlign,
+                VertAlign = source.VertAlign,
+                NudgeX = source.NudgeX,
+                NudgeY = source.NudgeY,
+                EnableFog = source.EnableFog,
+                StartAnimation = source.StartAnimation,
+                AdjustCollisionAreaByFrame = source.AdjustCollisionAreaByFrame,
+                CollisionTypeByFrame = source.CollisionTypeByFrame,
+            };
+
+            if (source.FrameSpecified)
+                overrides.Frame = source.Frame is { } frame ? frame with { } : null;
+
+            if (source.AnimationKeySpecified)
+                overrides.AnimationKey = source.AnimationKey;
+
+            if (source.CollisionProfileNameSpecified)
+                overrides.CollisionProfileName = source.CollisionProfileName;
+
+            if (source.AdjustCollisionAreaSpecified)
+                overrides.AdjustCollisionArea = source.AdjustCollisionArea;
+
+            if (source.CollisionTypeSpecified)
+                overrides.CollisionType = source.CollisionType;
+
+            if (source.CollisionsEnabledSpecified)
+                overrides.CollisionsEnabled = source.CollisionsEnabled;
+        }
+
+        return new SpritePlacementDefinition
+        {
+            Id = placement.Id,
+            Nickname = placement.Nickname,
+            Position = placement.Position,
+            TemplateKey = placement.TemplateKey,
+            Overrides = overrides
+        };
+    }
+
+    private static string Signature(SpritePlacementDefinition value)
+    {
+        var overrides = value.Overrides;
+
+        return JsonConvert.SerializeObject(new
+        {
+            value.Nickname,
+            value.Position,
+            value.Overrides,
+            Flags = overrides is null ? null : new
+            {
+                overrides.FrameSpecified,
+                overrides.AnimationKeySpecified,
+                overrides.CollisionProfileNameSpecified,
+                overrides.AdjustCollisionAreaSpecified,
+                overrides.CollisionTypeSpecified,
+                overrides.CollisionsEnabledSpecified,
+            }
+        });
+    }
+
+    private static bool IsEmpty(SpriteOverrideDefinition overrides) =>
+        !overrides.FrameSpecified &&
+        !overrides.AnimationKeySpecified &&
+        !overrides.CollisionProfileNameSpecified &&
+        !overrides.AdjustCollisionAreaSpecified &&
+        !overrides.CollisionTypeSpecified &&
+        !overrides.CollisionsEnabledSpecified &&
+        overrides.RenderSize is null &&
+        overrides.Visible is null &&
+        overrides.ZOrder is null &&
+        overrides.Rotation is null &&
+        overrides.HorizAlign is null &&
+        overrides.VertAlign is null &&
+        overrides.NudgeX is null &&
+        overrides.NudgeY is null &&
+        overrides.EnableFog is null &&
+        overrides.StartAnimation is null &&
+        overrides.AdjustCollisionAreaByFrame is null &&
+        overrides.CollisionTypeByFrame is null;
+
+    public sealed class SceneLayerChoiceConverter : StringConverter
+    {
+        public override bool GetStandardValuesSupported(ITypeDescriptorContext? context) => true;
+        public override bool GetStandardValuesExclusive(ITypeDescriptorContext? context) => true;
+
+        public override StandardValuesCollection GetStandardValues(ITypeDescriptorContext? context) =>
+            new(context?.Instance is SpritePlacementProperties view
+                ? view._document.Definition.Layers.Select(layer => layer.ID).ToArray()
+                : Array.Empty<string>());
+    }
+}

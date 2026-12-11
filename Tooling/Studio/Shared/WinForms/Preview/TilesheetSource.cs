@@ -239,4 +239,8 @@ internal sealed class TilesheetSource : IDisposable
 
 internal readonly record struct FramePreview(
     Bitmap Image,
-    Rectangle SourceBounds);
+    Rectangle SourceBounds)
+{
+    /// <summary>Optional source-frame overlays; images remain borrowed from their source owner.</summary>
+    internal FrameOverlayGeometry? Overlays { get; init; }
+}

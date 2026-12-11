@@ -305,6 +305,7 @@ foreach ($group in $selectedGroups) {
         }
 
         $finalContent = Set-ChangelogTableOfContents -Content $finalContent
+        $finalContent = Set-ChangelogAsOf -ExistingContent $existingContent -Content $finalContent
 
         if ($PreviewOnly) {
             Write-Host "  (preview only)"

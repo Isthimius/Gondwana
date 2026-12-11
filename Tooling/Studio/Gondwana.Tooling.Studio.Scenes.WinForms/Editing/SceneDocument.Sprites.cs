@@ -1,13 +1,84 @@
 using Gondwana.Assets;
-using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Editing;
+using Newtonsoft.Json;
 
 namespace Gondwana.Tooling.Scenes.Editing;
 
 public sealed partial class SceneDocument
 {
+    /// <summary>Associates one exact GSPR member without creating a placement. An existing identical source is unchanged.</summary>
+    public bool AddSpriteSource(ResourceAddress template) => AddSpriteSources([template]) > 0;
+
+    /// <summary>Associates exact GSPR members in one undo step, rejecting all conflicts before changing the document.</summary>
+    public int AddSpriteSources(IEnumerable<ResourceAddress> templates)
+    {
+        ArgumentNullException.ThrowIfNull(templates);
+        var addresses = Definition.SpriteSources.ToDictionary(
+            source => source.TemplateKey,
+            source => AuthoringResourceResolver.SceneSpriteSource(source, BaseDirectory),
+            StringComparer.OrdinalIgnoreCase);
+        var additions = new List<SceneSpriteSourceDefinition>();
+
+        foreach (var template in templates)
+        {
+            ArgumentNullException.ThrowIfNull(template);
+
+            if (template.Location.AssetType != AssetTypes.SpriteDefinition || string.IsNullOrWhiteSpace(template.Member))
+                throw new ArgumentException("A sprite source requires an exact GSPR template member.", nameof(templates));
+
+            var address = template with { FieldPath = null };
+
+            if (addresses.TryGetValue(template.Member, out var existing))
+            {
+                if (existing != address)
+                    throw new InvalidDataException($"Template '{template.Member}' already refers to a different GSPR source.");
+
+                continue;
+            }
+
+            addresses.Add(template.Member, address);
+            var path = Path.GetRelativePath(BaseDirectory, template.Location.Path);
+            additions.Add(template.Location.AssetEntryName is { } entry
+                ? SceneSpriteSourceDefinition.Packed(template.Member, path, entry)
+                : SceneSpriteSourceDefinition.Loose(template.Member, path));
+        }
+
+        if (additions.Count == 0)
+            return 0;
+
+        using var edit = History.BeginTransaction(additions.Count == 1 ? "Add sprite source" : "Add sprite sources");
+
+        foreach (var source in additions)
+            History.Insert("Add sprite source", Definition.SpriteSources, Definition.SpriteSources.Count, source);
+
+        edit.Commit();
+        return additions.Count;
+    }
+
+    /// <summary>Counts placements using a template across every layer in the selected scene definition.</summary>
+    public int SpriteSourceUseCount(string templateKey) => Definition.Layers.Sum(layer => layer.Sprites.Count(placement =>
+        string.Equals(placement.TemplateKey, templateKey, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>Removes an unused source association without changing placements or deleting its file.</summary>
+    public bool RemoveSpriteSource(string templateKey)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(templateKey);
+        var source = Definition.SpriteSources.SingleOrDefault(item =>
+            string.Equals(item.TemplateKey, templateKey, StringComparison.OrdinalIgnoreCase));
+
+        if (source is null)
+            return false;
+
+        int used = SpriteSourceUseCount(templateKey);
+
+        if (used > 0)
+            throw new InvalidOperationException($"Template '{source.TemplateKey}' is used by {used} placement(s). Remove those placements before removing its source.");
+
+        return History.Remove("Remove sprite source", Definition.SpriteSources, source);
+    }
+
     /// <summary>Places a fresh instance and records its GSPR address in the same undo step.</summary>
     public SpritePlacementDefinition PlaceTemplate(SceneLayerDefinition layer, ResourceAddress template, System.Drawing.PointF position)
     {
@@ -15,46 +86,36 @@ public sealed partial class SceneDocument
             string.IsNullOrWhiteSpace(template.Member) || !float.IsFinite(position.X) || !float.IsFinite(position.Y))
             throw new ArgumentException("A placement requires a destination layer, template member and finite coordinates.");
 
-        var source = Definition.SpriteSources.SingleOrDefault(item =>
-            string.Equals(item.TemplateKey, template.Member, StringComparison.OrdinalIgnoreCase));
-
-        if (source is not null && AuthoringResourceResolver.SceneSpriteSource(source, BaseDirectory) != template with { FieldPath = null })
-            throw new InvalidDataException($"Template '{template.Member}' already refers to a different GSPR source.");
-
         using var edit = History.BeginTransaction("Place sprite template");
-
-        if (source is null)
-        {
-            var path = Path.GetRelativePath(BaseDirectory, template.Location.Path);
-            var added = template.Location.AssetEntryName is { } entry
-                ? SceneSpriteSourceDefinition.Packed(template.Member, path, entry)
-                : SceneSpriteSourceDefinition.Loose(template.Member, path);
-            History.Insert("Add template source", Definition.SpriteSources, Definition.SpriteSources.Count, added);
-        }
-
+        AddSpriteSource(template);
         var placement = new SpritePlacementDefinition { Id = Guid.NewGuid(), TemplateKey = template.Member, Position = position };
         History.Insert("Place sprite", layer.Sprites, layer.Sprites.Count, placement);
         edit.Commit();
         return placement;
     }
 
-    /// <summary>Adds an independent inline configuration to the selected layer.</summary>
-    public SpritePlacementDefinition PlaceInline(SceneLayerDefinition layer, System.Drawing.PointF position,
-        string? nickname = null, SpriteConfigurationDefinition? configuration = null)
+    /// <summary>Duplicates one owned placement on the same layer with independent overrides and a fresh identity.</summary>
+    public SpritePlacementDefinition DuplicatePlacement(
+        SceneLayerDefinition layer,
+        SpritePlacementDefinition placement,
+        System.Drawing.PointF position)
     {
-        if (!Definition.Layers.Contains(layer) || !float.IsFinite(position.X) || !float.IsFinite(position.Y))
-            throw new ArgumentException("A placement requires an owned layer and finite coordinates.");
+        if (!Definition.Layers.Contains(layer) || !layer.Sprites.Contains(placement) ||
+            string.IsNullOrWhiteSpace(placement.TemplateKey) || !float.IsFinite(position.X) || !float.IsFinite(position.Y))
+            throw new ArgumentException("Duplicating a sprite requires an owned placement, template key and finite coordinates.");
 
-        var placement = new SpritePlacementDefinition
+        var duplicate = new SpritePlacementDefinition
         {
             Id = Guid.NewGuid(),
+            Nickname = placement.Nickname,
+            TemplateKey = placement.TemplateKey,
             Position = position,
-            Nickname = nickname,
-            Configuration = configuration ?? new SpriteConfigurationDefinition()
+            Overrides = placement.Overrides is null
+                ? null
+                : JsonConvert.DeserializeObject<SpriteOverrideDefinition>(JsonConvert.SerializeObject(placement.Overrides))
         };
-
-        History.Insert("Place inline sprite", layer.Sprites, layer.Sprites.Count, placement);
-        return placement;
+        History.Insert("Duplicate sprite placement", layer.Sprites, layer.Sprites.IndexOf(placement) + 1, duplicate);
+        return duplicate;
     }
 
     /// <summary>Removes the selected placement from its owning layer.</summary>
@@ -76,7 +137,6 @@ public sealed partial class SceneDocument
         {
             placement.Nickname = values.Nickname;
             placement.Position = values.Position;
-            placement.Configuration = values.Configuration;
             placement.Overrides = values.Overrides;
         });
 

@@ -13,7 +13,8 @@ internal static class SourcePaneDrop
         AssetPackageCatalog packages,
         Func<Func<bool>> captureTarget,
         Func<ResourceAddress, AuthoringResourceResolver, Func<bool>, bool> import,
-        Action<string?> reportError)
+        Action<string?> reportError,
+        Func<ResourceDragData, bool>? sourceIsCurrent = null)
     {
         Wire(browser);
 
@@ -36,7 +37,7 @@ internal static class SourcePaneDrop
                     var current = captureTarget();
                     data.BeginRead();
 
-                    if (!current() || !Inside(e))
+                    if (!current() || sourceIsCurrent?.Invoke(data) == false || !Inside(e))
                         return;
 
                     hovering = data;
@@ -52,7 +53,7 @@ internal static class SourcePaneDrop
 
             surface.DragOver += (_, e) =>
                 e.Effect = hovering is not null && hovering.Matches(Read(e)) &&
-                           targetCurrent?.Invoke() == true && Inside(e)
+                           targetCurrent?.Invoke() == true && sourceIsCurrent?.Invoke(hovering) != false && Inside(e)
                     ? DragDropEffects.Copy
                     : DragDropEffects.None;
 
@@ -70,7 +71,8 @@ internal static class SourcePaneDrop
                 targetCurrent = null;
                 e.Effect = DragDropEffects.None;
 
-                if (data is null || current is null || !data.Matches(Read(e)) || !current() || !Inside(e))
+                if (data is null || current is null || !data.Matches(Read(e)) || !current() ||
+                    sourceIsCurrent?.Invoke(data) == false || !Inside(e))
                     return;
 
                 try
@@ -81,6 +83,7 @@ internal static class SourcePaneDrop
                     {
                         ResourceDragData<TilesheetFrameDrag> tilesheet => tilesheet.ResolveMember(surface, resolver),
                         ResourceDragData<AnimationDrag> animation => animation.Resolve(surface, resolver)?.Address,
+                        ResourceDragData<SpriteTemplateDrag> sprite => sprite.Resolve(surface, resolver)?.Address,
                         _ => null
                     };
 
@@ -96,7 +99,7 @@ internal static class SourcePaneDrop
                     bool Ready()
                     {
                         reads.Verify();
-                        return current() && Inside(e);
+                        return current() && sourceIsCurrent?.Invoke(data) != false && Inside(e);
                     }
                 }
                 catch (OperationCanceledException)
@@ -126,6 +129,7 @@ internal static class SourcePaneDrop
             {
                 (AssetTypes.TilesheetDefinition, ResourceDragData<TilesheetFrameDrag>) => data,
                 (AssetTypes.AnimationDefinition, ResourceDragData<AnimationDrag>) => data,
+                (AssetTypes.SpriteDefinition, ResourceDragData<SpriteTemplateDrag>) => data,
                 _ => null
             };
         }

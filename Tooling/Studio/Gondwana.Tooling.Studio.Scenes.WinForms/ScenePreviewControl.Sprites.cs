@@ -13,11 +13,56 @@ internal sealed partial class ScenePreviewControl
     private SpriteGesture? _spriteGesture;
     private (SceneSpriteVisual Visual, PointF Position)? _spriteGhost;
     private bool _showSprites = true;
+    private bool _placingSprite;
 
     internal event Func<SceneSpriteVisual?, bool>? SpriteSelected;
+    internal event Action<SceneSpriteVisual>? SpriteDoubleClicked;
     internal event Action<SceneSpriteVisual, PointF>? SpriteMoved;
     internal event Action? SpriteMoveCanceled;
     internal bool HasSpriteGesture => _spriteGesture is not null;
+    internal event Action<Point, bool>? SpritePlacementHovered;
+    internal event Action<Point, bool>? SpritePlacementRequested;
+    internal event Action? SpritePlacementCanceled;
+    internal bool HasSpritePlacement => _placingSprite;
+
+    internal void BeginSpritePlacement()
+    {
+        CancelGesture();
+        CancelSpriteGesture();
+        CancelSpritePlacement();
+        _placingSprite = true;
+        Cursor = Cursors.Cross;
+        Focus();
+    }
+
+    internal void CancelSpritePlacement()
+    {
+        if (!_placingSprite)
+            return;
+
+        _placingSprite = false;
+        SetSpriteGhost(null);
+        Cursor = Cursors.Default;
+        SpritePlacementCanceled?.Invoke();
+    }
+
+    private void HoverSpritePlacement(Point point, bool snap)
+    {
+        if (_placingSprite)
+            SpritePlacementHovered?.Invoke(point, snap);
+    }
+
+    private void UpdateSpritePlacementHover()
+    {
+        if (_placingSprite && IsHandleCreated)
+            HoverSpritePlacement(PointToClient(Cursor.Position), snap: (ModifierKeys & Keys.Alt) == 0);
+    }
+
+    private void RequestSpritePlacement(Point point, bool snap)
+    {
+        if (_placingSprite)
+            SpritePlacementRequested?.Invoke(point, snap);
+    }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal string? SpriteStatus { get; set; }
@@ -40,6 +85,7 @@ internal sealed partial class ScenePreviewControl
 
         if (!shown)
         {
+            CancelSpritePlacement();
             CancelSpriteGesture();
             SelectSprite(null);
             SpriteSelected?.Invoke(null);
@@ -122,6 +168,25 @@ internal sealed partial class ScenePreviewControl
         }
 
         return null;
+    }
+
+    /// <summary>Opens the selected sprite's placement editor without starting a move gesture.</summary>
+    protected override void OnMouseDoubleClick(MouseEventArgs e)
+    {
+        base.OnMouseDoubleClick(e);
+
+        if (e.Button != MouseButtons.Left || _placingSprite || _spriteGhost is not null)
+            return;
+
+        var sprite = HitSprite(e.Location);
+
+        if (sprite is null)
+            return;
+
+        CancelSpriteGesture();
+        SelectSprite(sprite);
+        SpriteSelected?.Invoke(sprite);
+        SpriteDoubleClicked?.Invoke(sprite);
     }
 
     private bool TryStartSpriteGesture(Point point)

@@ -83,7 +83,7 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 - **Animations** — physical GANI sources, animation-key members, and a horizontal strip of the selected cycle’s frames.
 - **Selection preview** — the selected grid cell’s frame or animation, or a static composite of a cell selection, identified by a blue Scene selection header.
 - **Paint source preview** — the active tilesheet frame or animation used by painting, identified by an amber Paint source header.
-- **Scene Layer properties** — selected scene or layer properties.
+- **Properties** — selected scene, layer, or sprite placement properties.
 - **Tile properties** — selected grid cell state.
 - **Validation** — structural errors and authoring-source diagnostics.
 
@@ -126,11 +126,11 @@ size, and zero-based frame numbers. Thumbnails preserve aspect ratio, use
 nearest-neighbor scaling, and show transparency over a checkerboard. Frames are
 loaded on demand, including for large regions; missing artwork remains selectable.
 
-Select a thumbnail to choose the paint source. Double-click it (or press Enter)
-to assign its logical tilesheet/region/X/Y reference to the selected scene tile.
+Select a thumbnail to choose the paint source. Double-click it (or press Enter),
+or use **Assign**, to assign its logical tilesheet/region/X/Y reference to every
+selected scene cell.
 Drag a thumbnail to a scene or animation target using its exact loose or packed
-source identity. Apply and erase selection buttons are available in both
-**Tile properties** and **Selection preview**.
+source identity.
 The GSCN runtime still resolves frame references through the tilesheet registry.
 
 The default layout places Tilesheets below Scene structure to give the grid room.
@@ -140,8 +140,8 @@ the new default. Browsing, selection, and source reloads do not edit the documen
 ## Animation sources
 
 **Add GANI…** loads a loose `.gani` definition and records its logical
-animation key plus authoring path. Double-click an animation, or use **Assign**,
-to set the selected tile's `AnimationKey` and initial `Frame` to the first frame
+animation key plus authoring path. Double-click an animation, press Enter, or use
+**Assign** to set every selected cell's `AnimationKey` and initial `Frame` to the first frame
 of that animation. This replaces an existing frame assignment; if no GANI frame
 is available, the existing frame is left intact.
 
@@ -195,13 +195,21 @@ use the same replacement rules: GANI sets the animation key and first frame; GTS
 sets the static frame and clears the animation key. Unrelated tile properties are
 preserved, and each operation can be undone.
 
-Both **Tile properties** and **Selection preview** have matching icon-only apply
-and erase buttons. **Apply Paint source to Scene selection** uses the active GTS
-or GANI paint source for every selected cell, including a single-cell selection.
-**Erase selection** removes every selected cell's authored tile data, including
-static frames and assigned animations. Each action is one Undo operation.
-These names appear as tooltips. Both Apply buttons are disabled until a valid
-frame or animation is selected as the paint source.
+**Paint source preview** has the icon-only **Apply Paint source to Scene selection**
+button. It uses the active GTS frame or GANI animation for every selected cell,
+including empty cells and a single-cell selection. It is enabled only while a
+valid paint source is selected.
+
+**Tilesheets** and **Animations** each have an icon-and-text **Assign** button for
+the same operation. Only the pane supplying the active paint source enables its
+Assign button: a selected GTS frame for Tilesheets, or a selected animation key
+for Animations. Selecting a physical GANI file does not select a paintable cycle.
+
+**Selection preview** retains the icon-only **Erase selection** button. It removes
+every selected cell's authored tile data, including static frames, assigned
+animations, and other tile settings. **Tile properties** also retains its Apply
+and Erase buttons. Each assignment or erase is one Undo operation, and the full
+cell selection remains highlighted after editing and undo/redo.
 
 **Bulk Update**, in **Tile properties**, edits checked properties on authored tiles in a multi-cell
 selection. It is disabled for a single cell or a selection with no authored tiles.
@@ -233,8 +241,8 @@ paths are stored relative to the GSCN whenever possible and are rebased by
 through the [shared authoring resolver](../../Gondwana.Tooling.Assets/README.md).
 An animation's explicit tilesheet source is respected even if the scene declares
 a different source with the same logical name. Missing packed dependencies produce
-warnings instead of falling back to loose duplicates. **Reload sources** refreshes
-the loaded definitions and images without changing source metadata or dirty state.
+warnings instead of falling back to loose duplicates. Host-requested source reloads
+refresh loaded definitions and images without changing source metadata or dirty state.
 
 For older GSCN files that have logical references but no authoring-source
 metadata, the editor performs conservative same-directory recovery:
@@ -331,11 +339,73 @@ outline continues to mark the fixed grid cell. Source GTS thumbnails and source
 atlas slicing are unchanged. GSCN stores the orientation per tile, with Identity
 as the default for older documents.
 
-## Place and move sprites
+## Sprite sources and placements
 
-**Show Sprites** displays visible placements from the selected GSCN. Select the destination layer, then use **Placements** to add an inline sprite or select a template from a loose GSPR or GAF. Using **Drag template** on an open GSPR's Template preview toolbar creates a fresh placement in Studio or between standalone tools. Save template changes before dragging between applications. Repeated drops create independent IDs. The scene records the source archive, entry and logical template key when applicable.
+The **Sprites** pane sits beside **Tilesheets** and **Animations**. It lists the
+GSPR template members associated with the selected scene definition, including
+unresolved templates referenced by existing placements. Entries show the logical
+template key, exact loose file or typed GAF entry, thumbnail, and placement count
+across every layer. Missing, unreadable, and ambiguous sources remain visible with
+diagnostics.
 
-Use the placement menu to edit an instance, including invisible placements. Change its nickname, layer, position, inline properties or individual template overrides. Resetting an override restores inheritance. Dragging a visible sprite moves it on its layer. Hold **Alt** for fractional coordinates. Placement edits, removal, undo, redo and save belong to the GSCN document.
+Use **Add GSPR…** or **Add from GAF…** to select source members. Adding a source is
+an undoable edit to the scene's `SpriteSources` collection; Save persists it even
+when no instance uses that template yet. Adding the same member from the same
+source again is a no-op. A different source claiming the same case-insensitive
+template key reports a conflict. **Remove** removes an unused association; its
+tooltip explains when placements still use it. Removing a placement retains its
+source for reuse.
+
+Selecting a template shows its preview with Fit/zoom and animation Play/Pause.
+These controls change only preview state. **Open source**, or double-clicking a
+template, opens the exact document and selects its member. Studio activates an
+existing document tab when available. The standalone Scene editor launches Studio
+for this command so packed and loose members use the same complete editing and
+save workflow; an unavailable Studio installation is reported.
+
+Select a destination layer, select a valid template, and click **Place**. Move the
+pointer over **Scene preview** to position its ghost, then click to create one
+instance. **Escape** cancels. Dragging a source row into Scene preview uses the
+same placement rules. **Drag template** in an open GSPR editor also works in
+Studio and between standalone tools; save changes before dragging between
+applications. Default placement snaps to the layer grid; hold **Alt** for
+fractional coordinates. Each placement receives a fresh ID. Importing an
+unassociated template and placing it is one Undo action.
+
+**Scene structure** lists each instance under its owning layer, including hidden
+and unresolved instances. Selecting a visible sprite in Scene preview selects
+its tree node and owning layer; selecting its node selects the same instance.
+The instance context menu provides **Edit placement**, **Duplicate placement**,
+**Remove placement**, and **Select template source**. Duplication keeps the same
+template and copies instance overrides independently, with a fresh ID and a
+one-cell offset in both grid directions.
+
+Selecting a sprite in **Scene structure** or **Scene preview** displays that
+sprite's own properties in the shared **Properties** pane, not the owning layer's.
+Values are grouped under Identity, Placement, Source, Animation, Rendering,
+Alignment, and Collision. Inherited values are shown alongside instance
+overrides; explicitly overridden values can be reset to inherit from GSPR.
+Double-click a sprite in either view, or choose **Edit placement**, to open one
+categorized editor instead of separate Placement, Overrides, and Effective tabs.
+This editor stages its changes until Apply; Cancel leaves the document unchanged.
+**Frame** uses a thumbnail-and-text dropdown of GTS frames associated with the
+referenced template, with read-only expanded coordinates and region names. Choosing
+**(none)** explicitly clears the instance's frame; right-click a property
+(including an expanded frame or size field) and choose **Reset to template**
+to restore inheritance instead. Reset remains visible but disabled for
+properties that already inherit from the template. Overridden properties also
+receive a subtle accent-tinted row background and a small curved-arrow reset
+glyph at the right edge of their name cell; clicking the glyph restores that
+property from the template with the same undoable action as the context menu.
+Inherited properties have neither the tint nor the glyph. These visual cues
+apply to both the docked Properties pane and the Sprite placement dialog.
+**AdjustCollisionArea** expands to inline Top, Right, Bottom, and Left insets,
+read-only when frame-following is enabled. The old separate Set frame, Edit
+collision insets, Inherit, and Clear optional value buttons are gone.
+**Show Sprites** on Scene preview controls their display. Dragging a visible
+sprite moves it on its owning layer. Placement edits, source associations,
+removal, undo, redo, and save belong to GSCN. GSPR owns reusable configuration;
+GSCN owns placements, exact template-source references, and instance overrides.
 
 ## Scene Preview and View Scene
 

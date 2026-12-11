@@ -11,8 +11,25 @@ public sealed partial class SceneEditorControl
 {
     private readonly AnimationPreviewControl _paintSourcePreview = new() { AccessibleName = "Active paint source" };
     private readonly ToolStripButton _paintSourcePlay = new("Play") { Enabled = false };
+    private readonly List<(ToolStripButton Button, PaintSourceKind? RequiredSource)> _applyToSelectionButtons = [];
     private SceneAnimationSource? _paintSourceAnimation;
     private bool _paintSourcePlaybackRequested = true;
+
+    private void UpdateApplyToSelectionCommands()
+    {
+        bool hasFrame = _paintSourceKind == PaintSourceKind.Frame && SelectedPaintFrame() is not null;
+        bool hasAnimation = _paintSourceKind == PaintSourceKind.Animation && SelectedPaintAnimation() is not null;
+
+        foreach (var (button, requiredSource) in _applyToSelectionButtons)
+        {
+            button.Enabled = requiredSource switch
+            {
+                PaintSourceKind.Frame => hasFrame,
+                PaintSourceKind.Animation => hasAnimation,
+                _ => hasFrame || hasAnimation
+            };
+        }
+    }
 
     private ToolStrip BuildPaintSourcePreviewToolbar()
     {
@@ -21,6 +38,8 @@ public sealed partial class SceneEditorControl
             _paintSourcePreview,
             _paintSourcePlay,
             playing => _paintSourcePlaybackRequested = playing);
+        bar.Items.Add(new ToolStripSeparator());
+        AddApplyToSelectionCommand(bar);
         _paintSourcePreview.VisibleChanged += (_, _) => UpdatePaintSourcePreviewVisibility();
         return bar;
     }
@@ -90,7 +109,14 @@ public sealed partial class SceneEditorControl
         ToolStripButton play,
         Action<bool> playbackChanged)
     {
-        var bar = new PaneToolStrip(name);
+        var bar = new PaneToolStrip(name)
+        {
+            LayoutStyle = ToolStripLayoutStyle.Flow,
+            AutoSize = true,
+            CanOverflow = false,
+            ShowItemToolTips = true
+        };
+        ((FlowLayoutSettings)bar.LayoutSettings!).WrapContents = true;
 
         play.Click += (_, _) =>
         {

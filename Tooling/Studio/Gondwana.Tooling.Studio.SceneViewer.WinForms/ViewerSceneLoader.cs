@@ -111,9 +111,9 @@ internal sealed class ViewerSceneLoader
 
         var tiles = definition.Layers.SelectMany(layer => layer.Tiles).ToList();
         var sheets = tiles.Select(tile => tile.Frame?.Tilesheet).Concat(placements.Select(placement =>
-            placement.Configuration?.Frame?.Tilesheet ?? placement.Overrides?.Frame?.Tilesheet));
+            placement.Overrides?.Frame?.Tilesheet));
         var animations = tiles.Select(tile => tile.AnimationKey).Concat(placements.Select(placement =>
-            placement.Configuration?.AnimationKey ?? placement.Overrides?.AnimationKey));
+            placement.Overrides?.AnimationKey));
 
         foreach (var name in sheets.OfType<string>().Distinct(StringComparer.Ordinal))
         {

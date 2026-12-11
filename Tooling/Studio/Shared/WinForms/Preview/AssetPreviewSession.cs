@@ -239,23 +239,23 @@ internal sealed class AssetPreviewSession : IDisposable
             foreach (var placement in layer.Sprites)
             {
                 Check();
-                SpriteDefinition? template = null;
-                AssetLocation? location = null;
 
-                if (placement.TemplateKey is { } key)
+                if (string.IsNullOrWhiteSpace(placement.TemplateKey))
                 {
-                    if (!templates.TryGetValue(key, out var selected))
-                        continue;
-
-                    (location, template) = (selected.Address.Location, selected.Definition);
+                    content.Metadata += $"\nSprite placement on layer '{layer.ID}' requires a GSPR template key.";
+                    continue;
                 }
 
-                var settings = placement.Configuration ?? (template is null ? null : placement.Overrides?.Apply(template) ?? template);
-
-                if (settings?.Visible != true)
+                if (!templates.TryGetValue(placement.TemplateKey, out var selected))
                     continue;
 
-                var artwork = renderer.SpriteArtwork.Find(location, template, settings, Packages,
+                var template = selected.Definition;
+                var settings = placement.Overrides?.Apply(template) ?? template;
+
+                if (!settings.Visible)
+                    continue;
+
+                var artwork = renderer.SpriteArtwork.Find(selected.Address.Location, template, settings, Packages,
                     key => sheets.FirstOrDefault(sheet => sheet.Definition.Name == key),
                     key => animations.FirstOrDefault(animation => string.Equals(animation.Definition.Key, key, StringComparison.OrdinalIgnoreCase)),
                     (_, _) => null,
@@ -276,7 +276,7 @@ internal sealed class AssetPreviewSession : IDisposable
         var sources = scene.SpriteSources.ToLookup(source => source.TemplateKey, StringComparer.OrdinalIgnoreCase);
         ILookup<string, (ResourceAddress Address, SpriteDefinition Definition)>? packed = null;
         var keys = scene.Layers.SelectMany(layer => layer.Sprites).Select(sprite => sprite.TemplateKey)
-            .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
+            .OfType<string>().Where(key => !string.IsNullOrWhiteSpace(key)).Distinct(StringComparer.OrdinalIgnoreCase);
 
         foreach (var key in keys)
         {

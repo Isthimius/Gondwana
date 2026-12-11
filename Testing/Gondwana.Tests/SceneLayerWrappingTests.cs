@@ -10,6 +10,7 @@ namespace Gondwana.Tests;
 /// <summary>
 /// Contains regression tests for scene layer wrapping.
 /// </summary>
+[Collection("Global engine state")]
 public sealed class SceneLayerWrappingTests
 {
     /// <summary>

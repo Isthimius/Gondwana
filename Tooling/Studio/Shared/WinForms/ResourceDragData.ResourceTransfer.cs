@@ -23,6 +23,35 @@ public abstract partial class ResourceDragData
 
     private static readonly object SavedTemplateSession = new();
     private ResourceTransfer? _importedResource;
+    private bool _savedTemplateSource;
+
+    /// <summary>Whether a template drag resolves saved content instead of carrying a live editor session.</summary>
+    internal bool IsSavedTemplateSource => _savedTemplateSource || _importedResource?.Type == AssetTypes.SpriteDefinition;
+
+    /// <summary>Creates a saved GSPR drag, deferring an unspecified logical member until release.</summary>
+    internal static ResourceDragData<SpriteTemplateDrag> CreateSavedTemplateSource(
+        ResourceAddress address,
+        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?>? selectMember = null)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+
+        if (address.Location.AssetType != AssetTypes.SpriteDefinition ||
+            address.Member is not null && string.IsNullOrWhiteSpace(address.Member) ||
+            address.Member is null && selectMember is null)
+            throw new ArgumentException("A saved template drag requires a GSPR member or a member picker.", nameof(address));
+
+        var source = address.Member is not null
+            ? new ResourceDragData<SpriteTemplateDrag>(new SpriteTemplateDrag(address, SavedTemplateSession, 0))
+            : new ResourceDragData<SpriteTemplateDrag>(
+                address,
+                (owner, resolver) => selectMember!(owner, resolver) is { } selected
+                    ? new SpriteTemplateDrag(selected, SavedTemplateSession, 0)
+                    : null,
+                selectMember!);
+        source._savedTemplateSource = true;
+        source.WriteSavedTemplateTransfer(address);
+        return source;
+    }
 
     /// <summary>Creates a saved tilesheet source drag without inventing a frame assignment.</summary>
     internal static ResourceDragData<TilesheetFrameDrag> CreateTilesheetSource(ResourceAddress address)

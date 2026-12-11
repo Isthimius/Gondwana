@@ -38,7 +38,7 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
                 .Where(item => string.Equals(item.AnimationKey, key, StringComparison.OrdinalIgnoreCase))
                 .SingleOrDefault();
 
-            if (sceneAnimation(key) is { } authored && SceneAnimationSource.FirstPreviewFrame(authored.Definition) is
+            if (source is null && sceneAnimation(key) is { } authored && SceneAnimationSource.FirstPreviewFrame(authored.Definition) is
                 { } sceneFrame)
                 return Artwork(
                            authored.FindTilesheet(sceneFrame.Tilesheet) ?? sceneSheet(sceneFrame.Tilesheet),

@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Numerics;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
@@ -61,8 +62,10 @@ public sealed class SpriteAnimationGsprTests
             key,
             hideTileOnCycleEnd: true);
 
-        var originalA = SpriteManager.Instance.CreateSprite(layer, sheet.GetFrame(0, 0), "animated-a");
-        var originalB = SpriteManager.Instance.CreateSprite(layer, sheet.GetFrame(0, 0), "animated-b");
+        var template = SpriteManager.Instance.CreateTemplate("animated-origin-" + Guid.NewGuid());
+        template.Frame = sheet.GetFrame(0, 0);
+        var originalA = SpriteManager.Instance.CreateSprite(template, layer, Vector2.Zero, "animated-a");
+        var originalB = SpriteManager.Instance.CreateSprite(template, layer, Vector2.Zero, "animated-b");
         var restored = new List<Sprite>();
 
         try
@@ -78,9 +81,14 @@ public sealed class SpriteAnimationGsprTests
             Assert.DoesNotContain("\"Animator\"", json);
             Assert.Contains("\"AnimationKey\"", json);
             var persisted = SceneDefinitionSerializer.Instance.FromJson(json);
-            Assert.All(persisted.Layers[0].Sprites, entry => Assert.Equal(key, entry.Configuration!.AnimationKey));
-            Assert.True(persisted.Layers[0].Sprites[0].Configuration!.StartAnimation);
-            Assert.False(persisted.Layers[0].Sprites[1].Configuration!.StartAnimation);
+            Assert.All(persisted.Layers[0].Sprites, entry =>
+            {
+                Assert.Equal(template.Key, entry.TemplateKey);
+                Assert.Equal(key, entry.Overrides!.AnimationKey);
+            });
+
+            Assert.True(persisted.Layers[0].Sprites[0].Overrides!.StartAnimation);
+            Assert.Null(persisted.Layers[0].Sprites[1].Overrides!.StartAnimation);
 
             using var copy = SceneDefinitionSerializer.Instance.ToScene(persisted);
             restored.AddRange(SpriteManager.Instance.AllSprites.Where(sprite => sprite.SceneLayer.Scene == copy));
@@ -105,6 +113,8 @@ public sealed class SpriteAnimationGsprTests
             {
                 SpriteManager.Instance.RemoveImmediately(sprite);
             }
+
+            SpriteManager.Instance.RemoveTemplate(template);
         }
     }
 
@@ -125,25 +135,31 @@ public sealed class SpriteAnimationGsprTests
 
         var key = "known-" + Guid.NewGuid();
         using var registered = new Cycle(new FrameSequence(sheet.GetFrame(0, 0)), .1, key);
+        var template = SpriteManager.Instance.CreateTemplate("rollback-animation-" + Guid.NewGuid());
+        template.Frame = sheet.GetFrame(0, 0);
+        template.AnimationKey = key;
+        template.StartAnimation = true;
         var definition = SceneDefinitionSerializer.Instance.FromScene(scene);
         definition.ID += "-rollback";
 
-        foreach (var name in new[] { "first", "second" })
-            definition.Layers[0].Sprites.Add(new()
-            {
-                Nickname = name,
-                Configuration = new()
+        try
+        {
+            foreach (var name in new[] { "first", "second" })
+                definition.Layers[0].Sprites.Add(new()
                 {
-                    Frame = new() { Tilesheet = sheet.Name, RegionName = sheet.DefaultRegion.Name },
-                    AnimationKey = key,
-                    StartAnimation = true
-                }
-            });
+                    Nickname = name,
+                    TemplateKey = template.Key
+                });
 
-        definition.Layers[0].Sprites[1].Configuration!.AnimationKey = "missing-" + Guid.NewGuid();
-        var before = SpriteManager.Instance.AllSprites.ToArray();
-        Assert.Throws<InvalidDataException>(() => SceneDefinitionSerializer.Instance.ToScene(definition));
-        Assert.Equal(before, SpriteManager.Instance.AllSprites);
+            definition.Layers[0].Sprites[1].Overrides = new() { AnimationKey = "missing-" + Guid.NewGuid() };
+            var before = SpriteManager.Instance.AllSprites.ToArray();
+            Assert.Throws<InvalidDataException>(() => SceneDefinitionSerializer.Instance.ToScene(definition));
+            Assert.Equal(before, SpriteManager.Instance.AllSprites);
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveTemplate(template);
+        }
     }
 
     [Fact]

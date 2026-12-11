@@ -264,12 +264,12 @@ public sealed partial class SceneEditorTests
     public void SceneEditingToolbarsWrapCommandsWithinNarrowPanes() => WithResourceDropEditor((editor, _, _) =>
     {
         foreach (var bar in Descendants(editor).OfType<ToolStrip>()
-                     .Where(strip => strip.Name is "GscnTileToolbar" or "GscnSelectionPreviewToolbar"))
+                     .Where(strip => strip.Name is "GscnTileToolbar" or "GscnSelectionPreviewToolbar" or "GscnPaintSourcePreviewToolbar"))
         {
             Assert.Equal(ToolStripLayoutStyle.Flow, bar.LayoutStyle);
             Assert.False(bar.CanOverflow);
-            bar.MaximumSize = new Size(180, 0);
-            bar.Width = 180;
+            bar.MaximumSize = new Size(140, 0);
+            bar.Width = 140;
             bar.PerformLayout();
             var buttons = bar.Items.OfType<ToolStripButton>().ToArray();
             Assert.True(buttons.Select(button => button.Bounds.Top).Distinct().Count() > 1,

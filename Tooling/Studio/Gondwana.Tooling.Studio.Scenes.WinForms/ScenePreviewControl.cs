@@ -181,6 +181,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
 
         Invalidate();
         ZoomChanged?.Invoke();
+        UpdateSpritePlacementHover();
     }
 
     internal void ZoomIn() =>
@@ -243,6 +244,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
     /// <inheritdoc/>
     protected override void OnHandleDestroyed(EventArgs e)
     {
+        CancelSpritePlacement();
         CancelSpriteGesture();
         Application.RemoveMessageFilter(this);
         base.OnHandleDestroyed(e);
@@ -293,6 +295,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
         base.OnScroll(se);
         UpdateOffset();
         Invalidate();
+        UpdateSpritePlacementHover();
     }
 
     /// <inheritdoc/>
@@ -307,6 +310,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
         {
             UpdateOffset();
             Invalidate();
+            UpdateSpritePlacementHover();
         }
     }
 
@@ -421,6 +425,12 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
 
         if (e.Button != MouseButtons.Left || _definition is null)
             return;
+
+        if (HasSpritePlacement)
+        {
+            RequestSpritePlacement(e.Location, snap: (ModifierKeys & Keys.Alt) == 0);
+            return;
+        }
 
         UpdateOffset();
 
@@ -786,6 +796,12 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
     {
         base.OnMouseMove(e);
 
+        if (HasSpritePlacement)
+        {
+            HoverSpritePlacement(e.Location, snap: (ModifierKeys & Keys.Alt) == 0);
+            return;
+        }
+
         if (HasSpriteGesture)
         {
             if ((e.Button & MouseButtons.Left) == 0)
@@ -842,6 +858,15 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
         }
     }
 
+    /// <inheritdoc/>
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+
+        if (HasSpritePlacement)
+            SetSpriteGhost(null);
+    }
+
     private void FinishGesture(bool cancel)
     {
         if (!HasGesture)
@@ -875,6 +900,12 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
     /// <inheritdoc/>
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (keyData == Keys.Escape && HasSpritePlacement)
+        {
+            CancelSpritePlacement();
+            return true;
+        }
+
         if (keyData == Keys.Escape && HasSpriteGesture)
         {
             CancelSpriteGesture();
@@ -943,6 +974,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
             AutoScrollPosition = Point.Empty;
             _offset = Point.Empty;
             Invalidate();
+            UpdateSpritePlacementHover();
             return;
         }
 
@@ -966,6 +998,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
 
         UpdateOffset();
         Invalidate();
+        UpdateSpritePlacementHover();
     }
 
     private void UpdateOffset()

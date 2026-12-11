@@ -187,18 +187,10 @@ public static class SceneDefinitionValidator
                 if (!float.IsFinite(placement.Position.X) || !float.IsFinite(placement.Position.Y))
                     errors.Add($"{label}: sprite Position must be finite.");
 
-                if ((placement.TemplateKey is null) == (placement.Configuration is null) ||
-                    placement.TemplateKey is not null && string.IsNullOrWhiteSpace(placement.TemplateKey))
-                    errors.Add($"{label}: supply exactly one nonblank TemplateKey or inline Configuration.");
+                if (string.IsNullOrWhiteSpace(placement.TemplateKey))
+                    errors.Add($"{label}: sprite placement requires a nonblank TemplateKey.");
 
-                if (placement.Configuration is { } inline)
-                {
-                    if (placement.Overrides is not null)
-                        errors.Add($"{label}: inline sprite configuration cannot have Overrides.");
-
-                    SpriteDefinitionValidator.ValidateConfiguration(inline, label, errors);
-                }
-                else if (placement.Overrides is { } overrides)
+                if (placement.Overrides is { } overrides)
                 {
                     // Structure can be checked without loading templates. Inherited animation may satisfy startup.
                     var baseline = new SpriteConfigurationDefinition { AnimationKey = "inherited" };

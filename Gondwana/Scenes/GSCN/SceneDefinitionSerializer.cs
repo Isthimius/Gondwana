@@ -5,6 +5,7 @@ using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Serialization;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Gondwana.Scenes.GSCN;
 
@@ -117,6 +118,7 @@ public sealed partial class SceneDefinitionSerializer
     /// <param name="scene">The runtime content to capture, without modification.</param>
     /// <param name="includeAuthoringReferences">Whether to traverse dependency provenance for optional authoring sources.</param>
     /// <returns>A definition retaining all logical runtime dependencies.</returns>
+    /// <exception cref="InvalidDataException">A sprite has no originating template or its exact template is no longer registered.</exception>
     public SceneDefinition FromScene(Scene scene, bool includeAuthoringReferences)
     {
         ArgumentNullException.ThrowIfNull(scene);
@@ -178,8 +180,8 @@ public sealed partial class SceneDefinitionSerializer
         var dependencies = definition.Layers.SelectMany(layer => layer.Tiles)
             .Select(tile => (Sheet: tile.Frame?.Tilesheet, Animation: tile.AnimationKey))
             .Concat(placements.Select(placement => (
-                placement.Configuration?.Frame?.Tilesheet ?? placement.Overrides?.Frame?.Tilesheet,
-                placement.Configuration?.AnimationKey ?? placement.Overrides?.AnimationKey)));
+                placement.Overrides?.Frame?.Tilesheet,
+                placement.Overrides?.AnimationKey)));
 
         foreach (var (sheet, animation) in dependencies)
         {
@@ -228,7 +230,8 @@ public sealed partial class SceneDefinitionSerializer
     /// <summary>
     /// Materializes a runtime scene from a GSCN definition.
     /// Referenced tilesheets must already be registered in <see cref="TilesheetRegistry"/>,
-    /// and referenced animation keys must already exist in the GANI/cycle registry.
+    /// referenced animation keys must already exist in the GANI/cycle registry,
+    /// and sprite templates must already be registered in <see cref="SpriteManager"/>.
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The resulting scene.</returns>
@@ -331,8 +334,10 @@ public sealed partial class SceneDefinitionSerializer
 
         try
         {
+            var member = JObject.Parse(json);
+            RejectLegacySpriteConfigurations(member);
             var definition = DefinitionDocumentJson.DeserializeMember<SceneDefinition>(
-                Newtonsoft.Json.Linq.JObject.Parse(json), Settings, runtimeOnly, out bool discardedSources,
+                member, Settings, runtimeOnly, out bool discardedSources,
                 nameof(SceneDefinition.TilesheetSources), nameof(SceneDefinition.AnimationSources), nameof(SceneDefinition.SpriteSources));
 
             if (definition is null)
@@ -396,6 +401,29 @@ public sealed partial class SceneDefinitionSerializer
                 : sourceDescription;
 
             throw new InvalidDataException($"Failed to deserialize {source}.", ex);
+        }
+    }
+
+    private static void RejectLegacySpriteConfigurations(JObject definition)
+    {
+        var layers = definition.Properties()
+            .Where(property => string.Equals(property.Name, nameof(SceneDefinition.Layers), StringComparison.OrdinalIgnoreCase))
+            .Select(property => property.Value).OfType<JArray>()
+            .SelectMany(array => array.OfType<JObject>());
+
+        foreach (var layer in layers)
+        {
+            var placements = layer.Properties()
+                .Where(property => string.Equals(property.Name, nameof(SceneLayerDefinition.Sprites), StringComparison.OrdinalIgnoreCase))
+                .Select(property => property.Value).OfType<JArray>()
+                .SelectMany(array => array.OfType<JObject>());
+
+            foreach (var placement in placements)
+            {
+                if (placement.Properties().Any(property => string.Equals(property.Name, "Configuration", StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidDataException(
+                        $"GSCN sprite placement '{placement.Path}' uses unsupported Configuration. Supply a nonblank TemplateKey and optional Overrides instead.");
+            }
         }
     }
 

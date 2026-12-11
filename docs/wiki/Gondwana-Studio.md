@@ -493,7 +493,9 @@ The importer analyzes before writing, reports diagnostics, stages output, and va
 
 ## Scene Viewer integration
 
-In **Scene Preview**, select a layer and drag a saved GSPR template onto it. Repeat the drop for additional actors. **Placements** also supports inline sprites and explicit template overrides. Moving or removing a placement edits the destination scene and uses its undo history. See [visual sprite placement](GSCN-Files#visual-sprite-placement).
+The scene editor's **Sprites** pane manages the selected scene definition's GSPR template sources beside **Tilesheets** and **Animations**. Add exact members from loose GSPR files or typed GAF entries, inspect their preview and usage counts, and open their exact source document. Source associations are saved in the GSCN and use its undo history.
+
+Select a destination layer and a template, click **Place**, then click **Scene preview**, or drag a template into the preview. **Escape** cancels pending placement; **Alt** allows fractional grid coordinates. Each scene sprite appears beneath its owning layer in **Scene structure**, where you can edit, duplicate, remove, or select its template source. Source removal is disabled while instances use it. Every instance references a GSPR template and may supply explicit overrides. See [visual sprite placement](GSCN-Files#visual-sprite-placement).
 
 The reusable GSCN editor includes **View Scene**, so the command is available in Studio as well as the standalone Scene editor.
 

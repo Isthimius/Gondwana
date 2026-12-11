@@ -44,7 +44,11 @@ public sealed partial class SceneEditorControl
 
     private void AssignSelectedSourceFrame()
     {
-        if (SelectedPaintFrame() is { } frame)
-            AssignFrame(frame);
+        if (SelectedPaintFrame() is null)
+            return;
+
+        _paintSourceKind = PaintSourceKind.Frame;
+        UpdatePaintSourceLabel();
+        EditSelectedCells(erase: false);
     }
 }

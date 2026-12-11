@@ -878,7 +878,6 @@ public sealed partial class SceneEditorTests
             var placement = Assert.Single(layer.Sprites);
             Assert.Equal("heroes.selected", placement.TemplateKey);
             Assert.NotEqual(Guid.Empty, placement.Id);
-            Assert.Null(placement.Configuration);
             Assert.Null(placement.Overrides);
             Assert.Equal(address, AuthoringResourceResolver.SceneSpriteSource(
                 Assert.Single(document.Definition.SpriteSources), document.BaseDirectory));

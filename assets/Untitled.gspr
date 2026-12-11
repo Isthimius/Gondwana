@@ -33,8 +33,9 @@
       "NudgeY": 0,
       "RenderSize": "0, 0",
       "EnableFog": false,
-      "AdjustCollisionAreaByFrame": false,
-      "CollisionTypeByFrame": false
+      "AdjustCollisionAreaByFrame": true,
+      "CollisionType": "None",
+      "CollisionTypeByFrame": true
     },
     {
       "Key": "sprite",

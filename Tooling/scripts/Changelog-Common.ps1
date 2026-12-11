@@ -6,6 +6,62 @@ $ChangelogTagPattern = '^' + $ChangelogVersionPattern + '$'
 $ChangelogPrereleaseTagPattern = '^v?\d+\.\d+\.\d+-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*$'
 $ChangelogHeadingPattern = '(?m)^#[ \t]+(?:\[(?<Version>Unreleased|' + $ChangelogVersionPattern + ')\]|(?<Version>' + $ChangelogVersionPattern + '))(?=[ \t\r\n]|$)[^\r\n]*(?:\r?\n|$)'
 
+function Set-ChangelogAsOf {
+    param(
+        [AllowEmptyString()][string]$ExistingContent,
+        [AllowEmptyString()][string]$Content,
+        [DateTimeOffset]$AsOfUtc = [DateTimeOffset]::UtcNow
+    )
+
+    $textLineOffsets = [System.Collections.Generic.HashSet[int]]::new()
+    $null = Get-ChangelogMarkdownHeadings -Content $Content -TextLineOffsets $textLineOffsets
+    $heading = [regex]::Matches($Content, $ChangelogHeadingPattern) |
+        Where-Object { $textLineOffsets.Contains($_.Index) } |
+        Select-Object -First 1
+    if ($null -eq $heading) {
+        return $Content
+    }
+
+    # Only the file header is generated metadata. Released sections may contain
+    # the same words and must remain byte-for-byte authoritative. Literal header
+    # examples are excluded by the same Markdown scan used for navigation.
+    $prefix = $Content.Substring(0, $heading.Index)
+    $stamp = [regex]::Matches($prefix, '(?m)^As of: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC\.[ \t]*(?=\r?$)') |
+        Where-Object { $textLineOffsets.Contains($_.Index) } |
+        Select-Object -First 1
+    if ($null -ne $stamp -and [string]::Equals($ExistingContent, $Content, [StringComparison]::Ordinal)) {
+        return $ExistingContent
+    }
+
+    $timestamp = $AsOfUtc.UtcDateTime.ToString('yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
+    $line = "As of: $timestamp UTC."
+    if ($null -ne $stamp) {
+        $prefix = $prefix.Remove($stamp.Index, $stamp.Length).Insert($stamp.Index, $line)
+    }
+    else {
+        $newLine = if ($Content.Contains("`r`n")) { "`r`n" } else { "`n" }
+        $anchor = $null
+        foreach ($pattern in @(
+            '(?m)^All notable changes to this project will be documented in this file\.[ \t]*(?:\r?\n|$)',
+            '(?m)^# Changelog[ \t]*(?:\r?\n|$)'
+        )) {
+            $anchor = [regex]::Matches($prefix, $pattern) |
+                Where-Object { $textLineOffsets.Contains($_.Index) } |
+                Select-Object -First 1
+            if ($null -ne $anchor) { break }
+        }
+
+        if ($null -ne $anchor) {
+            $prefix = $prefix.Insert($anchor.Index + $anchor.Length, $newLine + $line + $newLine)
+        }
+        else {
+            $prefix = $line + $newLine + $newLine + $prefix
+        }
+    }
+
+    return $prefix + $Content.Substring($heading.Index)
+}
+
 function Get-ReachableStableTags {
     param([Parameter(Mandatory = $true)][string]$RepoRoot)
 

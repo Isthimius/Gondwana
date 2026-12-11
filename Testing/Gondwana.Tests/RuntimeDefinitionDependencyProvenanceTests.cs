@@ -142,7 +142,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
     }
 
     [Fact]
-    public void InlineScenePlacementCapturesTilesheetAndAnimationSources()
+    public void ScenePlacementOverridesCaptureTilesheetAndAnimationSources()
     {
         using var sheet = NewSheet();
         var baseDirectory = Path.Combine(Path.GetTempPath(), $"spr-{Guid.NewGuid():N}");
@@ -176,10 +176,12 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             () => SceneDefinitionSerializer.Instance.FromScene(scene),
             scene.ID);
 
-        var sprite = SpriteManager.Instance.CreateSprite(layer, sheet.GetFrame(0, 0), $"sprite-{Guid.NewGuid():N}");
+        var template = SpriteManager.Instance.CreateTemplate("override-origin-" + Guid.NewGuid());
+        var sprite = SpriteManager.Instance.CreateSprite(template, layer, System.Numerics.Vector2.Zero, $"sprite-{Guid.NewGuid():N}");
 
         try
         {
+            sprite.CurrentFrame = sheet.GetFrame(0, 0);
             sprite.TileAnimator.SetCurrentCycle(key);
             var definition = SceneDefinitionSerializer.Instance.FromScene(scene);
             Assert.Equal(gts, Assert.Single(definition.TilesheetSources).GtsPath);
@@ -188,10 +190,15 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             Assert.Equal(SceneAnimationSourceKind.PackedDefinitionFile, animation.Kind);
             Assert.Equal(ganiArchive, animation.AssetsFilePath);
             Assert.Equal("movement", animation.AssetEntryName);
+            var placement = Assert.Single(definition.Layers.SelectMany(member => member.Sprites));
+            Assert.Equal(template.Key, placement.TemplateKey);
+            Assert.Equal(sheet.Name, placement.Overrides!.Frame!.Tilesheet);
+            Assert.Equal(key, placement.Overrides.AnimationKey);
         }
         finally
         {
             SpriteManager.Instance.RemoveImmediately(sprite);
+            SpriteManager.Instance.RemoveTemplate(template);
         }
     }
 
@@ -256,7 +263,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
     }
 
     [Fact]
-    public void InlineScenePlacementExportsIndirectNextCycleSource()
+    public void ScenePlacementOverrideExportsIndirectNextCycleSource()
     {
         using var sheet = NewSheet();
         var firstKey = $"sprites.first.{Guid.NewGuid():N}";
@@ -290,9 +297,12 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             16,
             16);
 
+        var template = SpriteManager.Instance.CreateTemplate("override-origin-" + Guid.NewGuid());
+        template.Frame = sheet.GetFrame(0, 0);
         var sprite = SpriteManager.Instance.CreateSprite(
+            template,
             layer,
-            sheet.GetFrame(0, 0),
+            System.Numerics.Vector2.Zero,
             $"sprite-{Guid.NewGuid():N}");
 
         try
@@ -309,11 +319,14 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
                 nextPath,
                 Assert.Single(definition.AnimationSources, source => source.AnimationKey == nextKey).GaniPath);
 
-            Assert.Equal(firstKey, Assert.Single(definition.Layers.SelectMany(member => member.Sprites)).Configuration!.AnimationKey);
+            var placement = Assert.Single(definition.Layers.SelectMany(member => member.Sprites));
+            Assert.Equal(template.Key, placement.TemplateKey);
+            Assert.Equal(firstKey, placement.Overrides!.AnimationKey);
         }
         finally
         {
             SpriteManager.Instance.RemoveImmediately(sprite);
+            SpriteManager.Instance.RemoveTemplate(template);
         }
     }
 

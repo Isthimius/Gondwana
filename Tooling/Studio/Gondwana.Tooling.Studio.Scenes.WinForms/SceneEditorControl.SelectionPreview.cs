@@ -11,7 +11,6 @@ public sealed partial class SceneEditorControl
 {
     private readonly AnimationPreviewControl _selectionPreview = new() { AccessibleName = "Selected scene cells" };
     private readonly ToolStripButton _selectionPlay = new("Play");
-    private readonly List<ToolStripButton> _applyToSelectionButtons = [];
     private readonly Dictionary<(string, string, int, int, TileTransform), Bitmap> _selectionFrames = [];
     private Bitmap? _selectionImage;
     private SceneAnimationSource? _selectionAnimation;
@@ -20,19 +19,6 @@ public sealed partial class SceneEditorControl
     private bool _selectionPlaybackRequested = true;
     private bool _selectionPreviewNeedsRefresh;
 
-    private void UpdateApplyToSelectionCommands()
-    {
-        bool hasPaintSource = _paintSourceKind switch
-        {
-            PaintSourceKind.Frame => SelectedPaintFrame() is not null,
-            PaintSourceKind.Animation => SelectedPaintAnimation() is not null,
-            _ => false
-        };
-
-        foreach (var button in _applyToSelectionButtons)
-            button.Enabled = hasPaintSource;
-    }
-
     private ToolStrip BuildSelectionPreviewToolbar()
     {
         var bar = BuildFramePreviewToolbar(
@@ -40,13 +26,7 @@ public sealed partial class SceneEditorControl
             _selectionPreview,
             _selectionPlay,
             playing => _selectionPlaybackRequested = playing);
-        bar.LayoutStyle = ToolStripLayoutStyle.Flow;
-        bar.AutoSize = true;
-        bar.CanOverflow = false;
-        bar.ShowItemToolTips = true;
-        ((FlowLayoutSettings)bar.LayoutSettings!).WrapContents = true;
         bar.Items.Add(new ToolStripSeparator());
-        AddApplyToSelectionCommand(bar);
         AddEraseSelectionCommand(bar);
         _selectionPreview.VisibleChanged += (_, _) => UpdateSelectionPreviewVisibility();
         return bar;

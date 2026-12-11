@@ -170,7 +170,7 @@ public sealed partial class SceneEditorTests
 
     private static ToolStripButton PaintPreviewPlay(SceneEditorControl editor) =>
         Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GscnPaintSourcePreviewToolbar")
-            .Items.OfType<ToolStripButton>().Single();
+            .Items.OfType<ToolStripButton>().Single(button => button.Text is "Play" or "Pause");
 
     private static void AssertPreviewColor(AnimationPreviewControl preview, Color expected)
     {

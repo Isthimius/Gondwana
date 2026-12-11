@@ -113,13 +113,15 @@ public sealed class DockLayoutTests
     [InlineData("gts", 6)]
     [InlineData("gani", 6)]
     [InlineData("gsnd", 4)]
-    [InlineData("gscn", 9)]
+    [InlineData("gscn", 10)]
     [InlineData("gspr", 5)]
     public void EditorSplitTabsSizingVisibilityRecoveryAndResetSurviveNewInstances(string kind, int count) => Sta(() =>
     {
         string[] names;
         DockContent[] owned;
         int splitWidth;
+        // GSCN's Tilesheets and Sprites are separate tabs in one dock pane.
+        int defaultPaneGroups = kind == "gscn" ? count - 1 : count;
 
         using (var editor = Editor(kind))
         {
@@ -172,13 +174,13 @@ public sealed class DockLayoutTests
             Assert.All(panes, pane => Assert.False(pane.IsHidden));
             editor.Model.ResetLayout();
             Assert.False(File.Exists(Layout(kind)));
-            Assert.Equal(count, Panes(editor.Model).Select(p => p.Pane).Distinct().Count());
+            Assert.Equal(defaultPaneGroups, Panes(editor.Model).Select(p => p.Pane).Distinct().Count());
         }
 
         using (var editor = Editor(kind))
         {
             Assert.All(Panes(editor.Model), pane => Assert.False(pane.IsHidden));
-            Assert.Equal(count, Panes(editor.Model).Select(p => p.Pane).Distinct().Count());
+            Assert.Equal(defaultPaneGroups, Panes(editor.Model).Select(p => p.Pane).Distinct().Count());
         }
     });
 
@@ -287,7 +289,7 @@ public sealed class DockLayoutTests
         }
 
         using var restored = Editor(kind);
-        Assert.Equal(kind == "gspr" ? 5 : 9, Panes(restored.Model).Length);
+        Assert.Equal(kind == "gspr" ? 5 : 10, Panes(restored.Model).Length);
         Assert.True(restored.Model.IsPaneVisible(kind == "gspr" ? "Tilesheets" : "Animations"));
         Assert.Equal(fault != "unknown", restored.Model.IsPaneVisible("Validation"));
         restored.Model.ShowAllPanes();

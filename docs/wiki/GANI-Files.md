@@ -584,6 +584,15 @@ individual coordinates, edge insets or mask RGBA components. Every value is
 read-only, and the collision source labels still distinguish inherited region
 defaults from independent frame overrides. Edit these source values in GTS.
 
+The **Preview** toolbar's **Overlays** menu uses the same frame legend and color
+picker as GTS. Toggle frame bounds, the selected frame, padding, overhang, and
+effective collision bounds independently. They follow source-frame selection and
+animation playback, including each GTS frame's collision override or region default.
+**Fit** includes visible outward geometry. Overlays show source-scale metadata;
+sprite placement size and rotation are defined in GSPR or GSCN. Visibility is local
+to the preview and colors use the shared overlay preferences, without changing the
+animation or adding an undo step.
+
 ### Dragging frames into an animation
 
 Select the desired GANI definition and drag an individual frame from **Tilesheets** into **Animation frames**. In Studio, drop a loose or packed GTS definition from the Working Directory onto **Tilesheets** to add the selected logical source without inserting a frame. In Studio, you can also drag from the **Image** pane of an open GTS document. Arrange the two document tabs side by side or float one so both panes are visible. Save the GTS first so the drag refers to the saved definition and frame.

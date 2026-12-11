@@ -1,3 +1,4 @@
+using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Scenes.Editing;
 
@@ -163,13 +164,15 @@ public sealed class DefinitionImportTests
         {
             var path = Path.Combine(root.FullName, "source.gscn");
             var sourceId = Guid.NewGuid();
+            SpriteDefinitionSerializer.Instance.Save(Path.Combine(root.FullName, "actors.gspr"), new SpriteDefinition { Key = "guard" });
             SceneDefinitionSerializer.Instance.Save(path, new SceneDefinition
             {
                 ID = "room",
+                SpriteSources = [SceneSpriteSourceDefinition.Loose("guard", "actors.gspr")],
                 Layers = [new() { ID = "actors", Columns = 2, Rows = 2, Sprites =
                 [
-                    new() { Id = sourceId, Configuration = new() },
-                    new() { Configuration = new() }
+                    new() { Id = sourceId, TemplateKey = "guard" },
+                    new() { TemplateKey = "guard" }
                 ] }]
             });
             var document = SceneDocument.Create(root.FullName);
@@ -184,6 +187,7 @@ public sealed class DefinitionImportTests
                 copies.Select(placements => placements[0].Id));
             Assert.Equal(3, new[] { sourceId, copies[0][0].Id, copies[1][0].Id }.Distinct().Count());
             Assert.All(copies, placements => Assert.Equal(Guid.Empty, placements[1].Id));
+            Assert.All(copies.SelectMany(placements => placements), placement => Assert.Equal("guard", placement.TemplateKey));
         }
         finally
         {

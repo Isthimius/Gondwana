@@ -71,6 +71,8 @@ public sealed partial class ViewerTests
 
         using var runtime = new ViewerSceneLoader().Load(ScenePath);
         var placed = Assert.Single(SpriteManager.Instance.AllSprites);
+        Assert.NotNull(placed.Template);
+        Assert.Same(SpriteManager.Instance.GetTemplate("actors"), placed.Template);
         Assert.Equal(sprite.Id, placed.Id);
         Assert.Equal(sprite.Position, placed.SceneLayerCoordinates);
         Assert.Equal(layer.ID, placed.SceneLayer.ID);

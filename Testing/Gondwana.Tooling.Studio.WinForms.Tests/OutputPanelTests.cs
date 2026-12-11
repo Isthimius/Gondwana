@@ -109,6 +109,56 @@ public sealed class OutputPanelTests
     });
 
     [Fact]
+    public void SeverityColorsSurviveThemingAndOwnerDisableEnableCycle() => Sta(() =>
+    {
+        var vm = new OutputViewModel();
+        List<(string Message, OutputSeverity Severity)> messages =
+        [
+            ("Opened island.gscn", OutputSeverity.Normal),
+            ("Info: Working directory selected", OutputSeverity.Important),
+            ("Warning: Preview incomplete", OutputSeverity.Warning),
+            ("Error: Unable to load source", OutputSeverity.Error)
+        ];
+
+        foreach (var message in messages)
+            vm.Log(message.Message);
+
+        using var owner = new Form();
+        using var panel = new OutputPanel(vm);
+        owner.Controls.Add(panel);
+        var box = Assert.IsType<RichTextBox>(Assert.Single(panel.Controls));
+        _ = owner.Handle;
+        _ = box.Handle;
+        ToolingAppearance.Apply(owner);
+        AssertTextAndColors();
+
+        // Workspace startup and refresh disable the shell while output continues.
+        owner.Enabled = false;
+        Assert.False(box.Enabled);
+        messages.Add(("Warning: Dependency unavailable during loading", OutputSeverity.Warning));
+        vm.Log(messages[^1].Message);
+        owner.Enabled = true;
+        Assert.True(box.Enabled);
+        messages.Add(("Info: Refresh completed", OutputSeverity.Important));
+        vm.Log(messages[^1].Message);
+        ToolingAppearance.Apply(owner);
+        AssertTextAndColors();
+
+        void AssertTextAndColors()
+        {
+            Assert.Equal(string.Join("\n", vm.Lines) + "\n", box.Text.ReplaceLineEndings("\n"));
+
+            foreach (var message in messages)
+            {
+                int index = box.Text.IndexOf(message.Message, StringComparison.Ordinal);
+                Assert.True(index >= 0, $"Missing: {message.Message}");
+                box.Select(index, message.Message.Length);
+                Assert.Equal(OutputPanel.ColorFor(message.Severity, ToolingAppearance.Current), box.SelectionColor);
+            }
+        }
+    });
+
+    [Fact]
     public void MultipleQueuedWorkerAddsDoNotDuplicateRenderedLines() => Sta(() =>
     {
         var vm = new OutputViewModel();

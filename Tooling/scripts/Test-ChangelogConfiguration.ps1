@@ -23,7 +23,62 @@ function Invoke-TestGit {
     & git @args | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "git failed: $args" }
 }
+. "$PSScriptRoot/Changelog-Common.ps1"
+# Inject distinct times so idempotence cannot pass just because two runs finish
+# in the same second. Preserve either newline style and all non-header bytes.
+foreach ($newLine in @("`n", "`r`n")) {
+    $intro = 'All notable changes to this project will be documented in this file.'
+    $prefix = "# Changelog${newLine}${newLine}$intro${newLine}${newLine}## Maintained notes${newLine}${newLine}Keep this note.${newLine}${newLine}"
+    $history = "# [v1.0.0] - 2000-01-01${newLine}${newLine}As of: 2000-01-01 00:00:00 UTC.${newLine}Released text — preserved.${newLine}"
+    $unstamped = $prefix + "# [Unreleased]${newLine}${newLine}- Added fixture.${newLine}${newLine}" + $history
+    $firstStamp = 'As of: 2026-12-10 13:15:00 UTC.'
+    $secondStamp = 'As of: 2026-12-11 14:30:00 UTC.'
+    $first = Set-ChangelogAsOf -ExistingContent $unstamped -Content $unstamped -AsOfUtc ([DateTimeOffset]'2026-12-10T08:15:00-05:00')
+    Assert ($first.Contains("$intro${newLine}${newLine}$firstStamp${newLine}${newLine}")) 'Timestamp is not UTC or is not below the introduction'
+    Assert ($first.Replace("$firstStamp${newLine}${newLine}", '') -ceq $unstamped) 'Initial timestamp changed existing notes or newline style'
+    $unchanged = Set-ChangelogAsOf -ExistingContent $first -Content $first -AsOfUtc ([DateTimeOffset]'2026-12-11T14:30:00Z')
+    Assert ($unchanged -ceq $first) 'Identical output advanced the timestamp'
+    $changed = $first.Replace('- Added fixture.', '- Added feature.')
+    $refreshed = Set-ChangelogAsOf -ExistingContent $first -Content $changed -AsOfUtc ([DateTimeOffset]'2026-12-11T14:30:00Z')
+    Assert ($refreshed -ceq $changed.Replace($firstStamp, $secondStamp)) 'Changed output did not update exactly the header timestamp'
+    Assert ($refreshed.EndsWith($history)) 'Timestamp refresh modified released history'
+    $custom = "# Changelog${newLine}${newLine}# [Unreleased]${newLine}${newLine}- Custom header.${newLine}"
+    $customStamped = Set-ChangelogAsOf -ExistingContent $custom -Content $custom -AsOfUtc ([DateTimeOffset]'2026-12-10T13:15:00Z')
+    Assert ($customStamped.StartsWith("# Changelog${newLine}${newLine}$firstStamp${newLine}${newLine}# [Unreleased]")) 'Custom header did not receive its fallback timestamp'
+}
 . (Join-Path $PSScriptRoot 'Test-ChangelogTableOfContents.ps1')
+
+# Both metadata passes must agree about literal examples and unchanged output.
+foreach ($newLine in @("`n", "`r`n")) {
+    $releaseBody = @('# [Unreleased]', '', '## Added', '', '- Entry.', '') -join $newLine
+    foreach ($literal in @(
+        @{ Start = '```text'; End = '```' },
+        @{ Start = '~~~text'; End = '~~~' },
+        @{ Start = '<!--'; End = '-->' },
+        @{ Start = '<pre>'; End = '</pre>' }
+    )) {
+        $example = @(
+            $literal.Start, 'As of: 2000-01-01 00:00:00 UTC.', $intro,
+            '# Changelog', '# [Unreleased]', $literal.End, '', ''
+        ) -join $newLine
+        foreach ($realAnchor in @($intro, '# Changelog', 'Maintainer notes.')) {
+            $source = $example + $realAnchor + $newLine + $newLine + $releaseBody
+            $withToc = Set-ChangelogTableOfContents -Content $source
+            $stamped = Set-ChangelogAsOf -ExistingContent $source -Content $withToc -AsOfUtc ([DateTimeOffset]'2026-12-10T13:15:00Z')
+            Assert ($stamped.Contains($example)) 'Combined metadata changed a literal header example'
+            Assert ($stamped.Contains($firstStamp)) 'Literal examples prevented the real header timestamp'
+            Assert ($stamped.IndexOf($firstStamp) -lt $stamped.IndexOf('<!-- generated-changelog-toc:start -->')) 'The timestamp must precede navigation'
+            Assert ($stamped.EndsWith($releaseBody, [StringComparison]::Ordinal)) 'Combined metadata changed release content'
+            Assert-ChangelogTocLinks $stamped @('#unreleased', '#added')
+            $refreshedToc = Set-ChangelogTableOfContents -Content $stamped
+            $unchanged = Set-ChangelogAsOf -ExistingContent $stamped -Content $refreshedToc -AsOfUtc ([DateTimeOffset]'2026-12-11T14:30:00Z')
+            Assert ($unchanged -ceq $stamped) 'Combined metadata advanced the timestamp or changed identical output'
+        }
+        $literalOnly = Set-ChangelogAsOf -ExistingContent $example -Content $example -AsOfUtc ([DateTimeOffset]'2026-12-10T13:15:00Z')
+        Assert ($literalOnly -ceq $example) 'A literal release heading must not create a file timestamp'
+    }
+}
+
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('gondwana-config-' + [guid]::NewGuid().ToString('N'))
 $oldNumber = $env:CHANGELOG_PR_NUMBER
 $oldCommits = $env:CHANGELOG_PR_COMMITS
@@ -57,6 +112,7 @@ try {
     Invoke-TestGit commit -qm 'feat: initial fixture'
     $initialSection = (& ./Tooling/scripts/Generate-Root-Changelog.ps1 -SectionOnly -Tag v1.0.0) -join "`n"
     Assert ($initialSection.Contains('Initial fixture')) 'First release without earlier tags lost its commits'
+    Assert ($initialSection -notmatch '(?m)^As of: ') 'Section-only output included file metadata'
     Assert-BreakingSection $initialSection 0
     Assert-NoChangelogToc $initialSection 'SectionOnly included header navigation'
     Invoke-TestGit tag v1.0.0
@@ -95,6 +151,9 @@ try {
     & $projects
     $content = Get-Content CHANGELOG.md -Raw
     $bothContent = Get-Content Both/CHANGELOG.md -Raw
+    foreach ($generated in @($content, $bothContent)) {
+        Assert ($generated -match '(?m)^As of: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC\.\r?$') 'Generated root or bootstrapped project is missing its timestamp'
+    }
     Assert-BreakingSection $content 3
     Assert-BreakingSection $bothContent 2
     Assert-BreakingSection (Get-Content ProjectOnly/CHANGELOG.md -Raw) 0
@@ -121,6 +180,24 @@ try {
     Assert ((Get-Content Both/CHANGELOG.md -Raw).Contains('Legacy Both path')) 'Project changelog lost pre-rename source path changes'
     Assert ($content.EndsWith($rootHistory)) 'Root released history changed'
     Assert ((Get-Content Both/CHANGELOG.md -Raw) -match '# v1.0.0') 'Bootstrap lost tagged history'
+
+    # Repairing only navigation still changes the snapshot, so the real
+    # generators must update its timestamp after refreshing the managed block.
+    $oldStamp = 'As of: 2000-01-01 00:00:00 UTC.'
+    foreach ($path in @('CHANGELOG.md', 'Both/CHANGELOG.md')) {
+        $stale = (Get-Content $path -Raw).Replace('<summary>Release ToC</summary>', '<summary>Stale navigation</summary>')
+        $stale = [regex]::Replace($stale, '(?m)^As of: [^\r\n]+', $oldStamp)
+        [IO.File]::WriteAllText((Join-Path $fixture $path), $stale)
+    }
+    & $root
+    & $projects
+    $content = Get-Content CHANGELOG.md -Raw
+    $bothContent = Get-Content Both/CHANGELOG.md -Raw
+    foreach ($generated in @($content, $bothContent)) {
+        Assert (-not $generated.Contains($oldStamp)) 'Navigation-only regeneration left a stale timestamp'
+        [void](Get-ChangelogTocTestTree $generated)
+    }
+
     # Existing custom history is authoritative, including CRLF and punctuation.
     [IO.File]::WriteAllText("$fixture/Both/CHANGELOG.md", "# Changelog`r`n`r`n## Historical implementation notes`r`n`r`n- Manual note preserved`r`n`r`n# [Unreleased]`r`n`r`nStale`r`n`r`n$projectHistory")
     & $projects
@@ -214,6 +291,7 @@ try {
     Assert-NoChangelogToc $releaseNotes 'Release-note extraction included changelog navigation'
     Assert ($releaseNotes.Contains('Update Both') -and $releaseNotes.Contains('Retry Both')) 'Extraction lost full release entries'
     Assert (-not $releaseNotes.Contains('Released root text')) 'Extraction included older history'
+    Assert ($releaseNotes -notmatch '(?m)^As of: ') 'Extraction included the file timestamp'
     foreach ($badContent in @(
         $retryRoot.Replace('[v2.0.0]', '[v3.0.0]'),
         ($retryRoot + "`n# [v2.0.0] - 2000-01-02`n`n- Duplicate`n"),
@@ -333,7 +411,7 @@ try {
     & $projects
     Assert ((Get-Content CHANGELOG.md -Raw) -match '\[Unreleased\]') 'Unreleased refresh omitted version'
     Assert ((Get-Content CHANGELOG.md -Raw) -notmatch 'v4.0.0-rc.1') 'Unreleased refresh retained temporary prerelease section'
-    Write-Host 'PASS: configurations, previews, bootstrap, collapsed navigation, selection, history, retries, duplicate repair, release extraction, PR links, breaking-change warnings and markers, excluded-only no-op, beta/RC/stable lifecycle.'
+    Write-Host 'PASS: configurations, timestamps, previews, bootstrap, collapsed navigation, selection, history, retries, duplicate repair, release extraction, PR links, breaking-change warnings and markers, excluded-only no-op, beta/RC/stable lifecycle.'
 }
 finally {
     if ((Get-Location).Path -eq $fixture) { Pop-Location }

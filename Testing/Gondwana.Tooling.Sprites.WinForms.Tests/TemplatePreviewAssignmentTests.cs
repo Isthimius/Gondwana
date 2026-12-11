@@ -26,8 +26,11 @@ public sealed partial class InteractionTests
                 root,
                 packed,
                 paint: PaintTemplatePreviewAtlas,
-                configureAnimation: definition => definition.Frames.Add(
-                    new() { Tilesheet = "terrain", RegionName = "ground", XTile = 0, YTile = 1 }));
+                configureAnimation: definition =>
+                {
+                    definition.ThrottleTime = 3600;
+                    definition.Frames.Add(new() { Tilesheet = "terrain", RegionName = "ground", XTile = 0, YTile = 1 });
+                });
             using var document = SpriteDocument.Create(root);
             var template = document.Definition;
             var other = document.AddDefinition();
