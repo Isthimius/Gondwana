@@ -202,7 +202,7 @@ input:focus-visible,
 
 .history-row {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: 20rem minmax(0, 1fr);
     gap: 0.75rem;
     align-items: center;
     margin-block: 0.5rem;
