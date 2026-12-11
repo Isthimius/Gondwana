@@ -1,7 +1,5 @@
 var NAVTREEINDEX22 =
 {
-"classGondwana_1_1Widgets_1_1Dialogs_1_1DialogBox.html#adad7a973e3bd9a4aec1bb54c2b301f2a":[1,0,0,17,1,2,20],
-"classGondwana_1_1Widgets_1_1Dialogs_1_1DialogBox.html#adfd8a31281d9a356c4d1793abf6f399e":[0,0,0,20,1,2,19],
 "classGondwana_1_1Widgets_1_1Dialogs_1_1DialogBox.html#adfd8a31281d9a356c4d1793abf6f399e":[1,0,0,17,1,2,19],
 "classGondwana_1_1Widgets_1_1Dialogs_1_1DialogBox.html#ae1e275a44ea43355fb66e1d6da49edb0":[0,0,0,20,1,2,18],
 "classGondwana_1_1Widgets_1_1Dialogs_1_1DialogBox.html#ae1e275a44ea43355fb66e1d6da49edb0":[1,0,0,17,1,2,18],
@@ -249,5 +247,7 @@ var NAVTREEINDEX22 =
 "classGondwana_1_1Widgets_1_1Layout_1_1StackPanelWidget.html#ae6e02c96637a42f0100bbdd1fd11642b":[1,0,0,17,3,0,3],
 "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarMenu.html":[0,0,0,20,4,1],
 "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarMenu.html":[1,0,0,17,4,1],
-"classGondwana_1_1Widgets_1_1Menus_1_1MenuBarMenu.html#a241cbafe73d539726c73d28e53aca3ea":[0,0,0,20,4,1,0]
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuBarMenu.html#a241cbafe73d539726c73d28e53aca3ea":[0,0,0,20,4,1,0],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuBarMenu.html#a241cbafe73d539726c73d28e53aca3ea":[1,0,0,17,4,1,0],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuBarMenu.html#a32946ab47cad6a67e61ca4bf32828830":[0,0,0,20,4,1,1]
 };

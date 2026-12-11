@@ -1,7 +1,5 @@
 var NAVTREEINDEX30 =
 {
-"structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html#a128cee6b960c42a31a8eb2966b61eea5":[1,0,0,12,0,2,9],
-"structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html#a24617eaa520c0d3e9d6bb4fc3e626de4":[0,0,0,13,0,2,2],
 "structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html#a24617eaa520c0d3e9d6bb4fc3e626de4":[1,0,0,12,0,2,2],
 "structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html#a413c3858607b48ea32889c16ed9707d2":[0,0,0,13,0,2,7],
 "structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html#a413c3858607b48ea32889c16ed9707d2":[1,0,0,12,0,2,7],

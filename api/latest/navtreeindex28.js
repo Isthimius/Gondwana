@@ -1,7 +1,5 @@
 var NAVTREEINDEX28 =
 {
-"namespaceGondwana_1_1Diagnostics.html#a70f842f6f4201fc8955dc4f57fefe91aa78945de8de090e90045d299651a68a9b":[0,0,0,5,2,3],
-"namespaceGondwana_1_1Diagnostics.html#a70f842f6f4201fc8955dc4f57fefe91aab4080bdf74febf04d578ff105cce9d3f":[0,0,0,5,2,0],
 "namespaceGondwana_1_1Diagnostics.html#a83bcf6215eb3efdc1a78a71718381455":[0,0,0,5,3],
 "namespaceGondwana_1_1Diagnostics.html#a83bcf6215eb3efdc1a78a71718381455a948f0edf37b92d0717053d38e5ea12c2":[0,0,0,5,3,1],
 "namespaceGondwana_1_1Diagnostics.html#a83bcf6215eb3efdc1a78a71718381455ac5dd1b2697720fe692c529688d3f4f8d":[0,0,0,5,3,0],
@@ -249,5 +247,7 @@ var NAVTREEINDEX28 =
 "namespaceGondwana_1_1Video.html#ab4fee478b3a0b01f9e591f7883c003f4ad7c8c85bf79bbe1b7188497c32c3b0ca":[0,0,0,19,7,3],
 "namespaceGondwana_1_1Video.html#ab4fee478b3a0b01f9e591f7883c003f4ae7d31fc0602fb2ede144d18cdffd816b":[0,0,0,19,7,2],
 "namespaceGondwana_1_1Video.html#ae4b135c627fb1044dded06cf13c0d333":[0,0,0,19,8],
-"namespaceGondwana_1_1Video_1_1Widgets.html":[0,0,0,19,0]
+"namespaceGondwana_1_1Video_1_1Widgets.html":[0,0,0,19,0],
+"namespaceGondwana_1_1Widgets.html":[0,0,0,20],
+"namespaceGondwana_1_1Widgets.html#a4f23503be12c54428a2e6fb6efd473fe":[0,0,0,20,18]
 };
