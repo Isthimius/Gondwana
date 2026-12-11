@@ -1,5 +1,9 @@
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Design;
+using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Physics.Collisions;
@@ -14,7 +18,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 /// displayed alongside explicit overrides; Reset restores template inheritance.
 /// The live view commits through scene history, while the modal view edits a draft.
 /// </summary>
-internal sealed class SpritePlacementProperties
+internal sealed class SpritePlacementProperties : IThumbnailPropertySource
 {
     private readonly SceneDocument _document;
     private readonly SpritePlacementDefinition _placement;
@@ -23,19 +27,34 @@ internal sealed class SpritePlacementProperties
     private readonly string _initialSignature;
     private SceneLayerDefinition _layer;
     private SpriteDefinition? _template;
-    private SpriteFrameDefinition? _editableFrame;
+    private ResourceAddress? _templateAddress;
+    internal SpriteDefinition? TemplateDefinition => _template;
+    internal ResourceAddress? TemplateAddress => _templateAddress;
+    internal ISpritePlacementVisualSource? Visuals { get; set; }
+
+    bool IThumbnailPropertySource.ThumbnailContextIsCurrent => Visuals?.IsCurrent(this) == true;
+
+    ThumbnailChoices IThumbnailPropertySource.GetThumbnailChoices(string propertyName, object? current) =>
+        propertyName == nameof(Frame)
+            ? Visuals!.Frames(this, current as SpriteFrameDefinition)
+            : throw new ArgumentOutOfRangeException(nameof(propertyName));
+
+    FramePreview? IThumbnailPropertySource.GetThumbnailPreview(string propertyName, object? value) =>
+        propertyName == nameof(Frame) ? Visuals?.FramePreview(this, value as SpriteFrameDefinition) : null;
 
     internal SpritePlacementProperties(
         SceneDocument document,
         SceneLayerDefinition layer,
         SpritePlacementDefinition placement,
         SpriteDefinition? template,
-        bool staged = false)
+        bool staged = false,
+        ResourceAddress? templateAddress = null)
     {
         _document = document;
         _layer = layer;
         _placement = placement;
         _template = template;
+        _templateAddress = templateAddress;
         _staged = staged;
         _initialLayer = layer;
         _initialSignature = Signature(placement);
@@ -47,13 +66,10 @@ internal sealed class SpritePlacementProperties
 
     internal bool IsFor(SpritePlacementDefinition placement) => ReferenceEquals(_placement, placement);
 
-    internal void RefreshTemplate(SpriteDefinition? template)
+    internal void RefreshTemplate(SpriteDefinition? template, ResourceAddress? address)
     {
-        if (ReferenceEquals(_template, template))
-            return;
-
         _template = template;
-        _editableFrame = null;
+        _templateAddress = address;
     }
 
     private SpriteConfigurationDefinition Effective =>
@@ -111,36 +127,25 @@ internal sealed class SpritePlacementProperties
     }
 
     [Category("Source")]
-    [Description("Effective GTS frame. Expand to edit frame coordinates, or reset to the template's frame.")]
+    [Description("Select a GTS frame associated with this SpriteTemplate. The frame address is read-only when expanded.")]
+    [TypeConverter(typeof(SpritePlacementFrameConverter))]
+    [Editor(typeof(ThumbnailPropertyEditor), typeof(UITypeEditor))]
     [RefreshProperties(RefreshProperties.All)]
     public SpriteFrameDefinition? Frame
     {
-        get
+        get => Effective.Frame;
+        set
         {
-            if (_editableFrame is null && Effective.Frame is { } frame)
-                _editableFrame = frame with { };
+            // Selecting the already inherited frame is a no-op, not a new override.
+            if (!ShouldSerializeFrame() && Equals(value, Effective.Frame))
+                return;
 
-            return _editableFrame;
+            SetOverride(overrides => overrides.Frame = value is null ? null : value with { });
         }
-        set => SetOverride(overrides => overrides.Frame = value is null ? null : value with { });
     }
 
     public void ResetFrame() => Inherit(nameof(Frame));
     public bool ShouldSerializeFrame() => IsOverridden(nameof(Frame));
-
-    /// <summary>Persists changes to a child of the expanded Frame value as one scene edit.</summary>
-    internal void CommitEditedFrame()
-    {
-        if (_editableFrame is not { } frame)
-            return;
-
-        var copy = frame with { };
-
-        if (Equals(Effective.Frame, copy))
-            return;
-
-        SetOverride(overrides => overrides.Frame = copy);
-    }
 
     [Category("Rendering")]
     [Description("Effective RenderSize value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
@@ -323,11 +328,14 @@ internal sealed class SpritePlacementProperties
     public bool ShouldSerializeCollisionProfileName() => IsOverridden(nameof(CollisionProfileName));
 
     [Category("Collision")]
-    [Description("Effective AdjustCollisionArea value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Expand to edit Top, Right, Bottom, and Left. Positive insets shrink the collision box; negative insets expand it.")]
+    [TypeConverter(typeof(SpritePlacementCollisionInsetsConverter))]
     [RefreshProperties(RefreshProperties.All)]
     public CollisionAdjust? AdjustCollisionArea
     {
-        get => Effective.AdjustCollisionArea;
+        get => Effective.AdjustCollisionAreaByFrame
+            ? Visuals?.FrameInsets(this) ?? Effective.AdjustCollisionArea ?? CollisionAdjust.None
+            : Effective.AdjustCollisionArea ?? Visuals?.FrameInsets(this) ?? CollisionAdjust.None;
         set
         {
             if (Effective.AdjustCollisionAreaByFrame)
@@ -473,31 +481,8 @@ internal sealed class SpritePlacementProperties
         });
     }
 
-    /// <summary>Explicitly clears one optional value, rather than inheriting it.</summary>
-    internal void ClearOptional(string? name)
-    {
-        switch (name)
-        {
-            case nameof(Frame):
-                Frame = null;
-                break;
-            case nameof(AnimationKey):
-                AnimationKey = null;
-                break;
-            case nameof(CollisionProfileName):
-                CollisionProfileName = null;
-                break;
-            case nameof(AdjustCollisionArea):
-                AdjustCollisionArea = null;
-                break;
-            case nameof(CollisionType):
-                CollisionType = null;
-                break;
-            case nameof(CollisionsEnabled):
-                CollisionsEnabled = null;
-                break;
-        }
-    }
+    internal bool CanInherit(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && IsOverridden(name);
 
     private bool IsOverridden(string name)
     {
@@ -560,7 +545,6 @@ internal sealed class SpritePlacementProperties
         }
 
         _layer = target;
-        _editableFrame = null;
     }
 
     internal static SpritePlacementDefinition Clone(SpritePlacementDefinition placement)

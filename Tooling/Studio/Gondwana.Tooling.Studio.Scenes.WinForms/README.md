@@ -388,6 +388,13 @@ overrides; explicitly overridden values can be reset to inherit from GSPR.
 Double-click a sprite in either view, or choose **Edit placement**, to open one
 categorized editor instead of separate Placement, Overrides, and Effective tabs.
 This editor stages its changes until Apply; Cancel leaves the document unchanged.
+**Frame** uses a thumbnail-and-text dropdown of GTS frames associated with the
+referenced template, with read-only expanded coordinates and region names. Choosing
+**(none)** explicitly clears the instance's frame; right-click an overridden
+property and choose **Reset to template** to restore inheritance instead.
+**AdjustCollisionArea** expands to inline Top, Right, Bottom, and Left insets,
+read-only when frame-following is enabled. The old separate Set frame, Edit
+collision insets, Inherit, and Clear optional value buttons are gone.
 **Show Sprites** on Scene preview controls their display. Dragging a visible
 sprite moves it on its owning layer. Placement edits, source associations,
 removal, undo, redo, and save belong to GSCN. GSPR owns reusable configuration;

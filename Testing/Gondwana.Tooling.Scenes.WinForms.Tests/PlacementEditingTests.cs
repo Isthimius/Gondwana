@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Gondwana.Assets;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
@@ -40,29 +39,26 @@ public sealed partial class SceneEditorTests
 
                 InteractWithPlacementDialog(editor, edit, dialog =>
                 {
-                    var tabs = Descendants(dialog).OfType<TabControl>().Single();
-                    Assert.Equal(["Placement", "Overrides", "Effective configuration"], tabs.TabPages.Cast<TabPage>().Select(page => page.Text));
-                    tabs.SelectedIndex = 1;
-                    var settings = tabs.TabPages[1].Controls.OfType<PropertyGrid>().Single();
-                    var overrides = Assert.IsType<SpriteOverrideDefinition>(settings.SelectedObject);
-                    overrides.Visible = false;
-                    settings.Refresh();
-                    SelectPlacementProperty(settings, nameof(overrides.Visible));
-                    Descendants(dialog).OfType<Button>().Single(button => button.Text == "Inherit selected property").PerformClick();
-                    Assert.Null(overrides.Visible);
-                    overrides.Rotation = 45f;
-                    tabs.SelectedIndex = 2;
-                    var effective = tabs.TabPages[2].Controls.OfType<PropertyGrid>().Single();
-                    Assert.False(effective.Enabled);
-                    var values = Assert.IsType<SpriteConfigurationDefinition>(effective.SelectedObject);
-                    Assert.Equal(template.Visible, values.Visible);
-                    Assert.Equal(template.RenderSize, values.RenderSize);
-                    Assert.Equal(45f, values.Rotation);
-                    tabs.SelectedIndex = 0;
-                    var location = tabs.TabPages[0].Controls.OfType<PropertyGrid>().Single().SelectedObject;
-                    TypeDescriptor.GetProperties(location)["Nickname"]!.SetValue(location, "sentry");
-                    TypeDescriptor.GetProperties(location)["Position"]!.SetValue(location, new PointF(2.5f, 3));
-                    tabs.TabPages[0].Controls.OfType<ComboBox>().Single().SelectedItem = destination;
+                    Assert.Empty(Descendants(dialog).OfType<TabControl>());
+                    var grid = Assert.Single(Descendants(dialog).OfType<PropertyGrid>());
+                    var view = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+                    view.Visible = false;
+                    Assert.True(view.CanInherit(nameof(view.Visible)));
+                    SelectPlacementProperty(grid, nameof(view.Visible));
+                    var resetMenu = Assert.IsType<ContextMenuStrip>(grid.ContextMenuStrip);
+                    resetMenu.Show(grid, new Point(10, 10));
+                    resetMenu.Hide();
+                    var reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
+                    Assert.Equal("Reset to template", reset.Text);
+                    reset.PerformClick();
+                    Assert.False(view.CanInherit(nameof(view.Visible)));
+                    Assert.Equal(template.Visible, view.Visible);
+                    view.Rotation = 45f;
+                    Assert.Equal(template.RenderSize, view.RenderSize);
+                    Assert.Equal(45f, view.Rotation);
+                    view.Nickname = "sentry";
+                    view.Position = new PointF(2.5f, 3);
+                    view.Layer = destination.ID;
                     Descendants(dialog).OfType<Button>().Single(button => button.Text == (apply ? "Apply" : "Cancel")).PerformClick();
                 });
 
@@ -165,6 +161,17 @@ public sealed partial class SceneEditorTests
         while (root.Parent is { } parent)
             root = parent;
 
-        grid.SelectedGridItem = root.GridItems.Cast<GridItem>().Single(item => item.PropertyDescriptor?.Name == name);
+        grid.SelectedGridItem = Descendants(root).Single(item => item.PropertyDescriptor?.Name == name);
+
+        static IEnumerable<GridItem> Descendants(GridItem parent)
+        {
+            foreach (GridItem item in parent.GridItems)
+            {
+                yield return item;
+
+                foreach (var child in Descendants(item))
+                    yield return child;
+            }
+        }
     }
 }

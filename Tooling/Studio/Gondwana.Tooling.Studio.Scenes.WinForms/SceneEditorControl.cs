@@ -311,9 +311,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         _properties.PropertyValueChanged += (_, _) =>
         {
-            if (_properties.SelectedObject is SpritePlacementProperties placement)
-                placement.CommitEditedFrame();
-
             ClampTileSelection();
             RefreshStructure();
             RefreshPreview();
@@ -324,6 +321,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _tileY.ValueChanged += (_, _) => TileCoordinateChanged();
 
         BuildLayout();
+        AttachPlacementResetMenu(_properties);
         LoadDeclaredSources();
         RecoverLegacyLooseSources();
         Document.Changed += DocumentChanged;

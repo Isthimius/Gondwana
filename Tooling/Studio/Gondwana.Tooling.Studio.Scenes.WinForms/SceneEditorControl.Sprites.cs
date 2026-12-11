@@ -161,6 +161,7 @@ public sealed partial class SceneEditorControl
     private void ScanSavedSprites(string? root, IReadOnlyList<ISceneSpriteOwner> owners)
     {
         CancelSpritePlacement();
+        ClearPlacementFrameSources();
         _spriteContentRoot = root;
         _spriteSourcePreviewSignature = null;
         _retiredSpriteArtwork.Add(_spriteArtwork);
@@ -671,6 +672,7 @@ public sealed partial class SceneEditorControl
     private void DisposeSpritePreview()
     {
         CancelSpritePlacement();
+        ClearPlacementFrameSources();
         DisposeSpriteSources();
         _spriteArtwork.Dispose();
 

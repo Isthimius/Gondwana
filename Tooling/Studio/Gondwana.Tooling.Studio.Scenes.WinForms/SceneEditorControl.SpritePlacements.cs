@@ -174,11 +174,11 @@ public sealed partial class SceneEditorControl
         if (CurrentSpritePlacement(selected) is not { } placement)
             return;
 
-        SpriteDefinition? template = null;
+        SpriteCandidate? source = null;
 
         try
         {
-            template = FindTemplate(placement.Placement.TemplateKey!, Candidates(LiveOwners()).ToArray())?.Member;
+            source = FindTemplate(placement.Placement.TemplateKey!, Candidates(LiveOwners()).ToArray());
         }
         catch (Exception ex) when (IsAuthoringException(ex))
         {
@@ -188,13 +188,17 @@ public sealed partial class SceneEditorControl
         if (_properties.SelectedObject is SpritePlacementProperties existing &&
             existing.IsFor(placement.Placement))
         {
-            existing.RefreshTemplate(template);
+            existing.RefreshTemplate(source?.Member, source?.Address);
             _properties.Refresh();
         }
         else
         {
             _properties.SelectedObject = new SpritePlacementProperties(
-                Document, placement.Layer, placement.Placement, template);
+                Document, placement.Layer, placement.Placement, source?.Member,
+                templateAddress: source?.Address)
+            {
+                Visuals = this
+            };
         }
     }
 
@@ -384,18 +388,18 @@ public sealed partial class SceneEditorControl
             return;
 
         CancelSpritePlacement();
-        SpriteDefinition? template = null;
+        SpriteCandidate? source = null;
 
         try
         {
-            template = FindTemplate(placement.Placement.TemplateKey!, Candidates(LiveOwners()).ToArray())?.Member;
+            source = FindTemplate(placement.Placement.TemplateKey!, Candidates(LiveOwners()).ToArray());
         }
         catch (Exception ex) when (IsAuthoringException(ex))
         {
             UpdateSpriteStatus(ex.Message);
         }
 
-        EditPlacement(placement.Layer, placement.Placement, template);
+        EditPlacement(placement.Layer, placement.Placement, source?.Member, source?.Address);
         RefreshSpriteStructureNodes();
     }
 
