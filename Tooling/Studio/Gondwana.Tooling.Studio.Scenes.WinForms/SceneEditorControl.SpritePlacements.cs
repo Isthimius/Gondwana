@@ -314,8 +314,8 @@ public sealed partial class SceneEditorControl
                 _refreshingStructure = refreshing;
             }
 
-            _properties.SelectedObject = _selectedLayer is { } layer && Definition.Layers.Contains(layer)
-                ? new ScenePropertyView(Document, layer)
+            _properties.SelectedObject = _selectedLayer is { } selectedLayer && Definition.Layers.Contains(selectedLayer)
+                ? new ScenePropertyView(Document, selectedLayer)
                 : new ScenePropertyView(Document, Definition);
         }
 
