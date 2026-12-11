@@ -20,7 +20,7 @@ public sealed partial class SceneEditorTests
 
     [Fact]
     public void SpriteOverrideAdornmentMarksEditedRowsAndInlineResetUsesSceneUndo() =>
-        WithResourceDropEditor((editor, _, root) =>
+        WithResourceDropEditor((editor, unusedPreview, root) =>
         {
             var document = editor.Document;
             var layer = document.Definition.Layers[0];

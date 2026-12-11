@@ -186,7 +186,8 @@ public sealed partial class SceneEditorControl
         }
 
         if (_properties.SelectedObject is SpritePlacementProperties existing &&
-            existing.IsFor(placement.Placement))
+            existing.IsFor(placement.Placement) &&
+            ReferenceEquals(existing.LayerDefinition, placement.Layer))
         {
             existing.RefreshTemplate(source?.Member, source?.Address);
             _properties.Refresh();

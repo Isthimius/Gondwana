@@ -10,7 +10,7 @@ public sealed partial class SceneEditorTests
 {
     [Fact]
     public void SpriteInstanceMenuKeepsOverrideEditingAtomic() =>
-        WithResourceDropEditor((editor, _, root) =>
+        WithResourceDropEditor((editor, unusedPreview, root) =>
         {
             var document = editor.Document;
             var layer = Assert.Single(document.Definition.Layers);
@@ -132,6 +132,68 @@ public sealed partial class SceneEditorTests
             Assert.Equal(PointF.Empty, placement.Position);
             Assert.False(document.IsDirty);
             Assert.False(document.History.CanUndo);
+        });
+
+    [Fact]
+    public void SpritePropertyGridFollowsPlacementLayerMovesUndoRedoAndModalChanges() =>
+        WithResourceDropEditor((editor, unusedPreview, root) =>
+        {
+            var document = editor.Document;
+            var originalLayer = Assert.Single(document.Definition.Layers);
+            var destination = document.AddLayer();
+            var source = PreparePlacementSource(editor, root);
+            var placement = document.PlaceTemplate(originalLayer, source, new PointF(2, 3));
+            editor.InvalidateSpriteOwners(reloadSaved: true);
+            Application.DoEvents();
+            document.History.ResetSaved();
+
+            var structure = SpriteStructureTree(editor);
+            structure.SelectedNode = SpriteStructureNode(editor, placement);
+            Application.DoEvents();
+            var grid = Descendants(editor).OfType<PropertyGrid>()
+                .Single(candidate => candidate.SelectedObject is SpritePlacementProperties);
+            var original = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+            Assert.Equal(originalLayer.ID, original.Layer);
+
+            original.Layer = destination.ID;
+            Application.DoEvents();
+            var moved = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+            Assert.NotSame(original, moved);
+            Assert.Equal(destination.ID, moved.Layer);
+            Assert.Same(placement, Assert.Single(destination.Sprites));
+
+            moved.Rotation = 33f;
+            Application.DoEvents();
+            Assert.Equal(33f, placement.Overrides!.Rotation);
+
+            document.History.Undo(); // Rotation override
+            document.History.Undo(); // Layer move
+            Application.DoEvents();
+            Assert.Same(placement, Assert.Single(originalLayer.Sprites));
+            Assert.Equal(originalLayer.ID, Assert.IsType<SpritePlacementProperties>(grid.SelectedObject).Layer);
+
+            document.History.Redo();
+            Application.DoEvents();
+            Assert.Same(placement, Assert.Single(destination.Sprites));
+            Assert.Equal(destination.ID, Assert.IsType<SpritePlacementProperties>(grid.SelectedObject).Layer);
+
+            // Modal Apply must also replace a cached adapter with an outdated owning layer.
+            var menu = OpenSpritePlacementMenu(editor, placement);
+            var edit = menu.Items.Cast<ToolStripItem>().Single(item => item.Text == "Edit placement");
+            InteractWithPlacementDialog(editor, edit, dialog =>
+            {
+                var modal = Assert.Single(Descendants(dialog).OfType<PropertyGrid>());
+                var model = Assert.IsType<SpritePlacementProperties>(modal.SelectedObject);
+                model.Layer = originalLayer.ID;
+                Descendants(dialog).OfType<Button>().Single(button => button.Text == "Apply").PerformClick();
+            });
+
+            Application.DoEvents();
+            Assert.Same(placement, Assert.Single(originalLayer.Sprites));
+            var updated = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+            Assert.Equal(originalLayer.ID, updated.Layer);
+            updated.Rotation = 8f;
+            Assert.Equal(8f, placement.Overrides!.Rotation);
         });
 
     [Fact]

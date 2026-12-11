@@ -180,7 +180,7 @@ public sealed partial class SpriteEditorControl
             return;
 
         bool visible = _previewDocumentActive && _preview.Visible && _previewPane is
-            { IsHidden: false, DockState: not DockState.Hidden };
+        { IsHidden: false, DockState: not DockState.Hidden };
 
         if (!visible || !_previewPlaybackRequested || !_previewShowingAnimation || !_previewPlay.Enabled ||
             _previewPlaybackEnded)

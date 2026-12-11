@@ -1777,11 +1777,11 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 {
                     var layerNode = new TreeNode(
                             $"{LayerLabel(layer)}  [{layer.Columns}×{layer.Rows}]  Z={layer.ZOrder}")
-                        {
-                            Tag = layer,
-                            Checked = IsLayerVisibleInPreview(layer),
-                            ToolTipText = "Toggle this layer in the preview only; does not change the GSCN"
-                        };
+                    {
+                        Tag = layer,
+                        Checked = IsLayerVisibleInPreview(layer),
+                        ToolTipText = "Toggle this layer in the preview only; does not change the GSCN"
+                    };
                     root.Nodes.Add(layerNode);
                     AddSpriteStructureNodes(layerNode, layer);
 

@@ -612,7 +612,7 @@ public sealed partial class SceneEditorTests
                     [
                         "Animations",
                         "Paint source preview",
-                        "Scene Layer properties",
+                        "Properties",
                         "Scene preview",
                         "Scene structure",
                         "Selection preview",

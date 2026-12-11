@@ -33,6 +33,8 @@ public sealed partial class SceneEditorControl
     private ResourceAddress? _spriteSourceAnimationAddress;
     private SpriteTilesheetSource? _spriteSourceInitialSheet;
     private bool _spriteSourcePlaybackRequested = true;
+    private bool _spriteSourcePlaybackEnded;
+    private bool _spriteSourcePausingForVisibility;
     private bool _spriteSourceShowingAnimation;
 
     private Control BuildSpriteSourcePreview()
@@ -58,13 +60,28 @@ public sealed partial class SceneEditorControl
             _spriteSourceShowingAnimation = true;
 
             if (_spriteSourcePlaybackRequested)
+            {
+                if (_spriteSourcePlaybackEnded)
+                {
+                    _spriteSourcePlaybackEnded = false;
+                    _spriteSourcePlayback.Restart();
+                }
+
                 _spriteSourcePlayback.Play();
+            }
             else
+            {
                 _spriteSourcePlayback.Pause();
+            }
         };
         _spriteSourcePlayback.CurrentFrameChanged += (_, _) => ShowSpriteSourceFrame();
         _spriteSourcePlayback.PlaybackChanged += (_, _) =>
         {
+            if (!_spriteSourcePlayback.IsPlaying && _spriteSourcePlaybackRequested &&
+                _spriteSourceAnimationDefinition is not null && _spriteSourcePreviewError is null &&
+                !_spriteSourcePausingForVisibility)
+                _spriteSourcePlaybackEnded = true;
+
             _spriteSourcePlay.Text = _spriteSourcePlayback.IsPlaying ? "Pause" : "Play";
             _spriteSourcePlay.ToolTipText = _spriteSourcePlay.Text;
             _spriteSourcePlay.AccessibleName = _spriteSourcePlay.Text;
@@ -308,12 +325,25 @@ public sealed partial class SceneEditorControl
                 visible = false;
         }
 
-        if (!visible)
-            _spriteSourcePlayback.Pause();
-        else if (_spriteSourcePlaybackRequested && _spriteSourceShowingAnimation &&
-                 _spriteSourceAnimationDefinition is { Frames.Count: > 0 } && _spriteSourcePreviewError is null &&
-                 !_spriteSourcePlayback.IsPlaying)
+        if (!visible || !_spriteSourcePlaybackRequested || !_spriteSourceShowingAnimation ||
+            _spriteSourceAnimationDefinition is not { Frames.Count: > 0 } ||
+            _spriteSourcePreviewError is not null || _spriteSourcePlaybackEnded)
+        {
+            _spriteSourcePausingForVisibility = true;
+
+            try
+            {
+                _spriteSourcePlayback.Pause();
+            }
+            finally
+            {
+                _spriteSourcePausingForVisibility = false;
+            }
+        }
+        else if (!_spriteSourcePlayback.IsPlaying)
+        {
             _spriteSourcePlayback.Play();
+        }
     }
 
     private void ClearSpriteSourcePreview()
@@ -321,6 +351,7 @@ public sealed partial class SceneEditorControl
         _spriteSourcePreviewCandidate = null;
         _spriteSourceAnimationDefinition = null;
         _spriteSourceAnimationAddress = null;
+        _spriteSourcePlaybackEnded = false;
         _spriteSourceInitialSheet = null;
         _spriteSourcePlayback.Pause();
         _spriteSourcePreview.SetSelection(null, null, null);

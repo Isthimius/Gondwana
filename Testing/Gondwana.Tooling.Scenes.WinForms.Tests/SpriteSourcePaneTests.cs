@@ -153,6 +153,61 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
+    public void CompletedSimpleSpriteSourcePreviewRestartsOnlyWhenPlayIsClicked() =>
+        WithResourceDropEditor((editor, unusedPreview, root) =>
+        {
+            WriteSpritePreviewAnimation(root, Color.Green);
+            string animationPath = Path.Combine(root, "walk.gani");
+            var animation = AnimationDefinitionSerializer.Instance.Load(animationPath);
+            animation.CycleType = CycleType.Simple;
+            AnimationDefinitionSerializer.Instance.Save(animationPath, animation);
+            string templatePath = Path.Combine(root, "actor.gspr");
+            SpriteDefinitionSerializer.Instance.Save(templatePath, new SpriteDefinition
+            {
+                Key = "guard",
+                AnimationKey = "walk",
+                StartAnimation = true,
+                AnimationSources = [SpriteAnimationSourceDefinition.Loose("walk", "walk.gani")]
+            });
+
+            editor.AddSpriteSources([templatePath]);
+            Application.DoEvents();
+            editor.Document.History.ResetSaved();
+
+            var playback = SpriteSourceField<AnimationPreviewPlayback>(editor, "_spriteSourcePlayback");
+            var play = SpriteSourceField<ToolStripButton>(editor, "_spriteSourcePlay");
+
+            if (!playback.IsPlaying)
+                play.PerformClick();
+
+            Assert.True(playback.IsPlaying);
+            Assert.True(playback.Advance());
+            Assert.Equal(1, playback.CurrentFrameIndex);
+
+            play.PerformClick();
+            Assert.False(playback.IsPlaying);
+            play.PerformClick();
+            Assert.True(playback.IsPlaying);
+            Assert.Equal(1, playback.CurrentFrameIndex);
+
+            Assert.False(playback.Advance());
+            Assert.False(playback.IsPlaying);
+            Assert.True(SpriteSourceField<bool>(editor, "_spriteSourcePlaybackEnded"));
+
+            // Changing visibility must not resume a naturally completed cycle.
+            typeof(SceneEditorControl).GetMethod("UpdateSpriteSourcePreviewVisibility",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(editor, null);
+            Assert.False(playback.IsPlaying);
+
+            play.PerformClick();
+            Assert.True(playback.IsPlaying);
+            Assert.Equal(0, playback.CurrentFrameIndex);
+            Assert.False(SpriteSourceField<bool>(editor, "_spriteSourcePlaybackEnded"));
+            Assert.False(editor.Document.IsDirty);
+        });
+
+    [Fact]
     public void SpriteSourceThumbnailsKeepBackingBitmapsAliveBeforeNativeHandlesExist() => RunSta(() =>
     {
         string root = Path.Combine(Path.GetTempPath(), "GscnSpriteSources-" + Guid.NewGuid());
