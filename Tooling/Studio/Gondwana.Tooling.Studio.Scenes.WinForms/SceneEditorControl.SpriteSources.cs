@@ -140,8 +140,7 @@ public sealed partial class SceneEditorControl
         {
             LayoutStyle = ToolStripLayoutStyle.Flow,
             AutoSize = true,
-            CanOverflow = false,
-            ShowItemToolTips = true
+            CanOverflow = false
         };
         ((FlowLayoutSettings)bar.LayoutSettings!).WrapContents = true;
         bar.AddCommand("Add GSPR…", ToolbarGlyphs.EditingCommand.Add, (_, _) =>
@@ -179,6 +178,8 @@ public sealed partial class SceneEditorControl
             showText: true);
         _spriteSourcePlace.Click += (_, _) => PlaceSelectedSpriteSource();
         UpdateSpriteSourceCommands();
+        ToolingAppearance.Apply(bar);
+        bar.ShowItemToolTips = true;
         return bar;
     }
 
