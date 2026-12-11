@@ -33,6 +33,7 @@ public sealed partial class SceneEditorTests
             var row = Assert.Single(SpriteSourceNodes(tree));
             Assert.StartsWith("guard", row.Text);
             Assert.Contains("0 placements", row.Text);
+            Assert.Empty(row.Nodes);
             Assert.True(document.IsDirty);
 
             document.History.Undo();
@@ -63,6 +64,56 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
+    public void SpritesPaneListsInstancesAcrossLayersAndSelectsTheExactPlacement() =>
+        WithResourceDropEditor((editor, _, root) =>
+        {
+            var document = editor.Document;
+            var path = Path.Combine(root, "actors.gspr");
+            SpriteDefinitionSerializer.Instance.SaveAll(path, [new() { Key = "guard" }, new() { Key = "scout" }]);
+            var location = new AssetLocation(AssetTypes.SpriteDefinition, path);
+            var address = new ResourceAddress(location, "guard");
+            var firstLayer = document.Definition.Layers[0];
+            var secondLayer = document.AddLayer();
+            var first = document.PlaceTemplate(firstLayer, address, new PointF(3, 4));
+            var second = document.PlaceTemplate(secondLayer, address, first.Position);
+            var scout = document.PlaceTemplate(firstLayer, new ResourceAddress(location, "scout"), first.Position);
+            Assert.True(editor.ShowPane("Sprites"));
+            editor.InvalidateSpriteOwners(reloadSaved: true);
+            Application.DoEvents();
+            document.History.ResetSaved();
+
+            var tree = SpriteSourceTree(editor);
+            TreeNode GuardTemplate() => SpriteSourceNodes(tree).Single(node => node.Text.StartsWith("guard", StringComparison.Ordinal));
+            var file = Assert.Single(tree.Nodes.Cast<TreeNode>());
+            Assert.Equal("actors.gspr", file.Text);
+            Assert.Equal(2, file.Nodes.Count);
+            var scoutTemplate = file.Nodes.Cast<TreeNode>().Single(node => node.Text.StartsWith("scout", StringComparison.Ordinal));
+            Assert.Equal(SpriteStructureNode(editor, scout).Text, Assert.Single(scoutTemplate.Nodes.Cast<TreeNode>()).Text);
+            var template = GuardTemplate();
+            Assert.Contains("2 placements", template.Text);
+            Assert.Equal(2, template.Nodes.Count);
+            Assert.Equal(SpriteStructureNode(editor, first).Text, template.Nodes[0].Text);
+            Assert.Equal(SpriteStructureNode(editor, second).Text, template.Nodes[1].Text);
+
+            tree.SelectedNode = template.Nodes[1];
+            Application.DoEvents();
+            Assert.Same(SpriteStructureNode(editor, second), SpriteStructureTree(editor).SelectedNode);
+            Assert.False(document.IsDirty);
+
+            document.RemovePlacement(firstLayer, first);
+            Application.DoEvents();
+            template = GuardTemplate();
+            Assert.Same(Assert.Single(template.Nodes.Cast<TreeNode>()), tree.SelectedNode);
+            Assert.Contains("1 placement", template.Text);
+
+            document.History.Undo();
+            Application.DoEvents();
+            template = GuardTemplate();
+            Assert.Equal(2, template.Nodes.Count);
+            Assert.Same(template.Nodes[1], tree.SelectedNode);
+        });
+
+    [Fact]
     public void MissingSourceRemainsVisibleAndHiddenLayerPlacementPreventsRemoval() =>
         WithResourceDropEditor((editor, _, root) =>
         {
@@ -79,6 +130,7 @@ public sealed partial class SceneEditorTests
             var remove = SpriteSourceCommand(editor, "RemoveSpriteSource");
             Assert.Contains("1 placement", tree.SelectedNode.Text);
             Assert.Contains("lost.guard", tree.SelectedNode.ToolTipText);
+            Assert.Equal(SpriteStructureNode(editor, placement).Text, Assert.Single(tree.SelectedNode.Nodes.Cast<TreeNode>()).Text);
             Assert.False(remove.Enabled);
             Assert.Equal("Used by 1 sprite placements.", remove.ToolTipText);
             Assert.False(SpriteSourceCommand(editor, "PlaceSpriteTemplate").Enabled);

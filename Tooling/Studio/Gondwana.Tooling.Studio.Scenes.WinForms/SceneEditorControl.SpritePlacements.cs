@@ -205,18 +205,23 @@ public sealed partial class SceneEditorControl
     private void AddSpriteStructureNodes(TreeNode parent, SceneLayerDefinition layer)
     {
         foreach (var placement in layer.Sprites)
+            parent.Nodes.Add(CreateSpritePlacementNode(new(layer, placement)));
+    }
+
+    private static TreeNode CreateSpritePlacementNode(SpritePlacementNode sprite)
+    {
+        var placement = sprite.Placement;
+        string label = string.IsNullOrWhiteSpace(placement.Nickname)
+            ? $"{placement.TemplateKey}  ({placement.Position.X:0.###}, {placement.Position.Y:0.###})"
+            : $"{placement.Nickname} — {placement.TemplateKey}";
+
+        return new TreeNode(label)
         {
-            string label = string.IsNullOrWhiteSpace(placement.Nickname)
-                ? $"{placement.TemplateKey}  ({placement.Position.X:0.###}, {placement.Position.Y:0.###})"
-                : $"{placement.Nickname} — {placement.TemplateKey}";
-            parent.Nodes.Add(new TreeNode(label)
-            {
-                Tag = new SpritePlacementNode(layer, placement),
-                ImageKey = "sprite",
-                SelectedImageKey = "sprite",
-                ToolTipText = $"Sprite placement: {placement.Id}\nDouble-click to edit placement and overrides."
-            });
-        }
+            Tag = sprite,
+            ImageKey = "sprite",
+            SelectedImageKey = "sprite",
+            ToolTipText = $"{LayerLabel(sprite.Layer)}\nSprite placement: {placement.Id}\nDouble-click to edit placement and overrides."
+        };
     }
 
     private SpritePlacementNode? CurrentSpritePlacement(SpritePlacementNode? candidate)
