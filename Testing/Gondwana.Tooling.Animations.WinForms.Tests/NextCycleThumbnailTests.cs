@@ -107,6 +107,23 @@ public sealed partial class AnimationEditorTests
             Assert.True(choices[choices.IndexOf("local.idle")].CanSelect);
             if (!packed)
                 Assert.Equal(-1, choices.IndexOf("actor.jump"));
+
+            var reference = document.Definition.AnimationSources.Single(source => source.AnimationKey == "actor.idle");
+            document.Edit(document.Definition, "Change animation source", () =>
+            {
+                if (packed)
+                    reference.AssetEntryName = "missing.gani";
+                else
+                    reference.GaniPath = "missing.gani";
+            });
+            Application.DoEvents();
+            var missing = adapter.Visuals!.Choices("actor.idle");
+            Assert.False(missing[missing.IndexOf("actor.idle")].CanSelect);
+            document.History.Undo();
+            Application.DoEvents();
+            var restored = adapter.Visuals!.Choices("actor.idle");
+            Assert.True(restored[restored.IndexOf("actor.idle")].CanSelect);
+
             document.History.Undo();
             Application.DoEvents();
             var removed = adapter.Visuals!.Choices("actor.idle");

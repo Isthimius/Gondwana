@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Reflection;
 using Gondwana.Assets;
 using Gondwana.Drawing.Sprites.GSPR;
+using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Physics.Collisions;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
@@ -283,6 +284,42 @@ public sealed partial class SceneEditorTests
         template.CollisionsEnabled = true;
         Assert.True(view.CollisionsEnabled);
     }
+
+    [Fact]
+    public void AnimationOnlyPlacementGetsCollisionDefaultsWhenPlaybackStarts() =>
+        WithResourceDropEditor((editor, _, root) =>
+        {
+            WriteSpritePreviewAnimation(root, Color.Orange);
+            string sheetPath = Path.Combine(root, "atlas.gts");
+            var sheet = TilesheetDefinitionSerializer.Instance.Load(sheetPath);
+            var insets = new CollisionAdjust(1, 2, 3, 4);
+            sheet.Regions[0].CollisionType = TileCollisionType.Trigger;
+            sheet.Regions[0].CollisionAdjust = insets;
+            TilesheetDefinitionSerializer.Instance.Save(sheetPath, sheet);
+            string path = Path.Combine(root, "walker.gspr");
+            SpriteDefinitionSerializer.Instance.Save(path, new SpriteDefinition
+            {
+                Key = "walker",
+                AnimationKey = "walk",
+                StartAnimation = true,
+                AnimationSources = [SpriteAnimationSourceDefinition.Loose("walk", "walk.gani")]
+            });
+            var placement = editor.Document.PlaceTemplate(editor.Document.Definition.Layers[0],
+                new(new AssetLocation(AssetTypes.SpriteDefinition, path), "walker"), PointF.Empty);
+            editor.InvalidateSpriteOwners(reloadSaved: true);
+            Application.DoEvents();
+            SpriteStructureTree(editor).SelectedNode = SpriteStructureNode(editor, placement);
+            Application.DoEvents();
+            var view = Assert.Single(Descendants(editor).OfType<PropertyGrid>().Select(grid => grid.SelectedObject)
+                .OfType<SpritePlacementProperties>());
+            Assert.False(view.AdjustCollisionAreaByFrame);
+            Assert.False(view.CollisionTypeByFrame);
+            Assert.True(view.CollisionsEnabled);
+            Assert.Equal(insets, view.AdjustCollisionArea);
+            view.StartAnimation = false;
+            Assert.False(view.CollisionsEnabled);
+            Assert.Equal(CollisionAdjust.None, view.AdjustCollisionArea);
+        });
 
     [Fact]
     public void TemplateFrameDropdownUsesExactGtsSourceAndPreservesInheritedValues() =>

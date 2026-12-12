@@ -54,6 +54,21 @@ public sealed partial class SceneEditorTests
                 Assert.Null(properties["Overrides"]);
                 Assert.Equal("Overrides", properties["ZOrder"]!.Category);
                 properties["ZOrder"]!.SetValue(member, 42);
+                properties["RenderSize"]!.SetValue(member, new Size(32, 48));
+                grid.Refresh();
+                SelectPlacementProperty(grid, "RenderSize");
+                var size = grid.SelectedGridItem!;
+                size.Expanded = true;
+                grid.SelectedGridItem = size.GridItems.Cast<GridItem>().Single(item => item.PropertyDescriptor?.Name == "Width");
+                var menu = Assert.IsType<ContextMenuStrip>(grid.ContextMenuStrip);
+                menu.Show(grid, new Point(10, 10));
+                menu.Hide();
+                var reset = Assert.Single(menu.Items.Cast<ToolStripItem>());
+                Assert.True(reset.Enabled);
+                reset.PerformClick();
+                Assert.Null(sprite.Overrides!.RenderSize);
+                Assert.Equal(42, sprite.Overrides.ZOrder);
+
                 var template = properties["TemplateKey"]!;
                 Assert.False(template.IsReadOnly);
                 var context = new TilePropertyContext(member, template);

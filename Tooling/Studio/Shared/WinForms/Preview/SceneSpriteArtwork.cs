@@ -1,9 +1,9 @@
 using Gondwana.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
-using Gondwana.Scenes.GSCN;
-using Gondwana.Physics.Collisions;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Physics.Collisions;
+using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
@@ -48,7 +48,13 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
             : null;
         initialFrameSize = initial?.Artwork?.TileSize ?? Size.Empty;
 
-        if (followAnimation && sprite.AnimationKey is { Length: > 0 } key && (sprite.StartAnimation || sprite.Frame is null))
+        // Playback supplies the initial collision defaults when there is no static frame.
+        // A stopped cycle can supply a preview thumbnail without supplying runtime collision data.
+        bool useAnimation = sprite.StartAnimation
+            ? followAnimation || sprite.Frame is null
+            : requireArtwork && sprite.Frame is null;
+
+        if (useAnimation && sprite.AnimationKey is { Length: > 0 } key)
         {
             var source = member?.AnimationSources
                 .Where(item => string.Equals(item.AnimationKey, key, StringComparison.OrdinalIgnoreCase))

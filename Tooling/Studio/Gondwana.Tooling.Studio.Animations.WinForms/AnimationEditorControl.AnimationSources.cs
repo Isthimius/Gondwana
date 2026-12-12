@@ -7,9 +7,18 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
+internal readonly record struct AnimationSourceSnapshot(AnimationCycleSourceDefinition Reference, string Key,
+    AnimationCycleSourceKind Kind, string? GaniPath, string? AssetsFilePath, string? AssetEntryName)
+{
+    internal static AnimationSourceSnapshot Capture(AnimationCycleSourceDefinition source) =>
+        new(source, source.AnimationKey, source.Kind, source.GaniPath, source.AssetsFilePath, source.AssetEntryName);
+}
+
 internal sealed record AnimationSourceEntry(AnimationCycleSourceDefinition Reference, AuthoringResource? Resource,
     AnimationDefinition? Definition, string? Error)
 {
+    internal AnimationSourceSnapshot Snapshot { get; } = AnimationSourceSnapshot.Capture(Reference);
+
     internal string SourceText => Reference.AssetEntryName is { } entry
         ? $"{Path.GetFileName(Reference.AssetsFilePath)}/{entry}"
         : Path.GetFileName(Reference.GaniPath) ?? "(missing GANI path)";
@@ -123,7 +132,7 @@ public sealed partial class AnimationEditorControl
     private void RefreshAnimationSources()
     {
         if (ReferenceEquals(_animationSourceOwner, Definition) && _animationSourceDirectory == Document.BaseDirectory &&
-            Definition.AnimationSources.SequenceEqual(_animationSources.Select(entry => entry.Reference)))
+            Definition.AnimationSources.Select(AnimationSourceSnapshot.Capture).SequenceEqual(_animationSources.Select(entry => entry.Snapshot)))
             return;
 
         var resolver = new AuthoringResourceResolver(_packages);

@@ -33,20 +33,9 @@ internal sealed class LayerCollectionEditor(Type type, SceneDocument document, S
         var grid = Descendants(form).OfType<PropertyGrid>().Single();
         grid.HelpVisible = true;
         grid.PropertySort = PropertySort.Categorized;
+
         if (CollectionItemType == typeof(SpritePlacementDefinition))
-        {
-            PlacementNumberConverter.FilterInput(grid);
-            var menu = new ContextMenuStrip();
-            menu.Items.Add("Reset to template", null, (_, _) => grid.ResetSelectedProperty());
-            menu.Opening += (_, e) =>
-            {
-                var field = grid.SelectedGridItem?.PropertyDescriptor;
-                e.Cancel = field?.Category != "Overrides" || grid.SelectedObject is not CollectionSpriteProperties member ||
-                           !field.CanResetValue(member);
-            };
-            grid.ContextMenuStrip = menu;
-            grid.Disposed += (_, _) => menu.Dispose();
-        }
+            SceneEditorControl.AttachPlacementResetMenu(grid);
 
         ToolingAppearance.Apply(form);
         return form;

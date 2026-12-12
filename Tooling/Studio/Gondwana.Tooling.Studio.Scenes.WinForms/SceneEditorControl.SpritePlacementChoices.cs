@@ -105,7 +105,7 @@ public sealed partial class SceneEditorControl : ISpritePlacementVisualSource
     }
 
     /// <summary>Expose template inheritance through the native property context menu.</summary>
-    private static void AttachPlacementResetMenu(PropertyGrid grid)
+    internal static void AttachPlacementResetMenu(PropertyGrid grid)
     {
         var menu = new ContextMenuStrip { ShowItemToolTips = true };
         menu.Opening += (_, e) =>
