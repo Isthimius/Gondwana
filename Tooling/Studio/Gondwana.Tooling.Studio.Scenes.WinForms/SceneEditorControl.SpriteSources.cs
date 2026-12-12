@@ -513,7 +513,7 @@ public sealed partial class SceneEditorControl
         try
         {
             var art = _spriteArtwork.Find(candidate.Address.Location, candidate.Member, candidate.Member,
-                _packages, FindTilesheet, FindAnimation, FindNeighborArtwork, out _);
+                _packages, FindTilesheet, FindAnimation, FindNeighborArtwork, out _)?.Artwork;
 
             if (art is null || art.Bounds.Width <= 0 || art.Bounds.Height <= 0)
                 return 0;
@@ -586,7 +586,7 @@ public sealed partial class SceneEditorControl
     private void ActivateSpriteSourceNode(TreeNode? node)
     {
         if (node?.Tag is SpritePlacementNode placement)
-            EditStructurePlacement(placement);
+            FocusPlacementProperties(placement);
         else if (node?.Tag is SpriteSourceRow)
             OpenSelectedSpriteSource();
     }

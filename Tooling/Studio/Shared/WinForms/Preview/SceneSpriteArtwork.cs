@@ -2,6 +2,8 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Physics.Collisions;
+using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
@@ -10,12 +12,24 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 internal sealed record SceneSpriteArtwork(Bitmap Image, Rectangle Bounds, Size TileSize, int BottomOverhang);
 
+internal sealed record SceneSpriteFrame(SceneSpriteArtwork? Artwork, TilesheetRegionDefinition Region, SceneFrameDefinition Frame)
+{
+    internal (CollisionAdjust Insets, TileCollisionType Type) Collision
+    {
+        get
+        {
+            var local = Region.Frames.FirstOrDefault(item => item.XTile == Frame.XTile && item.YTile == Frame.YTile);
+            return (local?.CollisionAdjust ?? Region.CollisionAdjust, local?.CollisionType ?? Region.CollisionType);
+        }
+    }
+}
+
 internal sealed class SceneSpriteArtworkCache : IDisposable
 {
     private readonly Dictionary<ResourceAddress, SceneTilesheetSource> _sheets = [];
     private readonly Dictionary<ResourceAddress, AnimationDefinition> _animations = [];
 
-    internal SceneSpriteArtwork? Find(
+    internal SceneSpriteFrame? Find(
         AssetLocation? location,
         SpriteDefinition? member,
         SpriteConfigurationDefinition sprite,
@@ -23,16 +37,18 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
         Func<string, SceneTilesheetSource?> sceneSheet,
         Func<string, SceneAnimationSource?> sceneAnimation,
         Func<AssetTypes, string, ResourceAddress?> neighbor,
-        out Size initialFrameSize)
+        out Size initialFrameSize,
+        bool followAnimation = true,
+        bool requireArtwork = true)
     {
         var root = location is null ? null : Path.GetDirectoryName(location.Path)!;
 
         var initial = sprite.Frame is { } still
             ? ResolveSpriteFrame(Frame(still.Tilesheet, still.RegionName, still.XTile, still.YTile))
             : null;
-        initialFrameSize = initial?.TileSize ?? Size.Empty;
+        initialFrameSize = initial?.Artwork?.TileSize ?? Size.Empty;
 
-        if (sprite.AnimationKey is { Length: > 0 } key && (sprite.StartAnimation || sprite.Frame is null))
+        if (followAnimation && sprite.AnimationKey is { Length: > 0 } key && (sprite.StartAnimation || sprite.Frame is null))
         {
             var source = member?.AnimationSources
                 .Where(item => string.Equals(item.AnimationKey, key, StringComparison.OrdinalIgnoreCase))
@@ -40,9 +56,9 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
 
             if (source is null && sceneAnimation(key) is { } authored && SceneAnimationSource.FirstPreviewFrame(authored.Definition) is
                 { } sceneFrame)
-                return Artwork(
+                return ReadFrame(
                            authored.FindTilesheet(sceneFrame.Tilesheet) ?? sceneSheet(sceneFrame.Tilesheet),
-                           sceneFrame)
+                           sceneFrame, requireArtwork)
                        ?? ResolveSpriteFrame(sceneFrame);
 
             var animation = source is not null
@@ -75,7 +91,7 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
                             sheet,
                             animation.Resource.BaseDirectory);
 
-                        return Resolve(new ResourceAddress(resource, frame.Tilesheet), frame, packages);
+                        return Resolve(new ResourceAddress(resource, frame.Tilesheet), frame, packages, requireArtwork);
                     }
 
                     return ResolveSpriteFrame(frame);
@@ -85,7 +101,7 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
 
         return initial;
 
-        SceneSpriteArtwork? ResolveSpriteFrame(SceneFrameDefinition frame)
+        SceneSpriteFrame? ResolveSpriteFrame(SceneFrameDefinition frame)
         {
             var source = member?.TilesheetSources.Where(item => item.Tilesheet == frame.Tilesheet).SingleOrDefault();
 
@@ -100,19 +116,19 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
                         source.AssetsFilePath,
                         source.AssetEntryName),
                     frame,
-                    packages);
+                    packages, requireArtwork);
 
-            return Artwork(sceneSheet(frame.Tilesheet), frame) ??
+            return ReadFrame(sceneSheet(frame.Tilesheet), frame, requireArtwork) ??
                    (neighbor(AssetTypes.TilesheetDefinition, frame.Tilesheet) is { } discovered
-                       ? Resolve(discovered, frame, packages)
+                       ? Resolve(discovered, frame, packages, requireArtwork)
                        : null);
         }
     }
 
-    private SceneSpriteArtwork? Resolve(
+    private SceneSpriteFrame? Resolve(
         ResourceAddress address,
         SceneFrameDefinition frame,
-        AssetPackageCatalog packages)
+        AssetPackageCatalog packages, bool requireArtwork)
     {
         if (!_sheets.TryGetValue(address, out var source))
         {
@@ -120,14 +136,22 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
             _sheets.Add(address, source);
         }
 
-        return Artwork(source, frame);
+        return ReadFrame(source, frame, requireArtwork);
     }
 
-    private static SceneSpriteArtwork? Artwork(SceneTilesheetSource? source, SceneFrameDefinition frame) =>
-        source?.Image is { } image && source.TryResolve(frame, out var region, out var bounds) &&
-        new Rectangle(Point.Empty, image.Size).Contains(bounds)
-            ? new(image, bounds, region!.TileSize, region.Overhang.Bottom)
+    private static SceneSpriteFrame? ReadFrame(SceneTilesheetSource? source, SceneFrameDefinition frame, bool requireArtwork)
+    {
+        if (source is null || !source.TryResolve(frame, out var region, out var bounds) || region is null)
+            return null;
+
+        SceneSpriteArtwork? artwork = source.Image is { } image && new Rectangle(Point.Empty, image.Size).Contains(bounds)
+            ? new SceneSpriteArtwork(image, bounds, region.TileSize, region.Overhang.Bottom)
             : null;
+        if (requireArtwork && artwork is null)
+            return null;
+
+        return new(artwork, region, frame);
+    }
 
     private static SceneFrameDefinition Frame(
         string sheet,

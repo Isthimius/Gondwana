@@ -12,12 +12,10 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 public sealed partial class SceneEditorControl : ISpritePlacementVisualSource
 {
     private readonly Dictionary<ResourceAddress, SpriteTilesheetSource> _placementFrameSources = [];
-    private SpritePlacementProperties? _modalPlacementProperties;
 
     bool ISpritePlacementVisualSource.IsCurrent(SpritePlacementProperties properties) =>
         !IsDisposed && !Disposing &&
         (properties is CollectionSpriteProperties { IsEditing: true } ||
-         ReferenceEquals(_modalPlacementProperties, properties) ||
          ReferenceEquals(_properties.SelectedObject, properties) &&
          CurrentSpritePlacement(new SpritePlacementNode(properties.LayerDefinition, properties.PlacementDefinition)) is not null);
 
@@ -40,20 +38,20 @@ public sealed partial class SceneEditorControl : ISpritePlacementVisualSource
         return matching.Length == 1 ? SpritePlacementFrameChoices.Preview(matching[0], frame) : null;
     }
 
-    CollisionAdjust? ISpritePlacementVisualSource.FrameInsets(SpritePlacementProperties properties)
+    (CollisionAdjust Insets, TileCollisionType Type)? ISpritePlacementVisualSource.FrameCollision(
+        SpritePlacementProperties properties, bool followAnimation)
     {
-        if (properties.Frame is not { } frame)
+        try
+        {
+            var frame = _spriteArtwork.Find(properties.TemplateAddress?.Location, properties.TemplateDefinition,
+                properties.Effective, _packages, FindTilesheet, FindAnimation, FindNeighborArtwork, out _,
+                followAnimation: followAnimation, requireArtwork: false);
+            return frame?.Collision;
+        }
+        catch (Exception ex) when (IsAuthoringException(ex))
+        {
             return null;
-
-        var matching = PlacementFrameSources(properties)
-            .Where(source => string.Equals(source.Definition.Name, frame.Tilesheet, StringComparison.Ordinal))
-            .Take(2).ToArray();
-
-        if (matching.Length != 1 || !matching[0].TryResolve(frame, out var region, out _) || region is null)
-            return null;
-
-        var local = region.Frames.FirstOrDefault(item => item.XTile == frame.XTile && item.YTile == frame.YTile);
-        return local?.CollisionAdjust ?? region.CollisionAdjust;
+        }
     }
 
     private IReadOnlyList<SpriteTilesheetSource> PlacementFrameSources(SpritePlacementProperties properties)
@@ -147,6 +145,7 @@ public sealed partial class SceneEditorControl : ISpritePlacementVisualSource
             ToolingAppearance.Apply(menu);
         };
         grid.ContextMenuStrip = menu;
+        PlacementNumberConverter.FilterInput(grid);
         SpritePlacementOverrideAdornment.Attach(grid);
         grid.Disposed += (_, _) => menu.Dispose();
     }

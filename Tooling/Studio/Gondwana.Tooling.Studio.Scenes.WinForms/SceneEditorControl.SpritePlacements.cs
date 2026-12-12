@@ -141,7 +141,7 @@ public sealed partial class SceneEditorControl
         _structure.NodeMouseDoubleClick += (_, e) =>
         {
             if (e.Node?.Tag is SpritePlacementNode placement)
-                EditStructurePlacement(placement);
+                FocusPlacementProperties(placement);
         };
 
         var menu = new ContextMenuStrip();
@@ -156,7 +156,7 @@ public sealed partial class SceneEditorControl
                 return;
             }
 
-            menu.Items.Add("Edit placement", null, (_, _) => EditStructurePlacement(placement));
+            menu.Items.Add("Properties", null, (_, _) => FocusPlacementProperties(placement));
             menu.Items.Add("Duplicate placement", null, (_, _) => DuplicateStructurePlacement(placement));
             menu.Items.Add("Remove placement", null, (_, _) => RemoveStructurePlacement(placement));
             menu.Items.Add(new ToolStripSeparator());
@@ -387,25 +387,14 @@ public sealed partial class SceneEditorControl
         UpdateSpriteSourceCommands();
     }
 
-    private void EditStructurePlacement(SpritePlacementNode selected)
+    private void FocusPlacementProperties(SpritePlacementNode selected)
     {
         if (CurrentSpritePlacement(selected) is not { } placement || !CommitEdits())
             return;
 
-        CancelSpritePlacement();
-        SpriteCandidate? source = null;
-
-        try
-        {
-            source = FindTemplate(placement.Placement.TemplateKey!, Candidates(LiveOwners()).ToArray());
-        }
-        catch (Exception ex) when (IsAuthoringException(ex))
-        {
-            UpdateSpriteStatus(ex.Message);
-        }
-
-        EditPlacement(placement.Layer, placement.Placement, source?.Member, source?.Address);
-        RefreshSpriteStructureNodes();
+        SelectStructureSprite(placement);
+        ShowPane("Properties");
+        _properties.Focus();
     }
 
     private void DuplicateStructurePlacement(SpritePlacementNode selected)

@@ -35,6 +35,7 @@ internal sealed class LayerCollectionEditor(Type type, SceneDocument document, S
         grid.PropertySort = PropertySort.Categorized;
         if (CollectionItemType == typeof(SpritePlacementDefinition))
         {
+            PlacementNumberConverter.FilterInput(grid);
             var menu = new ContextMenuStrip();
             menu.Items.Add("Reset to template", null, (_, _) => grid.ResetSelectedProperty());
             menu.Opening += (_, e) =>

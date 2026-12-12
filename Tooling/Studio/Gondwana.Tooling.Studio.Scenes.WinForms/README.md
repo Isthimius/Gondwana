@@ -382,7 +382,7 @@ unassociated template and placing it is one Undo action.
 **Scene structure** lists each instance under its owning layer, including hidden
 and unresolved instances. Selecting a visible sprite in Scene preview selects
 its tree node and owning layer; selecting its node selects the same instance.
-The instance context menu provides **Edit placement**, **Duplicate placement**,
+The instance context menu provides **Properties**, **Duplicate placement**,
 **Remove placement**, and **Select template source**. Duplication keeps the same
 template and copies instance overrides independently, with a fresh ID and a
 one-cell offset in both grid directions.
@@ -392,9 +392,13 @@ sprite's own properties in the shared **Properties** pane, not the owning layer'
 Values are grouped under Identity, Placement, Source, Animation, Rendering,
 Alignment, and Collision. Inherited values are shown alongside instance
 overrides; explicitly overridden values can be reset to inherit from GSPR.
-Double-click a sprite in either view, or choose **Edit placement**, to open one
-categorized editor instead of separate Placement, Overrides, and Effective tabs.
-This editor stages its changes until Apply; Cancel leaves the document unchanged.
+Double-click a placement in Scene structure, Sprites, or Scene preview to focus
+the same Properties pane. Edits enter scene undo history immediately.
+**Position** expands into fractional X and Y grid coordinates. Clearing either
+coordinate restores zero. **NudgeX**, **NudgeY**, **ZOrder**, and **Rotation**
+accept whole numbers. Clearing one restores its template value.
+**AnimationKey** lists the template and scene animation keys. **(none)** selects
+static artwork. **CollisionsEnabled** shows the effective Boolean value.
 **Frame** uses a thumbnail-and-text dropdown of GTS frames associated with the
 referenced template, with read-only expanded coordinates and region names. Choosing
 **(none)** explicitly clears the instance's frame; right-click a property
@@ -404,11 +408,8 @@ properties that already inherit from the template. Overridden properties also
 receive a subtle accent-tinted row background and a small curved-arrow reset
 glyph at the right edge of their name cell; clicking the glyph restores that
 property from the template with the same undoable action as the context menu.
-Inherited properties have neither the tint nor the glyph. These visual cues
-apply to both the docked Properties pane and the Sprite placement dialog.
-**AdjustCollisionArea** expands to inline Top, Right, Bottom, and Left insets,
-read-only when frame-following is enabled. The old separate Set frame, Edit
-collision insets, Inherit, and Clear optional value buttons are gone.
+**AdjustCollisionArea** expands into Top, Right, Bottom, and Left integer insets.
+They are read-only while following the frame. Clearing an edge restores its default.
 **Show Sprites** on Scene preview controls their display. Dragging a visible
 sprite moves it on its owning layer. Placement edits, source associations,
 removal, undo, redo, and save belong to GSCN. GSPR owns reusable configuration;
