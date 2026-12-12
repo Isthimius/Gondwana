@@ -43,7 +43,7 @@ matching upstream sources; `libvlc/COPYING.LIB` carries the license text.
 
 ### Icons8
 
-[Nature](https://icons8.com/icon/25449/nature) icon by [Icons8](https://icons8.com/).
+[Nature](https://icons8.com/icon/25449/nature) and [Alien Monster Emoji](https://icons8.com/icon/JDQzGI4Km19p/alien-monster-emoji) icons by [Icons8](https://icons8.com/).
 
 The shared WinForms theming artwork also includes other `icons8-*.png` files
 in [the Icons8 collection](Tooling/Studio/Shared/WinForms/Theming/assets/icons/icons8/README.md).

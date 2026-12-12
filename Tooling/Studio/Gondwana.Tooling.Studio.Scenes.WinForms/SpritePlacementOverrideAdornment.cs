@@ -31,6 +31,8 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
     private static readonly ConditionalWeakTable<PropertyGrid, SpritePlacementOverrideAdornment> Instances = new();
 
     private readonly PropertyGrid _grid;
+    private readonly ToolTip _resetToolTip = new();
+    private readonly System.Windows.Forms.Timer _hoverDelay = new();
     private Bitmap? _resetGlyph;
     private int _resetGlyphPixels;
     private Control? _view;
@@ -46,6 +48,9 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
     private SpritePlacementOverrideAdornment(PropertyGrid grid)
     {
         _grid = grid;
+        ToolingAppearance.Apply(_resetToolTip);
+        _hoverDelay.Interval = _resetToolTip.InitialDelay;
+        _hoverDelay.Tick += ShowResetToolTip;
         _grid.ControlAdded += GridControlAdded;
         _grid.HandleCreated += GridHandleCreated;
         _grid.Layout += GridLayout;
@@ -77,7 +82,12 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
     private void GridPropertyChanged(object? sender, PropertyValueChangedEventArgs e) => Invalidate();
     private void GridDisposed(object? sender, EventArgs e) => Dispose();
     private void ViewHandleCreated(object? sender, EventArgs e) => AttachHandle();
-    private void ViewHandleDestroyed(object? sender, EventArgs e) => _hook?.ReleaseHandle();
+
+    private void ViewHandleDestroyed(object? sender, EventArgs e)
+    {
+        ClearHover();
+        _hook?.ReleaseHandle();
+    }
 
     private void EnsureAttached()
     {
@@ -132,6 +142,7 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
 
     private void DetachView()
     {
+        ClearHover();
         _hook?.ReleaseHandle();
         _hook = null;
 
@@ -145,7 +156,6 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
         _entryAtRow = null;
         _rectangleAtRow = null;
         _visibleRows = null;
-        _hoveredProperty = null;
     }
 
     private void Invalidate()
@@ -154,7 +164,7 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
             _view.Invalidate();
     }
 
-    /// <summary>Used by Windows regression tests to locate the visible reset glyph.</summary>
+    /// <summary>Gets the visible reset glyph bounds in grid-view coordinates.</summary>
     internal bool TryGetResetButton(string property, out Rectangle bounds)
     {
         foreach (var row in OverrideRows())
@@ -254,8 +264,8 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
         if (!HitButton(point, out string property) || _grid.SelectedObject is not SpritePlacementProperties model)
             return;
 
+        ClearHover();
         model.Inherit(property);
-        _hoveredProperty = null;
         _grid.Refresh();
         Invalidate();
     }
@@ -266,12 +276,41 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
 
         if (next != _hoveredProperty)
         {
+            ClearHover();
             _hoveredProperty = next;
+
+            if (next is not null)
+                _hoverDelay.Start();
+
             Invalidate();
         }
 
         if (next is not null && _view is not null)
             _view.Cursor = Cursors.Hand;
+    }
+
+    private void ShowResetToolTip(object? sender, EventArgs e)
+    {
+        _hoverDelay.Stop();
+
+        if (_view is not { IsHandleCreated: true, IsDisposed: false } view ||
+            _hoveredProperty is not { } property || !TryGetResetButton(property, out var button) ||
+            !button.Contains(view.PointToClient(Cursor.Position)))
+            return;
+
+        _resetToolTip.Show("Restore to template default", view, button.Left, button.Bottom + 2, _resetToolTip.AutoPopDelay);
+    }
+
+    private void ClearHover()
+    {
+        if (_hoveredProperty is null)
+            return;
+
+        _hoveredProperty = null;
+        _hoverDelay.Stop();
+
+        if (_view is { IsHandleCreated: true, IsDisposed: false } view)
+            _resetToolTip.Hide(view);
     }
 
     private void Paint(nint printHdc = default)
@@ -280,6 +319,14 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
             return;
 
         var rows = OverrideRows().ToArray();
+
+        if (_hoveredProperty is { } property)
+        {
+            var pointer = view.PointToClient(Cursor.Position);
+
+            if (!rows.Any(row => row.Property == property && row.Button.Contains(pointer)))
+                ClearHover();
+        }
 
         if (rows.Length == 0)
             return;
@@ -381,5 +428,7 @@ internal sealed class SpritePlacementOverrideAdornment : IDisposable
         _resetGlyph?.Dispose();
         _resetGlyph = null;
         DetachView();
+        _hoverDelay.Dispose();
+        _resetToolTip.Dispose();
     }
 }

@@ -141,7 +141,7 @@ public sealed partial class SceneEditorControl
         _structure.NodeMouseDoubleClick += (_, e) =>
         {
             if (e.Node?.Tag is SpritePlacementNode placement)
-                EditStructurePlacement(placement);
+                FocusPlacementProperties(placement);
         };
 
         var menu = new ContextMenuStrip();
@@ -156,7 +156,7 @@ public sealed partial class SceneEditorControl
                 return;
             }
 
-            menu.Items.Add("Edit placement", null, (_, _) => EditStructurePlacement(placement));
+            menu.Items.Add("Properties", null, (_, _) => FocusPlacementProperties(placement));
             menu.Items.Add("Duplicate placement", null, (_, _) => DuplicateStructurePlacement(placement));
             menu.Items.Add("Remove placement", null, (_, _) => RemoveStructurePlacement(placement));
             menu.Items.Add(new ToolStripSeparator());
@@ -205,18 +205,23 @@ public sealed partial class SceneEditorControl
     private void AddSpriteStructureNodes(TreeNode parent, SceneLayerDefinition layer)
     {
         foreach (var placement in layer.Sprites)
+            parent.Nodes.Add(CreateSpritePlacementNode(new(layer, placement)));
+    }
+
+    private static TreeNode CreateSpritePlacementNode(SpritePlacementNode sprite)
+    {
+        var placement = sprite.Placement;
+        string label = string.IsNullOrWhiteSpace(placement.Nickname)
+            ? $"{placement.TemplateKey}  ({placement.Position.X:0.###}, {placement.Position.Y:0.###})"
+            : $"{placement.Nickname} — {placement.TemplateKey}";
+
+        return new TreeNode(label)
         {
-            string label = string.IsNullOrWhiteSpace(placement.Nickname)
-                ? $"{placement.TemplateKey}  ({placement.Position.X:0.###}, {placement.Position.Y:0.###})"
-                : $"{placement.Nickname} — {placement.TemplateKey}";
-            parent.Nodes.Add(new TreeNode(label)
-            {
-                Tag = new SpritePlacementNode(layer, placement),
-                ImageKey = "sprite",
-                SelectedImageKey = "sprite",
-                ToolTipText = $"Sprite placement: {placement.Id}\nDouble-click to edit placement and overrides."
-            });
-        }
+            Tag = sprite,
+            ImageKey = "sprite",
+            SelectedImageKey = "sprite",
+            ToolTipText = $"{LayerLabel(sprite.Layer)}\nSprite placement: {placement.Id}\nDouble-click to edit placement and overrides."
+        };
     }
 
     private SpritePlacementNode? CurrentSpritePlacement(SpritePlacementNode? candidate)
@@ -319,8 +324,8 @@ public sealed partial class SceneEditorControl
             }
 
             _properties.SelectedObject = _selectedLayer is { } selectedLayer && Definition.Layers.Contains(selectedLayer)
-                ? new ScenePropertyView(Document, selectedLayer)
-                : new ScenePropertyView(Document, Definition);
+                ? new ScenePropertyView(Document, selectedLayer, this)
+                : new ScenePropertyView(Document, Definition, this);
         }
 
         UpdateSpriteSourceCommands();
@@ -376,31 +381,20 @@ public sealed partial class SceneEditorControl
         }
         else if (removedSelection && _selectedLayer is { } layer)
         {
-            _properties.SelectedObject = new ScenePropertyView(Document, layer);
+            _properties.SelectedObject = new ScenePropertyView(Document, layer, this);
         }
 
         UpdateSpriteSourceCommands();
     }
 
-    private void EditStructurePlacement(SpritePlacementNode selected)
+    private void FocusPlacementProperties(SpritePlacementNode selected)
     {
         if (CurrentSpritePlacement(selected) is not { } placement || !CommitEdits())
             return;
 
-        CancelSpritePlacement();
-        SpriteCandidate? source = null;
-
-        try
-        {
-            source = FindTemplate(placement.Placement.TemplateKey!, Candidates(LiveOwners()).ToArray());
-        }
-        catch (Exception ex) when (IsAuthoringException(ex))
-        {
-            UpdateSpriteStatus(ex.Message);
-        }
-
-        EditPlacement(placement.Layer, placement.Placement, source?.Member, source?.Address);
-        RefreshSpriteStructureNodes();
+        SelectStructureSprite(placement);
+        ShowPane("Properties");
+        _properties.Focus();
     }
 
     private void DuplicateStructurePlacement(SpritePlacementNode selected)

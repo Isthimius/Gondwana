@@ -38,6 +38,11 @@ public sealed partial class SceneEditorTests
         Assert.Equal("Alignment", properties["NudgeX"].Category);
         Assert.Equal("Collision", properties["CollisionType"].Category);
         Assert.DoesNotContain(properties.Values, item => item.Category == "Misc");
+        Assert.All(properties.Values, item =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(item.Description));
+            Assert.DoesNotContain("override", item.Description, StringComparison.OrdinalIgnoreCase);
+        });
         Assert.Equal(18f, view.Rotation);
         Assert.False(view.ShouldSerializeRotation());
         Assert.False(view.CanInherit(nameof(view.Rotation)));
@@ -54,19 +59,6 @@ public sealed partial class SceneEditorTests
         view.ResetRotation();
         Assert.Equal(18f, view.Rotation);
         Assert.Null(placement.Overrides);
-        document.History.ResetSaved();
-
-        // A dialog edits a separate draft. A cancel cannot change the authored instance.
-        var draft = SpritePlacementProperties.Clone(placement);
-        var staged = new SpritePlacementProperties(document, layer, draft, template, staged: true);
-        staged.Nickname = "Sentinel";
-        staged.StartAnimation = true;
-        Assert.True(staged.HasChanges);
-        Assert.Equal("Gate guard", placement.Nickname);
-        Assert.Null(placement.Overrides);
-        Assert.Equal("Sentinel", draft.Nickname);
-        Assert.True(draft.Overrides!.StartAnimation);
-        Assert.False(document.IsDirty);
     }
 
     [Fact]
@@ -102,7 +94,7 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
-    public void SpriteCanvasDoubleClickOpensOneCategorizedPlacementEditor() =>
+    public void SpriteCanvasDoubleClickFocusesDockedProperties() =>
         WithResourceDropEditor((editor, preview, root) =>
         {
             var document = editor.Document;
@@ -116,32 +108,13 @@ public sealed partial class SceneEditorTests
             var anchor = SpriteProjection(preview, layer).GridToWorldPx(placement.Position);
             var point = SpriteClient(preview, new PointF(anchor.X + 16, anchor.Y + 22));
 
-            bool opened = false;
-            bool categorized = false;
-            using var timer = new System.Windows.Forms.Timer { Interval = 10 };
-            timer.Tick += (_, _) =>
-            {
-                var dialog = Application.OpenForms.Cast<Form>().FirstOrDefault(form =>
-                    form.Text.StartsWith("Sprite placement —", StringComparison.Ordinal));
-
-                if (dialog is null)
-                    return;
-
-                opened = true;
-                categorized = !Descendants(dialog).OfType<TabControl>().Any() &&
-                    Descendants(dialog).OfType<PropertyGrid>().SingleOrDefault()?.SelectedObject is SpritePlacementProperties &&
-                    !Descendants(dialog).OfType<Button>().Any(button => button.Text is
-                        "Set frame" or "Edit collision insets" or "Clear optional value" or "Inherit selected property");
-                dialog.DialogResult = DialogResult.Cancel;
-                dialog.Close();
-            };
-            timer.Start();
             typeof(ScenePreviewControl).GetMethod("OnMouseDoubleClick", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(preview, [new MouseEventArgs(MouseButtons.Left, 2, point.X, point.Y, 0)]);
-            timer.Stop();
+            Application.DoEvents();
 
-            Assert.True(opened);
-            Assert.True(categorized);
+            Assert.True(editor.IsPaneVisible("Properties"));
+            var grid = Descendants(editor).OfType<PropertyGrid>().Single(grid => grid.SelectedObject is SpritePlacementProperties);
+            Assert.Same(placement, ((SpritePlacementProperties)grid.SelectedObject!).PlacementDefinition);
             Assert.False(document.IsDirty);
             Assert.Same(placement, Assert.Single(layer.Sprites));
         });
@@ -202,6 +175,113 @@ public sealed partial class SceneEditorTests
         view.AdjustCollisionArea = adjusted;
         Assert.Null(placement.Overrides!.AdjustCollisionArea);
         Assert.False(view.ShouldSerializeAdjustCollisionArea());
+    }
+
+    [Theory]
+    [InlineData("NudgeX")]
+    [InlineData("NudgeY")]
+    [InlineData("ZOrder")]
+    [InlineData("Rotation")]
+    public void WholeNumberFieldsRestoreTheTemplateWhenCleared(string name)
+    {
+        var document = SceneDocument.Create(Path.GetTempPath());
+        var layer = document.AddLayer();
+        var placement = new SpritePlacementDefinition { Id = Guid.NewGuid(), TemplateKey = "guard" };
+        layer.Sprites.Add(placement);
+        var template = new SpriteDefinition { Key = "guard", NudgeX = -7, NudgeY = 5, ZOrder = 6, Rotation = 12.5f };
+        var view = new SpritePlacementProperties(document, layer, placement, template);
+        var property = TypeDescriptor.GetProperties(view)[name]!;
+        var inherited = property.GetValue(view);
+        Assert.Throws<FormatException>(() => property.Converter.ConvertFromInvariantString("3.5"));
+        Assert.Throws<FormatException>(() => property.Converter.ConvertFromInvariantString("0x04"));
+        property.SetValue(view, property.Converter.ConvertFromInvariantString("-42"));
+        Assert.True(view.CanInherit(name));
+        property.SetValue(view, property.Converter.ConvertFromInvariantString(""));
+        Assert.Equal(inherited, property.GetValue(view));
+        Assert.Null(placement.Overrides);
+        document.History.Undo();
+        Assert.True(view.CanInherit(name));
+    }
+
+    [Fact]
+    public void ExpandedFieldsPreserveSiblingCoordinatesAndInsets()
+    {
+        var document = SceneDocument.Create(Path.GetTempPath());
+        var layer = document.AddLayer();
+        var placement = new SpritePlacementDefinition { Id = Guid.NewGuid(), TemplateKey = "guard", Position = new(4, 5) };
+        layer.Sprites.Add(placement);
+        var template = new SpriteDefinition { Key = "guard", AdjustCollisionArea = new CollisionAdjust(1, 2, 3, 4) };
+        var view = new SpritePlacementProperties(document, layer, placement, template);
+        var properties = TypeDescriptor.GetProperties(view);
+        var position = properties[nameof(view.Position)]!;
+        var context = new TilePropertyContext(view, position);
+        var axes = position.Converter.GetProperties(context, view.Position)!;
+        Assert.False(position.Converter.CanConvertFrom(context, typeof(string)));
+        Assert.Equal(["X", "Y"], axes.Cast<PropertyDescriptor>().Select(field => field.Name));
+        var coordinate = axes["Y"]!.Converter;
+        Assert.Throws<FormatException>(() => coordinate.ConvertFromInvariantString("NaN"));
+        Assert.Throws<FormatException>(() => coordinate.ConvertFromInvariantString("1e100"));
+        var values = new System.Collections.Hashtable { ["X"] = null, ["Y"] = coordinate.ConvertFromInvariantString("-2.75") };
+        position.SetValue(view, position.Converter.CreateInstance(context, values));
+        Assert.Equal(new PointF(0, -2.75f), placement.Position);
+
+        var insets = properties[nameof(view.AdjustCollisionArea)]!;
+        context = new TilePropertyContext(view, insets);
+        var edges = insets.Converter.GetProperties(context, view.AdjustCollisionArea!)!;
+        Assert.False(insets.Converter.CanConvertFrom(context, typeof(string)));
+        Assert.Equal(["Top", "Right", "Bottom", "Left"], edges.Cast<PropertyDescriptor>().Select(field => field.Name));
+        Assert.Throws<FormatException>(() => edges["Top"]!.Converter.ConvertFromInvariantString("1.5"));
+        values = new() { ["Top"] = 8, ["Right"] = 9, ["Bottom"] = 2, ["Left"] = 3 };
+        insets.SetValue(view, insets.Converter.CreateInstance(context, values));
+        values["Top"] = edges["Top"]!.Converter.ConvertFromInvariantString("");
+        insets.SetValue(view, insets.Converter.CreateInstance(context, values));
+        Assert.Equal(new CollisionAdjust(1, 2, 3, 9), view.AdjustCollisionArea);
+        values["Right"] = null;
+        insets.SetValue(view, insets.Converter.CreateInstance(context, values));
+        Assert.Null(placement.Overrides);
+        view.AdjustCollisionAreaByFrame = true;
+        Assert.All(insets.Converter.GetProperties(context, view.AdjustCollisionArea!)!.Cast<PropertyDescriptor>(),
+            edge => Assert.True(edge.IsReadOnly));
+    }
+
+    [Fact]
+    public void AnimationAndCollisionChoicesPreserveInheritance()
+    {
+        var document = SceneDocument.Create(Path.GetTempPath());
+        var layer = document.AddLayer();
+        document.Definition.AnimationSources.Add(SceneAnimationSourceDefinition.Loose("walk", "walk.gani"));
+        var template = new SpriteDefinition
+        {
+            Key = "guard",
+            AnimationKey = "idle",
+            StartAnimation = true,
+            CollisionType = TileCollisionType.Trigger,
+            AnimationSources = [SpriteAnimationSourceDefinition.Loose("idle", "idle.gani")]
+        };
+        var placement = new SpritePlacementDefinition { Id = Guid.NewGuid(), TemplateKey = "guard" };
+        layer.Sprites.Add(placement);
+        var view = new SpritePlacementProperties(document, layer, placement, template);
+        var properties = TypeDescriptor.GetProperties(view);
+        var key = properties[nameof(view.AnimationKey)]!;
+        var context = new TilePropertyContext(view, key);
+        Assert.True(key.Converter.GetStandardValuesExclusive(context));
+        Assert.Equal([null, "idle", "walk"], key.Converter.GetStandardValues(context)!.Cast<string?>());
+        view.AnimationKey = null;
+        Assert.False(view.StartAnimation);
+        Assert.Null(view.AnimationKey);
+        document.History.Undo();
+        Assert.True(view.StartAnimation);
+        Assert.Equal("idle", view.AnimationKey);
+        Assert.Equal(typeof(bool), properties[nameof(view.CollisionsEnabled)]!.PropertyType);
+        Assert.True(view.CollisionsEnabled);
+        view.CollisionsEnabled = false;
+        Assert.False(view.CollisionsEnabled);
+        view.ResetCollisionsEnabled();
+        Assert.Null(placement.Overrides);
+        template.CollisionType = TileCollisionType.None;
+        Assert.False(view.CollisionsEnabled);
+        template.CollisionsEnabled = true;
+        Assert.True(view.CollisionsEnabled);
     }
 
     [Fact]

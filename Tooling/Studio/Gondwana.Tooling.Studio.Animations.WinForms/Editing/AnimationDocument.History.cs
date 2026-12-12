@@ -70,6 +70,9 @@ public sealed partial class AnimationDocument : IDisposable
         {
             foreach (var source in member.TilesheetSources)
                 _origins.Remember(source, BaseDirectory, PackedLocation?.Path);
+
+            foreach (var source in member.AnimationSources)
+                _origins.Remember(source, BaseDirectory, PackedLocation?.Path);
         }
     }
 
@@ -86,6 +89,19 @@ public sealed partial class AnimationDocument : IDisposable
                     source.AssetEntryName,
                     () => source.GtsPath,
                     value => source.GtsPath = value,
+                    () => source.AssetsFilePath,
+                    value => source.AssetsFilePath = value);
+            }
+
+            foreach (var source in member.AnimationSources)
+            {
+                _origins.Restore(
+                    source,
+                    BaseDirectory,
+                    PackedLocation?.Path,
+                    source.AssetEntryName,
+                    () => source.GaniPath,
+                    value => source.GaniPath = value,
                     () => source.AssetsFilePath,
                     value => source.AssetsFilePath = value);
             }

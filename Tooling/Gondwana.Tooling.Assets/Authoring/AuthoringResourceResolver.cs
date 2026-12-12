@@ -60,6 +60,24 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
             _ => throw new InvalidDataException($"Unsupported tilesheet source kind: {source.Kind}.")
         };
 
+    /// <summary>Converts an animation's explicit loose or packed animation source into a physical resource identity.</summary>
+    /// <param name="source">Serialized animation source to resolve; logical names alone are not searched.</param>
+    /// <param name="baseDirectory">Absolute directory containing the referring document or archive.</param>
+    /// <returns>The normalized loose GANI path or exact typed archive entry.</returns>
+    /// <exception cref="InvalidDataException">The source kind is unsupported or a packed source has no entry name.</exception>
+    public static AuthoringResource AnimationSource(AnimationCycleSourceDefinition source, string baseDirectory) =>
+        source.Kind switch
+        {
+            AnimationCycleSourceKind.LooseDefinitionFile =>
+                new(ResolvePath(source.GaniPath!, baseDirectory), AssetTypes.AnimationDefinition),
+            AnimationCycleSourceKind.PackedDefinitionFile =>
+                new(
+                    ResolvePath(source.AssetsFilePath!, baseDirectory),
+                    AssetTypes.AnimationDefinition,
+                    RequireEntry(source.AssetEntryName)),
+            _ => throw new InvalidDataException($"Unsupported animation source kind: {source.Kind}.")
+        };
+
     /// <summary>Converts a GSCN template registration to its exact physical and logical address.</summary>
     public static ResourceAddress SceneSpriteSource(SceneSpriteSourceDefinition source, string baseDirectory)
     {
@@ -243,6 +261,13 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
             throw new InvalidDataException($"Frame ({x}, {y}) is outside region '{region.Name}'.");
 
         return region;
+    }
+
+    /// <summary>Loads all animation members in one read of a loose GANI or typed GAF entry.</summary>
+    public IReadOnlyList<AnimationDefinition> LoadAnimations(AuthoringResource resource)
+    {
+        using var stream = Open(resource, AssetTypes.AnimationDefinition);
+        return AnimationDefinitionSerializer.Instance.LoadAll(stream);
     }
 
     /// <summary>Loads one logical animation definition from an explicit loose or packed resource.</summary>

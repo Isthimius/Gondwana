@@ -341,9 +341,13 @@ public sealed partial class AnimationDefinitionSerializer
             }
 
             definition.TilesheetSources ??= [];
+            definition.AnimationSources ??= [];
 
             if (!runtimeOnly)
             {
+                if (definition.AnimationSources.Any(source => source is null))
+                    throw new InvalidDataException("GANI AnimationSources cannot contain a null entry.");
+
                 for (int i = 0; i < definition.TilesheetSources.Count; i++)
                 {
                     if (definition.TilesheetSources[i] is null)

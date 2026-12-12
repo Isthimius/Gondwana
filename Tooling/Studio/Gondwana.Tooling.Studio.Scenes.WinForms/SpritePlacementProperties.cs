@@ -15,15 +15,13 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 /// <summary>
 /// One categorized view of a scene-owned sprite placement. Inherited values are
 /// displayed alongside explicit overrides; Reset restores template inheritance.
-/// The live view commits through scene history, while the modal view edits a draft.
+/// The live view commits through scene history. Collection members participate in their collection edit.
 /// </summary>
-internal sealed class SpritePlacementProperties : IThumbnailPropertySource
+internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationKeySource
 {
     private readonly SceneDocument _document;
     private readonly SpritePlacementDefinition _placement;
     private readonly bool _staged;
-    private readonly SceneLayerDefinition _initialLayer;
-    private readonly string _initialSignature;
     private SceneLayerDefinition _layer;
     private SpriteDefinition? _template;
     private ResourceAddress? _templateAddress;
@@ -55,13 +53,10 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
         _template = template;
         _templateAddress = templateAddress;
         _staged = staged;
-        _initialLayer = layer;
-        _initialSignature = Signature(placement);
     }
 
     internal SceneLayerDefinition LayerDefinition => _layer;
     internal SpritePlacementDefinition PlacementDefinition => _placement;
-    internal bool HasChanges => !ReferenceEquals(_initialLayer, _layer) || _initialSignature != Signature(_placement);
 
     internal bool IsFor(SpritePlacementDefinition placement) => ReferenceEquals(_placement, placement);
 
@@ -71,7 +66,12 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
         _templateAddress = address;
     }
 
-    private SpriteConfigurationDefinition Effective =>
+    IEnumerable<string> IAnimationKeySource.AnimationKeys =>
+        (_template?.AnimationSources.Select(source => source.AnimationKey) ?? [])
+            .Concat(_document.Definition.AnimationSources.Select(source => source.AnimationKey))
+            .Concat(_template?.AnimationKey is { } key ? [key] : []);
+
+    internal SpriteConfigurationDefinition Effective =>
         _placement.Overrides?.Apply(_template ?? new SpriteConfigurationDefinition())
         ?? _template ?? new SpriteConfigurationDefinition();
 
@@ -113,6 +113,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
 
     [Category("Placement")]
     [Description("Fractional grid position on the owning layer.")]
+    [TypeConverter(typeof(PlacementPositionConverter))]
     public PointF Position
     {
         get => _placement.Position;
@@ -126,7 +127,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     }
 
     [Category("Source")]
-    [Description("Choose a GTS frame using the thumbnail dropdown. Expanded address fields are read-only. Right-click to reset an override to the template.")]
+    [Description("Tilesheet frame used for the sprite's static artwork.")]
     [TypeConverter(typeof(SpritePlacementFrameConverter))]
     [Editor(typeof(ThumbnailPropertyEditor), typeof(UITypeEditor))]
     [RefreshProperties(RefreshProperties.All)]
@@ -147,7 +148,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeFrame() => IsOverridden(nameof(Frame));
 
     [Category("Rendering")]
-    [Description("Effective sprite dimensions in pixels. Expand Width and Height; right-click to reset an override to the template.")]
+    [Description("Width and height for drawing the sprite in pixels. An empty size uses its normal size.")]
     [TypeConverter(typeof(SpritePlacementRenderSizeConverter))]
     [RefreshProperties(RefreshProperties.All)]
     public Size RenderSize
@@ -163,7 +164,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeRenderSize() => IsOverridden(nameof(RenderSize));
 
     [Category("Rendering")]
-    [Description("Effective Visible value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Whether this sprite is rendered.")]
     [RefreshProperties(RefreshProperties.All)]
     public bool Visible
     {
@@ -178,9 +179,10 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeVisible() => IsOverridden(nameof(Visible));
 
     [Category("Rendering")]
-    [Description("Effective ZOrder value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Drawing order among sprites on the same scene layer. Higher values appear in front.")]
     [RefreshProperties(RefreshProperties.All)]
-    public int ZOrder
+    [TypeConverter(typeof(PlacementNumberConverter))]
+    public int? ZOrder
     {
         get => Effective.ZOrder;
         set
@@ -193,13 +195,17 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeZOrder() => IsOverridden(nameof(ZOrder));
 
     [Category("Rendering")]
-    [Description("Effective Rotation value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Rotation in degrees around the sprite's rendered center.")]
     [RefreshProperties(RefreshProperties.All)]
-    public float Rotation
+    [TypeConverter(typeof(PlacementRotationConverter))]
+    public float? Rotation
     {
         get => Effective.Rotation;
         set
         {
+            if (value is float degrees && (!float.IsFinite(degrees) || degrees != MathF.Truncate(degrees)))
+                throw new ArgumentException("Enter a whole number of degrees.", nameof(value));
+
             SetOverride(o => o.Rotation = value);
         }
     }
@@ -208,7 +214,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeRotation() => IsOverridden(nameof(Rotation));
 
     [Category("Alignment")]
-    [Description("Effective HorizAlign value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Horizontal alignment of the sprite artwork within its scene-layer tile footprint.")]
     [RefreshProperties(RefreshProperties.All)]
     public Gondwana.Drawing.Sprites.HorizontalAlignment HorizAlign
     {
@@ -223,7 +229,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeHorizAlign() => IsOverridden(nameof(HorizAlign));
 
     [Category("Alignment")]
-    [Description("Effective VertAlign value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Vertical alignment of the sprite artwork within its scene-layer tile footprint.")]
     [RefreshProperties(RefreshProperties.All)]
     public VerticalAlignment VertAlign
     {
@@ -238,9 +244,10 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeVertAlign() => IsOverridden(nameof(VertAlign));
 
     [Category("Alignment")]
-    [Description("Effective NudgeX value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Additional horizontal offset in pixels after grid positioning and alignment. Positive moves right.")]
     [RefreshProperties(RefreshProperties.All)]
-    public int NudgeX
+    [TypeConverter(typeof(PlacementNumberConverter))]
+    public int? NudgeX
     {
         get => Effective.NudgeX;
         set
@@ -253,9 +260,10 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeNudgeX() => IsOverridden(nameof(NudgeX));
 
     [Category("Alignment")]
-    [Description("Effective NudgeY value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Additional vertical offset in pixels after grid positioning and alignment. Positive moves down.")]
     [RefreshProperties(RefreshProperties.All)]
-    public int NudgeY
+    [TypeConverter(typeof(PlacementNumberConverter))]
+    public int? NudgeY
     {
         get => Effective.NudgeY;
         set
@@ -268,7 +276,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeNudgeY() => IsOverridden(nameof(NudgeY));
 
     [Category("Rendering")]
-    [Description("Effective EnableFog value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Whether the owning scene layer's fog treatment affects this sprite.")]
     [RefreshProperties(RefreshProperties.All)]
     public bool EnableFog
     {
@@ -283,14 +291,21 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeEnableFog() => IsOverridden(nameof(EnableFog));
 
     [Category("Animation")]
-    [Description("Effective AnimationKey value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Optional GANI cycle used to animate this sprite. Choose (none) to use its static frame.")]
     [RefreshProperties(RefreshProperties.All)]
+    [TypeConverter(typeof(AnimationKeyConverter))]
     public string? AnimationKey
     {
         get => Effective.AnimationKey;
         set
         {
-            SetOverride(o => o.AnimationKey = value);
+            bool stop = value is null && StartAnimation;
+            SetOverride(o =>
+            {
+                o.AnimationKey = value;
+                if (stop)
+                    o.StartAnimation = false;
+            });
         }
     }
 
@@ -298,7 +313,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeAnimationKey() => IsOverridden(nameof(AnimationKey));
 
     [Category("Animation")]
-    [Description("Effective StartAnimation value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Start the assigned animation automatically when the sprite instance is created.")]
     [RefreshProperties(RefreshProperties.All)]
     public bool StartAnimation
     {
@@ -313,7 +328,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeStartAnimation() => IsOverridden(nameof(StartAnimation));
 
     [Category("Collision")]
-    [Description("Effective CollisionProfileName value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Name of the collision profile that supplies the rules for this sprite.")]
     [RefreshProperties(RefreshProperties.All)]
     public string? CollisionProfileName
     {
@@ -328,28 +343,34 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeCollisionProfileName() => IsOverridden(nameof(CollisionProfileName));
 
     [Category("Collision")]
-    [Description("Expand to edit Top, Right, Bottom, and Left. Positive insets shrink the collision box; negative insets expand it.")]
+    [Description("Collision-box insets in pixels. Positive values shrink the box and negative values expand it.")]
     [TypeConverter(typeof(SpritePlacementCollisionInsetsConverter))]
     [RefreshProperties(RefreshProperties.All)]
     public CollisionAdjust? AdjustCollisionArea
     {
         get => Effective.AdjustCollisionAreaByFrame
-            ? Visuals?.FrameInsets(this) ?? Effective.AdjustCollisionArea ?? CollisionAdjust.None
-            : Effective.AdjustCollisionArea ?? Visuals?.FrameInsets(this) ?? CollisionAdjust.None;
+            ? Visuals?.FrameCollision(this, followAnimation: true)?.Insets ?? Effective.AdjustCollisionArea ?? CollisionAdjust.None
+            : Effective.AdjustCollisionArea ?? Visuals?.FrameCollision(this, followAnimation: false)?.Insets ?? CollisionAdjust.None;
         set
         {
             if (Effective.AdjustCollisionAreaByFrame)
                 return;
 
-            SetOverride(o => o.AdjustCollisionArea = value);
+            if (value is null || value.Value.Equals(InheritedInsets))
+                ResetAdjustCollisionArea();
+            else
+                SetOverride(o => o.AdjustCollisionArea = value);
         }
     }
+
+    internal CollisionAdjust InheritedInsets =>
+        _template?.AdjustCollisionArea ?? Visuals?.FrameCollision(this, followAnimation: false)?.Insets ?? CollisionAdjust.None;
 
     public void ResetAdjustCollisionArea() => Inherit(nameof(AdjustCollisionArea));
     public bool ShouldSerializeAdjustCollisionArea() => IsOverridden(nameof(AdjustCollisionArea));
 
     [Category("Collision")]
-    [Description("Effective AdjustCollisionAreaByFrame value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Follow the active tilesheet frame's collision insets throughout animation.")]
     [RefreshProperties(RefreshProperties.All)]
     public bool AdjustCollisionAreaByFrame
     {
@@ -364,7 +385,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeAdjustCollisionAreaByFrame() => IsOverridden(nameof(AdjustCollisionAreaByFrame));
 
     [Category("Collision")]
-    [Description("Effective CollisionType value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Collision behavior when CollisionTypeByFrame is false. None disables the collider.")]
     [RefreshProperties(RefreshProperties.All)]
     public TileCollisionType? CollisionType
     {
@@ -379,7 +400,7 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeCollisionType() => IsOverridden(nameof(CollisionType));
 
     [Category("Collision")]
-    [Description("Effective CollisionTypeByFrame value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Use the collision behavior of the currently displayed tilesheet frame.")]
     [RefreshProperties(RefreshProperties.All)]
     public bool CollisionTypeByFrame
     {
@@ -394,11 +415,22 @@ internal sealed class SpritePlacementProperties : IThumbnailPropertySource
     public bool ShouldSerializeCollisionTypeByFrame() => IsOverridden(nameof(CollisionTypeByFrame));
 
     [Category("Collision")]
-    [Description("Effective CollisionsEnabled value from the template and any placement override. Editing creates a placement override; Reset returns to the template.")]
+    [Description("Whether this sprite participates in collision detection. Visibility is independent.")]
     [RefreshProperties(RefreshProperties.All)]
-    public bool? CollisionsEnabled
+    public bool CollisionsEnabled
     {
-        get => Effective.CollisionsEnabled;
+        get
+        {
+            var settings = Effective;
+            if (settings.CollisionsEnabled is bool enabled)
+                return enabled;
+
+            var type = settings.CollisionType;
+            if (type is null || settings.CollisionTypeByFrame)
+                type = Visuals?.FrameCollision(this, settings.CollisionTypeByFrame)?.Type ?? type;
+
+            return (type ?? TileCollisionType.None) != TileCollisionType.None;
+        }
         set
         {
             SetOverride(o => o.CollisionsEnabled = value);

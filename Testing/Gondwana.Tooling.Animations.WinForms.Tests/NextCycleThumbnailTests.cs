@@ -68,6 +68,55 @@ public sealed partial class AnimationEditorTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void ExternalNextCycleUsesReferencedMemberAndKeepsDropdownDuringRefresh(bool packed) =>
+        WithNextCycleEditor(false, (editor, document) =>
+        {
+            string directory = Path.Combine(document.BaseDirectory, "external");
+            using var external = CreateNextCycleDocument(directory, packed);
+            var adapter = Field<AnimationPropertyAdapter>(editor, "_propertyAdapter");
+            var descriptor = TypeDescriptor.GetProperties(adapter)[nameof(AnimationPropertyAdapter.NextCycleKey)]!;
+            var context = new NextCycleContext(adapter, descriptor);
+            var chooser = Assert.IsType<ThumbnailPropertyEditor>(descriptor.GetEditor(typeof(UITypeEditor)));
+
+            // A matching local key would be ambiguous. Rename it before adding the external document.
+            editor.SelectDefinition(document.Definitions[1]);
+            document.RenameDefinition("local.idle");
+            editor.SelectDefinition(document.Definitions[0]);
+
+            if (packed)
+                editor.AddPackedAnimationSource(new(
+                    new(external.PackedLocation!.Path, AssetTypes.AnimationDefinition, external.PackedLocation.AssetEntryName),
+                    "actor.idle"));
+            else
+            {
+                using var image = new Bitmap(32, 16);
+                using (var graphics = Graphics.FromImage(image))
+                    graphics.Clear(Color.Lime);
+                image.Save(Path.Combine(directory, "second", "sheet.png"), System.Drawing.Imaging.ImageFormat.Png);
+                editor.AddAnimationSources([external.FilePath!]);
+            }
+
+            Assert.False(adapter.Visuals!.IsCurrent);
+            Assert.Equal(UITypeEditorEditStyle.DropDown, chooser.GetEditStyle(context));
+            Application.DoEvents();
+            var choices = adapter.Visuals!.Choices("actor.idle");
+            var selected = choices[choices.IndexOf("actor.idle")];
+            Assert.True(selected.CanSelect);
+            Assert.Contains(packed ? "resources.gaf/animations/cycles.gani" : "cycles.gani", selected.Text);
+            Assert.Equal((packed ? Color.Blue : Color.Lime).ToArgb(), selected.Preview!.Value.Image.GetPixel(20, 8).ToArgb());
+            Assert.True(choices[choices.IndexOf("local.idle")].CanSelect);
+            if (!packed)
+                Assert.Equal(-1, choices.IndexOf("actor.jump"));
+            document.History.Undo();
+            Application.DoEvents();
+            var removed = adapter.Visuals!.Choices("actor.idle");
+            Assert.False(removed[removed.IndexOf("actor.idle")].CanSelect);
+            Assert.Equal(UITypeEditorEditStyle.DropDown, chooser.GetEditStyle(context));
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void NextCycleMetadataEditsReuseDecodedSourcesAndInvalidateOldChoices(bool packed) =>
         WithNextCycleEditor(packed, (editor, document) =>
         {

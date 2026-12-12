@@ -571,8 +571,10 @@ The editor can validate and save the definition without needing to serialize a l
 ### Animation and frame inspectors
 
 The **Animation** pane edits the selected definition. **Next cycle key** uses the
-shared image-and-text picker: animations in the current GANI document show their
-first-frame thumbnails in the dropdown and beside the selected key. Choose
+image-and-text dropdown for sibling cycles and the selected definition's external
+animation sources. In the **Animations** tab beside **Tilesheets**, add a loose GANI
+file or a typed GANI member from a GAF. Studio saves these references in
+`AnimationSources`. Each cycle shows its own first-frame thumbnail when available. Choose
 **(self)** or clear the field for the default self link. Manual keys remain supported
 for cycles registered elsewhere by the game; an unresolved or ambiguous local key
 stays visible without borrowing an unrelated animation's thumbnail.

@@ -688,9 +688,9 @@ Select the destination layer and use **Place**, then click the destination in **
 
 ### Instance editing
 
-**Scene structure** lists placements beneath their owning layers, including hidden or unresolved instances. Canvas and tree instance selection stay synchronized, and selecting an instance selects its layer. The instance context menu provides **Edit placement**, **Duplicate placement**, **Remove placement**, and **Select template source**. A duplicate receives independent overrides and a fresh ID at a one-cell offset in each grid direction.
+**Scene structure** lists placements beneath their owning layers, including hidden or unresolved instances. Canvas and tree instance selection stay synchronized, and selecting an instance selects its layer. The instance context menu provides **Properties**, **Duplicate placement**, **Remove placement**, and **Select template source**. A duplicate receives independent overrides and a fresh ID at a one-cell offset in each grid direction.
 
-**Edit placement** lets you edit the nickname, position, destination layer, and explicit overrides while inspecting the effective configuration. **Inherit selected property** restores inheritance. Open template edits refresh inherited previews. The scene history owns source associations, placement edits, and undo.
+Double-click a placement to focus its **Properties** pane. Edits to the nickname, position, layer, or sprite settings enter scene history immediately. **Reset to template** restores the selected setting from GSPR. Open template edits refresh inherited previews. The scene history owns source associations, placement edits, and undo.
 
 Load the required GTS artwork and GANI cycles, register the GSPR templates, then load the GSCN. Optional `SpriteSources` use `TemplateKey`, with `GsprPath` for a loose source or `AssetsFilePath` and `AssetEntryName` for a packed source. The logical key selects the exact GSPR member. Overridden resources can use the scene’s direct artwork and animation sources.
 

@@ -15,6 +15,9 @@ public static class ToolingIconResources
 {
     public const string GafFileName = "icons8-unpack-luggage.png";
 
+    /// <summary>Shared artwork for sprite files, placements, and authoring commands.</summary>
+    public const string SpriteFileName = "icons8-alien-monster.png";
+
     private const string ResourcePrefix = "Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets.";
     private const string Icons8ResourcePrefix = ResourcePrefix + "icons8/";
     private static readonly int[] NativeSizes = [8, 16, 22, 24, 30, 32, 40, 48, 60, 64, 80, 96, 128, 256];

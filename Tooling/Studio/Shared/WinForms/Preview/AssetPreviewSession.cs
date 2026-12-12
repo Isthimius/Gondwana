@@ -259,7 +259,7 @@ internal sealed class AssetPreviewSession : IDisposable
                     key => sheets.FirstOrDefault(sheet => sheet.Definition.Name == key),
                     key => animations.FirstOrDefault(animation => string.Equals(animation.Definition.Key, key, StringComparison.OrdinalIgnoreCase)),
                     (_, _) => null,
-                    out var initialFrameSize);
+                    out var initialFrameSize)?.Artwork;
                 renderer.Placements.Add(new(placement, settings, layer, artwork, initialFrameSize));
             }
         }

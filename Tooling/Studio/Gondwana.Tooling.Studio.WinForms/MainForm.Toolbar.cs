@@ -10,6 +10,7 @@ public sealed partial class MainForm
 {
     private ToolStripMenuItem _saveAllMenuItem = null!;
     private ToolStripButton _saveButton = null!;
+    private ToolStripButton _saveAsButton = null!;
     private ToolStripButton _saveAllButton = null!;
     private ToolStripButton _previewButton = null!;
     private ToolStripButton _validateButton = null!;
@@ -66,11 +67,7 @@ public sealed partial class MainForm
             "Save",
             "Save active document (Ctrl+S)",
             "save",
-            async () =>
-            {
-                if (ActiveDocument is { } doc)
-                    await SaveDocument(doc);
-            });
+            async () => await SaveActiveDocument());
 
         _saveAllButton = AddButton(
             bar,
@@ -78,6 +75,13 @@ public sealed partial class MainForm
             "Save all modified documents (Ctrl+Alt+S)",
             "save-all",
             async () => await SaveAllDocuments());
+
+        _saveAsButton = AddButton(
+            bar,
+            "SaveAs",
+            "Save active document as a new file (Ctrl+Shift+S)",
+            "save-as",
+            async () => await SaveActiveDocument(saveAs: true));
 
         bar.Items.Add(new ToolStripSeparator());
 
@@ -124,6 +128,7 @@ public sealed partial class MainForm
         _forwardButton.Enabled = false;
 
         _saveButton.Enabled = false;
+        _saveAsButton.Enabled = false;
         _saveAllButton.Enabled = false;
         _previewButton.Enabled = false;
         _validateButton.Enabled = false;
@@ -167,6 +172,7 @@ public sealed partial class MainForm
         var active = ActiveDocument;
         bool hasActive = active is { IsDisposed: false };
         _saveButton.Enabled = hasActive;
+        _saveAsButton.Enabled = hasActive;
         _previewButton.Enabled = hasActive && active!.Document.Editor is SceneEditorControl;
         // Archive editors have no definition validator or Validation pane.
         _validateButton.Enabled = hasActive && active!.Document.Kind != "asset";

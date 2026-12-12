@@ -150,7 +150,7 @@ public sealed partial class SceneEditorTests
             Assert.False(document.IsDirty);
 
             var menu = OpenSpritePlacementMenu(editor, missing);
-            Assert.Equal(["Edit placement", "Duplicate placement", "Remove placement", "Select template source"],
+            Assert.Equal(["Properties", "Duplicate placement", "Remove placement", "Select template source"],
                 menu.Items.OfType<ToolStripMenuItem>().Select(item => item.Text));
             menu.Items.Cast<ToolStripItem>().Single(item => item.Text == "Duplicate placement").PerformClick();
             Application.DoEvents();

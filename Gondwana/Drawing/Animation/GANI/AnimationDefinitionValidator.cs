@@ -107,6 +107,24 @@ public static class AnimationDefinitionValidator
                 "GTS"));
         }
 
+        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var source in definition.AnimationSources ?? [])
+        {
+            if (source is null)
+            {
+                errors.Add("Null AnimationSources entry.");
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(source.AnimationKey) || !keys.Add(source.AnimationKey))
+                errors.Add($"Invalid or duplicate AnimationSources key '{source.AnimationKey}'.");
+
+            errors.AddRange(AuthoringSourceValidation.LocationErrors(
+                (int)source.Kind, source.GaniPath, source.AssetsFilePath, source.AssetEntryName,
+                $"Animation source '{source.AnimationKey}'", "GANI"));
+        }
+
         return errors;
     }
 }

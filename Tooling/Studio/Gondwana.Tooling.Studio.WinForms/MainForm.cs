@@ -365,11 +365,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             file,
             "&Save",
             Keys.Control | Keys.S,
-            async () =>
-            {
-                if (ActiveDocument is { } doc)
-                    await SaveDocument(doc);
-            });
+            async () => await SaveActiveDocument());
         Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(saveDocumentItem, "save");
 
         _saveAllMenuItem = Add(
@@ -383,11 +379,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             file,
             "Save &As…",
             Keys.Control | Keys.Shift | Keys.S,
-            async () =>
-            {
-                if (ActiveDocument is { } doc)
-                    await SaveDocument(doc, saveAs: true);
-            });
+            async () => await SaveActiveDocument(saveAs: true));
         Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(saveAsDocumentItem, "save-as");
 
         file.DropDownItems.Add(new ToolStripSeparator());
@@ -1108,6 +1100,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             document.Dispose();
             throw;
         }
+    }
+
+    private async Task SaveActiveDocument(bool saveAs = false)
+    {
+        if (ActiveDocument is { } document)
+            await SaveDocument(document, saveAs);
     }
 
     internal Task<bool> SaveDocument(StudioDockDocument document, bool saveAs = false, string? destination = null)

@@ -1,22 +1,39 @@
 using System.ComponentModel;
 using System.Drawing.Design;
 using System.Windows.Forms.Design;
+using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Editing;
 using Gondwana.Tooling.Scenes.Editing;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 /// <summary>Intercepts model writes before PropertyGrid overwrites values, including modal collection edits.</summary>
-internal sealed class ScenePropertyView(SceneDocument document, object model) : CustomTypeDescriptor
+internal sealed class ScenePropertyView(SceneDocument document, object model, SceneEditorControl? host = null) : CustomTypeDescriptor
 {
-    public override object GetPropertyOwner(PropertyDescriptor? pd) => model;
+    [Category("Content")]
+    [Description("Animation cycles assigned to tiles and sprites on this layer, including cycles inherited from sprite templates.")]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
+    [Editor(typeof(LayerAnimationsEditor), typeof(UITypeEditor))]
+    public LayerAnimations Animations => new((SceneLayerDefinition)model, host);
+
+    public override object GetPropertyOwner(PropertyDescriptor? pd) => pd?.Name == nameof(Animations) ? this : model;
     public override PropertyDescriptorCollection GetProperties() => GetProperties(null);
 
-    public override PropertyDescriptorCollection GetProperties(Attribute[]? attributes) => new(
-        TypeDescriptor.GetProperties(model, attributes).Cast<PropertyDescriptor>()
-            .Select(p => new Field(document, model, p)).ToArray());
+    public override PropertyDescriptorCollection GetProperties(Attribute[]? attributes)
+    {
+        var fields = TypeDescriptor.GetProperties(model, attributes).Cast<PropertyDescriptor>()
+            .Select(p => (PropertyDescriptor)new Field(document, model, p, host)).ToList();
 
-    private sealed class Field(SceneDocument document, object model, PropertyDescriptor inner)
+        if (model is SceneLayerDefinition && TypeDescriptor.GetProperties(typeof(ScenePropertyView), attributes)[nameof(Animations)] is { } animations)
+        {
+            int spritesIndex = fields.FindIndex(field => field.Name == nameof(SceneLayerDefinition.Sprites));
+            fields.Insert(spritesIndex < 0 ? fields.Count : spritesIndex, animations);
+        }
+
+        return new(fields.ToArray(), readOnly: true);
+    }
+
+    private sealed class Field(SceneDocument document, object model, PropertyDescriptor inner, SceneEditorControl? host)
         : PropertyDescriptor(inner)
     {
         public override Type ComponentType => inner.ComponentType;
@@ -35,14 +52,15 @@ internal sealed class ScenePropertyView(SceneDocument document, object model) : 
         public override void ResetValue(object component) { }
         public override bool ShouldSerializeValue(object component) => inner.ShouldSerializeValue(model);
 
-        public override object? GetEditor(Type editorBaseType) =>
-            inner.GetEditor(editorBaseType) is UITypeEditor editor && !IsReadOnly
-                ? new TrackedEditor(
-                    document,
-                    model,
-                    inner,
-                    editor)
-                : inner.GetEditor(editorBaseType);
+        public override object? GetEditor(Type editorBaseType)
+        {
+            if (editorBaseType == typeof(UITypeEditor) && model is SceneLayerDefinition layer &&
+                Name is nameof(SceneLayerDefinition.Tiles) or nameof(SceneLayerDefinition.Sprites))
+                return new TrackedEditor(document, model, inner, new LayerCollectionEditor(PropertyType, document, layer, host));
+
+            var editor = inner.GetEditor(editorBaseType);
+            return editor is UITypeEditor ui && !IsReadOnly ? new TrackedEditor(document, model, inner, ui) : editor;
+        }
     }
 
     private sealed class TrackedEditor(

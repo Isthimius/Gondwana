@@ -184,6 +184,41 @@ public sealed partial class AnimationDocument
         return true;
     }
 
+    /// <summary>Registers an external GANI member for the selected definition's next-cycle picker.</summary>
+    public bool AddAnimationSource(string key, AuthoringResource resource)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        if (resource.AssetType != AssetTypes.AnimationDefinition)
+            throw new ArgumentException("Expected an animation definition.", nameof(resource));
+
+        var address = new ResourceAddress(resource);
+        var ownLocation = PackedLocation ?? (FilePath is null ? null : new AssetLocation(AssetTypes.AnimationDefinition, FilePath));
+
+        if (ownLocation is not null && address == new ResourceAddress(ownLocation))
+            return false;
+
+        foreach (var existing in Definition.AnimationSources.Where(source =>
+                     StringComparer.OrdinalIgnoreCase.Equals(source.AnimationKey, key)))
+        {
+            if (address == new ResourceAddress(AuthoringResourceResolver.AnimationSource(existing, BaseDirectory)))
+                return false;
+
+            throw new InvalidDataException($"Animation '{key}' already has a different source.");
+        }
+
+        var path = MakeReferencePath(address.Location.Path, BaseDirectory);
+        var reference = resource.EntryName is { } entry
+            ? AnimationCycleSourceDefinition.Packed(key, path, entry)
+            : AnimationCycleSourceDefinition.Loose(key, path);
+        History.Insert("Add animation source", Definition.AnimationSources, Definition.AnimationSources.Count, reference);
+        return true;
+    }
+
+    /// <summary>Removes a source without changing the logical next-cycle key.</summary>
+    public bool RemoveAnimationSource(AnimationCycleSourceDefinition source) =>
+        History.Remove("Remove animation source", Definition.AnimationSources, source);
+
     /// <summary>Removes all source entries matching a tilesheet name from the selected definition.</summary>
     /// <param name="tilesheet">Case-sensitive logical tilesheet name.</param>
     /// <returns>True if any entries were removed and the document was marked dirty; otherwise false.</returns>
@@ -280,6 +315,12 @@ public sealed partial class AnimationDocument
             {
                 member.TilesheetSources[j].GtsPath = persisted.TilesheetSources[j].GtsPath;
                 member.TilesheetSources[j].AssetsFilePath = persisted.TilesheetSources[j].AssetsFilePath;
+            }
+
+            for (int j = 0; j < member.AnimationSources.Count; j++)
+            {
+                member.AnimationSources[j].GaniPath = persisted.AnimationSources[j].GaniPath;
+                member.AnimationSources[j].AssetsFilePath = persisted.AnimationSources[j].AssetsFilePath;
             }
 
             member.Source = AnimationDefinitionSource.LooseDefinitionFile(path);
@@ -437,6 +478,12 @@ public sealed partial class AnimationDocument
                 foreach (var source in clone.TilesheetSources ?? [])
                 {
                     source.GtsPath = Rebase(source.GtsPath);
+                    source.AssetsFilePath = Rebase(source.AssetsFilePath);
+                }
+
+                foreach (var source in clone.AnimationSources ?? [])
+                {
+                    source.GaniPath = Rebase(source.GaniPath);
                     source.AssetsFilePath = Rebase(source.AssetsFilePath);
                 }
 

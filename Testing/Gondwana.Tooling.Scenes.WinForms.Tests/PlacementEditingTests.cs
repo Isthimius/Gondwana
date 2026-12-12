@@ -9,7 +9,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 public sealed partial class SceneEditorTests
 {
     [Fact]
-    public void SpriteInstanceMenuKeepsOverrideEditingAtomic() =>
+    public void SpriteInstanceMenuOpensPropertiesAndRecordsLiveEdits() =>
         WithResourceDropEditor((editor, unusedPreview, root) =>
         {
             var document = editor.Document;
@@ -32,90 +32,68 @@ public sealed partial class SceneEditorTests
                 AuthoringResourceResolver.SceneSpriteSource(Assert.Single(document.Definition.SpriteSources), document.BaseDirectory));
             document.History.ResetSaved();
 
-            foreach (bool apply in new[] { false, true })
-            {
-                var menu = OpenSpritePlacementMenu(editor, placement);
-                var edit = menu.Items.Cast<ToolStripItem>().Single(candidate => candidate.Text == "Edit placement");
+            var menu = OpenSpritePlacementMenu(editor, placement);
+            menu.Items.Cast<ToolStripItem>().Single(candidate => candidate.Text == "Properties").PerformClick();
+            var grid = Descendants(editor).OfType<PropertyGrid>().Single(grid => grid.SelectedObject is SpritePlacementProperties);
+            var view = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+            SelectPlacementProperty(grid, nameof(view.Visible));
+            var resetMenu = Assert.IsType<ContextMenuStrip>(grid.ContextMenuStrip);
+            resetMenu.Show(grid, new Point(10, 10));
+            resetMenu.Hide();
+            var reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
+            Assert.Equal("Reset to template", reset.Text);
+            Assert.False(reset.Enabled);
+            Assert.Contains("already inherits", reset.ToolTipText);
 
-                InteractWithPlacementDialog(editor, edit, dialog =>
-                {
-                    Assert.Empty(Descendants(dialog).OfType<TabControl>());
-                    var grid = Assert.Single(Descendants(dialog).OfType<PropertyGrid>());
-                    var view = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
-                    SelectPlacementProperty(grid, nameof(view.Visible));
-                    var resetMenu = Assert.IsType<ContextMenuStrip>(grid.ContextMenuStrip);
-                    resetMenu.Show(grid, new Point(10, 10));
-                    resetMenu.Hide();
-                    var reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
-                    Assert.Equal("Reset to template", reset.Text);
-                    Assert.False(reset.Enabled);
-                    Assert.Contains("already inherits", reset.ToolTipText);
+            // An expanded Width child offers the same action for its
+            // owning RenderSize override, even when still inherited.
+            SelectPlacementProperty(grid, nameof(view.RenderSize));
+            var sizeRow = grid.SelectedGridItem!;
+            sizeRow.Expanded = true;
+            grid.SelectedGridItem = sizeRow.GridItems.Cast<GridItem>()
+                .Single(item => item.PropertyDescriptor?.Name == "Width");
+            resetMenu.Show(grid, new Point(10, 10));
+            resetMenu.Hide();
+            Assert.False(Assert.Single(resetMenu.Items.Cast<ToolStripItem>()).Enabled);
 
-                    // An expanded Width child offers the same action for its
-                    // owning RenderSize override, even when still inherited.
-                    SelectPlacementProperty(grid, nameof(view.RenderSize));
-                    var sizeRow = grid.SelectedGridItem!;
-                    sizeRow.Expanded = true;
-                    grid.SelectedGridItem = sizeRow.GridItems.Cast<GridItem>()
-                        .Single(item => item.PropertyDescriptor?.Name == "Width");
-                    resetMenu.Show(grid, new Point(10, 10));
-                    resetMenu.Hide();
-                    Assert.False(Assert.Single(resetMenu.Items.Cast<ToolStripItem>()).Enabled);
+            view.RenderSize = new Size(40, 50);
+            grid.Refresh();
+            SelectPlacementProperty(grid, nameof(view.RenderSize));
+            sizeRow = grid.SelectedGridItem!;
+            sizeRow.Expanded = true;
+            grid.SelectedGridItem = sizeRow.GridItems.Cast<GridItem>()
+                .Single(item => item.PropertyDescriptor?.Name == "Width");
+            resetMenu.Show(grid, new Point(10, 10));
+            resetMenu.Hide();
+            reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
+            Assert.True(reset.Enabled);
+            reset.PerformClick();
+            Assert.Equal(template.RenderSize, view.RenderSize);
+            Assert.False(view.CanInherit(nameof(view.RenderSize)));
 
-                    view.RenderSize = new Size(40, 50);
-                    grid.Refresh();
-                    SelectPlacementProperty(grid, nameof(view.RenderSize));
-                    sizeRow = grid.SelectedGridItem!;
-                    sizeRow.Expanded = true;
-                    grid.SelectedGridItem = sizeRow.GridItems.Cast<GridItem>()
-                        .Single(item => item.PropertyDescriptor?.Name == "Width");
-                    resetMenu.Show(grid, new Point(10, 10));
-                    resetMenu.Hide();
-                    reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
-                    Assert.True(reset.Enabled);
-                    reset.PerformClick();
-                    Assert.Equal(template.RenderSize, view.RenderSize);
-                    Assert.False(view.CanInherit(nameof(view.RenderSize)));
-
-                    SelectPlacementProperty(grid, nameof(view.Visible));
-                    view.Visible = false;
-                    Assert.True(view.CanInherit(nameof(view.Visible)));
-                    resetMenu.Show(grid, new Point(10, 10));
-                    resetMenu.Hide();
-                    reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
-                    Assert.True(reset.Enabled);
-                    reset.PerformClick();
-                    Assert.False(view.CanInherit(nameof(view.Visible)));
-                    Assert.Equal(template.Visible, view.Visible);
-                    view.Rotation = 45f;
-                    grid.Refresh();
-                    SelectPlacementProperty(grid, nameof(view.Rotation));
-                    Application.DoEvents();
-                    var adornment = Assert.IsType<SpritePlacementOverrideAdornment>(
-                        SpritePlacementOverrideAdornment.For(grid));
-                    Assert.True(adornment.TryGetResetButton(nameof(view.Rotation), out _));
-                    Assert.Equal(template.RenderSize, view.RenderSize);
-                    Assert.Equal(45f, view.Rotation);
-                    view.Nickname = "sentry";
-                    view.Position = new PointF(2.5f, 3);
-                    view.Layer = destination.ID;
-                    Descendants(dialog).OfType<Button>().Single(button => button.Text == (apply ? "Apply" : "Cancel")).PerformClick();
-                });
-
-                Application.DoEvents();
-
-                if (!apply)
-                {
-                    Assert.Same(placement, Assert.Single(layer.Sprites));
-                    Assert.Empty(destination.Sprites);
-                    Assert.Null(placement.Nickname);
-                    Assert.Equal(PointF.Empty, placement.Position);
-                    Assert.Null(placement.Overrides);
-                    Assert.False(document.IsDirty);
-                    Assert.False(document.History.CanUndo);
-                }
-            }
-
+            SelectPlacementProperty(grid, nameof(view.Visible));
+            view.Visible = false;
+            Assert.True(view.CanInherit(nameof(view.Visible)));
+            resetMenu.Show(grid, new Point(10, 10));
+            resetMenu.Hide();
+            reset = Assert.Single(resetMenu.Items.Cast<ToolStripItem>());
+            Assert.True(reset.Enabled);
+            reset.PerformClick();
+            Assert.False(view.CanInherit(nameof(view.Visible)));
+            Assert.Equal(template.Visible, view.Visible);
+            view.Rotation = 45f;
+            grid.Refresh();
+            SelectPlacementProperty(grid, nameof(view.Rotation));
+            Application.DoEvents();
+            var adornment = Assert.IsType<SpritePlacementOverrideAdornment>(
+                SpritePlacementOverrideAdornment.For(grid));
+            Assert.True(adornment.TryGetResetButton(nameof(view.Rotation), out _));
+            Assert.Equal(template.RenderSize, view.RenderSize);
+            Assert.Equal(45f, view.Rotation);
+            view.Nickname = "sentry";
+            view.Position = new PointF(2.5f, 3);
+            view.Layer = destination.ID;
+            Application.DoEvents();
             Assert.Empty(layer.Sprites);
             Assert.Same(placement, Assert.Single(destination.Sprites));
             Assert.Equal("guard", placement.TemplateKey);
@@ -123,7 +101,8 @@ public sealed partial class SceneEditorTests
             Assert.Equal(new PointF(2.5f, 3), placement.Position);
             Assert.Equal(45f, placement.Overrides!.Rotation);
             Assert.Equal(15f, SpriteDefinitionSerializer.Instance.Load(path).Rotation);
-            document.History.Undo();
+            while (document.History.CanUndo)
+                document.History.Undo();
             Application.DoEvents();
             Assert.Same(placement, Assert.Single(layer.Sprites));
             Assert.Empty(destination.Sprites);
@@ -135,7 +114,7 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
-    public void SpritePropertyGridFollowsPlacementLayerMovesUndoRedoAndModalChanges() =>
+    public void SpritePropertyGridFollowsPlacementLayerMovesAndUndoRedo() =>
         WithResourceDropEditor((editor, unusedPreview, root) =>
         {
             var document = editor.Document;
@@ -182,16 +161,10 @@ public sealed partial class SceneEditorTests
             Assert.NotSame(undone, redone);
             Assert.Equal(destination.ID, redone.Layer);
 
-            // Modal Apply must also replace a cached adapter with an outdated owning layer.
             var menu = OpenSpritePlacementMenu(editor, placement);
-            var edit = menu.Items.Cast<ToolStripItem>().Single(item => item.Text == "Edit placement");
-            InteractWithPlacementDialog(editor, edit, dialog =>
-            {
-                var modal = Assert.Single(Descendants(dialog).OfType<PropertyGrid>());
-                var model = Assert.IsType<SpritePlacementProperties>(modal.SelectedObject);
-                model.Layer = originalLayer.ID;
-                Descendants(dialog).OfType<Button>().Single(button => button.Text == "Apply").PerformClick();
-            });
+            menu.Items.Cast<ToolStripItem>().Single(item => item.Text == "Properties").PerformClick();
+            var active = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+            active.Layer = originalLayer.ID;
 
             Application.DoEvents();
             Assert.Same(placement, Assert.Single(originalLayer.Sprites));
@@ -238,28 +211,6 @@ public sealed partial class SceneEditorTests
     private static TreeNode SpriteStructureNode(SceneEditorControl editor, SpritePlacementDefinition placement) =>
         SpriteStructureTree(editor).Nodes[0].Nodes.Cast<TreeNode>().SelectMany(layer => layer.Nodes.Cast<TreeNode>())
             .Single(node => ReferenceEquals(node.Tag?.GetType().GetProperty("Placement")?.GetValue(node.Tag), placement));
-
-    private static void InteractWithPlacementDialog(SceneEditorControl editor, ToolStripItem edit, Action<Form> interact)
-    {
-        Exception? failure = null;
-        editor.BeginInvoke(() =>
-        {
-            var dialog = Application.OpenForms.Cast<Form>().Single(form => form.Text.StartsWith("Sprite placement —", StringComparison.Ordinal));
-
-            try
-            {
-                interact(dialog);
-            }
-            catch (Exception error)
-            {
-                failure = error;
-                dialog.Close();
-            }
-        });
-
-        edit.PerformClick();
-        Assert.Null(failure);
-    }
 
     private static void SelectPlacementProperty(PropertyGrid grid, string name)
     {
