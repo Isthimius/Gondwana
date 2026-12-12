@@ -116,7 +116,7 @@ public sealed partial class AssetEditorControl
             AssetTypes.TilesheetDefinition => "icons8-small-icons.png",
             AssetTypes.AnimationDefinition or AssetTypes.Video => "icons8-video.png",
             AssetTypes.SceneDefinition => "icons8-nature.png",
-            AssetTypes.SpriteDefinition => "icons8-frodo.png",
+            AssetTypes.SpriteDefinition => ToolingIconResources.SpriteFileName,
             AssetTypes.AudioDefinition or AssetTypes.Audio => "icons8-sound.png",
             AssetTypes.Image or AssetTypes.Svg => "icons8-insert-raster-image.png",
             AssetTypes.Cursor => "icons8-cursor.png",

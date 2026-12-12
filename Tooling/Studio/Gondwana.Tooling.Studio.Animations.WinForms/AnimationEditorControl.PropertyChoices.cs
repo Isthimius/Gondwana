@@ -17,11 +17,12 @@ public sealed partial class AnimationEditorControl
         previous?.Dispose();
         _nextCyclePreviewCache ??= new AnimationNextCyclePreviewCache(_packages);
 
+        RefreshAnimationSources();
         var selected = Definition;
         var source = new AnimationNextCyclePropertySource(Document, _nextCyclePreviewCache, _sources.ToArray(),
             () => !IsDisposed && !Disposing && ReferenceEquals(Definition, selected) &&
                   ReferenceEquals(_properties.SelectedObject, _propertyAdapter) &&
-                  !Document.History.InTransaction && !Document.History.IsExecuting);
+                  !Document.History.InTransaction && !Document.History.IsExecuting, _animationSources);
 
         _propertyAdapter.Visuals = source;
         source.PreparePreview(_propertyAdapter.NextCycleKey);

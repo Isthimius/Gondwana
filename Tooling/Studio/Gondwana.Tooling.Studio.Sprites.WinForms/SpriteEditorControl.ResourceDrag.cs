@@ -79,7 +79,7 @@ public sealed partial class SpriteEditorControl
         var label = new Label { Text = "Drag template", AutoSize = true, Cursor = Cursors.Hand };
         var image = ToolingIconResources.TryCreateBitmap(
             IconProvider.Icons8,
-            "icons8-frodo.png",
+            ToolingIconResources.SpriteFileName,
             ToolbarSizing.Pixels(16, label.DeviceDpi));
 
         if (image is not null)

@@ -98,7 +98,7 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
         }
     }
 
-    private static ImageList CreateTreeImages(int pixels)
+    internal static ImageList CreateTreeImages(int pixels)
     {
         var images = new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit };
         using var source = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Animation, pixels) ?? new Bitmap(pixels, pixels);

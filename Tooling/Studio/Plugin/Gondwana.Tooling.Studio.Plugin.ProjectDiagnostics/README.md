@@ -58,7 +58,7 @@ beneath that application's `plugins/` directory.
 
 | Source | Explicit references inspected |
 | --- | --- |
-| GANI | `TilesheetSources`: loose GTS or GAF plus typed entry |
+| GANI | `TilesheetSources` and `AnimationSources` for loose GTS/GANI files or typed GAF entries |
 | GSCN | `SpriteSources`, `TilesheetSources` and `AnimationSources`: GTS/GANI or packed entries |
 | GSPR | GTS and GANI template sources, loose or packed |
 | GTS | `Image.FilePath` or `Image.AssetsFilePath` / `AssetEntryName` |

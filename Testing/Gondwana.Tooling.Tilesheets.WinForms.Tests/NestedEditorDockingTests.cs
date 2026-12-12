@@ -47,7 +47,7 @@ public sealed class NestedEditorDockingTests
             {
                 "GTS" => ["Image", "Preview", "Definition", "Region", "Frame", "Validation"],
                 "GAF" => ["Assets", "Preview"],
-                _ => ["Tilesheets", "Preview", "Animation frames", "Animation", "Frame", "Validation"]
+                _ => ["Tilesheets", "Animations", "Preview", "Animation frames", "Animation", "Frame", "Validation"]
             };
 
             // Construction/disposal must also work without ever attaching a host.
@@ -96,7 +96,9 @@ public sealed class NestedEditorDockingTests
                     {
                         Assert.Same(inner, pane.DockPanel);
                         Assert.DoesNotContain(pane, outer.Contents.Cast<IDockContent>());
-                        Assert.True(pane.Visible);
+                        Assert.False(pane.IsHidden);
+                        if (pane == pane.Pane.ActiveContent)
+                            Assert.True(pane.Visible);
                         Assert.True(pane.HideOnClose);
                         Assert.False(pane.DockHandler.IsDockStateValid(DockState.Float));
                         Assert.True(pane.AllowEndUserDocking);
@@ -105,6 +107,15 @@ public sealed class NestedEditorDockingTests
 
                 Assert.Empty(inner.FloatWindows);
                 AssertDefaultPlacement(kind, panes);
+
+                // Exercise pairwise docking below from a common one-content-per-pane baseline.
+                if (kind == "GANI")
+                {
+                    var animations = panes.Single(pane => pane.Text == "Animations");
+                    var tilesheets = panes.Single(pane => pane.Text == "Tilesheets");
+                    Assert.Same(tilesheets.Pane, animations.Pane);
+                    animations.Show(tilesheets.Pane, DockAlignment.Bottom, .4);
+                }
 
                 var children = panes.SelectMany(pane => Descendants(pane)).ToArray();
 

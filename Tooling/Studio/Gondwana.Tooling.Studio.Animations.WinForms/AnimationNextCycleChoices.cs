@@ -106,11 +106,11 @@ internal sealed class AnimationNextCyclePreviewCache(AssetPackageCatalog package
     }
 }
 
-/// <summary>First-frame previews for logical members of one currently open GANI document.</summary>
+/// <summary>First-frame previews for local and explicitly referenced GANI members.</summary>
 internal sealed class AnimationNextCyclePropertySource : IDisposable
 {
-    internal sealed record Member(AnimationDefinition Definition, string Key,
-        AnimationFrameDefinition? Frame, ResourceAddress? Tilesheet);
+    internal sealed record Member(string Key,
+        AnimationFrameDefinition? Frame, ResourceAddress? Tilesheet, string SourceText);
 
     private readonly AnimationDocument _document;
     private readonly AnimationNextCyclePreviewCache _cache;
@@ -119,26 +119,33 @@ internal sealed class AnimationNextCyclePropertySource : IDisposable
     private bool _invalid;
 
     internal Member[] Members { get; }
-    internal string SourceText { get; }
+    private readonly HashSet<string> _ambiguous;
     internal string SelfKey => _self.Key;
     internal bool IsCurrent => !_invalid && _ownerIsCurrent();
 
     internal AnimationNextCyclePropertySource(AnimationDocument document, AnimationNextCyclePreviewCache cache,
-        TilesheetSource[] borrowed, Func<bool> ownerIsCurrent)
+        TilesheetSource[] borrowed, Func<bool> ownerIsCurrent, IReadOnlyList<AnimationSourceEntry> external)
     {
         _document = document;
         _cache = cache;
         _ownerIsCurrent = ownerIsCurrent;
-        _self = Describe(document.SelectedDefinition);
-        Members = document.Definitions
-            .Where(member => !string.IsNullOrWhiteSpace(member.Key) && member.Key == member.Key.Trim() &&
-                             document.Definitions.Count(candidate => KeysEqual(candidate.Key, member.Key)) == 1)
-            .OrderBy(member => member.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(Describe).ToArray();
-
-        SourceText = document.PackedLocation is { } packed
+        var sourceText = document.PackedLocation is { } packed
             ? $"{Path.GetFileName(packed.Path)}/{packed.AssetEntryName}"
             : document.FilePath is { } path ? Path.GetFileName(path) : "current document";
+        _self = Describe(document.SelectedDefinition, document.BaseDirectory, sourceText);
+
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        _ambiguous = document.Definitions.Select(member => member.Key)
+            .Concat(external.Select(entry => entry.Reference.AnimationKey))
+            .GroupBy(key => key, comparer).Where(group => group.Count() > 1)
+            .Select(group => group.Key).ToHashSet(comparer);
+
+        Members = document.Definitions.Select(member => Describe(member, document.BaseDirectory, sourceText))
+            .Concat(external.Where(entry => entry.Definition is not null)
+                .Select(entry => Describe(entry.Definition!, entry.Resource!.BaseDirectory, entry.SourceText)))
+            .Where(member => !string.IsNullOrWhiteSpace(member.Key) && member.Key == member.Key.Trim() &&
+                             !_ambiguous.Contains(member.Key))
+            .OrderBy(member => member.Key, comparer).ToArray();
 
         cache.Refresh(document, Members.Prepend(_self).Select(member => member.Tilesheet).OfType<ResourceAddress>(), borrowed);
         document.Changed += DocumentChanged;
@@ -186,7 +193,7 @@ internal sealed class AnimationNextCyclePropertySource : IDisposable
         }
     }
 
-    internal bool IsAmbiguous(string key) => _document.Definitions.Count(member => KeysEqual(member.Key, key)) > 1;
+    internal bool IsAmbiguous(string key) => _ambiguous.Contains(key);
 
     internal static bool KeysEqual(string? left, string? right) => StringComparer.OrdinalIgnoreCase.Equals(left, right);
 
@@ -194,7 +201,7 @@ internal sealed class AnimationNextCyclePropertySource : IDisposable
         ? _self
         : Members.FirstOrDefault(member => KeysEqual(member.Key, key));
 
-    private Member Describe(AnimationDefinition definition)
+    private static Member Describe(AnimationDefinition definition, string baseDirectory, string sourceText)
     {
         var first = definition.Frames.FirstOrDefault();
         var frame = first is null ? null : new AnimationFrameDefinition
@@ -216,7 +223,7 @@ internal sealed class AnimationNextCyclePropertySource : IDisposable
             {
                 try
                 {
-                    address = new ResourceAddress(AuthoringResourceResolver.TilesheetSource(references[0], _document.BaseDirectory),
+                    address = new ResourceAddress(AuthoringResourceResolver.TilesheetSource(references[0], baseDirectory),
                         frame.Tilesheet);
                 }
                 catch (Exception ex) when (IsPreviewException(ex))
@@ -226,7 +233,7 @@ internal sealed class AnimationNextCyclePropertySource : IDisposable
             }
         }
 
-        return new(definition, definition.Key, frame, address);
+        return new(definition.Key, frame, address, sourceText);
     }
 
     private void Prepare(Member member)
@@ -278,7 +285,7 @@ internal sealed class AnimationNextCycleChoices : ThumbnailChoices
             }
 
             var member = _source.Members[index - 1];
-            return new(member.Key, member.Key + " — " + _source.SourceText, _source.Preview(member), _source.IsCurrent);
+            return new(member.Key, member.Key + " — " + member.SourceText, _source.Preview(member), _source.IsCurrent);
         }
     }
 

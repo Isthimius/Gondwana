@@ -124,6 +124,32 @@ public static class DefinitionReferenceRelocator
                     });
             }
 
+            for (int i = 0; i < member.AnimationSources.Count; i++)
+            {
+                var source = member.AnimationSources[i] ??
+                             throw new InvalidDataException($"Member contains null AnimationSources[{i}].");
+
+                context.Rewrite(
+                    AssetTypes.AnimationDefinition,
+                    source.GaniPath,
+                    source.AssetsFilePath,
+                    source.AssetEntryName,
+                    (int)source.Kind,
+                    $"Animation '{member.Key}' :: AnimationSources[{i}]",
+                    (
+                        file, archive, entry,
+                        packed) =>
+                    {
+                        source.GaniPath = file;
+                        source.AssetsFilePath = archive;
+                        source.AssetEntryName = entry;
+
+                        source.Kind = packed
+                            ? AnimationCycleSourceKind.PackedDefinitionFile
+                            : AnimationCycleSourceKind.LooseDefinitionFile;
+                    });
+            }
+
             member.Source = destinationDocument.AssetEntryName is null
                 ? AnimationDefinitionSource.LooseDefinitionFile(destinationDocument.Path)
                 : AnimationDefinitionSource.PackedDefinitionFile(

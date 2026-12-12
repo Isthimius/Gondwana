@@ -75,7 +75,7 @@ internal static class StudioFileTypeIcons
         "gts" => "icons8-small-icons.png",
         "gani" => "icons8-video.png",
         "gscn" => "icons8-nature.png",
-        "gspr" => "icons8-frodo.png",
+        "gspr" => ToolingIconResources.SpriteFileName,
         "gsnd" => "icons8-sound.png",
         "misc" => "icons8-deployment.png",
         _ => null

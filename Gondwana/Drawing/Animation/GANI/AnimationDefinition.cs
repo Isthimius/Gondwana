@@ -44,6 +44,11 @@ public sealed class AnimationDefinition
     public List<AnimationTilesheetSourceDefinition> TilesheetSources { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets authoring-time locations for animation keys offered as next cycles.
+    /// </summary>
+    public List<AnimationCycleSourceDefinition> AnimationSources { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the ordered frame references in this animation.
     /// </summary>
     public List<AnimationFrameDefinition> Frames { get; set; } = [];

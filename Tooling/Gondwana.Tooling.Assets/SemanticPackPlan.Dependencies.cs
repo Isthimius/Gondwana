@@ -99,7 +99,30 @@ internal sealed partial class SemanticPackPlan
                                     PackedPath(location),
                                     location.AssetEntryName));
 
+                        Sources(
+                            owner,
+                            label,
+                            AssetTypes.AnimationDefinition,
+                            [],
+                            animation.AnimationSources,
+                            source => source.AnimationKey,
+                            source => Physical(
+                                owner,
+                                AssetTypes.AnimationDefinition,
+                                source.GaniPath,
+                                source.AssetsFilePath,
+                                source.AssetEntryName,
+                                (int)source.Kind,
+                                label + " :: Animation '" + source.AnimationKey + "'"),
+                            (key, location) => location.AssetEntryName is null
+                                ? AnimationCycleSourceDefinition.Loose(key, location.Path)
+                                : AnimationCycleSourceDefinition.Packed(
+                                    key,
+                                    PackedPath(location),
+                                    location.AssetEntryName));
+
                         if (_referenceResolver is null && !string.IsNullOrWhiteSpace(animation.NextCycleKey) &&
+                            !animation.AnimationSources.Any(source => StringComparer.OrdinalIgnoreCase.Equals(source.AnimationKey, animation.NextCycleKey)) &&
                             !StringComparer.OrdinalIgnoreCase.Equals(animation.NextCycleKey, animation.Key))
                             Logical(AssetTypes.AnimationDefinition, animation.NextCycleKey, label + " :: NextCycleKey");
 

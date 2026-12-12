@@ -190,7 +190,7 @@ public sealed partial class CompositionTests
     });
 
     [Theory]
-    [InlineData("gani", 1)]
+    [InlineData("gani", 2)]
     [InlineData("gscn", 4)]
     [InlineData("gspr", 2)]
     public void StudioHostedEditorNavigationUsesSmallBeforeAnyMenuSelection(string format, int expectedTrees) => RunSta(directory =>

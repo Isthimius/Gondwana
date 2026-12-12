@@ -201,6 +201,12 @@ public sealed partial class AnimationDefinitionSerializer
             source.AssetsFilePath = RebasePath(source.AssetsFilePath);
         }
 
+        foreach (var source in clone.AnimationSources)
+        {
+            source.GaniPath = RebasePath(source.GaniPath);
+            source.AssetsFilePath = RebasePath(source.AssetsFilePath);
+        }
+
         clone.Source = AnimationDefinitionSource.LooseDefinitionFile(path);
         return clone;
     }

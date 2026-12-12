@@ -6,6 +6,7 @@ using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Audio.Editing;
 using Gondwana.Tooling.Audio.WinForms;
 using Gondwana.Tooling.Editing;
@@ -325,6 +326,38 @@ public sealed class Phase2HistoryTests : IDisposable
         Assert.Equal("https://example.test/a.ogg", uri.SourceUri);
         Assert.Equal(AudioResourceSourceKind.Uri, uri.SourceKind);
         Assert.False(File.Exists(Path.Combine(_root, "sound.wav")));
+    }
+
+    [Fact]
+    public void NextCycleSourcesRetainMemberAndLocationAcrossSaveAsAndUndo()
+    {
+        using var document = AnimationDocument.Create(_root);
+        var loose = new AuthoringResource(Path.Combine(_root, "cycles.gani"), AssetTypes.AnimationDefinition);
+        var packed = new AuthoringResource(Path.Combine(_root, "cycles.gaf"), AssetTypes.AnimationDefinition, "cycles/actors");
+        Assert.True(document.AddAnimationSource("idle", loose));
+        Assert.False(document.AddAnimationSource("IDLE", loose));
+        Assert.Throws<InvalidDataException>(() => document.AddAnimationSource("idle", packed));
+        Assert.True(document.AddAnimationSource("stop", packed));
+        var stop = document.Definition.AnimationSources[1];
+        document.Definition.NextCycleKey = "idle";
+        document.RemoveAnimationSource(stop);
+
+        var moved = Path.Combine(_root, "scenes", "actor.gani");
+        document.Save(moved, true);
+        document.History.Undo();
+        Assert.Same(stop, document.Definition.AnimationSources[1]);
+        document.Save(moved, true);
+
+        using var reopened = AnimationDocument.Open(moved);
+        Assert.Equal("idle", reopened.Definition.NextCycleKey);
+        Assert.Collection(reopened.Definition.AnimationSources,
+            source => Assert.Equal(loose.Path, reopened.ResolveReferencePath(source.GaniPath!)),
+            source =>
+            {
+                Assert.Equal("stop", source.AnimationKey);
+                Assert.Equal(packed.Path, reopened.ResolveReferencePath(source.AssetsFilePath!));
+                Assert.Equal("cycles/actors", source.AssetEntryName);
+            });
     }
 
     [Fact]

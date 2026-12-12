@@ -234,6 +234,32 @@ public sealed partial class SemanticAssetPackTests : IDisposable
         Assert.Equal("template.gts", templateSheet.AssetEntryName);
     }
 
+    [Fact]
+    public void PackRewritesExternalNextCycleSourceToItsTypedEntry()
+    {
+        Content(true, false);
+        var serializer = AnimationDefinitionSerializer.Instance;
+        var transition = new AnimationDefinition
+        {
+            Key = "transition",
+            NextCycleKey = "walk1",
+            Frames = [new() { Tilesheet = "terrain0" }],
+            TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("terrain0", "tiles.gts")],
+            AnimationSources = [AnimationCycleSourceDefinition.Loose("walk1", "cycles.gani")]
+        };
+        serializer.Save(Path.Combine(Source, "transition.gani"), transition);
+        Assert.Equal(0, Run("pack", Source, Output));
+        Directory.Delete(Source, true);
+
+        using var archive = AssetsFile.LoadOrCreate(Output);
+        var saved = serializer.Load(archive, "transition.gani");
+        var source = Assert.Single(saved.AnimationSources);
+        Assert.Equal(AnimationCycleSourceKind.PackedDefinitionFile, source.Kind);
+        Assert.Equal("cycles.gani", source.AssetEntryName);
+        Assert.Equal(Output, Path.GetFullPath(source.AssetsFilePath!, Path.GetDirectoryName(Output)!));
+        Assert.Equal(saved.NextCycleKey, serializer.Load(archive, source.AssetEntryName!, source.AnimationKey).Key);
+    }
+
     /// <summary>All five formats and every member materialize from the package without loose inputs.</summary>
     /// <param name="explicitSources">Whether authoring sources are supplied or inferred.</param>
     /// <param name="legacy">Whether input files use legacy singleton JSON.</param>

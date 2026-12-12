@@ -70504,22 +70504,23 @@
           ],
           "Sprites": [
             {
-              "Id": "6feb1ad6-bcfd-465b-869a-5593d2512671",
-              "Position": {
-                "IsEmpty": false,
-                "X": 48.0,
-                "Y": 15.0
-              },
-              "TemplateKey": "rooster"
-            },
-            {
               "Id": "2addc2d9-ac8c-4566-8e10-acb25f5adeec",
+              "Nickname": "big boy fr",
               "Position": {
                 "IsEmpty": false,
                 "X": 39.0,
                 "Y": 10.0
               },
-              "TemplateKey": "rooster"
+              "TemplateKey": "rooster",
+              "Overrides": {
+                "Frame": {
+                  "Tilesheet": "rooster",
+                  "RegionName": "default",
+                  "XTile": 2,
+                  "YTile": 0
+                },
+                "RenderSize": "75, 75"
+              }
             }
           ]
         },
@@ -72566,7 +72567,18 @@
               "CollisionTypeByFrame": false
             }
           ],
-          "Sprites": []
+          "Sprites": [
+            {
+              "Id": "6feb1ad6-bcfd-465b-869a-5593d2512671",
+              "Nickname": "little boy",
+              "Position": {
+                "IsEmpty": false,
+                "X": 48.0,
+                "Y": 15.0
+              },
+              "TemplateKey": "rooster"
+            }
+          ]
         },
         {
           "ID": "island.layer.2",

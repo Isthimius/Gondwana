@@ -32,13 +32,14 @@ internal sealed class ThumbnailPropertyEditor : UITypeEditor
 {
     public override bool IsDropDownResizable => true;
 
+    // PropertyGrid caches these capabilities, even while an editor is refreshing its choices.
     public override UITypeEditorEditStyle GetEditStyle(ITypeDescriptorContext? context) =>
-        context?.Instance is IThumbnailPropertySource { ThumbnailContextIsCurrent: true }
+        context?.Instance is IThumbnailPropertySource
             ? UITypeEditorEditStyle.DropDown
             : UITypeEditorEditStyle.None;
 
     public override bool GetPaintValueSupported(ITypeDescriptorContext? context) =>
-        context?.Instance is IThumbnailPropertySource { ThumbnailContextIsCurrent: true };
+        context?.Instance is IThumbnailPropertySource;
 
     public override object? EditValue(ITypeDescriptorContext? context, IServiceProvider provider, object? value)
     {

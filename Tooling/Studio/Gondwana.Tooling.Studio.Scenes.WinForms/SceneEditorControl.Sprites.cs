@@ -112,7 +112,7 @@ public sealed partial class SceneEditorControl
     private void WireSpritePlacement()
     {
         _preview.SpriteSelected += SelectPreviewSprite;
-        _preview.SpriteDoubleClicked += visual => EditStructurePlacement(new SpritePlacementNode(visual.Layer, visual.Placement));
+        _preview.SpriteDoubleClicked += visual => FocusPlacementProperties(new SpritePlacementNode(visual.Layer, visual.Placement));
         _preview.HandleCreated += (_, _) => InvalidateSpriteOwners();
 
         _preview.SpriteMoved += (visual, position) =>
@@ -414,7 +414,7 @@ public sealed partial class SceneEditorControl
             FindTilesheet,
             FindAnimation,
             FindNeighborArtwork,
-            out var initialFrameSize);
+            out var initialFrameSize)?.Artwork;
         return new(placement, settings, layer, art, initialFrameSize);
     }
 

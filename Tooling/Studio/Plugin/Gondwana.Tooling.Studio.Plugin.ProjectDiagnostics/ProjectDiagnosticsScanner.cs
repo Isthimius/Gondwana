@@ -151,6 +151,20 @@ public sealed class ProjectDiagnosticsScanner
                         loaded = true;
                         Validate(AnimationDefinitionValidator.Validate(animation));
 
+                        for (int i = 0; i < animation.AnimationSources.Count; i++)
+                        {
+                            var source = animation.AnimationSources[i];
+
+                            Source(
+                                $"AnimationSources[{i}]",
+                                (int)source.Kind,
+                                source.GaniPath,
+                                source.AssetsFilePath,
+                                source.AssetEntryName,
+                                AssetTypes.AnimationDefinition,
+                                "GaniPath");
+                        }
+
                         for (int i = 0; i < animation.TilesheetSources.Count; i++)
                         {
                             var source = animation.TilesheetSources[i];

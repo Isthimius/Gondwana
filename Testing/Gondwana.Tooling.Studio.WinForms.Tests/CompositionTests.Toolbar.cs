@@ -52,7 +52,7 @@ public sealed partial class CompositionTests
         Assert.IsType<ToolStripSeparator>(bar.Items[bar.Items.Count - 3]);
 
         Assert.Equal(
-            new[] { "Open", "Save", "SaveAll", "WorkingDirectory", "Refresh", "Preview", "Validate", "Back", "Forward" },
+            new[] { "Open", "Save", "SaveAll", "SaveAs", "WorkingDirectory", "Refresh", "Preview", "Validate", "Back", "Forward" },
             bar.Items.OfType<ToolStripButton>().Select(item => item.Name));
 
         var create = Assert.Single(bar.Items.OfType<ToolStripDropDownButton>());
@@ -79,6 +79,7 @@ public sealed partial class CompositionTests
         ToolStripButton Get(string name) => bar.Items.OfType<ToolStripButton>().Single(item => item.Name == name);
         Assert.Equal("Open documents (Ctrl+O)", Get("Open").ToolTipText);
         Assert.Equal("Save active document (Ctrl+S)", Get("Save").ToolTipText);
+        Assert.Equal("Save active document as a new file (Ctrl+Shift+S)", Get("SaveAs").ToolTipText);
         Assert.Equal("Save all modified documents (Ctrl+Alt+S)", Get("SaveAll").ToolTipText);
         Assert.Equal("Choose working directory", Get("WorkingDirectory").ToolTipText);
         Assert.Equal("Refresh working directory", Get("Refresh").ToolTipText);
@@ -89,6 +90,7 @@ public sealed partial class CompositionTests
         {
             ("Open", "document-open.png"),
             ("Save", "document-save.png"),
+            ("SaveAs", "document-save-as.png"),
             ("SaveAll", "document-save-all.png"),
             ("WorkingDirectory", "folder-activities.png")
         })
@@ -105,12 +107,14 @@ public sealed partial class CompositionTests
             }
         }
         Assert.False(Get("Save").Enabled);
+        Assert.False(Get("SaveAs").Enabled);
         Assert.False(Get("SaveAll").Enabled);
         Assert.False(Get("Preview").Enabled);
         Assert.False(Get("Validate").Enabled);
 
         var animation = studio.NewDocument("gani");
         Assert.True(Get("Save").Enabled);
+        Assert.True(Get("SaveAs").Enabled);
         Assert.True(Get("SaveAll").Enabled);
         Assert.False(Get("Preview").Enabled);
         Assert.True(Get("Validate").Enabled);
@@ -123,6 +127,24 @@ public sealed partial class CompositionTests
         scene.Activate();
         Application.DoEvents();
         Assert.True(Get("Preview").Enabled);
+    });
+
+    [Fact]
+    public void ToolbarSaveAsChoosesANewPathForAnAlreadySavedDocument() => RunSta(directory =>
+    {
+        using var studio = Host(directory);
+        var tab = studio.NewDocument("gani");
+        var original = Path.Combine(directory, "original.gani");
+        var copy = Path.Combine(directory, "copy.gani");
+        Assert.True(AwaitUi(studio.SaveDocument(tab, destination: original)));
+        var originalBytes = File.ReadAllBytes(original);
+        studio.SavePath = _ => copy;
+
+        studio.StudioToolbar.Items["SaveAs"]!.PerformClick();
+
+        Assert.Equal(copy, tab.Document.Path());
+        Assert.True(File.Exists(copy));
+        Assert.Equal(originalBytes, File.ReadAllBytes(original));
     });
 
     [Fact]

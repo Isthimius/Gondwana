@@ -49,9 +49,11 @@ application places that control inside a DockPanelSuite document, and Gondwana S
   It follows the frame shown during playback, restart, and manual stepping.
   Edit these inherited settings in the GTS editor; browsing does not modify the GANI.
 - The sequence panel provides **Add**, **Remove**, **Up**, and **Down** actions.
+- **Animations** lists the external GANI members available to the selected definition.
+  Add a loose GANI file, pick a member from a GAF, or drag an animation from the Working Directory.
 - **Animation** edits the GANI key, throttle, cycle type, hide-on-end flag and
   next-cycle key. **Next cycle key** offers an image-and-text dropdown of the current
-  document's animations, with a first-frame thumbnail in the list and selected value.
+  document's animations and its declared animation sources, with a first-frame thumbnail in the list and selected value.
   Clear the key or choose **(self)** to retain the existing self behavior. Keys can
   still be entered manually, including references resolved by the game at runtime;
   missing or ambiguous local matches remain visible without a misleading thumbnail.

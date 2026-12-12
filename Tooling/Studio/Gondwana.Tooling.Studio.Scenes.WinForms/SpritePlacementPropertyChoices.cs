@@ -16,7 +16,7 @@ internal interface ISpritePlacementVisualSource
     bool IsCurrent(SpritePlacementProperties properties);
     ThumbnailChoices Frames(SpritePlacementProperties properties, SpriteFrameDefinition? current);
     FramePreview? FramePreview(SpritePlacementProperties properties, SpriteFrameDefinition? frame);
-    CollisionAdjust? FrameInsets(SpritePlacementProperties properties);
+    (CollisionAdjust Insets, TileCollisionType Type)? FrameCollision(SpritePlacementProperties properties, bool followAnimation);
 }
 
 /// <summary>Renders a frame's logical address while making every expanded field read-only.</summary>
@@ -42,13 +42,13 @@ internal sealed class SpritePlacementFrameConverter : ExpandableObjectConverter
                     new DescriptionAttribute(property.Name switch
                     {
                         nameof(SpriteFrameDefinition.Tilesheet) =>
-                            "Logical GTS tilesheet name supplying the selected frame. Read-only; use the Frame dropdown to choose another.",
+                            "Logical GTS tilesheet name supplying the selected frame.",
                         nameof(SpriteFrameDefinition.RegionName) =>
-                            "Named GTS region containing the selected frame. Read-only; choose a different frame through the Frame dropdown.",
+                            "Named GTS region containing the selected frame.",
                         nameof(SpriteFrameDefinition.XTile) =>
-                            "Zero-based column of the selected frame within its GTS region. Read-only; use the Frame dropdown to change it.",
+                            "Zero-based column of the selected frame within its GTS region.",
                         nameof(SpriteFrameDefinition.YTile) =>
-                            "Zero-based row of the selected frame within its GTS region. Read-only; use the Frame dropdown to change it.",
+                            "Zero-based row of the selected frame within its GTS region.",
                         _ => property.Description
                     })))
                 .ToArray(),
@@ -224,7 +224,8 @@ internal sealed class SpritePlacementCollisionInsetsConverter : ExpandableObject
                 typeof(CollisionAdjust),
                 properties[edge]!,
                 new DescriptionAttribute(
-                    $"Collision-box inset on the {edge.ToLowerInvariant()} edge in pixels; positive shrinks, negative expands."),
+                    $"Collision-box inset on the {edge.ToLowerInvariant()} edge in pixels. Positive values shrink the box and negative values expand it."),
+                new TypeConverterAttribute(typeof(PlacementNumberConverter)),
                 locked ? ReadOnlyAttribute.Yes : ReadOnlyAttribute.No,
                 NotifyParentPropertyAttribute.Yes)).ToArray(),
             readOnly: true);
@@ -232,12 +233,17 @@ internal sealed class SpritePlacementCollisionInsetsConverter : ExpandableObject
 
     public override bool GetCreateInstanceSupported(ITypeDescriptorContext? context) => !IsLocked(context);
 
-    public override object CreateInstance(ITypeDescriptorContext? context, IDictionary values) =>
-        new CollisionAdjust(
-            (int)values["Top"]!,
-            (int)values["Bottom"]!,
-            (int)values["Left"]!,
-            (int)values["Right"]!);
+    public override object CreateInstance(ITypeDescriptorContext? context, IDictionary values)
+    {
+        var view = context?.Instance as SpritePlacementProperties;
+        bool cleared = Edges.Any(edge => values[edge] is null);
+        var defaults = cleared ? view?.InheritedInsets ?? CollisionAdjust.None : CollisionAdjust.None;
+        return new CollisionAdjust(
+            (int?)values["Top"] ?? defaults.Top,
+            (int?)values["Bottom"] ?? defaults.Bottom,
+            (int?)values["Left"] ?? defaults.Left,
+            (int?)values["Right"] ?? defaults.Right);
+    }
 
     public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType) =>
         destinationType == typeof(string) || base.CanConvertTo(context, destinationType);
@@ -255,36 +261,9 @@ internal sealed class SpritePlacementCollisionInsetsConverter : ExpandableObject
             if (context?.Instance is SpritePlacementProperties { AdjustCollisionAreaByFrame: true })
                 return $"Follow frame ({edges})";
 
-            // Plain numbers remain directly editable; inheritance is indicated by
-            // PropertyGrid styling and Reset to template, not text in the value.
             return edges;
         }
 
         return base.ConvertTo(context, culture, value, destinationType);
-    }
-
-    public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) =>
-        !IsLocked(context) && (sourceType == typeof(string) || base.CanConvertFrom(context, sourceType));
-
-    public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
-    {
-        if (IsLocked(context) || value is not string text)
-            return base.ConvertFrom(context, culture, value);
-
-        string[] parts = text.Split(',', StringSplitOptions.TrimEntries);
-
-        if (parts.Length != 4)
-            throw new FormatException("Specify Top, Right, Bottom, Left as four comma-separated integers.");
-
-        var edges = new int[4];
-
-        for (int index = 0; index < edges.Length; index++)
-        {
-            if (!int.TryParse(parts[index], NumberStyles.Integer, culture ?? CultureInfo.CurrentCulture,
-                    out edges[index]))
-                throw new FormatException("Specify Top, Right, Bottom, Left as four comma-separated integers.");
-        }
-
-        return new CollisionAdjust(edges[0], edges[2], edges[3], edges[1]);
     }
 }

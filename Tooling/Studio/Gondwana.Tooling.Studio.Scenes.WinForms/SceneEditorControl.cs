@@ -265,7 +265,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             };
 
             layerImages.Images.Add(layerIcon);
-            var spriteIcon = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, "icons8-frodo.png", layerIconPixels);
+            var spriteIcon = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, ToolingIconResources.SpriteFileName, layerIconPixels);
 
             if (spriteIcon is not null)
                 layerImages.Images.Add("sprite", spriteIcon);
@@ -1665,7 +1665,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             ClearResourceDrop();
 
         _properties.SelectedObject =
-            _structure.SelectedNode?.Tag is { } target ? new ScenePropertyView(Document, target) : null;
+            _structure.SelectedNode?.Tag is { } target ? new ScenePropertyView(Document, target, this) : null;
 
         if (_structure.SelectedNode?.Tag is SceneLayerDefinition layer)
         {
@@ -1732,7 +1732,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         {
             _selectedCells = Rectangle.Empty;
             UpdateSelectionDisplay();
-            _properties.SelectedObject = new ScenePropertyView(Document, Definition);
+            _properties.SelectedObject = new ScenePropertyView(Document, Definition, this);
             _tileProperties.SelectedObject = null;
             _preview.SetSelection(null, 0, 0);
         }
@@ -1825,7 +1825,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 ShowPlacementProperties(sprite);
             else
                 _properties.SelectedObject = _structure.SelectedNode?.Tag is { } target
-                    ? new ScenePropertyView(Document, target)
+                    ? new ScenePropertyView(Document, target, this)
                     : null;
         }
         finally

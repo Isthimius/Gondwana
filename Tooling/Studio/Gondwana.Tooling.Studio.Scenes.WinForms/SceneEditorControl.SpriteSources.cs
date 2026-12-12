@@ -16,9 +16,20 @@ public sealed partial class SceneEditorControl
         string Key,
         ResourceAddress? Address,
         SpriteCandidate? Candidate,
-        int Uses,
+        SpritePlacementNode[] Placements,
         bool Associated,
-        string? Diagnostic);
+        string? Diagnostic)
+    {
+        public int Uses => Placements.Length;
+    }
+
+    private Dictionary<string, SpriteCandidate> _contentTemplates = new(StringComparer.OrdinalIgnoreCase);
+
+    internal (SpriteDefinition? Template, ResourceAddress? Address) ContentTemplate(string? key)
+    {
+        var match = key is null ? null : _contentTemplates.GetValueOrDefault(key);
+        return (match?.Member, match?.Address);
+    }
 
     private readonly TreeView _spriteSourcesTree = new()
     {
@@ -31,7 +42,6 @@ public sealed partial class SceneEditorControl
     private readonly List<string> _spriteSourceDiagnostics = [];
     private readonly ToolStripButton _spriteSourceRemove = new("Remove sprite source") { Name = "RemoveSpriteSource" };
     private readonly ToolStripButton _spriteSourcePlace = new("Place") { Name = "PlaceSpriteTemplate" };
-    private readonly List<SpriteSourceRow> _spriteSourceRows = [];
     private ImageList? _spriteSourceImages;
     private readonly List<Bitmap> _spriteSourceThumbnailBitmaps = [];
     private bool _refreshingSpriteSources;
@@ -40,7 +50,8 @@ public sealed partial class SceneEditorControl
     /// <summary>Requests navigation to the exact GSPR document and logical template selected in Sprites.</summary>
     public event Action<ResourceAddress>? OpenSourceRequested;
 
-    private SpriteSourceRow? SelectedSpriteSource => _spriteSourcesTree.SelectedNode?.Tag as SpriteSourceRow;
+    private SpriteSourceRow? SelectedSpriteSource => _spriteSourcesTree.SelectedNode?.Tag as SpriteSourceRow
+        ?? _spriteSourcesTree.SelectedNode?.Parent?.Tag as SpriteSourceRow;
 
     private Control BuildSpriteSourcesContent()
     {
@@ -60,12 +71,16 @@ public sealed partial class SceneEditorControl
         split.Panel2.Controls.Add(BuildSpriteSourcePreview());
         content.Controls.Add(split);
         content.Controls.Add(BuildSpriteSourcesToolbar());
-        _spriteSourcesTree.AfterSelect += (_, _) =>
+        _spriteSourcesTree.AfterSelect += (_, e) =>
         {
             if (_refreshingSpriteSources)
                 return;
 
             CancelSpriteClickPlacement();
+
+            if (e.Node?.Tag is SpritePlacementNode placement)
+                SelectStructureSprite(placement);
+
             UpdateSpriteSourceCommands();
             RefreshSpriteSourcePreview();
         };
@@ -76,14 +91,14 @@ public sealed partial class SceneEditorControl
         };
         _spriteSourcesTree.NodeMouseDoubleClick += (_, e) =>
         {
-            if (e.Button == MouseButtons.Left && e.Node?.Tag is SpriteSourceRow)
-                OpenSelectedSpriteSource();
+            if (e.Button == MouseButtons.Left)
+                ActivateSpriteSourceNode(e.Node);
         };
         _spriteSourcesTree.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter)
             {
-                OpenSelectedSpriteSource();
+                ActivateSpriteSourceNode(_spriteSourcesTree.SelectedNode);
                 e.Handled = true;
                 e.SuppressKeyPress = true;
             }
@@ -174,7 +189,7 @@ public sealed partial class SceneEditorControl
         bar.Items.Add(new ToolStripSeparator());
         bar.Items.Add(_spriteSourcePlace);
         bar.SetCommandGlyph(_spriteSourcePlace, pixels =>
-            ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, "icons8-frodo.png", pixels) ?? new Bitmap(pixels, pixels),
+            ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, ToolingIconResources.SpriteFileName, pixels) ?? new Bitmap(pixels, pixels),
             showText: true);
         _spriteSourcePlace.Click += (_, _) => PlaceSelectedSpriteSource();
         UpdateSpriteSourceCommands();
@@ -339,13 +354,23 @@ public sealed partial class SceneEditorControl
         if (IsDisposed || Disposing)
             return;
 
-        string? selected = ReferenceEquals(_spriteSourcesScene, Definition) ? SelectedSpriteSource?.Key : null;
+        bool sameScene = ReferenceEquals(_spriteSourcesScene, Definition);
+        string? selected = sameScene ? SelectedSpriteSource?.Key : null;
+        var selectedInstance = sameScene ? (_spriteSourcesTree.SelectedNode?.Tag as SpritePlacementNode)?.Placement : null;
+        var collapsed = _spriteSourcesTree.Nodes.Cast<TreeNode>()
+            .SelectMany(file => file.Nodes.Cast<TreeNode>())
+            .Where(node => sameScene && node.Nodes.Count > 0 && !node.IsExpanded)
+            .Select(node => ((SpriteSourceRow)node.Tag!).Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         _spriteSourcesScene = Definition;
-        _spriteSourceRows.Clear();
+        var rows = new List<SpriteSourceRow>();
         _spriteSourceDiagnostics.Clear();
         var templates = Candidates(LiveOwners()).ToArray();
+        var instances = Definition.Layers.OrderBy(layer => layer.ZOrder)
+            .SelectMany(layer => layer.Sprites.Select(sprite => new SpritePlacementNode(layer, sprite)))
+            .ToLookup(instance => instance.Placement.TemplateKey, StringComparer.OrdinalIgnoreCase);
         var keys = Definition.SpriteSources.Select(source => source.TemplateKey)
-            .Concat(Definition.Layers.SelectMany(layer => layer.Sprites).Select(placement => placement.TemplateKey))
+            .Concat(instances.Select(group => group.Key))
             .Where(key => !string.IsNullOrWhiteSpace(key))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(key => key, StringComparer.OrdinalIgnoreCase);
@@ -391,9 +416,11 @@ public sealed partial class SceneEditorControl
             if (diagnostic is not null)
                 _spriteSourceDiagnostics.Add($"WARNING: Sprite source '{key}': {diagnostic}");
 
-            _spriteSourceRows.Add(new(key, address, candidate, Document.SpriteSourceUseCount(key), associations.Length > 0, diagnostic));
+            rows.Add(new(key, address, candidate, instances[key].ToArray(), associations.Length > 0, diagnostic));
         }
 
+        _contentTemplates = rows.Where(row => row.Candidate is not null)
+            .ToDictionary(row => row.Key, row => row.Candidate!, StringComparer.OrdinalIgnoreCase);
         _refreshingSpriteSources = true;
         _spriteSourcesTree.BeginUpdate();
 
@@ -409,12 +436,12 @@ public sealed partial class SceneEditorControl
                 thumbnail.Dispose();
 
             _spriteSourceThumbnailBitmaps.Clear();
-            var icon = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, "icons8-frodo.png", pixels) ?? new Bitmap(pixels, pixels);
+            var icon = ToolingIconResources.TryCreateBitmap(IconProvider.Icons8, ToolingIconResources.SpriteFileName, pixels) ?? new Bitmap(pixels, pixels);
             _spriteSourceThumbnailBitmaps.Add(icon);
-            _spriteSourceImages.Images.Add(icon);
+            _spriteSourceImages.Images.Add("sprite", icon);
             var groups = new Dictionary<string, TreeNode>(StringComparer.Ordinal);
 
-            foreach (var row in _spriteSourceRows)
+            foreach (var row in rows)
             {
                 string groupKey = row.Address is { } exact ? new ResourceAddress(exact.Location).ToString() : "Unresolved templates";
 
@@ -444,13 +471,27 @@ public sealed partial class SceneEditorControl
                     ToolTipText = $"{row.Address}\n{row.Diagnostic ?? (row.Associated ? "Saved scene source" : "Resolved from nearby files; add source to save this association.")}"
                 };
                 parent.Nodes.Add(node);
+                TreeNode? selectedChild = null;
+
+                foreach (var instance in row.Placements)
+                {
+                    var child = CreateSpritePlacementNode(instance);
+                    node.Nodes.Add(child);
+
+                    if (ReferenceEquals(instance.Placement, selectedInstance))
+                        selectedChild = child;
+                }
+
                 parent.Expand();
 
+                if (row.Uses > 0 && !collapsed.Contains(row.Key))
+                    node.Expand();
+
                 if (string.Equals(row.Key, selected, StringComparison.OrdinalIgnoreCase))
-                    _spriteSourcesTree.SelectedNode = node;
+                    _spriteSourcesTree.SelectedNode = selectedChild ?? node;
             }
 
-            if (_spriteSourceRows.Count == 0)
+            if (rows.Count == 0)
                 _spriteSourcesTree.Nodes.Add(new TreeNode("Add GSPR templates to place sprites."));
         }
         finally
@@ -472,7 +513,7 @@ public sealed partial class SceneEditorControl
         try
         {
             var art = _spriteArtwork.Find(candidate.Address.Location, candidate.Member, candidate.Member,
-                _packages, FindTilesheet, FindAnimation, FindNeighborArtwork, out _);
+                _packages, FindTilesheet, FindAnimation, FindNeighborArtwork, out _)?.Artwork;
 
             if (art is null || art.Bounds.Width <= 0 || art.Bounds.Height <= 0)
                 return 0;
@@ -541,6 +582,14 @@ public sealed partial class SceneEditorControl
         Document.RemoveSpriteSource(row.Key);
         RefreshSpriteVisuals();
     });
+
+    private void ActivateSpriteSourceNode(TreeNode? node)
+    {
+        if (node?.Tag is SpritePlacementNode placement)
+            FocusPlacementProperties(placement);
+        else if (node?.Tag is SpriteSourceRow)
+            OpenSelectedSpriteSource();
+    }
 
     private void OpenSelectedSpriteSource()
     {
