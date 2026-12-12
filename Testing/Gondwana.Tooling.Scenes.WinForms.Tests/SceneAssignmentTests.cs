@@ -17,6 +17,7 @@ public sealed partial class SceneEditorTests
     [InlineData("GscnTileToolbar", 2)]
     [InlineData("Assign", 1)]
     [InlineData("Assign", 2)]
+    [InlineData("Enter", 2)]
     public void PaintAndAssignmentCommandsReplaceStaticAndAnimatedContent(string command, int cellCount) =>
         WithPaintingEditor((editor, scene, source, root) =>
         {
@@ -48,9 +49,16 @@ public sealed partial class SceneEditorTests
 
                 if (command is "GscnPaintSourcePreviewToolbar" or "GscnTileToolbar")
                     Tool(editor, "Apply to selection", command).PerformClick();
-                else if (command == "Assign")
+                else if (command is "Assign" or "Enter")
                 {
-                    if (animation)
+                    if (animation && command == "Enter")
+                    {
+                        var enter = new KeyEventArgs(Keys.Enter);
+                        typeof(Control).GetMethod("OnKeyDown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                            .Invoke(AnimationSourceTree(editor), [enter]);
+                        Assert.True(enter.Handled);
+                    }
+                    else if (animation)
                         Tool(editor, "Assign", "GscnAnimationToolbar").PerformClick();
                     else
                     {

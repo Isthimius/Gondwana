@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Tilesheets.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 using WeifenLuo.WinFormsUI.Docking;
@@ -59,6 +60,10 @@ public sealed partial class MainForm : IResourceNavigator
                     false,
                     $"Opened document; member '{address.Member}' is missing or ambiguous in the current editor: {address.Location}.");
 
+            if (address.Region is { } region && (address.Member is null ||
+                document.Document.Editor is not TilesheetEditorControl tilesheet || !tilesheet.TrySelectRegion(region)))
+                return new(true, false, $"Opened {address.Location}; region '{region}' is missing or ambiguous in member '{address.Member}'.");
+
             document.Activate();
             document.Document.Editor.Focus();
 
@@ -74,6 +79,13 @@ public sealed partial class MainForm : IResourceNavigator
         {
             return new(false, false, $"Cannot navigate to {address}: {ex.Message}");
         }
+    }
+
+    private void OpenEditorSource(ResourceAddress address)
+    {
+        var result = Navigate(address);
+        _output.Log(result.Message);
+        _statusBar.Report(result.Message);
     }
 
     private void InitializeDependencies()

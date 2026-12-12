@@ -17,7 +17,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GSCN document.</summary>
-public sealed partial class SceneEditorControl : UserControl, IEditorStatusSource
+public sealed partial class SceneEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor
 {
     string IEditorStatusSource.StatusContext =>
         $"{Definition.Layers.Count} layer(s)  |  " +
@@ -283,11 +283,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _structure.AfterCheck += StructureLayerCheckChanged;
         WireSpriteStructure();
 
-        AnimationTree.NodeMouseDoubleClick += (_, e) =>
-        {
-            if (e.Node?.Tag is SceneAnimationSource)
-                AssignSelectedAnimation();
-        };
+        SourceNavigationNode.Attach(AnimationTree, address => OpenSourceRequested?.Invoke(address));
         AnimationTree.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter && _animationBrowser.SelectedSource is not null)
@@ -1866,7 +1862,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private static TreeNode CreateTilesheetSourceNode(SceneTilesheetSource source) =>
         TilesheetSourceBrowser.CreateSourceNode(
             source.Definition,
-            source.FilePath,
+            source.Resource,
             source,
             region => new RegionTag(source, region));
 

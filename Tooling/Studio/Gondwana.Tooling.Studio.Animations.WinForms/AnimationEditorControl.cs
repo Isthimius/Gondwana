@@ -13,8 +13,11 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GANI document.</summary>
-public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource
+public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor
 {
+    /// <summary>Requests the exact source document and selection from the host.</summary>
+    public event Action<ResourceAddress>? OpenSourceRequested;
+
     string IEditorStatusSource.StatusContext =>
         $"{Definition.Frames.Count} frame(s)  |  " +
         $"{Definition.Frames.Sum(frame => frame.DurationSeconds ?? Definition.ThrottleTime):0.###} s sequence  |  " +
@@ -1019,7 +1022,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             {
                 var root = TilesheetSourceBrowser.CreateSourceNode(
                     source.Definition,
-                    source.FilePath,
+                    source.Resource,
                     source,
                     region => new RegionTag(source, region));
 

@@ -501,7 +501,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 token.ThrowIfCancellationRequested();
                 StartupSource = null;
                 progress?.ReportImmediately(new($"Opening source: {source.Location.AssetEntryName ?? Path.GetFileName(source.Location.Path)}"));
-                OpenSceneSource(source);
+                OpenEditorSource(source);
             }
         }
         finally
@@ -940,8 +940,10 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             {
                 sceneEditor.SaveRequestedAsync = () => SaveDocument(document);
                 sceneEditor.SetSpriteOwners(GetSpriteOwners);
-                sceneEditor.OpenSourceRequested += OpenSceneSource;
             }
+
+            if (model.Editor is ISourceNavigationEditor sourceEditor)
+                sourceEditor.OpenSourceRequested += OpenEditorSource;
 
             _documents.Add(document);
             model.Changed += ToolbarDocumentChanged;
@@ -1048,8 +1050,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 model.Changed -= SourcesChanged;
                 model.Changed -= SpriteDocumentChanged;
 
-                if (model.Editor is Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl scene)
-                    scene.OpenSourceRequested -= OpenSceneSource;
+                if (model.Editor is ISourceNavigationEditor source)
+                    source.OpenSourceRequested -= OpenEditorSource;
 
                 referencesMenu.Dispose();
                 _documents.Remove(document);

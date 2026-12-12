@@ -768,6 +768,19 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
         RefreshView();
     }
 
+    /// <summary>Selects a uniquely named region within the current definition without editing it.</summary>
+    public bool TrySelectRegion(string name)
+    {
+        var matches = Document.Definition.Regions.Where(region =>
+            string.Equals(region.Name, name, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+
+        if (matches.Length != 1)
+            return false;
+
+        _regions.SelectedItem = matches[0];
+        return true;
+    }
+
     private void RefreshFramePreview()
     {
         _framePreview.Image = _maskPickPreviewImage ?? _viewport.Image;

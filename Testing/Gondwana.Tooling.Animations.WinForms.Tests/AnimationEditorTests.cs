@@ -121,8 +121,7 @@ public sealed partial class AnimationEditorTests
                 var tree = Field<TreeView>(editor, "_sourceTree");
                 Assert.Single(tree.Nodes);
 
-                var regionNode = Assert.IsType<TreeNode>(
-                    Assert.Single(tree.Nodes[0].Nodes.Cast<TreeNode>()));
+                var regionNode = Assert.Single(tree.Nodes[0].Nodes.Cast<TreeNode>());
 
                 tree.SelectedNode = regionNode;
                 Application.DoEvents();
@@ -343,8 +342,7 @@ public sealed partial class AnimationEditorTests
                     reopenedEditor,
                     "_sourceTree");
 
-                var root = Assert.IsType<TreeNode>(
-                    Assert.Single(tree.Nodes.Cast<TreeNode>()));
+                var root = Assert.Single(tree.Nodes.Cast<TreeNode>());
 
                 Assert.Contains(
                     "test-sheet",

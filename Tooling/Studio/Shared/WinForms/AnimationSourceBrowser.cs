@@ -65,9 +65,10 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
             {
                 var resource = group.Key;
                 string identity = resource.Path + "|" + resource.EntryName;
-                var root = new TreeNode(resource.EntryName is { } entry
+                var address = new ResourceAddress(resource);
+                var root = new SourceNavigationNode(resource.EntryName is { } entry
                     ? $"{entry} [{Path.GetFileName(resource.Path)}]"
-                    : Path.GetFileName(resource.Path))
+                    : Path.GetFileName(resource.Path), address)
                 {
                     Name = identity,
                     ImageKey = "source",
@@ -76,7 +77,7 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
                 };
 
                 foreach (var source in group.OrderBy(source => _definition(source).Key, StringComparer.OrdinalIgnoreCase))
-                    root.Nodes.Add(new TreeNode(_definition(source).Key)
+                    root.Nodes.Add(new SourceNavigationNode(_definition(source).Key, address with { Member = _definition(source).Key })
                     {
                         Tag = source,
                         ImageKey = "animation",

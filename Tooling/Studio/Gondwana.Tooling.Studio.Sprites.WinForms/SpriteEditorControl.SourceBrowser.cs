@@ -14,6 +14,7 @@ public sealed partial class SpriteEditorControl
 
     private void ConfigureSourceBrowser()
     {
+        SourceNavigationNode.Attach(_sourceTree, address => OpenSourceRequested?.Invoke(address));
         _sourceTree.AfterSelect += (_, e) => ShowSourceRegion(e.Node?.Tag as RegionTag);
         _sourceBrowser.FrameActivated += (_, _) =>
         {
@@ -98,7 +99,7 @@ public sealed partial class SpriteEditorControl
     {
         var root = TilesheetSourceBrowser.CreateSourceNode(
             source.Definition,
-            source.FilePath,
+            source.Resource,
             source,
             region => new RegionTag(source, region));
 
