@@ -28,17 +28,6 @@ internal sealed partial class MainForm
         });
     }
 
-    private void OpenSource(ResourceAddress address)
-    {
-        try
-        {
-            LaunchSource(address);
-            _statusBar.Report($"Opened GSPR source in Studio: {address}");
-        }
-        catch (Exception ex) when (ex is IOException or ArgumentException or InvalidOperationException or
-                                      UnauthorizedAccessException or NotSupportedException or Win32Exception)
-        {
-            ShowError(ex);
-        }
-    }
+    private void OpenSource(ResourceAddress address) =>
+        StudioSourceLauncher.Open(address, _statusBar.Report, ShowError, LaunchSource);
 }

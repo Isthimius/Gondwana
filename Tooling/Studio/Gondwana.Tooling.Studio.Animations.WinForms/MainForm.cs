@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Gondwana.Assets;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
@@ -534,7 +535,9 @@ internal sealed partial class MainForm : Form
         return ActiveEditor!;
     }
 
-    private void OpenDocument(string path)
+    private void OpenDocument(string path) => OpenAnimationSource(path, null);
+
+    private void OpenAnimationSource(string path, string? member)
     {
         try
         {
@@ -545,13 +548,19 @@ internal sealed partial class MainForm : Form
                 path,
                 StringComparison.OrdinalIgnoreCase));
 
-            if (existing is not null)
-            {
-                existing.Activate();
-                return;
-            }
+            var tab = existing ?? ShowDocument(AnimationDocument.Open(path));
+            tab.Activate();
 
-            ShowDocument(AnimationDocument.Open(path));
+            if (member is null)
+                return;
+
+            var matches = tab.Document.Definitions.Where(definition =>
+                string.Equals(definition.Key, member, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+
+            if (matches.Length == 1)
+                tab.Editor.SelectDefinition(matches[0]);
+            else
+                _statusBar.Report($"Animation '{member}' is missing or ambiguous in {path}.");
         }
         catch (Exception ex) when (
             ex is IOException or
@@ -581,6 +590,13 @@ internal sealed partial class MainForm : Form
             document,
             SaveDocument);
 
+        editor.Editor.OpenSourceRequested += address =>
+        {
+            if (address.Location.AssetType == AssetTypes.AnimationDefinition && address.Location.AssetEntryName is null)
+                OpenAnimationSource(address.Location.Path, address.Member);
+            else
+                StudioSourceLauncher.Open(address, _statusBar.Report, ShowError);
+        };
         _documents.Add(editor);
 
         editor.Disposed += (_, _) =>

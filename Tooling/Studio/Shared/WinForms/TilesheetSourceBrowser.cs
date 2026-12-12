@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 
@@ -191,14 +192,15 @@ internal sealed class TilesheetSourceBrowser : UserControl
 
     internal static TreeNode CreateSourceNode(
         TilesheetDefinition definition,
-        string sourcePath,
+        AuthoringResource resource,
         object sourceTag,
         Func<TilesheetRegionDefinition, object> regionTag)
     {
-        var root = new TreeNode($"{definition.Name}  [{Path.GetFileName(sourcePath)}]")
+        var address = new ResourceAddress(resource, definition.Name);
+        var root = new SourceNavigationNode($"{definition.Name}  [{Path.GetFileName(resource.Path)}]", address)
         {
             Tag = sourceTag,
-            ToolTipText = sourcePath,
+            ToolTipText = address.ToString(),
             ImageKey = "tilesheet",
             SelectedImageKey = "tilesheet"
         };
@@ -207,7 +209,7 @@ internal sealed class TilesheetSourceBrowser : UserControl
         {
             var (columns, rows) = TilesheetDefinitionValidator.GridSize(region);
 
-            root.Nodes.Add(new TreeNode($"{region.Name}  ({columns} × {rows})")
+            root.Nodes.Add(new SourceNavigationNode($"{region.Name}  ({columns} × {rows})", address with { Region = region.Name })
             {
                 Tag = regionTag(region),
                 ImageKey = "region",

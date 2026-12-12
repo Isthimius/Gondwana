@@ -42,13 +42,6 @@ public sealed partial class MainForm
             scene.InvalidateSpriteOwners(reloadSaved: true);
     }
 
-    private void OpenSceneSource(Gondwana.Tooling.Assets.ResourceAddress address)
-    {
-        var result = Navigate(address);
-        _output.Log(result.Message);
-        _statusBar.Report(result.Message);
-    }
-
     private void CancelInactiveSpritePlacements()
     {
         foreach (var scene in SceneEditors())

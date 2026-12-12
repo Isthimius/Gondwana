@@ -50,6 +50,9 @@ public sealed partial class SceneEditorControl
     /// <summary>Requests navigation to the exact GSPR document and logical template selected in Sprites.</summary>
     public event Action<ResourceAddress>? OpenSourceRequested;
 
+    private ResourceAddress? SelectedSpriteSourceAddress =>
+        (_spriteSourcesTree.SelectedNode as SourceNavigationNode)?.Address ?? SelectedSpriteSource?.Address;
+
     private SpriteSourceRow? SelectedSpriteSource => _spriteSourcesTree.SelectedNode?.Tag as SpriteSourceRow
         ?? _spriteSourcesTree.SelectedNode?.Parent?.Tag as SpriteSourceRow;
 
@@ -124,7 +127,7 @@ public sealed partial class SceneEditorControl
         menu.Opening += (_, _) =>
         {
             UpdateSpriteSourceCommands();
-            open.Enabled = SelectedSpriteSource?.Address is not null;
+            open.Enabled = SelectedSpriteSourceAddress is not null;
             place.Enabled = _spriteSourcePlace.Enabled;
             remove.Enabled = _spriteSourceRemove.Enabled;
             remove.ToolTipText = _spriteSourceRemove.ToolTipText;
@@ -450,7 +453,7 @@ public sealed partial class SceneEditorControl
                     string label = row.Address is { } known
                         ? Path.GetFileName(known.Location.Path) + (known.Location.AssetEntryName is { } entry ? $" :: {entry}" : "")
                         : groupKey;
-                    parent = new TreeNode(label) { ToolTipText = groupKey, ImageIndex = 0, SelectedImageIndex = 0 };
+                    parent = new SourceNavigationNode(label, row.Address is { } source ? new ResourceAddress(source.Location) : null) { ToolTipText = groupKey, ImageIndex = 0, SelectedImageIndex = 0 };
                     groups.Add(groupKey, parent);
                     _spriteSourcesTree.Nodes.Add(parent);
                 }
@@ -587,13 +590,15 @@ public sealed partial class SceneEditorControl
     {
         if (node?.Tag is SpritePlacementNode placement)
             FocusPlacementProperties(placement);
-        else if (node?.Tag is SpriteSourceRow)
-            OpenSelectedSpriteSource();
+        else if (node is SourceNavigationNode { Address: { } file })
+            OpenSourceRequested?.Invoke(file);
+        else if (node?.Tag is SpriteSourceRow { Address: { } member })
+            OpenSourceRequested?.Invoke(member);
     }
 
     private void OpenSelectedSpriteSource()
     {
-        if (SelectedSpriteSource?.Address is { } address)
+        if (SelectedSpriteSourceAddress is { } address)
             OpenSourceRequested?.Invoke(address);
     }
 

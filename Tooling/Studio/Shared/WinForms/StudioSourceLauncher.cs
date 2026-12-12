@@ -15,6 +15,21 @@ internal static class StudioSourceLauncher
             ?? throw new InvalidOperationException("Gondwana Studio could not be started.");
     }
 
+    internal static void Open(ResourceAddress address, Action<string> report, Action<Exception> showError,
+        Action<ResourceAddress>? launch = null)
+    {
+        try
+        {
+            (launch ?? Launch)(address);
+            report($"Opened source in Studio: {address}");
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or InvalidOperationException or
+                                      UnauthorizedAccessException or NotSupportedException or System.ComponentModel.Win32Exception)
+        {
+            showError(ex);
+        }
+    }
+
     internal static ProcessStartInfo CreateStartInfo(string executable, ResourceAddress address)
     {
         ArgumentNullException.ThrowIfNull(address);
@@ -36,6 +51,12 @@ internal static class StudioSourceLauncher
             start.ArgumentList.Add(member);
         }
 
+        if (address.Region is { } region)
+        {
+            start.ArgumentList.Add("--source-region");
+            start.ArgumentList.Add(region);
+        }
+
         return start;
     }
 
@@ -54,7 +75,7 @@ internal static class StudioSourceLauncher
             if (string.Equals(option, "--empty-workspace", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            if (option is not ("--source" or "--source-type" or "--source-entry" or "--source-member") ||
+            if (option is not ("--source" or "--source-type" or "--source-entry" or "--source-member" or "--source-region") ||
                 index + 1 == arguments.Count || string.IsNullOrWhiteSpace(arguments[index + 1]) ||
                 !values.TryAdd(option, arguments[index + 1]))
                 throw new ArgumentException($"Invalid or repeated source option '{option}'.");
@@ -70,8 +91,13 @@ internal static class StudioSourceLauncher
             !Enum.TryParse<AssetTypes>(kind, out var type) || !Enum.IsDefined(type))
             throw new ArgumentException("Opening a source requires --source and a valid --source-type.");
 
-        return new(new AssetLocation(type, path, values.GetValueOrDefault("--source-entry")),
-            values.GetValueOrDefault("--source-member"));
+        var member = values.GetValueOrDefault("--source-member");
+        var region = values.GetValueOrDefault("--source-region");
+
+        if (region is not null && (type != AssetTypes.TilesheetDefinition || member is null))
+            throw new ArgumentException("Opening a region requires a GTS source and tilesheet member.");
+
+        return new(new AssetLocation(type, path, values.GetValueOrDefault("--source-entry")), member) { Region = region };
     }
 
     internal static string Locate(string baseDirectory)

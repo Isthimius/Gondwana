@@ -131,9 +131,14 @@ public sealed partial class CompositionTests
     public void SceneSourceNavigationReusesDirtyGsprTabAndSelectsExactMember(bool packed) => RunSta(root =>
     {
         var location = SpriteSourceHostFixture(root, packed);
-        var address = new ResourceAddress(location, "guard.two");
         string scenePath = Path.Combine(root, "scene.gscn");
-        SceneDefinitionSerializer.Instance.Save(scenePath, new SceneDefinition { ID = "scene" });
+        SceneDefinitionSerializer.Instance.Save(scenePath, new SceneDefinition
+        {
+            ID = "scene",
+            SpriteSources = [packed
+                ? SceneSpriteSourceDefinition.Packed("guard.two", location.Path, location.AssetEntryName!)
+                : SceneSpriteSourceDefinition.Loose("guard.two", location.Path)]
+        });
         var bytes = File.ReadAllBytes(location.Path);
         using var studio = Host(root);
         var templateTab = studio.OpenDocument(location);
@@ -141,9 +146,18 @@ public sealed partial class CompositionTests
         var first = templates.Document.Definitions[0];
         templates.Document.Edit(first, "Preserved edit", () => first.NudgeX = 17);
         var sceneTab = studio.OpenDocument(scenePath);
-        var scenes = Assert.IsType<SceneEditorControl>(sceneTab.Document.Editor);
-        InvokeSourceNavigation(scenes, address);
+        // The scene schedules its sprite-source refresh through BeginInvoke on activation.
         Application.DoEvents();
+        var scenes = Assert.IsType<SceneEditorControl>(sceneTab.Document.Editor);
+        var tree = Descendants(scenes).OfType<TreeView>().Single(t => t.Name == "SpriteSources");
+        DoubleClickSource(Assert.Single(tree.Nodes.Cast<TreeNode>()));
+        Assert.Same(templateTab, studio.ActiveDocument);
+        Assert.Equal("first", templates.Document.Definition.Key);
+
+        sceneTab.Activate();
+        Application.DoEvents();
+        var file = Assert.Single(tree.Nodes.Cast<TreeNode>());
+        DoubleClickSource(file.Nodes.Cast<TreeNode>().Single(node => node.Text.StartsWith("guard.two", StringComparison.Ordinal)));
 
         Assert.Same(templateTab, studio.ActiveDocument);
         Assert.Equal("guard.two", templates.Document.Definition.Key);
@@ -214,6 +228,19 @@ public sealed partial class CompositionTests
         Assert.Throws<ArgumentException>(() => StudioSourceLauncher.ParseArguments(["--source"]));
         Assert.Throws<ArgumentException>(() => StudioSourceLauncher.ParseArguments([.. start.ArgumentList, "--source", address.Location.Path]));
         Assert.Throws<ArgumentException>(() => StudioSourceLauncher.ParseArguments(["--source", "relative.gspr", "--source-type", "SpriteDefinition"]));
+    });
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("nested/world.gts")]
+    public void SourceLaunchArgumentsRoundTripExactTilesheetRegion(string? entry) => RunSta(root =>
+    {
+        var location = new AssetLocation(AssetTypes.TilesheetDefinition, Path.Combine(root, entry is null ? "world.gts" : "world.gaf"), entry);
+        var address = new ResourceAddress(location, "terrain") { Region = "water edge" };
+        var start = StudioSourceLauncher.CreateStartInfo("studio.exe", address);
+        Assert.Equal(address, StudioSourceLauncher.ParseArguments(start.ArgumentList.ToArray()));
+        Assert.Throws<ArgumentException>(() => StudioSourceLauncher.ParseArguments(
+            ["--source", location.Path, "--source-type", "TilesheetDefinition", "--source-region", "water edge"]));
     });
 
     [Fact]

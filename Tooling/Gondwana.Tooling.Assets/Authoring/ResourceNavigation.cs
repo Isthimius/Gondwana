@@ -5,6 +5,9 @@ namespace Gondwana.Tooling.Assets;
 /// <summary>An exact physical resource with an optional logical member and diagnostic field path.</summary>
 public sealed record ResourceAddress(AssetLocation Location, string? Member = null, string? FieldPath = null)
 {
+    /// <summary>Optional GTS region to select within the addressed tilesheet member.</summary>
+    public string? Region { get; init; }
+
     /// <summary>Creates an address from the shared authoring resource identity.</summary>
     public ResourceAddress(AuthoringResource resource, string? member = null, string? fieldPath = null)
         : this(
@@ -24,7 +27,8 @@ public sealed record ResourceAddress(AssetLocation Location, string? Member = nu
             ? other.Member is null
             : other.Member is not null &&
               DefinitionReferenceQuery.MembersEqual(Location.AssetType, Member, other.Member)) &&
-        StringComparer.Ordinal.Equals(FieldPath, other.FieldPath);
+        StringComparer.Ordinal.Equals(FieldPath, other.FieldPath) &&
+        StringComparer.OrdinalIgnoreCase.Equals(Region, other.Region);
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(
@@ -34,11 +38,11 @@ public sealed record ResourceAddress(AssetLocation Location, string? Member = nu
             : (Location.AssetType is AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition
                 ? StringComparer.OrdinalIgnoreCase
                 : StringComparer.Ordinal).GetHashCode(Member),
-        FieldPath);
+        FieldPath, Region is null ? 0 : StringComparer.OrdinalIgnoreCase.GetHashCode(Region));
 
     /// <summary>Describes all identity components without abbreviating paths.</summary>
     public override string ToString() =>
-        $"{Location}{(Member is null ? "" : $" :: member '{Member}'")}{(FieldPath is null ? "" : $" :: {FieldPath}")}";
+        $"{Location}{(Member is null ? "" : $" :: member '{Member}'")}{(Region is null ? "" : $" :: region '{Region}'")}{(FieldPath is null ? "" : $" :: {FieldPath}")}";
 }
 
 /// <summary>Result of read-only navigation, including exactness and actionable fallback information.</summary>

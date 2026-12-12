@@ -24,6 +24,7 @@ public sealed partial class AnimationEditorControl
 
     private void ConfigureSourceBrowser()
     {
+        SourceNavigationNode.Attach(_sourceTree, address => OpenSourceRequested?.Invoke(address));
         _sourceBrowser.FrameSelected += (_, _) => SourceFrameSelected();
         _sourceBrowser.FrameActivated += (_, _) => AddSelectedSourceFrame();
     }

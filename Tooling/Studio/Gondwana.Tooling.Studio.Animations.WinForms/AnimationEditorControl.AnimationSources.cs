@@ -41,6 +41,7 @@ public sealed partial class AnimationEditorControl
 
     private void ConfigureAnimationSourceTree()
     {
+        SourceNavigationNode.Attach(_animationSourceTree, address => OpenSourceRequested?.Invoke(address));
         NavigationSizing.Attach(_animationSourceTree, AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages);
         SourcePaneDrop.Attach(_animationSourceTree, AssetTypes.AnimationDefinition, _packages,
             () => CaptureSourceDropTarget(() => Definition.AnimationSources),
@@ -178,14 +179,28 @@ public sealed partial class AnimationEditorControl
             foreach (var group in entries.GroupBy(entry => (entry.Reference.GaniPath, entry.Reference.AssetsFilePath, entry.Reference.AssetEntryName)))
             {
                 var first = group.First();
-                var root = _animationSourceTree.Nodes.Add(first.SourceText, first.SourceText, "source", "source");
-                root.ToolTipText = first.Resource?.Path ?? first.Error ?? string.Empty;
+                var address = first.Resource is { } resource ? new ResourceAddress(resource) : null;
+                var root = new SourceNavigationNode(first.SourceText, address)
+                {
+                    Name = first.SourceText,
+                    ImageKey = "source",
+                    SelectedImageKey = "source",
+                    ToolTipText = first.Resource?.Path ?? first.Error ?? string.Empty
+                };
+                _animationSourceTree.Nodes.Add(root);
 
                 foreach (var entry in group.OrderBy(item => item.Reference.AnimationKey, StringComparer.OrdinalIgnoreCase))
                 {
-                    var node = root.Nodes.Add(entry.Reference.AnimationKey, entry.Reference.AnimationKey, "animation", "animation");
-                    node.Tag = entry;
-                    node.ToolTipText = entry.Error ?? root.ToolTipText ?? string.Empty;
+                    string key = entry.Reference.AnimationKey;
+                    var target = entry.Resource is { } memberResource ? new ResourceAddress(memberResource, key) : null;
+                    root.Nodes.Add(new SourceNavigationNode(key, target)
+                    {
+                        Name = key,
+                        ImageKey = "animation",
+                        SelectedImageKey = "animation",
+                        Tag = entry,
+                        ToolTipText = entry.Error ?? root.ToolTipText
+                    });
                 }
 
                 root.Expand();

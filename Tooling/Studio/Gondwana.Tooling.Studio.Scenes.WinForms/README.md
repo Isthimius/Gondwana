@@ -133,7 +133,7 @@ size, and zero-based frame numbers. Thumbnails preserve aspect ratio, use
 nearest-neighbor scaling, and show transparency over a checkerboard. Frames are
 loaded on demand, including for large regions; missing artwork remains selectable.
 
-Select a thumbnail to choose the paint source. Double-click it (or press Enter),
+Double-click a tilesheet or region in the tree to open its GTS editor at that selection. Select a thumbnail to choose the paint source. Double-click it (or press Enter),
 or use **Assign**, to assign its logical tilesheet/region/X/Y reference to every
 selected scene cell.
 Drag a thumbnail to a scene or animation target using its exact loose or packed
@@ -147,7 +147,7 @@ the new default. Browsing, selection, and source reloads do not edit the documen
 ## Animation sources
 
 **Add GANI…** loads a loose `.gani` definition and records its logical
-animation key plus authoring path. Double-click an animation, press Enter, or use
+animation key plus authoring path. Double-click a file to open it or a cycle to select that member in its source editor. Press Enter on a cycle or use
 **Assign** to set every selected cell's `AnimationKey` and initial `Frame` to the first frame
 of that animation. This replaces an existing frame assignment; if no GANI frame
 is available, the existing frame is left intact.
@@ -364,7 +364,7 @@ tooltip explains when placements still use it. Removing a placement retains its
 source for reuse.
 
 Selecting a template shows its preview with Fit/zoom and animation Play/Pause.
-These controls change only preview state. **Open source**, or double-clicking a
+These controls change only preview state. Double-click a GSPR file to open its document. **Open source**, or double-clicking a
 template, opens the exact document and selects its member. Studio activates an
 existing document tab when available. The standalone Scene editor launches Studio
 for this command so packed and loose members use the same complete editing and

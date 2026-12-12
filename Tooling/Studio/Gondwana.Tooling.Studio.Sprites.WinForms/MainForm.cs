@@ -514,6 +514,7 @@ internal sealed partial class MainForm : Form
     private SpriteEditorDocument ShowDocument(SpriteDocument document)
     {
         var editor = new SpriteEditorDocument(document, SaveDocument);
+        editor.Editor.OpenSourceRequested += address => StudioSourceLauncher.Open(address, _statusBar.Report, ShowError);
         _documents.Add(editor);
         editor.Disposed += (_, _) => _documents.Remove(editor);
         editor.Show(_dock, DockState.Document);

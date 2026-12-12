@@ -13,8 +13,11 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
 /// <summary>The shared standalone and Studio GSPR authoring surface.</summary>
-public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSource
+public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor
 {
+    /// <summary>Requests the exact source document and selection from the host.</summary>
+    public event Action<ResourceAddress>? OpenSourceRequested;
+
     string IEditorStatusSource.StatusContext => $"Template {Document.Definition.Key}";
 
     internal AssetPackageCatalog SourcePackages => _packages;
@@ -80,6 +83,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         Document = document;
         _animationBrowser = new AnimationSourceBrowser<AnimationDefinition>(
             definition => definition, definition => _animationResources[definition.Key], ResolveAnimationBrowserFrame);
+        SourceNavigationNode.Attach(_animationBrowser.SourceTree, address => OpenSourceRequested?.Invoke(address));
         var shortcuts = UndoRedoMenu.Route(this, () => Document.History, CommitEdits);
         Disposed += (_, _) => shortcuts.Dispose();
         _sourceTree = _sourceBrowser.SourceTree;

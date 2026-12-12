@@ -597,7 +597,7 @@ The **Tilesheets** and **Animations** panes each provide the same operation thro
 an icon-and-text **Assign** button. Tilesheets enables Assign only when its frame
 is the active paint source; Animations enables Assign only when its animation key
 is the active paint source. A physical GANI file node is not a paintable cycle.
-Double-clicking or pressing Enter on a source also assigns it to the full selection.
+Press Enter on an animation member or use **Assign** to apply it to the full selection. Double-clicking a source file, animation member, or tilesheet region opens that source in its editor. Double-clicking a frame thumbnail still assigns the frame.
 
 The icon-only **Erase selection** button stays in **Selection preview**. It removes
 all authored tile data from every selected cell, including static frames, assigned
@@ -682,7 +682,7 @@ A missing override inherits the template’s value at instantiation. Explicit fa
 
 The GSCN editor's **Sprites** pane lists the template members associated with the selected scene definition, with thumbnails, exact loose/GAF identities, and placement counts across all layers. Missing or ambiguous sources remain visible with diagnostics. **Add GSPR…** and **Add from GAF…** select logical members and persist their associations through the normal scene Save and Undo workflow. An unused association is valid. Re-adding the same exact source is a no-op; a different source with the same case-insensitive template key reports a conflict. **Remove** is disabled while any placement uses that key. Removing an instance retains its source association.
 
-Select a template to inspect its static or animated preview using Fit/zoom and Play/Pause. Preview selection and playback do not dirty the scene. Double-click a template, or use **Open source**, to open its exact document and logical member. Studio reuses an existing tab. The standalone Scene editor launches Studio for exact loose and packed source editing.
+Select a template to inspect its static or animated preview using Fit/zoom and Play/Pause. Preview selection and playback do not dirty the scene. Double-click a GSPR file to open the document. Double-click a template, or use **Open source**, to open its exact document and logical member. Studio reuses an existing tab. The standalone Scene editor launches Studio for exact loose and packed source editing.
 
 Select the destination layer and use **Place**, then click the destination in **Scene preview**; **Escape** cancels. A placement ghost follows the pointer. Dragging a template row or a GSPR editor's **Drag template** into Scene preview also creates an instance. Placement snaps to the layer grid, with **Alt** allowing fractional coordinates. Each instance has a fresh ID, and adding a missing source association together with its placement is one Undo action.
 

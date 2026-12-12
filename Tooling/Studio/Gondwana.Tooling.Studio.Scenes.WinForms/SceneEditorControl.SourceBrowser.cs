@@ -9,6 +9,7 @@ public sealed partial class SceneEditorControl
 
     private void ConfigureSourceBrowser()
     {
+        SourceNavigationNode.Attach(_sourceTree, address => OpenSourceRequested?.Invoke(address));
         _sourceTree.AfterSelect += (_, e) =>
         {
             ShowSourceRegion(e.Node?.Tag is RegionTag region ? region : null);

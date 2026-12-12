@@ -41,6 +41,7 @@ application places that control inside a DockPanelSuite document, and Gondwana S
   Single-click a frame to inspect its read-only **Frame** pane and **Preview**;
   double-click the thumbnail or preview to append it. The **Add** action performs
   the same append explicitly. Keyboard selection and frame drag-and-drop are supported.
+- Double-click a tilesheet or region in the Tilesheets tree to open its GTS editor. In Animations, double-click a GANI file or member to open it. Studio reuses an open tab, including for packed entries.
 - **Frame** displays source position, size, region geometry, image settings,
   and effective collision values, identifying region defaults and per-frame overrides.
   Definition, Region, Coordinates, Geometry, Collision and Mask categories match the
