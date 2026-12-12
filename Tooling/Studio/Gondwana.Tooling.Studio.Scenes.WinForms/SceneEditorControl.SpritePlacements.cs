@@ -324,8 +324,8 @@ public sealed partial class SceneEditorControl
             }
 
             _properties.SelectedObject = _selectedLayer is { } selectedLayer && Definition.Layers.Contains(selectedLayer)
-                ? new ScenePropertyView(Document, selectedLayer)
-                : new ScenePropertyView(Document, Definition);
+                ? new ScenePropertyView(Document, selectedLayer, this)
+                : new ScenePropertyView(Document, Definition, this);
         }
 
         UpdateSpriteSourceCommands();
@@ -381,7 +381,7 @@ public sealed partial class SceneEditorControl
         }
         else if (removedSelection && _selectedLayer is { } layer)
         {
-            _properties.SelectedObject = new ScenePropertyView(Document, layer);
+            _properties.SelectedObject = new ScenePropertyView(Document, layer, this);
         }
 
         UpdateSpriteSourceCommands();

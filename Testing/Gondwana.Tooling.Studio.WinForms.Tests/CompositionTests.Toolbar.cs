@@ -52,7 +52,7 @@ public sealed partial class CompositionTests
         Assert.IsType<ToolStripSeparator>(bar.Items[bar.Items.Count - 3]);
 
         Assert.Equal(
-            new[] { "Open", "Save", "SaveAs", "SaveAll", "WorkingDirectory", "Refresh", "Preview", "Validate", "Back", "Forward" },
+            new[] { "Open", "Save", "SaveAll", "SaveAs", "WorkingDirectory", "Refresh", "Preview", "Validate", "Back", "Forward" },
             bar.Items.OfType<ToolStripButton>().Select(item => item.Name));
 
         var create = Assert.Single(bar.Items.OfType<ToolStripDropDownButton>());

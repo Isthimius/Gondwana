@@ -17,7 +17,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 /// displayed alongside explicit overrides; Reset restores template inheritance.
 /// The live view commits through scene history, while the modal view edits a draft.
 /// </summary>
-internal sealed class SpritePlacementProperties : IThumbnailPropertySource
+internal class SpritePlacementProperties : IThumbnailPropertySource
 {
     private readonly SceneDocument _document;
     private readonly SpritePlacementDefinition _placement;

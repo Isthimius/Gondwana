@@ -23,6 +23,14 @@ public sealed partial class SceneEditorControl
         public int Uses => Placements.Length;
     }
 
+    private Dictionary<string, SpriteCandidate> _contentTemplates = new(StringComparer.OrdinalIgnoreCase);
+
+    internal (SpriteDefinition? Template, ResourceAddress? Address) ContentTemplate(string? key)
+    {
+        var match = key is null ? null : _contentTemplates.GetValueOrDefault(key);
+        return (match?.Member, match?.Address);
+    }
+
     private readonly TreeView _spriteSourcesTree = new()
     {
         Name = "SpriteSources",
@@ -411,6 +419,8 @@ public sealed partial class SceneEditorControl
             rows.Add(new(key, address, candidate, instances[key].ToArray(), associations.Length > 0, diagnostic));
         }
 
+        _contentTemplates = rows.Where(row => row.Candidate is not null)
+            .ToDictionary(row => row.Key, row => row.Candidate!, StringComparer.OrdinalIgnoreCase);
         _refreshingSpriteSources = true;
         _spriteSourcesTree.BeginUpdate();
 

@@ -16,7 +16,8 @@ public sealed partial class SceneEditorControl : ISpritePlacementVisualSource
 
     bool ISpritePlacementVisualSource.IsCurrent(SpritePlacementProperties properties) =>
         !IsDisposed && !Disposing &&
-        (ReferenceEquals(_modalPlacementProperties, properties) ||
+        (properties is CollectionSpriteProperties { IsEditing: true } ||
+         ReferenceEquals(_modalPlacementProperties, properties) ||
          ReferenceEquals(_properties.SelectedObject, properties) &&
          CurrentSpritePlacement(new SpritePlacementNode(properties.LayerDefinition, properties.PlacementDefinition)) is not null);
 

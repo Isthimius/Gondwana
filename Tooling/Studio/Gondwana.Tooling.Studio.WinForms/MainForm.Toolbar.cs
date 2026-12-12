@@ -69,19 +69,19 @@ public sealed partial class MainForm
             "save",
             async () => await SaveActiveDocument());
 
-        _saveAsButton = AddButton(
-            bar,
-            "SaveAs",
-            "Save active document as a new file (Ctrl+Shift+S)",
-            "save-as",
-            async () => await SaveActiveDocument(saveAs: true));
-
         _saveAllButton = AddButton(
             bar,
             "SaveAll",
             "Save all modified documents (Ctrl+Alt+S)",
             "save-all",
             async () => await SaveAllDocuments());
+
+        _saveAsButton = AddButton(
+            bar,
+            "SaveAs",
+            "Save active document as a new file (Ctrl+Shift+S)",
+            "save-as",
+            async () => await SaveActiveDocument(saveAs: true));
 
         bar.Items.Add(new ToolStripSeparator());
 

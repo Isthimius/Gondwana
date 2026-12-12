@@ -13,6 +13,13 @@ Run from the repository root:
 dotnet run --project Tooling/Studio/Gondwana.Tooling.Studio.Scenes.WinForms -c Release
 ```
 
+Select a layer in **Scene structure** and open **Properties → Content** to inspect its
+tiles, sprites, or animation assignments. Tile and sprite members show the placement
+nickname and ID. In **Sprites**, **TemplateKey** selects the GSPR template supplying
+the instance defaults. The **Overrides** group edits this placement, and the property
+grid's Reset command restores an inherited value. **Animations** lists the cycle
+assigned to each animated tile or sprite on this layer, including template defaults.
+
 ## Undo and redo
 
 **Edit > Undo** / **Ctrl+Z** and **Edit > Redo** / **Ctrl+Y** operate on the
