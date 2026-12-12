@@ -53,6 +53,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         Array.AsReadOnly(
         [
             "Tilesheets",
+            "Animations",
             "Frame",
             "Preview",
             "Animation frames",
@@ -76,7 +77,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private readonly List<string> _sourceDiagnostics = [];
 
     /// <summary>Whether all declared authoring sources loaded without reported errors.</summary>
-    public bool SourcesLoadedSuccessfully => _sourceDiagnostics.Count == 0;
+    public bool SourcesLoadedSuccessfully =>
+        _sourceDiagnostics.Count == 0 && _animationSources.All(entry => entry.Error is null);
 
     private readonly ImageList _animationFrameImages = new()
     {
@@ -160,6 +162,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _sourceFrames = _sourceBrowser.Frames;
         _frames.SmallImageList = _animationFrameImages;
         ConfigureSourceBrowser();
+        ConfigureAnimationSourceTree();
 
         BuildLayout();
 
@@ -377,6 +380,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public void ReloadSources()
     {
         ClearNextCycleProperties();
+        _animationSourceOwner = null;
         _packages.Clear();
         _preview.ClearSourceFrame();
 
@@ -583,7 +587,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (_frameDropError is not null)
             lines.Add("WARNING: Frame drop rejected. " + _frameDropError);
 
+        if (_animationDropError is not null)
+            lines.Add("WARNING: Animation drop rejected. " + _animationDropError);
+
         lines.AddRange(_sourceDiagnostics);
+        lines.AddRange(_animationSources.Where(source => source.Error is not null)
+            .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}': {source.Error}"));
 
         for (int i = 0; i < Definition.Frames.Count; i++)
         {
@@ -673,6 +682,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _sourceBrowser,
             BuildSourceToolbar());
 
+        var animations = _workspace.AddPane("gani-animations", "Animations", _animationSourceTree, BuildAnimationToolbar());
+
         var preview = _workspace.AddPane(
             "preview",
             "Preview",
@@ -690,6 +701,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         var validation = _workspace.AddPane("validation", "Validation", _validation);
         _workspace.Place(preview, () => preview.Show(dock, DockState.Document));
         _workspace.Place(sources, () => sources.Show(preview.Pane, DockAlignment.Left, 360d / 1200));
+        _workspace.Place(animations, () =>
+        {
+            animations.Show(sources.Pane, null);
+            sources.Show(sources.Pane, null);
+        });
         _workspace.Place(frames, () => frames.Show(preview.Pane, DockAlignment.Bottom, 410d / 800));
         _workspace.Place(properties, () => properties.Show(frames.Pane, DockAlignment.Right, 320d / 880));
         _workspace.Place(validation, () => validation.Show(properties.Pane, DockAlignment.Bottom, 180d / 410));
@@ -1072,7 +1088,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
-        if (_refreshPending || !IsHandleCreated)
+        if (!IsHandleCreated)
+        {
+            HandleCreated -= RefreshWhenHosted;
+            HandleCreated += RefreshWhenHosted;
+            return;
+        }
+
+        if (_refreshPending)
             return;
 
         _refreshPending = true;
@@ -1113,8 +1136,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                     _preview.ClearSourceFrame();
 
                 _historyFrames = frames;
-                _properties.Refresh();
                 RefreshFrameList();
+                _properties.Refresh();
                 _preview.Configure(Definition, ResolveFramePreview);
 
                 if (Definition.Frames.Count == 0)
@@ -1125,6 +1148,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 UpdateValidation();
             }
         });
+    }
+
+    private void RefreshWhenHosted(object? sender, EventArgs args)
+    {
+        HandleCreated -= RefreshWhenHosted;
+        DocumentChanged(sender, args);
     }
 
     private void ShowError(Exception ex) =>

@@ -111,7 +111,7 @@ public sealed class DockLayoutTests
     /// <param name="count">The count value for this test case.</param>
     [Theory]
     [InlineData("gts", 6)]
-    [InlineData("gani", 6)]
+    [InlineData("gani", 7)]
     [InlineData("gsnd", 4)]
     [InlineData("gscn", 10)]
     [InlineData("gspr", 5)]
@@ -120,8 +120,8 @@ public sealed class DockLayoutTests
         string[] names;
         DockContent[] owned;
         int splitWidth;
-        // GSCN's Tilesheets and Sprites are separate tabs in one dock pane.
-        int defaultPaneGroups = kind == "gscn" ? count - 1 : count;
+        // GSCN and GANI each group two source tabs in one dock pane.
+        int defaultPaneGroups = kind is "gscn" or "gani" ? count - 1 : count;
 
         using (var editor = Editor(kind))
         {

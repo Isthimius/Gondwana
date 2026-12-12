@@ -115,23 +115,23 @@ public sealed partial class AnimationEditorControl
             _sourceBrowser,
             AssetTypes.TilesheetDefinition,
             _packages,
-            CaptureSourceDropTarget,
+            () => CaptureSourceDropTarget(() => Definition.TilesheetSources),
             ImportTilesheetDrop,
             SetFrameDropError);
     }
 
-    private Func<bool> CaptureSourceDropTarget()
+    private Func<bool> CaptureSourceDropTarget(Func<object> getSources)
     {
         var definition = Definition;
         var filePath = Document.FilePath;
         var packedLocation = Document.PackedLocation;
-        string sources = Newtonsoft.Json.JsonConvert.SerializeObject(definition.TilesheetSources);
+        string sources = Newtonsoft.Json.JsonConvert.SerializeObject(getSources());
 
         return () => !IsDisposed && !Disposing && Enabled &&
                      !Document.History.InTransaction && !Document.History.IsExecuting &&
                      ReferenceEquals(definition, Definition) && filePath == Document.FilePath &&
                      ReferenceEquals(packedLocation, Document.PackedLocation) &&
-                     sources == Newtonsoft.Json.JsonConvert.SerializeObject(Definition.TilesheetSources);
+                     sources == Newtonsoft.Json.JsonConvert.SerializeObject(getSources());
     }
 
     private bool ImportTilesheetDrop(

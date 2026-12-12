@@ -130,6 +130,14 @@ internal sealed class PackDefinitionDocument
 
                     break;
                 case AnimationDefinition animation:
+                    foreach (var source in animation.AnimationSources)
+                        foreach (var reference in Resolve(
+                                     AssetTypes.AnimationDefinition,
+                                     source.GaniPath,
+                                     source.AssetsFilePath,
+                                     source.AssetEntryName))
+                            yield return reference;
+
                     foreach (var source in animation.TilesheetSources)
                         foreach (var reference in Resolve(
                                      AssetTypes.TilesheetDefinition,
