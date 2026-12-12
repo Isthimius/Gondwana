@@ -50,7 +50,8 @@ public sealed partial class AnimationDocument : IDisposable
     public bool Edit(object target, string description, Action change)
     {
         if (!_definitions.Any(member =>
-                ReferenceEquals(member, target) || member.Frames.Any(frame => ReferenceEquals(frame, target))))
+                ReferenceEquals(member, target) || member.Frames.Any(frame => ReferenceEquals(frame, target)) ||
+                target is AnimationCycleSourceDefinition source && member.AnimationSources.Contains(source)))
             throw new ArgumentException("The object does not belong to this document.", nameof(target));
 
         return History.Edit(description, target, change);
