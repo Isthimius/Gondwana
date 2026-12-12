@@ -25,7 +25,10 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
             .Select(p => (PropertyDescriptor)new Field(document, model, p, host)).ToList();
 
         if (model is SceneLayerDefinition && TypeDescriptor.GetProperties(typeof(ScenePropertyView), attributes)[nameof(Animations)] is { } animations)
-            fields.Add(animations);
+        {
+            int spritesIndex = fields.FindIndex(field => field.Name == nameof(SceneLayerDefinition.Sprites));
+            fields.Insert(spritesIndex < 0 ? fields.Count : spritesIndex, animations);
+        }
 
         return new(fields.ToArray(), readOnly: true);
     }

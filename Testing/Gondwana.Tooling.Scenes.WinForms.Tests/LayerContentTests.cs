@@ -109,8 +109,10 @@ public sealed partial class SceneEditorTests
             document.AddLayer().Tiles.Add(new() { AnimationKey = "other" });
 
             var view = new ScenePropertyView(document, layer, editor);
-            var field = view.GetProperties()["Animations"]!;
-            Assert.Equal("Content", field.Category);
+            var properties = view.GetProperties([BrowsableAttribute.Yes]);
+            Assert.Equal(new[] { "Tiles", "Animations", "Sprites" }, properties.Cast<PropertyDescriptor>()
+                .Where(property => property.Category == "Content").Select(property => property.Name));
+            var field = properties["Animations"]!;
             var animations = Assert.IsType<LayerAnimations>(field.GetValue(view.GetPropertyOwner(field)));
             var rows = animations.Assignments().ToArray();
             Assert.Equal(new[] { "water", "idle", "run" }, rows.Select(row => row.Animation));
