@@ -1,6 +1,7 @@
 var hierarchy =
 [
     [ "Gondwana.Physics.Collisions.Aabb", "structGondwana_1_1Physics_1_1Collisions_1_1Aabb.html", null ],
+    [ "Gondwana.Drawing.Animation.GANI.AnimationCycleSourceDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationCycleSourceDefinition.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationDefinitionDocument", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionDocument.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationDefinitionSerializer", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html", null ],

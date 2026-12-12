@@ -102,6 +102,7 @@ var annotated_dup =
       [ "Drawing", "namespaceGondwana_1_1Drawing.html", [
         [ "Animation", "namespaceGondwana_1_1Drawing_1_1Animation.html", [
           [ "GANI", "namespaceGondwana_1_1Drawing_1_1Animation_1_1GANI.html", [
+            [ "AnimationCycleSourceDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationCycleSourceDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationCycleSourceDefinition" ],
             [ "AnimationDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition" ],
             [ "AnimationDefinitionDocument", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionDocument.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionDocument" ],
             [ "AnimationDefinitionSerializer", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer" ],

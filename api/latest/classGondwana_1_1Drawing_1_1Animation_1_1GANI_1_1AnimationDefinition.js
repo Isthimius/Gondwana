@@ -1,5 +1,6 @@
 var classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition =
 [
+    [ "AnimationSources", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html#a48375c45ba74dc73b9eeec2304d0b930", null ],
     [ "CycleType", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html#aa1ded900e14630d29184200fc675fe37", null ],
     [ "Frames", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html#abf15a5fc59883cc9ae0c788505e35bf8", null ],
     [ "HideTileOnCycleEnd", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html#a583cdfb7c996aa9aa68b41cd94da5f39", null ],
