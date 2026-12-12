@@ -146,6 +146,8 @@ public sealed partial class CompositionTests
         var first = templates.Document.Definitions[0];
         templates.Document.Edit(first, "Preserved edit", () => first.NudgeX = 17);
         var sceneTab = studio.OpenDocument(scenePath);
+        // The scene schedules its sprite-source refresh through BeginInvoke on activation.
+        Application.DoEvents();
         var scenes = Assert.IsType<SceneEditorControl>(sceneTab.Document.Editor);
         var tree = Descendants(scenes).OfType<TreeView>().Single(t => t.Name == "SpriteSources");
         DoubleClickSource(Assert.Single(tree.Nodes.Cast<TreeNode>()));
@@ -153,6 +155,7 @@ public sealed partial class CompositionTests
         Assert.Equal("first", templates.Document.Definition.Key);
 
         sceneTab.Activate();
+        Application.DoEvents();
         var file = Assert.Single(tree.Nodes.Cast<TreeNode>());
         DoubleClickSource(file.Nodes.Cast<TreeNode>().Single(node => node.Text.StartsWith("guard.two", StringComparison.Ordinal)));
 
