@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gondwana.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -111,17 +112,11 @@ public sealed partial class AssetEditorControl
         if (_assetIcons.TryGetValue(type, out var icon))
             return icon;
 
-        string file = type switch
-        {
-            AssetTypes.TilesheetDefinition => "icons8-small-icons.png",
-            AssetTypes.AnimationDefinition or AssetTypes.Video => "icons8-video.png",
-            AssetTypes.SceneDefinition => "icons8-nature.png",
-            AssetTypes.SpriteDefinition => ToolingIconResources.SpriteFileName,
-            AssetTypes.AudioDefinition or AssetTypes.Audio => "icons8-sound.png",
-            AssetTypes.Image or AssetTypes.Svg => "icons8-insert-raster-image.png",
-            _ => "icons8-deployment.png"
-        };
-        icon = ToolingIconResources.CreateBitmap(IconProvider.Icons8, file, ToolbarSizing.Pixels(16, _grid.DeviceDpi));
+        icon = ToolingIconResources.CreateBitmap(
+            IconProvider.Icons8,
+            AssetTypeIcons.FileName(type),
+            ToolbarSizing.Pixels(16, _grid.DeviceDpi));
+
         _assetIcons.Add(type, icon);
         return icon;
     }

@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
+using Gondwana.Tooling.Studio.WinForms.Documents;
 
 namespace Gondwana.Tooling.Studio.WinForms;
 
@@ -69,17 +71,16 @@ internal static class StudioFileTypeIcons
     }
 
     /// <summary>Maps Studio formats to shared Icons8 artwork.</summary>
-    internal static string? ResourceFileFor(string key) => key.ToLowerInvariant() switch
+    internal static string? ResourceFileFor(string key)
     {
-        "gaf" => ToolingIconResources.GafFileName,
-        "gts" => "icons8-small-icons.png",
-        "gani" => "icons8-video.png",
-        "gscn" => "icons8-nature.png",
-        "gspr" => ToolingIconResources.SpriteFileName,
-        "gsnd" => "icons8-sound.png",
-        "misc" => "icons8-deployment.png",
-        _ => null
-    };
+        var format = key.ToLowerInvariant();
+        return format switch
+        {
+            "gaf" => ToolingIconResources.GafFileName,
+            "gts" or "gani" or "gscn" or "gspr" or "gsnd" or "misc" => AssetTypeIcons.FileName(StudioDocument.TypeFor(format)),
+            _ => null
+        };
+    }
 
     /// <summary>Uses shared artwork for known formats, retaining glyphs as a fallback.</summary>
     internal static Bitmap CreateFileTypeBitmap(

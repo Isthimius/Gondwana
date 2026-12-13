@@ -23,19 +23,30 @@ public sealed partial class CompositionTests
         var status = panel.Controls.OfType<Label>().Single();
         var tree = panel.Controls.OfType<TreeView>().Single();
 
+        var header = panel.Controls.OfType<TableLayoutPanel>().Single();
+        var target = new ResourceAddress(new AssetLocation(AssetTypes.AnimationDefinition, Path.Combine(root, "beach_tileset-tile-259.gani")));
         panel.SetStatus(
-            $"Query: Whole document\nTarget: AnimationDefinition: {Path.Combine(root, "beach_tileset-tile-259.gani")}\n" +
-            $"Scan scope: {root}\nCompleted scan. Saved content only; arbitrary C# references are not discovered. Remote URIs are not fetched.");
+            $"Scan scope: {root}\nCompleted scan. Saved content only; arbitrary C# references are not discovered. Remote URIs are not fetched.",
+            target);
 
-        Assert.True(status.Height > 84); // Fixed-height label previously clipped the fourth line.
+        Assert.True(header.Visible);
+        Assert.True(status.Top >= header.Bottom);
         Assert.True(status.Height >= status.GetPreferredSize(new Size(status.ClientSize.Width, 0)).Height);
         Assert.True(tree.Top >= status.Bottom);
 
-        var wideHeight = status.Height;
+        var wideHeight = tree.Top - header.Top;
         panel.Width = 260;
-        Assert.True(status.Height >= wideHeight);
+        Assert.True(tree.Top - header.Top >= wideHeight);
+        var location = header.Controls.OfType<Label>().Single(label => label.Text == target.Location.ToString());
+        Assert.True(location.Right <= header.ClientSize.Width);
+        Assert.True(location.Height >= location.GetPreferredSize(new Size(location.Width, 0)).Height);
+        Assert.True(status.Top >= header.Bottom);
         Assert.True(status.Height >= status.GetPreferredSize(new Size(status.ClientSize.Width, 0)).Height);
         Assert.True(tree.Top >= status.Bottom);
+
+        panel.SetStatus("Scanning saved content…");
+        Assert.False(header.Visible);
+        Assert.Equal("Scanning saved content…", panel.Status);
     });
 
     [Fact]
@@ -75,6 +86,20 @@ public sealed partial class CompositionTests
         Assert.True(AwaitUi(CompleteDependencyTask(studio.DependencyRefresh)));
         var snapshot = Assert.IsType<DefinitionReferenceDiscovery>(studio.DependencyScan);
         var tree = studio.DependencyPanel.Controls.OfType<TreeView>().Single();
+        var header = studio.DependencyPanel.Controls.OfType<TableLayoutPanel>().Single();
+        var targetIcon = header.Controls.OfType<Label>().Single(label => label.ImageList is not null);
+        Assert.Same(tree.ImageList, targetIcon.ImageList);
+        Assert.Equal(StudioFileTypeIcons.ResourceFileFor("gts"), targetIcon.ImageKey);
+        var dependency = Assert.Single(tree.Nodes[0].Nodes.Cast<TreeNode>());
+        var detail = Assert.Single(dependency.Nodes.Cast<TreeNode>());
+
+        foreach (var row in new[] { dependency, detail })
+        {
+            Assert.Equal("icons8-insert-raster-image.png", row.ImageKey);
+            Assert.Equal(row.ImageKey, row.SelectedImageKey);
+            Assert.True(tree.ImageList!.Images.ContainsKey(row.ImageKey));
+        }
+
         var toolbar = studio.DependencyPanel.Controls.OfType<ToolStrip>().Single();
         var member = toolbar.Items.OfType<ToolStripButton>().Single(item => item.Name == "DependencyScopeMember");
         var whole = toolbar.Items.OfType<ToolStripButton>().Single(item => item.Name == "DependencyScopeDocument");
@@ -308,6 +333,8 @@ public sealed partial class CompositionTests
             archive, Path.Combine(root, "world.gts"), Path.Combine(root, "water.gani"),
             Path.Combine(root, "island.gscn"), sprite, sound, Path.Combine(root, "atlas.png"), unknown
         };
+        var targetIcon = panel.Controls.OfType<TableLayoutPanel>().Single().Controls
+            .OfType<Label>().Single(label => label.ImageList is not null);
         var addresses = files.Select(path => Assert.IsType<ResourceAddress>(
             MainForm.DirectoryDragAddress(new TreeNode { Tag = path }))).ToList();
 
@@ -329,6 +356,13 @@ public sealed partial class CompositionTests
             Assert.Same(snapshot, studio.DependencyScan);
             Assert.Contains("Query: Whole document", panel.Status);
             Assert.Contains($"Target: {address.Location}", panel.Status);
+            var expectedIcon = address.Location.Path == archive && address.Location.AssetEntryName is null
+                ? StudioFileTypeIcons.ResourceFileFor("gaf")
+                : AssetTypeIcons.FileName(address.Location.AssetType);
+
+            Assert.NotNull(expectedIcon);
+            Assert.Equal(expectedIcon, targetIcon.ImageKey);
+            Assert.True(tree.ImageList!.Images.ContainsKey(expectedIcon));
             var query = new DefinitionReferenceQuery(snapshot);
             Assert.Equal($"Dependencies / Used By This Resource ({query.Dependencies(address).Count})", tree.Nodes[0].Text);
             Assert.Equal($"Referenced By / Dependents ({query.Dependents(address).Count})", tree.Nodes[1].Text);
