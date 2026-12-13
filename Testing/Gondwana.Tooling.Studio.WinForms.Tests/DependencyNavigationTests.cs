@@ -50,6 +50,26 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void DiagnosticWithoutNavigationShowsSourceIconAfterItsStatus() => RunSta(root =>
+    {
+        var file = Path.Combine(root, "island.gscn");
+        File.WriteAllText(file, "{");
+        var target = new ResourceAddress(new AssetLocation(AssetTypes.SceneDefinition, file));
+        var scan = DefinitionReferenceDiscovery.Inspect(root);
+        using var panel = new DependencyExplorerPanel();
+        panel.ShowResults(target, scan, dirty: false);
+
+        var tree = panel.Controls.OfType<TreeView>().Single();
+        var diagnostics = tree.Nodes.Cast<TreeNode>().Single(node => node.Text.StartsWith("Scan diagnostics"));
+        var row = Assert.Single(diagnostics.Nodes.OfType<DependencyResultsTree.DiagnosticNode>());
+        Assert.Equal("Invalid:", row.Prefix);
+        Assert.StartsWith(target.Location.ToString(), row.Detail);
+        Assert.Equal(StudioFileTypeIcons.ResourceFileFor("gscn"), row.IconKey);
+        Assert.Equal($"{row.Prefix} {row.Detail}", row.ToolTipText);
+        Assert.Null(row.Tag);
+    });
+
+    [Fact]
     public void DependencyScopeSelectorSwitchesWithoutRescanningAndFollowsSelectedMember() => RunSta(root =>
     {
         var file = Path.Combine(root, "terrain.gts");

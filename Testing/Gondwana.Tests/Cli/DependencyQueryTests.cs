@@ -144,7 +144,8 @@ public sealed partial class SemanticAssetPackTests
 
         Assert.Contains(
             scan.Problems,
-            p => p.Kind == ReferenceProblemKind.Missing && p.Reference?.Member == "terrain0");
+            p => p.Kind == ReferenceProblemKind.Missing && p.Reference?.Member == "terrain0" &&
+                 p.SourceResource?.Location.AssetType == AssetTypes.TilesheetDefinition);
 
         var query = new DefinitionReferenceQuery(scan);
 
@@ -250,7 +251,9 @@ public sealed partial class SemanticAssetPackTests
         Content(false, false);
         File.Copy(Path.Combine(Source, "tiles.gts"), Path.Combine(Source, "duplicate.gts"));
         var scan = DefinitionReferenceDiscovery.Inspect(Source);
-        Assert.Contains(scan.Problems, p => p.Kind == ReferenceProblemKind.Ambiguous);
+        var scene = new ResourceAddress(new AssetLocation(AssetTypes.SceneDefinition, Path.Combine(Source, "worlds.gscn")));
+        Assert.Contains(scan.Problems,
+            p => p.Kind == ReferenceProblemKind.Ambiguous && p.SourceResource == scene && p.Reference is null);
         Assert.False(scan.IsComplete);
     }
 }

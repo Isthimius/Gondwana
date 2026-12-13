@@ -24,7 +24,7 @@ internal sealed class DependencyExplorerPanel : UserControl
     private readonly Label _targetIcon = new() { Margin = new Padding(2, 0, 2, 0), Anchor = AnchorStyles.Top | AnchorStyles.Left };
     private readonly Label _target = new() { AutoSize = true, Margin = Padding.Empty, Anchor = AnchorStyles.Top | AnchorStyles.Left, UseMnemonic = false };
     private readonly Label _status = new() { Dock = DockStyle.Top, UseMnemonic = false };
-    private readonly TreeView _tree = new() { Dock = DockStyle.Fill, HideSelection = false, ShowNodeToolTips = true };
+    private readonly DependencyResultsTree _tree = new() { Dock = DockStyle.Fill, HideSelection = false, ShowNodeToolTips = true };
     private readonly ToolTip _tips = new();
     private readonly ContextMenuStrip _menu = new();
 
@@ -260,15 +260,18 @@ internal sealed class DependencyExplorerPanel : UserControl
 
             foreach (var problem in scan.Problems)
             {
-                var node = problems.Nodes.Add($"{problem.Kind}: {problem.Source}: {problem.Message}");
+                var prefix = $"{problem.Kind}:";
+                var detail = $"{problem.Source}: {problem.Message}";
+                var node = problem.SourceResource is { } source
+                    ? new DependencyResultsTree.DiagnosticNode(prefix, detail, ResourceIconKey(source.Location))
+                    : new TreeNode($"{prefix} {detail}");
+
                 node.ToolTipText = node.Text;
 
                 if (problem.Reference is { } reference)
-                {
                     node.Tag = new ResourceAddress(reference.Document, reference.Member, reference.ReferencePath);
-                    node.ImageKey = ResourceIconKey(reference.Document);
-                    node.SelectedImageKey = node.ImageKey;
-                }
+
+                problems.Nodes.Add(node);
             }
 
             _tree.ExpandAll();

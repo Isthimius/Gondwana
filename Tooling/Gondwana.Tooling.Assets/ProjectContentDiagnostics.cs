@@ -195,9 +195,9 @@ public sealed class ProjectContentDiagnostics
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _problems.Add(new(
-                    content.Location.ToString(),
+                    content.Location,
                     $"Member '{identity}': {ex.Message}",
-                    Kind: DefinitionReferenceDiscovery.Classify(ex)));
+                    kind: DefinitionReferenceDiscovery.Classify(ex)));
             }
         }
     }
@@ -222,7 +222,7 @@ public sealed class ProjectContentDiagnostics
         foreach (var error in TilesheetDefinitionValidator.Validate(sheet, codec.Info.Width, codec.Info.Height))
         {
             _problems.Add(new(
-                owner.ToString(),
+                owner,
                 $"Tilesheet '{sheet.Name}': {error}",
                 reference));
         }
@@ -245,7 +245,7 @@ public sealed class ProjectContentDiagnostics
         if (!target.Regions.TryGetValue(regionName, out var grid))
         {
             _problems.Add(new(
-                owner.ToString(),
+                owner,
                 $"Member '{member}': missing region '{regionName}' in tilesheet '{tilesheet}'.",
                 reference,
                 ReferenceProblemKind.Missing));
@@ -257,7 +257,7 @@ public sealed class ProjectContentDiagnostics
         if (x < 0 || y < 0 || x >= columns || y >= rows)
         {
             _problems.Add(new(
-                owner.ToString(),
+                owner,
                 $"Member '{member}': frame ({x}, {y}) is outside tilesheet '{tilesheet}' region '{regionName}' ({columns} x {rows}).",
                 reference));
         }
