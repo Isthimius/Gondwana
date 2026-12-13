@@ -927,7 +927,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     /// <summary>Selects an owned definition and refreshes its source previews and controls without reloading or saving the document.</summary>
     public void SelectDefinition(AnimationDefinition definition)
     {
-        if (ReferenceEquals(Document.SelectedDefinition, definition))
+        if (IsDisposed || Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing ||
+            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing ||
+            ReferenceEquals(Document.SelectedDefinition, definition))
             return;
 
         Document.SelectDefinition(definition);
@@ -936,6 +938,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void RefreshSelectedDefinition()
     {
+        if (IsDisposed || Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing ||
+            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
+            return;
+
         ClearNextCycleProperties();
         _sourceBrowser.ShowRegion(null);
 
