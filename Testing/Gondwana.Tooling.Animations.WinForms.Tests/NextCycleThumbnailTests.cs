@@ -82,7 +82,7 @@ public sealed partial class AnimationEditorTests
                 self.Nodes.Cast<TreeNode>().Select(node => node.Text));
             var externalRoot = tree.Nodes[1];
             Assert.Equal("cycles.gani", externalRoot.Text);
-            Assert.Equal(document.Definition.AnimationSources.Count, externalRoot.Nodes.Count);
+            Assert.Equal(document.AnimationSources.Count, externalRoot.Nodes.Count);
             Assert.All(externalRoot.Nodes.Cast<TreeNode>(), node =>
                 Assert.Contains("Duplicate key", node.ToolTipText));
 
@@ -95,13 +95,13 @@ public sealed partial class AnimationEditorTests
             Assert.Contains("duplicates a cycle in this GANI",
                 Field<ValidationTextBox>(editor, "_validation").Text);
 
-            int count = document.Definition.AnimationSources.Count;
+            int count = document.AnimationSources.Count;
             var remove = typeof(AnimationEditorControl).GetMethod("RemoveSelectedAnimationSources", PrivateInstance)!;
             tree.SelectedNode = self;
             remove.Invoke(editor, null);
             tree.SelectedNode = self.Nodes[0];
             remove.Invoke(editor, null);
-            Assert.Equal(count, document.Definition.AnimationSources.Count);
+            Assert.Equal(count, document.AnimationSources.Count);
 
             using var toolbar = Assert.IsAssignableFrom<ToolStrip>(
                 typeof(AnimationEditorControl).GetMethod("BuildSourceToolbar", PrivateInstance)!.Invoke(editor, null));
@@ -156,7 +156,7 @@ public sealed partial class AnimationEditorTests
                 Assert.Contains("cycles.gani (self)", local.Text);
             }
 
-            var reference = document.Definition.AnimationSources.Single(source => source.AnimationKey == "actor.idle");
+            var reference = document.AnimationSources.Single(source => source.AnimationKey == "actor.idle");
             Assert.True(document.Edit(reference, "Change animation source", () =>
             {
                 if (packed)
