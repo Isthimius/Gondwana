@@ -131,10 +131,10 @@ public static class DefinitionReferenceRelocator
                     destinationDocument.AssetEntryName);
         }
 
-    for (int i = 0; i < result.AnimationSources.Count; i++)
+        for (int i = 0; i < result.AnimationSources.Count; i++)
         {
             var source = result.AnimationSources[i] ??
-                         throw new InvalidDataException($"Member contains null AnimationSources[{i}].");
+                         throw new InvalidDataException($"GANI document contains null AnimationSources[{i}].");
 
             context.Rewrite(
                 AssetTypes.AnimationDefinition,
