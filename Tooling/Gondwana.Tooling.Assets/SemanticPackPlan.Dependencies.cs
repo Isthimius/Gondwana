@@ -20,7 +20,7 @@ internal sealed partial class SemanticPackPlan
 
         if (owner.Document.SharedAnimationSources is { } shared)
         {
-            _referenceMember = null;
+            _referenceMember = "(document)";
             var label = $"{owner.Location} :: GANI document";
             Sources(
                 owner,
