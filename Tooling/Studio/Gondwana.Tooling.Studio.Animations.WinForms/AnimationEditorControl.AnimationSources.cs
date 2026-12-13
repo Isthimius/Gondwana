@@ -229,7 +229,7 @@ public sealed partial class AnimationEditorControl
                     ImageKey = "animation",
                     SelectedImageKey = "animation",
                     Tag = definition,
-                    ToolTipText = "Animation in the current GANI document; double-click to select."
+                    ToolTipText = "Animation in the current GANI document; single-click to select."
                 });
             }
 
