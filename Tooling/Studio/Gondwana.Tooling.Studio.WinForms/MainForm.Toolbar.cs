@@ -34,6 +34,22 @@ public sealed partial class MainForm
             ShowItemToolTips = false
         };
 
+        AddButton(
+            bar,
+            "WorkingDirectory",
+            "Choose working directory",
+            "folder",
+            ChooseDirectory);
+
+        _refreshButton = AddButton(
+            bar,
+            "Refresh",
+            "Refresh working directory",
+            "refresh",
+            async () => await RefreshWorkingDirectoryAsync());
+
+        bar.Items.Add(new ToolStripSeparator());
+
         var create = new ToolStripDropDownButton
         {
             Name = "New",
@@ -82,22 +98,6 @@ public sealed partial class MainForm
             "Save active document as a new file (Ctrl+Shift+S)",
             "save-as",
             async () => await SaveActiveDocument(saveAs: true));
-
-        bar.Items.Add(new ToolStripSeparator());
-
-        AddButton(
-            bar,
-            "WorkingDirectory",
-            "Choose working directory",
-            "folder",
-            ChooseDirectory);
-
-        _refreshButton = AddButton(
-            bar,
-            "Refresh",
-            "Refresh working directory",
-            "refresh",
-            async () => await RefreshWorkingDirectoryAsync());
 
         bar.Items.Add(new ToolStripSeparator());
 
