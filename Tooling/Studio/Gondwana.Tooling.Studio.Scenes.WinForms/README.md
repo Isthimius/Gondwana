@@ -356,6 +356,12 @@ template key, exact loose file or typed GAF entry, thumbnail, and placement coun
 across every layer. Missing, unreadable, and ambiguous sources remain visible with
 diagnostics.
 
+Use **Change source…** on a template to select a replacement GSPR or GAF entry
+with the same key. Placements and their overrides stay intact. Undo restores the
+previous source. The three source collections in **Scene properties** are
+read-only. You can copy a path there and manage associations in **Tilesheets**,
+**Animations**, or **Sprites**.
+
 Use **Add GSPR…** or **Add from GAF…** to select source members. Adding a source is
 an undoable edit to the scene's `SpriteSources` collection; Save persists it even
 when no instance uses that template yet. Adding the same member from the same

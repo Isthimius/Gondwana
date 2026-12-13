@@ -59,6 +59,7 @@ internal sealed class SceneCollectionEditor(
     // Only the dialog sees these editable views. The scene stores group names and original placements.
     private object Wrap(object item) => item switch
     {
+        SceneLayerDefinition definition => new LayerMember(document, definition, host),
         string name => new CollisionGroupMember(name),
         SpritePlacementDefinition placement when layer is not null =>
             new CollectionSpriteProperties(document, layer, placement, host, this),
@@ -67,6 +68,7 @@ internal sealed class SceneCollectionEditor(
 
     private static object Unwrap(object item) => item switch
     {
+        LayerMember member => member.Definition,
         CollisionGroupMember group => group.Name,
         CollectionSpriteProperties sprite => sprite.PlacementDefinition,
         _ => item
@@ -82,16 +84,26 @@ internal sealed class SceneCollectionEditor(
     // WinForms uses this for both the member row and the heading, including after a rename.
     protected override string GetDisplayText(object? value) => value switch
     {
-        SceneTilesheetSourceDefinition source => Identifier(source.Tilesheet, "(unnamed tilesheet)"),
-        SceneAnimationSourceDefinition source => Identifier(source.AnimationKey, "(unnamed animation)"),
-        SceneSpriteSourceDefinition source => Identifier(source.TemplateKey, "(unnamed template)"),
-        SceneLayerDefinition sceneLayer => Identifier(sceneLayer.ID, "(unnamed layer)"),
+        LayerMember member => Identifier(member.ID, "(unnamed layer)"),
         SceneCollisionProfileDefinition profile => Identifier(profile.Name, "(unnamed profile)"),
         CollisionGroupMember group => Identifier(group.Name, "(unnamed group)"),
         SceneLayerTileDefinition tile => MemberLabel(tile.Nickname, tile.Id, $"tile ({tile.X}, {tile.Y})"),
         CollectionSpriteProperties sprite => MemberLabel(sprite.Nickname, sprite.Id, sprite.TemplateKey ?? "sprite"),
         _ => base.GetDisplayText(value)
     };
+
+    private sealed class LayerMember(SceneDocument document, SceneLayerDefinition definition, SceneEditorControl? host)
+        : CustomTypeDescriptor(new ScenePropertyView(document, definition, host, staged: true))
+    {
+        internal SceneLayerDefinition Definition => definition;
+
+        // CollectionEditor checks the CLR type for a writable property before using the instance descriptor.
+        public string ID
+        {
+            get => definition.ID;
+            set => definition.ID = value;
+        }
+    }
 
     private sealed class CollisionGroupMember(string name)
     {

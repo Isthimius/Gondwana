@@ -75,11 +75,22 @@ public static class PackedResourcePicker
         AssetPackageCatalog catalog,
         string archivePath,
         AssetTypes type,
-        Action<PackedResourceSelection> apply)
+        Action<PackedResourceSelection> apply) =>
+        CreateDialog(catalog, archivePath, type, apply, null);
+
+    /// <summary>Optionally restricts a replacement to the logical member already used by the document.</summary>
+    public static Form CreateDialog(
+        AssetPackageCatalog catalog,
+        string archivePath,
+        AssetTypes type,
+        Action<PackedResourceSelection> apply,
+        string? requiredMember)
     {
         var dialog = new Form
         {
-            Text = $"Choose packed {type} — {archivePath}",
+            Text = requiredMember is null
+                ? $"Choose packed {type} — {archivePath}"
+                : $"Change source for '{requiredMember}' — {archivePath}",
             Size = new Size(720, 520),
             MinimumSize = new Size(480, 350),
             StartPosition = FormStartPosition.CenterParent,
@@ -118,10 +129,18 @@ public static class PackedResourcePicker
         { Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft };
 
         var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
-        var ok = new Button { Name = "add", Text = "Add", AutoSize = true, Enabled = false };
+        var ok = new Button
+        {
+            Name = "add",
+            Text = requiredMember is null ? "Add" : "Change source",
+            AutoSize = true,
+            Enabled = false
+        };
         var reload = new Button { Name = "reload", Text = "Reload / retry", AutoSize = true };
         ToolbarGlyphs.SetEditingGlyph(cancel, ToolbarGlyphs.EditingCommand.Cancel);
-        ToolbarGlyphs.SetEditingGlyph(ok, ToolbarGlyphs.EditingCommand.Add);
+        ToolbarGlyphs.SetEditingGlyph(ok, requiredMember is null
+            ? ToolbarGlyphs.EditingCommand.Add
+            : ToolbarGlyphs.EditingCommand.Replace);
         buttons.Controls.AddRange([cancel, ok, reload]);
         dialog.Controls.AddRange([entries, members, extension, status, buttons]);
         dialog.CancelButton = cancel;
@@ -157,7 +176,17 @@ public static class PackedResourcePicker
 
             try
             {
-                members.Items.AddRange(PackedResourceSelection.GetMembers(catalog, resource).Cast<object>().ToArray());
+                var names = PackedResourceSelection.GetMembers(catalog, resource);
+
+                if (requiredMember is not null)
+                {
+                    names = names.Where(name => DefinitionReferenceQuery.MembersEqual(type, name, requiredMember)).ToArray();
+
+                    if (names.Count != 1)
+                        throw new InvalidDataException($"Choose an entry containing exactly one member named '{requiredMember}'.");
+                }
+
+                members.Items.AddRange(names.Cast<object>().ToArray());
                 bool media = type is AssetTypes.Audio or AssetTypes.Image;
                 members.Visible = !media;
                 ok.Enabled = media;
@@ -165,7 +194,9 @@ public static class PackedResourcePicker
                 if (members.Items.Count == 1)
                     members.SelectedIndex = 0;
 
-                status.Text = media ? resource.EntryName : "Select the logical definition to add.";
+                status.Text = media ? resource.EntryName : requiredMember is null
+                    ? "Select the logical definition to add."
+                    : $"Use this entry for '{requiredMember}'.";
             }
             catch (Exception ex)
             {

@@ -1,7 +1,9 @@
 using Gondwana.Assets;
+using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Editing;
+using Gondwana.Tooling.Tilesheets.Sources;
 using Newtonsoft.Json;
 
 namespace Gondwana.Tooling.Scenes.Editing;
@@ -39,10 +41,7 @@ public sealed partial class SceneDocument
             }
 
             addresses.Add(template.Member, address);
-            var path = Path.GetRelativePath(BaseDirectory, template.Location.Path);
-            additions.Add(template.Location.AssetEntryName is { } entry
-                ? SceneSpriteSourceDefinition.Packed(template.Member, path, entry)
-                : SceneSpriteSourceDefinition.Loose(template.Member, path));
+            additions.Add(CreateSpriteSource(template.Member, template));
         }
 
         if (additions.Count == 0)
@@ -55,6 +54,62 @@ public sealed partial class SceneDocument
 
         edit.Commit();
         return additions.Count;
+    }
+
+    private SceneSpriteSourceDefinition CreateSpriteSource(string key, ResourceAddress address)
+    {
+        string path = MakeReferencePath(address.Location.Path, BaseDirectory);
+        return address.Location.AssetEntryName is { } entry
+            ? SceneSpriteSourceDefinition.Packed(key, path, entry)
+            : SceneSpriteSourceDefinition.Loose(key, path);
+    }
+
+    internal static SpriteDefinition RequireSavedSpriteMember(ResourceAddress address, AuthoringResourceResolver resolver)
+    {
+        if (address.Location.AssetType != AssetTypes.SpriteDefinition || string.IsNullOrWhiteSpace(address.Member))
+            throw new InvalidDataException("Select a concrete GSPR template member.");
+
+        var matches = resolver.LoadTemplates(address.Resource).Where(member =>
+            string.Equals(member.Key, address.Member, StringComparison.OrdinalIgnoreCase)).ToArray();
+
+        if (matches.Length != 1)
+            throw new InvalidDataException($"GSPR source does not contain exactly one template '{address.Member}'.");
+
+        return matches[0];
+    }
+
+    /// <summary>Relinks one saved template, preserving its key, source order, and all placement data.</summary>
+    internal bool ChangeSpriteSource(string templateKey, ResourceAddress address, AssetPackageCatalog packages, Func<bool> current)
+    {
+        if (!string.Equals(templateKey, address.Member, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Choose a source containing template '{templateKey}'.");
+
+        var file = new FileInfo(address.Location.Path);
+        var reads = new AuthoringResourceReadSnapshot(file.FullName, (file.Length, file.LastWriteTimeUtc));
+        var template = RequireSavedSpriteMember(address, new AuthoringResourceResolver(packages, reads.Observe));
+        var errors = SpriteDefinitionValidator.Validate(template);
+
+        if (errors.Count > 0)
+            throw new InvalidDataException(string.Join(Environment.NewLine, errors));
+
+        reads.Verify();
+
+        // Archive authentication and selection can pump messages. Check the original scene before writing.
+        if (!current())
+            throw new InvalidOperationException("The scene or its sources changed. Select the template again.");
+
+        var sources = Definition.SpriteSources;
+        var previous = sources.SingleOrDefault(source =>
+            string.Equals(source.TemplateKey, templateKey, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException($"No saved source for template '{templateKey}'.");
+        var replacement = CreateSpriteSource(previous.TemplateKey, address);
+
+        if (previous.Kind == replacement.Kind && previous.GsprPath == replacement.GsprPath &&
+            previous.AssetsFilePath == replacement.AssetsFilePath && previous.AssetEntryName == replacement.AssetEntryName)
+            return false;
+
+        int index = sources.IndexOf(previous);
+        return History.Set("Change sprite source", () => sources[index], source => sources[index] = source, replacement);
     }
 
     /// <summary>Counts placements using a template across every layer in the selected scene definition.</summary>

@@ -49,10 +49,80 @@ public sealed partial class SceneEditorTests
                 Assert.False(string.IsNullOrWhiteSpace(property.Description), property.Name);
             }
 
+            if (fieldName.EndsWith("Sources", StringComparison.Ordinal))
+            {
+                Assert.True(field.IsReadOnly);
+                Assert.All(fields.Cast<PropertyDescriptor>(), property => Assert.True(property.IsReadOnly));
+                Assert.False(document.History.InTransaction);
+                SelectPlacementProperty(grid, fields.Cast<PropertyDescriptor>().Single(p => p.Category == "Identity").Name);
+                var copy = Descendants(dialog).OfType<TextBox>().Single(box => box.AccessibleName == "Selected property value");
+                Assert.True(copy.ReadOnly);
+                Assert.Equal(identifier, copy.Text);
+            }
+
             dialog.Hide();
             return DialogResult.Cancel;
         });
         editor.EditValue(new TilePropertyContext(scene, field), service, field.GetValue(scene));
+    });
+
+    [Theory]
+    [InlineData("Tiles", DialogResult.OK)]
+    [InlineData("Tiles", DialogResult.Cancel)]
+    [InlineData("Sprites", DialogResult.OK)]
+    [InlineData("Sprites", DialogResult.Cancel)]
+    public void NestedLayerCollectionsUseThePlacementEditorAndOuterHistory(string name, DialogResult result) => RunSta(() =>
+    {
+        using var document = SceneDocument.Create(Path.GetTempPath());
+        var layer = document.AddLayer();
+        var id = Guid.NewGuid();
+        layer.Tiles.Add(new() { Id = id, Nickname = "north" });
+        layer.Sprites.Add(new() { Id = id, Nickname = "north", TemplateKey = "guard" });
+        document.History.ResetSaved();
+        var field = new ScenePropertyView(document, document.Definition).GetProperties()[nameof(SceneDefinition.Layers)]!;
+        var editor = Assert.IsAssignableFrom<UITypeEditor>(field.GetEditor(typeof(UITypeEditor)));
+        var outer = new CollectionDialogService(dialog =>
+        {
+            dialog.Show();
+            Application.DoEvents();
+            var member = Assert.Single(Descendants(dialog).OfType<PropertyGrid>()).SelectedObject!;
+            var nested = TypeDescriptor.GetProperties(member)[name]!;
+            var child = Assert.IsAssignableFrom<UITypeEditor>(nested.GetEditor(typeof(UITypeEditor)));
+            var inner = new CollectionDialogService(details =>
+            {
+                details.Show();
+                Application.DoEvents();
+                var grid = Assert.Single(Descendants(details).OfType<PropertyGrid>());
+                Assert.True(grid.HelpVisible);
+                var label = Assert.Single(Descendants(details).OfType<ListBox>()).SelectedItem!.ToString();
+                Assert.Contains("north", label);
+                Assert.Contains(id.ToString(), label);
+                Assert.Contains(Descendants(details).OfType<Label>(), heading => heading.Text.Contains(id.ToString()));
+                var nickname = TypeDescriptor.GetProperties(grid.SelectedObject!)["Nickname"]!;
+                Assert.False(string.IsNullOrWhiteSpace(nickname.Description));
+                nickname.SetValue(grid.SelectedObject, "south");
+                details.Hide();
+                return DialogResult.OK;
+            });
+            var value = nested.GetValue(member);
+            var updated = child.EditValue(new TilePropertyContext(layer, nested), inner, value);
+            Assert.NotSame(value, updated);
+            nested.SetValue(member, updated);
+            dialog.Hide();
+            return result;
+        });
+        editor.EditValue(new TilePropertyContext(document.Definition, field), outer, document.Definition.Layers);
+        Assert.Same(layer, Assert.Single(document.Definition.Layers));
+
+        if (result == DialogResult.OK)
+        {
+            Assert.Equal("south", name == "Tiles" ? layer.Tiles[0].Nickname : layer.Sprites[0].Nickname);
+            document.History.Undo();
+        }
+
+        Assert.Equal("north", layer.Tiles[0].Nickname);
+        Assert.Equal("north", layer.Sprites[0].Nickname);
+        Assert.False(document.IsDirty);
     });
 
     [Theory]

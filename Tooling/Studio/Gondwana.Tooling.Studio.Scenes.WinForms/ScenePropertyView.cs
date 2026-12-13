@@ -8,7 +8,7 @@ using Gondwana.Tooling.Scenes.Editing;
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 /// <summary>Intercepts model writes before PropertyGrid overwrites values, including modal collection edits.</summary>
-internal sealed class ScenePropertyView(SceneDocument document, object model, SceneEditorControl? host = null) : CustomTypeDescriptor
+internal sealed class ScenePropertyView(SceneDocument document, object model, SceneEditorControl? host = null, bool staged = false) : CustomTypeDescriptor
 {
     [Category("Content")]
     [Description("Animation cycles assigned to tiles and sprites on this layer, including cycles inherited from sprite templates.")]
@@ -22,7 +22,7 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
     public override PropertyDescriptorCollection GetProperties(Attribute[]? attributes)
     {
         var fields = TypeDescriptor.GetProperties(model, attributes).Cast<PropertyDescriptor>()
-            .Select(p => (PropertyDescriptor)new Field(document, model, p, host)).ToList();
+            .Select(p => (PropertyDescriptor)new Field(document, model, p, host, staged)).ToList();
 
         if (model is SceneLayerDefinition && TypeDescriptor.GetProperties(typeof(ScenePropertyView), attributes)[nameof(Animations)] is { } animations)
         {
@@ -33,18 +33,31 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
         return new(fields.ToArray(), readOnly: true);
     }
 
-    private sealed class Field(SceneDocument document, object model, PropertyDescriptor inner, SceneEditorControl? host)
+    private sealed class Field(SceneDocument document, object model, PropertyDescriptor inner, SceneEditorControl? host, bool staged)
         : PropertyDescriptor(inner)
     {
+        private readonly string? _sourceTitle = inner.Name switch
+        {
+            nameof(SceneDefinition.TilesheetSources) => "Tilesheet sources",
+            nameof(SceneDefinition.AnimationSources) => "Animation sources",
+            nameof(SceneDefinition.SpriteSources) => "Sprite sources",
+            _ => null
+        };
+
         public override Type ComponentType => inner.ComponentType;
         public override Type PropertyType => inner.PropertyType;
-        public override bool IsReadOnly => inner.IsReadOnly || Name == "Source";
+        public override bool IsReadOnly => inner.IsReadOnly || Name == "Source" || _sourceTitle is not null;
         public override TypeConverter Converter => inner.Converter;
         public override object? GetValue(object? component) => inner.GetValue(model);
 
         public override void SetValue(object? component, object? value)
         {
-            if (!IsReadOnly)
+            if (IsReadOnly)
+                return;
+
+            if (staged)
+                inner.SetValue(model, value);
+            else
                 document.Edit(model, "Change " + DisplayName, () => inner.SetValue(model, value));
         }
 
@@ -54,6 +67,9 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
 
         public override object? GetEditor(Type editorBaseType)
         {
+            if (editorBaseType == typeof(UITypeEditor) && _sourceTitle is not null)
+                return new SceneSourceCollectionViewer(_sourceTitle);
+
             if (editorBaseType == typeof(UITypeEditor) && !IsReadOnly)
             {
                 string? title = Name switch
@@ -61,9 +77,6 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
                     nameof(SceneDefinition.CollisionGroups) => "Collision groups",
                     nameof(SceneDefinition.CollisionProfiles) => "Collision profiles",
                     nameof(SceneDefinition.Layers) => "Scene layers",
-                    nameof(SceneDefinition.TilesheetSources) => "Tilesheet sources",
-                    nameof(SceneDefinition.AnimationSources) => "Animation sources",
-                    nameof(SceneDefinition.SpriteSources) => "Sprite sources",
                     nameof(SceneLayerDefinition.Tiles) => "Tiles",
                     nameof(SceneLayerDefinition.Sprites) => "Sprite placements",
                     _ => null
@@ -72,17 +85,17 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
                 if (title is not null)
                 {
                     var collection = new SceneCollectionEditor(PropertyType, title, document, model as SceneLayerDefinition, host);
-                    return new TrackedEditor(document, model, inner, collection);
+                    return new TrackedEditor(staged ? null : document, model, inner, collection);
                 }
             }
 
             var editor = inner.GetEditor(editorBaseType);
-            return editor is UITypeEditor ui && !IsReadOnly ? new TrackedEditor(document, model, inner, ui) : editor;
+            return editor is UITypeEditor ui && !IsReadOnly && !staged ? new TrackedEditor(document, model, inner, ui) : editor;
         }
     }
 
     private sealed class TrackedEditor(
-        SceneDocument document,
+        SceneDocument? document,
         object model,
         PropertyDescriptor property,
         UITypeEditor inner) : UITypeEditor
@@ -99,13 +112,21 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
 
         public override object? EditValue(ITypeDescriptorContext? context, IServiceProvider provider, object? value)
         {
-            using var transaction = document.History.BeginTransaction("Edit " + property.DisplayName);
+            using var transaction = document?.History.BeginTransaction("Edit " + property.DisplayName);
             var snapshot = new ModelSnapshot(value);
             var service = new EditorServices(provider);
 
             try
             {
-                var edited = inner.EditValue(context, service, value);
+                // A nested dialog returns a new list so WinForms marks the parent layer
+                // as edited. The outer Layers snapshot owns its members and undo history.
+                object? input = document is null ? value switch
+                {
+                    List<SceneLayerTileDefinition> tiles => tiles.ToList(),
+                    List<SpritePlacementDefinition> sprites => sprites.ToList(),
+                    _ => value
+                } : value;
+                var edited = inner.EditValue(context, service, input);
 
                 if (service.Cancelled)
                 {
@@ -113,9 +134,9 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
                     return value;
                 }
 
-                document.RecordCollectionEdit(snapshot, "Edit " + property.DisplayName);
-                document.Edit(model, "Change " + property.DisplayName, () => property.SetValue(model, edited));
-                transaction.Commit();
+                document?.RecordCollectionEdit(snapshot, "Edit " + property.DisplayName);
+                document?.Edit(model, "Change " + property.DisplayName, () => property.SetValue(model, edited));
+                transaction?.Commit();
                 return edited;
             }
             catch

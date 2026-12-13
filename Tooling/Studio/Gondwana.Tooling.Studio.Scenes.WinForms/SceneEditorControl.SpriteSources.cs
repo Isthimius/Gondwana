@@ -3,6 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
@@ -40,6 +41,7 @@ public sealed partial class SceneEditorControl
     };
 
     private readonly List<string> _spriteSourceDiagnostics = [];
+    private readonly ToolStripButton _spriteSourceChange = new("Change source…") { Name = "ChangeSpriteSource" };
     private readonly ToolStripButton _spriteSourceRemove = new("Remove sprite source") { Name = "RemoveSpriteSource" };
     private readonly ToolStripButton _spriteSourcePlace = new("Place") { Name = "PlaceSpriteTemplate" };
     private ImageList? _spriteSourceImages;
@@ -123,12 +125,15 @@ public sealed partial class SceneEditorControl
         var menu = new ContextMenuStrip();
         var open = menu.Items.Add("Open source", null, (_, _) => OpenSelectedSpriteSource());
         var place = menu.Items.Add("Place", null, (_, _) => PlaceSelectedSpriteSource());
+        var change = menu.Items.Add(_spriteSourceChange.Text, null, (_, _) => ChangeSelectedSpriteSource());
         var remove = menu.Items.Add("Remove source", null, (_, _) => RemoveSelectedSpriteSource());
         menu.Opening += (_, _) =>
         {
             UpdateSpriteSourceCommands();
             open.Enabled = SelectedSpriteSourceAddress is not null;
             place.Enabled = _spriteSourcePlace.Enabled;
+            change.Enabled = _spriteSourceChange.Enabled;
+            change.ToolTipText = _spriteSourceChange.ToolTipText;
             remove.Enabled = _spriteSourceRemove.Enabled;
             remove.ToolTipText = _spriteSourceRemove.ToolTipText;
         };
@@ -186,6 +191,9 @@ public sealed partial class SceneEditorControl
                     AddPackedSpriteSource(selection);
                 });
         }, showText: true);
+        bar.Items.Add(_spriteSourceChange);
+        bar.SetCommandGlyph(_spriteSourceChange, ToolbarGlyphs.EditingCommand.Replace, showText: true);
+        _spriteSourceChange.Click += (_, _) => ChangeSelectedSpriteSource();
         bar.Items.Add(_spriteSourceRemove);
         bar.SetCommandGlyph(_spriteSourceRemove, ToolbarGlyphs.EditingCommand.Remove);
         _spriteSourceRemove.Click += (_, _) => RemoveSelectedSpriteSource();
@@ -249,7 +257,7 @@ public sealed partial class SceneEditorControl
         selection.Validate(_packages, AssetTypes.SpriteDefinition);
         var address = new ResourceAddress(selection.Resource, selection.Member);
         var resolver = new AuthoringResourceResolver(_packages, reads.Observe);
-        RequireSavedSpriteMember(address, resolver);
+        SceneDocument.RequireSavedSpriteMember(address, resolver);
         reads.Verify();
 
         if (!current())
@@ -308,7 +316,7 @@ public sealed partial class SceneEditorControl
     {
         try
         {
-            var saved = RequireSavedSpriteMember(candidate.Address, new AuthoringResourceResolver(_packages));
+            var saved = SceneDocument.RequireSavedSpriteMember(candidate.Address, new AuthoringResourceResolver(_packages));
             return Newtonsoft.Json.JsonConvert.SerializeObject(saved) == Newtonsoft.Json.JsonConvert.SerializeObject(candidate.Member);
         }
         catch (Exception ex) when (IsAuthoringException(ex) || ex is OperationCanceledException)
@@ -326,7 +334,7 @@ public sealed partial class SceneEditorControl
 
     private bool ImportSpriteSourceDrop(ResourceAddress address, AuthoringResourceResolver resolver, Func<bool> current)
     {
-        RequireSavedSpriteMember(address, resolver);
+        SceneDocument.RequireSavedSpriteMember(address, resolver);
 
         if (!current())
             return false;
@@ -336,20 +344,6 @@ public sealed partial class SceneEditorControl
         RefreshSpriteVisuals();
         SelectSpriteSource(address.Member!);
         return added;
-    }
-
-    private static SpriteDefinition RequireSavedSpriteMember(ResourceAddress address, AuthoringResourceResolver resolver)
-    {
-        if (address.Location.AssetType != AssetTypes.SpriteDefinition || string.IsNullOrWhiteSpace(address.Member))
-            throw new InvalidDataException("Select a concrete GSPR template member.");
-
-        var matches = resolver.LoadTemplates(address.Resource).Where(member =>
-            string.Equals(member.Key, address.Member, StringComparison.OrdinalIgnoreCase)).ToArray();
-
-        if (matches.Length != 1)
-            throw new InvalidDataException($"GSPR source does not contain exactly one template '{address.Member}'.");
-
-        return matches[0];
     }
 
     private void RefreshSpriteSources()
@@ -559,6 +553,10 @@ public sealed partial class SceneEditorControl
     {
         var row = SelectedSpriteSource;
         bool ready = !IsDisposed && !Disposing && Enabled && !Document.History.InTransaction && !Document.History.IsExecuting;
+        _spriteSourceChange.Enabled = ready && row is { Associated: true };
+        _spriteSourceChange.ToolTipText = row is { Associated: true }
+            ? $"Choose a new GSPR file or GAF entry for '{row.Key}' and all its placements."
+            : "Select a template with a saved source to change its location.";
         _spriteSourceRemove.Enabled = ready && row is { Associated: true, Uses: 0 };
         _spriteSourceRemove.ToolTipText = row is { Uses: > 0 }
             ? $"Used by {row.Uses} sprite placements."
@@ -576,6 +574,40 @@ public sealed partial class SceneEditorControl
         if (_spriteSourcePlace.Enabled && SelectedSpriteSource?.Candidate is { } candidate)
             BeginSpriteTemplatePlacement(candidate);
     }
+
+    private void ChangeSelectedSpriteSource() => ExecuteSpriteSourceAction(() =>
+    {
+        if (SelectedSpriteSource is not { Associated: true } row || !CommitEdits())
+            return;
+
+        var current = CaptureSpriteSourceDropTarget();
+        using var open = new OpenFileDialog
+        {
+            Title = $"Change source for '{row.Key}'",
+            Filter = "Sprite definitions and asset packages|*.gspr;*.gaf;*.zip",
+            InitialDirectory = Document.BaseDirectory
+        };
+
+        if (open.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        void Apply(ResourceAddress address)
+        {
+            Document.ChangeSpriteSource(row.Key, address, _packages, current);
+            InvalidateSpriteOwners(reloadSaved: true);
+        }
+
+        if (Path.GetExtension(open.FileName).Equals(".gspr", StringComparison.OrdinalIgnoreCase))
+        {
+            Apply(new ResourceAddress(new AuthoringResource(open.FileName, AssetTypes.SpriteDefinition), row.Key));
+        }
+        else
+        {
+            using var picker = PackedResourcePicker.CreateDialog(_packages, open.FileName, AssetTypes.SpriteDefinition,
+                selection => Apply(new ResourceAddress(selection.Resource, selection.Member)), row.Key);
+            picker.ShowDialog(this);
+        }
+    });
 
     private void RemoveSelectedSpriteSource() => ExecuteSpriteSourceAction(() =>
     {
@@ -611,7 +643,7 @@ public sealed partial class SceneEditorControl
         catch (OperationCanceledException)
         {
         }
-        catch (Exception ex) when (IsAuthoringException(ex))
+        catch (Exception ex) when (IsAuthoringException(ex) || ex is Newtonsoft.Json.JsonException)
         {
             SetSpriteSourceError(ex.Message);
             ShowError(ex);

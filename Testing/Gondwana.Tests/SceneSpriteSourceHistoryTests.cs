@@ -4,6 +4,7 @@ using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Scenes.Editing;
+using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tests;
 
@@ -213,6 +214,56 @@ public sealed class SceneSpriteSourceHistoryTests : IDisposable
         Assert.True(document.IsDirty);
         document.History.Redo();
         Assert.Empty(document.Definition.SpriteSources);
+        Assert.False(document.IsDirty);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ChangeSourceRepairsAnInUseTemplateAndReplaysAcrossSaveAs(bool packed)
+    {
+        using var document = SceneDocument.Create(_root);
+        using var packages = new AssetPackageCatalog();
+        var original = Address("missing.gspr", "guard");
+        var layer = document.AddLayer();
+        var placement = document.PlaceTemplate(layer, original, new(2, 4));
+        placement.Overrides = new() { Visible = false };
+        document.AddSpriteSource(Address("missing.gspr", "scout"));
+        var other = document.Definition.SpriteSources[1];
+        var loose = Address("replacement.gspr", "GUARD");
+        var address = packed ? Address("characters.gaf", "GUARD", "roles.gspr") : loose;
+        SpriteDefinitionSerializer.Instance.SaveAll(loose.Location.Path, [new() { Key = "other" }, new() { Key = "GUARD" }]);
+
+        if (packed)
+        {
+            using var archive = AssetsFile.LoadOrCreate(address.Location.Path, null, false, register: false);
+            using var input = File.OpenRead(loose.Location.Path);
+            archive.Add(AssetTypes.SpriteDefinition, "roles.gspr", input);
+            archive.Save();
+        }
+
+        document.History.ResetSaved();
+        Assert.Throws<InvalidDataException>(() =>
+            document.ChangeSpriteSource("scout", address with { Member = "scout" }, packages, () => true));
+        Assert.Throws<InvalidOperationException>(() =>
+            document.ChangeSpriteSource("guard", address, packages, () => false));
+        Assert.False(document.IsDirty);
+
+        Assert.True(document.ChangeSpriteSource("guard", address, packages, () => true));
+        Assert.False(document.ChangeSpriteSource("guard", address, packages, () => true));
+        Assert.Same(other, document.Definition.SpriteSources[1]);
+        Assert.Equal("guard", document.Definition.SpriteSources[0].TemplateKey);
+        Assert.Same(placement, Assert.Single(layer.Sprites));
+        var destination = Directory.CreateDirectory(Path.Combine(_root, "moved"));
+        var path = Path.Combine(destination.FullName, "scene.gscn");
+        document.Save(path);
+        using var reopened = SceneDocument.Open(path);
+        Assert.Equal(address, AuthoringResourceResolver.SceneSpriteSource(reopened.Definition.SpriteSources[0], reopened.BaseDirectory));
+        Assert.False(Assert.Single(reopened.Definition.Layers[0].Sprites).Overrides!.Visible);
+        document.History.Undo();
+        Assert.Equal(original, AuthoringResourceResolver.SceneSpriteSource(document.Definition.SpriteSources[0], document.BaseDirectory));
+        document.History.Redo();
+        Assert.Equal(address, AuthoringResourceResolver.SceneSpriteSource(document.Definition.SpriteSources[0], document.BaseDirectory));
         Assert.False(document.IsDirty);
     }
 
