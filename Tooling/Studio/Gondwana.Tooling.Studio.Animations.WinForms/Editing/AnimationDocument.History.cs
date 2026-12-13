@@ -51,7 +51,7 @@ public sealed partial class AnimationDocument : IDisposable
     {
         if (!_definitions.Any(member =>
                 ReferenceEquals(member, target) || member.Frames.Any(frame => ReferenceEquals(frame, target)) ||
-                target is AnimationCycleSourceDefinition source && member.AnimationSources.Contains(source)))
+                target is AnimationCycleSourceDefinition source && _animationSources.Contains(source)))
             throw new ArgumentException("The object does not belong to this document.", nameof(target));
 
         return History.Edit(description, target, change);
@@ -72,9 +72,11 @@ public sealed partial class AnimationDocument : IDisposable
             foreach (var source in member.TilesheetSources)
                 _origins.Remember(source, BaseDirectory, PackedLocation?.Path);
 
-            foreach (var source in member.AnimationSources)
-                _origins.Remember(source, BaseDirectory, PackedLocation?.Path);
         }
+
+        foreach (var source in _animationSources)
+            _origins.Remember(source, BaseDirectory, PackedLocation?.Path);
+
     }
 
     private void RestoreReferenceOrigins()
@@ -94,24 +96,23 @@ public sealed partial class AnimationDocument : IDisposable
                     value => source.AssetsFilePath = value);
             }
 
-            foreach (var source in member.AnimationSources)
-            {
-                _origins.Restore(
-                    source,
-                    BaseDirectory,
-                    PackedLocation?.Path,
-                    source.AssetEntryName,
-                    () => source.GaniPath,
-                    value => source.GaniPath = value,
-                    () => source.AssetsFilePath,
-                    value => source.AssetsFilePath = value);
-            }
-
             if (FilePath is not null && !string.Equals(
                     member.Source.GaniFilePath,
                     FilePath,
                     StringComparison.OrdinalIgnoreCase))
                 member.Source = AnimationDefinitionSource.LooseDefinitionFile(FilePath);
+        }
+        foreach (var source in _animationSources)
+        {
+            _origins.Restore(
+                source,
+                BaseDirectory,
+                PackedLocation?.Path,
+                source.AssetEntryName,
+                () => source.GaniPath,
+                value => source.GaniPath = value,
+                () => source.AssetsFilePath,
+                value => source.AssetsFilePath = value);
         }
     }
 
