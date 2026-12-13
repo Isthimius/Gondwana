@@ -18,6 +18,31 @@ internal sealed partial class SemanticPackPlan
             Path.GetDirectoryName(owner.Location.Path)!,
             location.Path);
 
+        if (owner.Document.SharedAnimationSources is { } shared)
+        {
+            _referenceMember = null;
+            var label = $"{owner.Location} :: GANI document";
+            Sources(
+                owner,
+                label,
+                AssetTypes.AnimationDefinition,
+                [],
+                shared,
+                source => source.AnimationKey,
+                source => Physical(
+                    owner,
+                    AssetTypes.AnimationDefinition,
+                    source.GaniPath,
+                    source.AssetsFilePath,
+                    source.AssetEntryName,
+                    (int)source.Kind,
+                    label + " :: Animation '" + source.AnimationKey + "'"),
+                (key, location) => location.AssetEntryName is null
+                    ? AnimationCycleSourceDefinition.Loose(key, location.Path)
+                    : AnimationCycleSourceDefinition.Packed(
+                        key, PackedPath(location), location.AssetEntryName));
+        }
+
         foreach (var (identity, member) in owner.Document.Members())
         {
             _referenceMember = identity;
@@ -99,30 +124,8 @@ internal sealed partial class SemanticPackPlan
                                     PackedPath(location),
                                     location.AssetEntryName));
 
-                        Sources(
-                            owner,
-                            label,
-                            AssetTypes.AnimationDefinition,
-                            [],
-                            animation.AnimationSources,
-                            source => source.AnimationKey,
-                            source => Physical(
-                                owner,
-                                AssetTypes.AnimationDefinition,
-                                source.GaniPath,
-                                source.AssetsFilePath,
-                                source.AssetEntryName,
-                                (int)source.Kind,
-                                label + " :: Animation '" + source.AnimationKey + "'"),
-                            (key, location) => location.AssetEntryName is null
-                                ? AnimationCycleSourceDefinition.Loose(key, location.Path)
-                                : AnimationCycleSourceDefinition.Packed(
-                                    key,
-                                    PackedPath(location),
-                                    location.AssetEntryName));
-
                         if (_referenceResolver is null && !string.IsNullOrWhiteSpace(animation.NextCycleKey) &&
-                            !animation.AnimationSources.Any(source => StringComparer.OrdinalIgnoreCase.Equals(source.AnimationKey, animation.NextCycleKey)) &&
+                            !(owner.Document.SharedAnimationSources?.Any(source => StringComparer.OrdinalIgnoreCase.Equals(source.AnimationKey, animation.NextCycleKey)) ?? false) &&
                             !StringComparer.OrdinalIgnoreCase.Equals(animation.NextCycleKey, animation.Key))
                             Logical(AssetTypes.AnimationDefinition, animation.NextCycleKey, label + " :: NextCycleKey");
 
