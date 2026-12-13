@@ -8,6 +8,7 @@ using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
@@ -64,6 +65,23 @@ public sealed partial class AnimationEditorTests
             Application.DoEvents();
             Assert.Equal("actor.idle", document.Definition.NextCycleKey);
             AssertNextCycleColor(adapter, Color.Blue);
+        });
+
+    [Fact]
+    public void LocalCycleSelectionSurvivesLateNavigationBindingDisposal() =>
+        WithNextCycleEditor(false, (editor, document) =>
+        {
+            var sourceTree = Field<TreeView>(editor, "_sourceTree");
+            var animationTree = Field<TreeView>(editor, "_animationSourceTree");
+            var sourceSizing = NavigationSizing.Attach(sourceTree);
+            sourceSizing.Dispose();
+
+            // A teardown refresh must not throw when the source tree's image binding
+            // has already been released but a native selection notification arrives.
+            animationTree.SelectedNode = animationTree.Nodes[0].Nodes[1];
+            Application.DoEvents();
+
+            Assert.Same(document.Definitions[1], document.Definition);
         });
 
     [Fact]
