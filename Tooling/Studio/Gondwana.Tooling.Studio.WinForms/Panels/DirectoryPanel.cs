@@ -531,7 +531,7 @@ public sealed partial class DirectoryPanel : UserControl
         }
     }
 
-    private async Task OnUiAsync(Action action, CancellationToken cancellationToken)
+    private async Task OnUiAsync(Action action, CancellationToken cancellationToken, bool yieldAfterBatch = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -546,7 +546,13 @@ public sealed partial class DirectoryPanel : UserControl
                 try
                 {
                     action();
-                    completion.TrySetResult();
+                    // WinForms drains all callbacks posted to its synchronization window at once.
+                    // Complete a batch on the panel's own window so the pump can dispatch earlier
+                    // messages to other windows before the worker posts the next batch.
+                    if (yieldAfterBatch && IsHandleCreated)
+                        BeginInvoke(() => completion.TrySetResult());
+                    else
+                        completion.TrySetResult();
                 }
                 catch (Exception ex)
                 {

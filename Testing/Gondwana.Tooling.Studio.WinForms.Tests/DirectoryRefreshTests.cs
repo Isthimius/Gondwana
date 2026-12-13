@@ -45,12 +45,12 @@ public sealed partial class CompositionTests
             updates++;
 
             if (updates == 1)
-            {
                 panel.RefreshDirectory();
-                host.BeginInvoke(() => betweenBatches = true);
-            }
             else
-                Assert.True(betweenBatches);
+                Assert.True(betweenBatches, $"The host did not process its callback before batch {updates}.");
+
+            betweenBatches = false;
+            host.BeginInvoke(() => betweenBatches = true);
         });
 
         var refresh = panel.RefreshDirectoryAsync(progress, CancellationToken.None);

@@ -154,7 +154,7 @@ public sealed partial class DirectoryPanel
 
                             progress.Report(new("Updating working directory…", installed, total));
                         },
-                        token).ConfigureAwait(false);
+                        token, yieldAfterBatch: total > RefreshBatchSize).ConfigureAwait(false);
                 }
             }
 
@@ -438,7 +438,7 @@ public sealed partial class DirectoryPanel
 
                         progress?.Report(new($"Updating archive {Path.GetFileName(archivePath)}…", completed, entries.Length));
                     },
-                    cancellationToken).ConfigureAwait(false);
+                    cancellationToken, yieldAfterBatch: entries.Length > RefreshBatchSize).ConfigureAwait(false);
             }
         }
 
