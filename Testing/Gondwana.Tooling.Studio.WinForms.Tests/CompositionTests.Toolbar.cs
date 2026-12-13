@@ -11,6 +11,35 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 public sealed partial class CompositionTests
 {
     [Fact]
+    public void WorkingDirectoryPathFollowsTheBrowserAndToolbarCommandsKeepTheirLabels() => RunSta(root =>
+    {
+        using var studio = Host(root);
+        var browser = studio.Browser;
+        var toolbar = Assert.Single(browser.Controls.OfType<ToolStrip>());
+        var header = Assert.Single(browser.Controls.OfType<Label>());
+        var status = Assert.Single(studio.Controls.OfType<StatusStrip>());
+        var directory = Assert.IsType<ToolStripStatusLabel>(status.Items["WorkingDirectoryStatus"]);
+        Assert.Equal(root, header.Text);
+        Assert.Equal(root, directory.ToolTipText);
+        Assert.True(toolbar.Bottom <= header.Top && header.Bottom <= browser.Tree.Top);
+
+        foreach (var text in new[] { "Refresh", "CLI Project diagnostics" })
+        {
+            var button = Assert.Single(toolbar.Items.OfType<ToolStripButton>(), item => item.Text == text);
+            Assert.NotNull(button.Image);
+            Assert.Equal(ToolStripItemDisplayStyle.ImageAndText, button.DisplayStyle);
+            Assert.Equal(TextImageRelation.ImageBeforeText, button.TextImageRelation);
+        }
+
+        string selected = Directory.CreateDirectory(Path.Combine(root, "Art & Sound")).FullName;
+        studio.SetWorkingDirectory(selected);
+        Assert.Equal(selected, header.Text);
+        Assert.False(header.UseMnemonic);
+        Assert.Equal($"Working directory: {selected.Replace("&", "&&", StringComparison.Ordinal)}", directory.Text);
+        Assert.Equal(selected, directory.ToolTipText);
+    });
+
+    [Fact]
     public void GlobalToolbarContainsShellCommandsAndTracksActiveDocument() => RunSta(directory =>
     {
         using var studio = Host(directory);

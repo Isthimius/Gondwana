@@ -46,6 +46,13 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     private readonly OutputViewModel _output = new();
     private readonly ApplicationStatusBar _statusBar;
+    private readonly ToolStripStatusLabel _workingDirectoryStatus = new()
+    {
+        Name = "WorkingDirectoryStatus",
+        AccessibleName = "Working directory",
+        Spring = true,
+        TextAlign = ContentAlignment.MiddleRight
+    };
     private readonly CommandConsolePanel _commandConsole;
 
     internal static readonly (string Format, string Label)[] NewFileFormats =
@@ -129,7 +136,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             DockBottomPortion = 130
         };
 
-        _statusBar = new ApplicationStatusBar(() => ActiveDocument?.Document.Editor);
+        _statusBar = new ApplicationStatusBar(() => ActiveDocument?.Document.Editor) { ShowItemToolTips = true };
+        _statusBar.Items.Add(_workingDirectoryStatus);
         Workspace.ActiveDocumentChanged += (_, _) => _statusBar.RefreshStatus();
         _layout = new DockLayoutPersistence(Workspace, "shell");
         _pluginPreferences = PluginPreferenceStore.Open(_output.Log);
@@ -752,6 +760,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             Browser.PrepareDirectory(path);
 
         _commandConsole.SetWorkingDirectory(path);
+        _workingDirectoryStatus.Text = $"Working directory: {path.Replace("&", "&&", StringComparison.Ordinal)}";
+        _workingDirectoryStatus.ToolTipText = path;
 
         // Open documents resolve sources against their own locations. Their existing
         // subscriptions stay valid when only the browser root changes.
