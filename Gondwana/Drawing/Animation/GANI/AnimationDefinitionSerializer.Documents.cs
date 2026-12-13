@@ -28,9 +28,12 @@ public sealed partial class AnimationDefinitionSerializer
             .ToArray();
 
         if (definitions.Length == 0)
-            return new() { Definitions = DefinitionDocumentJson.Read<AnimationDefinition>(
-                json, member => ParseDefinition(member, null, runtimeOnly),
-                definition => definition.Key, identityComparer: StringComparer.OrdinalIgnoreCase) };
+            return new()
+            {
+                Definitions = DefinitionDocumentJson.Read<AnimationDefinition>(
+                    json, member => ParseDefinition(member, null, runtimeOnly),
+                    definition => definition.Key, identityComparer: StringComparer.OrdinalIgnoreCase)
+            };
 
         var sources = root.Properties()
             .Where(property => string.Equals(property.Name, "AnimationSources", StringComparison.OrdinalIgnoreCase))
