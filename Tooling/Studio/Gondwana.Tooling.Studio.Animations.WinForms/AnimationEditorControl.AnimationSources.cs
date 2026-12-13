@@ -38,10 +38,18 @@ public sealed partial class AnimationEditorControl
     private string? _animationSourceDirectory;
     private string? _animationDropError;
     private AnimationSourceEntry[] _animationSources = [];
+    private AnimationDefinition[] _selfDefinitions = [];
+    private string[] _selfAnimationKeys = [];
+    private string? _selfSourceText;
 
     private void ConfigureAnimationSourceTree()
     {
         SourceNavigationNode.Attach(_animationSourceTree, address => OpenSourceRequested?.Invoke(address));
+        _animationSourceTree.NodeMouseDoubleClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && e.Node.Tag is AnimationDefinition local)
+                SelectDefinition(local);
+        };
         NavigationSizing.Attach(_animationSourceTree, AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages);
         SourcePaneDrop.Attach(_animationSourceTree, AssetTypes.AnimationDefinition, _packages,
             () => CaptureSourceDropTarget(() => Definition.AnimationSources),
@@ -118,9 +126,14 @@ public sealed partial class AnimationEditorControl
         if (_animationSourceTree.SelectedNode is not { } selected)
             return;
 
-        var references = selected.Tag is AnimationSourceEntry entry
+        AnimationCycleSourceDefinition[] references = selected.Tag is AnimationSourceEntry entry
             ? [entry.Reference]
-            : selected.Nodes.Cast<TreeNode>().Select(node => ((AnimationSourceEntry)node.Tag!).Reference).ToArray();
+            : selected.Nodes.Cast<TreeNode>().Select(node => node.Tag)
+                .OfType<AnimationSourceEntry>().Select(item => item.Reference).ToArray();
+
+        // The (self) branch represents owned definitions, not removable external references.
+        if (references.Length == 0)
+            return;
 
         using var edit = Document.History.BeginTransaction("Remove animation sources");
 
@@ -132,7 +145,15 @@ public sealed partial class AnimationEditorControl
 
     private void RefreshAnimationSources()
     {
+        string selfSourceText = Document.PackedLocation is { } packed
+            ? $"{Path.GetFileName(packed.Path)}/{packed.AssetEntryName}"
+            : Document.FilePath is { } path ? Path.GetFileName(path) : "(unsaved GANI)";
+        var selfDefinitions = Document.Definitions.ToArray();
+        var selfKeys = selfDefinitions.Select(member => member.Key).ToArray();
+
         if (ReferenceEquals(_animationSourceOwner, Definition) && _animationSourceDirectory == Document.BaseDirectory &&
+            _selfSourceText == selfSourceText && _selfDefinitions.SequenceEqual(selfDefinitions) &&
+            _selfAnimationKeys.SequenceEqual(selfKeys) &&
             Definition.AnimationSources.Select(AnimationSourceSnapshot.Capture).SequenceEqual(_animationSources.Select(entry => entry.Snapshot)))
             return;
 
@@ -170,11 +191,37 @@ public sealed partial class AnimationEditorControl
         _animationSourceOwner = owner;
         _animationSourceDirectory = directory;
         _animationSources = entries;
+        _selfSourceText = selfSourceText;
+        _selfDefinitions = selfDefinitions;
+        _selfAnimationKeys = selfKeys;
         _animationSourceTree.BeginUpdate();
 
         try
         {
             _animationSourceTree.Nodes.Clear();
+
+            var selfRoot = new TreeNode(selfSourceText + " (self)")
+            {
+                Name = "self",
+                ImageKey = "source",
+                SelectedImageKey = "source",
+                ToolTipText = Document.PackedLocation?.Path ?? Document.FilePath ?? "Current unsaved GANI document"
+            };
+            _animationSourceTree.Nodes.Add(selfRoot);
+
+            foreach (var definition in selfDefinitions)
+            {
+                selfRoot.Nodes.Add(new TreeNode(definition.Key)
+                {
+                    Name = definition.Key,
+                    ImageKey = "animation",
+                    SelectedImageKey = "animation",
+                    Tag = definition,
+                    ToolTipText = "Animation in the current GANI document; double-click to select."
+                });
+            }
+
+            selfRoot.Expand();
 
             foreach (var group in entries.GroupBy(entry => (entry.Reference.GaniPath, entry.Reference.AssetsFilePath, entry.Reference.AssetEntryName)))
             {
