@@ -95,6 +95,22 @@ public sealed partial class AnimationEditorTests
             Assert.Contains("duplicates a cycle in this GANI",
                 Field<ValidationTextBox>(editor, "_validation").Text);
 
+            // One click on a local cycle switches the viewed definition and retains
+            // the same document-level source inventory and next-cycle choices.
+            var secondLocal = document.Definitions[1];
+            tree.SelectedNode = self.Nodes[1];
+            Application.DoEvents();
+            Assert.Same(secondLocal, document.Definition);
+            Assert.Equal(2, tree.Nodes.Count);
+            Assert.Same(externalRoot, tree.Nodes[1]);
+            Assert.Equal(document.AnimationSources.Count, externalRoot.Nodes.Count);
+            var secondChoices = adapter.Visuals!.Choices(adapter.NextCycleKey);
+            Assert.True(secondChoices[secondChoices.IndexOf("actor.walk")].CanSelect);
+            // Selecting an external node is informational; only double-click opens it.
+            tree.SelectedNode = externalRoot.Nodes[0];
+            Application.DoEvents();
+            Assert.Same(secondLocal, document.Definition);
+
             int count = document.AnimationSources.Count;
             var remove = typeof(AnimationEditorControl).GetMethod("RemoveSelectedAnimationSources", PrivateInstance)!;
             tree.SelectedNode = self;
