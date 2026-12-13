@@ -52,8 +52,14 @@ public sealed partial class CompositionTests
         Assert.IsType<ToolStripSeparator>(bar.Items[bar.Items.Count - 3]);
 
         Assert.Equal(
-            new[] { "Open", "Save", "SaveAll", "SaveAs", "WorkingDirectory", "Refresh", "Preview", "Validate", "Back", "Forward" },
+            new[] { "WorkingDirectory", "Refresh", "Open", "Save", "SaveAll", "SaveAs", "Preview", "Validate", "Back", "Forward" },
             bar.Items.OfType<ToolStripButton>().Select(item => item.Name));
+
+        // Directory selection/refresh belong ahead of the first document command.
+        Assert.Equal(
+            new[] { "WorkingDirectory", "Refresh", "|", "New", "Open", "|", "Save", "SaveAll", "SaveAs",
+                "|", "Preview", "Validate", "|", "Back", "Forward" },
+            bar.Items.Cast<ToolStripItem>().Select(item => item is ToolStripSeparator ? "|" : item.Name));
 
         var create = Assert.Single(bar.Items.OfType<ToolStripDropDownButton>());
         Assert.Equal("New", create.Name);
