@@ -382,7 +382,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public void ReloadSources()
     {
         ClearNextCycleProperties();
-        _animationSourceOwner = null;
+        _animationSourceDirectory = null;
         _packages.Clear();
         _preview.ClearSourceFrame();
 
