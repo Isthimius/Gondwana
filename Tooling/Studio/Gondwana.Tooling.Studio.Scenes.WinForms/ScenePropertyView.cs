@@ -54,9 +54,27 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
 
         public override object? GetEditor(Type editorBaseType)
         {
-            if (editorBaseType == typeof(UITypeEditor) && model is SceneLayerDefinition layer &&
-                Name is nameof(SceneLayerDefinition.Tiles) or nameof(SceneLayerDefinition.Sprites))
-                return new TrackedEditor(document, model, inner, new LayerCollectionEditor(PropertyType, document, layer, host));
+            if (editorBaseType == typeof(UITypeEditor) && !IsReadOnly)
+            {
+                string? title = Name switch
+                {
+                    nameof(SceneDefinition.CollisionGroups) => "Collision groups",
+                    nameof(SceneDefinition.CollisionProfiles) => "Collision profiles",
+                    nameof(SceneDefinition.Layers) => "Scene layers",
+                    nameof(SceneDefinition.TilesheetSources) => "Tilesheet sources",
+                    nameof(SceneDefinition.AnimationSources) => "Animation sources",
+                    nameof(SceneDefinition.SpriteSources) => "Sprite sources",
+                    nameof(SceneLayerDefinition.Tiles) => "Tiles",
+                    nameof(SceneLayerDefinition.Sprites) => "Sprite placements",
+                    _ => null
+                };
+
+                if (title is not null)
+                {
+                    var collection = new SceneCollectionEditor(PropertyType, title, document, model as SceneLayerDefinition, host);
+                    return new TrackedEditor(document, model, inner, collection);
+                }
+            }
 
             var editor = inner.GetEditor(editorBaseType);
             return editor is UITypeEditor ui && !IsReadOnly ? new TrackedEditor(document, model, inner, ui) : editor;

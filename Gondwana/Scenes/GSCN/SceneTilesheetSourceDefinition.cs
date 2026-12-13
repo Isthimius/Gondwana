@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
@@ -30,26 +31,36 @@ public sealed class SceneTilesheetSourceDefinition
     /// <summary>
     /// Gets or sets the tilesheet.
     /// </summary>
+    [Category("Identity")]
+    [Description("Name of the tilesheet used to look up frames in this scene.")]
     public string Tilesheet { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the kind.
     /// </summary>
+    [Category("Source")]
+    [Description("Choose a loose definition file or an entry inside a GAF archive.")]
     public SceneTilesheetSourceKind Kind { get; set; } = SceneTilesheetSourceKind.LooseDefinitionFile;
 
     /// <summary>
     /// Gets or sets the path to the loose GTS tilesheet definition.
     /// </summary>
+    [Category("Source")]
+    [Description("Path to the loose .gts file. Relative paths start in the scene's folder.")]
     public string? GtsPath { get; set; }
 
     /// <summary>
     /// Gets or sets the path to the containing assets file.
     /// </summary>
+    [Category("Source")]
+    [Description("Path to the GAF archive containing the packed .gts file.")]
     public string? AssetsFilePath { get; set; }
 
     /// <summary>
     /// Gets or sets the entry name inside the assets file.
     /// </summary>
+    [Category("Source")]
+    [Description("Name of the .gts entry inside the GAF archive, including any folders.")]
     public string? AssetEntryName { get; set; }
 
     /// <summary>
