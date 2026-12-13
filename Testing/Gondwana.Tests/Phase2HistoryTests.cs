@@ -351,7 +351,7 @@ public sealed class Phase2HistoryTests : IDisposable
 
         using var reopened = AnimationDocument.Open(moved);
         Assert.Equal("idle", reopened.Definition.NextCycleKey);
-        Assert.Collection(reopened.Definition.AnimationSources,
+        Assert.Collection(reopened.AnimationSources,
             source => Assert.Equal(loose.Path, reopened.ResolveReferencePath(source.GaniPath!)),
             source =>
             {
