@@ -18,10 +18,19 @@ public sealed partial class AnimationDefinitionSerializer
     {
         // GANI is the only native definition format with shared authoring sources.
         // Interpret them at the envelope level; retain the historical singleton shape for standalone cycles.
-        var root = JToken.Parse(json, new JsonLoadSettings
+        JObject root;
+
+        try
         {
-            DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
-        }) as JObject ?? throw new InvalidDataException("GANI document must be a JSON object.");
+            root = JToken.Parse(json, new JsonLoadSettings
+            {
+                DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
+            }) as JObject ?? throw new InvalidDataException("GANI document must be a JSON object.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException("Failed to deserialize GANI document.", ex);
+        }
 
         var definitions = root.Properties()
             .Where(property => string.Equals(property.Name, "Definitions", StringComparison.OrdinalIgnoreCase))
