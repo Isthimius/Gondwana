@@ -196,12 +196,13 @@ public sealed class Phase2HistoryTests : IDisposable
         Assert.Same(first, d.Definition.Frames[1]);
         Assert.Equal(.2, first.DurationSeconds);
         Assert.Equal(2, first.XTile);
-        var properties = new AnimationPropertyAdapter(d) { SelectedFrameIndex = 1 };
-        properties.DurationSeconds = null;
+        var properties = new AnimationPropertyAdapter(d);
+        d.Edit(first, "Change frame duration", () => first.DurationSeconds = null);
         Assert.Null(first.DurationSeconds);
         d.History.Undo();
         Assert.Equal(.2, first.DurationSeconds);
-        Assert.Throws<ArgumentOutOfRangeException>(() => properties.DurationSeconds = 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => properties.ThrottleTime = -1);
+        Assert.Throws<ArgumentOutOfRangeException>(() => properties.ThrottleTime = double.NaN);
         properties.ThrottleTime = .4;
         properties.CycleType = CycleType.PingPong;
         properties.HideTileOnCycleEnd = true;
