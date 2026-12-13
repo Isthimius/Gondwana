@@ -38,7 +38,7 @@ application places that control inside a DockPanelSuite document, and Gondwana S
 - The **Tilesheets** browser is shared with GSCN and shows a tree of tilesheets and regions. Select a region
   to browse its frames in a continuous, wrapping thumbnail grid beneath the tree.
   Thumbnails load on demand and are labeled with their zero-based region index.
-  Single-click a frame to inspect its read-only **Frame** pane and **Preview**;
+  Single-click a source frame to inspect its inherited GTS metadata in **Frame** and **Preview**;
   double-click the thumbnail or preview to append it. The **Add** action performs
   the same append explicitly. Keyboard selection and frame drag-and-drop are supported.
 - Double-click a tilesheet or region in the Tilesheets tree to open its GTS editor. In Animations, double-click an **external** GANI file or member to open it. Double-click a **(self)** member to select it in the current editor. Studio reuses open tabs, including for packed entries.
@@ -46,16 +46,19 @@ application places that control inside a DockPanelSuite document, and Gondwana S
   and effective collision values, identifying region defaults and per-frame overrides.
   Definition, Region, Coordinates, Geometry, Collision and Mask categories match the
   GTS inspectors. Compound values expand into their components, including collision
-  insets and mask RGBA; every field remains read-only, including expanded children.
-  It follows the frame shown during playback, restart, and manual stepping.
-  Edit these inherited settings in the GTS editor; browsing does not modify the GANI.
+  insets and mask RGBA; those GTS metadata fields remain read-only.
+  When inspecting an animation-sequence frame, **Selected frame → DurationSeconds** is editable:
+  enter a positive decimal number of seconds or clear the field to inherit Throttle time.
+  The Frame pane follows playback, restart, manual stepping and selected animation frames.
+  Edit inherited source settings in the GTS editor; only DurationSeconds modifies the GANI.
 - The sequence panel provides **Add**, **Remove**, **Up**, and **Down** actions.
 - **Animations** displays the current GANI document first as `filename.gani (self)`, with all its
   cycle members beneath it, followed by external GANI sources. Double-click a local member to
   select it; the Remove source action affects only external references. Add a loose GANI file,
   pick a member from a GAF, or drag an animation from the Working Directory.
 - **Animation** edits the GANI key, throttle, cycle type, hide-on-end flag and
-  next-cycle key. **Next cycle key** offers an image-and-text dropdown of the current
+  next-cycle key. Throttle time accepts non-negative decimal seconds; clearing the
+  field automatically sets it to 0 rather than storing null. **Next cycle key** offers an image-and-text dropdown of the current
   document's animations and its declared animation sources, with a first-frame thumbnail in the list and selected value.
   Clear the key or choose **(self)** to retain the existing self behavior; the empty value
   displays as `(self)` beside its thumbnail. A literal cycle key named `(self)` is displayed
