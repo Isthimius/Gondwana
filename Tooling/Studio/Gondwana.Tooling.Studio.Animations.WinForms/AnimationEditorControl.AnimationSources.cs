@@ -144,6 +144,19 @@ public sealed partial class AnimationEditorControl
         edit.Commit();
     }
 
+    /// <summary>Mirrors the active Definition in the (self) tree without navigating external GANI nodes.</summary>
+    private void SyncSelectedAnimationNode()
+    {
+        var self = _animationSourceTree.Nodes.Cast<TreeNode>()
+            .FirstOrDefault(node => node.Name == "self");
+        var selected = self?.Nodes.Cast<TreeNode>()
+            .FirstOrDefault(node => ReferenceEquals(node.Tag, Document.SelectedDefinition));
+
+        // AfterSelect only switches definitions when they differ, so this does not re-enter navigation.
+        if (selected is not null && !ReferenceEquals(_animationSourceTree.SelectedNode, selected))
+            _animationSourceTree.SelectedNode = selected;
+    }
+
     private void RefreshAnimationSources()
     {
         string selfSourceText = Document.PackedLocation is { } packed
@@ -258,5 +271,7 @@ public sealed partial class AnimationEditorControl
         {
             _animationSourceTree.EndUpdate();
         }
+
+        SyncSelectedAnimationNode();
     }
 }
