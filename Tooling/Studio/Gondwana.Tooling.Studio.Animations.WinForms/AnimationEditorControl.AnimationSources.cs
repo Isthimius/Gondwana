@@ -246,7 +246,9 @@ public sealed partial class AnimationEditorControl
                         ImageKey = "animation",
                         SelectedImageKey = "animation",
                         Tag = entry,
-                        ToolTipText = entry.Error ?? root.ToolTipText
+                        ToolTipText = entry.Error ?? (selfKeys.Contains(key, StringComparer.OrdinalIgnoreCase)
+                            ? "Duplicate key in the current GANI. The local cycle takes precedence; rename the external key to use it separately."
+                            : root.ToolTipText)
                     });
                 }
 
