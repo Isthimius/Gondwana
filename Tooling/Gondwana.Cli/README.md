@@ -904,7 +904,6 @@ file extensions (without a leading dot):
   "Image":  ["png", "jpg", "jpeg", "bmp", "gif", "webp", "tiff", "ico"],
   "Audio":  ["wav", "mp3", "ogg", "flac", "aac", "wma", "mid", "midi"],
   "Video":  ["mp4", "avi", "mkv", "mov", "wmv", "webm", "m4v"],
-  "Cursor": ["cur", "ani"],
   "Font":   ["ttf", "otf", "woff", "woff2"],
   "Svg":    ["svg"]
 }

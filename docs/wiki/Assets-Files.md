@@ -117,7 +117,6 @@ The current `AssetTypes` categories are:
 | `Image` | Raster image resources |
 | `Audio` | Audio resources |
 | `Video` | Native desktop playback through optional `Gondwana.Video` |
-| `Cursor` | Cursor resources; currently not supported |
 | `Font` | Font resources |
 | `Misc` | General miscellaneous data; currently not directly interpreted by the engine |
 | `Svg` | Scalable vector graphics |
@@ -126,6 +125,8 @@ The current `AssetTypes` categories are:
 | `AnimationDefinition` | Gondwana `.gani` animation definitions |
 | `AudioDefinition` | Gondwana `.gsnd` sound collections |
 | `SpriteDefinition` | Gondwana `.gspr` sprite collections (numeric value 11) |
+
+Files ending in `.cur` or `.ani` are packed as `Misc` by default. To migrate an older GAF containing `Cursor_` entries, extract those files with a ZIP tool or the previous CLI and repack them as `Misc`. Preserve their entry names, choosing a new name if a `Misc` entry already uses one. Remove the `Cursor` key from any custom `gondwana-asset-types.json`.
 
 The type is primarily classification metadata.
 

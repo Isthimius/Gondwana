@@ -21,10 +21,7 @@ public enum AssetTypes
     /// </summary>
     Video = 2,
 
-    /// <summary>
-    /// Mouse cursor; not currently supported
-    /// </summary>
-    Cursor = 3,
+    // Value 3 was used by the retired Cursor type and must remain unassigned.
 
     /// <summary>
     /// Specifies that the content type is a font.

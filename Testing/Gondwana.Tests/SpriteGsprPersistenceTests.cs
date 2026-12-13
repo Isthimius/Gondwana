@@ -420,7 +420,7 @@ public sealed class SpriteGsprPersistenceTests
             Assert.Equal("actors", SpriteDefinitionSerializer.Instance.Load(input).Key);
             Assert.True(input.CanRead);
             Assert.Equal(11, (int)AssetTypes.SpriteDefinition);
-            Assert.Equal(Enumerable.Range(0, 12), Enum.GetValues<AssetTypes>().Select(value => (int)value));
+            Assert.Equal([0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11], Enum.GetValues<AssetTypes>().Select(value => (int)value));
         }
         finally
         {

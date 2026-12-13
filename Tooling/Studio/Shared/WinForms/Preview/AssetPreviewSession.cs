@@ -429,9 +429,9 @@ internal sealed class AssetPreviewSession : IDisposable
 
         string extension = Path.GetExtension(resource.EntryName ?? resource.Path).ToLowerInvariant();
 
-        if (resource.AssetType is AssetTypes.Image or AssetTypes.Cursor)
+        if (resource.AssetType == AssetTypes.Image)
         {
-            if (extension is ".ico" or ".cur")
+            if (extension == ".ico")
             {
                 using var stream = _resolver.Open(resource, resource.AssetType);
                 using var icon = new Icon(stream);

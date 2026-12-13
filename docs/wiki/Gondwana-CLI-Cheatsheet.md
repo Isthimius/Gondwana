@@ -284,7 +284,7 @@ Lists each entry's native asset type, stored name/path, and uncompressed byte co
 | Argument / Option | Short | Description |
 |---|---|---|
 | `<file>` | | **Required.** Asset bundle to list. |
-| `--type <name>` | `-t` | Filter by `Image`, `Audio`, `Video`, `Font`, `Cursor`, `Svg`, or `Misc`. |
+| `--type <name>` | `-t` | Filter by `Image`, `Audio`, `Video`, `Font`, `Svg`, or `Misc`. |
 | `--password <value>` | `-p` | Password required for a protected or encrypted bundle. |
 
 **Examples**
@@ -922,13 +922,12 @@ Example `gondwana-asset-types.json`:
   "Image":  ["png", "jpg", "jpeg", "bmp", "gif", "webp", "tiff", "ico"],
   "Audio":  ["wav", "mp3", "ogg", "flac", "aac", "wma", "mid", "midi"],
   "Video":  ["mp4", "avi", "mkv", "mov", "wmv", "webm", "m4v"],
-  "Cursor": ["cur", "ani"],
   "Font":   ["ttf", "otf", "woff", "woff2"],
   "Svg":    ["svg"]
 }
 ```
 
-Valid type names match the `AssetTypes` enum: `Image`, `Audio`, `Video`, `Font`, `Cursor`, `Svg`, `Misc`, `TilesheetDefinition`, `AnimationDefinition`, `SceneDefinition`, `SpriteDefinition`, and `AudioDefinition`.
+Valid type names match the `AssetTypes` enum: `Image`, `Audio`, `Video`, `Font`, `Svg`, `Misc`, `TilesheetDefinition`, `AnimationDefinition`, `SceneDefinition`, `SpriteDefinition`, and `AudioDefinition`.
 
 ---
 

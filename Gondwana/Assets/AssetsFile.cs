@@ -398,6 +398,9 @@ public sealed class AssetsFile : IDisposable
     /// <exception cref="ArgumentException">Thrown if <paramref name="name"/> is null or empty.</exception>
     public void Add(AssetTypes type, string name, Stream stream)
     {
+        if (type == AssetsFileEntry.RetiredCursorType)
+            throw new ArgumentOutOfRangeException(nameof(type), type, "The Cursor asset type was retired. Use Misc.");
+
         if (stream == null)
             throw new ArgumentNullException(nameof(stream));
 

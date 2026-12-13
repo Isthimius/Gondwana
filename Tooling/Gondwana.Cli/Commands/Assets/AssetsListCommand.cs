@@ -23,7 +23,7 @@ internal sealed class AssetsListCommand : Command<AssetsListCommand.Settings>
         /// Gets or sets the type filter.
         /// </summary>
         [CommandOption("-t|--type")]
-        [Description("Filter by asset type (e.g. Image, Audio, Video, Font, Cursor, Svg, Misc).")]
+        [Description("Filter by asset type (e.g. Image, Audio, Video, Font, Svg, Misc).")]
         public string? TypeFilter { get; init; }
 
         /// <summary>

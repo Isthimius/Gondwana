@@ -16,7 +16,7 @@ public sealed partial class CompositionTests
         {
             AssetTypes.TilesheetDefinition, AssetTypes.AnimationDefinition,
             AssetTypes.SceneDefinition, AssetTypes.SpriteDefinition, AssetTypes.AudioDefinition,
-            AssetTypes.Image, AssetTypes.Audio, AssetTypes.Video, AssetTypes.Cursor, AssetTypes.Font,
+            AssetTypes.Image, AssetTypes.Audio, AssetTypes.Video, AssetTypes.Font,
             AssetTypes.Svg, AssetTypes.Misc, (AssetTypes)999
         };
 
@@ -98,7 +98,7 @@ public sealed partial class CompositionTests
         Assert.Equal(4, groups[1].Nodes.Count);
         Assert.Equal(2, groups[1].Nodes[2].Nodes.Count);
         Assert.Equal(4, groups[6].Nodes.Count);
-        Assert.Equal(8, groups[6].Nodes[2].Nodes.Count);
+        Assert.Equal(7, groups[6].Nodes[2].Nodes.Count);
 
         var sameNames = groups[1].Nodes.Cast<TreeNode>().Skip(2).SelectMany(n => n.Nodes.Cast<TreeNode>())
             .Select(node => (PackedAssetNodeIdentity)node.Tag!).Where(entry => entry.EntryName == "nested/same.gts")
