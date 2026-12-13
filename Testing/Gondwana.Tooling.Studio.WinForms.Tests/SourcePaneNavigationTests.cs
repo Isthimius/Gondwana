@@ -54,10 +54,16 @@ public sealed partial class CompositionTests
         switch (format)
         {
             case "gani":
-                AnimationDefinitionSerializer.Instance.Save(owner, new AnimationDefinition
+                AnimationDefinitionSerializer.Instance.SaveDocument(owner, new AnimationDefinitionDocument
                 {
-                    Key = "owner",
-                    TilesheetSources = [packed ? AnimationTilesheetSourceDefinition.Packed("terrain", archive, sheetEntry) : AnimationTilesheetSourceDefinition.Loose("terrain", gts)],
+                    Definitions =
+                    [
+                        new AnimationDefinition
+                        {
+                            Key = "owner",
+                            TilesheetSources = [packed ? AnimationTilesheetSourceDefinition.Packed("terrain", archive, sheetEntry) : AnimationTilesheetSourceDefinition.Loose("terrain", gts)]
+                        }
+                    ],
                     AnimationSources = [packed ? AnimationCycleSourceDefinition.Packed("swim", archive, cycleEntry) : AnimationCycleSourceDefinition.Loose("swim", gani)]
                 });
                 break;
