@@ -34,7 +34,6 @@ public sealed partial class AnimationEditorControl
         AccessibleName = "Animation sources and keys"
     };
 
-    private AnimationDefinition? _animationSourceOwner;
     private string? _animationSourceDirectory;
     private string? _animationDropError;
     private AnimationSourceEntry[] _animationSources = [];
@@ -52,7 +51,7 @@ public sealed partial class AnimationEditorControl
         };
         NavigationSizing.Attach(_animationSourceTree, AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages);
         SourcePaneDrop.Attach(_animationSourceTree, AssetTypes.AnimationDefinition, _packages,
-            () => CaptureSourceDropTarget(() => Definition.AnimationSources),
+            () => CaptureSourceDropTarget(() => Document.AnimationSources),
             (address, resolver, ready) =>
             {
                 var member = resolver.LoadAnimation(address.Resource, address.Member);
@@ -98,7 +97,7 @@ public sealed partial class AnimationEditorControl
         }
     }
 
-    /// <summary>Adds the members of loose GANI files to the selected animation's next-cycle sources.</summary>
+    /// <summary>Adds the members of loose GANI files to this document's shared next-cycle sources.</summary>
     public void AddAnimationSources(IEnumerable<string> paths)
     {
         using var edit = Document.History.BeginTransaction("Add animation sources");
@@ -151,17 +150,16 @@ public sealed partial class AnimationEditorControl
         var selfDefinitions = Document.Definitions.ToArray();
         var selfKeys = selfDefinitions.Select(member => member.Key).ToArray();
 
-        if (ReferenceEquals(_animationSourceOwner, Definition) && _animationSourceDirectory == Document.BaseDirectory &&
+        if (_animationSourceDirectory == Document.BaseDirectory &&
             _selfSourceText == selfSourceText && _selfDefinitions.SequenceEqual(selfDefinitions) &&
             _selfAnimationKeys.SequenceEqual(selfKeys) &&
-            Definition.AnimationSources.Select(AnimationSourceSnapshot.Capture).SequenceEqual(_animationSources.Select(entry => entry.Snapshot)))
+            Document.AnimationSources.Select(AnimationSourceSnapshot.Capture).SequenceEqual(_animationSources.Select(entry => entry.Snapshot)))
             return;
 
         var resolver = new AuthoringResourceResolver(_packages);
-        var owner = Definition;
         var directory = Document.BaseDirectory;
         var membersByResource = new Dictionary<AuthoringResource, ILookup<string, AnimationDefinition>>();
-        var entries = owner.AnimationSources.Select(reference =>
+        var entries = Document.AnimationSources.Select(reference =>
         {
             AuthoringResource? resource = null;
 
@@ -188,7 +186,6 @@ public sealed partial class AnimationEditorControl
             }
         }).ToArray();
 
-        _animationSourceOwner = owner;
         _animationSourceDirectory = directory;
         _animationSources = entries;
         _selfSourceText = selfSourceText;
