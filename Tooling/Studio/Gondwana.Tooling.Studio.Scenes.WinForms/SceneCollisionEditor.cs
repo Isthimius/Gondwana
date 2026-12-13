@@ -42,7 +42,11 @@ internal sealed class SceneCollisionEditor(SceneDocument document, SceneEditorCo
         private readonly ComboBox _group = new() { AccessibleName = "Collision group", Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly CheckedListBox _targets = new()
         {
-            AccessibleName = "Collides with", Dock = DockStyle.Fill, IntegralHeight = false, CheckOnClick = true, HorizontalScrollbar = true
+            AccessibleName = "Collides with",
+            Dock = DockStyle.Fill,
+            IntegralHeight = false,
+            CheckOnClick = true,
+            HorizontalScrollbar = true
         };
         private readonly CheckBox _all = new() { Text = "All groups", AutoSize = true };
         private readonly Button _restore = new() { Text = "Restore built-in settings", AutoSize = true };
@@ -155,7 +159,7 @@ internal sealed class SceneCollisionEditor(SceneDocument document, SceneEditorCo
             Section("Collision");
             Field("Collision group", _group, "Tiles and sprites using this profile belong to the selected group.");
             Field("", _all, "Include every group, even groups added later. Clear this option to use the individual selections again.");
-            Field("Collides with", _targets, "Check the groups to test for collisions. Leave all unchecked to target no groups.", expand: true);
+            Field("Collides with", _targets, "Both profiles must allow each other’s group. Leave all unchecked to target no groups.", expand: true);
             Field("", _restore, "Remove this scene’s changes to the built-in profile.");
             if (!_profiles)
                 foreach (Control control in fields.Controls)

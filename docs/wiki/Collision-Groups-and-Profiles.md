@@ -73,7 +73,7 @@ goblinTemplate.CollisionProfileName = "Enemy";
 goblinTemplate.CollisionsEnabled = true;
 
 // Or change an existing sprite's assignment:
-goblinSprite.CollisionProfileName = "Enemy";
+goblinSprite.SetCollisionProfile("Enemy");
 ~~~
 
 A profile can reuse a built-in group, and a custom group need not have a same-named profile. Creating a group does not automatically amend other profiles' CollidesWith lists.

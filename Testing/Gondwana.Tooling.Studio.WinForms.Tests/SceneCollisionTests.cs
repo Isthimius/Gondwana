@@ -76,8 +76,7 @@ public sealed partial class CompositionTests
         Inspect("CollisionGroups", dialog => Assert.Single(Members(dialog).Items.Cast<object>(), row => row.ToString() == "Enemies · Custom"));
         Inspect("CollisionProfiles", dialog =>
         {
-            var list = Members(dialog);
-            list.SelectedItem = Assert.Single(list.Items.Cast<object>(), row => row.ToString() == "EnemySensor · Custom");
+            SelectProfile(dialog);
             Assert.Equal("Enemies", Descendants(dialog).OfType<ComboBox>().Single().SelectedItem);
             Assert.False(Descendants(dialog).OfType<CheckBox>().Single().Checked);
             Assert.Equal("Actors", Assert.Single(Descendants(dialog).OfType<CheckedListBox>().Single().CheckedItems.Cast<string>()));
@@ -87,12 +86,56 @@ public sealed partial class CompositionTests
         Assert.Equal("EnemySensor", first.PropertyDescriptor.GetValue(first.Instance));
         Assert.True(first.PropertyDescriptor.CanResetValue(first.Instance));
         first.PropertyDescriptor.ResetValue(first.Instance);
+        Inspect("CollisionProfiles", dialog =>
+        {
+            SelectProfile(dialog);
+            Descendants(dialog).OfType<CheckBox>().Single().Checked = true;
+        });
         SaveAndClose();
         editor = Open();
         AssertInherited(0);
         AssertInherited(1);
         Assert.Equal("Enemies", Assert.Single(editor.Document.Definition.CollisionGroups));
         Assert.Equal("EnemySensor", Assert.Single(editor.Document.Definition.CollisionProfiles).Name);
+
+        Inspect("CollisionGroups", dialog => Add(dialog, "Newcomers"));
+        Inspect("CollisionProfiles", dialog =>
+        {
+            SelectProfile(dialog);
+            var all = Descendants(dialog).OfType<CheckBox>().Single();
+            var targets = Descendants(dialog).OfType<CheckedListBox>().Single();
+            Assert.True(all.Checked);
+            Assert.False(targets.Enabled);
+            Assert.Contains("Newcomers", targets.Items.Cast<string>());
+            all.Checked = false;
+            Assert.Equal("Actors", Assert.Single(targets.CheckedItems.Cast<string>()));
+        });
+
+        Inspect("CollisionProfiles", dialog =>
+        {
+            var list = Members(dialog);
+            list.SelectedItem = Assert.Single(list.Items.Cast<object>(), row => row.ToString() == "Actor · Built-in");
+            var targets = Descendants(dialog).OfType<CheckedListBox>().Single();
+            targets.SetItemChecked(targets.Items.IndexOf("Enemies"), true);
+            Assert.Equal("Actor · Built-in · overridden", list.SelectedItem!.ToString());
+        });
+        var actor = Assert.Single(editor.Document.Definition.CollisionProfiles, profile => profile.Name == "Actor");
+        Assert.Contains("Enemies", actor.CollidesWith);
+        Assert.Contains("Actors", actor.CollidesWith);
+        Inspect("CollisionProfiles", dialog =>
+        {
+            var list = Members(dialog);
+            list.SelectedItem = Assert.Single(list.Items.Cast<object>(), row => row.ToString() == "Actor · Built-in · overridden");
+            Descendants(dialog).OfType<Button>().Single(button => button.Text == "Restore built-in settings").PerformClick();
+            Assert.Equal("Actor · Built-in", list.SelectedItem!.ToString());
+        });
+        Assert.Equal("EnemySensor", Assert.Single(editor.Document.Definition.CollisionProfiles).Name);
+
+        static void SelectProfile(Form dialog)
+        {
+            var list = Members(dialog);
+            list.SelectedItem = Assert.Single(list.Items.Cast<object>(), row => row.ToString() == "EnemySensor · Custom");
+        }
 
         SceneEditorControl Open()
         {

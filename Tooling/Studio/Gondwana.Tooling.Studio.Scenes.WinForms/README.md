@@ -360,6 +360,12 @@ group**, and check `Actors` under **Collides with**. With no checks, the
 profile targets no groups. **All groups** includes groups added later.
 Clearing it restores the individual selections.
 
+For `EnemySensor` and `Actor` to interact, edit `Actor` in this scene and
+check `Enemies` under **Collides with**. Keep its other selections.
+The row now reads **Actor · Built-in · overridden**. Both profiles must
+allow the other’s group. The profile controls filtering. Set collision
+enablement and collision type separately.
+
 Select the profile on a layer, tile, or sprite placement. **Use layer default**
 clears a tile’s assignment. **Use sprite manager default** explicitly clears
 the placement’s profile. The reset arrow restores the template’s profile.

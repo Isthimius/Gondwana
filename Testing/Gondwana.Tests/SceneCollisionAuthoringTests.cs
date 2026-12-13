@@ -143,6 +143,16 @@ public sealed class SceneCollisionAuthoringTests : IDisposable
         var runtime = new CollisionProfile(profile.Name, profile.CollisionGroup, profile.CollidesWith, profile.CollidesWithAll);
         Assert.NotEqual(0, runtime.ResolveCollidesWith(registry) & registry.Get("Newcomers"));
 
+        var resetLayer = reset.Definition.Layers[0];
+        reset.UpdatePlacement(resetLayer, resetLayer, resetLayer.Sprites[0], new() { Overrides = new() { CollisionProfileName = null } });
+        Save(reset);
+        Assert.Equal(JTokenType.Null, ReadScene().SelectToken("Layers[0].Sprites[0].Overrides.CollisionProfileName")!.Type);
+        using var explicitDefault = Open();
+        var placements = explicitDefault.Definition.Layers[0].Sprites;
+        Assert.True(placements[0].Overrides!.CollisionProfileNameSpecified);
+        Assert.Null(placements[0].Overrides!.CollisionProfileName);
+        Assert.Null(placements[1].Overrides);
+
         void Save(SceneDocument document)
         {
             if (!packed)

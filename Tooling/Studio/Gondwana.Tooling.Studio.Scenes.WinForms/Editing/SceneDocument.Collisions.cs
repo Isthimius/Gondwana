@@ -29,8 +29,10 @@ internal sealed class SceneCollisionRules(SceneDocument document, Func<string?, 
         var profile = StandardProfiles.Get(name);
         return new()
         {
-            Name = profile.Name, CollisionGroup = profile.CollisionGroup,
-            CollidesWith = profile.CollidesWith.ToList(), CollidesWithAll = profile.CollidesWithAll
+            Name = profile.Name,
+            CollisionGroup = profile.CollisionGroup,
+            CollidesWith = profile.CollidesWith.ToList(),
+            CollidesWithAll = profile.CollidesWithAll
         };
     }
 
@@ -115,8 +117,10 @@ internal sealed class SceneCollisionRules(SceneDocument document, Func<string?, 
 
         var replacement = new SceneCollisionProfileDefinition
         {
-            Name = name, CollisionGroup = rules.CollisionGroup,
-            CollidesWith = rules.CollidesWith.Distinct(Names).ToList(), CollidesWithAll = rules.CollidesWithAll
+            Name = name,
+            CollisionGroup = rules.CollisionGroup,
+            CollidesWith = rules.CollidesWith.Distinct(Names).ToList(),
+            CollidesWithAll = rules.CollidesWithAll
         };
         using var edit = document.History.BeginTransaction("Edit collision profile");
         if (previous is not null && previous != name)
@@ -188,15 +192,15 @@ internal sealed class SceneCollisionRules(SceneDocument document, Func<string?, 
     {
         var known = Profiles(_scene).ToHashSet(Names);
         foreach (var layer in _scene.Layers)
-        foreach (var sprite in layer.Sprites)
-        {
-            bool inherits = sprite.Overrides?.CollisionProfileNameSpecified != true;
-            string? name = inherits ? templateProfile?.Invoke(sprite.TemplateKey) : sprite.Overrides!.CollisionProfileName;
-            if (!string.IsNullOrWhiteSpace(name) && !known.Contains(name))
-                yield return $"Layer '{layer.ID}', sprite '{sprite.Nickname ?? sprite.TemplateKey}' ({sprite.Id}) " +
-                    (inherits ? $"inherits unknown collision profile '{name}' from '{sprite.TemplateKey}'. " :
-                        $"uses unknown collision profile '{name}'. ") +
-                    "Add the profile to this scene or select a different profile for this placement.";
-        }
+            foreach (var sprite in layer.Sprites)
+            {
+                bool inherits = sprite.Overrides?.CollisionProfileNameSpecified != true;
+                string? name = inherits ? templateProfile?.Invoke(sprite.TemplateKey) : sprite.Overrides!.CollisionProfileName;
+                if (!string.IsNullOrWhiteSpace(name) && !known.Contains(name))
+                    yield return $"Layer '{layer.ID}', sprite '{sprite.Nickname ?? sprite.TemplateKey}' ({sprite.Id}) " +
+                        (inherits ? $"inherits unknown collision profile '{name}' from '{sprite.TemplateKey}'. " :
+                            $"uses unknown collision profile '{name}'. ") +
+                        "Add the profile to this scene or select a different profile for this placement.";
+            }
     }
 }
