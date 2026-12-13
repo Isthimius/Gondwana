@@ -79,8 +79,8 @@ var NAVTREEINDEX =
 "classGondwana_1_1Widgets_1_1WidgetInputRouter.html#a49686e358147015b3e1877d7e7b072a8",
 "functions_func_p.html",
 "interfaceGondwana_1_1Input_1_1Touch_1_1ITouchInput.html#a2ac3d2b2d2a4d89e0f83b338e761ed97",
-"namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864afe5c3684dce76cdd9f7f42430868aa74",
-"namespaceGondwana_1_1Timers.html",
+"namespaceGondwana_1_1Blazor_1_1Input_1_1Mouse.html",
+"namespaceGondwana_1_1Timers.html#a9719fea9a031c57c60c092f3ac64af41",
 "structGondwana_1_1Physics_1_1Collisions_1_1Aabb.html#a45d5f8cce0a3a20fa5839e7d6698ea08"
 ];
 
