@@ -110,6 +110,14 @@ public sealed partial class AnimationEditorTests
             tree.SelectedNode = externalRoot.Nodes[0];
             Application.DoEvents();
             Assert.Same(secondLocal, document.Definition);
+            ResourceAddress? opened = null;
+            editor.OpenSourceRequested += address => opened = address;
+            typeof(TreeView).GetMethod("OnNodeMouseDoubleClick", PrivateInstance)!.Invoke(tree,
+            [
+                new TreeNodeMouseClickEventArgs(externalRoot.Nodes[0], MouseButtons.Left, 2, 0, 0)
+            ]);
+            Assert.Equal("actor.idle", opened?.Member);
+            Assert.Same(secondLocal, document.Definition);
 
             int count = document.AnimationSources.Count;
             var remove = typeof(AnimationEditorControl).GetMethod("RemoveSelectedAnimationSources", PrivateInstance)!;
