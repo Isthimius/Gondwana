@@ -145,15 +145,15 @@ public sealed class ProjectDiagnosticsScanner
                     break;
 
                 case ".gani":
-                    foreach (var animation in AnimationDefinitionSerializer.Instance.LoadAll(path))
                     {
-                        member = animation.Key;
+                        var document = AnimationDefinitionSerializer.Instance.LoadDocument(path);
                         loaded = true;
-                        Validate(AnimationDefinitionValidator.Validate(animation));
+                        member = "(document)";
+                        Validate(AnimationDefinitionSerializer.Instance.ValidateDocument(document));
 
-                        for (int i = 0; i < animation.AnimationSources.Count; i++)
+                        for (int i = 0; i < document.AnimationSources.Count; i++)
                         {
-                            var source = animation.AnimationSources[i];
+                            var source = document.AnimationSources[i];
 
                             Source(
                                 $"AnimationSources[{i}]",
@@ -165,22 +165,27 @@ public sealed class ProjectDiagnosticsScanner
                                 "GaniPath");
                         }
 
-                        for (int i = 0; i < animation.TilesheetSources.Count; i++)
+                        foreach (var animation in document.Definitions)
                         {
-                            var source = animation.TilesheetSources[i];
+                            member = animation.Key;
 
-                            Source(
-                                $"TilesheetSources[{i}]",
-                                (int)source.Kind,
-                                source.GtsPath,
-                                source.AssetsFilePath,
-                                source.AssetEntryName,
-                                AssetTypes.TilesheetDefinition,
-                                "GtsPath");
+                            for (int i = 0; i < animation.TilesheetSources.Count; i++)
+                            {
+                                var source = animation.TilesheetSources[i];
+
+                                Source(
+                                    $"TilesheetSources[{i}]",
+                                    (int)source.Kind,
+                                    source.GtsPath,
+                                    source.AssetsFilePath,
+                                    source.AssetEntryName,
+                                    AssetTypes.TilesheetDefinition,
+                                    "GtsPath");
+                            }
                         }
-                    }
 
-                    break;
+                        break;
+                    }
 
                 case ".gscn":
                     foreach (var scene in SceneDefinitionSerializer.Instance.LoadAll(path))
