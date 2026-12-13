@@ -38,6 +38,7 @@ var classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializ
     [ "SaveAll", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html#a9b54cef5111d21c74305c3ff2faf0946", null ],
     [ "SaveAll", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html#ae06a09a9db1f709f43f5dd293ebc28a1", null ],
     [ "SaveDocument", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html#a42fc38381eb5f8efc689d8f66b71b27f", null ],
+    [ "SaveDocument", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html#a9fd5126007558eaa32d0e0ef2e84ae7b", null ],
     [ "ToAllCycles", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html#a9229228bb35886404b908f501866f473", null ],
     [ "ToAllCycles", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html#a65ba1de1318b856a9239e38ed3bdd0c2", null ],
     [ "ToCycle", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSerializer.html#aeea2d10828115a49b1d34be948d90f99", null ],

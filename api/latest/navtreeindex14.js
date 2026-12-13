@@ -1,5 +1,9 @@
 var NAVTREEINDEX14 =
 {
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a1c351e3eb03c183ea9c43afbdf35f52d":[1,0,0,10,3,0,4,2],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a2694933ed889b27591bec7e2eda69a2a":[0,0,0,11,4,0,4,4],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a2694933ed889b27591bec7e2eda69a2a":[1,0,0,10,3,0,4,4],
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a30d3ec3322e7ebd88d0e5b2b5e855b28":[0,0,0,11,4,0,4,1],
 "classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a30d3ec3322e7ebd88d0e5b2b5e855b28":[1,0,0,10,3,0,4,1],
 "classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a4cac4780bcd33199ab7644d7204c1427":[0,0,0,11,4,0,4,3],
 "classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a4cac4780bcd33199ab7644d7204c1427":[1,0,0,10,3,0,4,3],
@@ -245,9 +249,5 @@ var NAVTREEINDEX14 =
 "classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html#aeb71bc24fcba76bcc7f06be7f54041d8":[1,0,0,13,0,0,4],
 "classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html#aec9089b369950756218d786c83a59af5":[0,0,0,14,0,0,5],
 "classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html#aec9089b369950756218d786c83a59af5":[1,0,0,13,0,0,5],
-"classGondwana_1_1Rendering_1_1Backbuffers_1_1BitmapBackbuffer.html":[0,0,0,14,0,1],
-"classGondwana_1_1Rendering_1_1Backbuffers_1_1BitmapBackbuffer.html":[1,0,0,13,0,1],
-"classGondwana_1_1Rendering_1_1Backbuffers_1_1BitmapBackbuffer.html#a46d0d4e0a8d498d0dafccd4901f7469a":[0,0,0,14,0,1,0],
-"classGondwana_1_1Rendering_1_1Backbuffers_1_1BitmapBackbuffer.html#a46d0d4e0a8d498d0dafccd4901f7469a":[1,0,0,13,0,1,0],
-"classGondwana_1_1Rendering_1_1Backbuffers_1_1BitmapBackbuffer.html#a873e1877ec919116b1c80105a43a1182":[0,0,0,14,0,1,3]
+"classGondwana_1_1Rendering_1_1Backbuffers_1_1BitmapBackbuffer.html":[0,0,0,14,0,1]
 };

@@ -1,5 +1,9 @@
 var NAVTREEINDEX13 =
 {
+"classGondwana_1_1Hosting_1_1GameHostBase.html#af4aac743545c0e74b854d768b69167e5":[1,0,0,9,0,15],
+"classGondwana_1_1Hosting_1_1GameHostBase.html#afabc3777509a50b9ab4a3628561fbcdd":[0,0,0,10,0,7],
+"classGondwana_1_1Hosting_1_1GameHostBase.html#afabc3777509a50b9ab4a3628561fbcdd":[1,0,0,9,0,7],
+"classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonDownEventArgs.html":[0,0,0,11,0,1],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonDownEventArgs.html":[1,0,0,10,0,1],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonDownEventArgs.html#a56cfbe65b59fcaae0fa885031b9ca7fe":[0,0,0,11,0,1,2],
 "classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonDownEventArgs.html#a56cfbe65b59fcaae0fa885031b9ca7fe":[1,0,0,10,0,1,2],
@@ -245,9 +249,5 @@ var NAVTREEINDEX13 =
 "classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html":[1,0,0,10,3,0,4],
 "classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a004979294e9114ade9b0d956075185ae":[0,0,0,11,4,0,4,0],
 "classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a004979294e9114ade9b0d956075185ae":[1,0,0,10,3,0,4,0],
-"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a1c351e3eb03c183ea9c43afbdf35f52d":[0,0,0,11,4,0,4,2],
-"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a1c351e3eb03c183ea9c43afbdf35f52d":[1,0,0,10,3,0,4,2],
-"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a2694933ed889b27591bec7e2eda69a2a":[0,0,0,11,4,0,4,4],
-"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a2694933ed889b27591bec7e2eda69a2a":[1,0,0,10,3,0,4,4],
-"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a30d3ec3322e7ebd88d0e5b2b5e855b28":[0,0,0,11,4,0,4,1]
+"classGondwana_1_1Input_1_1Touch_1_1Gestures_1_1SwipeGestureRecognizer.html#a1c351e3eb03c183ea9c43afbdf35f52d":[0,0,0,11,4,0,4,2]
 };

@@ -1,5 +1,9 @@
 var NAVTREEINDEX26 =
 {
+"functions_func_l.html":[1,3,1,11],
+"functions_func_m.html":[1,3,1,12],
+"functions_func_n.html":[1,3,1,13],
+"functions_func_o.html":[1,3,1,14],
 "functions_func_p.html":[1,3,1,15],
 "functions_func_q.html":[1,3,1,16],
 "functions_func_r.html":[1,3,1,17],
@@ -245,9 +249,5 @@ var NAVTREEINDEX26 =
 "interfaceGondwana_1_1Input_1_1Touch_1_1ITouchAdapter.html#ab5c0a640fe532d440668eb76b336e450":[1,0,0,10,3,1,1],
 "interfaceGondwana_1_1Input_1_1Touch_1_1ITouchAdapter.html#ac7695647a22e9906a73a50121220589e":[0,0,0,11,4,1,0],
 "interfaceGondwana_1_1Input_1_1Touch_1_1ITouchAdapter.html#ac7695647a22e9906a73a50121220589e":[1,0,0,10,3,1,0],
-"interfaceGondwana_1_1Input_1_1Touch_1_1ITouchInput.html":[0,0,0,11,4,2],
-"interfaceGondwana_1_1Input_1_1Touch_1_1ITouchInput.html":[1,0,0,10,3,2],
-"interfaceGondwana_1_1Input_1_1Touch_1_1ITouchInput.html#a15badb9c0a75e2c4594bbe2d01e08a91":[0,0,0,11,4,2,1],
-"interfaceGondwana_1_1Input_1_1Touch_1_1ITouchInput.html#a15badb9c0a75e2c4594bbe2d01e08a91":[1,0,0,10,3,2,1],
-"interfaceGondwana_1_1Input_1_1Touch_1_1ITouchInput.html#a2ac3d2b2d2a4d89e0f83b338e761ed97":[0,0,0,11,4,2,0]
+"interfaceGondwana_1_1Input_1_1Touch_1_1ITouchInput.html":[0,0,0,11,4,2]
 };
