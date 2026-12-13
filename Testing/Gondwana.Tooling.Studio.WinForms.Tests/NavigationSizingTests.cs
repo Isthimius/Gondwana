@@ -322,6 +322,20 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void NavigationImageRefreshAfterBindingOrTreeDisposalIsSafe() => RunSta(directory =>
+    {
+        using var tree = new TreeView();
+        var binding = NavigationSizing.Attach(tree);
+        binding.Dispose();
+
+        // GANI's source tree can issue a final image refresh while its dock pane
+        // is being torn down. It must not revive a disposed sizing binding.
+        NavigationSizing.RefreshImages(tree);
+        tree.Dispose();
+        NavigationSizing.RefreshImages(tree);
+    });
+
+    [Fact]
     public void NavigationThumbnailRefreshKeepsOriginalKeysPixelsNodesAndSelection() => RunSta(directory =>
     {
         using var owner = new Form { Size = new Size(600, 600), Opacity = 0, ShowInTaskbar = false };
