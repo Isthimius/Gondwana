@@ -462,15 +462,15 @@ public sealed class Phase2HistoryTests : IDisposable
         using var document = SpriteDocument.Create(_root);
         var archive = Path.Combine(_root, "content.gaf");
         document.AddPackedAnimationSource("Walk", archive, "same/base");
-        var animation = document.AnimationSources[0];
+        var animation = document.Definition.AnimationSources[0];
         document.SetLooseAnimationSource("walk", Path.Combine(_root, "animation.gani"));
         document.History.Undo();
-        Assert.Same(animation, document.AnimationSources[0]);
+        Assert.Same(animation, document.Definition.AnimationSources[0]);
         Assert.Equal("Walk", animation.AnimationKey);
         Assert.Equal("same/base", animation.AssetEntryName);
         document.RemoveAnimationSource("WALK");
         document.History.Undo();
-        Assert.Same(animation, document.AnimationSources[0]);
+        Assert.Same(animation, document.Definition.AnimationSources[0]);
         document.SetLooseAnimationSource("Walk", Path.Combine(_root, "walk.gani"));
         document.History.Clear();
         document.SetLooseAnimationSource("Walk", Path.Combine(_root, "walk.gani"));
