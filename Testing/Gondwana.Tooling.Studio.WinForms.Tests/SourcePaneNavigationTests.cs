@@ -111,12 +111,14 @@ public sealed partial class CompositionTests
 
         ownerTab.Activate();
         var cycleTree = trees.Single(tree => tree.AccessibleName == "Animation sources and keys");
-        var file = Assert.Single(cycleTree.Nodes.Cast<TreeNode>());
+        var file = Assert.Single(cycleTree.Nodes.Cast<TreeNode>(), node =>
+            !node.Text.EndsWith(" (self)", StringComparison.Ordinal));
         DoubleClickSource(file);
         var cycles = Assert.IsType<AnimationEditorControl>(studio.ActiveDocument!.Document.Editor);
         Assert.Equal("idle", cycles.Document.Definition.Key);
         ownerTab.Activate();
-        var cycleFile = Assert.Single(cycleTree.Nodes.Cast<TreeNode>());
+        var cycleFile = Assert.Single(cycleTree.Nodes.Cast<TreeNode>(), node =>
+            !node.Text.EndsWith(" (self)", StringComparison.Ordinal));
         DoubleClickSource(cycleFile.Nodes.Cast<TreeNode>().Single(node => node.Text == "swim"));
         Assert.Same(cycles, studio.ActiveDocument.Document.Editor);
         Assert.Equal("swim", cycles.Document.Definition.Key);
