@@ -107,6 +107,23 @@ public sealed partial class AnimationEditorTests
             Assert.Equal(document.AnimationSources.Count, externalRoot.Nodes.Count);
             var secondChoices = adapter.Visuals!.Choices(adapter.NextCycleKey);
             Assert.True(secondChoices[secondChoices.IndexOf("actor.walk")].CanSelect);
+
+            // The toolbar must update the (self) selection as well as the preview.
+            var definitionBar = Assert.Single(editor.Controls.OfType<DefinitionSelectionBar<AnimationDefinition>>());
+            var selector = Assert.Single(definitionBar.Items.OfType<ToolStripComboBox>());
+            bool wasDirty = document.IsDirty;
+            selector.SelectedIndex = 2;
+            Application.DoEvents();
+            Assert.Same(document.Definitions[2], document.Definition);
+            Assert.Same(self.Nodes[2], tree.SelectedNode);
+            Assert.Equal(wasDirty, document.IsDirty);
+
+            selector.SelectedIndex = 1;
+            Application.DoEvents();
+            Assert.Same(secondLocal, document.Definition);
+            Assert.Same(self.Nodes[1], tree.SelectedNode);
+            Assert.Equal(wasDirty, document.IsDirty);
+
             // Selecting an external node is informational; only double-click opens it.
             var externalCycle = externalRoot.Nodes.Cast<TreeNode>()
                 .Single(node => node.Name == "actor.idle");
