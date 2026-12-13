@@ -119,9 +119,12 @@ public sealed partial class AnimationEditorControl
             ShowPreviewFrameProperties();
     }
 
-    private void ShowSourceFrame(FrameTag frame)
+    private void ShowSourceFrame(FrameTag frame, AnimationFrameDefinition? animationFrame = null)
     {
-        _sourceProperties.SelectedObject = new SourceFramePropertyAdapter(frame.Source.Definition, frame.Region, frame.X, frame.Y);
+        _sourceProperties.SelectedObject = animationFrame is null
+            ? new SourceFramePropertyAdapter(frame.Source.Definition, frame.Region, frame.X, frame.Y)
+            : new AnimationFramePropertyAdapter(Document, animationFrame,
+                frame.Source.Definition, frame.Region, frame.X, frame.Y);
         var definition = frame.Source.CreateFrame(frame.Region, frame.X, frame.Y);
 
         _preview.ShowSourceFrame(
@@ -140,7 +143,9 @@ public sealed partial class AnimationEditorControl
 
             if (source is not null && source.TryResolve(frame, out var region, out _))
             {
-                _sourceProperties.SelectedObject = new SourceFramePropertyAdapter(
+                _sourceProperties.SelectedObject = new AnimationFramePropertyAdapter(
+                    Document,
+                    frame,
                     source.Definition,
                     region!,
                     frame.XTile,
@@ -192,7 +197,7 @@ public sealed partial class AnimationEditorControl
                 ShowSourceRegion(region);
 
             _sourceBrowser.SelectFrame(frame.XTile, frame.YTile);
-            ShowSourceFrame(new FrameTag(region.Source, region.Region, frame.XTile, frame.YTile));
+            ShowSourceFrame(new FrameTag(region.Source, region.Region, frame.XTile, frame.YTile), frame);
         }
         finally
         {
