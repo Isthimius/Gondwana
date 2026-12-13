@@ -573,10 +573,14 @@ The editor can validate and save the definition without needing to serialize a l
 ### Animation and frame inspectors
 
 The **Animation** pane edits the selected definition. **Next cycle key** uses the
-image-and-text dropdown for sibling cycles and the selected definition's external
-animation sources. In the **Animations** tab beside **Tilesheets**, add a loose GANI
-file or a typed GANI member from a GAF. Studio saves these references in
-`AnimationSources`. Each cycle shows its own first-frame thumbnail when available. Choose
+image-and-text dropdown for sibling cycles and shared external animation sources.
+In the **Animations** tab beside **Tilesheets**, single-click a member under
+`filename.gani (self)` to select its definition, or double-click an external GANI
+member to open its source. Add loose GANI files or typed GANI members from a GAF.
+The physical GANI document owns a single top-level `AnimationSources` collection
+shared by **all** definitions in that file; selecting, adding or deleting a cycle does
+not copy or remove these external references. Each cycle shows its own first-frame
+thumbnail when available. Choose
 **(self)** or clear the field for the default self link. Manual keys remain supported
 for cycles registered elsewhere by the game; an unresolved or ambiguous local key
 stays visible without borrowing an unrelated animation's thumbnail.
