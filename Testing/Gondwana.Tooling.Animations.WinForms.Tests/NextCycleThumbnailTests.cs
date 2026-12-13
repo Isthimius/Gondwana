@@ -108,14 +108,16 @@ public sealed partial class AnimationEditorTests
             var secondChoices = adapter.Visuals!.Choices(adapter.NextCycleKey);
             Assert.True(secondChoices[secondChoices.IndexOf("actor.walk")].CanSelect);
             // Selecting an external node is informational; only double-click opens it.
-            tree.SelectedNode = externalRoot.Nodes[0];
+            var externalCycle = externalRoot.Nodes.Cast<TreeNode>()
+                .Single(node => node.Name == "actor.idle");
+            tree.SelectedNode = externalCycle;
             Application.DoEvents();
             Assert.Same(secondLocal, document.Definition);
             ResourceAddress? opened = null;
             editor.OpenSourceRequested += address => opened = address;
             typeof(TreeView).GetMethod("OnNodeMouseDoubleClick", PrivateInstance)!.Invoke(tree,
             [
-                new TreeNodeMouseClickEventArgs(externalRoot.Nodes[0], MouseButtons.Left, 2, 0, 0)
+                new TreeNodeMouseClickEventArgs(externalCycle, MouseButtons.Left, 2, 0, 0)
             ]);
             Assert.Equal("actor.idle", opened?.Member);
             Assert.Same(secondLocal, document.Definition);
