@@ -37,7 +37,8 @@ internal sealed class BulkTilePropertiesDialog : Form
     internal IReadOnlyDictionary<string, object?> Changes => _apply.CheckedItems.Cast<string>()
         .ToDictionary(name => name, name => _values.Edits[name]);
 
-    internal BulkTilePropertiesDialog(IReadOnlyList<SceneLayerTileDefinition> tiles, IEnumerable<string>? animationKeys = null)
+    internal BulkTilePropertiesDialog(IReadOnlyList<SceneLayerTileDefinition> tiles, IEnumerable<string>? animationKeys = null,
+        SceneDefinition? scene = null, SceneLayerDefinition? layer = null)
     {
         Text = $"Bulk Update — {tiles.Count} authored tiles";
         AutoScaleDimensions = new SizeF(96, 96);
@@ -48,7 +49,7 @@ internal sealed class BulkTilePropertiesDialog : Form
         MinimizeBox = false;
         MaximizeBox = true;
         ShowInTaskbar = false;
-        _values = new Values(tiles, animationKeys);
+        _values = new Values(tiles, animationKeys) { ProfileContext = (scene, layer) };
         _grid.SelectedObject = _values;
 
         foreach (var property in EditableProperties)
@@ -159,6 +160,7 @@ internal sealed class BulkTilePropertiesDialog : Form
 
     internal sealed class Values : CustomTypeDescriptor, IAnimationKeySource
     {
+        internal (SceneDefinition?, SceneLayerDefinition?) ProfileContext { get; init; }
         internal readonly Dictionary<string, object?> Initial = [];
         internal readonly Dictionary<string, object?> Edits = [];
         internal readonly HashSet<string> Mixed = [];

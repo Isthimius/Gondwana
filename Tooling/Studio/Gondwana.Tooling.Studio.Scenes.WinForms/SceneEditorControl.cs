@@ -440,6 +440,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (_resourceDropError is not null)
             lines.Add("WARNING: Resource drop rejected. " + _resourceDropError);
 
+        var collisions = new SceneCollisionRules(Document, key => ContentTemplate(key).Template?.CollisionProfileName);
+        lines.AddRange(collisions.PlacementErrors().Select(error => "ERROR: " + error));
         lines.AddRange(_placementDiagnostics);
         lines.AddRange(_spriteSourceDiagnostics);
         lines.AddRange(_sourceDiagnostics);

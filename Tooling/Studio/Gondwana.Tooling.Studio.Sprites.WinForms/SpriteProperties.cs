@@ -231,11 +231,12 @@ internal sealed partial class SpriteProperties(
 
     /// <summary>Gets or sets the optional name used to resolve the sprite collision profile.</summary>
     [Category("Collision")]
-    [Description("Optional collision profile name that supplies the collision rules for this sprite.")]
+    [Description("Choose a built-in collision profile or type a profile name defined by the destination scene. Leave empty to use the sprite manager default.")]
+    [TypeConverter(typeof(TemplateProfileConverter))]
     public string? CollisionProfileName
     {
         get => entry.CollisionProfileName;
-        set => Edit("Change sprite CollisionProfileName", () => entry.CollisionProfileName = value);
+        set => Edit("Change sprite CollisionProfileName", () => entry.CollisionProfileName = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
     }
 
     /// <summary>
@@ -388,4 +389,14 @@ internal sealed class SpriteFrameConverter : TypeConverter
         destinationType == typeof(string)
             ? SpriteProperties.FrameText(value as SpriteFrameDefinition)
             : base.ConvertTo(context, culture, value, destinationType);
+}
+
+/// <summary>Shared templates can name custom profiles supplied by a destination scene.</summary>
+internal sealed class TemplateProfileConverter : StringConverter
+{
+    private static readonly StandardValuesCollection Suggestions = new(new CollisionProfileRegistry().GetProfileNames().ToArray());
+
+    public override bool GetStandardValuesSupported(ITypeDescriptorContext? context) => true;
+    public override bool GetStandardValuesExclusive(ITypeDescriptorContext? context) => false;
+    public override StandardValuesCollection GetStandardValues(ITypeDescriptorContext? context) => Suggestions;
 }

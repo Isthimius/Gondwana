@@ -347,6 +347,37 @@ outline continues to mark the fixed grid cell. Source GTS thumbnails and source
 atlas slicing are unchanged. GSCN stores the orientation per tile, with Identity
 as the default for older documents.
 
+## Collision groups and profiles in Studio
+
+Open **Scene properties → Collision**. Each scene definition has its own custom
+groups and profiles. The editor also shows the built-in values, even in a new
+scene. Built-in names are fixed. Editing a built-in profile changes its rules
+in this scene only. **Restore built-in settings** removes that change.
+
+To create a sensor for enemies, add `Enemies` to **CollisionGroups**. In
+**CollisionProfiles**, add `EnemySensor`, select `Enemies` as its **Collision
+group**, and check `Actors` under **Collides with**. With no checks, the
+profile targets no groups. **All groups** includes groups added later.
+Clearing it restores the individual selections.
+
+Select the profile on a layer, tile, or sprite placement. **Use layer default**
+clears a tile’s assignment. **Use sprite manager default** explicitly clears
+the placement’s profile. The reset arrow restores the template’s profile.
+A standalone GSPR suggests built-in profiles and accepts custom names.
+Validation identifies placements whose profile is missing from the scene.
+
+Renaming a group updates profile rules. Renaming a profile updates explicit
+assignments. Reassign any placements that inherit the old name from a shared
+template first. Studio blocks removal of names still in use and shows where
+to reassign them. **Cancel** discards the dialog’s edits. **Undo** reverses
+a confirmed edit and its reference changes together.
+
+Save the GSCN or its entry in a GAF, close the tab, and reopen it from the
+Working Directory to check the saved rules. If two placements share an
+`Actor` template and only one was assigned `EnemySensor`, the other still
+inherits `Actor`. Reset the first and save again to remove its assignment
+while keeping the scene’s custom group and profile.
+
 ## Sprite sources and placements
 
 The **Sprites** pane sits beside **Tilesheets** and **Animations**. It lists the

@@ -56,11 +56,11 @@ internal sealed class SceneCollectionEditor(
         }
     }
 
-    // Only the dialog sees these editable views. The scene stores group names and original placements.
+    // Only the dialog sees these editable views. The scene retains its original model objects.
     private object Wrap(object item) => item switch
     {
         SceneLayerDefinition definition => new LayerMember(document, definition, host),
-        string name => new CollisionGroupMember(name),
+        SceneLayerTileDefinition tile when layer is not null => new TileMember(document, layer, tile),
         SpritePlacementDefinition placement when layer is not null =>
             new CollectionSpriteProperties(document, layer, placement, host, this),
         _ => item
@@ -69,7 +69,7 @@ internal sealed class SceneCollectionEditor(
     private static object Unwrap(object item) => item switch
     {
         LayerMember member => member.Definition,
-        CollisionGroupMember group => group.Name,
+        TileMember tile => tile.Definition,
         CollectionSpriteProperties sprite => sprite.PlacementDefinition,
         _ => item
     };
@@ -85,9 +85,7 @@ internal sealed class SceneCollectionEditor(
     protected override string GetDisplayText(object? value) => value switch
     {
         LayerMember member => Identifier(member.ID, "(unnamed layer)"),
-        SceneCollisionProfileDefinition profile => Identifier(profile.Name, "(unnamed profile)"),
-        CollisionGroupMember group => Identifier(group.Name, "(unnamed group)"),
-        SceneLayerTileDefinition tile => MemberLabel(tile.Nickname, tile.Id, $"tile ({tile.X}, {tile.Y})"),
+        TileMember { Definition: var tile } => MemberLabel(tile.Nickname, tile.Id, $"tile ({tile.X}, {tile.Y})"),
         CollectionSpriteProperties sprite => MemberLabel(sprite.Nickname, sprite.Id, sprite.TemplateKey ?? "sprite"),
         _ => base.GetDisplayText(value)
     };
@@ -105,11 +103,16 @@ internal sealed class SceneCollectionEditor(
         }
     }
 
-    private sealed class CollisionGroupMember(string name)
+    private sealed class TileMember(SceneDocument document, SceneLayerDefinition layer, SceneLayerTileDefinition tile)
+        : CustomTypeDescriptor(new ScenePropertyView(document, tile, staged: true, tileLayer: layer))
     {
-        [Category("Identity")]
-        [Description("Name that collision profiles use to identify this group of tiles and sprites.")]
-        public string Name { get; set; } = name;
+        internal SceneLayerTileDefinition Definition => tile;
+
+        public string? Nickname
+        {
+            get => tile.Nickname;
+            set => tile.Nickname = value;
+        }
     }
 
     private static string Identifier(string? name, string fallback) =>

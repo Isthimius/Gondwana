@@ -12,8 +12,6 @@ public sealed partial class SceneEditorTests
     [InlineData(nameof(SceneDefinition.TilesheetSources), "Tilesheet sources", "beach")]
     [InlineData(nameof(SceneDefinition.AnimationSources), "Animation sources", "water.flow")]
     [InlineData(nameof(SceneDefinition.Layers), "Scene layers", "island.layer.0")]
-    [InlineData(nameof(SceneDefinition.CollisionProfiles), "Collision profiles", "Hero")]
-    [InlineData(nameof(SceneDefinition.CollisionGroups), "Collision groups", "Actors")]
     public void SceneCollectionsShowMemberIdentityCategoriesAndHelp(string fieldName, string title, string identifier) => RunSta(() =>
     {
         using var document = SceneDocument.Create(Path.GetTempPath());
@@ -22,8 +20,6 @@ public sealed partial class SceneEditorTests
         scene.TilesheetSources.Add(SceneTilesheetSourceDefinition.Packed("beach", "island.gaf", "terrain.gts"));
         scene.AnimationSources.Add(SceneAnimationSourceDefinition.Loose("water.flow", "waves.gani"));
         scene.Layers.Add(new() { ID = "island.layer.0" });
-        scene.CollisionProfiles.Add(new() { Name = "Hero", CollisionGroup = "Actors" });
-        scene.CollisionGroups.Add("Actors");
 
         var field = new ScenePropertyView(document, scene).GetProperties()[fieldName]!;
         var editor = Assert.IsAssignableFrom<UITypeEditor>(field.GetEditor(typeof(UITypeEditor)));
@@ -128,7 +124,7 @@ public sealed partial class SceneEditorTests
     [Theory]
     [InlineData(DialogResult.OK)]
     [InlineData(DialogResult.Cancel)]
-    public void CollisionGroupEditorKeepsNamesAsStringsAndTracksTheWholeEdit(DialogResult result) => RunSta(() =>
+    public void CollisionGroupEditorProtectsDefaultsAndTracksTheWholeEdit(DialogResult result) => RunSta(() =>
     {
         using var document = SceneDocument.Create(Path.GetTempPath());
         var scene = document.Definition;
@@ -140,16 +136,20 @@ public sealed partial class SceneEditorTests
         {
             dialog.Show();
             Application.DoEvents();
-            var grid = Assert.Single(Descendants(dialog).OfType<PropertyGrid>());
-            var list = Assert.Single(Descendants(dialog).OfType<ListBox>());
-            var name = TypeDescriptor.GetProperties(grid.SelectedObject!)["Name"]!;
-            name.SetValue(grid.SelectedObject, "Players");
-            Descendants(dialog).OfType<Button>().Single(button => button.Name == "addButton").PerformClick();
-            Assert.Equal("(unnamed group)", list.SelectedItem!.ToString());
-            name.SetValue(grid.SelectedObject, "Rivals");
-            list.ClearSelected();
-            list.SelectedIndex = 0;
-            Assert.Equal("Players", list.SelectedItem!.ToString());
+            var list = Descendants(dialog).OfType<ListBox>().Single(box => box.AccessibleName == "Members");
+            var name = Descendants(dialog).OfType<TextBox>().Single(box => box.AccessibleName == "Name");
+            var add = Descendants(dialog).OfType<Button>().Single(button => button.Text == "Add");
+            Assert.Equal(4, list.Items.Count);
+            Assert.True(name.ReadOnly);
+            add.PerformClick();
+            name.Text = " actors ";
+            add.PerformClick();
+            Assert.Contains(Descendants(dialog).OfType<Label>(), label => label.Text.Contains("already in use"));
+            name.Text = " Players ";
+            add.PerformClick();
+            name.Text = "Rivals";
+            list.SelectedIndex = 4;
+            Assert.Equal("Players · Custom", list.SelectedItem!.ToString());
             Assert.Contains(Descendants(dialog).OfType<Label>(), label => label.Text.Contains("Players"));
             var button = result == DialogResult.OK ? dialog.AcceptButton : dialog.CancelButton;
             button!.PerformClick();
@@ -160,11 +160,52 @@ public sealed partial class SceneEditorTests
 
         if (result == DialogResult.OK)
         {
-            Assert.Equal(["Players", "Rivals"], scene.CollisionGroups);
+            Assert.Equal(["Actors", "Players", "Rivals"], scene.CollisionGroups);
             document.History.Undo();
         }
 
         Assert.Equal("Actors", Assert.Single(scene.CollisionGroups));
         Assert.False(document.IsDirty);
+    });
+
+    [Fact]
+    public void AssignmentsOfferOnlySceneProfilesAndPreserveDefaultAndInheritance() => RunSta(() =>
+    {
+        using var document = SceneDocument.Create(Path.GetTempPath());
+        var layer = document.AddLayer();
+        document.Definition.CollisionProfiles.Add(new() { Name = "Rival", CollisionGroup = "Actors" });
+        var view = new ScenePropertyView(document, layer);
+        var layerField = view.GetProperties()["DefaultTileCollisionProfile"]!;
+        Assert.True(layerField.Converter.GetStandardValuesExclusive());
+        Assert.Contains("Rival", layerField.Converter.GetStandardValues()!.Cast<string>());
+
+        var tile = new TilePropertyAdapter(document, layer, 0, 0, () => { });
+        var field = TypeDescriptor.GetProperties(tile)["CollisionProfileName"]!;
+        var context = new TilePropertyContext(tile, field);
+        Assert.True(field.Converter.GetStandardValuesExclusive(context));
+        Assert.Equal("Use layer default (World)", field.Converter.ConvertToString(context, tile.CollisionProfileName));
+        tile.CollisionProfileName = "Rival";
+        field.SetValue(tile, field.Converter.GetStandardValues(context)![0]);
+        Assert.Null(tile.CollisionProfileName);
+        layer.DefaultTileCollisionProfile = "Sensor";
+        Assert.Equal("Use layer default (Sensor)", field.Converter.ConvertToString(context, tile.CollisionProfileName));
+
+        var placement = new SpritePlacementDefinition { TemplateKey = "guard" };
+        layer.Sprites.Add(placement);
+        var sprite = new SpritePlacementProperties(document, layer, placement, new() { Key = "guard", CollisionProfileName = "Missing" });
+        field = TypeDescriptor.GetProperties(sprite)["CollisionProfileName"]!;
+        context = new TilePropertyContext(sprite, field);
+        Assert.Equal("Missing", field.GetValue(sprite));
+        Assert.True(field.Converter.GetStandardValuesExclusive(context));
+        var names = field.Converter.GetStandardValues(context)!.Cast<string>().ToArray();
+        Assert.Contains("Rival", names);
+        Assert.DoesNotContain("Missing", names);
+        field.SetValue(sprite, names[0]);
+        Assert.True(placement.Overrides!.CollisionProfileNameSpecified);
+        Assert.Null(placement.Overrides.CollisionProfileName);
+        Assert.True(field.CanResetValue(sprite));
+        field.ResetValue(sprite);
+        Assert.Null(placement.Overrides);
+        Assert.Equal("Missing", field.GetValue(sprite));
     });
 }

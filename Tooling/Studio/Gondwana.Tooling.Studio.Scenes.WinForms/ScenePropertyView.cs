@@ -8,7 +8,8 @@ using Gondwana.Tooling.Scenes.Editing;
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 /// <summary>Intercepts model writes before PropertyGrid overwrites values, including modal collection edits.</summary>
-internal sealed class ScenePropertyView(SceneDocument document, object model, SceneEditorControl? host = null, bool staged = false) : CustomTypeDescriptor
+internal sealed class ScenePropertyView(SceneDocument document, object model, SceneEditorControl? host = null, bool staged = false,
+    SceneLayerDefinition? tileLayer = null) : CustomTypeDescriptor
 {
     [Category("Content")]
     [Description("Animation cycles assigned to tiles and sprites on this layer, including cycles inherited from sprite templates.")]
@@ -22,7 +23,7 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
     public override PropertyDescriptorCollection GetProperties(Attribute[]? attributes)
     {
         var fields = TypeDescriptor.GetProperties(model, attributes).Cast<PropertyDescriptor>()
-            .Select(p => (PropertyDescriptor)new Field(document, model, p, host, staged)).ToList();
+            .Select(p => (PropertyDescriptor)new Field(document, model, p, host, staged, tileLayer)).ToList();
 
         if (model is SceneLayerDefinition && TypeDescriptor.GetProperties(typeof(ScenePropertyView), attributes)[nameof(Animations)] is { } animations)
         {
@@ -33,7 +34,8 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
         return new(fields.ToArray(), readOnly: true);
     }
 
-    private sealed class Field(SceneDocument document, object model, PropertyDescriptor inner, SceneEditorControl? host, bool staged)
+    private sealed class Field(SceneDocument document, object model, PropertyDescriptor inner, SceneEditorControl? host, bool staged,
+        SceneLayerDefinition? tileLayer)
         : PropertyDescriptor(inner)
     {
         private readonly string? _sourceTitle = inner.Name switch
@@ -47,13 +49,18 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
         public override Type ComponentType => inner.ComponentType;
         public override Type PropertyType => inner.PropertyType;
         public override bool IsReadOnly => inner.IsReadOnly || Name == "Source" || _sourceTitle is not null;
-        public override TypeConverter Converter => inner.Converter;
+        public override TypeConverter Converter =>
+            Name is nameof(SceneLayerDefinition.DefaultTileCollisionProfile) or nameof(SceneLayerTileDefinition.CollisionProfileName)
+                ? new SceneProfileConverter(document.Definition, tileLayer) : inner.Converter;
         public override object? GetValue(object? component) => inner.GetValue(model);
 
         public override void SetValue(object? component, object? value)
         {
             if (IsReadOnly)
                 return;
+
+            if (tileLayer is not null && Name == nameof(SceneLayerTileDefinition.CollisionProfileName) && value is "")
+                value = null;
 
             if (staged)
                 inner.SetValue(model, value);
@@ -72,10 +79,11 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
 
             if (editorBaseType == typeof(UITypeEditor) && !IsReadOnly)
             {
+                if (Name is nameof(SceneDefinition.CollisionGroups) or nameof(SceneDefinition.CollisionProfiles))
+                    return new SceneCollisionEditor(document, host, Name == nameof(SceneDefinition.CollisionProfiles));
+
                 string? title = Name switch
                 {
-                    nameof(SceneDefinition.CollisionGroups) => "Collision groups",
-                    nameof(SceneDefinition.CollisionProfiles) => "Collision profiles",
                     nameof(SceneDefinition.Layers) => "Scene layers",
                     nameof(SceneLayerDefinition.Tiles) => "Tiles",
                     nameof(SceneLayerDefinition.Sprites) => "Sprite placements",

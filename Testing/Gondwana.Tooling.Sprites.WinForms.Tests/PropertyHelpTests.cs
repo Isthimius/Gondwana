@@ -6,6 +6,20 @@ namespace Gondwana.Tooling.Studio.Sprites.WinForms.Tests;
 /// <summary>Guards the help shown for authored sprite properties.</summary>
 public sealed class PropertyHelpTests
 {
+    [Fact]
+    public void TemplatesSuggestBuiltInProfilesAndAcceptSceneNamesOrManagerDefault()
+    {
+        var model = new SpriteProperties(new SpriteDefinition());
+        var field = TypeDescriptor.GetProperties(model)[nameof(model.CollisionProfileName)]!;
+        Assert.True(field.Converter.GetStandardValuesSupported());
+        Assert.False(field.Converter.GetStandardValuesExclusive());
+        Assert.Equal(["World", "Actor", "Projectile", "Sensor"], field.Converter.GetStandardValues()!.Cast<string>());
+        field.SetValue(model, "EnemySensor");
+        Assert.Equal("EnemySensor", model.CollisionProfileName);
+        field.SetValue(model, "");
+        Assert.Null(model.CollisionProfileName);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
