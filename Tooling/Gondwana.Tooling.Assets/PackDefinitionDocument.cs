@@ -15,6 +15,10 @@ internal sealed class PackDefinitionDocument
     private object _document;
     private PackDefinitionDocument(object document) => _document = document;
 
+    /// <summary>GANI-only dependencies shared by all logical animation members.</summary>
+    internal List<AnimationCycleSourceDefinition>? SharedAnimationSources =>
+        (_document as AnimationDefinitionDocument)?.AnimationSources;
+
     /// <summary>Recognizes the native document types supported by the shared format handlers.</summary>
     /// <param name="type">Typed physical resource classification.</param>
     /// <returns>Whether the resource contains a native definition document.</returns>
@@ -116,6 +120,15 @@ internal sealed class PackDefinitionDocument
                 yield return location;
         }
 
+        if (_document is AnimationDefinitionDocument animationDocument)
+            foreach (var source in animationDocument.AnimationSources)
+                foreach (var reference in Resolve(
+                             AssetTypes.AnimationDefinition,
+                             source.GaniPath,
+                             source.AssetsFilePath,
+                             source.AssetEntryName))
+                    yield return reference;
+
         foreach (var (_, member) in Members())
         {
             switch (member)
@@ -130,14 +143,6 @@ internal sealed class PackDefinitionDocument
 
                     break;
                 case AnimationDefinition animation:
-                    foreach (var source in animation.AnimationSources)
-                        foreach (var reference in Resolve(
-                                     AssetTypes.AnimationDefinition,
-                                     source.GaniPath,
-                                     source.AssetsFilePath,
-                                     source.AssetEntryName))
-                            yield return reference;
-
                     foreach (var source in animation.TilesheetSources)
                         foreach (var reference in Resolve(
                                      AssetTypes.TilesheetDefinition,
