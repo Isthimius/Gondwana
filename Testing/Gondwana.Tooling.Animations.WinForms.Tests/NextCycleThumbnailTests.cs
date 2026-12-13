@@ -217,8 +217,8 @@ public sealed partial class AnimationEditorTests
             Assert.Same(cached, Assert.Single(CachedNextCycleSources(editor)));
             Assert.Same(image, adapter.Visuals!.Preview("actor.idle")!.Value.Image);
             Assert.False(choices[0].CanSelect);
-            adapter.SelectedFrameIndex = 0;
-            adapter.DurationSeconds = .5;
+            var frame = document.Definition.Frames[0];
+            document.Edit(frame, "Change frame duration", () => frame.DurationSeconds = .5);
             Application.DoEvents();
             Assert.Same(image, adapter.Visuals!.Preview("actor.idle")!.Value.Image);
             Assert.Equal(previousReads, imageReads);
@@ -355,6 +355,14 @@ public sealed partial class AnimationEditorTests
             Assert.Equal(string.Empty, property.Converter.ConvertFromString("(self)"));
             Assert.Equal("\"(self)\"", property.Converter.ConvertToString("(self)"));
             Assert.Equal("(self)", property.Converter.ConvertFromString("\"(self)\""));
+            const string quotedSelf = "\"(self)\"";
+            string encodedQuotedSelf = System.Text.Json.JsonSerializer.Serialize(quotedSelf);
+            Assert.Equal(encodedQuotedSelf, property.Converter.ConvertToString(quotedSelf));
+            Assert.Equal(quotedSelf, property.Converter.ConvertFromString(encodedQuotedSelf));
+            const string quotedKey = "\"actor.idle\"";
+            string encodedQuotedKey = System.Text.Json.JsonSerializer.Serialize(quotedKey);
+            Assert.Equal(encodedQuotedKey, property.Converter.ConvertToString(quotedKey));
+            Assert.Equal(quotedKey, property.Converter.ConvertFromString(encodedQuotedKey));
             adapter.NextCycleKey = " ACTOR.IDLE ";
             Application.DoEvents();
             Assert.Equal("ACTOR.IDLE", document.Definition.NextCycleKey);
