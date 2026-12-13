@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using Gondwana.Drawing.Animation;
 using Gondwana.Tooling.Animations.Editing;
 
@@ -7,32 +8,6 @@ namespace Gondwana.Tooling.Studio.Animations.WinForms;
 internal sealed partial class AnimationPropertyAdapter
 {
     private readonly AnimationDocument _document;
-
-    /// <summary>Gets or sets the zero-based frame whose duration is edited; an out-of-range index disables duration changes.</summary>
-    [Browsable(false)]
-    public int SelectedFrameIndex { get; set; } = -1;
-
-    /// <summary>Gets or sets the selected frame duration in seconds, or null to use the animation throttle. An assignment to a selected frame marks the document dirty.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">A non-null duration is not finite and positive.</exception>
-    [Category("Selected frame")]
-    [Description("Display duration in seconds. Clear to use Throttle time. Select a frame in the frame list first.")]
-    public double? DurationSeconds
-    {
-        get => SelectedFrameIndex >= 0 && SelectedFrameIndex < _document.Definition.Frames.Count
-            ? _document.Definition.Frames[SelectedFrameIndex].DurationSeconds
-            : null;
-        set
-        {
-            if (SelectedFrameIndex < 0 || SelectedFrameIndex >= _document.Definition.Frames.Count)
-                return;
-
-            if (value is { } duration && (!double.IsFinite(duration) || duration <= 0))
-                throw new ArgumentOutOfRangeException(nameof(value), "Duration must be finite and positive.");
-
-            var frame = _document.Definition.Frames[SelectedFrameIndex];
-            _document.Edit(frame, "Change frame duration", () => frame.DurationSeconds = value);
-        }
-    }
 
     /// <summary>Creates a property-grid adapter that edits the document's currently selected animation.</summary>
     /// <param name="document">Mutable document receiving edits and dirty-state notifications.</param>
@@ -54,15 +29,19 @@ internal sealed partial class AnimationPropertyAdapter
     /// <summary>Gets or sets the default interval between animation frames, in seconds; a change marks the document dirty.</summary>
     [Category("Playback")]
     [DisplayName("Throttle time")]
+    [TypeConverter(typeof(NonNegativeSecondsConverter))]
     [Description(
         "Default delay in seconds between animation frames; a frame-specific duration overrides it. Smaller values play faster.")]
     public double ThrottleTime
     {
         get => _document.Definition.ThrottleTime;
-        set => Set(
-            _document.Definition.ThrottleTime,
-            value,
-            v => _document.Definition.ThrottleTime = v);
+        set
+        {
+            if (!double.IsFinite(value) || value < 0)
+                throw new ArgumentOutOfRangeException(nameof(value), "Throttle time must be a finite, non-negative number.");
+
+            Set(_document.Definition.ThrottleTime, value, v => _document.Definition.ThrottleTime = v);
+        }
     }
 
     /// <summary>Gets or sets the playback traversal mode; a change marks the document dirty.</summary>
@@ -139,5 +118,33 @@ internal sealed partial class AnimationPropertyAdapter
             return;
 
         _document.Edit(_document.Definition, "Change animation " + property, () => assign(value));
+    }
+}
+
+/// <summary>Restricts throttle input to non-negative decimal seconds; clearing it sets zero.</summary>
+internal sealed class NonNegativeSecondsConverter : DoubleConverter
+{
+    public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
+    {
+        if (value is null || value is string { Length: 0 })
+            return 0d;
+
+        if (value is string text)
+            return string.IsNullOrWhiteSpace(text) ? 0d : ParseSeconds(text, culture, allowZero: true);
+
+        return base.ConvertFrom(context, culture, value);
+    }
+
+    internal static double ParseSeconds(string text, CultureInfo? culture, bool allowZero)
+    {
+        if (!double.TryParse(text, NumberStyles.Float, culture ?? CultureInfo.CurrentCulture, out double seconds) ||
+            !double.IsFinite(seconds) || seconds < 0 || !allowZero && seconds == 0)
+        {
+            throw new FormatException(allowZero
+                ? "Enter a non-negative number of seconds."
+                : "Enter a positive number of seconds, or clear the value to use Throttle time.");
+        }
+
+        return seconds;
     }
 }
