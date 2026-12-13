@@ -4,7 +4,7 @@ namespace Gondwana.Tooling.Assets;
 
 internal sealed partial class SemanticPackPlan
 {
-    private Func<AssetLocation?, AssetTypes, string?, string, Entry>? _referenceResolver;
+    private Func<AssetLocation?, AssetTypes, string?, string, Entry?>? _referenceResolver;
     private string _referenceMember = "";
     private Action<Exception>? _discoveryProblem;
     private Action<string, string, string>? _externalReference;
@@ -15,7 +15,7 @@ internal sealed partial class SemanticPackPlan
     /// <param name="resolve">Exact physical or unique logical resolver.</param>
     /// <param name="observe">Receives each resolved dependency.</param>
     /// <param name="cancellation">Cancellation token.</param>
-    /// <param name="failed">Optional diagnostic receiver; allows inspection to continue at the next member.</param>
+    /// <param name="failed">Optional diagnostic receiver for inspection that continues past unresolved references.</param>
     /// <param name="external">Optional observer for URI references, which are never fetched.</param>
     /// <returns>The validated authoring document with inferred source metadata, if native.</returns>
     internal static PackDefinitionDocument? Discover(
@@ -87,8 +87,11 @@ internal sealed partial class SemanticPackPlan
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                failed?.Invoke(reference, ex);
-                throw new InvalidDataException($"{label}: {ex.Message}", ex);
+                if (failed is null)
+                    throw new InvalidDataException($"{label}: {ex.Message}", ex);
+
+                failed(reference, ex);
+                return null;
             }
         };
 

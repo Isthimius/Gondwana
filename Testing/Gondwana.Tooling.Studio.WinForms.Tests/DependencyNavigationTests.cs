@@ -50,6 +50,40 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void DependencyResultRowsWrapPathsAndDiagnosticsWhenThePaneNarrows() => RunSta(root =>
+    {
+        using var panel = new DependencyExplorerPanel { Size = new Size(950, 900) };
+        panel.CreateControl();
+        var tree = panel.Controls.OfType<DependencyResultsTree>().Single();
+        var path = Path.Combine(root, new string('w', 70) + ".gscn");
+        var group = tree.Nodes.Add("Dependencies");
+        var resource = group.Nodes.Add(path);
+        var diagnostic = new DependencyResultsTree.DiagnosticNode("Ambiguous:", path,
+            Assert.IsType<string>(StudioFileTypeIcons.ResourceFileFor("gscn")));
+        group.Nodes.Add(diagnostic);
+        group.Expand();
+        tree.SelectedNode = resource;
+        Application.DoEvents();
+        int headingHeight = group.Bounds.Height;
+        int wideResource = resource.Bounds.Height;
+        int wideDiagnostic = diagnostic.Bounds.Height;
+
+        panel.Width = 290;
+        Application.DoEvents();
+        Assert.True(resource.Bounds.Height > wideResource);
+        Assert.True(diagnostic.Bounds.Height > wideDiagnostic);
+        Assert.Equal(headingHeight, group.Bounds.Height);
+        Assert.Same(resource, tree.GetNodeAt(resource.Bounds.Left + 2, resource.Bounds.Bottom - 2));
+        Assert.True(diagnostic.Bounds.Top >= resource.Bounds.Bottom);
+
+        panel.Width = 950;
+        Application.DoEvents();
+        Assert.Equal(wideResource, resource.Bounds.Height);
+        Assert.Equal(wideDiagnostic, diagnostic.Bounds.Height);
+        Assert.Same(resource, tree.SelectedNode);
+    });
+
+    [Fact]
     public void DiagnosticWithoutNavigationShowsSourceIconAfterItsStatus() => RunSta(root =>
     {
         var file = Path.Combine(root, "island.gscn");

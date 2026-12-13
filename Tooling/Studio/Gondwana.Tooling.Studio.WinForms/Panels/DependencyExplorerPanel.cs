@@ -300,6 +300,8 @@ internal sealed class DependencyExplorerPanel : UserControl
             _tree.EndUpdate();
         }
 
+        _tree.QueueReflow();
+
         void Add(string title, IReadOnlyList<DefinitionReference> references, bool outbound)
         {
             var root = _tree.Nodes.Add($"{title} ({references.Count})");

@@ -2,6 +2,7 @@ using System.Text;
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tests.Cli;
@@ -246,14 +247,49 @@ public sealed partial class SemanticAssetPackTests
     }
 
     [Fact]
-    public void DependencyInspectionRejectsAmbiguousLogicalSources()
+    public void DependencyInspectionReportsAmbiguousTilesheetsAndKeepsSceneAnimationsAndSprites()
     {
         Content(false, false);
         File.Copy(Path.Combine(Source, "tiles.gts"), Path.Combine(Source, "duplicate.gts"));
         var scan = DefinitionReferenceDiscovery.Inspect(Source);
         var scene = new ResourceAddress(new AssetLocation(AssetTypes.SceneDefinition, Path.Combine(Source, "worlds.gscn")));
-        Assert.Contains(scan.Problems,
-            p => p.Kind == ReferenceProblemKind.Ambiguous && p.SourceResource == scene && p.Reference is null);
+        var problems = scan.Problems.Where(p => p.SourceResource == scene).ToArray();
+        Assert.Equal(2, problems.Length);
+        Assert.All(problems, p =>
+        {
+            Assert.Equal(ReferenceProblemKind.Ambiguous, p.Kind);
+            Assert.Null(p.Reference);
+        });
+
+        var query = new DefinitionReferenceQuery(scan);
+
+        foreach (var member in new[] { "world0", "world1" })
+        {
+            var dependencies = query.Dependencies(scene with { Member = member });
+            Assert.Equal([AssetTypes.AnimationDefinition, AssetTypes.SpriteDefinition],
+                dependencies.Select(r => r.Target.AssetType));
+        }
+
         Assert.False(scan.IsComplete);
+        Assert.Throws<InvalidDataException>(() => DefinitionReferenceDiscovery.Scan(Source));
+    }
+
+    [Fact]
+    public void DependencyInspectionKeepsLaterSourcesWithoutGuessingAMissingExplicitSource()
+    {
+        Content(true, false);
+        var path = Path.Combine(Source, "worlds.gscn");
+        var document = SceneDefinitionSerializer.Instance.LoadDocument(path);
+        var sources = document.Definitions[0].TilesheetSources;
+        sources[0] = SceneTilesheetSourceDefinition.Loose("terrain0", "absent.gts");
+        sources.Add(SceneTilesheetSourceDefinition.Loose("terrain1", "tiles.gts"));
+        SceneDefinitionSerializer.Instance.SaveDocument(path, document);
+        var scan = DefinitionReferenceDiscovery.Inspect(Source);
+        var query = new DefinitionReferenceQuery(scan);
+        var scene = new ResourceAddress(new AssetLocation(AssetTypes.SceneDefinition, path), "world0");
+        var missing = Assert.Single(scan.Problems);
+        Assert.Equal(ReferenceProblemKind.Missing, missing.Kind);
+        Assert.Equal("terrain0", Assert.Single(query.UnresolvedDependencies(scene)).Selector);
+        Assert.Equal(["terrain1", "walk0", "actors0"], query.Dependencies(scene).Select(r => r.Selector));
     }
 }
