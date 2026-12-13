@@ -44,6 +44,59 @@ public sealed class MultiDefinitionDocumentTests
         }
     }
 
+    [Fact]
+    public void ExternalSourcesBelongToGaniDocumentAcrossSelectionsSaveAsAndReload()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "SharedGani-" + Guid.NewGuid());
+        Directory.CreateDirectory(root);
+
+        try
+        {
+            using var document = AnimationDocument.Create(root);
+            document.Definition.Key = "first";
+            document.AddDefinition();
+            var other = document.Definition;
+            var external = Path.Combine(root, "elsewhere", "walk.gani");
+            var resource = new Gondwana.Tooling.Assets.AuthoringResource(
+                external, Gondwana.Assets.AssetTypes.AnimationDefinition);
+            Assert.True(document.AddAnimationSource("walk", resource));
+            Assert.Single(document.AnimationSources);
+
+            document.SelectDefinition(document.Definitions[0]);
+            Assert.Equal("walk", Assert.Single(document.AnimationSources).AnimationKey);
+            document.SelectDefinition(other);
+            Assert.False(document.AddAnimationSource("WALK", resource));
+
+            var saved = Path.Combine(root, "nested", "members.gani");
+            document.Save(saved, allowInvalid: true);
+            var persisted = AnimationDefinitionSerializer.Instance.LoadDocument(saved);
+            Assert.Equal(2, persisted.Definitions.Count);
+            Assert.Equal("walk", Assert.Single(persisted.AnimationSources).AnimationKey);
+            Assert.Equal(external, Path.GetFullPath(persisted.AnimationSources[0].GaniPath!,
+                Path.GetDirectoryName(saved)!));
+
+            var json = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(saved));
+            Assert.NotNull(json["AnimationSources"]);
+            Assert.All(((Newtonsoft.Json.Linq.JArray)json["Definitions"]!), member =>
+                Assert.Null(member["AnimationSources"]));
+
+            var source = Assert.Single(document.AnimationSources);
+            Assert.True(document.RemoveAnimationSource(source));
+            Assert.Empty(document.AnimationSources);
+            document.History.Undo();
+            Assert.Same(source, Assert.Single(document.AnimationSources));
+
+            using var reopened = AnimationDocument.Open(saved);
+            Assert.Single(reopened.AnimationSources);
+            reopened.SelectDefinition(reopened.Definitions[1]);
+            Assert.Single(reopened.AnimationSources);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     /// <summary>Atomic Save As never persists staging names and preserves every member's dependency base.</summary>
     [Fact]
     public void AtomicSaveUsesFinalPathForEveryMember()
