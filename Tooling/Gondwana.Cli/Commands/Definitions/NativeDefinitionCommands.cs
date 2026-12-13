@@ -54,6 +54,8 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
             if (ShowInfo)
             {
                 DefinitionConsole.Heading($"Document: {location}");
+                if (document.SharedAnimationSources is { } sources)
+                    DefinitionConsole.Summary(("Shared animation sources", sources.Count));
 
                 foreach (var (identity, member) in members)
                     PrintMember(identity, member);
@@ -147,7 +149,6 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
             ("Throttle (s)", animation.ThrottleTime),
             ("Frames", animation.Frames.Count),
             ("Tilesheet sources", animation.TilesheetSources.Count),
-            ("Animation sources", animation.AnimationSources.Count),
             ("Next cycle", animation.NextCycleKey),
             ("Hide on end", animation.HideTileOnCycleEnd));
         var table = DefinitionConsole.Table("#", "Tilesheet", "Region", "Frame (X, Y)", "Duration (s)");
