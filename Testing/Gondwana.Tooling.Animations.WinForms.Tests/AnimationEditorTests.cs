@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Gondwana.Drawing.Animation;
@@ -215,17 +216,37 @@ public sealed partial class AnimationEditorTests
                 Assert.Equal(1, Assert.Single(sourceFrames.SelectedIndices.Cast<int>()));
                 Assert.True(preview.IsShowingSourceFrame);
 
-                var adapter = Field<object>(editor, "_propertyAdapter");
-                var durationProperty = adapter.GetType().GetProperty("DurationSeconds")!;
-                durationProperty.SetValue(adapter, 0.375);
+                var animationAdapter = Field<AnimationPropertyAdapter>(editor, "_propertyAdapter");
+                Assert.Null(TypeDescriptor.GetProperties(animationAdapter)[nameof(AnimationFramePropertyAdapter.DurationSeconds)]);
+                var frameProperties = Field<PropertyGrid>(editor, "_sourceProperties");
+                var frameAdapter = Assert.IsType<AnimationFramePropertyAdapter>(frameProperties.SelectedObject);
+                var durationProperty = TypeDescriptor.GetProperties(frameAdapter)[nameof(AnimationFramePropertyAdapter.DurationSeconds)]!;
+                Assert.Equal(0.375d, durationProperty.Converter.ConvertFromInvariantString("0.375"));
+                Assert.Null(durationProperty.Converter.ConvertFromInvariantString(""));
+                Assert.ThrowsAny<Exception>(() => durationProperty.Converter.ConvertFromInvariantString("abc"));
+                Assert.ThrowsAny<Exception>(() => durationProperty.Converter.ConvertFromInvariantString("0"));
+                Assert.ThrowsAny<Exception>(() => durationProperty.Converter.ConvertFromInvariantString("-1.2"));
+                Assert.ThrowsAny<Exception>(() => durationProperty.Converter.ConvertFromInvariantString("NaN"));
+                durationProperty.SetValue(frameAdapter, durationProperty.Converter.ConvertFromInvariantString("0.375"));
                 Assert.Equal(0.375, firstFrame.DurationSeconds);
                 Assert.Null(secondFrame.DurationSeconds);
                 string timingPath = Path.Combine(directory, "timed.gani");
                 document.Save(timingPath);
                 Assert.Equal(0.375, AnimationDefinitionSerializer.Instance.Load(timingPath).Frames[0].DurationSeconds);
-                durationProperty.SetValue(adapter, null);
+                durationProperty.SetValue(frameAdapter, durationProperty.Converter.ConvertFromInvariantString(""));
                 Assert.Null(firstFrame.DurationSeconds);
                 Assert.True(document.IsDirty);
+
+                var throttleProperty = TypeDescriptor.GetProperties(animationAdapter)[nameof(AnimationPropertyAdapter.ThrottleTime)]!;
+                Assert.Equal(1.25d, throttleProperty.Converter.ConvertFromInvariantString("1.25"));
+                Assert.Equal(0d, throttleProperty.Converter.ConvertFromInvariantString(""));
+                Assert.ThrowsAny<Exception>(() => throttleProperty.Converter.ConvertFromInvariantString("text"));
+                Assert.ThrowsAny<Exception>(() => throttleProperty.Converter.ConvertFromInvariantString("-0.1"));
+                Assert.ThrowsAny<Exception>(() => throttleProperty.Converter.ConvertFromInvariantString("Infinity"));
+                throttleProperty.SetValue(animationAdapter, throttleProperty.Converter.ConvertFromInvariantString("0.75"));
+                Assert.Equal(0.75d, document.Definition.ThrottleTime);
+                throttleProperty.SetValue(animationAdapter, throttleProperty.Converter.ConvertFromInvariantString(""));
+                Assert.Equal(0d, document.Definition.ThrottleTime);
 
                 // Clicking the already-selected source thumbnail is still a source-side
                 // selection gesture and must clear the animation-row selection.
@@ -271,7 +292,7 @@ public sealed partial class AnimationEditorTests
                         .Any(item => item.Text == "Add GTS…"));
 
                 Assert.Equal(
-                    ["Reload sources", "Add GTS…", "Add from GAF…", "Remove"],
+                    ["Add GTS…", "Add from GAF…", "Remove"],
                     sourceToolbar.Items
                         .Cast<ToolStripItem>()
                         .Select(item => item.Text)

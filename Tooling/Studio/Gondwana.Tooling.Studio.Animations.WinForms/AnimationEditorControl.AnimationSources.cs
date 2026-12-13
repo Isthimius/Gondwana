@@ -34,17 +34,34 @@ public sealed partial class AnimationEditorControl
         AccessibleName = "Animation sources and keys"
     };
 
-    private AnimationDefinition? _animationSourceOwner;
     private string? _animationSourceDirectory;
     private string? _animationDropError;
     private AnimationSourceEntry[] _animationSources = [];
+    private AnimationDefinition[] _selfDefinitions = [];
+    private string[] _selfAnimationKeys = [];
+    private string? _selfSourceText;
+    private bool _rebuildingAnimationSourceTree;
 
     private void ConfigureAnimationSourceTree()
     {
         SourceNavigationNode.Attach(_animationSourceTree, address => OpenSourceRequested?.Invoke(address));
+        // Local cycles behave like the Definition selector: a single selection navigates
+        // immediately. External nodes retain the SourceNavigationNode double-click action.
+        _animationSourceTree.AfterSelect += (_, e) =>
+        {
+            // A native selection notification can arrive while a dock pane is being
+            // disposed. Never refresh source bindings after their tree has gone away.
+            if (_rebuildingAnimationSourceTree || IsDisposed || Disposing ||
+                _animationSourceTree.IsDisposed || _animationSourceTree.Disposing ||
+                _sourceTree.IsDisposed || _sourceTree.Disposing)
+                return;
+
+            if (e.Node.Tag is AnimationDefinition local && !ReferenceEquals(Definition, local))
+                SelectDefinition(local);
+        };
         NavigationSizing.Attach(_animationSourceTree, AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages);
         SourcePaneDrop.Attach(_animationSourceTree, AssetTypes.AnimationDefinition, _packages,
-            () => CaptureSourceDropTarget(() => Definition.AnimationSources),
+            () => CaptureSourceDropTarget(() => Document.AnimationSources),
             (address, resolver, ready) =>
             {
                 var member = resolver.LoadAnimation(address.Resource, address.Member);
@@ -90,7 +107,7 @@ public sealed partial class AnimationEditorControl
         }
     }
 
-    /// <summary>Adds the members of loose GANI files to the selected animation's next-cycle sources.</summary>
+    /// <summary>Adds the members of loose GANI files to this document's shared next-cycle sources.</summary>
     public void AddAnimationSources(IEnumerable<string> paths)
     {
         using var edit = Document.History.BeginTransaction("Add animation sources");
@@ -118,9 +135,14 @@ public sealed partial class AnimationEditorControl
         if (_animationSourceTree.SelectedNode is not { } selected)
             return;
 
-        var references = selected.Tag is AnimationSourceEntry entry
+        AnimationCycleSourceDefinition[] references = selected.Tag is AnimationSourceEntry entry
             ? [entry.Reference]
-            : selected.Nodes.Cast<TreeNode>().Select(node => ((AnimationSourceEntry)node.Tag!).Reference).ToArray();
+            : selected.Nodes.Cast<TreeNode>().Select(node => node.Tag)
+                .OfType<AnimationSourceEntry>().Select(item => item.Reference).ToArray();
+
+        // The (self) branch represents owned definitions, not removable external references.
+        if (references.Length == 0)
+            return;
 
         using var edit = Document.History.BeginTransaction("Remove animation sources");
 
@@ -130,17 +152,40 @@ public sealed partial class AnimationEditorControl
         edit.Commit();
     }
 
+    /// <summary>Mirrors the active Definition in the (self) tree without navigating external GANI nodes.</summary>
+    private void SyncSelectedAnimationNode()
+    {
+        if (IsDisposed || Disposing || _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
+            return;
+
+        var self = _animationSourceTree.Nodes.Cast<TreeNode>()
+            .FirstOrDefault(node => node.Name == "self");
+        var selected = self?.Nodes.Cast<TreeNode>()
+            .FirstOrDefault(node => ReferenceEquals(node.Tag, Document.SelectedDefinition));
+
+        // AfterSelect only switches definitions when they differ, so this does not re-enter navigation.
+        if (selected is not null && !ReferenceEquals(_animationSourceTree.SelectedNode, selected))
+            _animationSourceTree.SelectedNode = selected;
+    }
+
     private void RefreshAnimationSources()
     {
-        if (ReferenceEquals(_animationSourceOwner, Definition) && _animationSourceDirectory == Document.BaseDirectory &&
-            Definition.AnimationSources.Select(AnimationSourceSnapshot.Capture).SequenceEqual(_animationSources.Select(entry => entry.Snapshot)))
+        string selfSourceText = Document.PackedLocation is { } packed
+            ? $"{Path.GetFileName(packed.Path)}/{packed.AssetEntryName}"
+            : Document.FilePath is { } path ? Path.GetFileName(path) : "(unsaved GANI)";
+        var selfDefinitions = Document.Definitions.ToArray();
+        var selfKeys = selfDefinitions.Select(member => member.Key).ToArray();
+
+        if (_animationSourceDirectory == Document.BaseDirectory &&
+            _selfSourceText == selfSourceText && _selfDefinitions.SequenceEqual(selfDefinitions) &&
+            _selfAnimationKeys.SequenceEqual(selfKeys) &&
+            Document.AnimationSources.Select(AnimationSourceSnapshot.Capture).SequenceEqual(_animationSources.Select(entry => entry.Snapshot)))
             return;
 
         var resolver = new AuthoringResourceResolver(_packages);
-        var owner = Definition;
         var directory = Document.BaseDirectory;
         var membersByResource = new Dictionary<AuthoringResource, ILookup<string, AnimationDefinition>>();
-        var entries = owner.AnimationSources.Select(reference =>
+        var entries = Document.AnimationSources.Select(reference =>
         {
             AuthoringResource? resource = null;
 
@@ -167,14 +212,40 @@ public sealed partial class AnimationEditorControl
             }
         }).ToArray();
 
-        _animationSourceOwner = owner;
         _animationSourceDirectory = directory;
         _animationSources = entries;
+        _selfSourceText = selfSourceText;
+        _selfDefinitions = selfDefinitions;
+        _selfAnimationKeys = selfKeys;
+        _rebuildingAnimationSourceTree = true;
         _animationSourceTree.BeginUpdate();
 
         try
         {
             _animationSourceTree.Nodes.Clear();
+
+            var selfRoot = new TreeNode(selfSourceText + " (self)")
+            {
+                Name = "self",
+                ImageKey = "source",
+                SelectedImageKey = "source",
+                ToolTipText = Document.PackedLocation?.Path ?? Document.FilePath ?? "Current unsaved GANI document"
+            };
+            _animationSourceTree.Nodes.Add(selfRoot);
+
+            foreach (var definition in selfDefinitions)
+            {
+                selfRoot.Nodes.Add(new TreeNode(definition.Key)
+                {
+                    Name = definition.Key,
+                    ImageKey = "animation",
+                    SelectedImageKey = "animation",
+                    Tag = definition,
+                    ToolTipText = "Animation in the current GANI document; single-click to select."
+                });
+            }
+
+            selfRoot.Expand();
 
             foreach (var group in entries.GroupBy(entry => (entry.Reference.GaniPath, entry.Reference.AssetsFilePath, entry.Reference.AssetEntryName)))
             {
@@ -199,7 +270,9 @@ public sealed partial class AnimationEditorControl
                         ImageKey = "animation",
                         SelectedImageKey = "animation",
                         Tag = entry,
-                        ToolTipText = entry.Error ?? root.ToolTipText
+                        ToolTipText = entry.Error ?? (selfKeys.Contains(key, StringComparer.OrdinalIgnoreCase)
+                            ? "Duplicate key in the current GANI. The local cycle takes precedence; rename the external key to use it separately."
+                            : root.ToolTipText)
                     });
                 }
 
@@ -209,6 +282,9 @@ public sealed partial class AnimationEditorControl
         finally
         {
             _animationSourceTree.EndUpdate();
+            _rebuildingAnimationSourceTree = false;
         }
+
+        SyncSelectedAnimationNode();
     }
 }

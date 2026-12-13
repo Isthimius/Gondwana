@@ -151,7 +151,7 @@ public sealed class ProjectContentDiagnostics
                         break;
                     case AnimationDefinition animation:
                         if (!string.IsNullOrWhiteSpace(animation.NextCycleKey) &&
-                            !animation.AnimationSources.Any(source => StringComparer.OrdinalIgnoreCase.Equals(source.AnimationKey, animation.NextCycleKey)) &&
+                            !(content.Document.SharedAnimationSources?.Any(source => StringComparer.OrdinalIgnoreCase.Equals(source.AnimationKey, animation.NextCycleKey)) ?? false) &&
                             !StringComparer.OrdinalIgnoreCase.Equals(animation.NextCycleKey, animation.Key))
                         {
                             CheckNextCycle(scan, animation.NextCycleKey, cancellation, visitDependency);

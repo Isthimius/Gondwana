@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Drawing.Design;
+using System.Globalization;
 using System.Reflection;
+using System.Text.Json;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 
@@ -31,9 +33,33 @@ internal sealed partial class AnimationPropertyAdapter : CustomTypeDescriptor, I
                 property.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly) is not null)
             .Select(property => property.Name == nameof(NextCycleKey)
                 ? TypeDescriptor.CreateProperty(typeof(AnimationPropertyAdapter), property,
-                    new EditorAttribute(typeof(ThumbnailPropertyEditor), typeof(UITypeEditor)))
+                    new EditorAttribute(typeof(ThumbnailPropertyEditor), typeof(UITypeEditor)),
+                    new TypeConverterAttribute(typeof(NextCycleKeyDisplayConverter)))
                 : property)
             .ToArray(), readOnly: true);
 
     public override object GetPropertyOwner(PropertyDescriptor? pd) => this;
+}
+
+/// <summary>Shows the blank next-cycle key as (self) without conflating it with a literal key named "(self)".</summary>
+internal sealed class NextCycleKeyDisplayConverter : StringConverter
+{
+    public override object? ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture,
+        object? value, Type destinationType)
+    {
+        if (destinationType == typeof(string) && value is string key)
+            return key.Length == 0 ? "(self)"
+                : key == "(self)" || key.StartsWith('"') ? JsonSerializer.Serialize(key) : key;
+
+        return base.ConvertTo(context, culture, value, destinationType);
+    }
+
+    public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
+    {
+        if (value is string text)
+            return text == "(self)" ? string.Empty
+                : text.StartsWith('"') ? JsonSerializer.Deserialize<string>(text) ?? string.Empty : text;
+
+        return base.ConvertFrom(context, culture, value);
+    }
 }

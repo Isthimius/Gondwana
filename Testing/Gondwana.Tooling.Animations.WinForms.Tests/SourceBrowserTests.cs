@@ -47,7 +47,7 @@ public sealed partial class AnimationEditorTests
             var grid = Field<ListView>(editor, "_sourceFrames");
             var preview = Field<AnimationPreviewControl>(editor, "_preview");
             grid.Items[1].Selected = true;
-            Assert.Equal(1, Assert.IsType<SourceFramePropertyAdapter>(properties.SelectedObject).Column);
+            Assert.Equal(1, Assert.IsAssignableFrom<SourceFramePropertyAdapter>(properties.SelectedObject).Column);
 
             preview.Play();
             AssertFrame(0, TileCollisionType.Blocking);
@@ -85,7 +85,7 @@ public sealed partial class AnimationEditorTests
 
             void AssertFrame(int column, TileCollisionType collision)
             {
-                var selected = Assert.IsType<SourceFramePropertyAdapter>(properties.SelectedObject);
+                var selected = Assert.IsAssignableFrom<SourceFramePropertyAdapter>(properties.SelectedObject);
                 Assert.Equal(column, selected.Column);
                 Assert.Equal(collision, selected.CollisionType);
             }
@@ -178,7 +178,7 @@ public sealed partial class AnimationEditorTests
             Assert.Empty(tree.Nodes[0].Nodes[0].Nodes.Cast<TreeNode>());
             grid.Items[5].Selected = true;
             Application.DoEvents();
-            var selected = Assert.IsType<SourceFramePropertyAdapter>(properties.SelectedObject);
+            var selected = Assert.IsAssignableFrom<SourceFramePropertyAdapter>(properties.SelectedObject);
             Assert.Equal((5L, 1, 1), (selected.Index, selected.Column, selected.Row));
             Assert.Equal("8, 8", selected.Position.ToString());
             Assert.Equal(TileCollisionType.Blocking, selected.CollisionType);

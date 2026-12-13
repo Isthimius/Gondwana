@@ -124,37 +124,37 @@ public static class DefinitionReferenceRelocator
                     });
             }
 
-            for (int i = 0; i < member.AnimationSources.Count; i++)
-            {
-                var source = member.AnimationSources[i] ??
-                             throw new InvalidDataException($"Member contains null AnimationSources[{i}].");
-
-                context.Rewrite(
-                    AssetTypes.AnimationDefinition,
-                    source.GaniPath,
-                    source.AssetsFilePath,
-                    source.AssetEntryName,
-                    (int)source.Kind,
-                    $"Animation '{member.Key}' :: AnimationSources[{i}]",
-                    (
-                        file, archive, entry,
-                        packed) =>
-                    {
-                        source.GaniPath = file;
-                        source.AssetsFilePath = archive;
-                        source.AssetEntryName = entry;
-
-                        source.Kind = packed
-                            ? AnimationCycleSourceKind.PackedDefinitionFile
-                            : AnimationCycleSourceKind.LooseDefinitionFile;
-                    });
-            }
-
             member.Source = destinationDocument.AssetEntryName is null
                 ? AnimationDefinitionSource.LooseDefinitionFile(destinationDocument.Path)
                 : AnimationDefinitionSource.PackedDefinitionFile(
                     destinationDocument.Path,
                     destinationDocument.AssetEntryName);
+        }
+
+        for (int i = 0; i < result.AnimationSources.Count; i++)
+        {
+            var source = result.AnimationSources[i] ??
+                         throw new InvalidDataException($"GANI document contains null AnimationSources[{i}].");
+
+            context.Rewrite(
+                AssetTypes.AnimationDefinition,
+                source.GaniPath,
+                source.AssetsFilePath,
+                source.AssetEntryName,
+                (int)source.Kind,
+                $"GANI document :: AnimationSources[{i}]",
+                (
+                    file, archive, entry,
+                    packed) =>
+                {
+                    source.GaniPath = file;
+                    source.AssetsFilePath = archive;
+                    source.AssetEntryName = entry;
+
+                    source.Kind = packed
+                        ? AnimationCycleSourceKind.PackedDefinitionFile
+                        : AnimationCycleSourceKind.LooseDefinitionFile;
+                });
         }
 
         context.Complete(requireAllMappings);

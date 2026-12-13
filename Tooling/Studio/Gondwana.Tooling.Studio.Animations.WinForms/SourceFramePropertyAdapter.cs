@@ -7,7 +7,7 @@ using Gondwana.Tooling.Animations.Editing;
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
 /// <summary>Read-only values from the selected GTS frame, including independent collision overrides.</summary>
-internal sealed class SourceFramePropertyAdapter
+internal class SourceFramePropertyAdapter
 {
     private readonly TilesheetDefinition _sheet;
     private readonly TilesheetRegionDefinition _region;

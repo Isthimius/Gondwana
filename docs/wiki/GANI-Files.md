@@ -104,7 +104,9 @@ Omitting it (or using null) retains the cycle's `ThrottleTime`. Timing belongs
 to a sequence occurrence, so the same image can appear twice with different
 durations. Runtime playback and Studio preview use the currently displayed
 frame's duration, including the return leg of ping-pong playback. Select a frame
-in Studio to edit its duration in the property grid; clear it to use the default.
+in Studio to edit **DurationSeconds** in the **Frame** pane; clear it (null) to use
+**Throttle time**. Duration overrides must be positive decimal seconds. Throttle time
+accepts non-negative decimal seconds and an empty edit becomes 0 (never null).
 
 For cycles with explicit frame durations, `TotalCycleTime` sums display durations
 (counting interior ping-pong frames twice). Simple cycles include the final
@@ -571,10 +573,14 @@ The editor can validate and save the definition without needing to serialize a l
 ### Animation and frame inspectors
 
 The **Animation** pane edits the selected definition. **Next cycle key** uses the
-image-and-text dropdown for sibling cycles and the selected definition's external
-animation sources. In the **Animations** tab beside **Tilesheets**, add a loose GANI
-file or a typed GANI member from a GAF. Studio saves these references in
-`AnimationSources`. Each cycle shows its own first-frame thumbnail when available. Choose
+image-and-text dropdown for sibling cycles and shared external animation sources.
+In the **Animations** tab beside **Tilesheets**, single-click a member under
+`filename.gani (self)` to select its definition, or double-click an external GANI
+member to open its source. Add loose GANI files or typed GANI members from a GAF.
+The physical GANI document owns a single top-level `AnimationSources` collection
+shared by **all** definitions in that file; selecting, adding or deleting a cycle does
+not copy or remove these external references. Each cycle shows its own first-frame
+thumbnail when available. Choose
 **(self)** or clear the field for the default self link. Manual keys remain supported
 for cycles registered elsewhere by the game; an unresolved or ambiguous local key
 stays visible without borrowing an unrelated animation's thumbnail.
@@ -582,9 +588,11 @@ stays visible without borrowing an unrelated animation's thumbnail.
 The **Frame** pane follows the source frame being inspected or played. Its fields
 are grouped under Definition, Region, Coordinates, Geometry, Collision and Mask,
 using the same categories as the GTS inspectors. Expand compound values to inspect
-individual coordinates, edge insets or mask RGBA components. Every value is
-read-only, and the collision source labels still distinguish inherited region
-defaults from independent frame overrides. Edit these source values in GTS.
+individual coordinates, edge insets or mask RGBA components. All inherited GTS values
+remain read-only, and the collision source labels still distinguish inherited region
+defaults from independent frame overrides. In the **Frame** pane, the selected
+animation-sequence frame additionally exposes editable, nullable **DurationSeconds**;
+clear it to inherit the animation's **Throttle time**. Edit source metadata in GTS.
 
 The **Preview** toolbar's **Overlays** menu uses the same frame legend and color
 picker as GTS. Toggle frame bounds, the selected frame, padding, overhang, and

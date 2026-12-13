@@ -54,10 +54,16 @@ public sealed partial class CompositionTests
         switch (format)
         {
             case "gani":
-                AnimationDefinitionSerializer.Instance.Save(owner, new AnimationDefinition
+                AnimationDefinitionSerializer.Instance.SaveDocument(owner, new AnimationDefinitionDocument
                 {
-                    Key = "owner",
-                    TilesheetSources = [packed ? AnimationTilesheetSourceDefinition.Packed("terrain", archive, sheetEntry) : AnimationTilesheetSourceDefinition.Loose("terrain", gts)],
+                    Definitions =
+                    [
+                        new AnimationDefinition
+                        {
+                            Key = "owner",
+                            TilesheetSources = [packed ? AnimationTilesheetSourceDefinition.Packed("terrain", archive, sheetEntry) : AnimationTilesheetSourceDefinition.Loose("terrain", gts)]
+                        }
+                    ],
                     AnimationSources = [packed ? AnimationCycleSourceDefinition.Packed("swim", archive, cycleEntry) : AnimationCycleSourceDefinition.Loose("swim", gani)]
                 });
                 break;
@@ -105,12 +111,14 @@ public sealed partial class CompositionTests
 
         ownerTab.Activate();
         var cycleTree = trees.Single(tree => tree.AccessibleName == "Animation sources and keys");
-        var file = Assert.Single(cycleTree.Nodes.Cast<TreeNode>());
+        var file = Assert.Single(cycleTree.Nodes.Cast<TreeNode>(), node =>
+            !node.Text.EndsWith(" (self)", StringComparison.Ordinal));
         DoubleClickSource(file);
         var cycles = Assert.IsType<AnimationEditorControl>(studio.ActiveDocument!.Document.Editor);
         Assert.Equal("idle", cycles.Document.Definition.Key);
         ownerTab.Activate();
-        var cycleFile = Assert.Single(cycleTree.Nodes.Cast<TreeNode>());
+        var cycleFile = Assert.Single(cycleTree.Nodes.Cast<TreeNode>(), node =>
+            !node.Text.EndsWith(" (self)", StringComparison.Ordinal));
         DoubleClickSource(cycleFile.Nodes.Cast<TreeNode>().Single(node => node.Text == "swim"));
         Assert.Same(cycles, studio.ActiveDocument.Document.Editor);
         Assert.Equal("swim", cycles.Document.Definition.Key);

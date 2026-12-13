@@ -81,7 +81,8 @@ public sealed partial class AnimationDocument
         path = Path.GetFullPath(path);
         var location = new AssetLocation(AssetTypes.AnimationDefinition, path);
         var version = DocumentSourceVersion.Read(location);
-        var definitions = AnimationDefinitionSerializer.Instance.LoadAll(path).ToList();
+        var loaded = AnimationDefinitionSerializer.Instance.LoadDocument(path);
+        var definitions = loaded.Definitions.ToList();
         DocumentSourceSave.Verify(location, version);
 
         if (definitions.Count == 0)
@@ -94,6 +95,7 @@ public sealed partial class AnimationDocument
             false);
 
         document._definitions = definitions;
+        document._animationSources = loaded.AnimationSources;
         document.SourceVersion = version;
         document.RememberReferenceOrigins();
         return document;
@@ -126,7 +128,11 @@ public sealed partial class AnimationDocument
     /// <summary>Validates all logical definitions and their document-level identities without loading runtime resources.</summary>
     /// <returns>The validation errors; an empty collection indicates that validation passed.</returns>
     public IReadOnlyList<string> Validate() =>
-        AnimationDefinitionSerializer.Instance.ValidateDocument(new AnimationDefinitionDocument { Definitions = _definitions });
+        AnimationDefinitionSerializer.Instance.ValidateDocument(new AnimationDefinitionDocument
+        {
+            Definitions = _definitions,
+            AnimationSources = _animationSources
+        });
 
     /// <summary>Replaces the selected definition's matching tilesheet sources with a loose reference and marks it dirty if changed.</summary>
     /// <param name="tilesheet">Nonempty, case-sensitive logical tilesheet name.</param>
@@ -198,7 +204,7 @@ public sealed partial class AnimationDocument
         if (ownLocation is not null && address == new ResourceAddress(ownLocation))
             return false;
 
-        foreach (var existing in Definition.AnimationSources.Where(source =>
+        foreach (var existing in _animationSources.Where(source =>
                      StringComparer.OrdinalIgnoreCase.Equals(source.AnimationKey, key)))
         {
             if (address == new ResourceAddress(AuthoringResourceResolver.AnimationSource(existing, BaseDirectory)))
@@ -211,13 +217,13 @@ public sealed partial class AnimationDocument
         var reference = resource.EntryName is { } entry
             ? AnimationCycleSourceDefinition.Packed(key, path, entry)
             : AnimationCycleSourceDefinition.Loose(key, path);
-        History.Insert("Add animation source", Definition.AnimationSources, Definition.AnimationSources.Count, reference);
+        History.Insert("Add animation source", _animationSources, _animationSources.Count, reference);
         return true;
     }
 
     /// <summary>Removes a source without changing the logical next-cycle key.</summary>
     public bool RemoveAnimationSource(AnimationCycleSourceDefinition source) =>
-        History.Remove("Remove animation source", Definition.AnimationSources, source);
+        History.Remove("Remove animation source", _animationSources, source);
 
     /// <summary>Removes all source entries matching a tilesheet name from the selected definition.</summary>
     /// <param name="tilesheet">Case-sensitive logical tilesheet name.</param>
@@ -263,7 +269,7 @@ public sealed partial class AnimationDocument
     public void Save(string path, bool allowInvalid = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var errors = AnimationDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = _definitions });
+        var errors = Validate();
 
         if (!allowInvalid && errors.Count > 0)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
@@ -300,16 +306,17 @@ public sealed partial class AnimationDocument
         var installed = DocumentSourceSave.Save(
             location,
             expected,
-            check => AnimationDefinitionSerializer.Instance.SaveAll(path, snapshots, check));
+            check => AnimationDefinitionSerializer.Instance.SaveDocument(path,
+                new() { Definitions = snapshots, AnimationSources = _animationSources }, check));
 
-        var saved = AnimationDefinitionSerializer.Instance.LoadAll(path);
+        var saved = AnimationDefinitionSerializer.Instance.LoadDocument(path);
         DocumentSourceSave.Verify(location, installed);
         SourceVersion = installed;
 
         for (int i = 0; i < _definitions.Count; i++)
         {
             var member = _definitions[i];
-            var persisted = saved[i];
+            var persisted = saved.Definitions[i];
 
             for (int j = 0; j < member.TilesheetSources.Count; j++)
             {
@@ -317,13 +324,13 @@ public sealed partial class AnimationDocument
                 member.TilesheetSources[j].AssetsFilePath = persisted.TilesheetSources[j].AssetsFilePath;
             }
 
-            for (int j = 0; j < member.AnimationSources.Count; j++)
-            {
-                member.AnimationSources[j].GaniPath = persisted.AnimationSources[j].GaniPath;
-                member.AnimationSources[j].AssetsFilePath = persisted.AnimationSources[j].AssetsFilePath;
-            }
-
             member.Source = AnimationDefinitionSource.LooseDefinitionFile(path);
+        }
+
+        for (int j = 0; j < _animationSources.Count; j++)
+        {
+            _animationSources[j].GaniPath = saved.AnimationSources[j].GaniPath;
+            _animationSources[j].AssetsFilePath = saved.AnimationSources[j].AssetsFilePath;
         }
 
         FilePath = path;
@@ -357,6 +364,10 @@ public sealed partial class AnimationDocument
     }
 
     private List<AnimationDefinition> _definitions;
+    private List<AnimationCycleSourceDefinition> _animationSources = [];
+
+    /// <summary>External GANI members shared by all definitions in this file.</summary>
+    public IReadOnlyList<AnimationCycleSourceDefinition> AnimationSources => _animationSources.AsReadOnly();
 
     /// <summary>Gets all logical definitions owned by this physical document.</summary>
     public IReadOnlyList<AnimationDefinition> Definitions => _definitions.AsReadOnly();
@@ -478,12 +489,6 @@ public sealed partial class AnimationDocument
                 foreach (var source in clone.TilesheetSources ?? [])
                 {
                     source.GtsPath = Rebase(source.GtsPath);
-                    source.AssetsFilePath = Rebase(source.AssetsFilePath);
-                }
-
-                foreach (var source in clone.AnimationSources ?? [])
-                {
-                    source.GaniPath = Rebase(source.GaniPath);
                     source.AssetsFilePath = Rebase(source.AssetsFilePath);
                 }
 

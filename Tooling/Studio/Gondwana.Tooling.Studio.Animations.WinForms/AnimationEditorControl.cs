@@ -182,7 +182,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         _frames.SelectedIndexChanged += (_, _) =>
         {
-            _propertyAdapter.SelectedFrameIndex = _frames.SelectedIndices.Count == 1 ? _frames.SelectedIndices[0] : -1;
             _properties.Refresh();
 
             if (!_syncingPreviewSelection)
@@ -383,7 +382,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public void ReloadSources()
     {
         ClearNextCycleProperties();
-        _animationSourceOwner = null;
+        _animationSourceDirectory = null;
         _packages.Clear();
         _preview.ClearSourceFrame();
 
@@ -597,6 +596,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         lines.AddRange(_animationSources.Where(source => source.Error is not null)
             .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}': {source.Error}"));
 
+        var localCycleKeys = Document.Definitions.Select(member => member.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        lines.AddRange(_animationSources.Where(source => localCycleKeys.Contains(source.Reference.AnimationKey))
+            .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}' in '{source.SourceText}' " +
+                              "duplicates a cycle in this GANI. The local cycle takes precedence in Next cycle key; " +
+                              "rename the external key to reference it separately."));
+
         for (int i = 0; i < Definition.Frames.Count; i++)
         {
             var frame = Definition.Frames[i];
@@ -662,7 +667,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public bool CommitEdits()
     {
         _validation.Focus();
-        return !_properties.ContainsFocus && ValidateChildren();
+        return !_properties.ContainsFocus && !_sourceProperties.ContainsFocus && ValidateChildren();
     }
 
     private void BuildLayout()
@@ -726,7 +731,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             Document.BaseDirectory,
             AssetTypes.TilesheetDefinition,
             AddPackedTilesheetSource),
-        RemoveSelectedSource);
+        RemoveSelectedSource,
+        showReload: false);
 
     private ToolStrip BuildSequenceToolbar()
     {
@@ -921,7 +927,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     /// <summary>Selects an owned definition and refreshes its source previews and controls without reloading or saving the document.</summary>
     public void SelectDefinition(AnimationDefinition definition)
     {
-        if (ReferenceEquals(Document.SelectedDefinition, definition))
+        if (IsDisposed || Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing ||
+            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing ||
+            ReferenceEquals(Document.SelectedDefinition, definition))
             return;
 
         Document.SelectDefinition(definition);
@@ -930,6 +938,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void RefreshSelectedDefinition()
     {
+        if (IsDisposed || Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing ||
+            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
+            return;
+
         ClearNextCycleProperties();
         _sourceBrowser.ShowRegion(null);
 
@@ -941,6 +953,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _historyDefinition = Definition;
         _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
         RefreshView();
+        SyncSelectedAnimationNode();
     }
 
     private void RefreshView()

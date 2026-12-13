@@ -1,5 +1,7 @@
 using Gondwana.Assets;
 using Gondwana.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Gondwana.Drawing.Animation.GANI;
 
@@ -12,14 +14,72 @@ public sealed partial class AnimationDefinitionSerializer
     public AnimationDefinitionDocument FromDocumentJson(string json, string? sourceIdentity = null) =>
         ParseDocument(json, sourceIdentity, runtimeOnly: false);
 
-    private static AnimationDefinitionDocument ParseDocument(string json, string? sourceIdentity, bool runtimeOnly) => new()
+    private static AnimationDefinitionDocument ParseDocument(string json, string? sourceIdentity, bool runtimeOnly)
     {
-        Definitions = DefinitionDocumentJson.Read<AnimationDefinition>(
-            json,
-            json => ParseDefinition(json, null, runtimeOnly),
-            definition => definition.Key,
-            identityComparer: StringComparer.OrdinalIgnoreCase)
-    };
+        // GANI is the only native definition format with shared authoring sources.
+        // Interpret them at the envelope level; retain the historical singleton shape for standalone cycles.
+        JObject root;
+
+        try
+        {
+            root = JToken.Parse(json, new JsonLoadSettings
+            {
+                DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
+            }) as JObject ?? throw new InvalidDataException("GANI document must be a JSON object.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException("Failed to deserialize GANI document.", ex);
+        }
+
+        var definitions = root.Properties()
+            .Where(property => string.Equals(property.Name, "Definitions", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        if (definitions.Length == 0)
+            return new()
+            {
+                Definitions = DefinitionDocumentJson.Read<AnimationDefinition>(
+                    json, member => ParseDefinition(member, null, runtimeOnly),
+                    definition => definition.Key, identityComparer: StringComparer.OrdinalIgnoreCase)
+            };
+
+        var sources = root.Properties()
+            .Where(property => string.Equals(property.Name, "AnimationSources", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        if (definitions.Length != 1 || sources.Length > 1 || root.Properties().Count() != 1 + sources.Length)
+            throw new InvalidDataException("GANI document may only contain Definitions and AnimationSources.");
+
+        var membersOnly = new JObject(new JProperty("Definitions", definitions[0].Value.DeepClone()));
+        var members = DefinitionDocumentJson.Read<AnimationDefinition>(
+            membersOnly.ToString(), member => ParseDefinition(member, null, runtimeOnly),
+            definition => definition.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
+
+        List<AnimationCycleSourceDefinition> shared = [];
+
+        if (sources.Length == 1)
+        {
+            try
+            {
+                if (sources[0].Value is not JArray array)
+                    throw new InvalidDataException("GANI AnimationSources must be an array.");
+
+                shared = array.ToObject<List<AnimationCycleSourceDefinition>>(JsonSerializer.Create(Settings))
+                    ?? throw new InvalidDataException("GANI AnimationSources must not be null.");
+
+                if (shared.Any(source => source is null))
+                    throw new InvalidDataException("GANI AnimationSources cannot contain null entries.");
+            }
+            catch (Exception ex) when (runtimeOnly && ex is JsonException or InvalidDataException)
+            {
+                // Optional authoring references are not needed for runtime materialization.
+                shared = [];
+            }
+        }
+
+        return new() { Definitions = members, AnimationSources = shared };
+    }
 
     /// <summary>Serializes a complete document, omitting redundant physical self-origin paths.</summary>
     /// <param name="document">The complete document.</param>
@@ -126,23 +186,81 @@ public sealed partial class AnimationDefinitionSerializer
     private static IReadOnlyList<string> ValidateDocument(AnimationDefinitionDocument document, bool runtimeOnly)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return DefinitionDocumentJson.Validate(
+        var errors = DefinitionDocumentJson.Validate(
             document.Definitions,
             definition => definition.Key,
             definition => runtimeOnly
                 ? AnimationDefinitionValidator.ValidateRuntime(definition)
                 : AnimationDefinitionValidator.Validate(definition),
             "Animation",
-            StringComparer.OrdinalIgnoreCase);
+            StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (!runtimeOnly)
+        {
+            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var source in document.AnimationSources ?? [])
+            {
+                if (source is null)
+                {
+                    errors.Add("GANI AnimationSources contains a null entry.");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(source.AnimationKey) || !keys.Add(source.AnimationKey))
+                    errors.Add($"GANI document: invalid or duplicate AnimationSources key '{source.AnimationKey}'.");
+
+                errors.AddRange(AuthoringSourceValidation.LocationErrors(
+                    (int)source.Kind, source.GaniPath, source.AssetsFilePath, source.AssetEntryName,
+                    $"GANI document animation source '{source.AnimationKey}'", "GANI"));
+            }
+        }
+
+        return errors;
     }
 
     /// <summary>Saves all definitions, rebasing each member without changing the input objects.</summary>
     /// <param name="filePath">The destination physical path.</param>
     /// <param name="document">The entire document to save.</param>
-    public void SaveDocument(string filePath, AnimationDefinitionDocument document)
+    public void SaveDocument(string filePath, AnimationDefinitionDocument document) =>
+        SaveDocument(filePath, document, beforeInstall: null);
+
+    /// <summary>Saves the complete document with shared authoring references and atomic pre-install validation.</summary>
+    public void SaveDocument(string filePath, AnimationDefinitionDocument document, Action<string>? beforeInstall)
     {
         ArgumentNullException.ThrowIfNull(document);
-        SaveAll(filePath, document.Definitions);
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+        var path = Path.GetFullPath(filePath);
+        DefinitionDocumentJson.Check(
+            document.Definitions, definition => definition.Key,
+            allowUnnamedSingleton: true, identityComparer: StringComparer.OrdinalIgnoreCase);
+
+        var definitions = document.Definitions.Select(definition => PrepareDocumentMember(definition, path)).ToList();
+        var origin = document.Definitions.FirstOrDefault();
+        var sourceFile = origin?.Source.GaniFilePath ?? origin?.Source.AssetsFilePath;
+        var oldDirectory = origin?.LoadStamp?.ReferenceBaseDirectory ??
+                           (string.IsNullOrWhiteSpace(sourceFile) || !Path.IsPathFullyQualified(sourceFile)
+                               ? null : Path.GetDirectoryName(sourceFile));
+        var destinationDirectory = Path.GetDirectoryName(path)!;
+
+        string? Rebase(string? value) =>
+            string.IsNullOrWhiteSpace(value) || (oldDirectory is null && !Path.IsPathRooted(value))
+                ? value
+                : Path.GetRelativePath(destinationDirectory,
+                    oldDirectory is null ? Path.GetFullPath(value) : Path.GetFullPath(value, oldDirectory));
+
+        var shared = (document.AnimationSources ?? []).Select(source => new AnimationCycleSourceDefinition
+        {
+            AnimationKey = source.AnimationKey,
+            Kind = source.Kind,
+            GaniPath = Rebase(source.GaniPath),
+            AssetsFilePath = Rebase(source.AssetsFilePath),
+            AssetEntryName = source.AssetEntryName
+        }).ToList();
+
+        DefinitionDocumentPersistence.WriteAtomic(path,
+            ToDocumentJson(new() { Definitions = definitions, AnimationSources = shared }), beforeInstall);
     }
 
     /// <summary>Atomically saves all definitions, using the final destination for portable dependency paths.</summary>
@@ -171,9 +289,7 @@ public sealed partial class AnimationDefinitionSerializer
             allowUnnamedSingleton: true,
             identityComparer: StringComparer.OrdinalIgnoreCase);
 
-        var saved = members.Select(definition => PrepareDocumentMember(definition, path)).ToList();
-        var json = ToDocumentJson(new() { Definitions = saved });
-        DefinitionDocumentPersistence.WriteAtomic(path, json, beforeInstall);
+        SaveDocument(path, new() { Definitions = members }, beforeInstall);
     }
 
     private AnimationDefinition PrepareDocumentMember(AnimationDefinition definition, string path)
@@ -198,12 +314,6 @@ public sealed partial class AnimationDefinitionSerializer
         foreach (var source in clone.TilesheetSources)
         {
             source.GtsPath = RebasePath(source.GtsPath);
-            source.AssetsFilePath = RebasePath(source.AssetsFilePath);
-        }
-
-        foreach (var source in clone.AnimationSources)
-        {
-            source.GaniPath = RebasePath(source.GaniPath);
             source.AssetsFilePath = RebasePath(source.AssetsFilePath);
         }
 

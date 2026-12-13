@@ -196,12 +196,13 @@ public sealed class Phase2HistoryTests : IDisposable
         Assert.Same(first, d.Definition.Frames[1]);
         Assert.Equal(.2, first.DurationSeconds);
         Assert.Equal(2, first.XTile);
-        var properties = new AnimationPropertyAdapter(d) { SelectedFrameIndex = 1 };
-        properties.DurationSeconds = null;
+        var properties = new AnimationPropertyAdapter(d);
+        d.Edit(first, "Change frame duration", () => first.DurationSeconds = null);
         Assert.Null(first.DurationSeconds);
         d.History.Undo();
         Assert.Equal(.2, first.DurationSeconds);
-        Assert.Throws<ArgumentOutOfRangeException>(() => properties.DurationSeconds = 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => properties.ThrottleTime = -1);
+        Assert.Throws<ArgumentOutOfRangeException>(() => properties.ThrottleTime = double.NaN);
         properties.ThrottleTime = .4;
         properties.CycleType = CycleType.PingPong;
         properties.HideTileOnCycleEnd = true;
@@ -338,19 +339,19 @@ public sealed class Phase2HistoryTests : IDisposable
         Assert.False(document.AddAnimationSource("IDLE", loose));
         Assert.Throws<InvalidDataException>(() => document.AddAnimationSource("idle", packed));
         Assert.True(document.AddAnimationSource("stop", packed));
-        var stop = document.Definition.AnimationSources[1];
+        var stop = document.AnimationSources[1];
         document.Definition.NextCycleKey = "idle";
         document.RemoveAnimationSource(stop);
 
         var moved = Path.Combine(_root, "scenes", "actor.gani");
         document.Save(moved, true);
         document.History.Undo();
-        Assert.Same(stop, document.Definition.AnimationSources[1]);
+        Assert.Same(stop, document.AnimationSources[1]);
         document.Save(moved, true);
 
         using var reopened = AnimationDocument.Open(moved);
         Assert.Equal("idle", reopened.Definition.NextCycleKey);
-        Assert.Collection(reopened.Definition.AnimationSources,
+        Assert.Collection(reopened.AnimationSources,
             source => Assert.Equal(loose.Path, reopened.ResolveReferencePath(source.GaniPath!)),
             source =>
             {
