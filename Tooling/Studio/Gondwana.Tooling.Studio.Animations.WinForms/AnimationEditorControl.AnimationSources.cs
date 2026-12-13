@@ -44,9 +44,11 @@ public sealed partial class AnimationEditorControl
     private void ConfigureAnimationSourceTree()
     {
         SourceNavigationNode.Attach(_animationSourceTree, address => OpenSourceRequested?.Invoke(address));
-        _animationSourceTree.NodeMouseDoubleClick += (_, e) =>
+        // Local cycles behave like the Definition selector: a single selection navigates
+        // immediately. External nodes retain the SourceNavigationNode double-click action.
+        _animationSourceTree.AfterSelect += (_, e) =>
         {
-            if (e.Button == MouseButtons.Left && e.Node.Tag is AnimationDefinition local)
+            if (e.Node.Tag is AnimationDefinition local && !ReferenceEquals(Definition, local))
                 SelectDefinition(local);
         };
         NavigationSizing.Attach(_animationSourceTree, AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages);
