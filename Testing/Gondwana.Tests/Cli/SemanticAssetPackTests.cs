@@ -244,16 +244,20 @@ public sealed partial class SemanticAssetPackTests : IDisposable
             Key = "transition",
             NextCycleKey = "walk1",
             Frames = [new() { Tilesheet = "terrain0" }],
-            TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("terrain0", "tiles.gts")],
-            AnimationSources = [AnimationCycleSourceDefinition.Loose("walk1", "cycles.gani")]
+            TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("terrain0", "tiles.gts")]
         };
-        serializer.Save(Path.Combine(Source, "transition.gani"), transition);
+        serializer.SaveDocument(Path.Combine(Source, "transition.gani"), new()
+        {
+            Definitions = [transition],
+            AnimationSources = [AnimationCycleSourceDefinition.Loose("walk1", "cycles.gani")]
+        });
         Assert.Equal(0, Run("pack", Source, Output));
         Directory.Delete(Source, true);
 
         using var archive = AssetsFile.LoadOrCreate(Output);
-        var saved = serializer.Load(archive, "transition.gani");
-        var source = Assert.Single(saved.AnimationSources);
+        var savedDocument = serializer.LoadDocument(archive, "transition.gani");
+        var saved = Assert.Single(savedDocument.Definitions);
+        var source = Assert.Single(savedDocument.AnimationSources);
         Assert.Equal(AnimationCycleSourceKind.PackedDefinitionFile, source.Kind);
         Assert.Equal("cycles.gani", source.AssetEntryName);
         Assert.Equal(Output, Path.GetFullPath(source.AssetsFilePath!, Path.GetDirectoryName(Output)!));
