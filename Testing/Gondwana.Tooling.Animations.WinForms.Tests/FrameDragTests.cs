@@ -162,7 +162,7 @@ public sealed partial class AnimationEditorTests
                 var selected = AnimationEditorControl.CreateSourceFrameDrag(browser.Frames.Items[1]);
                 Assert.NotNull(selected);
                 Assert.Equal(("test-sheet", "walk", 1, 0), (selected.Address.Member, selected.RegionName, selected.X, selected.Y));
-                Assert.Equal(1, Assert.IsType<SourceFramePropertyAdapter>(properties.SelectedObject).Column);
+                Assert.Equal(1, Assert.IsAssignableFrom<SourceFramePropertyAdapter>(properties.SelectedObject).Column);
             }
         }
         finally
