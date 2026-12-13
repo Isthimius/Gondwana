@@ -40,6 +40,7 @@ public sealed partial class AnimationEditorControl
     private AnimationDefinition[] _selfDefinitions = [];
     private string[] _selfAnimationKeys = [];
     private string? _selfSourceText;
+    private bool _rebuildingAnimationSourceTree;
 
     private void ConfigureAnimationSourceTree()
     {
@@ -48,6 +49,13 @@ public sealed partial class AnimationEditorControl
         // immediately. External nodes retain the SourceNavigationNode double-click action.
         _animationSourceTree.AfterSelect += (_, e) =>
         {
+            // A native selection notification can arrive while a dock pane is being
+            // disposed. Never refresh source bindings after their tree has gone away.
+            if (_rebuildingAnimationSourceTree || IsDisposed || Disposing ||
+                _animationSourceTree.IsDisposed || _animationSourceTree.Disposing ||
+                _sourceTree.IsDisposed || _sourceTree.Disposing)
+                return;
+
             if (e.Node.Tag is AnimationDefinition local && !ReferenceEquals(Definition, local))
                 SelectDefinition(local);
         };
@@ -147,6 +155,9 @@ public sealed partial class AnimationEditorControl
     /// <summary>Mirrors the active Definition in the (self) tree without navigating external GANI nodes.</summary>
     private void SyncSelectedAnimationNode()
     {
+        if (IsDisposed || Disposing || _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
+            return;
+
         var self = _animationSourceTree.Nodes.Cast<TreeNode>()
             .FirstOrDefault(node => node.Name == "self");
         var selected = self?.Nodes.Cast<TreeNode>()
@@ -206,6 +217,7 @@ public sealed partial class AnimationEditorControl
         _selfSourceText = selfSourceText;
         _selfDefinitions = selfDefinitions;
         _selfAnimationKeys = selfKeys;
+        _rebuildingAnimationSourceTree = true;
         _animationSourceTree.BeginUpdate();
 
         try
@@ -270,6 +282,7 @@ public sealed partial class AnimationEditorControl
         finally
         {
             _animationSourceTree.EndUpdate();
+            _rebuildingAnimationSourceTree = false;
         }
 
         SyncSelectedAnimationNode();
