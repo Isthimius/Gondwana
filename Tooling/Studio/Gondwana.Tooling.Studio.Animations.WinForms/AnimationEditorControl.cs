@@ -182,7 +182,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         _frames.SelectedIndexChanged += (_, _) =>
         {
-            _propertyAdapter.SelectedFrameIndex = _frames.SelectedIndices.Count == 1 ? _frames.SelectedIndices[0] : -1;
             _properties.Refresh();
 
             if (!_syncingPreviewSelection)
@@ -668,7 +667,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public bool CommitEdits()
     {
         _validation.Focus();
-        return !_properties.ContainsFocus && ValidateChildren();
+        return !_properties.ContainsFocus && !_sourceProperties.ContainsFocus && ValidateChildren();
     }
 
     private void BuildLayout()
