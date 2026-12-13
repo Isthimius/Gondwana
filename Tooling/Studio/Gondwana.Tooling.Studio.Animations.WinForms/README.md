@@ -53,9 +53,12 @@ application places that control inside a DockPanelSuite document, and Gondwana S
   Edit inherited source settings in the GTS editor; only DurationSeconds modifies the GANI.
 - The sequence panel provides **Add**, **Remove**, **Up**, and **Down** actions.
 - **Animations** displays the current GANI document first as `filename.gani (self)`, with all its
-  cycle members beneath it, followed by external GANI sources. Double-click a local member to
-  select it; the Remove source action affects only external references. Add a loose GANI file,
-  pick a member from a GAF, or drag an animation from the Working Directory.
+  cycle members beneath it, followed by external GANI sources. **Single-click** a local member
+  to switch the selected Definition; **double-click** external members to open their source.
+  External GANI references are stored once on the physical GANI document and remain visible
+  for **every** Definition. Removing an animation source affects the shared document list;
+  Remove cannot delete local members. Add a loose GANI file, pick a member from a GAF,
+  or drag an animation from the Working Directory.
 - **Animation** edits the GANI key, throttle, cycle type, hide-on-end flag and
   next-cycle key. Throttle time accepts non-negative decimal seconds; clearing the
   field automatically sets it to 0 rather than storing null. **Next cycle key** offers an image-and-text dropdown of the current
