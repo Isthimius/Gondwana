@@ -90,8 +90,9 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 - **Animations** — physical GANI sources, animation-key members, and a horizontal strip of the selected cycle’s frames.
 - **Selection preview** — the selected grid cell’s frame or animation, or a static composite of a cell selection, identified by a blue Scene selection header.
 - **Paint source preview** — the active tilesheet frame or animation used by painting, identified by an amber Paint source header.
-- **Properties** — selected scene, layer, or sprite placement properties.
-- **Tile properties** — selected grid cell state.
+- **Scene properties** shows the active scene definition, including its ID, collision settings, layers, and source references.
+- **Scene Layer properties** shows the active layer, including its grid, parallax, and content collections. Selecting a sprite activates its owning layer.
+- **Tile properties** shows the active grid cell. Selecting a sprite placement switches this same pane to **Sprite properties**.
 - **Validation** — structural errors and authoring-source diagnostics.
 
 These panes can be split or tabbed only inside their owning scene editor.
@@ -387,13 +388,13 @@ The instance context menu provides **Properties**, **Duplicate placement**,
 template and copies instance overrides independently, with a fresh ID and a
 one-cell offset in both grid directions.
 
-Selecting a sprite in **Scene structure** or **Scene preview** displays that
-sprite's own properties in the shared **Properties** pane, not the owning layer's.
+Selecting a placement in **Scene structure**, **Sprites**, or **Scene preview**
+displays that instance in **Sprite properties**.
 Values are grouped under Identity, Placement, Source, Animation, Rendering,
 Alignment, and Collision. Inherited values are shown alongside instance
 overrides; explicitly overridden values can be reset to inherit from GSPR.
 Double-click a placement in Scene structure, Sprites, or Scene preview to focus
-the same Properties pane. Edits enter scene undo history immediately.
+the same **Sprite properties** pane. Edits enter scene undo history immediately.
 **Position** expands into fractional X and Y grid coordinates. Clearing either
 coordinate restores zero. **NudgeX**, **NudgeY**, **ZOrder**, and **Rotation**
 accept whole numbers. Clearing one restores its template value.

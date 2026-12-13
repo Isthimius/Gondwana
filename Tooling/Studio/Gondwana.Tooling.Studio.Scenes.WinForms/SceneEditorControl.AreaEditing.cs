@@ -206,6 +206,9 @@ public sealed partial class SceneEditorControl
             Math.Clamp(current.X + direction.X, 0, layer.Columns - 1),
             Math.Clamp(current.Y + direction.Y, 0, layer.Rows - 1));
 
+        if (_structureSpriteSelection is not null)
+            SelectLayerNode(layer);
+
         SetSelectedTile(
             layer,
             next.X,
@@ -287,7 +290,7 @@ public sealed partial class SceneEditorControl
             transaction.Commit();
         }
 
-        RefreshTileProperties();
+        RefreshSelectionProperties();
         RefreshPreview();
         UpdateValidation();
     }

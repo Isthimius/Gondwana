@@ -184,16 +184,16 @@ public sealed partial class SceneEditorControl
             UpdateSpriteStatus(ex.Message);
         }
 
-        if (_properties.SelectedObject is SpritePlacementProperties existing &&
+        if (_selectionProperties.SelectedObject is SpritePlacementProperties existing &&
             existing.IsFor(placement.Placement) &&
             ReferenceEquals(existing.LayerDefinition, placement.Layer))
         {
             existing.RefreshTemplate(source?.Member, source?.Address);
-            _properties.Refresh();
+            _selectionProperties.Refresh();
         }
         else
         {
-            _properties.SelectedObject = new SpritePlacementProperties(
+            _selectionProperties.SelectedObject = new SpritePlacementProperties(
                 Document, placement.Layer, placement.Placement, source?.Member,
                 templateAddress: source?.Address)
             {
@@ -307,7 +307,7 @@ public sealed partial class SceneEditorControl
             SelectSpriteStructureNode(placement);
             ShowPlacementProperties(placement);
         }
-        else
+        else if (_structureSpriteSelection is not null)
         {
             _structureSpriteSelection = null;
             bool refreshing = _refreshingStructure;
@@ -323,9 +323,7 @@ public sealed partial class SceneEditorControl
                 _refreshingStructure = refreshing;
             }
 
-            _properties.SelectedObject = _selectedLayer is { } selectedLayer && Definition.Layers.Contains(selectedLayer)
-                ? new ScenePropertyView(Document, selectedLayer, this)
-                : new ScenePropertyView(Document, Definition, this);
+            RefreshSelectionProperties();
         }
 
         UpdateSpriteSourceCommands();
@@ -379,9 +377,9 @@ public sealed partial class SceneEditorControl
 
             ShowPlacementProperties(selected);
         }
-        else if (removedSelection && _selectedLayer is { } layer)
+        else if (removedSelection)
         {
-            _properties.SelectedObject = new ScenePropertyView(Document, layer, this);
+            RefreshSelectionProperties();
         }
 
         UpdateSpriteSourceCommands();
@@ -393,8 +391,8 @@ public sealed partial class SceneEditorControl
             return;
 
         SelectStructureSprite(placement);
-        ShowPane("Properties");
-        _properties.Focus();
+        ShowPane("Sprite properties");
+        _selectionProperties.Focus();
     }
 
     private void DuplicateStructurePlacement(SpritePlacementNode selected)

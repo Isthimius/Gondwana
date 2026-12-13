@@ -63,35 +63,73 @@ public sealed partial class SceneEditorTests
     }
 
     [Fact]
-    public void SpriteTreeAndCanvasSelectionShowTheInstanceProperties() =>
+    public void SceneAndActiveLayerHaveDedicatedPropertiesAcrossSpriteAndTileSelections() =>
         WithResourceDropEditor((editor, preview, root) =>
         {
             var document = editor.Document;
-            var layer = document.Definition.Layers[0];
+            var firstLayer = document.Definition.Layers[0];
+            var spriteLayer = document.AddLayer();
             var source = PreparePlacementSource(editor, root);
-            var placement = document.PlaceTemplate(layer, source, new PointF(2, 2));
+            var placement = document.PlaceTemplate(spriteLayer, source, new PointF(2, 2));
             editor.InvalidateSpriteOwners(reloadSaved: true);
             Application.DoEvents();
             document.History.ResetSaved();
 
             var structure = SpriteStructureTree(editor);
+            var grids = Descendants(editor).OfType<PropertyGrid>().ToArray();
+            var sceneGrid = grids.Single(grid => grid.Parent?.Text == "Scene properties");
+            var scene = Assert.IsType<ScenePropertyView>(sceneGrid.SelectedObject);
+            Assert.Same(document.Definition, scene.GetPropertyOwner(null));
+            var layerGrid = grids.Single(grid => grid.Parent?.Text == "Scene Layer properties");
+            var properties = grids.Single(grid => grid.Parent?.Text == "Tile properties");
+            var selectionPane = Assert.IsType<PersistentDockContent>(properties.Parent);
+            var tileToolbar = selectionPane.Controls.OfType<ToolStrip>().Single();
+
+            Assert.Same(firstLayer, Assert.IsType<ScenePropertyView>(layerGrid.SelectedObject).GetPropertyOwner(null));
+
             structure.SelectedNode = SpriteStructureNode(editor, placement);
             Application.DoEvents();
-            var properties = Descendants(editor).OfType<PropertyGrid>()
-                .Single(grid => grid.SelectedObject is SpritePlacementProperties);
+            Assert.Equal("Sprite properties", selectionPane.Text);
+            Assert.Same(scene, sceneGrid.SelectedObject);
             var view = Assert.IsType<SpritePlacementProperties>(properties.SelectedObject);
             Assert.Equal(placement.Id, view.Id);
             Assert.Equal("guard", view.TemplateKey);
-            Assert.Same(layer, view.LayerDefinition);
+            Assert.Same(spriteLayer, view.LayerDefinition);
+            Assert.Same(spriteLayer, Assert.IsType<ScenePropertyView>(layerGrid.SelectedObject).GetPropertyOwner(null));
 
-            // The ordinary click selection already synchronizes canvas and tree.
             preview.SetZoom(1);
-            var anchor = SpriteProjection(preview, layer).GridToWorldPx(placement.Position);
+            ClickPreview(preview, PreviewCellPoint(preview, spriteLayer, 0, 0));
+            Assert.IsType<TilePropertyAdapter>(properties.SelectedObject);
+            Assert.Equal("Tile properties", selectionPane.Text);
+            Assert.True(tileToolbar.Visible);
+            Assert.Same(scene, sceneGrid.SelectedObject);
+
+            SelectDropLayer(editor, firstLayer);
+            Assert.Same(firstLayer, Assert.IsType<ScenePropertyView>(layerGrid.SelectedObject).GetPropertyOwner(null));
+            var anchor = SpriteProjection(preview, spriteLayer).GridToWorldPx(placement.Position);
             ClickPreview(preview, SpriteClient(preview, new PointF(anchor.X + 16, anchor.Y + 22)));
             Application.DoEvents();
             Assert.Same(SpriteStructureNode(editor, placement), structure.SelectedNode);
             Assert.IsType<SpritePlacementProperties>(properties.SelectedObject);
+            Assert.Equal("Sprite properties", editor.GetPaneTitle("Tile properties"));
+            Assert.False(tileToolbar.Visible);
+            Assert.Same(scene, sceneGrid.SelectedObject);
+            Assert.Same(spriteLayer, Assert.IsType<ScenePropertyView>(layerGrid.SelectedObject).GetPropertyOwner(null));
             Assert.False(document.IsDirty);
+
+            var originalScene = document.Definition;
+            var emptyScene = document.AddDefinition();
+            Application.DoEvents();
+            Assert.Same(emptyScene, Assert.IsType<ScenePropertyView>(sceneGrid.SelectedObject).GetPropertyOwner(null));
+            Assert.Null(layerGrid.SelectedObject);
+            Assert.Null(properties.SelectedObject);
+            Assert.Equal("Tile properties", selectionPane.Text);
+
+            editor.SelectDefinition(originalScene);
+            Application.DoEvents();
+            Assert.Same(originalScene, Assert.IsType<ScenePropertyView>(sceneGrid.SelectedObject).GetPropertyOwner(null));
+            Assert.Same(firstLayer, Assert.IsType<ScenePropertyView>(layerGrid.SelectedObject).GetPropertyOwner(null));
+            Assert.IsType<TilePropertyAdapter>(properties.SelectedObject);
         });
 
     [Fact]
@@ -109,11 +147,16 @@ public sealed partial class SceneEditorTests
             var anchor = SpriteProjection(preview, layer).GridToWorldPx(placement.Position);
             var point = SpriteClient(preview, new PointF(anchor.X + 16, anchor.Y + 22));
 
+            var selectionPane = Descendants(editor).OfType<PersistentDockContent>()
+                .Single(pane => pane.Text == "Tile properties");
+            selectionPane.Hide();
+            Assert.False(editor.IsPaneVisible("Tile properties"));
+
             typeof(ScenePreviewControl).GetMethod("OnMouseDoubleClick", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(preview, [new MouseEventArgs(MouseButtons.Left, 2, point.X, point.Y, 0)]);
             Application.DoEvents();
 
-            Assert.True(editor.IsPaneVisible("Properties"));
+            Assert.True(editor.IsPaneVisible("Sprite properties"));
             var grid = Descendants(editor).OfType<PropertyGrid>().Single(grid => grid.SelectedObject is SpritePlacementProperties);
             Assert.Same(placement, ((SpritePlacementProperties)grid.SelectedObject!).PlacementDefinition);
             Assert.False(document.IsDirty);

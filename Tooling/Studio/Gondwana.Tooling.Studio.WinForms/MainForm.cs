@@ -716,7 +716,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         foreach (var name in active.Document.PaneNames)
             Add(
                 _view,
-                name,
+                active.Document.GetPaneTitle(name),
                 Keys.None,
                 () => active.Document.ShowPane(name)).Checked = active.Document.IsPaneVisible(name);
 

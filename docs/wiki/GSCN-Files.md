@@ -468,8 +468,9 @@ Each scene editor owns an inner DockPanelSuite workspace with:
 - Animations
 - Selection preview
 - Paint source preview
-- Scene Layer properties
-- Tile properties
+- **Scene properties** shows the active scene definition, including its ID, collision groups, and collision profiles.
+- **Scene Layer properties** shows the active layer, including its grid, parallax, and content collections.
+- **Tile properties** shows the selected cell. This pane becomes **Sprite properties** when you select a sprite placement.
 - Validation
 
 The outer application treats the entire editor as one document. Inner panes can be
@@ -690,7 +691,7 @@ Select the destination layer and use **Place**, then click the destination in **
 
 **Scene structure** lists placements beneath their owning layers, including hidden or unresolved instances. Canvas and tree instance selection stay synchronized, and selecting an instance selects its layer. The instance context menu provides **Properties**, **Duplicate placement**, **Remove placement**, and **Select template source**. A duplicate receives independent overrides and a fresh ID at a one-cell offset in each grid direction.
 
-Double-click a placement to focus its **Properties** pane. Edits to the nickname, position, layer, or sprite settings enter scene history immediately. **Reset to template** restores the selected setting from GSPR. Open template edits refresh inherited previews. The scene history owns source associations, placement edits, and undo.
+Double-click a placement to focus its **Sprite properties** pane. Edits to the nickname, position, layer, or sprite settings enter scene history immediately. **Reset to template** restores the selected setting from GSPR. Open template edits refresh inherited previews. The scene history owns source associations, placement edits, and undo.
 
 Load the required GTS artwork and GANI cycles, register the GSPR templates, then load the GSCN. Optional `SpriteSources` use `TemplateKey`, with `GsprPath` for a loose source or `AssetsFilePath` and `AssetEntryName` for a packed source. The logical key selects the exact GSPR member. Overridden resources can use the scene’s direct artwork and animation sources.
 

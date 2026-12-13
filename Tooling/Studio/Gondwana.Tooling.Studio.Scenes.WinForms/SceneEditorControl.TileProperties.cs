@@ -9,7 +9,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 public sealed partial class SceneEditorControl : ITileVisualPropertySource
 {
     bool ITileVisualPropertySource.IsCurrent(TilePropertyAdapter adapter) =>
-        !IsDisposed && !Disposing && ReferenceEquals(_tileProperties.SelectedObject, adapter);
+        !IsDisposed && !Disposing && ReferenceEquals(_selectionProperties.SelectedObject, adapter);
 
     ThumbnailChoices ITileVisualPropertySource.Frames(SceneFrameDefinition? current) => new TileFrameChoices(
         _tilesheetSources.Where(source => ReferenceEquals(source, FindTilesheet(source.Definition.Name))), current,

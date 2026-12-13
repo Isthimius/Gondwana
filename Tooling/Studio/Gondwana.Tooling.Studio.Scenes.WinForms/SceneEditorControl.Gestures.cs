@@ -293,7 +293,7 @@ public sealed partial class SceneEditorControl
             assignment,
             erase ? "Erase selection" : "Paint selection");
 
-        RefreshTileProperties();
+        RefreshSelectionProperties();
         RefreshPreview();
         UpdateValidation();
     }

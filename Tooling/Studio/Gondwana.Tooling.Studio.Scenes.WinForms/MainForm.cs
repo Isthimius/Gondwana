@@ -194,6 +194,7 @@ internal sealed partial class MainForm : Form
 
             foreach (var (paneName, item) in paneItems)
             {
+                item.Text = editor?.Editor.GetPaneTitle(paneName) ?? paneName;
                 item.Enabled = editor is not null;
 
                 item.Checked =
