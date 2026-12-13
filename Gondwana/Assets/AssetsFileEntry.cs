@@ -55,10 +55,11 @@ public sealed class AssetsFileEntry : IEquatable<AssetsFileEntry>
             return null;
         }
 
-        bool parsed = Enum.TryParse<AssetTypes>(parts[0], ignoreCase: true, out var assetType);
+        var prefix = parts[0].AsSpan().Trim();
+        bool parsed = Enum.TryParse<AssetTypes>(prefix, ignoreCase: true, out var assetType);
 
         // A permissive load followed by Save would otherwise discard this formerly valid entry.
-        if (string.Equals(parts[0], "Cursor", StringComparison.OrdinalIgnoreCase) || assetType == RetiredCursorType)
+        if (prefix.Equals("Cursor", StringComparison.OrdinalIgnoreCase) || assetType == RetiredCursorType)
             throw new InvalidDataException($"Entry '{entry}' uses the retired Cursor asset type. Repack it as Misc.");
 
         if (!parsed)

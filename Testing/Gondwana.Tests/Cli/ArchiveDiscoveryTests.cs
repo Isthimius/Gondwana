@@ -24,6 +24,7 @@ public sealed partial class SemanticAssetPackTests
 
     [Theory]
     [InlineData("Cursor_arrow.cur")]
+    [InlineData(" cUrSoR _arrow.cur")]
     [InlineData("3_busy.ani")]
     public void RetiredCursorEntriesRequireRepacking(string name)
     {
