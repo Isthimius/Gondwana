@@ -135,13 +135,20 @@ internal sealed class AnimationNextCyclePropertySource : IDisposable
         _self = Describe(document.SelectedDefinition, document.BaseDirectory, sourceText);
 
         var comparer = StringComparer.OrdinalIgnoreCase;
+        var localKeys = document.Definitions.Select(member => member.Key).ToHashSet(comparer);
+        // A duplicate external key cannot identify a separate runtime cycle. Keep the local
+        // member available rather than hiding both choices, and diagnose the duplicate in Validation.
         _ambiguous = document.Definitions.Select(member => member.Key)
-            .Concat(external.Select(entry => entry.Reference.AnimationKey))
             .GroupBy(key => key, comparer).Where(group => group.Count() > 1)
-            .Select(group => group.Key).ToHashSet(comparer);
+            .Select(group => group.Key)
+            .Concat(external.Where(entry => !localKeys.Contains(entry.Reference.AnimationKey))
+                .GroupBy(entry => entry.Reference.AnimationKey, comparer)
+                .Where(group => group.Count() > 1).Select(group => group.Key))
+            .ToHashSet(comparer);
 
-        Members = document.Definitions.Select(member => Describe(member, document.BaseDirectory, sourceText))
-            .Concat(external.Where(entry => entry.Definition is not null)
+        Members = document.Definitions.Select(member => Describe(member, document.BaseDirectory, sourceText + " (self)"))
+            .Concat(external.Where(entry => entry.Definition is not null &&
+                                           !localKeys.Contains(entry.Reference.AnimationKey))
                 .Select(entry => Describe(entry.Definition!, entry.Resource!.BaseDirectory, entry.SourceText)))
             .Where(member => !string.IsNullOrWhiteSpace(member.Key) && member.Key == member.Key.Trim() &&
                              !_ambiguous.Contains(member.Key))
