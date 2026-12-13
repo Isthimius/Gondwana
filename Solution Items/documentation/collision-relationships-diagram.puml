@@ -1,0 +1,65 @@
+@startuml collision-relationships-diagram
+title Gondwana - Collision Relationships (Domain View)
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam ArrowColor #334155
+hide methods
+class Scene #DBEAFE {
+  +CollisionGroups
+  +CollisionProfiles
+  +Layers
+}
+class "Collision Group" as CollisionGroup #DCFCE7 {
+  +Name : string
+  +BitMask : int
+}
+class "Collision Profile" as CollisionProfile #EDE9FE {
+  +Name : string
+  +CollisionGroup : string
+  +CollidesWith : List<string>
+  +CollidesWithAll : bool
+}
+class "Sprite Template" as SpriteTemplate #CCFBF1 {
+  +CollisionProfileName : string?
+  +InitialCollisionSettings
+}
+class Sprite #FFEDD5 {
+  +CollisionProfileName : string
+  +CollisionsEnabled : bool
+  +Collider
+}
+class "Scene Tile" as SceneTile #FFEDD5 {
+  +CollisionProfileName : string?
+  +CollisionsEnabled : bool
+  +Collider
+}
+class Collider #FCE7F3 {
+  +CollisionGroup : int
+  +CollidesWith : int
+  +ResponseType
+  +BoundsWorldPx
+}
+Scene "1" *-- "4..*" CollisionGroup : defines
+Scene "1" *-- "4..*" CollisionProfile : defines
+CollisionProfile "0..*" --> "1" CollisionGroup : assigned group
+CollisionProfile "0..*" ..> "0..*" CollisionGroup : permitted target groups
+Scene "1" o-- "0..*" Sprite : contains via layers
+Scene "1" o-- "0..*" SceneTile : contains via layers
+Sprite "0..*" --> "0..1" SpriteTemplate : originates from
+SpriteTemplate ..> CollisionProfile : references name\nresolved per scene
+Sprite ..> CollisionProfile : uses / can override
+SceneTile ..> CollisionProfile : uses / layer default
+Sprite "1" --> "1" Collider : attaches
+SceneTile "1" --> "0..1" Collider : may attach
+Collider ..> CollisionGroup : stores resolved mask
+note bottom of SpriteTemplate
+  Scene-independent. Profiles are
+  resolved when a sprite enters a Scene.
+end note
+note bottom of Collider
+  No direct object reference to a Group:
+  the collider uses integer bitmasks.
+end note
+@enduml

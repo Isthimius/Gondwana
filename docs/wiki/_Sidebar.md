@@ -54,6 +54,7 @@
     - [[Gamepad Input Quick Start]]
     - [[Touch Input Quick Start]]
 - [[Collision Detection]]
+  - [[Collision Groups and Profiles]]
 - [[Audio]]
   - [[.gsnd Files|GSND-Files]]
   - [[NAudio|Audio---NAudio]]

@@ -1,0 +1,27 @@
+@startuml collision-structure-diagram
+title Gondwana - Collision Structure
+top to bottom direction
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #334155
+skinparam rectangleBorderColor #334155
+rectangle "Scene\nOwns collision groups and profiles" as Scene #DBEAFE
+rectangle "Collision Groups\n----\nWorldStatic\nActors\nProjectiles\nTriggers\n+ custom groups\n\nWhat kind of object is this?" as Groups #DCFCE7
+rectangle "Collision Profiles\n----\nWorld -> WorldStatic\nActor -> Actors\nProjectile -> Projectiles\nSensor -> Triggers\n+ custom profiles\n\nDefines CollidesWith / CollidesWithAll" as Profiles #EDE9FE
+rectangle "SpriteTemplate\n----\nCollisionProfileName = Actor\nReusable defaults; no scene required" as Template #CCFBF1
+rectangle "Scene sprites / tiles\n----\nChoose a scene profile\nSprite may override its template" as Placement #FFEDD5
+rectangle "Runtime Collider\n----\nCollisionGroup = resolved bitmask\nCollidesWith = resolved bitmask\nBounds + response type" as Collider #FCE7F3
+Scene -down-> Groups : defines
+Scene -down-> Profiles : defines
+Groups -right-> Profiles : names used by rules
+Template -up-> Profiles : refers to profile name
+Placement -up-> Profiles : resolves in its scene
+Template -right-> Placement : supplies sprite defaults
+Placement -down-> Collider : applies masks
+note right of Collider
+  A profile controls filtering,
+  not whether collision is enabled.
+  Both sides must allow an interaction.
+end note
+@enduml
