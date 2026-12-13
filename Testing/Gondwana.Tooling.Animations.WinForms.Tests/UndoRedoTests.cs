@@ -53,7 +53,8 @@ public sealed partial class AnimationEditorTests
             Assert.Same(second, frames.Items[1].Tag);
             frames.Items[1].Selected = true;
             Application.DoEvents();
-            Assert.Equal(.25, Field<AnimationPropertyAdapter>(editor, "_propertyAdapter").DurationSeconds);
+            Assert.Equal(.25, Assert.IsType<AnimationFramePropertyAdapter>(
+                Field<PropertyGrid>(editor, "_sourceProperties").SelectedObject).DurationSeconds);
             document.History.Undo();
             document.History.Undo();
             Application.DoEvents();
