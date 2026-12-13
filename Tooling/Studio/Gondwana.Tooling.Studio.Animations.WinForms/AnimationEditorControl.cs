@@ -597,6 +597,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         lines.AddRange(_animationSources.Where(source => source.Error is not null)
             .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}': {source.Error}"));
 
+        var localCycleKeys = Document.Definitions.Select(member => member.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        lines.AddRange(_animationSources.Where(source => localCycleKeys.Contains(source.Reference.AnimationKey))
+            .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}' in '{source.SourceText}' " +
+                              "duplicates a cycle in this GANI. The local cycle takes precedence in Next cycle key; " +
+                              "rename the external key to reference it separately."));
+
         for (int i = 0; i < Definition.Frames.Count; i++)
         {
             var frame = Definition.Frames[i];
@@ -726,7 +732,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             Document.BaseDirectory,
             AssetTypes.TilesheetDefinition,
             AddPackedTilesheetSource),
-        RemoveSelectedSource);
+        RemoveSelectedSource,
+        showReload: false);
 
     private ToolStrip BuildSequenceToolbar()
     {
