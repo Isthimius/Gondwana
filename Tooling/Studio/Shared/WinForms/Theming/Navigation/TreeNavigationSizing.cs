@@ -77,6 +77,11 @@ public sealed class TreeNavigationSizing : IDisposable
     /// <summary>Recreates scaled images after the original thumbnail collection changes.</summary>
     public void RefreshImages()
     {
+        // A docked editor may request one last source-tree refresh while its
+        // navigation binding is already being released during WinForms teardown.
+        if (_disposed || _tree.IsDisposed || _tree.Disposing)
+            return;
+
         if (Size is { } size && _createImages is not null)
             Apply(size, true);
     }
