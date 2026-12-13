@@ -947,6 +947,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _historyDefinition = Definition;
         _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
         RefreshView();
+        SyncSelectedAnimationNode();
     }
 
     private void RefreshView()
