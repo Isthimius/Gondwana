@@ -6,6 +6,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Tilesheets.Sources;
 
