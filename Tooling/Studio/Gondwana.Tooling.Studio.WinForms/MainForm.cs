@@ -753,9 +753,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         _commandConsole.SetWorkingDirectory(path);
 
-        foreach (var document in _documents.ToArray())
-            RefreshSourceRegistrations(document);
-
+        // Open documents resolve sources against their own locations. Their existing
+        // subscriptions stay valid when only the browser root changes.
         SyncActiveDocumentSelection();
         _workingDirectory = path;
         _plugins.NotifyProjectOpened(path);

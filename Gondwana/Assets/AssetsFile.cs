@@ -54,6 +54,50 @@ public sealed class AssetsFile : IDisposable
             throw new InvalidDataException("Bundle integrity check failed. Check the password and archive contents.");
     }
 
+    /// <summary>Reads the typed entry names for browsing an existing archive.</summary>
+    /// <remarks>Unencrypted payloads are skipped. Encrypted entries are read to authenticate the supplied password.</remarks>
+    /// <param name="stream">Readable, seekable archive stream. The caller retains ownership.</param>
+    /// <param name="password">Optional password for protected entries.</param>
+    /// <param name="cancellationToken">Cancels an obsolete directory scan.</param>
+    /// <returns>Distinct entry identities using the runtime's name and type comparison.</returns>
+    public static IReadOnlySet<AssetsFileEntry> ReadEntryIndex(
+        Stream stream,
+        string? password = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var archive = new ZipFile(stream, leaveOpen: true) { Password = password };
+        var entries = new HashSet<AssetsFileEntry>();
+        byte[]? buffer = null;
+        Engine.Logger.LogInformation("Reading assets file index.");
+
+        foreach (ZipEntry entry in archive)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!entry.IsFile)
+                continue;
+
+            if (entry.IsCrypted)
+            {
+                using var content = archive.GetInputStream(entry);
+                buffer ??= new byte[81920];
+
+                while (content.Read(buffer, 0, buffer.Length) > 0)
+                    cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            if (AssetsFileEntry.FromString(entry.Name) is { } key)
+                entries.Add(key);
+        }
+
+        // Check local headers as well as the central directory, without inflating media.
+        if (!archive.TestArchive(testData: false))
+            throw new InvalidDataException("Invalid asset archive structure.");
+
+        return entries;
+    }
+
     private AssetsFile(bool register)
     {
         _registered = register;

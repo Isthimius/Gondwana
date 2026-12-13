@@ -475,9 +475,7 @@ public sealed partial class DirectoryPanel : UserControl
 
                                 ArchiveOpened?.Invoke(archivePath);
 
-                                using var archive = AssetsFile.Load(stream, password, register: false);
-
-                                return archive.GetAllEntries()
+                                return AssetsFile.ReadEntryIndex(stream, password, cancellationToken)
                                     .OrderBy(entry => entry.AssetName, StringComparer.OrdinalIgnoreCase)
                                     .ThenBy(entry => entry.AssetType)
                                     .Select(entry => new PackedAssetNodeIdentity(
@@ -492,7 +490,7 @@ public sealed partial class DirectoryPanel : UserControl
                             loadSelectionDirectories, cancellationToken).ConfigureAwait(false);
                     }
                     catch (Exception ex) when
-                        (ex is IOException or UnauthorizedAccessException or SharpZipBaseException)
+                        (ex is IOException or InvalidDataException or UnauthorizedAccessException or SharpZipBaseException)
                     {
                         if (!cancellationToken.IsCancellationRequested)
                             await OnUiAsync(

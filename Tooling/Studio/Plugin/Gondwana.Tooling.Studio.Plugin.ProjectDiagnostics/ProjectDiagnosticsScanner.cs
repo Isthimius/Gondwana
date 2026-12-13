@@ -34,73 +34,63 @@ public sealed class ProjectDiagnosticsScanner
         var definitions = new List<DefinitionResult>();
         var problems = new List<ProjectProblem>();
         var pending = new Stack<string>();
-        var packages = new Dictionary<string, AssetsFile>(StringComparer.OrdinalIgnoreCase);
+        var packages = new Dictionary<string, IReadOnlySet<AssetsFileEntry>>(StringComparer.OrdinalIgnoreCase);
         pending.Push(root);
 
-        try
+        while (pending.TryPop(out var directory))
         {
-            while (pending.TryPop(out var directory))
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                try
+                foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
                 {
-                    foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    try
                     {
-                        cancellationToken.ThrowIfCancellationRequested();
+                        var attributes = File.GetAttributes(entry);
 
-                        try
+                        // Do not follow links/junctions outside the project or into cycles.
+                        if ((attributes & FileAttributes.ReparsePoint) != 0)
+                            continue;
+
+                        if ((attributes & FileAttributes.Directory) != 0)
                         {
-                            var attributes = File.GetAttributes(entry);
-
-                            // Do not follow links/junctions outside the project or into cycles.
-                            if ((attributes & FileAttributes.ReparsePoint) != 0)
-                                continue;
-
-                            if ((attributes & FileAttributes.Directory) != 0)
-                            {
-                                if (!IgnoredDirectories.Contains(Path.GetFileName(entry)))
-                                    pending.Push(entry);
-                            }
-                            else if (Extensions.Contains(Path.GetExtension(entry)))
-                                definitions.Add(
-                                    Inspect(
-                                        root,
-                                        entry,
-                                        problems,
-                                        packages,
-                                        cancellationToken));
+                            if (!IgnoredDirectories.Contains(Path.GetFileName(entry)))
+                                pending.Push(entry);
                         }
-                        catch (Exception ex) when (ex is not OperationCanceledException)
-                        {
-                            problems.Add(new(Path.GetRelativePath(root, entry), "Discovery", ex.Message));
-                        }
+                        else if (Extensions.Contains(Path.GetExtension(entry)))
+                            definitions.Add(
+                                Inspect(
+                                    root,
+                                    entry,
+                                    problems,
+                                    packages,
+                                    cancellationToken));
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        problems.Add(new(Path.GetRelativePath(root, entry), "Discovery", ex.Message));
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    problems.Add(new(Path.GetRelativePath(root, directory), "Discovery", ex.Message));
-                }
             }
-
-            return new(
-                definitions.OrderBy(d => d.RelativePath, StringComparer.OrdinalIgnoreCase).ToArray(),
-                problems.ToArray());
-        }
-        finally
-        {
-            foreach (var package in packages.Values)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                package.Dispose();
+                problems.Add(new(Path.GetRelativePath(root, directory), "Discovery", ex.Message));
             }
         }
+
+        return new(
+            definitions.OrderBy(d => d.RelativePath, StringComparer.OrdinalIgnoreCase).ToArray(),
+            problems.ToArray());
     }
 
     private static DefinitionResult Inspect(
         string root,
         string path,
         List<ProjectProblem> problems,
-        Dictionary<string, AssetsFile> packages,
+        Dictionary<string, IReadOnlySet<AssetsFileEntry>> packages,
         CancellationToken token)
     {
         var relative = Path.GetRelativePath(root, path);
@@ -410,18 +400,17 @@ public sealed class ProjectDiagnosticsScanner
 
                     if (!packages.TryGetValue(resolved, out var package))
                     {
-                        package = AssetsFile.LoadOrCreate(
-                            resolved,
-                            null,
-                            false,
-                            register: false);
-
+                        using var file = File.OpenRead(resolved);
+                        package = AssetsFile.ReadEntryIndex(file, cancellationToken: token);
                         packages.Add(resolved, package);
                     }
 
-                    using var stream = package.Get(assetType.Value, entry);
+                    // Runtime lookup accepts an exact key or a matching filename stem.
+                    var stem = Path.GetFileNameWithoutExtension(entry);
 
-                    if (stream is null)
+                    if (!package.Contains(new AssetsFileEntry { AssetType = assetType.Value, AssetName = entry }) &&
+                        !package.Any(key => key.AssetType == assetType.Value &&
+                            string.Equals(Path.GetFileNameWithoutExtension(key.AssetName), stem, StringComparison.OrdinalIgnoreCase)))
                         throw new FileNotFoundException($"Packed {assetType} entry not found: {entry}");
                 }
             }
