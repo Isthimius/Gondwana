@@ -364,7 +364,8 @@ public sealed partial class SemanticAssetPackTests : IDisposable
             Assert.Equal(AssetTypes.Video, map.Infer("movie.mp4", AssetTypes.Misc));
             Assert.Equal(AssetTypes.Audio, map.Infer("sound.wav", AssetTypes.Misc));
             Assert.Equal(AssetTypes.Svg, map.Infer("shape.svg", AssetTypes.Misc));
-            Assert.Equal(AssetTypes.Cursor, map.Infer("cursor.cur", AssetTypes.Misc));
+            Assert.Equal(AssetTypes.Misc, map.Infer("arrow.cur", AssetTypes.Misc));
+            Assert.Equal(AssetTypes.Font, map.Infer("busy.ANI", AssetTypes.Font));
             Assert.Equal(AssetTypes.Audio, map.Infer("unknown.xyz", AssetTypes.Audio));
         }
 
@@ -377,6 +378,7 @@ public sealed partial class SemanticAssetPackTests : IDisposable
     [Theory]
     [InlineData("{\"Misc\":[\"gts\"]}")]
     [InlineData("{\"999\":[\"png\"]}")]
+    [InlineData("{\"Cursor\":[\"cur\",\"ani\"]}")]
     [InlineData("{\"Image\":null}")]
     [InlineData("{\"Image\":[null]}")]
     [InlineData("{\"Image\":[\"\"]}")]

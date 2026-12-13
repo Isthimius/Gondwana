@@ -22,6 +22,29 @@ public sealed partial class SemanticAssetPackTests
         }
     }
 
+    [Theory]
+    [InlineData("Cursor_arrow.cur")]
+    [InlineData("3_busy.ani")]
+    public void RetiredCursorEntriesRequireRepacking(string name)
+    {
+        var path = Path.Combine(Source, "legacy.zip");
+        WriteDiscoveryZip(path, name);
+        Assert.False(AssetArchiveFormat.IsDiscoveryCandidate(path));
+        Assert.False(Enum.IsDefined((AssetTypes)3));
+        Assert.Contains(name, Assert.Throws<InvalidDataException>(() => AssetsFile.Validate(path)).Message);
+        Assert.Contains(name, Assert.Throws<InvalidDataException>(() => AssetsFile.LoadOrCreate(path)).Message);
+
+        var current = Path.Combine(Source, "current.gaf");
+        using var archive = AssetsFile.LoadOrCreate(current, null, false, register: false);
+        using var data = new MemoryStream([1]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => archive.Add((AssetTypes)3, "arrow.cur", data));
+        archive.Add(AssetTypes.Misc, "arrow.cur", data);
+        archive.Save();
+        AssetsFile.Validate(current);
+        using var restored = archive.Get(AssetTypes.Misc, "arrow.cur");
+        Assert.Equal(1, restored!.ReadByte());
+    }
+
     [Fact]
     public void DiscoveryAndDiagnosticsIgnoreOrdinaryZips()
     {

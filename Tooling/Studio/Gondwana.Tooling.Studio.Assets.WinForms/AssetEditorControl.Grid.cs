@@ -119,7 +119,6 @@ public sealed partial class AssetEditorControl
             AssetTypes.SpriteDefinition => ToolingIconResources.SpriteFileName,
             AssetTypes.AudioDefinition or AssetTypes.Audio => "icons8-sound.png",
             AssetTypes.Image or AssetTypes.Svg => "icons8-insert-raster-image.png",
-            AssetTypes.Cursor => "icons8-cursor.png",
             _ => "icons8-deployment.png"
         };
         icon = ToolingIconResources.CreateBitmap(IconProvider.Icons8, file, ToolbarSizing.Pixels(16, _grid.DeviceDpi));

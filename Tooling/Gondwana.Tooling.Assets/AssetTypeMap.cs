@@ -52,9 +52,6 @@ internal sealed class AssetTypeMap
         foreach (var ext in new[] { "mp4", "avi", "mkv", "mov", "wmv", "webm", "m4v" })
             map[ext] = AssetTypes.Video;
 
-        foreach (var ext in new[] { "cur", "ani" })
-            map[ext] = AssetTypes.Cursor;
-
         foreach (var ext in new[] { "ttf", "otf", "woff", "woff2" })
             map[ext] = AssetTypes.Font;
 

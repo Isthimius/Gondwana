@@ -214,14 +214,14 @@ public sealed partial class CompositionTests
     public void AssetImportPickerSupportsMixedSelections() => RunSta(directory =>
     {
         var extensions = new[]
-            { "gts", "gani", "gscn", "gspr", "gsnd", "png", "ogg", "svg", "ttf", "cur", "mp4", "unknown" };
+            { "gts", "gani", "gscn", "gspr", "gsnd", "png", "ogg", "svg", "ttf", "cur", "ani", "mp4", "unknown" };
 
         var expected = new[]
         {
             AssetTypes.TilesheetDefinition, AssetTypes.AnimationDefinition, AssetTypes.SceneDefinition,
             AssetTypes.SpriteDefinition,
             AssetTypes.AudioDefinition, AssetTypes.Image, AssetTypes.Audio, AssetTypes.Svg, AssetTypes.Font,
-            AssetTypes.Cursor, AssetTypes.Video, AssetTypes.Misc
+            AssetTypes.Misc, AssetTypes.Misc, AssetTypes.Video, AssetTypes.Misc
         };
 
         using var picker = new AssetTypePickerForm(

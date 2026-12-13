@@ -10,6 +10,8 @@ namespace Gondwana.Assets;
 /// 'AssetType_AssetName'.</remarks>
 public sealed class AssetsFileEntry : IEquatable<AssetsFileEntry>
 {
+    internal const AssetTypes RetiredCursorType = (AssetTypes)3;
+
     /// <summary>
     /// Gets or sets the type of asset associated with the engine.
     /// </summary>
@@ -36,6 +38,7 @@ public sealed class AssetsFileEntry : IEquatable<AssetsFileEntry>
     /// <param name="entry">The string to parse, expected in the format 'AssetType_AssetName'.</param>
     /// <returns>An <see cref="AssetsFileEntry"/> object if the string is successfully parsed; otherwise, <see
     /// langword="null"/>.</returns>
+    /// <exception cref="InvalidDataException">The entry uses the retired Cursor asset type.</exception>
     internal static AssetsFileEntry? FromString(string entry)
     {
         if (string.IsNullOrWhiteSpace(entry))
@@ -52,7 +55,13 @@ public sealed class AssetsFileEntry : IEquatable<AssetsFileEntry>
             return null;
         }
 
-        if (!Enum.TryParse<AssetTypes>(parts[0], ignoreCase: true, out var assetType))
+        bool parsed = Enum.TryParse<AssetTypes>(parts[0], ignoreCase: true, out var assetType);
+
+        // A permissive load followed by Save would otherwise discard this formerly valid entry.
+        if (string.Equals(parts[0], "Cursor", StringComparison.OrdinalIgnoreCase) || assetType == RetiredCursorType)
+            throw new InvalidDataException($"Entry '{entry}' uses the retired Cursor asset type. Repack it as Misc.");
+
+        if (!parsed)
         {
             Engine.Logger.LogWarning(
                 "Invalid asset type: {AssetType}. Valid types are: {ValidTypes}.",
