@@ -65,6 +65,50 @@ public sealed partial class AnimationEditorTests
             AssertNextCycleColor(adapter, Color.Blue);
         });
 
+    [Fact]
+    public void GaniAnimationSourcesShowSelfFirstAndRetainLocalChoicesWhenExternalKeysOverlap() =>
+        WithNextCycleEditor(false, (editor, document) =>
+        {
+            string directory = Path.Combine(document.BaseDirectory, "external");
+            using var external = CreateNextCycleDocument(directory, packed: false);
+            editor.AddAnimationSources([external.FilePath!]);
+            Application.DoEvents();
+
+            var tree = Field<TreeView>(editor, "_animationSourceTree");
+            Assert.Equal(2, tree.Nodes.Count);
+            var self = tree.Nodes[0];
+            Assert.Equal("cycles.gani (self)", self.Text);
+            Assert.Equal(document.Definitions.Select(member => member.Key),
+                self.Nodes.Cast<TreeNode>().Select(node => node.Text));
+            var externalRoot = tree.Nodes[1];
+            Assert.Equal("cycles.gani", externalRoot.Text);
+            Assert.Equal(document.Definition.AnimationSources.Count, externalRoot.Nodes.Count);
+            Assert.All(externalRoot.Nodes.Cast<TreeNode>(), node =>
+                Assert.Contains("Duplicate key", node.ToolTipText));
+
+            var adapter = Field<AnimationPropertyAdapter>(editor, "_propertyAdapter");
+            var choices = adapter.Visuals!.Choices(adapter.NextCycleKey);
+            Assert.Equal(document.Definitions.Count + 1, choices.Count);
+            var idle = choices[choices.IndexOf("actor.idle")];
+            Assert.True(idle.CanSelect);
+            Assert.Contains("cycles.gani (self)", idle.Text);
+            Assert.Contains("duplicates a cycle in this GANI",
+                Field<ValidationTextBox>(editor, "_validation").Text);
+
+            int count = document.Definition.AnimationSources.Count;
+            var remove = typeof(AnimationEditorControl).GetMethod("RemoveSelectedAnimationSources", PrivateInstance)!;
+            tree.SelectedNode = self;
+            remove.Invoke(editor, null);
+            tree.SelectedNode = self.Nodes[0];
+            remove.Invoke(editor, null);
+            Assert.Equal(count, document.Definition.AnimationSources.Count);
+
+            using var toolbar = Assert.IsAssignableFrom<ToolStrip>(
+                typeof(AnimationEditorControl).GetMethod("BuildSourceToolbar", PrivateInstance)!.Invoke(editor, null));
+            Assert.DoesNotContain(toolbar.Items.Cast<ToolStripItem>(), item =>
+                item.Text == "Reload sources" || item.ToolTipText == "Reload sources");
+        });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -78,7 +122,7 @@ public sealed partial class AnimationEditorTests
             var context = new NextCycleContext(adapter, descriptor);
             var chooser = Assert.IsType<ThumbnailPropertyEditor>(descriptor.GetEditor(typeof(UITypeEditor)));
 
-            // A matching local key would be ambiguous. Rename it before adding the external document.
+            // Give the external member a unique key so its own source can be selected.
             editor.SelectDefinition(document.Definitions[1]);
             document.RenameDefinition("local.idle");
             editor.SelectDefinition(document.Definitions[0]);
@@ -106,7 +150,11 @@ public sealed partial class AnimationEditorTests
             Assert.Equal((packed ? Color.Blue : Color.Lime).ToArgb(), selected.Preview!.Value.Image.GetPixel(20, 8).ToArgb());
             Assert.True(choices[choices.IndexOf("local.idle")].CanSelect);
             if (!packed)
-                Assert.Equal(-1, choices.IndexOf("actor.jump"));
+            {
+                var local = choices[choices.IndexOf("actor.jump")];
+                Assert.True(local.CanSelect); // The external file also defines it; the local definition wins.
+                Assert.Contains("cycles.gani (self)", local.Text);
+            }
 
             var reference = document.Definition.AnimationSources.Single(source => source.AnimationKey == "actor.idle");
             Assert.True(document.Edit(reference, "Change animation source", () =>
@@ -303,6 +351,10 @@ public sealed partial class AnimationEditorTests
             var property = properties[nameof(AnimationPropertyAdapter.NextCycleKey)]!;
             Assert.True(property.Converter.CanConvertFrom(typeof(string)));
             Assert.Equal(" arbitrary.KEY ", property.Converter.ConvertFromString(" arbitrary.KEY "));
+            Assert.Equal("(self)", property.Converter.ConvertToString(string.Empty));
+            Assert.Equal(string.Empty, property.Converter.ConvertFromString("(self)"));
+            Assert.Equal("\"(self)\"", property.Converter.ConvertToString("(self)"));
+            Assert.Equal("(self)", property.Converter.ConvertFromString("\"(self)\""));
             adapter.NextCycleKey = " ACTOR.IDLE ";
             Application.DoEvents();
             Assert.Equal("ACTOR.IDLE", document.Definition.NextCycleKey);
