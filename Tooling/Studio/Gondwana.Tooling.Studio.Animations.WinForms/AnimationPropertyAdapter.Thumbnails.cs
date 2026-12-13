@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Drawing.Design;
 using System.Globalization;
 using System.Reflection;
+using System.Text.Json;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 
@@ -47,7 +48,8 @@ internal sealed class NextCycleKeyDisplayConverter : StringConverter
         object? value, Type destinationType)
     {
         if (destinationType == typeof(string) && value is string key)
-            return key.Length == 0 ? "(self)" : key == "(self)" ? "\"(self)\"" : key;
+            return key.Length == 0 ? "(self)"
+                : key == "(self)" || key.StartsWith('"') ? JsonSerializer.Serialize(key) : key;
 
         return base.ConvertTo(context, culture, value, destinationType);
     }
@@ -55,7 +57,8 @@ internal sealed class NextCycleKeyDisplayConverter : StringConverter
     public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
     {
         if (value is string text)
-            return text == "(self)" ? string.Empty : text == "\"(self)\"" ? "(self)" : text;
+            return text == "(self)" ? string.Empty
+                : text.StartsWith('"') ? JsonSerializer.Deserialize<string>(text) ?? string.Empty : text;
 
         return base.ConvertFrom(context, culture, value);
     }
