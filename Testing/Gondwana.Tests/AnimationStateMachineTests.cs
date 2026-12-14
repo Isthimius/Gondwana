@@ -180,6 +180,37 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         Assert.Equal("attack", first.CurrentState);
     }
 
+    [Theory]
+    [InlineData(0.0, null)]
+    [InlineData(0.1, 1e-20)]
+    public void OnCycleEndRequiresPlayableEffectiveDurations(double throttle, double? lastFrameDuration)
+    {
+        var strike = Cycle("strike", CycleType.Simple, 0, 1);
+        strike.ThrottleTime = throttle;
+        strike.Frames[0].DurationSeconds = .1;
+        strike.Frames[1].DurationSeconds = lastFrameDuration;
+        var document = new AnimationDefinitionDocument
+        {
+            Definitions = [strike],
+            StateMachines = [new()
+            {
+                Key = "fighter", DefaultState = "attack",
+                States = [new() { Name = "attack", AnimationKey = "strike" }, new() { Name = "idle" }],
+                Transitions = [new() { From = "attack", To = "idle", Timing = AnimationTransitionTiming.OnCycleEnd }]
+            }]
+        };
+
+        var error = Assert.Throws<InvalidDataException>(() => _serializer.ToAllCycles(document));
+        Assert.Contains("cycle 'strike' frame 1", error.Message);
+
+        strike.Frames[1].DurationSeconds = .1;
+        _serializer.ToAllCycles(document);
+        var sprite = NewSprite();
+        sprite.BindStateMachine(_animations.GetStateMachine("fighter"));
+        At(.21);
+        Assert.Equal("idle", sprite.CurrentState);
+    }
+
     [Fact]
     public void RegisteringReplacementAffectsFutureLookupsAndPreservesExistingBindings()
     {

@@ -63,20 +63,20 @@ public sealed class AnimationStateMachine
                 if (clip.Sequence.SequenceCycleType != CycleType.Simple)
                     throw new InvalidDataException($"Machine '{Key}', {label} requires a Simple cycle for '{clip.CycleKey}'.");
 
-                for (int i = 0; i < clip.Sequence.FrameCount; i++)
-                {
-                    double seconds = clip.Sequence.GetDurationSeconds(i) ?? clip.ThrottleTime;
-                    if (!AnimationTransitionDefinition.IsPlayableDuration(seconds))
-                        throw new InvalidDataException($"Machine '{Key}', {label}, cycle '{clip.CycleKey}' frame {i} requires a positive playable duration.");
-                }
+                ValidateFrameDurations(clip, label);
             }
 
             var from = _states[edge.From];
             var to = _states[edge.To];
             _transitions.Add((from, to), clips);
 
-            if (edge.Timing == AnimationTransitionTiming.OnCycleEnd && from.Cycle?.Sequence.SequenceCycleType != CycleType.Simple)
-                throw new InvalidDataException($"Machine '{Key}', {label} requires a Simple source state cycle.");
+            if (edge.Timing == AnimationTransitionTiming.OnCycleEnd)
+            {
+                if (from.Cycle is not { } sourceCycle || sourceCycle.Sequence.SequenceCycleType != CycleType.Simple)
+                    throw new InvalidDataException($"Machine '{Key}', {label} requires a Simple source state cycle.");
+
+                ValidateFrameDurations(sourceCycle, label);
+            }
 
             if ((edge.Timing != AnimationTransitionTiming.Conditional || edge.Conditions is { Count: > 0 }) && from != to)
             {
@@ -116,6 +116,17 @@ public sealed class AnimationStateMachine
 
     internal Cycle[] Transition(State from, State to) =>
         _transitions.TryGetValue((from, to), out var clips) ? clips : [];
+
+    private void ValidateFrameDurations(Cycle cycle, string context)
+    {
+        for (int i = 0; i < cycle.Sequence.FrameCount; i++)
+        {
+            double seconds = cycle.Sequence.GetDurationSeconds(i) ?? cycle.ThrottleTime;
+
+            if (!AnimationTransitionDefinition.IsPlayableDuration(seconds))
+                throw new InvalidDataException($"Machine '{Key}', {context}, cycle '{cycle.CycleKey}' frame {i} requires a positive playable duration.");
+        }
+    }
 
     private Cycle ResolveCycle(string key, string context)
     {
