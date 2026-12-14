@@ -25,5 +25,6 @@ var searchData=
   ['frames_22',['Frames',['../classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html#abf15a5fc59883cc9ae0c788505e35bf8',1,'Gondwana.Drawing.Animation.GANI.AnimationDefinition.Frames'],['../classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetRegionDefinition.html#ae56ef927ed6a1b5bb4cd0b26773332a9',1,'Gondwana.Drawing.Tilesheets.GTS.TilesheetRegionDefinition.Frames']]],
   ['framespecified_23',['FrameSpecified',['../classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a5cd87f5ff00208b4229db190c5c3789d',1,'Gondwana::Scenes::GSCN::SpriteOverrideDefinition']]],
   ['framespersecond_24',['FramesPerSecond',['../classGondwana_1_1Engine.html#a0b52f9a9161095ea518d6b8bc958762c',1,'Gondwana::Engine']]],
-  ['fullrefreshneeded_25',['FullRefreshNeeded',['../classGondwana_1_1Scenes_1_1Scene.html#a4028379dbb7e8c28a6babd9f878044d2',1,'Gondwana::Scenes::Scene']]]
+  ['from_25',['From',['../classGondwana_1_1Drawing_1_1Animation_1_1AnimationTransitionDefinition.html#a2dfd5e0c2ec424e233bebeb996c4c201',1,'Gondwana::Drawing::Animation::AnimationTransitionDefinition']]],
+  ['fullrefreshneeded_26',['FullRefreshNeeded',['../classGondwana_1_1Scenes_1_1Scene.html#a4028379dbb7e8c28a6babd9f878044d2',1,'Gondwana::Scenes::Scene']]]
 ];

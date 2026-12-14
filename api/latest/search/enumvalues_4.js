@@ -19,7 +19,7 @@ var searchData=
   ['engineconfiguration_16',['EngineConfiguration',['../namespaceGondwana_1_1Widgets_1_1Hud.html#aa54c6ede40bfda28c589c2ff03d4bd93a291a8bbd66c51b1e6362da887361379c',1,'Gondwana::Widgets::Hud']]],
   ['enter_17',['Enter',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864af1851d5600eae616ee802a31ac74701b',1,'Gondwana::Blazor::Input::Keyboard']]],
   ['entering_18',['Entering',['../namespaceGondwana_1_1Widgets_1_1Overlays.html#a3c2639cc4db86f63d5b54405a2b57686a8509939e44cc05f7a4da43eaa87e45c4',1,'Gondwana::Widgets::Overlays']]],
-  ['equal_19',['Equal',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864af5f286e73bda105e538310b3190f75c5',1,'Gondwana::Blazor::Input::Keyboard']]],
+  ['equal_19',['Equal',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864af5f286e73bda105e538310b3190f75c5',1,'Gondwana.Blazor.Input.Keyboard.Equal'],['../namespaceGondwana_1_1Drawing_1_1Animation.html#a1a9587eaea2ea4c385181ea681a871a7af5f286e73bda105e538310b3190f75c5',1,'Gondwana.Drawing.Animation.Equal']]],
   ['escape_20',['Escape',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a013ec032d3460d4be4431c6ab1f8f224',1,'Gondwana::Blazor::Input::Keyboard']]],
   ['exiting_21',['Exiting',['../namespaceGondwana_1_1Widgets_1_1Overlays.html#a3c2639cc4db86f63d5b54405a2b57686a0657d962b72e6f1f37dda8dad3684cb8',1,'Gondwana::Widgets::Overlays']]]
 ];

@@ -105,8 +105,21 @@ Namespaces</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
+<tr class="memitem:AnimationConditionDefinition" id="r_AnimationConditionDefinition"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationConditionDefinition.html">AnimationConditionDefinition</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One condition on an automatic edge. All conditions must match.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationConditionDefinition.html#details">More...</a><br /></td></tr>
 <tr class="memitem:AnimationManager" id="r_AnimationManager"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationManager.html">AnimationManager</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Owns canonical animation definitions and active tile animation membership.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationManager.html#details">More...</a><br /></td></tr>
+<tr class="memitem:AnimationParameterDefinition" id="r_AnimationParameterDefinition"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationParameterDefinition.html">AnimationParameterDefinition</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A typed input. Numbers initially equal zero, booleans and one-shot triggers start false.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationParameterDefinition.html#details">More...</a><br /></td></tr>
+<tr class="memitem:AnimationStateDefinition" id="r_AnimationStateDefinition"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateDefinition.html">AnimationStateDefinition</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A logical sprite state with an optional cycle. An unmapped state retains the displayed frame.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateDefinition.html#details">More...</a><br /></td></tr>
+<tr class="memitem:AnimationStateMachine" id="r_AnimationStateMachine"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resolved, shareable animation state machine. Each sprite has its own current state, transition index and frame cursor.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html#details">More...</a><br /></td></tr>
+<tr class="memitem:AnimationStateMachineDefinition" id="r_AnimationStateMachineDefinition"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachineDefinition.html">AnimationStateMachineDefinition</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reusable named sprite states and directed transitions. <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html" title="References a FrameSequence object, along with a particular Throttle value for animating through Frame...">Cycle</a> references are logical keys.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachineDefinition.html#details">More...</a><br /></td></tr>
+<tr class="memitem:AnimationStateMachineValidator" id="r_AnimationStateMachineValidator"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><b>AnimationStateMachineValidator</b></td></tr>
+<tr class="memitem:AnimationTransitionDefinition" id="r_AnimationTransitionDefinition"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationTransitionDefinition.html">AnimationTransitionDefinition</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A directed transition whose finite clips run once in the declared order.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationTransitionDefinition.html#details">More...</a><br /></td></tr>
 <tr class="memitem:Animator" id="r_Animator"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1Animator.html">Animator</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Manages animation playback for a <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html" title="Represents an abstract base class for drawable tiles in the Gondwana engine. Provides core functional...">Tile</a>, controlling animation cycles, frame timing, and raising events during the animation lifecycle.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1Animator.html#details">More...</a><br /></td></tr>
 <tr class="memitem:AnimatorEventArgs" id="r_AnimatorEventArgs"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimatorEventArgs.html">AnimatorEventArgs</a></td></tr>
@@ -115,9 +128,36 @@ Classes</h2></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">References a <a class="el" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html" title="Represents a sequence of animation frames that can be cycled through using different animation patter...">FrameSequence</a> object, along with a particular Throttle value for animating through <a class="el" href="structGondwana_1_1Drawing_1_1Frame.html" title="Represents the source Tilesheet and its coordinates to render on a destination.">Frame</a> objects.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html#details">More...</a><br /></td></tr>
 <tr class="memitem:FrameSequence" id="r_FrameSequence"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html">FrameSequence</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Represents a sequence of animation frames that can be cycled through using different animation patterns.  <a href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#details">More...</a><br /></td></tr>
+<tr class="memitem:SpriteStateMachine" id="r_SpriteStateMachine"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1SpriteStateMachine.html">SpriteStateMachine</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One sprite's logical state and progress through its current transition.  <a href="classGondwana_1_1Drawing_1_1Animation_1_1SpriteStateMachine.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
+<tr class="memitem:afb014e5b67a600919fe1a3bb5a888e8c" id="r_afb014e5b67a600919fe1a3bb5a888e8c"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afb014e5b67a600919fe1a3bb5a888e8c">AnimationParameterKind</a> { <a class="el" href="#afb014e5b67a600919fe1a3bb5a888e8ca27226c864bac7454a8504f8edb15d95b">Boolean</a>
+, <a class="el" href="#afb014e5b67a600919fe1a3bb5a888e8cab2ee912b91d69b435159c7c3f6df7f5f">Number</a>
+, <a class="el" href="#afb014e5b67a600919fe1a3bb5a888e8caf698f67f5666aff10729d8a1cb1c14d2">Trigger</a>
+ }</td></tr>
+<tr class="memdesc:afb014e5b67a600919fe1a3bb5a888e8c"><td class="mdescLeft">&#160;</td><td class="mdescRight">The three kinds of per-sprite input available to automatic transitions.  <a href="#afb014e5b67a600919fe1a3bb5a888e8c">More...</a><br /></td></tr>
+<tr class="memitem:a1a9587eaea2ea4c385181ea681a871a7" id="r_a1a9587eaea2ea4c385181ea681a871a7"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7">AnimationComparison</a> { <br />
+&#160;&#160;<a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7a0cd226573a589dc6775a1ada74550253">IsTrue</a>
+, <a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7a2a68db972bb0827c79c342fef56334b6">IsFalse</a>
+, <a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7a073b1bbd5b71098e61f7c3b8240a29bf">Triggered</a>
+, <a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7af5f286e73bda105e538310b3190f75c5">Equal</a>
+, <br />
+&#160;&#160;<a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7a19bb0af2c3c530538cb41aff7f235b96">NotEqual</a>
+, <a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7a1cfdf0e8d0c87a228c1f40d9bee7888b">Less</a>
+, <a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7aa4cbdbb6070a5abb35fc95ecf1e22c14">LessOrEqual</a>
+, <a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7a8768a6821cd735aea4f5b0df88c1fc6a">Greater</a>
+, <br />
+&#160;&#160;<a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7a6f2f0aefb3d22da0f3839453add5f937">GreaterOrEqual</a>
+<br />
+ }</td></tr>
+<tr class="memdesc:a1a9587eaea2ea4c385181ea681a871a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">A comparison applied to one parameter. Numeric operators require a finite Value.  <a href="#a1a9587eaea2ea4c385181ea681a871a7">More...</a><br /></td></tr>
+<tr class="memitem:afc289ca7ced6e20800ea911f52e12d37" id="r_afc289ca7ced6e20800ea911f52e12d37"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afc289ca7ced6e20800ea911f52e12d37">AnimationStopReason</a> { <a class="el" href="#afc289ca7ced6e20800ea911f52e12d37a07ca5050e697392c9ed47e6453f1453f">Completed</a>
+, <a class="el" href="#afc289ca7ced6e20800ea911f52e12d37ac23e2b09ebe6bf4cb5e2a9abe85c0be2">Stopped</a>
+, <a class="el" href="#afc289ca7ced6e20800ea911f52e12d37a12c37c4278b8c0db6c2f65052569cd80">Interrupted</a>
+ }</td></tr>
+<tr class="memdesc:afc289ca7ced6e20800ea911f52e12d37"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why the animator stopped displaying a cycle.  <a href="#afc289ca7ced6e20800ea911f52e12d37">More...</a><br /></td></tr>
 <tr class="memitem:a4a2eb94d7464720ae3becfd9156ef68b" id="r_a4a2eb94d7464720ae3becfd9156ef68b"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4a2eb94d7464720ae3becfd9156ef68b">CycleType</a> { <a class="el" href="#a4a2eb94d7464720ae3becfd9156ef68ba1fbb1e3943c2c6c560247ac8f9289780">Simple</a>
 , <a class="el" href="#a4a2eb94d7464720ae3becfd9156ef68baece811c1c51ed3c4d0d8c8d0439d7d1a">Repeating</a>
 , <a class="el" href="#a4a2eb94d7464720ae3becfd9156ef68ba99e52704462d3580db3528cad7ea9660">PingPong</a>
@@ -125,6 +165,84 @@ Enumerations</h2></td></tr>
 <tr class="memdesc:a4a2eb94d7464720ae3becfd9156ef68b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Simple is self-terminating; the other two are repeating.  <a href="#a4a2eb94d7464720ae3becfd9156ef68b">More...</a><br /></td></tr>
 </table>
 <a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Enumeration Type Documentation</h2>
+<a id="a1a9587eaea2ea4c385181ea681a871a7" name="a1a9587eaea2ea4c385181ea681a871a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1a9587eaea2ea4c385181ea681a871a7">&#9670;&#160;</a></span>AnimationComparison</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="#a1a9587eaea2ea4c385181ea681a871a7">Gondwana.Drawing.Animation.AnimationComparison</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>A comparison applied to one parameter. Numeric operators require a finite Value. </p>
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a1a9587eaea2ea4c385181ea681a871a7a0cd226573a589dc6775a1ada74550253" name="a1a9587eaea2ea4c385181ea681a871a7a0cd226573a589dc6775a1ada74550253"></a>IsTrue&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a1a9587eaea2ea4c385181ea681a871a7a2a68db972bb0827c79c342fef56334b6" name="a1a9587eaea2ea4c385181ea681a871a7a2a68db972bb0827c79c342fef56334b6"></a>IsFalse&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a1a9587eaea2ea4c385181ea681a871a7a073b1bbd5b71098e61f7c3b8240a29bf" name="a1a9587eaea2ea4c385181ea681a871a7a073b1bbd5b71098e61f7c3b8240a29bf"></a>Triggered&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a1a9587eaea2ea4c385181ea681a871a7af5f286e73bda105e538310b3190f75c5" name="a1a9587eaea2ea4c385181ea681a871a7af5f286e73bda105e538310b3190f75c5"></a>Equal&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a1a9587eaea2ea4c385181ea681a871a7a19bb0af2c3c530538cb41aff7f235b96" name="a1a9587eaea2ea4c385181ea681a871a7a19bb0af2c3c530538cb41aff7f235b96"></a>NotEqual&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a1a9587eaea2ea4c385181ea681a871a7a1cfdf0e8d0c87a228c1f40d9bee7888b" name="a1a9587eaea2ea4c385181ea681a871a7a1cfdf0e8d0c87a228c1f40d9bee7888b"></a>Less&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a1a9587eaea2ea4c385181ea681a871a7aa4cbdbb6070a5abb35fc95ecf1e22c14" name="a1a9587eaea2ea4c385181ea681a871a7aa4cbdbb6070a5abb35fc95ecf1e22c14"></a>LessOrEqual&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a1a9587eaea2ea4c385181ea681a871a7a8768a6821cd735aea4f5b0df88c1fc6a" name="a1a9587eaea2ea4c385181ea681a871a7a8768a6821cd735aea4f5b0df88c1fc6a"></a>Greater&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a1a9587eaea2ea4c385181ea681a871a7a6f2f0aefb3d22da0f3839453add5f937" name="a1a9587eaea2ea4c385181ea681a871a7a6f2f0aefb3d22da0f3839453add5f937"></a>GreaterOrEqual&#160;</td><td class="fielddoc"></td></tr>
+</table>
+
+<p class="definition">Definition at line <a class="el" href="AnimationParameterDefinition_8cs_source.html#l00024">24</a> of file <a class="el" href="AnimationParameterDefinition_8cs_source.html">AnimationParameterDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="afb014e5b67a600919fe1a3bb5a888e8c" name="afb014e5b67a600919fe1a3bb5a888e8c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afb014e5b67a600919fe1a3bb5a888e8c">&#9670;&#160;</a></span>AnimationParameterKind</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="#afb014e5b67a600919fe1a3bb5a888e8c">Gondwana.Drawing.Animation.AnimationParameterKind</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The three kinds of per-sprite input available to automatic transitions. </p>
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="afb014e5b67a600919fe1a3bb5a888e8ca27226c864bac7454a8504f8edb15d95b" name="afb014e5b67a600919fe1a3bb5a888e8ca27226c864bac7454a8504f8edb15d95b"></a>Boolean&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="afb014e5b67a600919fe1a3bb5a888e8cab2ee912b91d69b435159c7c3f6df7f5f" name="afb014e5b67a600919fe1a3bb5a888e8cab2ee912b91d69b435159c7c3f6df7f5f"></a>Number&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="afb014e5b67a600919fe1a3bb5a888e8caf698f67f5666aff10729d8a1cb1c14d2" name="afb014e5b67a600919fe1a3bb5a888e8caf698f67f5666aff10729d8a1cb1c14d2"></a>Trigger&#160;</td><td class="fielddoc"></td></tr>
+</table>
+
+<p class="definition">Definition at line <a class="el" href="AnimationParameterDefinition_8cs_source.html#l00008">8</a> of file <a class="el" href="AnimationParameterDefinition_8cs_source.html">AnimationParameterDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="afc289ca7ced6e20800ea911f52e12d37" name="afc289ca7ced6e20800ea911f52e12d37"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afc289ca7ced6e20800ea911f52e12d37">&#9670;&#160;</a></span>AnimationStopReason</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="#afc289ca7ced6e20800ea911f52e12d37">Gondwana.Drawing.Animation.AnimationStopReason</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Why the animator stopped displaying a cycle. </p>
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="afc289ca7ced6e20800ea911f52e12d37a07ca5050e697392c9ed47e6453f1453f" name="afc289ca7ced6e20800ea911f52e12d37a07ca5050e697392c9ed47e6453f1453f"></a>Completed&#160;</td><td class="fielddoc"><p>A finite cycle displayed its last frame for its full duration. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="afc289ca7ced6e20800ea911f52e12d37ac23e2b09ebe6bf4cb5e2a9abe85c0be2" name="afc289ca7ced6e20800ea911f52e12d37ac23e2b09ebe6bf4cb5e2a9abe85c0be2"></a>Stopped&#160;</td><td class="fielddoc"><p>Playback stopped explicitly or the cycle could no longer advance. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="afc289ca7ced6e20800ea911f52e12d37a12c37c4278b8c0db6c2f65052569cd80" name="afc289ca7ced6e20800ea911f52e12d37a12c37c4278b8c0db6c2f65052569cd80"></a>Interrupted&#160;</td><td class="fielddoc"><p>A state change or binding operation replaced the playing cycle. </p>
+</td></tr>
+</table>
+
+<p class="definition">Definition at line <a class="el" href="AnimatorEventArgs_8cs_source.html#l00004">4</a> of file <a class="el" href="AnimatorEventArgs_8cs_source.html">AnimatorEventArgs.cs</a>.</p>
+
+</div>
+</div>
 <a id="a4a2eb94d7464720ae3becfd9156ef68b" name="a4a2eb94d7464720ae3becfd9156ef68b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a4a2eb94d7464720ae3becfd9156ef68b">&#9670;&#160;</a></span>CycleType</h2>
 

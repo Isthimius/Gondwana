@@ -104,6 +104,10 @@ $(function(){initNavTree('classGondwana_1_1Drawing_1_1Animation_1_1AnimationMana
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
+<tr class="memitem:a4e38150d286656cd5fdec351a1aa3af8" id="r_a4e38150d286656cd5fdec351a1aa3af8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4e38150d286656cd5fdec351a1aa3af8">GetStateMachine</a> (string key)</td></tr>
+<tr class="memdesc:a4e38150d286656cd5fdec351a1aa3af8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the registered state machine by its case-insensitive key.  <br /></td></tr>
+<tr class="memitem:ade8022b00f11bff7f4e829921e226e3c" id="r_ade8022b00f11bff7f4e829921e226e3c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ade8022b00f11bff7f4e829921e226e3c">RegisterStateMachine</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a> machine)</td></tr>
+<tr class="memdesc:ade8022b00f11bff7f4e829921e226e3c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Registers a resolved machine for lookup by key on the engine thread.  <br /></td></tr>
 <tr class="memitem:a6affe8c0e290b48daa8e321df2416021" id="r_a6affe8c0e290b48daa8e321df2416021"><td class="memItemLeft" align="right" valign="top">List&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6affe8c0e290b48daa8e321df2416021">GetCycleKeys</a> ()</td></tr>
 <tr class="memdesc:a6affe8c0e290b48daa8e321df2416021"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves a detached mutable snapshot of all registered animation cycle keys.  <br /></td></tr>
 <tr class="memitem:aa194d4e09dc750247b7a6c92925ed7e4" id="r_aa194d4e09dc750247b7a6c92925ed7e4"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html">Cycle</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa194d4e09dc750247b7a6c92925ed7e4">GetCycles</a> ()</td></tr>
@@ -113,7 +117,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a4ebccc8fb21647eec0215ed495bf6cdc" id="r_a4ebccc8fb21647eec0215ed495bf6cdc"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4ebccc8fb21647eec0215ed495bf6cdc">RemoveCycle</a> (string cycleKey)</td></tr>
 <tr class="memdesc:a4ebccc8fb21647eec0215ed495bf6cdc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes and disposes the animation cycle with the specified key.  <br /></td></tr>
 <tr class="memitem:a347bda6730f5e30068b92e2a6dc37332" id="r_a347bda6730f5e30068b92e2a6dc37332"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a347bda6730f5e30068b92e2a6dc37332">ClearCycles</a> ()</td></tr>
-<tr class="memdesc:a347bda6730f5e30068b92e2a6dc37332"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes and disposes all registered animation cycles.  <br /></td></tr>
+<tr class="memdesc:a347bda6730f5e30068b92e2a6dc37332"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes all registered state machines and disposes all registered animation cycles.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
@@ -147,9 +151,9 @@ Properties</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Removes and disposes all registered animation cycles. </p>
+<p>Removes all registered state machines and disposes all registered animation cycles. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00104">104</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00119">119</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
 
 </div>
 </div>
@@ -177,7 +181,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A cloned <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html" title="References a FrameSequence object, along with a particular Throttle value for animating through Frame...">Cycle</a> instance if found; otherwise, null</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00083">83</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00098">98</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
 
 </div>
 </div>
@@ -221,6 +225,47 @@ Properties</h2></td></tr>
 
 </div>
 </div>
+<a id="a4e38150d286656cd5fdec351a1aa3af8" name="a4e38150d286656cd5fdec351a1aa3af8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4e38150d286656cd5fdec351a1aa3af8">&#9670;&#160;</a></span>GetStateMachine()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a> Gondwana.Drawing.Animation.AnimationManager.GetStateMachine </td>
+          <td>(</td>
+          <td class="paramtype">string</td>          <td class="paramname"><span class="paramname"><em>key</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Gets the registered state machine by its case-insensitive key. </p>
+
+</div>
+</div>
+<a id="ade8022b00f11bff7f4e829921e226e3c" name="ade8022b00f11bff7f4e829921e226e3c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ade8022b00f11bff7f4e829921e226e3c">&#9670;&#160;</a></span>RegisterStateMachine()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Gondwana.Drawing.Animation.AnimationManager.RegisterStateMachine </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a></td>          <td class="paramname"><span class="paramname"><em>machine</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Registers a resolved machine for lookup by key on the engine thread. </p>
+<p>Registering the same key replaces the entry for future lookups. <a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites.html">Sprites</a> retain their current bindings.</p>
+
+<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00036">36</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
+
+</div>
+</div>
 <a id="a4ebccc8fb21647eec0215ed495bf6cdc" name="a4ebccc8fb21647eec0215ed495bf6cdc"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a4ebccc8fb21647eec0215ed495bf6cdc">&#9670;&#160;</a></span>RemoveCycle()</h2>
 
@@ -244,7 +289,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00095">95</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00110">110</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
 
 </div>
 </div>
@@ -271,7 +316,7 @@ Properties</h2></td></tr>
 
 <p>Gets the number of active animation registrations. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00127">127</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00143">143</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
 
 </div>
 </div>
@@ -298,7 +343,7 @@ Properties</h2></td></tr>
 <p>Gets a live read-only view of active animation membership, in registration order. </p>
 <p>Use the tile's animator to start or stop playback. Inspect and mutate animations on the engine thread. Registrations added during an update are first advanced on the next update. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00124">124</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00140">140</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
 
 </div>
 </div>
@@ -324,7 +369,7 @@ Properties</h2></td></tr>
 
 <p>Gets the total number of animation cycles currently registered. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00064">64</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationManager_8cs_source.html#l00079">79</a> of file <a class="el" href="AnimationManager_8cs_source.html">AnimationManager.cs</a>.</p>
 
 </div>
 </div>

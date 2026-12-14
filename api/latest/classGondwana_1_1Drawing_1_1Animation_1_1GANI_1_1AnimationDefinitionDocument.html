@@ -104,6 +104,8 @@ $(function(){initNavTree('classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1Anima
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
+<tr class="memitem:a1b1e03bc0c217caebc0e8d6db947d903" id="r_a1b1e03bc0c217caebc0e8d6db947d903"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1b1e03bc0c217caebc0e8d6db947d903">ShouldSerializeStateMachines</a> ()</td></tr>
+<tr class="memdesc:a1b1e03bc0c217caebc0e8d6db947d903"><td class="mdescLeft">&#160;</td><td class="mdescRight">Omits the machine collection from cycle-only documents.  <br /></td></tr>
 <tr class="memitem:aa765e92153cf79756d9c204ab7f8ab3a" id="r_aa765e92153cf79756d9c204ab7f8ab3a"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa765e92153cf79756d9c204ab7f8ab3a">ShouldSerializeAnimationSources</a> ()</td></tr>
 <tr class="memdesc:aa765e92153cf79756d9c204ab7f8ab3a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Omits the optional shared source collection when it is empty.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -113,6 +115,8 @@ Properties</h2></td></tr>
 <tr class="memdesc:a3a213a75366c95492189d69799c4f880"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the definitions in document order.  <br /></td></tr>
 <tr class="memitem:a93f3fc36e0e80c0abdb1b764d751d9b5" id="r_a93f3fc36e0e80c0abdb1b764d751d9b5"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationCycleSourceDefinition.html">AnimationCycleSourceDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a93f3fc36e0e80c0abdb1b764d751d9b5">AnimationSources</a> = []<code> [get, set]</code></td></tr>
 <tr class="memdesc:a93f3fc36e0e80c0abdb1b764d751d9b5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Authoring-time external <a class="el" href="namespaceGondwana_1_1Drawing_1_1Animation_1_1GANI.html">GANI</a> members shared by every animation in this physical document.  <br /></td></tr>
+<tr class="memitem:a2331ed3ba305e9b29c496e063e9dc0e0" id="r_a2331ed3ba305e9b29c496e063e9dc0e0"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachineDefinition.html">AnimationStateMachineDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2331ed3ba305e9b29c496e063e9dc0e0">StateMachines</a> = []<code> [get, set]</code></td></tr>
+<tr class="memdesc:a2331ed3ba305e9b29c496e063e9dc0e0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional state machines sharing this document's local and external cycles.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A physical <a class="el" href="namespaceGondwana_1_1Drawing_1_1Animation_1_1GANI.html">GANI</a> document containing independently identified logical definitions. </p>
@@ -135,6 +139,25 @@ Properties</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Omits the optional shared source collection when it is empty. </p>
+
+</div>
+</div>
+<a id="a1b1e03bc0c217caebc0e8d6db947d903" name="a1b1e03bc0c217caebc0e8d6db947d903"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1b1e03bc0c217caebc0e8d6db947d903">&#9670;&#160;</a></span>ShouldSerializeStateMachines()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Drawing.Animation.GANI.AnimationDefinitionDocument.ShouldSerializeStateMachines </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Omits the machine collection from cycle-only documents. </p>
 
 </div>
 </div>
@@ -162,7 +185,7 @@ Properties</h2></td></tr>
 <p>Authoring-time external <a class="el" href="namespaceGondwana_1_1Drawing_1_1Animation_1_1GANI.html">GANI</a> members shared by every animation in this physical document. </p>
 <p>These are editor/dependency locations; runtime next-cycle resolution remains key-based.</p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationDefinitionDocument_8cs_source.html#l00011">11</a> of file <a class="el" href="AnimationDefinitionDocument_8cs_source.html">AnimationDefinitionDocument.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationDefinitionDocument_8cs_source.html#l00013">13</a> of file <a class="el" href="AnimationDefinitionDocument_8cs_source.html">AnimationDefinitionDocument.cs</a>.</p>
 
 </div>
 </div>
@@ -188,7 +211,33 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the definitions in document order. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationDefinitionDocument_8cs_source.html#l00007">7</a> of file <a class="el" href="AnimationDefinitionDocument_8cs_source.html">AnimationDefinitionDocument.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationDefinitionDocument_8cs_source.html#l00009">9</a> of file <a class="el" href="AnimationDefinitionDocument_8cs_source.html">AnimationDefinitionDocument.cs</a>.</p>
+
+</div>
+</div>
+<a id="a2331ed3ba305e9b29c496e063e9dc0e0" name="a2331ed3ba305e9b29c496e063e9dc0e0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2331ed3ba305e9b29c496e063e9dc0e0">&#9670;&#160;</a></span>StateMachines</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">List&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachineDefinition.html">AnimationStateMachineDefinition</a>&gt; Gondwana.Drawing.Animation.GANI.AnimationDefinitionDocument.StateMachines = []</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Optional state machines sharing this document's local and external cycles. </p>
+
+<p class="definition">Definition at line <a class="el" href="AnimationDefinitionDocument_8cs_source.html#l00016">16</a> of file <a class="el" href="AnimationDefinitionDocument_8cs_source.html">AnimationDefinitionDocument.cs</a>.</p>
 
 </div>
 </div>

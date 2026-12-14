@@ -321,115 +321,116 @@ $(function(){initNavTree('FrameSequence_8cs_source.html','',''); });
 <div class="foldopen" id="foldopen00259" data-start="{" data-end="}">
 <div class="line"><a id="l00259" name="l00259"></a><span class="lineno"><a class="line" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a5f1efbadf93c14b57a176ab02a8062aa">  259</a></span>    <span class="keyword">public</span> <span class="keywordtype">void</span> <a class="code hl_function" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a5f1efbadf93c14b57a176ab02a8062aa">Reset</a>()</div>
 <div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span>    {</div>
-<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>        currentFrameIdx = 0;</div>
-<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>        curFrameIncrement = 1;</div>
-<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>    }</div>
+<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>        cycleFinished = <a class="code hl_property" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aab2d2bced19e77634c7679935b51f517">FrameCount</a> == 0;</div>
+<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>        currentFrameIdx = 0;</div>
+<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>        curFrameIncrement = 1;</div>
+<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span>    }</div>
 </div>
-<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span> </div>
-<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span><span class="preprocessor">    #endregion public methods</span></div>
-<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span> </div>
-<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span><span class="preprocessor">    #region internal methods</span></div>
-<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span> </div>
-<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>    <span class="keyword">internal</span> <span class="keywordtype">void</span> StopCycle()</div>
-<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>    {</div>
-<div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span>        cycleFinished = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span>    }</div>
-<div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span> </div>
-<div class="line"><a id="l00274" name="l00274"></a><span class="lineno">  274</span>    <span class="keyword">internal</span> <a class="code hl_struct" href="structGondwana_1_1Drawing_1_1Frame.html">Frame</a> AdvanceFrame()</div>
-<div class="line"><a id="l00275" name="l00275"></a><span class="lineno">  275</span>    {</div>
-<div class="line"><a id="l00276" name="l00276"></a><span class="lineno">  276</span>        <span class="keywordflow">if</span> (<a class="code hl_property" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aab2d2bced19e77634c7679935b51f517">FrameCount</a> == 0)</div>
-<div class="line"><a id="l00277" name="l00277"></a><span class="lineno">  277</span>        {</div>
-<div class="line"><a id="l00278" name="l00278"></a><span class="lineno">  278</span>            cycleFinished = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>            <span class="keywordflow">return</span> <span class="keywordflow">default</span>;</div>
-<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span>        }</div>
-<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span> </div>
-<div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span>        <span class="keywordflow">switch</span> (<a class="code hl_variable" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aad2497968487c81d08bf3f0710dbf472">SequenceCycleType</a>)</div>
-<div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span>        {</div>
-<div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68b">CycleType</a>.PingPong:</div>
-<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>                currentFrameIdx += curFrameIncrement;</div>
-<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span> </div>
-<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span>                <span class="keywordflow">if</span> ((currentFrameIdx &lt;= 0) || (currentFrameIdx &gt;= frameList.Count - 1))</div>
-<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>                    curFrameIncrement *= -1;</div>
-<div class="line"><a id="l00289" name="l00289"></a><span class="lineno">  289</span> </div>
-<div class="line"><a id="l00290" name="l00290"></a><span class="lineno">  290</span>                <span class="keywordflow">if</span> (currentFrameIdx &lt; 0)</div>
-<div class="line"><a id="l00291" name="l00291"></a><span class="lineno">  291</span>                    currentFrameIdx = 0;</div>
-<div class="line"><a id="l00292" name="l00292"></a><span class="lineno">  292</span> </div>
-<div class="line"><a id="l00293" name="l00293"></a><span class="lineno">  293</span>                <span class="keywordflow">if</span> (currentFrameIdx &gt; frameList.Count - 1)</div>
-<div class="line"><a id="l00294" name="l00294"></a><span class="lineno">  294</span>                    currentFrameIdx = frameList.Count - 1;</div>
-<div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span> </div>
-<div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span>                cycleFinished = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span>                <span class="keywordflow">break</span>;</div>
-<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span> </div>
-<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68b">CycleType</a>.Repeating:</div>
-<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>                <span class="keywordflow">if</span> (++currentFrameIdx &gt;= frameList.Count)</div>
-<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>                    currentFrameIdx = 0;</div>
-<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span> </div>
-<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>                cycleFinished = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>                <span class="keywordflow">break</span>;</div>
-<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span> </div>
-<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68b">CycleType</a>.Simple:</div>
-<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>                <span class="keywordflow">if</span> (++currentFrameIdx &gt; frameList.Count - 1)</div>
-<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>                {</div>
-<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>                    currentFrameIdx = frameList.Count - 1;</div>
-<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>                    cycleFinished = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>                }</div>
-<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>                <span class="keywordflow">else</span></div>
-<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>                    cycleFinished = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span> </div>
-<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>                <span class="keywordflow">break</span>;</div>
-<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span> </div>
-<div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span>            <span class="keywordflow">default</span>:</div>
-<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>                <span class="keywordflow">throw</span> <span class="keyword">new</span> InvalidOperationException(<span class="stringliteral">&quot;Invalid CycleType: &quot;</span> + <a class="code hl_variable" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aad2497968487c81d08bf3f0710dbf472">SequenceCycleType</a>.ToString());</div>
-<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>        }</div>
-<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span> </div>
-<div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span>        <span class="keywordflow">return</span> frameList[currentFrameIdx];</div>
-<div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span>    }</div>
-<div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span> </div>
-<div class="line"><a id="l00324" name="l00324"></a><span class="lineno">  324</span><span class="preprocessor">    #endregion internal methods</span></div>
-<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span> </div>
-<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span><span class="preprocessor">    #region private methods</span></div>
-<div class="line"><a id="l00327" name="l00327"></a><span class="lineno">  327</span> </div>
-<div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> SetDefaults()</div>
-<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>    {</div>
-<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span>        frameList = <span class="keyword">new</span> List&lt;Frame&gt;();</div>
-<div class="line"><a id="l00331" name="l00331"></a><span class="lineno">  331</span>        <a class="code hl_variable" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aad2497968487c81d08bf3f0710dbf472">SequenceCycleType</a> = <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68b">CycleType</a>.Simple;</div>
-<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span>        currentFrameIdx = 0;</div>
-<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span>        curFrameIncrement = 1;</div>
-<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span>        cycleFinished = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00335" name="l00335"></a><span class="lineno">  335</span>    }</div>
-<div class="line"><a id="l00336" name="l00336"></a><span class="lineno">  336</span> </div>
-<div class="line"><a id="l00337" name="l00337"></a><span class="lineno">  337</span><span class="preprocessor">    #endregion private methods</span></div>
-<div class="line"><a id="l00338" name="l00338"></a><span class="lineno">  338</span> </div>
-<div class="line"><a id="l00339" name="l00339"></a><span class="lineno">  339</span><span class="preprocessor">    #region indexers</span></div>
-<div class="line"><a id="l00340" name="l00340"></a><span class="lineno">  340</span></div>
-<div class="foldopen" id="foldopen00346" data-start="{" data-end="};">
-<div class="line"><a id="l00346" name="l00346"></a><span class="lineno"><a class="line" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#ad248cada0db997035783080fdd3859ce">  346</a></span>    <span class="keyword">public</span> <a class="code hl_struct" href="structGondwana_1_1Drawing_1_1Frame.html">Frame</a> <span class="keyword">this</span>[<span class="keywordtype">int</span> frameIdx]</div>
-<div class="line"><a id="l00347" name="l00347"></a><span class="lineno">  347</span>    {</div>
-<div class="line"><a id="l00348" name="l00348"></a><span class="lineno">  348</span>        <span class="keyword">get</span> { <span class="keywordflow">return</span> frameList[frameIdx]; }</div>
-<div class="line"><a id="l00349" name="l00349"></a><span class="lineno">  349</span>    }</div>
+<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span> </div>
+<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span><span class="preprocessor">    #endregion public methods</span></div>
+<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span> </div>
+<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span><span class="preprocessor">    #region internal methods</span></div>
+<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span> </div>
+<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>    <span class="keyword">internal</span> <span class="keywordtype">void</span> StopCycle()</div>
+<div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span>    {</div>
+<div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span>        cycleFinished = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span>    }</div>
+<div class="line"><a id="l00274" name="l00274"></a><span class="lineno">  274</span> </div>
+<div class="line"><a id="l00275" name="l00275"></a><span class="lineno">  275</span>    <span class="keyword">internal</span> <a class="code hl_struct" href="structGondwana_1_1Drawing_1_1Frame.html">Frame</a> AdvanceFrame()</div>
+<div class="line"><a id="l00276" name="l00276"></a><span class="lineno">  276</span>    {</div>
+<div class="line"><a id="l00277" name="l00277"></a><span class="lineno">  277</span>        <span class="keywordflow">if</span> (<a class="code hl_property" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aab2d2bced19e77634c7679935b51f517">FrameCount</a> == 0)</div>
+<div class="line"><a id="l00278" name="l00278"></a><span class="lineno">  278</span>        {</div>
+<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>            cycleFinished = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span>            <span class="keywordflow">return</span> <span class="keywordflow">default</span>;</div>
+<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span>        }</div>
+<div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span> </div>
+<div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span>        <span class="keywordflow">switch</span> (<a class="code hl_variable" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aad2497968487c81d08bf3f0710dbf472">SequenceCycleType</a>)</div>
+<div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span>        {</div>
+<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68b">CycleType</a>.PingPong:</div>
+<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span>                currentFrameIdx += curFrameIncrement;</div>
+<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span> </div>
+<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>                <span class="keywordflow">if</span> ((currentFrameIdx &lt;= 0) || (currentFrameIdx &gt;= frameList.Count - 1))</div>
+<div class="line"><a id="l00289" name="l00289"></a><span class="lineno">  289</span>                    curFrameIncrement *= -1;</div>
+<div class="line"><a id="l00290" name="l00290"></a><span class="lineno">  290</span> </div>
+<div class="line"><a id="l00291" name="l00291"></a><span class="lineno">  291</span>                <span class="keywordflow">if</span> (currentFrameIdx &lt; 0)</div>
+<div class="line"><a id="l00292" name="l00292"></a><span class="lineno">  292</span>                    currentFrameIdx = 0;</div>
+<div class="line"><a id="l00293" name="l00293"></a><span class="lineno">  293</span> </div>
+<div class="line"><a id="l00294" name="l00294"></a><span class="lineno">  294</span>                <span class="keywordflow">if</span> (currentFrameIdx &gt; frameList.Count - 1)</div>
+<div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span>                    currentFrameIdx = frameList.Count - 1;</div>
+<div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span> </div>
+<div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span>                cycleFinished = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span> </div>
+<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68b">CycleType</a>.Repeating:</div>
+<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>                <span class="keywordflow">if</span> (++currentFrameIdx &gt;= frameList.Count)</div>
+<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>                    currentFrameIdx = 0;</div>
+<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span> </div>
+<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>                cycleFinished = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span> </div>
+<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>            <span class="keywordflow">case</span> <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68b">CycleType</a>.Simple:</div>
+<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>                <span class="keywordflow">if</span> (++currentFrameIdx &gt; frameList.Count - 1)</div>
+<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>                {</div>
+<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>                    currentFrameIdx = frameList.Count - 1;</div>
+<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>                    cycleFinished = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>                }</div>
+<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>                <span class="keywordflow">else</span></div>
+<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span>                    cycleFinished = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span> </div>
+<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span> </div>
+<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>            <span class="keywordflow">default</span>:</div>
+<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>                <span class="keywordflow">throw</span> <span class="keyword">new</span> InvalidOperationException(<span class="stringliteral">&quot;Invalid CycleType: &quot;</span> + <a class="code hl_variable" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aad2497968487c81d08bf3f0710dbf472">SequenceCycleType</a>.ToString());</div>
+<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>        }</div>
+<div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span> </div>
+<div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span>        <span class="keywordflow">return</span> frameList[currentFrameIdx];</div>
+<div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span>    }</div>
+<div class="line"><a id="l00324" name="l00324"></a><span class="lineno">  324</span> </div>
+<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span><span class="preprocessor">    #endregion internal methods</span></div>
+<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span> </div>
+<div class="line"><a id="l00327" name="l00327"></a><span class="lineno">  327</span><span class="preprocessor">    #region private methods</span></div>
+<div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span> </div>
+<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> SetDefaults()</div>
+<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span>    {</div>
+<div class="line"><a id="l00331" name="l00331"></a><span class="lineno">  331</span>        frameList = <span class="keyword">new</span> List&lt;Frame&gt;();</div>
+<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span>        <a class="code hl_variable" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aad2497968487c81d08bf3f0710dbf472">SequenceCycleType</a> = <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68b">CycleType</a>.Simple;</div>
+<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span>        currentFrameIdx = 0;</div>
+<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span>        curFrameIncrement = 1;</div>
+<div class="line"><a id="l00335" name="l00335"></a><span class="lineno">  335</span>        cycleFinished = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00336" name="l00336"></a><span class="lineno">  336</span>    }</div>
+<div class="line"><a id="l00337" name="l00337"></a><span class="lineno">  337</span> </div>
+<div class="line"><a id="l00338" name="l00338"></a><span class="lineno">  338</span><span class="preprocessor">    #endregion private methods</span></div>
+<div class="line"><a id="l00339" name="l00339"></a><span class="lineno">  339</span> </div>
+<div class="line"><a id="l00340" name="l00340"></a><span class="lineno">  340</span><span class="preprocessor">    #region indexers</span></div>
+<div class="line"><a id="l00341" name="l00341"></a><span class="lineno">  341</span></div>
+<div class="foldopen" id="foldopen00347" data-start="{" data-end="};">
+<div class="line"><a id="l00347" name="l00347"></a><span class="lineno"><a class="line" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#ad248cada0db997035783080fdd3859ce">  347</a></span>    <span class="keyword">public</span> <a class="code hl_struct" href="structGondwana_1_1Drawing_1_1Frame.html">Frame</a> <span class="keyword">this</span>[<span class="keywordtype">int</span> frameIdx]</div>
+<div class="line"><a id="l00348" name="l00348"></a><span class="lineno">  348</span>    {</div>
+<div class="line"><a id="l00349" name="l00349"></a><span class="lineno">  349</span>        <span class="keyword">get</span> { <span class="keywordflow">return</span> frameList[frameIdx]; }</div>
+<div class="line"><a id="l00350" name="l00350"></a><span class="lineno">  350</span>    }</div>
 </div>
-<div class="line"><a id="l00350" name="l00350"></a><span class="lineno">  350</span> </div>
-<div class="line"><a id="l00351" name="l00351"></a><span class="lineno">  351</span><span class="preprocessor">    #endregion indexers</span></div>
-<div class="line"><a id="l00352" name="l00352"></a><span class="lineno">  352</span> </div>
-<div class="line"><a id="l00353" name="l00353"></a><span class="lineno">  353</span><span class="preprocessor">    #region IEnumerable Members</span></div>
-<div class="line"><a id="l00354" name="l00354"></a><span class="lineno">  354</span></div>
-<div class="foldopen" id="foldopen00359" data-start="{" data-end="}">
-<div class="line"><a id="l00359" name="l00359"></a><span class="lineno"><a class="line" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aee286573623f4749300d0f0c333ff770">  359</a></span>    <span class="keyword">public</span> IEnumerator <a class="code hl_function" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aee286573623f4749300d0f0c333ff770">GetEnumerator</a>()</div>
-<div class="line"><a id="l00360" name="l00360"></a><span class="lineno">  360</span>    {</div>
-<div class="line"><a id="l00361" name="l00361"></a><span class="lineno">  361</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; frameList.Count; i++)</div>
-<div class="line"><a id="l00362" name="l00362"></a><span class="lineno">  362</span>            yield <span class="keywordflow">return</span> frameList[i];</div>
-<div class="line"><a id="l00363" name="l00363"></a><span class="lineno">  363</span>    }</div>
+<div class="line"><a id="l00351" name="l00351"></a><span class="lineno">  351</span> </div>
+<div class="line"><a id="l00352" name="l00352"></a><span class="lineno">  352</span><span class="preprocessor">    #endregion indexers</span></div>
+<div class="line"><a id="l00353" name="l00353"></a><span class="lineno">  353</span> </div>
+<div class="line"><a id="l00354" name="l00354"></a><span class="lineno">  354</span><span class="preprocessor">    #region IEnumerable Members</span></div>
+<div class="line"><a id="l00355" name="l00355"></a><span class="lineno">  355</span></div>
+<div class="foldopen" id="foldopen00360" data-start="{" data-end="}">
+<div class="line"><a id="l00360" name="l00360"></a><span class="lineno"><a class="line" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aee286573623f4749300d0f0c333ff770">  360</a></span>    <span class="keyword">public</span> IEnumerator <a class="code hl_function" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aee286573623f4749300d0f0c333ff770">GetEnumerator</a>()</div>
+<div class="line"><a id="l00361" name="l00361"></a><span class="lineno">  361</span>    {</div>
+<div class="line"><a id="l00362" name="l00362"></a><span class="lineno">  362</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; frameList.Count; i++)</div>
+<div class="line"><a id="l00363" name="l00363"></a><span class="lineno">  363</span>            yield <span class="keywordflow">return</span> frameList[i];</div>
+<div class="line"><a id="l00364" name="l00364"></a><span class="lineno">  364</span>    }</div>
 </div>
-<div class="line"><a id="l00364" name="l00364"></a><span class="lineno">  364</span></div>
-<div class="foldopen" id="foldopen00369" data-start="{" data-end="}">
-<div class="line"><a id="l00369" name="l00369"></a><span class="lineno"><a class="line" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a48f4d52b73982e71bbeee420828988bb">  369</a></span>    IEnumerator&lt;Frame&gt; IEnumerable&lt;Frame&gt;.GetEnumerator()</div>
-<div class="line"><a id="l00370" name="l00370"></a><span class="lineno">  370</span>    {</div>
-<div class="line"><a id="l00371" name="l00371"></a><span class="lineno">  371</span>        <span class="keywordflow">return</span> frameList.GetEnumerator();</div>
-<div class="line"><a id="l00372" name="l00372"></a><span class="lineno">  372</span>    }</div>
+<div class="line"><a id="l00365" name="l00365"></a><span class="lineno">  365</span></div>
+<div class="foldopen" id="foldopen00370" data-start="{" data-end="}">
+<div class="line"><a id="l00370" name="l00370"></a><span class="lineno"><a class="line" href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a48f4d52b73982e71bbeee420828988bb">  370</a></span>    IEnumerator&lt;Frame&gt; IEnumerable&lt;Frame&gt;.GetEnumerator()</div>
+<div class="line"><a id="l00371" name="l00371"></a><span class="lineno">  371</span>    {</div>
+<div class="line"><a id="l00372" name="l00372"></a><span class="lineno">  372</span>        <span class="keywordflow">return</span> frameList.GetEnumerator();</div>
+<div class="line"><a id="l00373" name="l00373"></a><span class="lineno">  373</span>    }</div>
 </div>
-<div class="line"><a id="l00373" name="l00373"></a><span class="lineno">  373</span> </div>
-<div class="line"><a id="l00374" name="l00374"></a><span class="lineno">  374</span><span class="preprocessor">    #endregion IEnumerable Members</span></div>
-<div class="line"><a id="l00375" name="l00375"></a><span class="lineno">  375</span>}</div>
+<div class="line"><a id="l00374" name="l00374"></a><span class="lineno">  374</span> </div>
+<div class="line"><a id="l00375" name="l00375"></a><span class="lineno">  375</span><span class="preprocessor">    #endregion IEnumerable Members</span></div>
+<div class="line"><a id="l00376" name="l00376"></a><span class="lineno">  376</span>}</div>
 </div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegion_html"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegion.html">Gondwana.Drawing.Tilesheets.TilesheetRegion</a></div><div class="ttdoc">Represents a rectangular region within a tilesheet that contains a grid of frames.</div><div class="ttdef"><b>Definition</b> <a href="TilesheetRegion_8cs_source.html#l00011">TilesheetRegion.cs:12</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegion_html_a52a05822424baaa432ca55e592e12c1b"><div class="ttname"><a href="classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegion.html#a52a05822424baaa432ca55e592e12c1b">Gondwana.Drawing.Tilesheets.TilesheetRegion.DefaultRegionName</a></div><div class="ttdeci">static readonly string DefaultRegionName</div><div class="ttdoc">The default name assigned to tilesheet regions when no name is specified.</div><div class="ttdef"><b>Definition</b> <a href="TilesheetRegion_8cs_source.html#l00016">TilesheetRegion.cs:16</a></div></div>
@@ -451,7 +452,7 @@ $(function(){initNavTree('FrameSequence_8cs_source.html','',''); });
 <div class="ttc" id="astructGondwana_1_1Drawing_1_1Animation_1_1FrameSequence_html_ac890c74923630c6a5220e73a900c0faa"><div class="ttname"><a href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#ac890c74923630c6a5220e73a900c0faa">Gondwana.Drawing.Animation.FrameSequence.AddFrame</a></div><div class="ttdeci">Frame AddFrame(Tilesheet bmp, string regionName, int xTile, int yTile)</div><div class="ttdoc">Creates and adds a new frame to the sequence using tilesheet coordinates.</div><div class="ttdef"><b>Definition</b> <a href="#l00173">FrameSequence.cs:173</a></div></div>
 <div class="ttc" id="astructGondwana_1_1Drawing_1_1Animation_1_1FrameSequence_html_ad05efde23ccc4b4811887bffa18d49bd"><div class="ttname"><a href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#ad05efde23ccc4b4811887bffa18d49bd">Gondwana.Drawing.Animation.FrameSequence.FrameSequence</a></div><div class="ttdeci">FrameSequence(List&lt; Frame &gt; frames)</div><div class="ttdoc">Initializes a new instance of the FrameSequence struct with a collection of frames.</div><div class="ttdef"><b>Definition</b> <a href="#l00088">FrameSequence.cs:88</a></div></div>
 <div class="ttc" id="astructGondwana_1_1Drawing_1_1Animation_1_1FrameSequence_html_ae61a5949ac433da31117ce1aabd2b7a9"><div class="ttname"><a href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#ae61a5949ac433da31117ce1aabd2b7a9">Gondwana.Drawing.Animation.FrameSequence.CurrentFrameIdx</a></div><div class="ttdeci">int CurrentFrameIdx</div><div class="ttdoc">Gets the zero-based index of the current frame in the sequence.</div><div class="ttdef"><b>Definition</b> <a href="#l00141">FrameSequence.cs:142</a></div></div>
-<div class="ttc" id="astructGondwana_1_1Drawing_1_1Animation_1_1FrameSequence_html_aee286573623f4749300d0f0c333ff770"><div class="ttname"><a href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aee286573623f4749300d0f0c333ff770">Gondwana.Drawing.Animation.FrameSequence.GetEnumerator</a></div><div class="ttdeci">IEnumerator GetEnumerator()</div><div class="ttdoc">Returns an enumerator that iterates through the frame sequence.</div><div class="ttdef"><b>Definition</b> <a href="#l00359">FrameSequence.cs:359</a></div></div>
+<div class="ttc" id="astructGondwana_1_1Drawing_1_1Animation_1_1FrameSequence_html_aee286573623f4749300d0f0c333ff770"><div class="ttname"><a href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aee286573623f4749300d0f0c333ff770">Gondwana.Drawing.Animation.FrameSequence.GetEnumerator</a></div><div class="ttdeci">IEnumerator GetEnumerator()</div><div class="ttdoc">Returns an enumerator that iterates through the frame sequence.</div><div class="ttdef"><b>Definition</b> <a href="#l00360">FrameSequence.cs:360</a></div></div>
 <div class="ttc" id="astructGondwana_1_1Drawing_1_1Animation_1_1FrameSequence_html_af25a1e4ec1fb9b2f9b44221032bd6753"><div class="ttname"><a href="structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#af25a1e4ec1fb9b2f9b44221032bd6753">Gondwana.Drawing.Animation.FrameSequence.CycleFinished</a></div><div class="ttdeci">bool CycleFinished</div><div class="ttdoc">Gets a value indicating whether the animation cycle has finished playing through the sequence.</div><div class="ttdef"><b>Definition</b> <a href="#l00105">FrameSequence.cs:106</a></div></div>
 <div class="ttc" id="astructGondwana_1_1Drawing_1_1Frame_html"><div class="ttname"><a href="structGondwana_1_1Drawing_1_1Frame.html">Gondwana.Drawing.Frame</a></div><div class="ttdoc">Represents the source Tilesheet and its coordinates to render on a destination.</div><div class="ttdef"><b>Definition</b> <a href="Frame_8cs_source.html#l00011">Frame.cs:12</a></div></div>
 </div><!-- fragment --></div><!-- contents -->

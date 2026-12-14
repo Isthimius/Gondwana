@@ -9,7 +9,7 @@ var searchData=
   ['characterspersecond_6',['CharactersPerSecond',['../classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#ad4712552d0393589acf2e3246286eb77a6708d1c2b8374f97a9874246f092825b',1,'Gondwana::Drawing::Direct::TextBlock']]],
   ['close_7',['Close',['../namespaceGondwana_1_1Widgets_1_1Dialogs.html#a71046fc66000d377827932c0e7919ddbad3d2e617335f08df83599665eef8a418',1,'Gondwana::Widgets::Dialogs']]],
   ['comma_8',['Comma',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a58be47db9455679e6a44df2eff9c9fa6',1,'Gondwana::Blazor::Input::Keyboard']]],
-  ['completed_9',['Completed',['../namespaceGondwana_1_1Effects.html#ac6d752660f6a90f9190e6223db194176a07ca5050e697392c9ed47e6453f1453f',1,'Gondwana::Effects']]],
+  ['completed_9',['Completed',['../namespaceGondwana_1_1Drawing_1_1Animation.html#afc289ca7ced6e20800ea911f52e12d37a07ca5050e697392c9ed47e6453f1453f',1,'Gondwana.Drawing.Animation.Completed'],['../namespaceGondwana_1_1Effects.html#ac6d752660f6a90f9190e6223db194176a07ca5050e697392c9ed47e6453f1453f',1,'Gondwana.Effects.Completed']]],
   ['controlleft_10',['ControlLeft',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864af37bbf0b270fca4b52a03cec0bf900f6',1,'Gondwana::Blazor::Input::Keyboard']]],
   ['controlright_11',['ControlRight',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a6ff11445c5c9c2ed1c422621ebf2a03a',1,'Gondwana::Blazor::Input::Keyboard']]],
   ['ctrl_12',['Ctrl',['../namespaceGondwana_1_1Input_1_1Keyboard.html#a9a26020facee161978f965f4c451a92ea2b61e0d5977f2e38f06e16281c802b47',1,'Gondwana::Input::Keyboard']]]

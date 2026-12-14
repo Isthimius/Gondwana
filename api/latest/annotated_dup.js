@@ -110,11 +110,18 @@ var annotated_dup =
             [ "AnimationFrameDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationFrameDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationFrameDefinition" ],
             [ "AnimationTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationTilesheetSourceDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationTilesheetSourceDefinition" ]
           ] ],
+          [ "AnimationConditionDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationConditionDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationConditionDefinition" ],
           [ "AnimationManager", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationManager.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationManager" ],
+          [ "AnimationParameterDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationParameterDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationParameterDefinition" ],
+          [ "AnimationStateDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateDefinition" ],
+          [ "AnimationStateMachine", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine" ],
+          [ "AnimationStateMachineDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachineDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachineDefinition" ],
+          [ "AnimationTransitionDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationTransitionDefinition.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationTransitionDefinition" ],
           [ "Animator", "classGondwana_1_1Drawing_1_1Animation_1_1Animator.html", "classGondwana_1_1Drawing_1_1Animation_1_1Animator" ],
           [ "AnimatorEventArgs", "classGondwana_1_1Drawing_1_1Animation_1_1AnimatorEventArgs.html", "classGondwana_1_1Drawing_1_1Animation_1_1AnimatorEventArgs" ],
           [ "Cycle", "classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html", "classGondwana_1_1Drawing_1_1Animation_1_1Cycle" ],
-          [ "FrameSequence", "structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html", "structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence" ]
+          [ "FrameSequence", "structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html", "structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence" ],
+          [ "SpriteStateMachine", "classGondwana_1_1Drawing_1_1Animation_1_1SpriteStateMachine.html", "classGondwana_1_1Drawing_1_1Animation_1_1SpriteStateMachine" ]
         ] ],
         [ "Collisions", "namespaceGondwana_1_1Drawing_1_1Collisions.html", [
           [ "TileCollider", "classGondwana_1_1Drawing_1_1Collisions_1_1TileCollider.html", "classGondwana_1_1Drawing_1_1Collisions_1_1TileCollider" ]

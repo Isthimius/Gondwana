@@ -1,6 +1,7 @@
 var hierarchy =
 [
     [ "Gondwana.Physics.Collisions.Aabb", "structGondwana_1_1Physics_1_1Collisions_1_1Aabb.html", null ],
+    [ "Gondwana.Drawing.Animation.AnimationConditionDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationConditionDefinition.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationCycleSourceDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationCycleSourceDefinition.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationDefinitionDocument", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionDocument.html", null ],
@@ -8,7 +9,12 @@ var hierarchy =
     [ "Gondwana.Drawing.Animation.GANI.AnimationDefinitionSource", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinitionSource.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationFrameDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationFrameDefinition.html", null ],
     [ "Gondwana.Drawing.Animation.AnimationManager", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationManager.html", null ],
+    [ "Gondwana.Drawing.Animation.AnimationParameterDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationParameterDefinition.html", null ],
+    [ "Gondwana.Drawing.Animation.AnimationStateDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateDefinition.html", null ],
+    [ "Gondwana.Drawing.Animation.AnimationStateMachine", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html", null ],
+    [ "Gondwana.Drawing.Animation.AnimationStateMachineDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachineDefinition.html", null ],
     [ "Gondwana.Drawing.Animation.GANI.AnimationTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationTilesheetSourceDefinition.html", null ],
+    [ "Gondwana.Drawing.Animation.AnimationTransitionDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationTransitionDefinition.html", null ],
     [ "Gondwana.Assets.AssetLocation", "classGondwana_1_1Assets_1_1AssetLocation.html", null ],
     [ "Gondwana.Assets.AssetManager", "classGondwana_1_1Assets_1_1AssetManager.html", null ],
     [ "Gondwana.Assets.AssetsFileIdentifier", "classGondwana_1_1Assets_1_1AssetsFileIdentifier.html", null ],
@@ -381,6 +387,7 @@ var hierarchy =
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteDefinitionSource", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource.html", null ],
     [ "Gondwana.Scenes.GSCN.SpriteOverrideDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SpritePlacementDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SpritePlacementDefinition.html", null ],
+    [ "Gondwana.Drawing.Animation.SpriteStateMachine", "classGondwana_1_1Drawing_1_1Animation_1_1SpriteStateMachine.html", null ],
     [ "Gondwana.Drawing.Sprites.SpriteTemplate", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html", null ],
     [ "Gondwana.Drawing.Sprites.GSPR.SpriteTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition.html", null ],
     [ "Gondwana.Drawing.Tilesheets.GTS.TilesheetDefinition", "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinition.html", null ],

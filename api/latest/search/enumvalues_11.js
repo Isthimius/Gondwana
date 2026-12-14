@@ -22,7 +22,7 @@ var searchData=
   ['space_19',['Space',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864ad511f8439ecde36647437fbba67a4394',1,'Gondwana::Blazor::Input::Keyboard']]],
   ['spritedefinition_20',['SpriteDefinition',['../namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1a16a8098599916ee5dbf52c4972f241d3',1,'Gondwana::Assets']]],
   ['stationary_21',['Stationary',['../namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837a5146a957bfa51752bd6020691fda598e',1,'Gondwana::Input::Touch']]],
-  ['stopped_22',['Stopped',['../namespaceGondwana_1_1Audio.html#a973077d5a560e4e7b680cb56380053b9ac23e2b09ebe6bf4cb5e2a9abe85c0be2',1,'Gondwana::Audio']]],
+  ['stopped_22',['Stopped',['../namespaceGondwana_1_1Audio.html#a973077d5a560e4e7b680cb56380053b9ac23e2b09ebe6bf4cb5e2a9abe85c0be2',1,'Gondwana.Audio.Stopped'],['../namespaceGondwana_1_1Drawing_1_1Animation.html#afc289ca7ced6e20800ea911f52e12d37ac23e2b09ebe6bf4cb5e2a9abe85c0be2',1,'Gondwana.Drawing.Animation.Stopped']]],
   ['stretch_23',['Stretch',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectImage.html#afadff1139e7f66fda31ae528c1bc9bc3afbb09a82eafab60150d0996e8fe46560',1,'Gondwana.Drawing.Direct.DirectImage.Stretch'],['../classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751afbb09a82eafab60150d0996e8fe46560',1,'Gondwana.Drawing.Direct.DirectRectangle.Stretch']]],
   ['stylus_24',['Stylus',['../namespaceGondwana_1_1Widgets.html#a4f23503be12c54428a2e6fb6efd473feaf9eccd07c9abd3e633298d3239fa3b98',1,'Gondwana::Widgets']]],
   ['svg_25',['Svg',['../namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1a1a9a612a14f347adfbf122cc7c0e985b',1,'Gondwana::Assets']]],
