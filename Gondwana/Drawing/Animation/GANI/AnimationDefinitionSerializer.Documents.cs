@@ -7,6 +7,11 @@ namespace Gondwana.Drawing.Animation.GANI;
 
 public sealed partial class AnimationDefinitionSerializer
 {
+    // Keep provenance on the collection as well as its members: a machine-only GANI has no cycles to stamp.
+    private sealed class MachineDocumentCycles(IEnumerable<AnimationDefinition> members) : List<AnimationDefinition>(members)
+    {
+    }
+
     /// <summary>Reads a complete document, accepting historical singleton JSON.</summary>
     /// <param name="json">The JSON text.</param>
     /// <param name="sourceIdentity">Optional physical filename or entry name for legacy identity inference.</param>
@@ -87,6 +92,8 @@ public sealed partial class AnimationDefinitionSerializer
 
         if (stateMachines.Count != 0)
         {
+            members = new MachineDocumentCycles(members);
+
             foreach (var member in members)
                 member.FromDocumentWithStateMachines = true;
         }
@@ -345,7 +352,8 @@ public sealed partial class AnimationDefinitionSerializer
             identityComparer: StringComparer.OrdinalIgnoreCase);
 
         // A list of cycles cannot represent a machine document, even when saving under a new name.
-        if (members.Any(member => member.FromDocumentWithStateMachines) || ContainsStateMachines(path))
+        if (definitions is MachineDocumentCycles || members.Any(member => member.FromDocumentWithStateMachines) ||
+            ContainsStateMachines(path))
             throw new InvalidOperationException("Use LoadDocument and SaveDocument to save a GANI containing state machines.");
 
         SaveDocument(path, new() { Definitions = members }, beforeInstall);

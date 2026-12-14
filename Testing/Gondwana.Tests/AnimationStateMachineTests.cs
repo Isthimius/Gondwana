@@ -229,6 +229,49 @@ public sealed class AnimationStateMachineTests : IDisposable
     }
 
     [Fact]
+    public void ReassigningCurrentCycleWhilePausedPreservesItsPendingFirstFrame()
+    {
+        LoadMachine();
+        var sprite = NewSprite();
+        sprite.PauseAnimation = true;
+        sprite.TileAnimator.StartAnimation("rise");
+        var current = sprite.TileAnimator.CurrentCycle;
+        sprite.TileAnimator.CurrentCycle = current;
+        At(1);
+        Assert.Equal(_sheet.GetFrame(3, 0), sprite.CurrentFrame);
+
+        sprite.PauseAnimation = false;
+        At(1.5);
+        Assert.Equal(_sheet.GetFrame(0, 0), sprite.CurrentFrame);
+        At(1.61);
+        Assert.Equal(_sheet.GetFrame(1, 0), sprite.CurrentFrame);
+    }
+
+    [Fact]
+    public void StartingByKeyHonorsTheStateTransitionRequestedByAFrameCallback()
+    {
+        var machine = LoadMachine();
+        var sprite = NewSprite();
+        sprite.TileAnimator.StartAnimation("rest");
+
+        void OnFrameChanged(Sprite owner)
+        {
+            owner.VisualBoundsChanged -= OnFrameChanged;
+            owner.BindStateMachine(machine);
+            owner.SetState("Walk");
+        }
+
+        sprite.VisualBoundsChanged += OnFrameChanged;
+        sprite.TileAnimator.StartAnimation("step");
+
+        Assert.Equal("Walk", sprite.CurrentState);
+        Assert.True(sprite.StateMachine!.IsTransitioning);
+        Assert.Equal("rise", sprite.TileAnimator.CurrentCycle.CycleKey);
+        At(.11);
+        Assert.Equal(_sheet.GetFrame(1, 0), sprite.CurrentFrame);
+    }
+
+    [Fact]
     public void PausedRequestSelectsStateImmediatelyAndWaitsToShowItsFirstFrame()
     {
         var machine = LoadMachine();
@@ -350,6 +393,24 @@ public sealed class AnimationStateMachineTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => _serializer.Save(path, Cycle("replacement", CycleType.Simple, 3)));
         Assert.False(File.Exists(copy));
         Assert.Equal(original, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void CycleOnlySaveAsDistinguishesMachineOnlyAndEmptyCycleDocuments()
+    {
+        var machineOnly = Locomotion();
+        machineOnly.Definitions.Clear();
+        var path = Path.Combine(_root, "movement.gani");
+        var copy = Path.Combine(_root, "copy.gani");
+        _serializer.SaveDocument(path, machineOnly);
+        var members = _serializer.LoadAll(path);
+        Assert.Empty(members);
+        Assert.Throws<InvalidOperationException>(() => _serializer.SaveAll(copy, members));
+        Assert.False(File.Exists(copy));
+
+        _serializer.SaveDocument(path, new AnimationDefinitionDocument());
+        _serializer.SaveAll(copy, _serializer.LoadAll(path));
+        Assert.Empty(_serializer.LoadDocument(copy).Definitions);
     }
 
     [Fact]

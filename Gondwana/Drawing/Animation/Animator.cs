@@ -81,29 +81,12 @@ public class Animator : IDisposable
         get => _currentCycle;
         set
         {
-            if (parent is Sprite { StateMachine: not null } sprite)
-            {
-                sprite.ClearStateBinding();
-                _playbackVersion++;
-
-                if (!cycling)
-                    AnimationManager.Instance.UnregisterAnimation(parent);
-            }
-
-            _firstFramePending = false;
-
             if (ReferenceEquals(_currentCycle, value))
                 return;
 
-            _currentCycle = value;
-            _playbackVersion++;
+            SelectStandaloneCycle(value);
 
-            if (value is null)
-            {
-                cycling = false;
-                AnimationManager.Instance.UnregisterAnimation(parent);
-            }
-            else if (cycling && value.Sequence.FrameCount != 0)
+            if (cycling && value.Sequence.FrameCount != 0)
                 RewindCurrentCycle(EngineSimulationClock.GetCurrentTick());
         }
     }
@@ -158,6 +141,27 @@ public class Animator : IDisposable
             StartCurrentCycle(EngineSimulationClock.GetCurrentTick());
     }
 
+    private void SelectStandaloneCycle(Cycle cycle)
+    {
+        if (parent is Sprite { StateMachine: not null } sprite)
+        {
+            sprite.ClearStateBinding();
+
+            if (!cycling)
+                AnimationManager.Instance.UnregisterAnimation(parent);
+        }
+
+        _firstFramePending = false;
+        _currentCycle = cycle;
+        _playbackVersion++;
+
+        if (cycle is null)
+        {
+            cycling = false;
+            AnimationManager.Instance.UnregisterAnimation(parent);
+        }
+    }
+
     private bool StartCurrentCycle(long tick)
     {
         if (_disposed || IsParentDisposalRequested || _currentCycle is null || _currentCycle.Sequence.FrameCount == 0)
@@ -209,8 +213,8 @@ public class Animator : IDisposable
     /// <param name="cycleKey">The key identifying the animation cycle to play.</param>
     public void StartAnimation(string cycleKey)
     {
-        CurrentCycle = AnimationManager.Instance.GetCycle(cycleKey);
-        StartAnimation();
+        SelectStandaloneCycle(AnimationManager.Instance.GetCycle(cycleKey));
+        StartCurrentCycle(EngineSimulationClock.GetCurrentTick());
     }
 
     /// <summary>
