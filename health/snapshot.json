@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-14T00:51:00+00:00",
+  "collected_at": "2026-12-14T01:03:04+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -6236,122 +6236,53 @@
       "key": "pages",
       "group": "Documentation and publishing",
       "label": "GitHub Pages deployment",
-      "status": "passed",
+      "status": "warning",
       "overdue": false,
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 49186290149,
+        "id": 49187891387,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-14T00:37:59Z",
-        "updated_at": "2026-12-14T00:39:46Z",
-        "sha": "1a6f1230dea4",
-        "duration_seconds": 107,
-        "status": "passed",
+        "created_at": "2026-12-14T00:52:33Z",
+        "updated_at": "2026-12-14T00:52:36Z",
+        "sha": "d7e2e956a0b4",
+        "duration_seconds": 3,
+        "status": "warning",
         "jobs": [
           {
-            "id": 151310631221,
+            "id": 151315834532,
             "name": "build",
-            "status": "passed",
-            "check_id": 151310631221,
-            "duration_seconds": 17,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Checkout",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 6
-              },
-              {
-                "name": "Upload artifact",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 8
-              },
-              {
-                "name": "Post Checkout",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Complete job",
-                "number": 7,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
+            "status": "warning",
+            "check_id": 151315834532,
+            "duration_seconds": 0,
+            "steps": []
           },
           {
-            "id": 151310753322,
-            "name": "deploy",
-            "status": "passed",
-            "check_id": 151310753322,
-            "duration_seconds": 80,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Deploy to GitHub Pages",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 78
-              },
-              {
-                "name": "Complete job",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 151310753384,
+            "id": 151315839103,
             "name": "report-build-status",
-            "status": "passed",
-            "check_id": 151310753384,
-            "duration_seconds": 5,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Report Build Status",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Complete job",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
+            "status": "warning",
+            "check_id": 151315839103,
+            "duration_seconds": 0,
+            "steps": []
+          },
+          {
+            "id": 151315839295,
+            "name": "deploy",
+            "status": "warning",
+            "check_id": 151315839295,
+            "duration_seconds": 0,
+            "steps": []
           }
         ],
         "jobs_complete": true,
         "diagnostics": {
           "jobs": [
             {
-              "id": 151310631221,
+              "id": 151315834532,
               "annotations_complete": true,
-              "warning_annotations": 1,
-              "failure_annotations": 0,
+              "warning_annotations": 0,
+              "failure_annotations": 1,
               "warning_codes": {},
               "tests": [
                 {
@@ -6373,7 +6304,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 151310753322,
+              "id": 151315839103,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6385,7 +6316,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 151310753384,
+              "id": 151315839295,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6398,8 +6329,8 @@
             }
           ],
           "annotations_complete": true,
-          "warning_annotations": 1,
-          "failure_annotations": 0,
+          "warning_annotations": 0,
+          "failure_annotations": 1,
           "test_totals": {
             "total": 0,
             "passed": 0,
@@ -6414,13 +6345,13 @@
         }
       },
       "last_success": {
-        "id": 49186290149,
+        "id": 49187891114,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-14T00:37:59Z",
-        "updated_at": "2026-12-14T00:39:46Z",
-        "sha": "1a6f1230dea4",
-        "duration_seconds": 107
+        "created_at": "2026-12-14T00:52:33Z",
+        "updated_at": "2026-12-14T00:53:21Z",
+        "sha": "d7e2e956a0b4",
+        "duration_seconds": 48
       },
       "active": [],
       "active_count": 0,
@@ -6602,11 +6533,20 @@
         {
           "date": "2026-12-14",
           "status": "warning",
-          "count": 2,
+          "count": 4,
           "partial": false
         }
       ],
       "recent_failures": [
+        {
+          "id": 49187891387,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-14T00:52:33Z",
+          "updated_at": "2026-12-14T00:52:36Z",
+          "sha": "d7e2e956a0b4",
+          "duration_seconds": 3
+        },
         {
           "id": 49186289440,
           "attempt": 1,
@@ -6624,15 +6564,6 @@
           "updated_at": "2026-12-13T23:41:23Z",
           "sha": "25bec0c5ff90",
           "duration_seconds": 3
-        },
-        {
-          "id": 49173987897,
-          "attempt": 1,
-          "event": "dynamic",
-          "created_at": "2026-12-13T22:41:21Z",
-          "updated_at": "2026-12-13T22:41:25Z",
-          "sha": "109fefb22cb9",
-          "duration_seconds": 4
         }
       ]
     },
@@ -10948,6 +10879,27 @@
       "notify": false
     },
     {
+      "key": "pages:workflow-warning",
+      "stream": "pages",
+      "kind": "workflow-warning",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 28,
+      "last_seen": "2026-12-14T01:03:04+00:00",
+      "state": "open",
+      "label": "GitHub Pages deployment — workflow cancellation or warning",
+      "evidence": "49187891387:1",
+      "run": {
+        "id": 49187891387,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-14T00:52:33Z",
+      "count": null,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
       "key": "portal:annotations",
       "stream": "portal",
       "kind": "annotations",
@@ -11054,30 +11006,6 @@
       },
       "recovery_created_at": "2026-12-13T20:42:29Z",
       "notify": true
-    },
-    {
-      "key": "pages:workflow-warning",
-      "stream": "pages",
-      "kind": "workflow-warning",
-      "first_seen": "2026-12-08T21:57:54+00:00",
-      "occurrences": 27,
-      "last_seen": "2026-12-13T12:45:49+00:00",
-      "state": "resolved",
-      "label": "GitHub Pages deployment — workflow cancellation or warning",
-      "evidence": "49105102242:1",
-      "run": {
-        "id": 49105102242,
-        "attempt": 1
-      },
-      "run_created_at": "2026-12-13T11:40:58Z",
-      "count": null,
-      "resolved_at": "2026-12-13T13:40:34+00:00",
-      "recovery_run": {
-        "id": 49111363611,
-        "attempt": 1
-      },
-      "recovery_created_at": "2026-12-13T12:47:07Z",
-      "notify": false
     }
   ]
 }
