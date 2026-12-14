@@ -243,6 +243,20 @@ public sealed class SpriteManager : IDisposable
         return CreateConfiguredSprite(template, template.Frame, template, sceneLayer, position, id);
     }
 
+    internal static AnimationStateMachine? ResolveStateMachine(ISpriteSettings settings, string label)
+    {
+        if (settings.AnimationStateMachineKey is not { } key)
+            return null;
+
+        var machine = AnimationManager.Instance.FindStateMachine(key)
+            ?? throw new InvalidDataException($"{label}: state machine '{key}' is not registered.");
+
+        if (settings.CurrentState is { } name && !machine.ValidStates.Contains(name, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidDataException($"{label}: state '{name}' does not exist in machine '{key}'.");
+
+        return machine;
+    }
+
     internal Sprite CreateConfiguredSprite(
         ISpriteSettings settings,
         Frame frame,
@@ -271,7 +285,15 @@ public sealed class SpriteManager : IDisposable
         if (settings.AnimationKey is not null && string.IsNullOrWhiteSpace(settings.AnimationKey))
             throw new ArgumentException("Template animation key cannot be blank.", nameof(settings));
 
-        if (settings.StartAnimation && settings.AnimationKey is null)
+        var stateError = Sprite.ValidateStateConfiguration(settings.AnimationStateMachineKey, settings.AnimationKey,
+            settings.ValidStates, settings.CurrentState);
+
+        if (stateError is not null)
+            throw new ArgumentException(stateError, nameof(settings));
+
+        var machine = ResolveStateMachine(settings, origin?.Key ?? "Sprite");
+
+        if (settings.StartAnimation && settings.AnimationKey is null && machine is null)
             throw new ArgumentException("Starting animation requires a template animation key.", nameof(settings));
 
         Cycle? cycle = null;
@@ -327,6 +349,11 @@ public sealed class SpriteManager : IDisposable
 
             if (settings.CollisionsEnabled is { } enabled)
                 sprite.CollisionsEnabled = enabled;
+
+            if (machine is not null)
+                sprite.BindStateMachine(machine, settings.CurrentState, settings.StartAnimation);
+            else if (settings.ValidStates is { Count: > 0 })
+                sprite.ConfigureStates(settings.ValidStates, settings.CurrentState);
 
             if (cycle is not null)
             {

@@ -61,6 +61,15 @@ public sealed class SpriteTemplate : ISpriteSettings
     /// <summary>Gets or sets an optional registered animation cycle key.</summary>
     public string? AnimationKey { get; set; }
 
+    /// <summary>Optional key of the registered state machine supplying the valid states.</summary>
+    public string? AnimationStateMachineKey { get; set; }
+
+    /// <summary>Ordered state names when the sprite has no machine binding.</summary>
+    public List<string> ValidStates { get; set; } = [];
+
+    /// <summary>Initial logical state. An omitted value uses the machine default or first local state.</summary>
+    public string? CurrentState { get; set; }
+
     /// <summary>Gets or sets whether the assigned animation should start at creation.</summary>
     public bool StartAnimation { get; set; }
 

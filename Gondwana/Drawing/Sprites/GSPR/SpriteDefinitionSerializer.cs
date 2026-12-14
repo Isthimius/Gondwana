@@ -194,6 +194,9 @@ public sealed partial class SpriteDefinitionSerializer
             NudgeY = template.NudgeY,
             EnableFog = template.EnableFog,
             AnimationKey = template.AnimationKey,
+            AnimationStateMachineKey = template.AnimationStateMachineKey,
+            ValidStates = [.. template.ValidStates ?? []],
+            CurrentState = template.CurrentState,
             StartAnimation = template.StartAnimation,
             CollisionProfileName = template.CollisionProfileName,
             AdjustCollisionArea = template.AdjustCollisionArea,
@@ -213,6 +216,16 @@ public sealed partial class SpriteDefinitionSerializer
             definition.TilesheetSources.Add(SpriteTilesheetSourceDefinition.Loose(sheet!.Name, file));
         else if (source?.AssetsFilePath is { } archive && source.AssetEntryName is { } entry)
             definition.TilesheetSources.Add(SpriteTilesheetSourceDefinition.Packed(sheet!.Name, archive, entry));
+
+        if (template.AnimationStateMachineKey is { } machineKey &&
+            AnimationManager.Instance.FindStateMachine(machineKey)?.DefinitionProvenance is { } machineSource)
+        {
+            var reference = machineSource.FilePath is { } path
+                ? SpriteAnimationSourceDefinition.Loose(machineKey, path)
+                : SpriteAnimationSourceDefinition.Packed(machineKey, machineSource.AssetsFilePath!, machineSource.AssetEntryName!);
+            reference.IsStateMachine = true;
+            definition.AnimationSources.Add(reference);
+        }
 
         if (template.AnimationKey is { } key)
         {
@@ -247,6 +260,7 @@ public sealed partial class SpriteDefinitionSerializer
                 throw new InvalidDataException($"GSPR template '{definition.Key}' cannot start empty animation '{key}'.");
         }
 
+        SpriteManager.ResolveStateMachine(definition, $"GSPR template '{definition.Key}'");
         var manager = SpriteManager.Instance;
         var template = manager.CreateTemplate(definition.Key);
 
@@ -263,6 +277,9 @@ public sealed partial class SpriteDefinitionSerializer
             template.NudgeY = definition.NudgeY;
             template.EnableFog = definition.EnableFog;
             template.AnimationKey = definition.AnimationKey;
+            template.AnimationStateMachineKey = definition.AnimationStateMachineKey;
+            template.ValidStates = [.. definition.ValidStates ?? []];
+            template.CurrentState = definition.CurrentState;
             template.StartAnimation = definition.StartAnimation;
             template.CollisionProfileName = definition.CollisionProfileName;
             template.AdjustCollisionArea = definition.AdjustCollisionArea;

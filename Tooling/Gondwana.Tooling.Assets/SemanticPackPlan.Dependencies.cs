@@ -26,7 +26,7 @@ internal sealed partial class SemanticPackPlan
                 owner,
                 label,
                 AssetTypes.AnimationDefinition,
-                [],
+                owner.Document.ExternalMachineCycles(),
                 shared,
                 source => source.AnimationKey,
                 source => Physical(
@@ -182,7 +182,8 @@ internal sealed partial class SemanticPackPlan
                                     : SceneAnimationSourceDefinition.Packed(
                                         key,
                                         PackedPath(location),
-                                        location.AssetEntryName));
+                                        location.AssetEntryName),
+                                placements.Select(sprite => sprite.Overrides?.AnimationStateMachineKey));
 
                             Sources(
                                 owner,
@@ -252,7 +253,8 @@ internal sealed partial class SemanticPackPlan
                                     : SpriteAnimationSourceDefinition.Packed(
                                         key,
                                         PackedPath(location),
-                                        location.AssetEntryName));
+                                        location.AssetEntryName),
+                                [sprites.AnimationStateMachineKey]);
 
                             break;
                         }
@@ -276,17 +278,20 @@ internal sealed partial class SemanticPackPlan
         List<T> sources,
         Func<T, string> identity,
         Func<T, AssetLocation> physical,
-        Func<string, AssetLocation, T> create)
+        Func<string, AssetLocation, T> create,
+        IEnumerable<string?>? requiredMachines = null)
     {
         var comparer = Identities(type);
         var declared = new HashSet<string>(comparer);
+        var declaredMachines = new HashSet<string>(comparer);
 
         for (int sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
         {
             var source = sources[sourceIndex];
             var key = identity(source);
 
-            if (!declared.Add(key))
+            bool machine = source is SceneAnimationSourceDefinition { IsStateMachine: true } or SpriteAnimationSourceDefinition { IsStateMachine: true };
+            if (!(machine ? declaredMachines : declared).Add(key))
                 throw new InvalidDataException($"{label}: duplicate/conflicting {type} source '{key}'.");
 
             var location = physical(source);
@@ -294,23 +299,36 @@ internal sealed partial class SemanticPackPlan
             var collection = type == AssetTypes.TilesheetDefinition ? "TilesheetSources" :
                 type == AssetTypes.AnimationDefinition ? "AnimationSources" : "SpriteSources";
 
-            if (Resolve(location, key, label + $" :: {collection}[{sourceIndex}] {type} '{key}'") is { } target)
+            if (Resolve(location, key, label + $" :: {collection}[{sourceIndex}] {type} '{key}'", machine) is { } target)
                 Map(owner, location, target.Destination);
         }
 
-        foreach (var key in required.Where(key => !string.IsNullOrWhiteSpace(key)).Select(key => key!)
-                     .Distinct(comparer))
+        Infer(required, declared, false);
+        if (requiredMachines is not null)
+            Infer(requiredMachines, declaredMachines, true);
+
+        void Infer(IEnumerable<string?> keys, HashSet<string> explicitKeys, bool machine)
         {
-            // An explicit source owns its key even if inspection could not resolve it.
-            if (declared.Contains(key))
-                continue;
+            foreach (var key in keys.Where(key => !string.IsNullOrWhiteSpace(key)).Select(key => key!)
+                         .Distinct(comparer))
+            {
+                // An explicit source owns its key even if inspection could not resolve it.
+                if (explicitKeys.Contains(key))
+                    continue;
 
-            if (Logical(type, key, label) is not { } target)
-                continue;
+                if (Logical(type, key, label, machine) is not { } target)
+                    continue;
 
-            sources.Add(create(key, target.Location));
-            owner.NeedsRewrite = true;
-            Map(owner, target.Location, target.Destination);
+                var inferred = create(key, target.Location);
+                if (inferred is SpriteAnimationSourceDefinition sprite)
+                    sprite.IsStateMachine = machine;
+                else if (inferred is SceneAnimationSourceDefinition scene)
+                    scene.IsStateMachine = machine;
+
+                sources.Add(inferred);
+                owner.NeedsRewrite = true;
+                Map(owner, target.Location, target.Destination);
+            }
         }
     }
 }

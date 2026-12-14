@@ -13,6 +13,54 @@ public sealed partial class ViewerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void ViewerLoadsMachineSourcesForTemplateAndPlacement(bool packed)
+    {
+        WriteContent();
+        Place("actor", "inherited");
+        Place("actor", "placed");
+        var scenes = SceneDefinitionSerializer.Instance;
+        var room = scenes.Load(ScenePath);
+        var placements = room.Layers[0].Sprites;
+        placements[1].Overrides = new() { AnimationStateMachineKey = "patrol" };
+        var placementSource = packed ? SceneAnimationSourceDefinition.Packed("patrol", "logic.gaf", "states")
+            : SceneAnimationSourceDefinition.Loose("patrol", "logic.gani");
+        placementSource.IsStateMachine = true;
+        room.AnimationSources.Add(placementSource);
+        scenes.Save(ScenePath, room);
+
+        var actor = Template("actor");
+        actor.AnimationStateMachineKey = "motion";
+        actor.StartAnimation = true;
+        var source = packed ? SpriteAnimationSourceDefinition.Packed("motion", "logic.gaf", "states")
+            : SpriteAnimationSourceDefinition.Loose("motion", "logic.gani");
+        source.IsStateMachine = true;
+        actor.AnimationSources.Add(source);
+        WriteTemplates("actor.gspr", false, actor);
+
+        var document = new AnimationDefinitionDocument
+        {
+            AnimationSources = [AnimationCycleSourceDefinition.Loose("walk", "animation.gani")],
+            StateMachines = [
+                new() { Key = "motion", DefaultState = "Idle", States = [new() { Name = "Idle" }] },
+                new() { Key = "patrol", DefaultState = "Moving", States = [new() { Name = "Moving", AnimationKey = "walk" }] }
+            ]
+        };
+
+        if (packed)
+            Pack("logic.gaf", AssetTypes.AnimationDefinition, "states", AnimationDefinitionSerializer.Instance.ToDocumentJson(document));
+        else
+            AnimationDefinitionSerializer.Instance.SaveDocument(Path.Combine(_directory, "logic.gani"), document);
+
+        using var scene = new ViewerSceneLoader().Load(ScenePath);
+        var actors = SpriteManager.Instance.AllSprites.ToDictionary(sprite => sprite.Nickname!);
+        Assert.Equal("Idle", actors["inherited"].CurrentState);
+        Assert.Equal("Moving", actors["placed"].CurrentState);
+        Assert.Equal("walk", actors["placed"].TileAnimator.CurrentCycle.CycleKey);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void ViewerMaterializesAuthoredPlacementAndItsSpriteAnimation(bool packed)
     {
         WriteContent();

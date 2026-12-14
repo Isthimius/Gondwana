@@ -81,7 +81,7 @@ public sealed partial class SpriteDocument : IDisposable
     public int RemoveAnimationSource(string key) => History.RemoveWhere(
         "Remove animation source",
         Definition.AnimationSources,
-        source => string.Equals(source.AnimationKey, key, StringComparison.OrdinalIgnoreCase));
+        source => !source.IsStateMachine && string.Equals(source.AnimationKey, key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Releases retained history and document listeners.</summary>
     public void Dispose()

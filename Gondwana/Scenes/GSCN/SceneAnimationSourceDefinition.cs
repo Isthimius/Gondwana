@@ -35,6 +35,10 @@ public sealed class SceneAnimationSourceDefinition
     [Description("Key of the animation cycle that tiles or sprites in this scene use.")]
     public string AnimationKey { get; set; } = string.Empty;
 
+    /// <summary>True when AnimationKey selects a machine within the GANI document. The default selects a cycle.</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool IsStateMachine { get; set; }
+
     /// <summary>
     /// Gets or sets the kind.
     /// </summary>

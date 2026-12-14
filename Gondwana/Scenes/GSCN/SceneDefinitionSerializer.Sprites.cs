@@ -67,9 +67,13 @@ public sealed partial class SceneDefinitionSerializer
             TemplateKey = template.Key
         };
 
+        var binding = sprite.StateMachine;
+        if (binding is not null && !ReferenceEquals(AnimationManager.Instance.FindStateMachine(binding.Definition.Key), binding.Definition))
+            throw new InvalidDataException($"Sprite '{sprite.Id}' is bound to a state machine '{binding.Definition.Key}' that is no longer registered.");
+
         var actual = new SpriteConfigurationDefinition
         {
-            Frame = SpriteFrameDefinition.Capture(sprite.CurrentFrame),
+            Frame = SpriteFrameDefinition.Capture(binding?.BindingFrame ?? sprite.CurrentFrame),
             RenderSize = sprite.RenderSize,
             Visible = sprite.Visible,
             ZOrder = sprite.ZOrder,
@@ -79,8 +83,11 @@ public sealed partial class SceneDefinitionSerializer
             NudgeX = sprite.NudgeX,
             NudgeY = sprite.NudgeY,
             EnableFog = sprite.EnableFog,
-            AnimationKey = sprite.TileAnimator.CurrentCycle?.CycleKey,
-            StartAnimation = sprite.TileAnimator.IsCycling,
+            AnimationKey = binding is null ? sprite.TileAnimator.CurrentCycle?.CycleKey : null,
+            AnimationStateMachineKey = binding?.Definition.Key,
+            CurrentState = sprite.CurrentState,
+            ValidStates = binding is null ? [.. sprite.ValidStates] : [],
+            StartAnimation = binding?.StartOnBind ?? sprite.TileAnimator.IsCycling,
             CollisionProfileName = sprite.CollisionProfileName,
             AdjustCollisionArea = sprite.AdjustCollisionArea,
             AdjustCollisionAreaByFrame = sprite.AdjustCollisionAreaByFrame,
@@ -99,7 +106,7 @@ public sealed partial class SceneDefinitionSerializer
     // If artwork changed, the captured Frame override also changes the derived size and collision defaults.
     private static void NormalizeDefaults(SpriteConfigurationDefinition defaults, Sprite sprite)
     {
-        var frame = sprite.CurrentFrame;
+        var frame = sprite.StateMachine?.BindingFrame ?? sprite.CurrentFrame;
 
         if (defaults.RenderSize.IsEmpty)
         {
@@ -167,6 +174,23 @@ public sealed partial class SceneDefinitionSerializer
 
         if (!Equals(actual.AnimationKey, defaults.AnimationKey))
             (changes ??= new()).AnimationKey = actual.AnimationKey;
+
+        bool changedMachine = !StringComparer.OrdinalIgnoreCase.Equals(actual.AnimationStateMachineKey, defaults.AnimationStateMachineKey);
+        bool changedStates = !actual.ValidStates.SequenceEqual(defaults.ValidStates, StringComparer.OrdinalIgnoreCase);
+
+        if (changedMachine)
+            (changes ??= new()).AnimationStateMachineKey = actual.AnimationStateMachineKey;
+
+        if (changedStates && (actual.ValidStates.Count != 0 || !changedMachine))
+            (changes ??= new()).ValidStates = [.. actual.ValidStates];
+
+        var implicitState = actual.AnimationStateMachineKey is { } machineKey
+            ? AnimationManager.Instance.FindStateMachine(machineKey)?.DefaultState
+            : actual.ValidStates.FirstOrDefault();
+        var inheritedState = changedMachine || changedStates ? implicitState : defaults.CurrentState ?? implicitState;
+
+        if (!StringComparer.OrdinalIgnoreCase.Equals(actual.CurrentState, inheritedState))
+            (changes ??= new()).CurrentState = actual.CurrentState;
 
         if (!Equals(actual.StartAnimation, defaults.StartAnimation))
             (changes ??= new()).StartAnimation = actual.StartAnimation;

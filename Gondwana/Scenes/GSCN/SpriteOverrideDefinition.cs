@@ -72,6 +72,46 @@ public sealed class SpriteOverrideDefinition
     [JsonIgnore, System.ComponentModel.Browsable(false)]
     public bool AnimationKeySpecified { get; set; }
 
+    private string? _animationStateMachineKey;
+
+    /// <summary>Overrides the machine key, including an explicit null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Include)]
+    public string? AnimationStateMachineKey
+    {
+        get => AnimationStateMachineKeySpecified ? _animationStateMachineKey : null;
+        set
+        {
+            _animationStateMachineKey = value;
+            AnimationStateMachineKeySpecified = true;
+        }
+    }
+
+    /// <summary>Whether this placement explicitly supplies AnimationStateMachineKey.</summary>
+    [JsonIgnore, System.ComponentModel.Browsable(false)]
+    public bool AnimationStateMachineKeySpecified { get; set; }
+
+    private string? _currentState;
+
+    /// <summary>Overrides the initial state, including an explicit null.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Include)]
+    public string? CurrentState
+    {
+        get => CurrentStateSpecified ? _currentState : null;
+        set
+        {
+            _currentState = value;
+            CurrentStateSpecified = true;
+        }
+    }
+
+    /// <summary>Whether this placement explicitly supplies CurrentState.</summary>
+    [JsonIgnore, System.ComponentModel.Browsable(false)]
+    public bool CurrentStateSpecified { get; set; }
+
+    /// <summary>Replaces local state names. An omitted list inherits, and an empty list clears them.</summary>
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public List<string>? ValidStates { get; set; }
+
     /// <summary>Overrides StartAnimation when supplied.</summary>
     public bool? StartAnimation { get; set; }
 
@@ -157,6 +197,12 @@ public sealed class SpriteOverrideDefinition
     public SpriteConfigurationDefinition Apply(SpriteConfigurationDefinition defaults)
     {
         ArgumentNullException.ThrowIfNull(defaults);
+        var machine = AnimationStateMachineKeySpecified ? AnimationStateMachineKey :
+            AnimationKey is not null ? null : defaults.AnimationStateMachineKey;
+        var cycle = AnimationKeySpecified ? AnimationKey :
+            AnimationStateMachineKey is not null ? null : defaults.AnimationKey;
+        bool changedMachine = !StringComparer.OrdinalIgnoreCase.Equals(machine, defaults.AnimationStateMachineKey);
+        var localStates = ValidStates ?? (changedMachine ? [] : defaults.ValidStates) ?? [];
 
         return new()
         {
@@ -170,8 +216,12 @@ public sealed class SpriteOverrideDefinition
             NudgeX = NudgeX ?? defaults.NudgeX,
             NudgeY = NudgeY ?? defaults.NudgeY,
             EnableFog = EnableFog ?? defaults.EnableFog,
-            AnimationKey = AnimationKeySpecified ? AnimationKey : defaults.AnimationKey,
-            StartAnimation = StartAnimation ?? defaults.StartAnimation,
+            AnimationKey = cycle,
+            AnimationStateMachineKey = machine,
+            ValidStates = [.. localStates],
+            CurrentState = CurrentStateSpecified ? CurrentState :
+                changedMachine || ValidStates is not null ? null : defaults.CurrentState,
+            StartAnimation = StartAnimation ?? (defaults.StartAnimation && !(changedMachine && machine is null && cycle is null)),
             CollisionProfileName = CollisionProfileNameSpecified ? CollisionProfileName : defaults.CollisionProfileName,
             AdjustCollisionArea = AdjustCollisionAreaSpecified ? AdjustCollisionArea : defaults.AdjustCollisionArea,
             AdjustCollisionAreaByFrame = AdjustCollisionAreaByFrame ?? defaults.AdjustCollisionAreaByFrame,

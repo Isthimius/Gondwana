@@ -237,19 +237,19 @@ internal sealed partial class SemanticPackPlan
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
 
-    private static bool Contains(Entry entry, string identity) => entry.Document?.Members()
-        .Any(member => Identities(entry.Location.AssetType).Equals(member.Identity, identity)) == true;
+    private static bool Contains(Entry entry, string identity, bool stateMachine) =>
+        entry.Document?.ContainsMember(identity, Identities(entry.Location.AssetType), stateMachine) == true;
 
-    private Entry? Logical(AssetTypes type, string identity, string label)
+    private Entry? Logical(AssetTypes type, string identity, string label, bool stateMachine = false)
     {
         if (_referenceResolver is not null)
             return _referenceResolver(
                 null,
                 type,
                 identity,
-                label);
+                label, stateMachine);
 
-        var candidates = _entries.Values.Where(entry => entry.Location.AssetType == type && Contains(entry, identity))
+        var candidates = _entries.Values.Where(entry => entry.Location.AssetType == type && Contains(entry, identity, stateMachine))
             .ToArray();
 
         if (candidates.Length != 1)
@@ -269,14 +269,14 @@ internal sealed partial class SemanticPackPlan
             new AssetsFileEntry { AssetType = location.AssetType, AssetName = location.AssetEntryName! });
     }
 
-    private Entry? Resolve(AssetLocation location, string? identity, string label)
+    private Entry? Resolve(AssetLocation location, string? identity, string label, bool stateMachine = false)
     {
         if (_referenceResolver is not null)
             return _referenceResolver(
                 location,
                 location.AssetType,
                 identity,
-                label);
+                label, stateMachine);
 
         _cancellation.ThrowIfCancellationRequested();
         var found = _entries.Values.FirstOrDefault(entry => Same(entry.Location, location));
@@ -367,7 +367,7 @@ internal sealed partial class SemanticPackPlan
             }
         }
 
-        if (identity is not null && !Contains(found, identity))
+        if (identity is not null && !Contains(found, identity, stateMachine))
             throw new InvalidDataException($"{label}: {location} does not contain logical member '{identity}'.");
 
         if (_importDependencies && _external.Contains(found))

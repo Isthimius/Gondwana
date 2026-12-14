@@ -369,9 +369,9 @@ public sealed class DefinitionReferenceDiscovery
                 content.Document = SemanticPackPlan.Discover(
                     content.Location,
                     content.Bytes,
-                    (location, type, selector) =>
+                    (location, type, selector, stateMachine) =>
                     {
-                        var dependency = result.Resolve(location, type, selector);
+                        var dependency = result.Resolve(location, type, selector, stateMachine);
                         EnqueueDependency(dependency);
                         return (dependency.Location, dependency.Bytes);
                     },
@@ -614,7 +614,7 @@ public sealed class DefinitionReferenceDiscovery
     /// <param name="type">Required type.</param>
     /// <param name="selector">Required member identity when applicable.</param>
     /// <returns>The matching resource.</returns>
-    internal Content Resolve(AssetLocation? location, AssetTypes type, string? selector)
+    internal Content Resolve(AssetLocation? location, AssetTypes type, string? selector, bool stateMachine = false)
     {
         _cancellation.ThrowIfCancellationRequested();
 
@@ -630,10 +630,7 @@ public sealed class DefinitionReferenceDiscovery
                                                                                    type,
                                                                                    c.Bytes,
                                                                                    c.Location.AssetEntryName ??
-                                                                                   c.Location.Path)?.Members()
-                                                                               .Any(m => comparer.Equals(
-                                                                                   m.Identity,
-                                                                                   selector)) == true).ToArray();
+                                                                                   c.Location.Path)?.ContainsMember(selector!, comparer, stateMachine) == true).ToArray();
 
             if (matches.Length != 1)
                 throw new ReferenceInspectionException(
@@ -672,9 +669,9 @@ public sealed class DefinitionReferenceDiscovery
             content.Document = SemanticPackPlan.Discover(
                 content.Location,
                 content.Bytes,
-                (location, type, selector) =>
+                (location, type, selector, stateMachine) =>
                 {
-                    var target = Resolve(location, type, selector);
+                    var target = Resolve(location, type, selector, stateMachine);
                     return (target.Location, target.Bytes);
                 },
                 Found.Add,

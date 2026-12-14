@@ -12,7 +12,7 @@ using SkiaSharp;
 namespace Gondwana.Tests;
 
 [Collection("Global engine state")]
-public sealed class AnimationStateMachineTests : IDisposable
+public sealed partial class AnimationStateMachineTests : IDisposable
 {
     private readonly AnimationDefinitionSerializer _serializer = AnimationDefinitionSerializer.Instance;
     private readonly AnimationManager _animations = AnimationManager.Instance;

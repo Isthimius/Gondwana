@@ -3,6 +3,14 @@ namespace Gondwana.Drawing.Animation;
 /// <summary>Reusable named sprite states and directed transitions. Cycle references are logical keys.</summary>
 public sealed class AnimationStateMachineDefinition
 {
+    internal Gondwana.Serialization.DefinitionLoadStamp? LoadStamp { get; set; }
+
+    /// <summary>Distinct cycle keys used for state playback and transition clips.</summary>
+    public IEnumerable<string> ReferencedCycleKeys() =>
+        States.Select(state => state.AnimationKey).OfType<string>()
+            .Concat(Transitions.SelectMany(transition => transition.AnimationKeys))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Logical identity of the machine.</summary>
     public string Key { get; set; } = string.Empty;
 

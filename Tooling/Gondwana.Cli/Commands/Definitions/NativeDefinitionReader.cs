@@ -71,7 +71,7 @@ internal sealed class NativeDefinitionReader : IDisposable
         AssetLocation owner,
         AssetLocation? target,
         AssetTypes type,
-        string? selector)
+        string? selector, bool stateMachine)
     {
         if (target is not null)
             return (target, Read(target));
@@ -92,8 +92,8 @@ internal sealed class NativeDefinitionReader : IDisposable
             var bytes = Read(candidate);
             var document = PackDefinitionDocument.Read(type, bytes, entry.AssetName);
 
-            if (selector is not null && document is not null && document.Members().Any(member =>
-                    DefinitionReferenceQuery.MembersEqual(type, member.Identity, selector)))
+            if (selector is not null && document is not null && document.ContainsMember(selector,
+                    type is AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal, stateMachine))
                 matches.Add((candidate, bytes));
         }
 

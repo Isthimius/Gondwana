@@ -474,7 +474,7 @@ public sealed partial class SceneEditorControl
         });
 
     private ResourceAddress? DeclaredAnimation(string key) => DeclaredAddress(
-        Definition.AnimationSources.Where(source => string.Equals(
+        Definition.AnimationSources.Where(source => !source.IsStateMachine && string.Equals(
             source.AnimationKey,
             key,
             StringComparison.OrdinalIgnoreCase)),
@@ -613,7 +613,7 @@ public sealed partial class SceneEditorControl
                 if (wasSelected)
                     SelectAnimation(animation);
 
-                var declaration = Definition.AnimationSources.FirstOrDefault(source =>
+                var declaration = Definition.AnimationSources.FirstOrDefault(source => !source.IsStateMachine &&
                     string.Equals(source.AnimationKey, animation.Definition.Key, StringComparison.OrdinalIgnoreCase));
 
                 if (declaration is not null)

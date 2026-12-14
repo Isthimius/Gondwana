@@ -209,7 +209,7 @@ internal sealed class AssetPreviewSession : IDisposable
                 content.Metadata += "\n" + warning;
         }
 
-        foreach (var reference in scene.AnimationSources)
+        foreach (var reference in scene.AnimationSources.Where(item => !item.IsStateMachine))
         {
             Check();
             var resource = Dependency(
@@ -359,7 +359,7 @@ internal sealed class AssetPreviewSession : IDisposable
 
         if ((sprite.StartAnimation || frame is null) && !string.IsNullOrWhiteSpace(sprite.AnimationKey))
         {
-            var reference = sprite.AnimationSources.SingleOrDefault(source =>
+            var reference = sprite.AnimationSources.SingleOrDefault(source => !source.IsStateMachine &&
                 string.Equals(source.AnimationKey, sprite.AnimationKey, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidDataException($"No authored source for animation '{sprite.AnimationKey}'.");
             var resource = Dependency(

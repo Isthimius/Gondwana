@@ -43,7 +43,7 @@ public sealed partial class SpriteDocument
         ArgumentException.ThrowIfNullOrWhiteSpace(archivePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
 
-        if (Definition.AnimationSources.Any(source => string.Equals(
+        if (Definition.AnimationSources.Any(source => !source.IsStateMachine && string.Equals(
                 source.AnimationKey,
                 key,
                 StringComparison.OrdinalIgnoreCase)))
@@ -166,7 +166,7 @@ public sealed partial class SpriteDocument
     {
         path = Path.GetFullPath(path);
 
-        if (Definition.AnimationSources.Any(source =>
+        if (Definition.AnimationSources.Any(source => !source.IsStateMachine &&
                 string.Equals(source.AnimationKey, key, StringComparison.OrdinalIgnoreCase) &&
                 source.Kind == SpriteAnimationSourceKind.LooseDefinitionFile &&
                 !string.IsNullOrWhiteSpace(source.GaniPath) &&
@@ -175,7 +175,7 @@ public sealed partial class SpriteDocument
 
         var before = new ModelSnapshot(Definition.AnimationSources);
 
-        Definition.AnimationSources.RemoveAll(source => string.Equals(
+        Definition.AnimationSources.RemoveAll(source => !source.IsStateMachine && string.Equals(
             source.AnimationKey,
             key,
             StringComparison.OrdinalIgnoreCase));

@@ -178,7 +178,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     private void LoadSources()
     {
-        foreach (var source in Document.Definition.AnimationSources)
+        foreach (var source in Document.Definition.AnimationSources.Where(item => !item.IsStateMachine))
         {
             if (source.Kind == SpriteAnimationSourceKind.LooseDefinitionFile && source.GaniPath is { } path)
                 TryLoad(() => LoadAnimation(Document.ResolveReferencePath(path), source.AnimationKey), source);

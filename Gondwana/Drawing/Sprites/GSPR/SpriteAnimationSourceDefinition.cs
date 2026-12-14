@@ -23,6 +23,10 @@ public sealed class SpriteAnimationSourceDefinition
     /// <summary>The logical animation/Cycle key.</summary>
     public string AnimationKey { get; set; } = string.Empty;
 
+    /// <summary>True when AnimationKey selects a machine within the GANI document. The default selects a cycle.</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool IsStateMachine { get; set; }
+
     /// <summary>The form of the source.</summary>
     public SpriteAnimationSourceKind Kind { get; set; } = SpriteAnimationSourceKind.LooseDefinitionFile;
 

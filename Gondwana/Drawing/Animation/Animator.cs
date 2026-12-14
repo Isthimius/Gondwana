@@ -134,6 +134,7 @@ public class Animator : IDisposable
     {
         if (parent is Sprite { StateMachine: { } machine })
         {
+            machine.Activated = true;
             machine.CancelTransition();
             PlayStateCycle(machine.TakeNextCycle(), EngineSimulationClock.GetCurrentTick());
         }
@@ -275,7 +276,7 @@ public class Animator : IDisposable
 
     private void UpdateIdleRegistration()
     {
-        if (parent is Sprite { StateMachine.Definition.HasAutomaticTransitions: true })
+        if (parent is Sprite { StateMachine.EvaluatesAutomatically: true })
             AnimationManager.Instance.RegisterAnimation(parent);
         else
             AnimationManager.Instance.UnregisterAnimation(parent);
@@ -288,7 +289,7 @@ public class Animator : IDisposable
         if (_disposed || IsParentDisposalRequested)
             return;
 
-        if (parent is Sprite { StateMachine: { } machine } && machine.Definition.HasAutomaticTransitions &&
+        if (parent is Sprite { StateMachine: { } machine } && machine.EvaluatesAutomatically &&
             machine.Evaluate(currentTick))
         {
             PlayStateCycle(machine.TakeNextCycle(), currentTick);

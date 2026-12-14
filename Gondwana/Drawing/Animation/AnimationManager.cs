@@ -31,6 +31,8 @@ public sealed class AnimationManager
         _stateMachines.TryGetValue(key, out var machine) ? machine :
             throw new KeyNotFoundException($"No registered animation state machine has key '{key}'.");
 
+    internal AnimationStateMachine? FindStateMachine(string key) => _stateMachines.GetValueOrDefault(key);
+
     /// <summary>Registers a resolved machine for lookup by key on the engine thread.</summary>
     /// <remarks>Registering the same key replaces the entry for future lookups. Sprites retain their current bindings.</remarks>
     public void RegisterStateMachine(AnimationStateMachine machine)

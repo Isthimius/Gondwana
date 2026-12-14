@@ -36,7 +36,7 @@ public static class SpriteDefinitionValidator
         return errors;
     }
 
-    internal static void ValidateConfiguration(SpriteConfigurationDefinition sprite, string label, List<string> errors)
+    internal static void ValidateConfiguration(SpriteConfigurationDefinition sprite, string label, List<string> errors, bool allowInheritedStates = false)
     {
         // A default/unassigned frame is valid in the existing Sprite persistence contract.
         if (sprite.Frame is { } frame)
@@ -54,8 +54,14 @@ public static class SpriteDefinitionValidator
         if (sprite.AnimationKey is not null && string.IsNullOrWhiteSpace(sprite.AnimationKey))
             errors.Add($"{label}: AnimationKey cannot be empty or whitespace.");
 
-        if (sprite.StartAnimation && string.IsNullOrWhiteSpace(sprite.AnimationKey))
-            errors.Add($"{label}: StartAnimation requires AnimationKey.");
+        if (sprite.StartAnimation && string.IsNullOrWhiteSpace(sprite.AnimationKey) && sprite.AnimationStateMachineKey is null)
+            errors.Add($"{label}: StartAnimation requires AnimationKey or AnimationStateMachineKey.");
+
+        var stateError = Sprite.ValidateStateConfiguration(sprite.AnimationStateMachineKey, sprite.AnimationKey,
+            sprite.ValidStates, sprite.CurrentState, allowInheritedStates);
+
+        if (stateError is not null)
+            errors.Add($"{label}: {stateError}");
 
         if (!float.IsFinite(sprite.Rotation))
             errors.Add($"{label}: Rotation must be finite.");
@@ -101,6 +107,7 @@ public static class SpriteDefinitionValidator
         }
 
         var animations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var machines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var source in definition.AnimationSources ?? [])
         {
@@ -110,7 +117,7 @@ public static class SpriteDefinitionValidator
                 continue;
             }
 
-            if (string.IsNullOrWhiteSpace(source.AnimationKey) || !animations.Add(source.AnimationKey))
+            if (string.IsNullOrWhiteSpace(source.AnimationKey) || !(source.IsStateMachine ? machines : animations).Add(source.AnimationKey))
                 errors.Add("Invalid or duplicate AnimationSources identity.");
 
             ValidateSource(

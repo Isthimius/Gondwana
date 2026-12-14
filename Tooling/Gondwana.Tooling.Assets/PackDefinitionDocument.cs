@@ -1,6 +1,7 @@
 using System.Text;
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
+using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
@@ -61,12 +62,26 @@ internal sealed class PackDefinitionDocument
     internal IEnumerable<(string Identity, object Member)> Members() => _document switch
     {
         TilesheetDefinitionDocument document => document.Definitions.Select(member => (member.Name, (object)member)),
-        AnimationDefinitionDocument document => document.Definitions.Select(member => (member.Key, (object)member)),
+        AnimationDefinitionDocument document => document.Definitions.Select(member => (member.Key, (object)member))
+            .Concat(document.StateMachines.Select(machine => (machine.Key, (object)machine))),
         SceneDefinitionDocument document => document.Definitions.Select(member => (member.ID, (object)member)),
         SpriteDefinitionDocument document => document.Definitions.Select(member => (member.Key, (object)member)),
         AudioDefinitionDocument document => document.Definitions.Select(member => (member.Key, (object)member)),
         _ => throw new InvalidOperationException("Unknown native document.")
     };
+
+    internal bool ContainsMember(string key, StringComparer comparer, bool stateMachine) =>
+        Members().Any(member => (member.Member is AnimationStateMachineDefinition) == stateMachine &&
+                                comparer.Equals(member.Identity, key));
+
+    internal IEnumerable<string> ExternalMachineCycles()
+    {
+        if (_document is not AnimationDefinitionDocument document)
+            return [];
+
+        return document.StateMachines.SelectMany(machine => machine.ReferencedCycleKeys())
+            .Except(document.Definitions.Select(cycle => cycle.Key), StringComparer.OrdinalIgnoreCase);
+    }
 
     /// <summary>Enumerates only this document's explicit physical dependencies, without opening or resolving them.</summary>
     /// <remarks>Strict by default. Monitoring may record invalid references and continue discovering later valid sources.</remarks>

@@ -147,7 +147,7 @@ public sealed partial class SceneEditorControl
         if (candidate.Member.AnimationKey is not { Length: > 0 } key)
             return null;
 
-        var source = candidate.Member.AnimationSources.SingleOrDefault(item =>
+        var source = candidate.Member.AnimationSources.SingleOrDefault(item => !item.IsStateMachine &&
             string.Equals(item.AnimationKey, key, StringComparison.OrdinalIgnoreCase));
 
         if (source is not null)

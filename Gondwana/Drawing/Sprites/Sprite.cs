@@ -157,7 +157,9 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
             SetCollisionProfile(SpriteManager.Instance.DefaultCollisionProfile);
 
         if (sprite.StateMachine is { } machine)
-            BindStateMachine(machine.Definition, machine.CurrentState);
+            BindStateMachine(machine.Definition, machine.CurrentState, machine.BindingFrame, machine.StartOnBind, machine.Activated);
+        else if (sprite.ValidStates.Count != 0)
+            ConfigureStates(sprite.ValidStates, sprite.CurrentState);
 
         _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
         SpriteManager.Instance.AddSprite(this);
