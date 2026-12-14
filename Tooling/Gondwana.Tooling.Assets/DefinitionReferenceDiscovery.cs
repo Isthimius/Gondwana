@@ -613,6 +613,7 @@ public sealed class DefinitionReferenceDiscovery
     /// <param name="location">Explicit location, or null for logical lookup.</param>
     /// <param name="type">Required type.</param>
     /// <param name="selector">Required member identity when applicable.</param>
+    /// <param name="stateMachine">Whether the selector identifies a GANI machine.</param>
     /// <returns>The matching resource.</returns>
     internal Content Resolve(AssetLocation? location, AssetTypes type, string? selector, bool stateMachine = false)
     {

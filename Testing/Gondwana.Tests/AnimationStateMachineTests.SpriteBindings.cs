@@ -11,6 +11,43 @@ namespace Gondwana.Tests;
 public sealed partial class AnimationStateMachineTests
 {
     [Fact]
+    public void HandwrittenDefinitionsLoadThroughCoreWithoutStudioOrAuthoringMetadata()
+    {
+        string gani = Path.Combine(_root, "walk.gani");
+        string gspr = Path.Combine(_root, "rooster.gspr");
+        string gscn = Path.Combine(_root, "farm.gscn");
+        File.WriteAllText(gani, """
+            {
+              "Definitions": [{ "Key": "walk", "ThrottleTime": 0.1, "Frames": [{ "Tilesheet": "machine-test", "XTile": 1 }] }],
+              "StateMachines": [{ "Key": "movement", "DefaultState": "Idle",
+                "States": [{ "Name": "Idle" }, { "Name": "Walking", "AnimationKey": "walk" }] }]
+            }
+            """);
+        File.WriteAllText(gspr, """
+            { "Definitions": [{ "Key": "rooster", "AnimationStateMachineKey": "movement", "StartAnimation": true }] }
+            """);
+        File.WriteAllText(gscn, """
+            { "Definitions": [{ "ID": "farm", "Layers": [{ "ID": "actors", "Rows": 1, "Columns": 1,
+              "Sprites": [{ "TemplateKey": "rooster", "Overrides": { "CurrentState": "Walking" } }] }] }] }
+            """);
+
+        _serializer.LoadAllCycles(gani);
+        var template = SpriteDefinitionSerializer.Instance.LoadTemplate(gspr);
+        try
+        {
+            using var farm = SceneDefinitionSerializer.Instance.LoadScene(gscn);
+            var rooster = Assert.Single(SpriteManager.Instance.AllSprites, actor => actor.SceneLayer.Scene == farm);
+            Assert.Equal("Walking", rooster.CurrentState);
+            Assert.Equal(_sheet.GetFrame(1, 0), rooster.CurrentFrame);
+            Assert.True(rooster.TileAnimator.IsCycling);
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveTemplate(template);
+        }
+    }
+
+    [Fact]
     public void TemplateAndIndependentPlacementBindingsSurviveSaveAndReopen()
     {
         var machine = LoadMachine();

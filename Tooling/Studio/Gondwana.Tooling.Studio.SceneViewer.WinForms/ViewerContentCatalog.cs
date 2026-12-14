@@ -12,6 +12,13 @@ internal sealed class ViewerContentCatalog
     {
         internal bool Packed => Entry is not null;
 
+        public bool Equals(Source? other) => other is not null &&
+            StringComparer.OrdinalIgnoreCase.Equals(Path, other.Path) &&
+            StringComparer.OrdinalIgnoreCase.Equals(Entry, other.Entry);
+
+        public override int GetHashCode() => HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(Path),
+            Entry is null ? 0 : StringComparer.OrdinalIgnoreCase.GetHashCode(Entry));
+
         /// <inheritdoc/>
         public override string ToString() => Packed ? $"{Path} :: {Entry}" : Path;
     }

@@ -55,28 +55,16 @@ internal sealed class ViewerSceneLoader
 
             try
             {
-                if (source.IsStateMachine)
-                {
-                    bool packedMachine = source.Kind == SceneAnimationSourceKind.PackedDefinitionFile;
-                    LoadMachine(source.AnimationKey, new(
-                        Resolve(packedMachine ? source.AssetsFilePath : source.GaniPath, directory),
-                        packedMachine ? source.AssetEntryName : null));
-                    continue;
-                }
-
-                var selected = _catalog.Animation(source.AnimationKey);
-
-                if (selected is not null)
-                    description = selected.ToString();
-
                 bool packed = source.Kind == SceneAnimationSourceKind.PackedDefinitionFile;
+                var selected = source.IsStateMachine ? null : _catalog.Animation(source.AnimationKey);
+                selected ??= new(Resolve(packed ? source.AssetsFilePath : source.GaniPath, directory),
+                    packed ? source.AssetEntryName : null);
+                description = selected.ToString();
 
-                LoadAnimation(
-                    source.AnimationKey,
-                    selected ??
-                    new(
-                        Resolve(packed ? source.AssetsFilePath : source.GaniPath, directory),
-                        packed ? source.AssetEntryName : null));
+                if (source.IsStateMachine)
+                    LoadMachine(source.AnimationKey, selected);
+                else
+                    LoadAnimation(source.AnimationKey, selected);
             }
             catch (Exception ex)
             {
@@ -123,9 +111,7 @@ internal sealed class ViewerSceneLoader
                 var authoredMachine = member.AnimationSources.SingleOrDefault(item => item.IsStateMachine &&
                     StringComparer.OrdinalIgnoreCase.Equals(item.AnimationKey, machineKey));
                 var machineSource = authoredMachine is null ? FindMachine(machineKey) :
-                    new ViewerContentCatalog.Source(
-                        Resolve(authoredMachine.Kind == SpriteAnimationSourceKind.PackedDefinitionFile ? authoredMachine.AssetsFilePath : authoredMachine.GaniPath, Path.GetDirectoryName(source.Path)!),
-                        authoredMachine.Kind == SpriteAnimationSourceKind.PackedDefinitionFile ? authoredMachine.AssetEntryName : null);
+                    SpriteAnimationSource(authoredMachine, source);
                 LoadMachine(machineKey, machineSource, document);
             }
 
@@ -158,6 +144,13 @@ internal sealed class ViewerSceneLoader
             if (!_machines.ContainsKey(key))
                 LoadMachine(key, FindMachine(key));
 
+        foreach (var loaded in _animations.Values)
+        {
+            foreach (var name in loaded.Definition.Frames.Select(frame => frame.Tilesheet).Distinct(StringComparer.Ordinal))
+                if (!_tilesheets.ContainsKey(name))
+                    LoadTilesheet(name, Path.GetDirectoryName(loaded.Source.Path)!, false, null, null, null);
+        }
+
         RegisterCycles();
         var registered = SpriteDefinitionSerializer.Instance.ToAllTemplates(new() { Definitions = templates });
 
@@ -189,15 +182,7 @@ internal sealed class ViewerSceneLoader
             var selected = _catalog.Animation(current);
 
             if (selected is null && authored is not null)
-            {
-                bool packed = authored.Kind == SpriteAnimationSourceKind.PackedDefinitionFile;
-
-                selected = new(
-                    Resolve(
-                        packed ? authored.AssetsFilePath : authored.GaniPath,
-                        Path.GetDirectoryName(document.Source.Path)!),
-                    packed ? authored.AssetEntryName : null);
-            }
+                selected = SpriteAnimationSource(authored, document.Source);
 
             if (selected is null && _animations.TryGetValue(current, out var loaded))
                 selected = loaded.Source;
@@ -213,6 +198,32 @@ internal sealed class ViewerSceneLoader
 
             current = animation.NextCycleKey;
         }
+    }
+
+    private static ViewerContentCatalog.Source SpriteAnimationSource(SpriteAnimationSourceDefinition authored,
+        ViewerContentCatalog.Source owner)
+    {
+        bool packed = authored.Kind == SpriteAnimationSourceKind.PackedDefinitionFile;
+        return new(Resolve(packed ? authored.AssetsFilePath : authored.GaniPath, Path.GetDirectoryName(owner.Path)!),
+            packed ? authored.AssetEntryName : null);
+    }
+
+    private ViewerContentCatalog.Source MachineCycleSource(string clip, ViewerContentCatalog.Source owner)
+    {
+        var document = ReadGani(owner);
+        if (document.Definitions.Any(cycle => StringComparer.OrdinalIgnoreCase.Equals(cycle.Key, clip)))
+            return owner;
+
+        var authored = document.AnimationSources.SingleOrDefault(item =>
+            StringComparer.OrdinalIgnoreCase.Equals(item.AnimationKey, clip));
+        if (authored is not null)
+        {
+            var source = AuthoringResourceResolver.AnimationSource(authored, Path.GetDirectoryName(owner.Path)!);
+            return new(source.Path, source.EntryName);
+        }
+
+        return _animations.TryGetValue(clip, out var loaded) ? loaded.Source :
+            _catalog.Animation(clip) ?? throw new InvalidDataException($"No GANI cycle source for '{clip}' referenced by {owner}.");
     }
 
     private ViewerContentCatalog.Source FindMachine(string key) =>
@@ -243,36 +254,23 @@ internal sealed class ViewerSceneLoader
             ?? throw new InvalidDataException($"No state machine '{key}' in {source}.");
         _machines[key] = (source, machine);
 
-        var visited = new HashSet<(string Key, ViewerContentCatalog.Source Source)>();
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var initial in machine.ReferencedCycleKeys())
         {
             var owner = source;
             string? clip = initial;
             while (!string.IsNullOrWhiteSpace(clip))
             {
-                var ownerDocument = ReadGani(owner);
-                if (!ownerDocument.Definitions.Any(item => StringComparer.OrdinalIgnoreCase.Equals(item.Key, clip)))
-                {
-                    var authored = ownerDocument.AnimationSources.SingleOrDefault(item =>
-                        StringComparer.OrdinalIgnoreCase.Equals(item.AnimationKey, clip));
-                    owner = authored is not null
-                        ? new(Resolve(authored.Kind == AnimationCycleSourceKind.PackedDefinitionFile ? authored.AssetsFilePath : authored.GaniPath, Path.GetDirectoryName(owner.Path)!), authored.Kind == AnimationCycleSourceKind.PackedDefinitionFile ? authored.AssetEntryName : null)
-                        : _animations.TryGetValue(clip, out var loaded) ? loaded.Source :
-                          _catalog.Animation(clip) ?? throw new InvalidDataException($"No GANI cycle source for '{clip}' in machine '{key}'.");
-                }
-
+                owner = MachineCycleSource(clip, owner);
                 var cycle = LoadAnimation(clip, owner);
-                if (!visited.Add((cycle.Key, owner)))
+                if (!visited.Add(cycle.Key))
                     break;
 
-                foreach (var sheet in cycle.Frames.Select(frame => frame.Tilesheet).Distinct(StringComparer.Ordinal))
+                if (sprite is not null)
                 {
-                    if (_tilesheets.ContainsKey(sheet))
-                        continue;
-                    if (sprite is null)
-                        LoadTilesheet(sheet, Path.GetDirectoryName(owner.Path)!, false, null, null, null);
-                    else
-                        LoadSpriteTilesheet(sprite, sheet);
+                    foreach (var name in cycle.Frames.Select(frame => frame.Tilesheet).Distinct(StringComparer.Ordinal))
+                        if (!cycle.TilesheetSources.Any(sheet => sheet.Tilesheet == name))
+                            LoadSpriteTilesheet(sprite, name);
                 }
                 clip = cycle.NextCycleKey;
             }
@@ -283,22 +281,16 @@ internal sealed class ViewerSceneLoader
     {
         if (_animations.TryGetValue(key, out var previous))
         {
-            if (!string.Equals(previous.Source.Path, source.Path, StringComparison.OrdinalIgnoreCase) ||
-                !string.Equals(previous.Source.Entry, source.Entry, StringComparison.OrdinalIgnoreCase))
+            if (previous.Source != source)
                 throw new InvalidDataException(
                     $"Conflicting sources for animation '{key}':\n{previous.Source}\n{source}");
 
             return previous.Definition;
         }
 
-        var animation = source.Packed
-            ? AnimationDefinitionSerializer.Instance.Load(Archive(source.Path), source.Entry!, key)
-            : AnimationDefinitionSerializer.Instance.Load(source.Path, key);
-
+        var animation = ReadGani(source).Definitions.SingleOrDefault(cycle => StringComparer.OrdinalIgnoreCase.Equals(cycle.Key, key))
+            ?? throw new InvalidDataException($"No animation cycle '{key}' in {source}.");
         Validate(AnimationDefinitionValidator.Validate(animation), "GANI");
-
-        if (!string.Equals(animation.Key, key, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"Expected animation key '{key}', found '{animation.Key}'.");
 
         foreach (var sheet in animation.TilesheetSources)
             LoadTilesheet(

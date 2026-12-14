@@ -84,6 +84,9 @@ internal sealed class AssetPreviewSession : IDisposable
                             Packages));
                         content.Metadata = $"{audio.Key} · {sound.Key}\nVolume {sound.Volume:0.##} · Pan {sound.Pan:0.##} · Speed {sound.PlaybackSpeed:0.##}×";
                         break;
+                    case Gondwana.Drawing.Animation.AnimationStateMachineDefinition machine:
+                        content.Metadata = $"{machine.Key} · Default state: {machine.DefaultState}\n{machine.States.Count} states · {machine.Transitions.Count} transitions";
+                        break;
                     case AnimationDefinition animation:
                         LoadAnimation(content, animation);
                         break;
