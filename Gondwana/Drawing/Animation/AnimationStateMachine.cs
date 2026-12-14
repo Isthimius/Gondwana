@@ -21,7 +21,7 @@ public sealed class AnimationStateMachine
         };
     }
 
-    internal sealed record AutomaticEdge(State Destination, Condition[] Conditions, int Priority);
+    internal sealed record AutomaticEdge(State Destination, Condition[] Conditions, int Priority, AnimationTransitionTiming Timing);
 
     private readonly Dictionary<string, (int Index, AnimationParameterKind Kind)> _parameters = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<State, AutomaticEdge[]> _automatic = [];
@@ -75,11 +75,14 @@ public sealed class AnimationStateMachine
             var to = _states[edge.To];
             _transitions.Add((from, to), clips);
 
-            if (edge.Conditions is { Count: > 0 } && from != to)
+            if (edge.Timing == AnimationTransitionTiming.OnCycleEnd && from.Cycle?.Sequence.SequenceCycleType != CycleType.Simple)
+                throw new InvalidDataException($"Machine '{Key}', {label} requires a Simple source state cycle.");
+
+            if ((edge.Timing != AnimationTransitionTiming.Conditional || edge.Conditions is { Count: > 0 }) && from != to)
             {
-                var conditions = edge.Conditions.Select(condition =>
+                var conditions = (edge.Conditions ?? []).Select(condition =>
                     new Condition(_parameters[condition.Parameter].Index, condition.Comparison, condition.Value ?? 0)).ToArray();
-                automatic.Add((from, new(to, conditions, edge.Priority)));
+                automatic.Add((from, new(to, conditions, edge.Priority, edge.Timing)));
             }
         }
 

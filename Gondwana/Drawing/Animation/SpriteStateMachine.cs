@@ -9,6 +9,7 @@ public sealed class SpriteStateMachine
     // Numeric inputs keep their finite value. Boolean and trigger slots contain zero or one.
     private readonly double[] _parameters;
     private long? _evaluatedTick;
+    private bool _stateCycleEnded;
 
     internal SpriteStateMachine(AnimationStateMachine definition, string? initialState, Frame bindingFrame, bool startAnimation)
     {
@@ -58,9 +59,22 @@ public sealed class SpriteStateMachine
 
         _evaluatedTick = tick;
 
+        return Advance(onlyCompletion: false);
+    }
+
+    internal bool CompleteStateCycle()
+    {
+        _stateCycleEnded = true;
+        return Advance(onlyCompletion: true);
+    }
+
+    private bool Advance(bool onlyCompletion)
+    {
         foreach (var edge in Definition.AutomaticEdges(_state))
         {
-            if (!Matches(edge))
+            bool atEnd = edge.Timing == AnimationTransitionTiming.OnCycleEnd;
+
+            if ((onlyCompletion && !atEnd) || (atEnd && !_stateCycleEnded) || !Matches(edge))
                 continue;
 
             foreach (var condition in edge.Conditions)
@@ -93,6 +107,7 @@ public sealed class SpriteStateMachine
         if (ReferenceEquals(next, _state))
             return false;
 
+        _stateCycleEnded = false;
         _clips = Definition.Transition(_state, next);
         _nextClip = 0;
         _state = next;
@@ -105,6 +120,7 @@ public sealed class SpriteStateMachine
             return _clips[_nextClip++];
 
         CancelTransition();
+        _stateCycleEnded = false;
         return _state.Cycle;
     }
 

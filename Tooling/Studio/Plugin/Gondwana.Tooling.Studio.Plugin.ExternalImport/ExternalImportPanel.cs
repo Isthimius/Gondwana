@@ -267,6 +267,7 @@ public sealed class ExternalImportPanel : UserControl
                 HostServices?.RefreshWorkingDirectory();
 
                 var primary = result.WrittenFiles.FirstOrDefault(p => Path.GetExtension(p) == ".gscn") ??
+                              result.WrittenFiles.FirstOrDefault(p => Path.GetExtension(p) == ".gspr") ??
                               result.WrittenFiles.FirstOrDefault(p => Path.GetExtension(p) == ".gts");
 
                 if (primary is not null)

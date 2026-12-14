@@ -19,6 +19,7 @@ internal sealed class AnimationPreviewPlayback : IDisposable
     internal bool IsHiddenAtEnd { get; private set; }
     internal event EventHandler? CurrentFrameChanged;
     internal event EventHandler? PlaybackChanged;
+    internal event EventHandler? Completed;
 
     internal AnimationPreviewPlayback()
     {
@@ -145,6 +146,7 @@ internal sealed class AnimationPreviewPlayback : IDisposable
                 {
                     IsHiddenAtEnd = _definition.HideTileOnCycleEnd;
                     Pause();
+                    Completed?.Invoke(this, EventArgs.Empty);
                     return false;
                 }
 

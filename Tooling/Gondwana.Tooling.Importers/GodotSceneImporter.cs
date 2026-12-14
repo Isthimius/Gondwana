@@ -6,14 +6,14 @@ using static Gondwana.Tooling.Importers.GodotTilesetImporter;
 
 namespace Gondwana.Tooling.Importers;
 
-/// <summary>Imports Godot 4 text tile scenes and their direct atlas dependencies.</summary>
+/// <summary>Imports Godot 3 and 4 sprite actors and Godot 4 tile scenes.</summary>
 public sealed class GodotSceneImporter : ExternalAssetImporter
 {
     /// <inheritdoc/>
     public override string Id => "godot.scene";
 
     /// <inheritdoc/>
-    public override string DisplayName => "Godot 4 Tile Scene (.tscn)";
+    public override string DisplayName => "Godot 3 / 4 Actor or Godot 4 Tile Scene (.tscn)";
 
     /// <inheritdoc/>
     public override IReadOnlyList<string> SupportedExtensions => [".tscn"];
@@ -36,10 +36,22 @@ public sealed class GodotSceneImporter : ExternalAssetImporter
         var sections = GodotTextResource.Parse(File.ReadAllText(source));
 
         if (sections.Count == 0 || sections[0].Kind != "gd_scene" ||
-            Get(sections[0].Attributes, "format", "") is not ("3" or "4"))
-            throw new InvalidDataException("Expected a Godot 4 text scene (gd_scene format=3 or format=4).");
+            Get(sections[0].Attributes, "format", "") is not ("2" or "3" or "4"))
+            throw new InvalidDataException("Expected a Godot 3 or 4 text scene (.tscn).");
 
         ValidateResources(sections);
+        bool godot3 = Get(sections[0].Attributes, "format") == "2";
+        var types = sections.Where(s => s.Kind == "node").Select(s => Get(s.Attributes, "type", "")).ToHashSet();
+
+        if (types.Contains("\"AnimationTree\"") && !types.Contains("\"TileMap\"") && !types.Contains("\"TileMapLayer\""))
+        {
+            new GodotActorImporter(plan, source, sections, godot3).Build(token);
+            return;
+        }
+
+        if (godot3)
+            throw new InvalidDataException("Godot 3 scene import requires a sprite actor with an AnimationTree. Godot tile scene import requires Godot 4.");
+
         string name = ImportNaming.Sanitize(Path.GetFileNameWithoutExtension(source));
         string gts = name + ".gts";
         var scene = new SceneDefinition { ID = name };

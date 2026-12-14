@@ -135,6 +135,51 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         Assert.Equal(_sheet.GetFrame(3, 0), tile.CurrentFrame);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NaturalCompletionReturnsOnlyTheAttackingSpriteToIdle(bool gateReturn)
+    {
+        var definition = new AnimationStateMachineDefinition
+        {
+            Key = "fighter",
+            DefaultState = "idle",
+            States = [new() { Name = "idle" }, new() { Name = "attack", AnimationKey = "strike" }],
+            Parameters = [new() { Name = "ready", Kind = AnimationParameterKind.Boolean }],
+            Transitions = [new()
+            {
+                From = "attack", To = "idle", Timing = AnimationTransitionTiming.OnCycleEnd,
+                Conditions = gateReturn ? [new() { Parameter = "ready", Comparison = AnimationComparison.IsTrue }] : []
+            }]
+        };
+        string path = Path.Combine(_root, "fighter.gani");
+        _serializer.SaveDocument(path, new() { Definitions = [Cycle("strike", CycleType.Simple, 0, 1)], StateMachines = [definition] });
+        _serializer.LoadAllCycles(path);
+        var machine = _animations.GetStateMachine("fighter");
+        var first = NewSprite();
+        var second = NewSprite();
+        first.BindStateMachine(machine);
+        second.BindStateMachine(machine);
+        first.SetState("attack");
+        At(.11);
+        Assert.Equal("attack", first.CurrentState);
+        Assert.Equal("idle", second.CurrentState);
+        At(.21);
+        if (gateReturn)
+        {
+            Assert.Equal("attack", first.CurrentState);
+            first.StateMachine!.SetBoolean("ready", true);
+            At(.22);
+        }
+        Assert.Equal("idle", first.CurrentState);
+        Assert.Equal("idle", second.CurrentState);
+
+        first.SetState("attack");
+        first.TileAnimator.StopAnimation();
+        At(.5);
+        Assert.Equal("attack", first.CurrentState);
+    }
+
     [Fact]
     public void RegisteringReplacementAffectsFutureLookupsAndPreservesExistingBindings()
     {

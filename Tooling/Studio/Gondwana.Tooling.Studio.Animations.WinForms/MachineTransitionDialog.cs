@@ -18,6 +18,8 @@ internal sealed class MachineTransitionDialog : Form
         Choices(from, states, edge.From);
         Choices(to, states, edge.To);
         var priority = new NumericUpDown { AccessibleName = "Priority", Minimum = int.MinValue, Maximum = int.MaxValue, Value = edge.Priority };
+        var timing = Selector("Transition timing");
+        Choices(timing, Enum.GetNames<AnimationTransitionTiming>(), edge.Timing.ToString());
         var clips = Grid("Transition clips", Pick("One-shot cycle", oneShots));
 
         foreach (var key in edge.AnimationKeys)
@@ -71,7 +73,7 @@ internal sealed class MachineTransitionDialog : Form
         AddGridTab(tabs, clips);
         AddGridTab(tabs, conditions);
         Controls.Add(tabs);
-        Controls.Add(Bar(Label("From"), from, Label("To"), to, Label("Priority"), priority));
+        Controls.Add(Bar(Label("From"), from, Label("To"), to, Label("Priority"), priority, Label("Timing"), timing));
         Finish(this, () =>
         {
             var list = new List<AnimationConditionDefinition>();
@@ -94,6 +96,7 @@ internal sealed class MachineTransitionDialog : Form
                 From = from.SelectedItem as string ?? throw new InvalidDataException("Choose a source state."),
                 To = to.SelectedItem as string ?? throw new InvalidDataException("Choose a destination state."),
                 Priority = (int)priority.Value,
+                Timing = Enum.Parse<AnimationTransitionTiming>((string)timing.SelectedItem!),
                 Conditions = list,
                 AnimationKeys = Rows(clips).Select(row => Value(row, 0)).ToList()
             };
