@@ -4,6 +4,14 @@ Each Scene owns collision groups, and each `SceneLayer` exposes a collider regis
 
 ---
 
+## Collision groups and profiles
+
+Each Scene owns named collision groups and reusable profiles. A group identifies what an object is, while a profile specifies that group and its permitted collision targets. Sprite templates reference profile names; scene sprites and tiles select a profile; runtime colliders use the resulting masks.
+
+See [[Collision Groups and Profiles]] for two visual diagrams, the built-in groups/profiles, their relationships, and a custom-definition example.
+
+---
+
 ## Resolution model
 The current resolver is intentionally simple and practical:
 - broad-phase query against the registry

@@ -368,10 +368,13 @@ public sealed partial class SceneEditorControl
 
             SetResourceDropError(null);
 
+            if (_structureSpriteSelection is not null)
+                SelectLayerNode(hover.Layer);
+
             if (hover.Selection is null)
                 SetSelectedTile(hover.Layer, cell.X, cell.Y);
             else
-                RefreshTileProperties();
+                RefreshSelectionProperties();
 
             RefreshPreview();
             UpdateValidation();

@@ -360,6 +360,43 @@ When these flags are enabled, frame-derived values have final authority. During 
 
 A `CollisionProfileName` controls the scene collision group/mask role. It does not by itself enable collision.
 
+## Collision groups and profiles in Studio
+
+Open **Scene properties → Collision**. Each scene definition has its own custom
+groups and profiles. The editor also shows the built-in values, even in a new
+scene. Built-in names are fixed. Editing a built-in profile changes its rules
+in this scene only. **Restore built-in settings** removes that change.
+
+To create a sensor for enemies, add `Enemies` to **CollisionGroups**. In
+**CollisionProfiles**, add `EnemySensor`, select `Enemies` as its **Collision
+group**, and check `Actors` under **Collides with**. With no checks, the
+profile targets no groups. **All groups** includes groups added later.
+Clearing it restores the individual selections.
+
+For `EnemySensor` and `Actor` to interact, edit `Actor` in this scene and
+check `Enemies` under **Collides with**. Keep its other selections.
+The row now reads **Actor · Built-in · overridden**. Both profiles must
+allow the other’s group. The profile controls filtering. Set collision
+enablement and collision type separately.
+
+Select the profile on a layer, tile, or sprite placement. **Use layer default**
+clears a tile’s assignment. **Use sprite manager default** explicitly clears
+the placement’s profile. The reset arrow restores the template’s profile.
+A standalone GSPR suggests built-in profiles and accepts custom names.
+Validation identifies placements whose profile is missing from the scene.
+
+Renaming a group updates profile rules. Renaming a profile updates explicit
+assignments. Reassign any placements that inherit the old name from a shared
+template first. Studio blocks removal of names still in use and shows where
+to reassign them. **Cancel** discards the dialog’s edits. **Undo** reverses
+a confirmed edit and its reference changes together.
+
+Save the GSCN or its entry in a GAF, close the tab, and reopen it from the
+Working Directory to check the saved rules. If two placements share an
+`Actor` template and only one was assigned `EnemySensor`, the other still
+inherits `Actor`. Reset the first and save again to remove its assignment
+while keeping the scene’s custom group and profile.
+
 ## Loading and saving
 
 Save a runtime scene:
@@ -468,8 +505,9 @@ Each scene editor owns an inner DockPanelSuite workspace with:
 - Animations
 - Selection preview
 - Paint source preview
-- Scene Layer properties
-- Tile properties
+- **Scene properties** shows the active scene definition, including its ID, collision groups, and collision profiles.
+- **Scene Layer properties** shows the active layer, including its grid, parallax, and content collections.
+- **Tile properties** shows the selected cell. This pane becomes **Sprite properties** when you select a sprite placement.
 - Validation
 
 The outer application treats the entire editor as one document. Inner panes can be
@@ -682,6 +720,12 @@ A missing override inherits the template’s value at instantiation. Explicit fa
 
 The GSCN editor's **Sprites** pane lists the template members associated with the selected scene definition, with thumbnails, exact loose/GAF identities, and placement counts across all layers. Missing or ambiguous sources remain visible with diagnostics. **Add GSPR…** and **Add from GAF…** select logical members and persist their associations through the normal scene Save and Undo workflow. An unused association is valid. Re-adding the same exact source is a no-op; a different source with the same case-insensitive template key reports a conflict. **Remove** is disabled while any placement uses that key. Removing an instance retains its source association.
 
+Use **Change source…** on a template to select a replacement GSPR or GAF entry
+with the same key. Placements and their overrides stay intact. Undo restores the
+previous source. The three source collections in **Scene properties** are
+read-only. You can copy a path there and manage associations in **Tilesheets**,
+**Animations**, or **Sprites**.
+
 Select a template to inspect its static or animated preview using Fit/zoom and Play/Pause. Preview selection and playback do not dirty the scene. Double-click a GSPR file to open the document. Double-click a template, or use **Open source**, to open its exact document and logical member. Studio reuses an existing tab. The standalone Scene editor launches Studio for exact loose and packed source editing.
 
 Select the destination layer and use **Place**, then click the destination in **Scene preview**; **Escape** cancels. A placement ghost follows the pointer. Dragging a template row or a GSPR editor's **Drag template** into Scene preview also creates an instance. Placement snaps to the layer grid, with **Alt** allowing fractional coordinates. Each instance has a fresh ID, and adding a missing source association together with its placement is one Undo action.
@@ -690,7 +734,7 @@ Select the destination layer and use **Place**, then click the destination in **
 
 **Scene structure** lists placements beneath their owning layers, including hidden or unresolved instances. Canvas and tree instance selection stay synchronized, and selecting an instance selects its layer. The instance context menu provides **Properties**, **Duplicate placement**, **Remove placement**, and **Select template source**. A duplicate receives independent overrides and a fresh ID at a one-cell offset in each grid direction.
 
-Double-click a placement to focus its **Properties** pane. Edits to the nickname, position, layer, or sprite settings enter scene history immediately. **Reset to template** restores the selected setting from GSPR. Open template edits refresh inherited previews. The scene history owns source associations, placement edits, and undo.
+Double-click a placement to focus its **Sprite properties** pane. Edits to the nickname, position, layer, or sprite settings enter scene history immediately. **Reset to template** restores the selected setting from GSPR. Open template edits refresh inherited previews. The scene history owns source associations, placement edits, and undo.
 
 Load the required GTS artwork and GANI cycles, register the GSPR templates, then load the GSCN. Optional `SpriteSources` use `TemplateKey`, with `GsprPath` for a loose source or `AssetsFilePath` and `AssetEntryName` for a packed source. The logical key selects the exact GSPR member. Overridden resources can use the scene’s direct artwork and animation sources.
 

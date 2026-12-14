@@ -115,7 +115,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             "Sprites",
             "Selection preview",
             "Paint source preview",
-            "Properties",
+            "Scene properties",
+            "Scene Layer properties",
             "Tile properties",
             "Validation"
         ]);
@@ -128,13 +129,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         CheckBoxes = true
     };
 
-    private readonly PropertyGrid _properties = new()
-    {
-        Dock = DockStyle.Fill,
-        ToolbarVisible = false,
-        HelpVisible = true,
-        PropertySort = PropertySort.Categorized
-    };
+    private readonly PropertyGrid _sceneProperties = CreatePropertyGrid();
+    private readonly PropertyGrid _layerProperties = CreatePropertyGrid();
+    private readonly PropertyGrid _selectionProperties = CreatePropertyGrid();
 
     private readonly ScenePreviewControl _preview = new();
 
@@ -144,7 +141,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private readonly AnimationSourceBrowser<SceneAnimationSource> _animationBrowser;
     private TreeView AnimationTree => _animationBrowser.SourceTree;
 
-    private readonly PropertyGrid _tileProperties = new()
+    private static PropertyGrid CreatePropertyGrid() => new()
     {
         Dock = DockStyle.Fill,
         ToolbarVisible = false,
@@ -298,26 +295,22 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         WireSpritePlacement();
         WireSpriteClickPlacement();
         _preview.NavigationKey += NavigateSelection;
-        _properties.Enter += (_, _) => _preview.CancelGesture();
-        _tileProperties.Enter += (_, _) => _preview.CancelGesture();
+        _layerProperties.Enter += (_, _) => _preview.CancelGesture();
+        _sceneProperties.Enter += (_, _) => _preview.CancelGesture();
+        _selectionProperties.Enter += (_, _) => _preview.CancelGesture();
         _preview.GestureStarting += BeginPreviewGesture;
         _preview.TileSelected += PreviewCellClicked;
         _preview.GestureEnded += EndPreviewGesture;
         Document.EditingContextChanging += EditingContextChanging;
 
-        _properties.PropertyValueChanged += (_, _) =>
-        {
-            ClampTileSelection();
-            RefreshStructure();
-            RefreshPreview();
-            UpdateValidation();
-        };
+        _sceneProperties.PropertyValueChanged += DefinitionPropertyChanged;
+        _layerProperties.PropertyValueChanged += DefinitionPropertyChanged;
 
         _tileX.ValueChanged += (_, _) => TileCoordinateChanged();
         _tileY.ValueChanged += (_, _) => TileCoordinateChanged();
 
         BuildLayout();
-        AttachPlacementResetMenu(_properties);
+        AttachPlacementResetMenu(_selectionProperties);
         LoadDeclaredSources();
         RecoverLegacyLooseSources();
         Document.Changed += DocumentChanged;
@@ -447,6 +440,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (_resourceDropError is not null)
             lines.Add("WARNING: Resource drop rejected. " + _resourceDropError);
 
+        var collisions = new SceneCollisionRules(Document, key => ContentTemplate(key).Template?.CollisionProfileName);
+        lines.AddRange(collisions.PlacementErrors().Select(error => "ERROR: " + error));
         lines.AddRange(_placementDiagnostics);
         lines.AddRange(_spriteSourceDiagnostics);
         lines.AddRange(_sourceDiagnostics);
@@ -514,8 +509,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _preview.CancelGesture();
         _validation.Focus();
 
-        return !_properties.ContainsFocus &&
-               !_tileProperties.ContainsFocus &&
+        return !_sceneProperties.ContainsFocus &&
+               !_layerProperties.ContainsFocus &&
+               !_selectionProperties.ContainsFocus &&
                ValidateChildren();
     }
 
@@ -549,13 +545,20 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         !pane.IsDisposed &&
         !pane.IsHidden;
 
+    /// <summary>Returns the current caption of an editor pane for the host's View menu.</summary>
+    public string GetPaneTitle(string paneName) =>
+        _panes.TryGetValue(ResolvePaneName(paneName), out var pane) ? pane.Text : paneName;
+
     // Keep former public pane names working; persisted layouts use unchanged pane IDs.
     private static string ResolvePaneName(string name)
     {
+        if (string.Equals(name, "Sprite properties", StringComparison.OrdinalIgnoreCase))
+            return "Tile properties";
+
         if (string.Equals(name, "Preview", StringComparison.OrdinalIgnoreCase))
             return "Selection preview";
 
-        return string.Equals(name, "Scene Layer properties", StringComparison.OrdinalIgnoreCase) ? "Properties" : name;
+        return string.Equals(name, "Properties", StringComparison.OrdinalIgnoreCase) ? "Scene properties" : name;
     }
 
     /// <summary>Restore the default pane arrangement for this editor type.</summary>
@@ -627,16 +630,22 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         selectionPreview.DockStateChanged += (_, _) => UpdateSelectionPreviewVisibility();
         paintSourcePreview.DockStateChanged += (_, _) => UpdatePaintSourcePreviewVisibility();
 
-        var properties = _workspace.AddPane(
-            "properties",
-            "Properties",
-            _properties);
+        var sceneProperties = _workspace.AddPane("properties", "Scene properties", _sceneProperties);
+        var layerProperties = _workspace.AddPane("layer-properties", "Scene Layer properties", _layerProperties);
 
-        var tileProperties = _workspace.AddPane(
+        var tileToolbar = BuildTileToolbar();
+        var selectionProperties = _workspace.AddPane(
             "tile-properties",
             "Tile properties",
-            _tileProperties,
-            BuildTileToolbar());
+            _selectionProperties,
+            tileToolbar);
+
+        _selectionProperties.SelectedObjectsChanged += (_, _) =>
+        {
+            bool spriteSelected = _selectionProperties.SelectedObject is SpritePlacementProperties;
+            selectionProperties.Text = spriteSelected ? "Sprite properties" : "Tile properties";
+            tileToolbar.Visible = !spriteSelected;
+        };
 
         var validation = _workspace.AddPane(
             "validation",
@@ -654,8 +663,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                      sprites,
                      selectionPreview,
                      paintSourcePreview,
-                     properties,
-                     tileProperties,
+                     sceneProperties,
+                     layerProperties,
+                     selectionProperties,
                      validation
                  })
         {
@@ -664,8 +674,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         _workspace.Place(preview, () => preview.Show(dock, DockState.Document));
         _workspace.Place(structure, () => structure.Show(preview.Pane, DockAlignment.Left, 300d / 1400));
-        _workspace.Place(properties, () => properties.Show(preview.Pane, DockAlignment.Right, 330d / 1100));
-        _workspace.Place(tileProperties, () => tileProperties.Show(properties.Pane, DockAlignment.Bottom, .52));
+        _workspace.Place(sceneProperties, () => sceneProperties.Show(preview.Pane, DockAlignment.Right, 330d / 1100));
+        _workspace.Place(selectionProperties, () => selectionProperties.Show(sceneProperties.Pane, DockAlignment.Bottom, .48));
+        _workspace.Place(layerProperties, () => layerProperties.Show(sceneProperties.Pane, DockAlignment.Bottom, .55));
         _workspace.Place(gts, () => gts.Show(structure.Pane, DockAlignment.Bottom, .72));
         _workspace.Place(animations, () => animations.Show(preview.Pane, DockAlignment.Bottom, .34));
         _workspace.Place(sprites, () =>
@@ -674,7 +685,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             // Retain the Tilesheets tab as the initial active source pane.
             gts.Show(gts.Pane, null);
         });
-        _workspace.Place(validation, () => validation.Show(tileProperties.Pane, DockAlignment.Bottom, .28));
+        _workspace.Place(validation, () => validation.Show(selectionProperties.Pane, DockAlignment.Bottom, .28));
         _workspace.Place(selectionPreview, () => selectionPreview.Show(animations.Pane, DockAlignment.Right, .5));
         _workspace.Place(paintSourcePreview, () => paintSourcePreview.Show(gts.Pane, DockAlignment.Bottom, .38));
         _workspace.InitializeLayout();
@@ -896,12 +907,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                     return;
 
                 if (Document.RemoveLayer(layer))
-                {
-                    if (ReferenceEquals(_selectedLayer, layer))
-                        _selectedLayer = null;
-
                     RefreshView();
-                }
             });
 
         bar.Items.Add(new ToolStripSeparator());
@@ -992,7 +998,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 null,
                 (_, _) =>
                 {
-                    if (_tileProperties.SelectedObject is TilePropertyAdapter adapter)
+                    if (_selectionProperties.SelectedObject is TilePropertyAdapter adapter)
                         adapter.ApplyTransform(operation);
                 });
 
@@ -1455,7 +1461,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             preserveSelection = false;
         }
 
-        _selectedLayer = layer;
+        SetActiveLayer(layer);
 
         _syncingTileCoordinates = true;
 
@@ -1495,7 +1501,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 : Rectangle.Empty;
 
         UpdateSelectionDisplay();
-        RefreshTileProperties();
+        RefreshSelectionProperties();
 
         _preview.SetSelection(
             layer,
@@ -1504,16 +1510,36 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         UpdateSpriteSourceCommands();
     }
 
+    private void SetActiveLayer(SceneLayerDefinition? layer)
+    {
+        if (ReferenceEquals(_selectedLayer, layer))
+            return;
+
+        _selectedLayer = layer;
+        _layerProperties.SelectedObject = layer is null ? null : new ScenePropertyView(Document, layer, this);
+    }
+
+    private void DefinitionPropertyChanged(object? sender, PropertyValueChangedEventArgs e)
+    {
+        ClampTileSelection();
+        RefreshStructure();
+        RefreshPreview();
+        UpdateValidation();
+    }
+
     private void ClampTileSelection()
     {
         if (_selectedLayer is null)
+        {
+            RefreshSelectionProperties();
             return;
+        }
 
         if (_selectedLayer.Columns <= 0 || _selectedLayer.Rows <= 0)
         {
             _selectedCells = Rectangle.Empty;
             UpdateSelectionDisplay();
-            _tileProperties.SelectedObject = null;
+            RefreshSelectionProperties();
             _preview.SetSelection(_selectedLayer, 0, 0);
             return;
         }
@@ -1525,24 +1551,27 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             preserveSelection: true);
     }
 
-    private void RefreshTileProperties()
+    private void RefreshSelectionProperties()
     {
+        if (_structureSpriteSelection is not null)
+            return;
+
         if (_selectedLayer is null ||
             _selectedLayer.Columns <= 0 ||
             _selectedLayer.Rows <= 0)
         {
-            _tileProperties.SelectedObject = null;
+            _selectionProperties.SelectedObject = null;
             return;
         }
 
-        _tileProperties.SelectedObject = new TilePropertyAdapter(
+        _selectionProperties.SelectedObject = new TilePropertyAdapter(
             Document,
             _selectedLayer,
             (int)_tileX.Value,
             (int)_tileY.Value,
             () =>
             {
-                _tileProperties.Refresh();
+                _selectionProperties.Refresh();
                 RefreshPreview();
                 UpdateValidation();
             },
@@ -1660,15 +1689,16 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (!ReferenceEquals(_structure.SelectedNode?.Tag, _selectedLayer))
             ClearResourceDrop();
 
-        _properties.SelectedObject =
-            _structure.SelectedNode?.Tag is { } target ? new ScenePropertyView(Document, target, this) : null;
-
         if (_structure.SelectedNode?.Tag is SceneLayerDefinition layer)
         {
             if (!ReferenceEquals(_selectedLayer, layer))
                 _preview.CancelGesture();
 
             SetSelectedTile(layer, 0, 0);
+        }
+        else
+        {
+            RefreshSelectionProperties();
         }
 
         RefreshPreview();
@@ -1716,7 +1746,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (_selectedLayer is null ||
             !Definition.Layers.Contains(_selectedLayer))
         {
-            _selectedLayer = Definition.Layers.FirstOrDefault();
+            SetActiveLayer(Definition.Layers.FirstOrDefault());
         }
 
         if (_selectedLayer is not null)
@@ -1728,8 +1758,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         {
             _selectedCells = Rectangle.Empty;
             UpdateSelectionDisplay();
-            _properties.SelectedObject = new ScenePropertyView(Document, Definition, this);
-            _tileProperties.SelectedObject = null;
+            _selectionProperties.SelectedObject = null;
             _preview.SetSelection(null, 0, 0);
         }
 
@@ -1817,12 +1846,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 _structure.SelectedNode = _structure.Nodes[0];
             }
 
+            if (_sceneProperties.SelectedObject is not ScenePropertyView scene ||
+                !ReferenceEquals(scene.GetPropertyOwner(null), Definition))
+                _sceneProperties.SelectedObject = new ScenePropertyView(Document, Definition, this);
+
             if (_structure.SelectedNode?.Tag is SpritePlacementNode sprite)
                 ShowPlacementProperties(sprite);
-            else
-                _properties.SelectedObject = _structure.SelectedNode?.Tag is { } target
-                    ? new ScenePropertyView(Document, target, this)
-                    : null;
         }
         finally
         {
@@ -2035,14 +2064,14 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
                 if (_selectedLayer is null || !Definition.Layers.Contains(_selectedLayer))
                 {
-                    _selectedLayer = Definition.Layers.FirstOrDefault();
+                    SetActiveLayer(Definition.Layers.FirstOrDefault());
                     _selectedCells = Rectangle.Empty;
                 }
 
                 RefreshStructure();
                 ClampTileSelection();
-                RefreshTileProperties();
-                _properties.Refresh();
+                _sceneProperties.Refresh();
+                _layerProperties.Refresh();
                 RefreshPreview();
                 InvalidateSpriteOwners();
                 UpdateValidation();

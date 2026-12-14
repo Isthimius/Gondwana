@@ -36,6 +36,24 @@ All eleven independent managers, controlled membership, playback versus canonica
 
 [View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/runtime-registry-ownership-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/runtime-registry-ownership-diagram.puml)
 
+## Collision structure
+
+Scene-owned groups and profiles, reusable template defaults, scene assignments, and runtime collision masks.
+
+[![Collision structure](diagrams/collision-structure-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/collision-structure-diagram.svg)
+
+[View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/collision-structure-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/collision-structure-diagram.puml)
+
+## Collision entity relationships
+
+Relationships among Scenes, Groups, Profiles, Sprite Templates, Sprites, Scene Tiles, and Colliders.
+
+[![Collision relationships](diagrams/collision-relationships-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/collision-relationships-diagram.svg)
+
+[View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/collision-relationships-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/collision-relationships-diagram.puml)
+
+For explanations and examples, see [[Collision Groups and Profiles]].
+
 ## Native content serialization
 
 The five independent serializers, six native formats, runtime capture/materialization, and shared authoring definitions.

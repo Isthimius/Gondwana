@@ -90,8 +90,9 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 - **Animations** — physical GANI sources, animation-key members, and a horizontal strip of the selected cycle’s frames.
 - **Selection preview** — the selected grid cell’s frame or animation, or a static composite of a cell selection, identified by a blue Scene selection header.
 - **Paint source preview** — the active tilesheet frame or animation used by painting, identified by an amber Paint source header.
-- **Properties** — selected scene, layer, or sprite placement properties.
-- **Tile properties** — selected grid cell state.
+- **Scene properties** shows the active scene definition, including its ID, collision settings, layers, and source references.
+- **Scene Layer properties** shows the active layer, including its grid, parallax, and content collections. Selecting a sprite activates its owning layer.
+- **Tile properties** shows the active grid cell. Selecting a sprite placement switches this same pane to **Sprite properties**.
 - **Validation** — structural errors and authoring-source diagnostics.
 
 These panes can be split or tabbed only inside their owning scene editor.
@@ -346,6 +347,43 @@ outline continues to mark the fixed grid cell. Source GTS thumbnails and source
 atlas slicing are unchanged. GSCN stores the orientation per tile, with Identity
 as the default for older documents.
 
+## Collision groups and profiles in Studio
+
+Open **Scene properties → Collision**. Each scene definition has its own custom
+groups and profiles. The editor also shows the built-in values, even in a new
+scene. Built-in names are fixed. Editing a built-in profile changes its rules
+in this scene only. **Restore built-in settings** removes that change.
+
+To create a sensor for enemies, add `Enemies` to **CollisionGroups**. In
+**CollisionProfiles**, add `EnemySensor`, select `Enemies` as its **Collision
+group**, and check `Actors` under **Collides with**. With no checks, the
+profile targets no groups. **All groups** includes groups added later.
+Clearing it restores the individual selections.
+
+For `EnemySensor` and `Actor` to interact, edit `Actor` in this scene and
+check `Enemies` under **Collides with**. Keep its other selections.
+The row now reads **Actor · Built-in · overridden**. Both profiles must
+allow the other’s group. The profile controls filtering. Set collision
+enablement and collision type separately.
+
+Select the profile on a layer, tile, or sprite placement. **Use layer default**
+clears a tile’s assignment. **Use sprite manager default** explicitly clears
+the placement’s profile. The reset arrow restores the template’s profile.
+A standalone GSPR suggests built-in profiles and accepts custom names.
+Validation identifies placements whose profile is missing from the scene.
+
+Renaming a group updates profile rules. Renaming a profile updates explicit
+assignments. Reassign any placements that inherit the old name from a shared
+template first. Studio blocks removal of names still in use and shows where
+to reassign them. **Cancel** discards the dialog’s edits. **Undo** reverses
+a confirmed edit and its reference changes together.
+
+Save the GSCN or its entry in a GAF, close the tab, and reopen it from the
+Working Directory to check the saved rules. If two placements share an
+`Actor` template and only one was assigned `EnemySensor`, the other still
+inherits `Actor`. Reset the first and save again to remove its assignment
+while keeping the scene’s custom group and profile.
+
 ## Sprite sources and placements
 
 The **Sprites** pane sits beside **Tilesheets** and **Animations**. It lists the
@@ -354,6 +392,12 @@ unresolved templates referenced by existing placements. Entries show the logical
 template key, exact loose file or typed GAF entry, thumbnail, and placement count
 across every layer. Missing, unreadable, and ambiguous sources remain visible with
 diagnostics.
+
+Use **Change source…** on a template to select a replacement GSPR or GAF entry
+with the same key. Placements and their overrides stay intact. Undo restores the
+previous source. The three source collections in **Scene properties** are
+read-only. You can copy a path there and manage associations in **Tilesheets**,
+**Animations**, or **Sprites**.
 
 Use **Add GSPR…** or **Add from GAF…** to select source members. Adding a source is
 an undoable edit to the scene's `SpriteSources` collection; Save persists it even
@@ -387,13 +431,13 @@ The instance context menu provides **Properties**, **Duplicate placement**,
 template and copies instance overrides independently, with a fresh ID and a
 one-cell offset in both grid directions.
 
-Selecting a sprite in **Scene structure** or **Scene preview** displays that
-sprite's own properties in the shared **Properties** pane, not the owning layer's.
+Selecting a placement in **Scene structure**, **Sprites**, or **Scene preview**
+displays that instance in **Sprite properties**.
 Values are grouped under Identity, Placement, Source, Animation, Rendering,
 Alignment, and Collision. Inherited values are shown alongside instance
 overrides; explicitly overridden values can be reset to inherit from GSPR.
 Double-click a placement in Scene structure, Sprites, or Scene preview to focus
-the same Properties pane. Edits enter scene undo history immediately.
+the same **Sprite properties** pane. Edits enter scene undo history immediately.
 **Position** expands into fractional X and Y grid coordinates. Clearing either
 coordinate restores zero. **NudgeX**, **NudgeY**, **ZOrder**, and **Rotation**
 accept whole numbers. Clearing one restores its template value.

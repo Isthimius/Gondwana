@@ -240,7 +240,7 @@ internal sealed partial class SemanticPackPlan
     private static bool Contains(Entry entry, string identity) => entry.Document?.Members()
         .Any(member => Identities(entry.Location.AssetType).Equals(member.Identity, identity)) == true;
 
-    private Entry Logical(AssetTypes type, string identity, string label)
+    private Entry? Logical(AssetTypes type, string identity, string label)
     {
         if (_referenceResolver is not null)
             return _referenceResolver(
@@ -269,7 +269,7 @@ internal sealed partial class SemanticPackPlan
             new AssetsFileEntry { AssetType = location.AssetType, AssetName = location.AssetEntryName! });
     }
 
-    private Entry Resolve(AssetLocation location, string? identity, string label)
+    private Entry? Resolve(AssetLocation location, string? identity, string label)
     {
         if (_referenceResolver is not null)
             return _referenceResolver(

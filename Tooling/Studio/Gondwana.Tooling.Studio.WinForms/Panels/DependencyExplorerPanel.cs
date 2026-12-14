@@ -4,14 +4,27 @@ using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
 internal sealed class DependencyExplorerPanel : UserControl
 {
-    private readonly Label _status = new() { Dock = DockStyle.Top };
-    private readonly TreeView _tree = new() { Dock = DockStyle.Fill, HideSelection = false, ShowNodeToolTips = true };
+    private readonly TableLayoutPanel _queryHeader = new()
+    {
+        Dock = DockStyle.Top,
+        AutoSize = true,
+        AutoSizeMode = AutoSizeMode.GrowAndShrink,
+        ColumnCount = 3,
+        RowCount = 2
+    };
+
+    private readonly Label _query = new() { AutoSize = true, Margin = Padding.Empty, UseMnemonic = false };
+    private readonly Label _targetIcon = new() { Margin = new Padding(2, 0, 2, 0), Anchor = AnchorStyles.Top | AnchorStyles.Left };
+    private readonly Label _target = new() { AutoSize = true, Margin = Padding.Empty, Anchor = AnchorStyles.Top | AnchorStyles.Left, UseMnemonic = false };
+    private readonly Label _status = new() { Dock = DockStyle.Top, UseMnemonic = false };
+    private readonly DependencyResultsTree _tree = new() { Dock = DockStyle.Fill, HideSelection = false, ShowNodeToolTips = true };
     private readonly ToolTip _tips = new();
     private readonly ContextMenuStrip _menu = new();
 
@@ -39,7 +52,9 @@ internal sealed class DependencyExplorerPanel : UserControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool? RequestedSection { get; set; }
 
-    internal string Status => _status.Text;
+    internal string Status => _target.Text.Length == 0
+        ? _status.Text
+        : $"{_query.Text}\nTarget: {_target.Text}\n{_status.Text}";
 
     internal DependencyExplorerPanel()
     {
@@ -96,13 +111,25 @@ internal sealed class DependencyExplorerPanel : UserControl
             }
         };
 
+        var targetCaption = new Label { Text = "Target:", AutoSize = true, Margin = Padding.Empty, Anchor = AnchorStyles.Top | AnchorStyles.Left };
+        _queryHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _queryHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _queryHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _queryHeader.Controls.Add(_query, 0, 0);
+        _queryHeader.SetColumnSpan(_query, 3);
+        _queryHeader.Controls.Add(targetCaption, 0, 1);
+        _queryHeader.Controls.Add(_targetIcon, 1, 1);
+        _queryHeader.Controls.Add(_target, 2, 1);
+        NavigationSizing.Attach(_tree, CreateResourceImages);
+
         Controls.Add(_tree);
         Controls.Add(_status);
+        Controls.Add(_queryHeader);
         Controls.Add(bar);
 
         // Accept drops on the results, status summary and toolbar as well as the
         // panel itself, including when there are no existing query results.
-        foreach (var surface in new Control[] { this, _tree, _status, bar })
+        foreach (var surface in new Control[] { this, _tree, _status, _queryHeader, _query, targetCaption, _targetIcon, _target, bar })
         {
             surface.AllowDrop = true;
             surface.DragEnter += PreviewResourceDrop;
@@ -175,10 +202,15 @@ internal sealed class DependencyExplorerPanel : UserControl
 
     internal void ClearResults() => _tree.Nodes.Clear();
 
-    internal void SetStatus(string text)
+    internal void SetStatus(string text, ResourceAddress? target = null)
     {
+        _query.Text = target?.Member is { } member ? $"Query: Selected member '{member}'" : "Query: Whole document";
+        _target.Text = target?.Location.ToString() ?? string.Empty;
+        _targetIcon.ImageKey = target is null ? string.Empty : ResourceIconKey(target.Location);
+        _queryHeader.Visible = target is not null;
         _status.Text = text;
-        _tips.SetToolTip(_status, text);
+        _tips.SetToolTip(_target, _target.Text);
+        _tips.SetToolTip(_status, Status);
         UpdateStatusHeight();
     }
 
@@ -228,11 +260,18 @@ internal sealed class DependencyExplorerPanel : UserControl
 
             foreach (var problem in scan.Problems)
             {
-                var node = problems.Nodes.Add($"{problem.Kind}: {problem.Source}: {problem.Message}");
+                var prefix = $"{problem.Kind}:";
+                var detail = $"{problem.Source}: {problem.Message}";
+                var node = problem.SourceResource is { } source
+                    ? new DependencyResultsTree.DiagnosticNode(prefix, detail, ResourceIconKey(source.Location))
+                    : new TreeNode($"{prefix} {detail}");
+
                 node.ToolTipText = node.Text;
 
                 if (problem.Reference is { } reference)
                     node.Tag = new ResourceAddress(reference.Document, reference.Member, reference.ReferencePath);
+
+                problems.Nodes.Add(node);
             }
 
             _tree.ExpandAll();
@@ -245,8 +284,7 @@ internal sealed class DependencyExplorerPanel : UserControl
             }
 
             SetStatus(
-                $"Query: {(target.Member is null ? "Whole document" : $"Selected member '{target.Member}'")}\n" +
-                $"Target: {target.Location}\nScan scope: {scan.Scope}\n" +
+                $"Scan scope: {scan.Scope}\n" +
                 (scan.IsCancelled ? "Cancelled — partial results." :
                     scan.IsComplete ? "Completed scan." :
                     "Incomplete scan — see diagnostics; absence is not proof of no references.") +
@@ -254,12 +292,15 @@ internal sealed class DependencyExplorerPanel : UserControl
                 (!scan.IsWithinScope(target.Location)
                     ? " Query target is outside this scope; its outbound references were not inspected."
                     : "") +
-                (dirty ? " Open editors have unsaved changes not represented here." : ""));
+                (dirty ? " Open editors have unsaved changes not represented here." : ""),
+                target);
         }
         finally
         {
             _tree.EndUpdate();
         }
+
+        _tree.QueueReflow();
 
         void Add(string title, IReadOnlyList<DefinitionReference> references, bool outbound)
         {
@@ -267,7 +308,8 @@ internal sealed class DependencyExplorerPanel : UserControl
 
             foreach (var group in references.GroupBy(r => new ResourceAddress(outbound ? r.Target : r.Document)))
             {
-                var parent = root.Nodes.Add(group.Key.ToString());
+                var icon = ResourceIconKey(group.Key.Location);
+                var parent = root.Nodes.Add(string.Empty, group.Key.ToString(), icon, icon);
                 parent.ToolTipText = parent.Text;
 
                 foreach (var reference in group)
@@ -279,7 +321,7 @@ internal sealed class DependencyExplorerPanel : UserControl
                     var text = $"{address} — {reference.ReferencePath}" +
                                (outbound && !scan.IsWithinScope(reference.Target) ? " [outside inspected scope]" : "");
 
-                    var node = parent.Nodes.Add(text);
+                    var node = parent.Nodes.Add(string.Empty, text, icon, icon);
                     node.Tag = address;
                     node.ToolTipText = text;
 
@@ -287,6 +329,42 @@ internal sealed class DependencyExplorerPanel : UserControl
                         _tree.SelectedNode = node;
                 }
             }
+        }
+    }
+
+    private static string ResourceIconKey(AssetLocation location) =>
+        location.AssetType == AssetTypes.Misc && location.AssetEntryName is null && AssetArchiveFormat.IsArchive(location.Path)
+            ? ToolingIconResources.GafFileName
+            : AssetTypeIcons.FileName(location.AssetType);
+
+    private ImageList CreateResourceImages(int pixels)
+    {
+        var images = new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit };
+
+        try
+        {
+            // TreeView uses its first image for nodes without a key, including section headings.
+            using var blank = new Bitmap(pixels, pixels);
+            images.Images.Add(blank);
+            _ = images.Handle;
+
+            var files = Enum.GetValues<AssetTypes>().Select(AssetTypeIcons.FileName)
+                .Append(ToolingIconResources.GafFileName).Distinct();
+
+            foreach (var file in files)
+            {
+                using var bitmap = ToolingIconResources.CreateBitmap(IconProvider.Icons8, file, pixels);
+                images.Images.Add(file, bitmap);
+            }
+
+            _targetIcon.ImageList = images;
+            _targetIcon.Size = images.ImageSize;
+            return images;
+        }
+        catch
+        {
+            images.Dispose();
+            throw;
         }
     }
 

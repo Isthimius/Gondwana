@@ -206,6 +206,9 @@ public sealed partial class SceneEditorControl
             Math.Clamp(current.X + direction.X, 0, layer.Columns - 1),
             Math.Clamp(current.Y + direction.Y, 0, layer.Rows - 1));
 
+        if (_structureSpriteSelection is not null)
+            SelectLayerNode(layer);
+
         SetSelectedTile(
             layer,
             next.X,
@@ -236,7 +239,7 @@ public sealed partial class SceneEditorControl
             return;
 
         var definition = Definition;
-        using var dialog = new BulkTilePropertiesDialog(tiles, AvailableAnimationKeys());
+        using var dialog = new BulkTilePropertiesDialog(tiles, AvailableAnimationKeys(), definition, layer);
 
         if (dialog.ShowDialog(this) != DialogResult.OK || !ReferenceEquals(definition, Definition) ||
             !ReferenceEquals(layer, _selectedLayer) || !Definition.Layers.Contains(layer))
@@ -287,7 +290,7 @@ public sealed partial class SceneEditorControl
             transaction.Commit();
         }
 
-        RefreshTileProperties();
+        RefreshSelectionProperties();
         RefreshPreview();
         UpdateValidation();
     }

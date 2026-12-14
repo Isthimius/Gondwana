@@ -106,6 +106,7 @@ internal sealed class StudioDocument : IDisposable
     internal required Func<IReadOnlyList<string>> Validate { get; init; }
     internal required Action<string, bool> Save { get; init; }
     internal required IReadOnlyList<string> PaneNames { get; init; }
+    internal Func<string, string> GetPaneTitle { get; init; } = name => name;
     internal required Func<string, bool> ShowPane { get; init; }
     internal required Func<string, bool> IsPaneVisible { get; init; }
     internal required Action ShowAllPanes { get; init; }
@@ -314,6 +315,7 @@ internal sealed class StudioDocument : IDisposable
                         Validate = editor.UpdateValidation,
                         Save = model.Save,
                         PaneNames = SceneEditorControl.PaneNames,
+                        GetPaneTitle = editor.GetPaneTitle,
                         ShowPane = editor.ShowPane,
                         IsPaneVisible = editor.IsPaneVisible,
                         ShowAllPanes = editor.ShowAllPanes,

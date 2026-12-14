@@ -268,7 +268,8 @@ public sealed class ProjectDiagnosticsTests : IDisposable
 
         var result = new ProjectDiagnosticsScanner().Scan(_root);
 
-        Assert.Equal(1, logging.Messages.Count(message => message == "Loading assets file."));
+        Assert.Single(logging.Messages, message => message == "Reading assets file index.");
+        Assert.DoesNotContain("Loading assets file.", logging.Messages);
 
         Assert.Contains(
             result.Problems,

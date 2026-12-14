@@ -66,7 +66,9 @@ internal sealed partial class SemanticPackPlan
                                 null,
                                 label + " :: Image");
 
-                            Map(owner, source, Resolve(source, null, label + " :: Image").Destination);
+                            if (Resolve(source, null, label + " :: Image") is { } target)
+                                Map(owner, source, target.Destination);
+
                             break;
                         }
                     case AudioDefinition audio:
@@ -97,7 +99,8 @@ internal sealed partial class SemanticPackPlan
                                 (int)resource.SourceKind,
                                 resourceLabel);
 
-                            Map(owner, source, Resolve(source, null, resourceLabel).Destination);
+                            if (Resolve(source, null, resourceLabel) is { } target)
+                                Map(owner, source, target.Destination);
                         }
 
                         break;
@@ -265,7 +268,7 @@ internal sealed partial class SemanticPackPlan
         }
     }
 
-    private Dictionary<string, Entry> Sources<T>(
+    private void Sources<T>(
         Entry owner,
         string label,
         AssetTypes type,
@@ -276,14 +279,14 @@ internal sealed partial class SemanticPackPlan
         Func<string, AssetLocation, T> create)
     {
         var comparer = Identities(type);
-        var resolved = new Dictionary<string, Entry>(comparer);
+        var declared = new HashSet<string>(comparer);
 
         for (int sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
         {
             var source = sources[sourceIndex];
             var key = identity(source);
 
-            if (resolved.ContainsKey(key))
+            if (!declared.Add(key))
                 throw new InvalidDataException($"{label}: duplicate/conflicting {type} source '{key}'.");
 
             var location = physical(source);
@@ -291,24 +294,23 @@ internal sealed partial class SemanticPackPlan
             var collection = type == AssetTypes.TilesheetDefinition ? "TilesheetSources" :
                 type == AssetTypes.AnimationDefinition ? "AnimationSources" : "SpriteSources";
 
-            var target = Resolve(location, key, label + $" :: {collection}[{sourceIndex}] {type} '{key}'");
-            resolved.Add(key, target);
-            Map(owner, location, target.Destination);
+            if (Resolve(location, key, label + $" :: {collection}[{sourceIndex}] {type} '{key}'") is { } target)
+                Map(owner, location, target.Destination);
         }
 
         foreach (var key in required.Where(key => !string.IsNullOrWhiteSpace(key)).Select(key => key!)
                      .Distinct(comparer))
         {
-            if (resolved.ContainsKey(key))
+            // An explicit source owns its key even if inspection could not resolve it.
+            if (declared.Contains(key))
                 continue;
 
-            var target = Logical(type, key, label);
+            if (Logical(type, key, label) is not { } target)
+                continue;
+
             sources.Add(create(key, target.Location));
             owner.NeedsRewrite = true;
-            resolved.Add(key, target);
             Map(owner, target.Location, target.Destination);
         }
-
-        return resolved;
     }
 }

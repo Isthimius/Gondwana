@@ -133,6 +133,7 @@ public sealed partial class SceneEditorTests
             Assert.Equal(SpriteStructureNode(editor, placement).Text, Assert.Single(tree.SelectedNode.Nodes.Cast<TreeNode>()).Text);
             Assert.False(remove.Enabled);
             Assert.Equal("Used by 1 sprite placements.", remove.ToolTipText);
+            Assert.True(SpriteSourceCommand(editor, "ChangeSpriteSource").Enabled);
             Assert.False(SpriteSourceCommand(editor, "PlaceSpriteTemplate").Enabled);
             Assert.Contains("missing", Descendants(editor).OfType<TextBox>().Single(box => box.Name == "SpriteSourceDetails").Text,
                 StringComparison.OrdinalIgnoreCase);

@@ -7,8 +7,12 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 /// <summary>Keeps native membership editing and ordering inside the scene's tracked collection edit.</summary>
-internal sealed class LayerCollectionEditor(Type type, SceneDocument document, SceneLayerDefinition layer, SceneEditorControl? host)
-    : CollectionEditor(type)
+internal sealed class SceneCollectionEditor(
+    Type type,
+    string title,
+    SceneDocument document,
+    SceneLayerDefinition? layer,
+    SceneEditorControl? host) : CollectionEditor(type)
 {
     internal bool IsEditing { get; private set; }
 
@@ -29,6 +33,7 @@ internal sealed class LayerCollectionEditor(Type type, SceneDocument document, S
     protected override CollectionForm CreateCollectionForm()
     {
         var form = base.CreateCollectionForm();
+        form.Text = title;
         form.ClientSize = form.LogicalToDeviceUnits(new Size(820, 540));
         var grid = Descendants(form).OfType<PropertyGrid>().Single();
         grid.HelpVisible = true;
@@ -51,27 +56,70 @@ internal sealed class LayerCollectionEditor(Type type, SceneDocument document, S
         }
     }
 
-    // Wrap sprites only inside the dialog. The document always contains the original placements.
-    private object Wrap(object item) => item is SpritePlacementDefinition placement
-        ? new CollectionSpriteProperties(document, layer, placement, host, this)
-        : item;
+    // Only the dialog sees these editable views. The scene retains its original model objects.
+    private object Wrap(object item) => item switch
+    {
+        SceneLayerDefinition definition => new LayerMember(document, definition, host),
+        SceneLayerTileDefinition tile when layer is not null => new TileMember(document, layer, tile),
+        SpritePlacementDefinition placement when layer is not null =>
+            new CollectionSpriteProperties(document, layer, placement, host, this),
+        _ => item
+    };
+
+    private static object Unwrap(object item) => item switch
+    {
+        LayerMember member => member.Definition,
+        TileMember tile => tile.Definition,
+        CollectionSpriteProperties sprite => sprite.PlacementDefinition,
+        _ => item
+    };
 
     protected override object[] GetItems(object? editValue) => base.GetItems(editValue).Select(Wrap).ToArray();
 
     protected override object CreateInstance(Type itemType) => Wrap(base.CreateInstance(itemType));
 
     protected override object? SetItems(object? editValue, object[]? values) =>
-        base.SetItems(editValue, values?.Select(item => item is CollectionSpriteProperties sprite ? sprite.PlacementDefinition : item).ToArray());
+        base.SetItems(editValue, values?.Select(Unwrap).ToArray());
 
+    // WinForms uses this for both the member row and the heading, including after a rename.
     protected override string GetDisplayText(object? value) => value switch
     {
-        SceneLayerTileDefinition tile => MemberLabel(tile.Nickname, tile.Id, $"tile ({tile.X}, {tile.Y})"),
+        LayerMember member => Identifier(member.ID, "(unnamed layer)"),
+        TileMember { Definition: var tile } => MemberLabel(tile.Nickname, tile.Id, $"tile ({tile.X}, {tile.Y})"),
         CollectionSpriteProperties sprite => MemberLabel(sprite.Nickname, sprite.Id, sprite.TemplateKey ?? "sprite"),
         _ => base.GetDisplayText(value)
     };
 
+    private sealed class LayerMember(SceneDocument document, SceneLayerDefinition definition, SceneEditorControl? host)
+        : CustomTypeDescriptor(new ScenePropertyView(document, definition, host, staged: true))
+    {
+        internal SceneLayerDefinition Definition => definition;
+
+        // CollectionEditor checks the CLR type for a writable property before using the instance descriptor.
+        public string ID
+        {
+            get => definition.ID;
+            set => definition.ID = value;
+        }
+    }
+
+    private sealed class TileMember(SceneDocument document, SceneLayerDefinition layer, SceneLayerTileDefinition tile)
+        : CustomTypeDescriptor(new ScenePropertyView(document, tile, staged: true, tileLayer: layer))
+    {
+        internal SceneLayerTileDefinition Definition => tile;
+
+        public string? Nickname
+        {
+            get => tile.Nickname;
+            set => tile.Nickname = value;
+        }
+    }
+
+    private static string Identifier(string? name, string fallback) =>
+        string.IsNullOrWhiteSpace(name) ? fallback : name;
+
     private static string MemberLabel(string? nickname, Guid id, string fallback) =>
-        $"{(string.IsNullOrWhiteSpace(nickname) ? fallback : nickname)} — {(id == Guid.Empty ? "(no ID)" : id.ToString())}";
+        $"{Identifier(nickname, fallback)} — {(id == Guid.Empty ? "(no ID)" : id.ToString())}";
 }
 
 /// <summary>Collection members retain editable placement identity and use the placement inspector's effective values and resets.</summary>
@@ -80,11 +128,11 @@ internal sealed class CollectionSpriteProperties : SpritePlacementProperties
 {
     private readonly SceneDocument _document;
     private readonly SceneEditorControl? _host;
-    private readonly LayerCollectionEditor _editor;
+    private readonly SceneCollectionEditor _editor;
     internal bool IsEditing => _editor.IsEditing;
 
     internal CollectionSpriteProperties(SceneDocument document, SceneLayerDefinition layer, SpritePlacementDefinition placement,
-        SceneEditorControl? host, LayerCollectionEditor editor) : base(document, layer, placement, null, staged: true)
+        SceneEditorControl? host, SceneCollectionEditor editor) : base(document, layer, placement, null, staged: true)
     {
         _document = document;
         _host = host;

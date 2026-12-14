@@ -25,6 +25,7 @@ internal sealed class TilePropertyAdapter : IAnimationKeySource, IThumbnailPrope
     private readonly Func<IEnumerable<string>>? _animationKeys;
     private readonly Func<string, SceneFrameDefinition?>? _animationFrame;
 
+    internal (SceneDefinition, SceneLayerDefinition) ProfileContext => (_document.Definition, _layer);
     internal ITileVisualPropertySource? Visuals { get; }
     internal IEnumerable<string> AnimationKeys => _animationKeys?.Invoke() ?? [];
     IEnumerable<string> IAnimationKeySource.AnimationKeys => AnimationKeys;
@@ -317,7 +318,8 @@ internal sealed class TilePropertyAdapter : IAnimationKeySource, IThumbnailPrope
 
     /// <summary>Gets or sets the collision-profile lookup name; blank input clears the name.</summary>
     [Category("Collision")]
-    [Description("Optional name of a collision profile used by this tile; blank clears the override.")]
+    [Description("Collision rules for this tile. Choose Use layer default to follow the layer’s profile.")]
+    [TypeConverter(typeof(SceneProfileConverter))]
     public string? CollisionProfileName
     {
         get => Tile?.CollisionProfileName;

@@ -216,6 +216,7 @@ public sealed partial class SceneEditorControl
                 {
                     ".gspr" => new[] { new AuthoringResource(path, AssetTypes.SpriteDefinition) },
                     ".gaf" => packages.GetResources(path, AssetTypes.SpriteDefinition),
+                    ".zip" when explicitSource => packages.GetResources(path, AssetTypes.SpriteDefinition),
                     _ => []
                 };
 

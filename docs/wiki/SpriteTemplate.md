@@ -126,7 +126,7 @@ goblin.CollisionsEnabled = true;
 
 An unassigned adjustment or collision type preserves the initial frame-derived settings. The frame-following flags are then applied, followed by an explicitly supplied `CollisionsEnabled` value. Frame-following behavior can update collision settings as the sprite's frame changes.
 
-A template contains configuration, not a collider. Every live sprite has its own collider, resolved using its destination scene's collision groups and profiles. See [[Collision Detection]].
+A template contains configuration, not a collider. Every live sprite has its own collider, resolved using its destination scene's collision groups and profiles. See [[Collision Groups and Profiles]] for relationship diagrams and [[Collision Detection]] for runtime behavior.
 
 ## Managing templates
 

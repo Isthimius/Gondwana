@@ -21,7 +21,28 @@ public sealed record ReferenceScanProblem(
     string Source,
     string Message,
     DefinitionReference? Reference = null,
-    ReferenceProblemKind Kind = ReferenceProblemKind.Invalid);
+    ReferenceProblemKind Kind = ReferenceProblemKind.Invalid)
+{
+    /// <summary>The document or packed entry that reported the problem, when known.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ResourceAddress? SourceResource { get; private init; }
+
+    internal ReferenceScanProblem(
+        AssetLocation source,
+        string message,
+        DefinitionReference? reference = null,
+        ReferenceProblemKind kind = ReferenceProblemKind.Invalid)
+        : this(source.ToString(), message, reference, kind)
+    {
+        SourceResource = new(source);
+    }
+
+    internal static ReferenceScanProblem ForFile(string path, Exception error) =>
+        new(path, error.Message, Kind: DefinitionReferenceDiscovery.Classify(error))
+        {
+            SourceResource = new(new AssetLocation(AssetImportPlan.InferType(path), path))
+        };
+}
 
 /// <summary>Actionable categories for diagnostic inspection failures.</summary>
 public enum ReferenceProblemKind
@@ -184,7 +205,7 @@ public sealed class DefinitionReferenceDiscovery
                 }
                 catch (Exception ex) when (diagnostic && ex is not OperationCanceledException)
                 {
-                    _problems.Add(new(path, ex.Message, Kind: Classify(ex)));
+                    _problems.Add(ReferenceScanProblem.ForFile(path, ex));
                 }
             }
         }
@@ -272,7 +293,7 @@ public sealed class DefinitionReferenceDiscovery
                 }
                 catch (Exception ex)
                 {
-                    result._problems.Add(new(explicitArchivePath, ex.Message, Kind: Classify(ex)));
+                    result._problems.Add(ReferenceScanProblem.ForFile(explicitArchivePath, ex));
                 }
             }
         }
@@ -333,7 +354,7 @@ public sealed class DefinitionReferenceDiscovery
             }
             catch (Exception ex)
             {
-                result._problems.Add(new(target.ToString(), ex.Message, Kind: Classify(ex)));
+                result._problems.Add(new(target, ex.Message, kind: Classify(ex)));
             }
         }
 
@@ -359,7 +380,7 @@ public sealed class DefinitionReferenceDiscovery
                     (reference, error) =>
                         result._problems.Add(
                             new(
-                                content.Location.ToString(),
+                                content.Location,
                                 error.Message,
                                 reference,
                                 Classify(error))),
@@ -375,7 +396,7 @@ public sealed class DefinitionReferenceDiscovery
             }
             catch (Exception ex)
             {
-                result._problems.Add(new(content.Location.ToString(), ex.Message, Kind: Classify(ex)));
+                result._problems.Add(new(content.Location, ex.Message, kind: Classify(ex)));
             }
         }
 

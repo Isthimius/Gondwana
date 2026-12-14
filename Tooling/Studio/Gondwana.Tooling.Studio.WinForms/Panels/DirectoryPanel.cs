@@ -15,6 +15,16 @@ public sealed partial class DirectoryPanel : UserControl
 {
     private readonly Action<string> _log;
     private readonly TreeNavigationSizing _sizing;
+    private readonly Label _directoryPath = new()
+    {
+        Name = "WorkingDirectoryPath",
+        AccessibleName = "Working directory",
+        Dock = DockStyle.Top,
+        AutoSize = true,
+        UseMnemonic = false,
+        Padding = new Padding(4, 2, 4, 2),
+        TextAlign = ContentAlignment.MiddleLeft
+    };
     internal NavigationIconSize IconSize => _sizing.Size ?? NavigationIconSize.Small;
     private readonly ContextMenuStrip _fileMenu = new();
     private readonly ToolStripMenuItem _renameFileItem = new("Rename file…");
@@ -202,11 +212,16 @@ public sealed partial class DirectoryPanel : UserControl
         };
 
         var directoryButton = tools.Items.Add("Directory…", null, (_, _) => ChooseDirectoryRequested?.Invoke());
-        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(directoryButton, "folder");
-        tools.Items.Add("Refresh", null, (_, _) => RefreshDirectory());
-        tools.Items.Add("CLI Project diagnostics", null, (_, _) => CliDiagnosticsRequested?.Invoke());
+        ToolbarGlyphs.SetFileOperationGlyph(directoryButton, "folder");
+        ToolbarGlyphs.AddEditingButton(tools, "Refresh", ToolbarGlyphs.EditingCommand.Reload, (_, _) => RefreshDirectory());
+        ToolbarGlyphs.AddEditingButton(tools, "CLI Project diagnostics", ToolbarGlyphs.EditingCommand.Analyze,
+            (_, _) => CliDiagnosticsRequested?.Invoke());
 
+        _directoryPath.MaximumSize = new Size(ClientSize.Width, 0);
+        ClientSizeChanged += (_, _) => _directoryPath.MaximumSize = new Size(ClientSize.Width, 0);
+        _directoryPath.Text = WorkingDirectory;
         Controls.Add(Tree);
+        Controls.Add(_directoryPath);
         Controls.Add(tools);
 
         Tree.BeforeExpand += (_, e) =>
@@ -233,7 +248,8 @@ public sealed partial class DirectoryPanel : UserControl
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty or invalid.</exception>
     public void SetDirectory(string path)
     {
-        WorkingDirectory = Path.GetFullPath(path);
+        SetDirectoryPath(path);
+
         // Explicit navigation must update the root immediately, even during a save batch.
         RefreshDirectoryCore();
     }
@@ -241,9 +257,15 @@ public sealed partial class DirectoryPanel : UserControl
     /// <summary>Selects a startup root without enumerating it before the shell is visible.</summary>
     internal void PrepareDirectory(string path)
     {
-        WorkingDirectory = Path.GetFullPath(path);
+        SetDirectoryPath(path);
         StartDirectoryRefresh();
         Tree.Nodes.Clear();
+    }
+
+    private void SetDirectoryPath(string path)
+    {
+        WorkingDirectory = Path.GetFullPath(path);
+        _directoryPath.Text = WorkingDirectory;
     }
 
     /// <summary>Coalesces refresh requests until the outermost UI-thread batch ends.</summary>
@@ -475,9 +497,7 @@ public sealed partial class DirectoryPanel : UserControl
 
                                 ArchiveOpened?.Invoke(archivePath);
 
-                                using var archive = AssetsFile.Load(stream, password, register: false);
-
-                                return archive.GetAllEntries()
+                                return AssetsFile.ReadEntryIndex(stream, password, cancellationToken)
                                     .OrderBy(entry => entry.AssetName, StringComparer.OrdinalIgnoreCase)
                                     .ThenBy(entry => entry.AssetType)
                                     .Select(entry => new PackedAssetNodeIdentity(
@@ -492,7 +512,7 @@ public sealed partial class DirectoryPanel : UserControl
                             loadSelectionDirectories, cancellationToken).ConfigureAwait(false);
                     }
                     catch (Exception ex) when
-                        (ex is IOException or UnauthorizedAccessException or SharpZipBaseException)
+                        (ex is IOException or InvalidDataException or UnauthorizedAccessException or SharpZipBaseException)
                     {
                         if (!cancellationToken.IsCancellationRequested)
                             await OnUiAsync(
@@ -511,7 +531,7 @@ public sealed partial class DirectoryPanel : UserControl
         }
     }
 
-    private async Task OnUiAsync(Action action, CancellationToken cancellationToken)
+    private async Task OnUiAsync(Action action, CancellationToken cancellationToken, bool yieldAfterBatch = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -526,7 +546,13 @@ public sealed partial class DirectoryPanel : UserControl
                 try
                 {
                     action();
-                    completion.TrySetResult();
+                    // WinForms drains all callbacks posted to its synchronization window at once.
+                    // Complete a batch on the panel's own window so the pump can dispatch earlier
+                    // messages to other windows before the worker posts the next batch.
+                    if (yieldAfterBatch && IsHandleCreated)
+                        BeginInvoke(() => completion.TrySetResult());
+                    else
+                        completion.TrySetResult();
                 }
                 catch (Exception ex)
                 {

@@ -25,6 +25,7 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
     private SceneLayerDefinition _layer;
     private SpriteDefinition? _template;
     private ResourceAddress? _templateAddress;
+    internal SceneDefinition Scene => _document.Definition;
     internal SpriteDefinition? TemplateDefinition => _template;
     internal ResourceAddress? TemplateAddress => _templateAddress;
     internal ISpritePlacementVisualSource? Visuals { get; set; }
@@ -328,14 +329,15 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
     public bool ShouldSerializeStartAnimation() => IsOverridden(nameof(StartAnimation));
 
     [Category("Collision")]
-    [Description("Name of the collision profile that supplies the rules for this sprite.")]
+    [Description("Collision rules for this sprite. Select the sprite manager default or reset to inherit the template profile.")]
+    [TypeConverter(typeof(SceneProfileConverter))]
     [RefreshProperties(RefreshProperties.All)]
     public string? CollisionProfileName
     {
         get => Effective.CollisionProfileName;
         set
         {
-            SetOverride(o => o.CollisionProfileName = value);
+            SetOverride(o => o.CollisionProfileName = string.IsNullOrWhiteSpace(value) ? null : value);
         }
     }
 

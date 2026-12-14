@@ -301,6 +301,29 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void ChangingWorkingDirectoryKeepsOpenDocumentSubscriptions() => RunSta(root =>
+    {
+        var sheet = Path.Combine(root, "sheet.gts");
+        WriteMonitored(sheet, "gts", "sheet");
+        var animation = Path.Combine(root, "walk.gani");
+        AnimationDefinitionSerializer.Instance.SaveAll(animation,
+            [new() { Key = "walk", TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("sheet", "sheet.gts")] }]);
+
+        using var studio = Host(root);
+        var tab = studio.OpenDocument(animation);
+        var sources = tab.Document.Sources.ToArray();
+        Assert.Contains(sources, pair => pair.Key.Path == sheet);
+        studio.SetWorkingDirectory(Directory.CreateDirectory(Path.Combine(root, "other")).FullName);
+
+        foreach (var (location, registration) in sources)
+            Assert.Same(registration, tab.Document.Sources[location]);
+
+        WriteMonitored(sheet, "gts", "changed");
+        VerifySources(studio);
+        Assert.True(tab.Document.PreviewStale);
+    });
+
+    [Fact]
     public void SourceMonitoringCloseAndWorkspaceChangeDiscardQueuedCallbacks() => RunSta(root =>
     {
         var path = Path.Combine(root, "source.gts");

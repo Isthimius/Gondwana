@@ -54,6 +54,57 @@ public sealed class AssetsFileReadLimitTests
         Assert.Throws<InvalidDataException>(() => Load(forged, password, new(32, 32)));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("secret")]
+    public void EntryIndexListsTypedMembersAndLeavesStreamOpen(string? password)
+    {
+        using var input = Archive(password, 8, 12);
+        var index = AssetsFile.ReadEntryIndex(input, password);
+        Assert.Equal(2, index.Count);
+        Assert.Contains(new AssetsFileEntry { AssetType = AssetTypes.Misc, AssetName = "1" }, index);
+        input.Position = 0;
+        using var loaded = AssetsFile.Load(input, password, register: false);
+        Assert.True(index.SetEquals(loaded.GetAllEntries()));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("wrong")]
+    public void EntryIndexRejectsProtectedArchiveWithoutCorrectPassword(string? password)
+    {
+        using var input = Archive("secret", 8192);
+        Assert.Throws<ZipException>(() => AssetsFile.ReadEntryIndex(input, password));
+        Assert.True(input.CanRead);
+    }
+
+    [Fact]
+    public void EntryIndexSkipsUnencryptedMediaPayloads()
+    {
+        using var buffer = new MemoryStream();
+
+        using (var zip = new ZipOutputStream(buffer) { IsStreamOwner = false })
+        {
+            zip.PutNextEntry(new ZipEntry("Video_intro.mp4") { CompressionMethod = CompressionMethod.Stored });
+            zip.Write(new byte[1024 * 1024]);
+            zip.CloseEntry();
+        }
+
+        using var input = new MetadataOnlyStream(buffer.ToArray());
+        Assert.Equal("intro.mp4", Assert.Single(AssetsFile.ReadEntryIndex(input)).AssetName);
+    }
+
+    private sealed class MetadataOnlyStream(byte[] bytes) : MemoryStream(bytes, writable: false)
+    {
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            // Both ZIP headers are accessible. A reader trying to consume the
+            // large stored payload must cross the middle of the stream.
+            Assert.False(Position <= Length / 2 && Position + count > Length / 2);
+            return base.Read(buffer, offset, count);
+        }
+    }
+
     private static AssetsFile Load(Stream input, string? password, AssetsFileReadLimits limits) => AssetsFile.Load(
         input,
         password,

@@ -346,6 +346,7 @@ choose **Open Referenced Definition** to navigate.
 
 Dependencies and dependents retain the full physical path, expected asset type,
 exact nested GAF entry name, logical member, and available reference field path.
+Long paths and diagnostic messages wrap to the pane width.
 Identically named entries in different archives remain distinct. Navigation
 activates an existing editor or uses the normal editor factory and authentication
 workflow. It never reloads or saves a dirty editor. When a field cannot be selected,
@@ -360,8 +361,9 @@ Use **Refresh / Rescan** after these operations or external changes.
 
 Results describe saved content; a warning identifies unsaved editor changes that
 are not represented. Missing, ambiguous, invalid, inaccessible, and encrypted
-resources produce diagnostics and an incomplete-scan warning. A failure may
-prevent inspection of remaining references in that member or scope. Empty partial
+resources produce diagnostics and an incomplete-scan warning. An unresolved
+reference leaves other resolvable dependencies visible, including other sources
+in the same scene. An unreadable document can still leave gaps. Empty partial
 results are not evidence that a resource is unused. Open encrypted archives with
 their correct passwords, then rescan. Outside-scope targets are identified, and
 inbound queries cover only inspected sources. References without a logical selector

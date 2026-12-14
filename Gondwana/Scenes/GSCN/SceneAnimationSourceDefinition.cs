@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
@@ -30,26 +31,36 @@ public sealed class SceneAnimationSourceDefinition
     /// <summary>
     /// Gets or sets the lookup key of the referenced animation.
     /// </summary>
+    [Category("Identity")]
+    [Description("Key of the animation cycle that tiles or sprites in this scene use.")]
     public string AnimationKey { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the kind.
     /// </summary>
+    [Category("Source")]
+    [Description("Choose a loose definition file or an entry inside a GAF archive.")]
     public SceneAnimationSourceKind Kind { get; set; } = SceneAnimationSourceKind.LooseDefinitionFile;
 
     /// <summary>
     /// Gets or sets the path to the loose GANI animation definition.
     /// </summary>
+    [Category("Source")]
+    [Description("Path to the loose .gani file. Relative paths start in the scene's folder.")]
     public string? GaniPath { get; set; }
 
     /// <summary>
     /// Gets or sets the path to the containing assets file.
     /// </summary>
+    [Category("Source")]
+    [Description("Path to the GAF archive containing the packed .gani file.")]
     public string? AssetsFilePath { get; set; }
 
     /// <summary>
     /// Gets or sets the entry name inside the assets file.
     /// </summary>
+    [Category("Source")]
+    [Description("Name of the .gani entry inside the GAF archive, including any folders.")]
     public string? AssetEntryName { get; set; }
 
     /// <summary>
