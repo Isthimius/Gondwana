@@ -60,6 +60,14 @@ def trx_counts(path):
     # Error, timeout and aborted results are not successful tests.
     failed = sum(int(values.get(key, '0')) for key in ('failed', 'error', 'timeout', 'aborted'))
     skipped = int(values.get('notExecuted', '0'))
+    # VSTest can leave notExecuted at zero for skipped xUnit cases even
+    # though the individual TRX results say NotExecuted. Count each top-level
+    # test once, without double-counting rows when the counter is correct.
+    results = root.find('./{*}Results')
+    if results is not None:
+        skipped = max(skipped, sum(
+            test.get('outcome') == 'NotExecuted'
+            for test in results.findall('./{*}UnitTestResult')))
     result = dict(total=total, passed=passed, failed=failed, skipped=skipped,
                   other=total - passed - failed - skipped)
     if not valid_counts(result):
