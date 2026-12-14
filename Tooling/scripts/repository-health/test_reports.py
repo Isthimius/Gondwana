@@ -53,6 +53,39 @@ class ReportsTests(unittest.TestCase):
             doxy.write_text('warning: first\n continuation\nwarning: second\n')
             self.assertEqual(doxygen_warnings(doxy), 2)
 
+    def test_trx_skips_with_incorrect_vstest_summary_counters(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'scene-viewer').mkdir()
+            trx = root / 'scene-viewer/health.trx'
+
+            def write_fixture(counter_skipped, extra_result=''):
+                rows = ('<UnitTestResult outcome="Passed" />' * 60
+                        + '<UnitTestResult outcome="NotExecuted" />' * 5
+                        + extra_result)
+                total = 65 + bool(extra_result)
+                trx.write_text(
+                    '<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">'
+                    f'<Results>{rows}</Results>'
+                    f'<ResultSummary><Counters total="{total}" passed="60" failed="0" '
+                    f'notExecuted="{counter_skipped}" /></ResultSummary>'
+                    '</TestRun>', encoding='utf-8')
+
+            expected = {'total': 65, 'passed': 60, 'failed': 0, 'skipped': 5, 'other': 0}
+            # xUnit reports five skips, but VSTest writes notExecuted="0".
+            write_fixture(0)
+            self.assertEqual(trx_counts(trx), expected)
+            self.assertEqual(test_reports(root, 'winforms-editor-tests'),
+                             {'scene-viewer': expected})
+
+            # A correct summary counter must not double-count the same tests.
+            write_fixture(5)
+            self.assertEqual(trx_counts(trx), expected)
+
+            # Unrecognized test outcomes must remain visible as "other".
+            write_fixture(0, '<UnitTestResult outcome="Inconclusive" />')
+            self.assertEqual(trx_counts(trx), dict(expected, total=66, other=1))
+
     def test_report_identity_and_bounded_counts(self):
         run = {'id': 20, 'attempt': 2}
         self.assertEqual(parse_report(notice(), run, job())['tests'], {'core': COUNTS})
