@@ -334,7 +334,7 @@ public sealed class ProjectContentDiagnostics
 
             try
             {
-                foreach (var (identity, _) in ReadDocument(content).Members())
+                foreach (var (identity, _) in ReadDocument(content).Members().Where(member => member.Member is AnimationDefinition))
                 {
                     cancellation.ThrowIfCancellationRequested();
 

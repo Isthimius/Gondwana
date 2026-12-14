@@ -716,6 +716,22 @@ Each layer owns an ordered `Sprites` collection. Every placement supplies a nonb
 
 A missing override inherits the template’s value at instantiation. Explicit false, zero, an empty size, or a null optional resource persists as an authored choice even if the template currently agrees.
 
+### Sprite state overrides
+
+Each placement inherits the template's machine, starting state and playback setting. To place a second rooster already walking while the first starts idle, override just the state on the second placement.
+
+```json
+{
+  "TemplateKey": "rooster",
+  "Nickname": "patrol",
+  "Overrides": { "CurrentState": "Walk" }
+}
+```
+
+Set `Overrides.AnimationStateMachineKey` to another registered machine to use its default state, or also specify a valid `CurrentState`. An explicit `null` machine key clears the inherited binding. A placement can then supply its own `ValidStates` list. An omitted list inherits the template's local names and an empty list clears them. An explicit `null` starting state selects the effective machine default or first local state. Override `StartAnimation` to control initial playback independently.
+
+Capturing a running scene saves each sprite's accepted logical state. Reopening starts in that state using the authored startup setting. A transition clip, elapsed time and temporary frame are playback details. Scene-layer tiles continue to use their ordinary animator and cycle chain.
+
 ### Sprites pane
 
 The GSCN editor's **Sprites** pane lists the template members associated with the selected scene definition, with thumbnails, exact loose/GAF identities, and placement counts across all layers. Missing or ambiguous sources remain visible with diagnostics. **Add GSPR…** and **Add from GAF…** select logical members and persist their associations through the normal scene Save and Undo workflow. An unused association is valid. Re-adding the same exact source is a no-op; a different source with the same case-insensitive template key reports a conflict. **Remove** is disabled while any placement uses that key. Removing an instance retains its source association.

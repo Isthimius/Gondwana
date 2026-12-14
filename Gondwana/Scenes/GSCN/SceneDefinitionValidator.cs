@@ -194,7 +194,14 @@ public static class SceneDefinitionValidator
                 {
                     // Structure can be checked without loading templates. Inherited animation may satisfy startup.
                     var baseline = new SpriteConfigurationDefinition { AnimationKey = "inherited" };
-                    SpriteDefinitionValidator.ValidateConfiguration(overrides.Apply(baseline), label, errors);
+                    var settings = overrides.Apply(baseline);
+                    // A cleared cycle can still inherit a machine. Only full materialization knows the template.
+                    if (overrides.AnimationKeySpecified && overrides.AnimationKey is null && !overrides.AnimationStateMachineKeySpecified)
+                        settings.StartAnimation = false;
+
+                    SpriteDefinitionValidator.ValidateConfiguration(settings, label, errors,
+                        allowInheritedStates: overrides.ValidStates is null ||
+                            (overrides.ValidStates.Count == 0 && !overrides.AnimationStateMachineKeySpecified && overrides.AnimationKey is null));
                 }
             }
 
@@ -256,6 +263,7 @@ public static class SceneDefinitionValidator
     {
         var animationSources = definition.AnimationSources ?? [];
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var machines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < animationSources.Count; i++)
         {
@@ -270,7 +278,7 @@ public static class SceneDefinitionValidator
 
             if (string.IsNullOrWhiteSpace(source.AnimationKey))
                 errors.Add($"{label}: animation key is empty.");
-            else if (!keys.Add(source.AnimationKey))
+            else if (!(source.IsStateMachine ? machines : keys).Add(source.AnimationKey))
                 errors.Add($"{label}: duplicate source for animation '{source.AnimationKey}'.");
 
             errors.AddRange(AuthoringSourceValidation.LocationErrors(

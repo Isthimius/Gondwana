@@ -247,7 +247,7 @@ public sealed partial class AssetRelocationPlan
             SemanticPackPlan.Discover(
                 content.Location,
                 content.Bytes,
-                (location, type, selector) =>
+                (location, type, selector, stateMachine) =>
                 {
                     if (location is not null && _final.TryGetValue(
                             DefinitionReferenceDiscovery.Key(location),
@@ -257,7 +257,7 @@ public sealed partial class AssetRelocationPlan
                     if (location is not null && sourceKeys.Contains(DefinitionReferenceDiscovery.Key(location)))
                         throw new InvalidDataException($"Reference still targets retired resource: {location}.");
 
-                    var external = _scan.Resolve(location, type, selector);
+                    var external = _scan.Resolve(location, type, selector, stateMachine);
                     return (external.Location, external.Bytes);
                 },
                 _ => { },

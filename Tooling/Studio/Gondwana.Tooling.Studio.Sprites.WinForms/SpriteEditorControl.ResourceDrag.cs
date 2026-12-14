@@ -476,7 +476,7 @@ public sealed partial class SpriteEditorControl
             AssetTypes.AnimationDefinition => SingleDeclaredAddress(
                 member,
                 AssetTypes.AnimationDefinition,
-                Document.Definition.AnimationSources.Where(source => string.Equals(
+                Document.Definition.AnimationSources.Where(source => !source.IsStateMachine && string.Equals(
                         source.AnimationKey,
                         member,
                         StringComparison.OrdinalIgnoreCase))
@@ -625,7 +625,7 @@ public sealed partial class SpriteEditorControl
             _loadedAnimationPaths.Add(resource.Path + " :: " + animation.Key);
 
         ClearLoadWarning(
-            Document.Definition.AnimationSources.FirstOrDefault(item =>
+            Document.Definition.AnimationSources.FirstOrDefault(item => !item.IsStateMachine &&
                 string.Equals(item.AnimationKey, animation.Key, StringComparison.OrdinalIgnoreCase)));
 
         foreach (var cached in _animationDefinitions

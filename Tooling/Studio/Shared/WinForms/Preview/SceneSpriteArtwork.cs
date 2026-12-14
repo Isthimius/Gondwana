@@ -57,7 +57,7 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
         if (useAnimation && sprite.AnimationKey is { Length: > 0 } key)
         {
             var source = member?.AnimationSources
-                .Where(item => string.Equals(item.AnimationKey, key, StringComparison.OrdinalIgnoreCase))
+                .Where(item => !item.IsStateMachine && string.Equals(item.AnimationKey, key, StringComparison.OrdinalIgnoreCase))
                 .SingleOrDefault();
 
             if (source is null && sceneAnimation(key) is { } authored && SceneAnimationSource.FirstPreviewFrame(authored.Definition) is

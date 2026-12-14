@@ -69,7 +69,7 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
             SemanticPackPlan.Discover(
                 location,
                 bytes,
-                (target, type, selector) => reader.Resolve(location, target, type, selector),
+                (target, type, selector, stateMachine) => reader.Resolve(location, target, type, selector, stateMachine),
                 reference =>
                 {
                     if (ShowInfo)
@@ -126,6 +126,11 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
     {
         switch (member)
         {
+            case Gondwana.Drawing.Animation.AnimationStateMachineDefinition machine:
+                DefinitionConsole.Heading($"State machine: {identity}");
+                DefinitionConsole.Summary(("Default state", machine.DefaultState), ("States", machine.States.Count),
+                    ("Transitions", machine.Transitions.Count));
+                break;
             case AnimationDefinition animation:
                 PrintAnimation(identity, animation);
                 break;

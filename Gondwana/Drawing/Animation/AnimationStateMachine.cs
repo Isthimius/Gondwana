@@ -89,6 +89,8 @@ public sealed class AnimationStateMachine
             _automatic.Add(group.Key, group.Select(pair => pair.Edge).OrderByDescending(edge => edge.Priority).ToArray());
     }
 
+    internal Gondwana.Serialization.DefinitionProvenance? DefinitionProvenance { get; set; }
+
     internal bool HasAutomaticTransitions => _automatic.Count != 0;
     internal int ParameterCount => _parameters.Count;
 

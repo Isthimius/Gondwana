@@ -12,6 +12,13 @@ internal sealed class ViewerContentCatalog
     {
         internal bool Packed => Entry is not null;
 
+        public bool Equals(Source? other) => other is not null &&
+            StringComparer.OrdinalIgnoreCase.Equals(Path, other.Path) &&
+            StringComparer.OrdinalIgnoreCase.Equals(Entry, other.Entry);
+
+        public override int GetHashCode() => HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(Path),
+            Entry is null ? 0 : StringComparer.OrdinalIgnoreCase.GetHashCode(Entry));
+
         /// <inheritdoc/>
         public override string ToString() => Packed ? $"{Path} :: {Entry}" : Path;
     }
@@ -20,6 +27,7 @@ internal sealed class ViewerContentCatalog
 
     private readonly Dictionary<string, List<Source>> _sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<Source>> _animations = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<Source>> _machines = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<Source>> _sprites = new(StringComparer.OrdinalIgnoreCase);
 
     internal ViewerContentCatalog(string directory, Func<string, AssetsFile> archive)
@@ -75,11 +83,14 @@ internal sealed class ViewerContentCatalog
             }
             else if (type == AssetTypes.AnimationDefinition)
             {
-                var definitions = archive is null
-                    ? AnimationDefinitionSerializer.Instance.LoadAll(source.Path)
-                    : AnimationDefinitionSerializer.Instance.LoadAll(archive, source.Entry!);
+                var document = archive is null
+                    ? AnimationDefinitionSerializer.Instance.LoadDocument(source.Path)
+                    : AnimationDefinitionSerializer.Instance.LoadDocument(archive, source.Entry!);
 
-                foreach (var definition in definitions)
+                foreach (var machine in document.StateMachines)
+                    AddIdentity(_machines, machine.Key, source);
+
+                foreach (var definition in document.Definitions)
                     AddIdentity(_animations, definition.Key, source);
             }
             else
@@ -117,6 +128,7 @@ internal sealed class ViewerContentCatalog
     }
 
     internal Source? Tilesheet(string name) => Select(_sheets, name, "GTS");
+    internal Source? Machine(string key) => Select(_machines, key, "GANI state machine");
     internal Source? Animation(string key) => Select(_animations, key, "GANI");
 
     private static Source? Select(Dictionary<string, List<Source>> index, string key, string format)

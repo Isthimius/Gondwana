@@ -1155,7 +1155,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             }
         }
 
-        foreach (var source in Definition.AnimationSources)
+        foreach (var source in Definition.AnimationSources.Where(item => !item.IsStateMachine))
         {
             if (source.Kind != SceneAnimationSourceKind.LooseDefinitionFile ||
                 string.IsNullOrWhiteSpace(source.GaniPath))
@@ -1226,7 +1226,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             .Cast<string>()
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(key =>
-                Definition.AnimationSources.All(source =>
+                Definition.AnimationSources.All(source => source.IsStateMachine ||
                     !string.Equals(source.AnimationKey, key, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 

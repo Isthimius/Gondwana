@@ -111,6 +111,27 @@ Each subsequently created sprite receives a separate cycle instance and its own 
 
 The template's `Frame` supplies the initial artwork; animation playback may subsequently change it. For cycle registration and playback details, see [[Tile Animation]].
 
+### Sprite states
+
+A template can supply an optional machine binding and starting state. Each sprite gets its own current state, inputs and transition progress. Register the machine and its cycles first. The same API works entirely in C#.
+
+```csharp
+var rooster = SpriteManager.Instance.CreateTemplate("rooster");
+rooster.AnimationStateMachineKey = "rooster.movement";
+rooster.CurrentState = "Idle";
+rooster.StartAnimation = true;
+
+var first = SpriteManager.Instance.CreateSprite(rooster, actorLayer, new Vector2(5, 10));
+var second = SpriteManager.Instance.CreateSprite(rooster, actorLayer, new Vector2(8, 10));
+first.SetState("Walk"); // second stays Idle
+```
+
+Omit `CurrentState` to use the machine's default. With `StartAnimation = false`, a sprite knows its initial state immediately and keeps its starting frame. Calling `TileAnimator.StartAnimation()` starts that state's cycle and enables automatic transitions. Requesting a different state also activates the machine.
+
+A sprite can also carry local state names, for example `door.ConfigureStates(["Open", "Closed"], "Closed")`. These names can coexist with ordinary cycle playback. Changing a local state updates the logical value only. A bound machine supplies its own valid names and cycle mappings.
+
+The base `Tile` animator continues to run cycles and follow `NextCycle` on both scene-layer tiles and sprites. Only a `Sprite` can bind a state machine.
+
 ### Collision settings
 
 Collision profiles are resolved against the destination scene when the sprite is created. If the template does not specify a profile, the manager's default profile is used.

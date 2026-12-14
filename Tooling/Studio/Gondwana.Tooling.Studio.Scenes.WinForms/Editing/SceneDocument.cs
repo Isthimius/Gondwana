@@ -42,7 +42,7 @@ public sealed partial class SceneDocument
         ArgumentException.ThrowIfNullOrWhiteSpace(archivePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
 
-        if (Definition.AnimationSources.Any(source => string.Equals(
+        if (Definition.AnimationSources.Any(source => !source.IsStateMachine && string.Equals(
                 source.AnimationKey,
                 key,
                 StringComparison.OrdinalIgnoreCase)))
@@ -291,7 +291,7 @@ public sealed partial class SceneDocument
         string fullPath = Path.GetFullPath(ganiPath);
         string persisted = MakeReferencePath(fullPath, BaseDirectory);
 
-        var existing = Definition.AnimationSources.FirstOrDefault(source =>
+        var existing = Definition.AnimationSources.FirstOrDefault(source => !source.IsStateMachine &&
             string.Equals(source.AnimationKey, animationKey, StringComparison.OrdinalIgnoreCase));
 
         if (existing is not null &&
@@ -310,7 +310,7 @@ public sealed partial class SceneDocument
         History.RemoveWhere(
             "Remove source",
             Definition.AnimationSources,
-            source =>
+            source => !source.IsStateMachine &&
                 string.Equals(source.AnimationKey, animationKey, StringComparison.OrdinalIgnoreCase));
 
         History.Insert(
@@ -343,7 +343,7 @@ public sealed partial class SceneDocument
         return History.RemoveWhere(
             "Remove animation source",
             Definition.AnimationSources,
-            source =>
+            source => !source.IsStateMachine &&
                 string.Equals(source.AnimationKey, animationKey, StringComparison.OrdinalIgnoreCase)) > 0;
     }
 

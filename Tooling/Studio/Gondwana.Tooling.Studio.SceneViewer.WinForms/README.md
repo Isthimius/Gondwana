@@ -78,6 +78,8 @@ Multiple matching loose definitions fail; multiple matching packed definitions f
 
 The viewer loads the template keys referenced by the selected scene. A declared GSPR source selects an exact loose document or GAF entry and logical member. Without a declared source, the viewer consults its content catalog. It loads required tilesheets and animation cycles before registering templates and finally materializing GSCN. Every sprite starts on the layer that owns its placement. Anonymous and repeated placements each create independent sprites.
 
+GANI cycle keys and state-machine keys are looked up separately. A loose cycle can replace the matching clip inside a packed machine. The viewer gathers source declarations from the scene and its placed templates before resolving machine clips and their tilesheets. The order of entries in `AnimationSources` has no effect on state-machine playback.
+
 ## View Scene from tooling
 
 The reusable GSCN editor's preview toolbar contains **View Scene**. Both the standalone Scene editor and Studio use this command. New or dirty loose documents require confirmation and a successful save through the host's normal save workflow. Canceling or failing to save never launches stale loose content. Packed documents are previewed through temporary snapshots without saving.

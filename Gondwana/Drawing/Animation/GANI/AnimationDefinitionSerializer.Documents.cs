@@ -152,6 +152,9 @@ public sealed partial class AnimationDefinitionSerializer
         var document = ParseDocument(File.ReadAllText(path), path, runtimeOnly);
         document.ReferenceBaseDirectory = Path.GetDirectoryName(path);
 
+        foreach (var machine in document.StateMachines)
+            machine.LoadStamp = new(machine, filePath: path, definitionIdentity: machine.Key, captureBaseline: trackProvenance);
+
         foreach (var definition in document.Definitions)
         {
             definition.Source = AnimationDefinitionSource.LooseDefinitionFile(path);
@@ -205,6 +208,10 @@ public sealed partial class AnimationDefinitionSerializer
         var document = ParseDocument(reader.ReadToEnd(), entryName, runtimeOnly);
         if (!string.IsNullOrWhiteSpace(assetsFile.SourcePath))
             document.ReferenceBaseDirectory = Path.GetDirectoryName(Path.GetFullPath(assetsFile.SourcePath));
+
+        foreach (var machine in document.StateMachines)
+            machine.LoadStamp = new(machine, assetsFilePath: assetsFile.SourcePath, entryName: entryName,
+                definitionIdentity: machine.Key, captureBaseline: trackProvenance);
 
         foreach (var definition in document.Definitions)
         {
@@ -569,7 +576,10 @@ public sealed partial class AnimationDefinitionSerializer
                 ApplyNextCycle(created[i], document.Definitions[i], trackProvenance: trackProvenance);
 
             // Resolve all local and previously registered external cycles before publishing any machine.
-            var machines = document.StateMachines.Select(definition => new AnimationStateMachine(definition)).ToArray();
+            var machines = document.StateMachines.Select(definition => new AnimationStateMachine(definition)
+            {
+                DefinitionProvenance = trackProvenance ? definition.LoadStamp?.Materialized(definition, () => definition) : null
+            }).ToArray();
 
             foreach (var machine in machines)
                 AnimationManager.Instance.RegisterStateMachine(machine);

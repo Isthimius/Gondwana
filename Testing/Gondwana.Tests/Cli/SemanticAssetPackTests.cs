@@ -33,6 +33,45 @@ public sealed partial class SemanticAssetPackTests : IDisposable
         Directory.CreateDirectory(Source);
     }
 
+    [Fact]
+    public void PackInfersAndRelocatesMachineAndClipSourcesWithoutLooseFiles()
+    {
+        Content(explicitSources: false, legacy: false);
+        var machines = new AnimationDefinitionDocument
+        {
+            StateMachines = [new()
+            {
+                Key = "walk0", DefaultState = "Walk", States = [new() { Name = "Walk", AnimationKey = "walk0" }]
+            }]
+        };
+        var animations = AnimationDefinitionSerializer.Instance;
+        animations.SaveDocument(Path.Combine(Source, "machines.gani"), machines);
+        var sprites = SpriteDefinitionSerializer.Instance;
+        string path = Path.Combine(Source, "actors.gspr");
+        var actors = sprites.LoadDocument(path);
+        actors.Definitions[0].AnimationKey = null;
+        actors.Definitions[0].AnimationStateMachineKey = "walk0";
+        actors.Definitions[0].StartAnimation = true;
+        sprites.SaveDocument(path, actors);
+
+        Assert.Equal(0, Run("assets", "pack", Source, Output));
+        Directory.Delete(Source, true);
+        using var archive = AssetsFile.LoadOrCreate(Output);
+        var template = sprites.Load(archive, "actors.gspr", "actors0");
+        var machineSource = Assert.Single(template.AnimationSources);
+        Assert.True(machineSource.IsStateMachine);
+        Assert.Equal("machines.gani", machineSource.AssetEntryName);
+        Assert.Equal("cycles.gani", Assert.Single(animations.LoadDocument(archive, "machines.gani").AnimationSources).AssetEntryName);
+        TilesheetRegistry.Instance.LoadAllFromDefinitionAsset(archive, "tiles.gts");
+        animations.LoadAllCycles(archive, "cycles.gani");
+        animations.LoadAllCycles(archive, "machines.gani");
+        sprites.LoadAllTemplates(archive, "actors.gspr");
+        using var room = SceneDefinitionSerializer.Instance.LoadScene(archive, "worlds.gscn", "world0");
+        var actor = Assert.Single(SpriteManager.Instance.AllSprites);
+        Assert.Equal("Walk", actor.CurrentState);
+        Assert.True(actor.TileAnimator.IsCycling);
+    }
+
     private static void Clear()
     {
         foreach (var sprite in SpriteManager.Instance.AllSprites)

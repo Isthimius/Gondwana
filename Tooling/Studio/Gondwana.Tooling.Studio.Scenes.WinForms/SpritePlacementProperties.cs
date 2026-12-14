@@ -68,8 +68,8 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
     }
 
     IEnumerable<string> IAnimationKeySource.AnimationKeys =>
-        (_template?.AnimationSources.Select(source => source.AnimationKey) ?? [])
-            .Concat(_document.Definition.AnimationSources.Select(source => source.AnimationKey))
+        (_template?.AnimationSources.Where(source => !source.IsStateMachine).Select(source => source.AnimationKey) ?? [])
+            .Concat(_document.Definition.AnimationSources.Where(source => !source.IsStateMachine).Select(source => source.AnimationKey))
             .Concat(_template?.AnimationKey is { } key ? [key] : []);
 
     internal SpriteConfigurationDefinition Effective =>

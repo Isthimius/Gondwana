@@ -24,7 +24,7 @@ public enum SceneAnimationSourceKind
 
 /// <summary>
 /// Describes an authoring-time source for a logical animation key referenced by a GSCN definition.
-/// Runtime scene materialization continues to resolve animations through the cycle registry.
+/// Runtime scene materialization resolves cycles and state machines by key through AnimationManager.
 /// </summary>
 public sealed class SceneAnimationSourceDefinition
 {
@@ -32,8 +32,15 @@ public sealed class SceneAnimationSourceDefinition
     /// Gets or sets the lookup key of the referenced animation.
     /// </summary>
     [Category("Identity")]
-    [Description("Key of the animation cycle that tiles or sprites in this scene use.")]
+    [Description("Logical key of the cycle or sprite state machine in the referenced animation document.")]
     public string AnimationKey { get; set; } = string.Empty;
+
+    /// <summary>True when AnimationKey selects a machine within the GANI document. The default selects a cycle.</summary>
+    [Category("Source")]
+    [DisplayName("State machine")]
+    [Description("True selects a sprite state machine with this key. False selects an animation cycle.")]
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool IsStateMachine { get; set; }
 
     /// <summary>
     /// Gets or sets the kind.

@@ -10,12 +10,20 @@ public sealed class SpriteStateMachine
     private readonly double[] _parameters;
     private long? _evaluatedTick;
 
-    internal SpriteStateMachine(AnimationStateMachine definition, string? initialState)
+    internal SpriteStateMachine(AnimationStateMachine definition, string? initialState, Frame bindingFrame, bool startAnimation)
     {
+        BindingFrame = bindingFrame;
+        StartOnBind = startAnimation;
+        Activated = startAnimation;
         Definition = definition;
         _parameters = new double[definition.ParameterCount];
         _state = definition.GetState(initialState ?? definition.DefaultState);
     }
+
+    internal Frame BindingFrame { get; }
+    internal bool StartOnBind { get; }
+    internal bool Activated { get; set; }
+    internal bool EvaluatesAutomatically => Activated && Definition.HasAutomaticTransitions;
 
     /// <summary>Resolved machine shared by sprites bound to the same definition.</summary>
     public AnimationStateMachine Definition { get; }

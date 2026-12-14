@@ -27,6 +27,36 @@ Use `LoadTemplate(path, key)` for a selected member or `ToTemplate(definition)` 
 
 Load artwork and animation cycles before materializing the templates that refer to them. Templates can be registered before creating any scene. Optional `TilesheetSources` and `AnimationSources` identify loose or packed documents for authoring tools. Runtime validation checks the logical configuration. Authoring validation also checks source metadata. Capture accepts `includeAuthoringReferences`, and materialization accepts `trackProvenance`. Each loaded template tracks its own member identity and source fidelity.
 
+## Sprite state defaults
+
+A template with `AnimationStateMachineKey` uses the registered machine to resolve its states and animations. Register any external cycles, then the machine, then the template. A machine binding and a standalone `AnimationKey` are mutually exclusive.
+
+```json
+{
+  "Key": "rooster",
+  "AnimationStateMachineKey": "rooster.movement",
+  "CurrentState": "Idle",
+  "StartAnimation": true,
+  "AnimationSources": [
+    { "AnimationKey": "rooster.movement", "IsStateMachine": true, "GaniPath": "movement.gani" }
+  ]
+}
+```
+
+`IsStateMachine` selects a machine within the referenced GANI, including a typed entry inside a GAF. Its default is `false`, which selects a cycle. A cycle and a machine may share a logical key. Without a machine, `"ValidStates": ["Open", "Closed"]` supplies the local choices. Omit `CurrentState` to start in the machine default or the first local state. Templates that omit all three state fields use their existing animation settings.
+
+### Loading hand-authored files in game code
+
+You can write these JSON documents in a text editor or generate them with the Core serializers' `SaveDocument` methods. Once the tilesheets are registered, load the files in dependency order. In this example, `movement.gani` contains the machine and the cycles it uses.
+
+```csharp
+AnimationDefinitionSerializer.Instance.LoadAllCycles("movement.gani");
+SpriteDefinitionSerializer.Instance.LoadAllTemplates("roosters.gspr");
+using var farm = SceneDefinitionSerializer.Instance.LoadScene("farm.gscn");
+```
+
+If the machine uses cycles from another GANI, load that file first. The same serializers accept an open `AssetsFile` and an entry name when loading from a GAF. At runtime the logical keys connect the definitions. The source paths are optional authoring metadata.
+
 ## Authoring in Studio and standalone GSPR
 
 The same editor control provides five panes: **Template preview**, **Tilesheets**, **Animations**, **Properties**, and **Validation**. The outer Definition toolbar selects, renames (in a dialog), adds, imports, duplicates and removes definitions.

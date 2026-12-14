@@ -14,6 +14,18 @@ public class SpriteConfigurationDefinition : ISpriteSettings
     /// <summary>The logical key of the registered animation cycle assigned to this sprite, if any.</summary>
     public string? AnimationKey { get; set; }
 
+    /// <summary>Optional key of the registered state machine supplying the valid states.</summary>
+    public string? AnimationStateMachineKey { get; set; }
+
+    /// <summary>Ordered state names when the sprite has no machine binding.</summary>
+    public List<string> ValidStates { get; set; } = [];
+
+    /// <summary>Initial logical state. An omitted value uses the machine default or first local state.</summary>
+    public string? CurrentState { get; set; }
+
+    /// <summary>Omits unused local state names when persisting a template.</summary>
+    public bool ShouldSerializeValidStates() => ValidStates is { Count: > 0 };
+
     /// <summary>Whether the assigned animation should begin playing when materialized.</summary>
     public bool StartAnimation { get; set; }
 

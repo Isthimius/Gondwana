@@ -84,6 +84,9 @@ internal sealed class AssetPreviewSession : IDisposable
                             Packages));
                         content.Metadata = $"{audio.Key} · {sound.Key}\nVolume {sound.Volume:0.##} · Pan {sound.Pan:0.##} · Speed {sound.PlaybackSpeed:0.##}×";
                         break;
+                    case Gondwana.Drawing.Animation.AnimationStateMachineDefinition machine:
+                        content.Metadata = $"{machine.Key} · Default state: {machine.DefaultState}\n{machine.States.Count} states · {machine.Transitions.Count} transitions";
+                        break;
                     case AnimationDefinition animation:
                         LoadAnimation(content, animation);
                         break;
@@ -209,7 +212,7 @@ internal sealed class AssetPreviewSession : IDisposable
                 content.Metadata += "\n" + warning;
         }
 
-        foreach (var reference in scene.AnimationSources)
+        foreach (var reference in scene.AnimationSources.Where(item => !item.IsStateMachine))
         {
             Check();
             var resource = Dependency(
@@ -359,7 +362,7 @@ internal sealed class AssetPreviewSession : IDisposable
 
         if ((sprite.StartAnimation || frame is null) && !string.IsNullOrWhiteSpace(sprite.AnimationKey))
         {
-            var reference = sprite.AnimationSources.SingleOrDefault(source =>
+            var reference = sprite.AnimationSources.SingleOrDefault(source => !source.IsStateMachine &&
                 string.Equals(source.AnimationKey, sprite.AnimationKey, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidDataException($"No authored source for animation '{sprite.AnimationKey}'.");
             var resource = Dependency(

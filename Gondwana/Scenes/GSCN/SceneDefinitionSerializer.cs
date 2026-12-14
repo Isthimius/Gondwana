@@ -177,6 +177,18 @@ public sealed partial class SceneDefinitionSerializer
                 definition.SpriteSources.Add(SceneSpriteSourceDefinition.Packed(key, archive, entry));
         }
 
+        foreach (var key in placements.Select(p => p.Overrides?.AnimationStateMachineKey).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (AnimationManager.Instance.FindStateMachine(key)?.DefinitionProvenance is not { } machineSource)
+                continue;
+
+            var reference = machineSource.FilePath is { } path
+                ? SceneAnimationSourceDefinition.Loose(key, path)
+                : SceneAnimationSourceDefinition.Packed(key, machineSource.AssetsFilePath!, machineSource.AssetEntryName!);
+            reference.IsStateMachine = true;
+            definition.AnimationSources.Add(reference);
+        }
+
         var dependencies = definition.Layers.SelectMany(layer => layer.Tiles)
             .Select(tile => (Sheet: tile.Frame?.Tilesheet, Animation: tile.AnimationKey))
             .Concat(placements.Select(placement => (

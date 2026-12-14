@@ -4,7 +4,7 @@ namespace Gondwana.Tooling.Assets;
 
 internal sealed partial class SemanticPackPlan
 {
-    private Func<AssetLocation?, AssetTypes, string?, string, Entry?>? _referenceResolver;
+    private Func<AssetLocation?, AssetTypes, string?, string, bool, Entry?>? _referenceResolver;
     private string _referenceMember = "";
     private Action<Exception>? _discoveryProblem;
     private Action<string, string, string>? _externalReference;
@@ -21,7 +21,7 @@ internal sealed partial class SemanticPackPlan
     internal static PackDefinitionDocument? Discover(
         AssetLocation owner,
         byte[] bytes,
-        Func<AssetLocation?, AssetTypes, string?, (AssetLocation Location, byte[] Bytes)> resolve,
+        Func<AssetLocation?, AssetTypes, string?, bool, (AssetLocation Location, byte[] Bytes)> resolve,
         Action<DefinitionReference> observe,
         CancellationToken cancellation,
         Action<DefinitionReference?, Exception>? failed = null,
@@ -45,7 +45,7 @@ internal sealed partial class SemanticPackPlan
 
         plan._referenceResolver = (
             location, type, selector,
-            label) =>
+            label, stateMachine) =>
         {
             DefinitionReference? reference = location is null
                 ? null
@@ -58,7 +58,7 @@ internal sealed partial class SemanticPackPlan
 
             try
             {
-                var resolved = resolve(location, type, selector);
+                var resolved = resolve(location, type, selector, stateMachine);
 
                 reference = new(
                     owner,
@@ -70,7 +70,7 @@ internal sealed partial class SemanticPackPlan
                 var target = ReadEntry(resolved.Location, resolved.Location, resolved.Bytes);
                 target.Document?.Validate(resolved.Location.ToString());
 
-                if (selector is not null && !Contains(target, selector))
+                if (selector is not null && !Contains(target, selector, stateMachine))
                     throw new ReferenceInspectionException(
                         ReferenceProblemKind.Missing,
                         $"Missing logical member '{selector}' in {resolved.Location}.");

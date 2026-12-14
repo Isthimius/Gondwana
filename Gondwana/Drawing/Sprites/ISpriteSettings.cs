@@ -16,6 +16,9 @@ internal interface ISpriteSettings
     int NudgeY { get; }
     bool EnableFog { get; }
     string? AnimationKey { get; }
+    string? AnimationStateMachineKey { get; }
+    List<string> ValidStates { get; }
+    string? CurrentState { get; }
     bool StartAnimation { get; }
     string? CollisionProfileName { get; }
     CollisionAdjust? AdjustCollisionArea { get; }
