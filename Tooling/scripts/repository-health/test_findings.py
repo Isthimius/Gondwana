@@ -90,6 +90,33 @@ class FindingsTests(unittest.TestCase):
         partial['latest']['diagnostics']['annotations_complete'] = True
         self.assertEqual(advance([partial], first, 3)['findings'][0]['state'], 'resolved')
 
+    def test_skipped_tests_do_not_create_failures_and_recover_old_findings(self):
+        def scene_viewer(run_id, skipped, other):
+            row = stream(status='passed', run_id=run_id)
+            row['latest']['diagnostics'] = {
+                'warning_annotations': 0, 'annotations_complete': True,
+                'jobs': [{'msbuild': None, 'doxygen': None, 'tests': [{
+                    'suite': 'scene-viewer',
+                    'label': 'Scene Viewer runtime loading and camera tests',
+                    'counts': {'total': 65, 'passed': 60, 'failed': 0,
+                               'skipped': skipped, 'other': other},
+                }]}],
+            }
+            return row
+
+        healthy = scene_viewer(10, 5, 0)
+        self.assertEqual(advance([healthy])['findings'], [])
+
+        # Existing dashboard data incorrectly recorded skips as "other".
+        incorrect = advance([scene_viewer(10, 0, 5)])
+        self.assertEqual(incorrect['findings'][0]['kind'], 'test-failure')
+        self.assertEqual(incorrect['findings'][0]['count'], 5)
+
+        # The next correctly reported passing nightly run resolves it.
+        recovered = advance([scene_viewer(11, 5, 0)], incorrect, 1)
+        self.assertEqual(recovered['findings'][0]['state'], 'resolved')
+        self.assertEqual(recovered['findings'][0]['recovery_run']['id'], 11)
+
     def test_pr_activity_excluded(self):
         row = stream('pr-ci')
         row['group'] = 'Pull request activity'
