@@ -34,6 +34,11 @@ var namespaceGondwana_1_1Drawing_1_1Animation =
       [ "Stopped", "namespaceGondwana_1_1Drawing_1_1Animation.html#afc289ca7ced6e20800ea911f52e12d37ac23e2b09ebe6bf4cb5e2a9abe85c0be2", null ],
       [ "Interrupted", "namespaceGondwana_1_1Drawing_1_1Animation.html#afc289ca7ced6e20800ea911f52e12d37a12c37c4278b8c0db6c2f65052569cd80", null ]
     ] ],
+    [ "AnimationTransitionTiming", "namespaceGondwana_1_1Drawing_1_1Animation.html#a823bde6cfef5dc100b1cdc7943da709c", [
+      [ "Conditional", "namespaceGondwana_1_1Drawing_1_1Animation.html#a823bde6cfef5dc100b1cdc7943da709ca9d3afea73e90192d96dda8d38c87a4fe", null ],
+      [ "Automatic", "namespaceGondwana_1_1Drawing_1_1Animation.html#a823bde6cfef5dc100b1cdc7943da709ca086247a9b57fde6eefee2a0c4752242d", null ],
+      [ "OnCycleEnd", "namespaceGondwana_1_1Drawing_1_1Animation.html#a823bde6cfef5dc100b1cdc7943da709ca75aae1718f4027122453e3f02f4738ba", null ]
+    ] ],
     [ "CycleType", "namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68b", [
       [ "Simple", "namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68ba1fbb1e3943c2c6c560247ac8f9289780", null ],
       [ "Repeating", "namespaceGondwana_1_1Drawing_1_1Animation.html#a4a2eb94d7464720ae3becfd9156ef68baece811c1c51ed3c4d0d8c8d0439d7d1a", null ],

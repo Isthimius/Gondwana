@@ -153,6 +153,11 @@ Enumerations</h2></td></tr>
 <br />
  }</td></tr>
 <tr class="memdesc:a1a9587eaea2ea4c385181ea681a871a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">A comparison applied to one parameter. Numeric operators require a finite Value.  <a href="#a1a9587eaea2ea4c385181ea681a871a7">More...</a><br /></td></tr>
+<tr class="memitem:a823bde6cfef5dc100b1cdc7943da709c" id="r_a823bde6cfef5dc100b1cdc7943da709c"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a823bde6cfef5dc100b1cdc7943da709c">AnimationTransitionTiming</a> { <a class="el" href="#a823bde6cfef5dc100b1cdc7943da709ca9d3afea73e90192d96dda8d38c87a4fe">Conditional</a>
+, <a class="el" href="#a823bde6cfef5dc100b1cdc7943da709ca086247a9b57fde6eefee2a0c4752242d">Automatic</a>
+, <a class="el" href="#a823bde6cfef5dc100b1cdc7943da709ca75aae1718f4027122453e3f02f4738ba">OnCycleEnd</a>
+ }</td></tr>
+<tr class="memdesc:a823bde6cfef5dc100b1cdc7943da709c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Specifies when a state machine evaluates this transition.  <a href="#a823bde6cfef5dc100b1cdc7943da709c">More...</a><br /></td></tr>
 <tr class="memitem:afc289ca7ced6e20800ea911f52e12d37" id="r_afc289ca7ced6e20800ea911f52e12d37"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afc289ca7ced6e20800ea911f52e12d37">AnimationStopReason</a> { <a class="el" href="#afc289ca7ced6e20800ea911f52e12d37a07ca5050e697392c9ed47e6453f1453f">Completed</a>
 , <a class="el" href="#afc289ca7ced6e20800ea911f52e12d37ac23e2b09ebe6bf4cb5e2a9abe85c0be2">Stopped</a>
 , <a class="el" href="#afc289ca7ced6e20800ea911f52e12d37a12c37c4278b8c0db6c2f65052569cd80">Interrupted</a>
@@ -240,6 +245,32 @@ Enumerations</h2></td></tr>
 </table>
 
 <p class="definition">Definition at line <a class="el" href="AnimatorEventArgs_8cs_source.html#l00004">4</a> of file <a class="el" href="AnimatorEventArgs_8cs_source.html">AnimatorEventArgs.cs</a>.</p>
+
+</div>
+</div>
+<a id="a823bde6cfef5dc100b1cdc7943da709c" name="a823bde6cfef5dc100b1cdc7943da709c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a823bde6cfef5dc100b1cdc7943da709c">&#9670;&#160;</a></span>AnimationTransitionTiming</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="#a823bde6cfef5dc100b1cdc7943da709c">Gondwana.Drawing.Animation.AnimationTransitionTiming</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Specifies when a state machine evaluates this transition. </p>
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a823bde6cfef5dc100b1cdc7943da709ca9d3afea73e90192d96dda8d38c87a4fe" name="a823bde6cfef5dc100b1cdc7943da709ca9d3afea73e90192d96dda8d38c87a4fe"></a>Conditional&#160;</td><td class="fielddoc"><p>Evaluate when conditions are present. An edge without conditions is for direct state requests. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a823bde6cfef5dc100b1cdc7943da709ca086247a9b57fde6eefee2a0c4752242d" name="a823bde6cfef5dc100b1cdc7943da709ca086247a9b57fde6eefee2a0c4752242d"></a>Automatic&#160;</td><td class="fielddoc"><p>Evaluate every update, including when there are no conditions. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="a823bde6cfef5dc100b1cdc7943da709ca75aae1718f4027122453e3f02f4738ba" name="a823bde6cfef5dc100b1cdc7943da709ca75aae1718f4027122453e3f02f4738ba"></a>OnCycleEnd&#160;</td><td class="fielddoc"><p>Evaluate when the source state's one-shot cycle completes. </p>
+</td></tr>
+</table>
+
+<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00042">42</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
 
 </div>
 </div>

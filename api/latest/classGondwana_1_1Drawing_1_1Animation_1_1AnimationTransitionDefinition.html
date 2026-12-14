@@ -115,15 +115,17 @@ Properties</h2></td></tr>
 <tr class="memdesc:ad75a71ae231578eff06d004aa79969d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">New logical state.  <br /></td></tr>
 <tr class="memitem:a0b3f46cc48bca718a65f557a947388ed" id="r_a0b3f46cc48bca718a65f557a947388ed"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0b3f46cc48bca718a65f557a947388ed">Priority</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a0b3f46cc48bca718a65f557a947388ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">Higher priority wins. Equal priorities use authored order.  <br /></td></tr>
+<tr class="memitem:ac4569aa7164be9eeb84686bb39896765" id="r_ac4569aa7164be9eeb84686bb39896765"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a823bde6cfef5dc100b1cdc7943da709c">AnimationTransitionTiming</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac4569aa7164be9eeb84686bb39896765">Timing</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:ac4569aa7164be9eeb84686bb39896765"><td class="mdescLeft">&#160;</td><td class="mdescRight">Evaluation timing. The default retains conditional transitions and direct state requests.  <br /></td></tr>
 <tr class="memitem:af15ca9fae595ada29424273ea4390526" id="r_af15ca9fae595ada29424273ea4390526"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationConditionDefinition.html">AnimationConditionDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af15ca9fae595ada29424273ea4390526">Conditions</a> = []<code> [get, set]</code></td></tr>
-<tr class="memdesc:af15ca9fae595ada29424273ea4390526"><td class="mdescLeft">&#160;</td><td class="mdescRight">Automatic selection requires at least one condition. <a class="el" href="namespaceGondwana_1_1Drawing_1_1Direct.html">Direct</a> requests can always select any valid state.  <br /></td></tr>
+<tr class="memdesc:af15ca9fae595ada29424273ea4390526"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inputs that must all match for automatic selection. <a class="el" href="namespaceGondwana_1_1Drawing_1_1Direct.html">Direct</a> requests can always select any valid state.  <br /></td></tr>
 <tr class="memitem:a5deb5fca1605e3157aaf4e53023a749c" id="r_a5deb5fca1605e3157aaf4e53023a749c"><td class="memItemLeft" align="right" valign="top">List&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5deb5fca1605e3157aaf4e53023a749c">AnimationKeys</a> = []<code> [get, set]</code></td></tr>
 <tr class="memdesc:a5deb5fca1605e3157aaf4e53023a749c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ordered logical cycle keys. An empty list selects the destination cycle immediately.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A directed transition whose finite clips run once in the declared order. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00041">41</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00055">55</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="afcd00f642f054cb3be0d83ab080ca5cb" name="afcd00f642f054cb3be0d83ab080ca5cb"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#afcd00f642f054cb3be0d83ab080ca5cb">&#9670;&#160;</a></span>IsPlayableDuration()</h2>
@@ -150,7 +152,7 @@ Properties</h2></td></tr>
 
 <p>Whether a one-shot frame duration spans at least one representable engine tick. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00044">44</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00058">58</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -177,7 +179,7 @@ Properties</h2></td></tr>
 
 <p>Ordered logical cycle keys. An empty list selects the destination cycle immediately. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00063">63</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00081">81</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -201,9 +203,9 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Automatic selection requires at least one condition. <a class="el" href="namespaceGondwana_1_1Drawing_1_1Direct.html">Direct</a> requests can always select any valid state. </p>
+<p>Inputs that must all match for automatic selection. <a class="el" href="namespaceGondwana_1_1Drawing_1_1Direct.html">Direct</a> requests can always select any valid state. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00060">60</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00078">78</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -229,7 +231,7 @@ Properties</h2></td></tr>
 
 <p>Previously accepted logical state. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00051">51</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00065">65</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -255,7 +257,33 @@ Properties</h2></td></tr>
 
 <p>Higher priority wins. Equal priorities use authored order. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00057">57</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00071">71</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="ac4569aa7164be9eeb84686bb39896765" name="ac4569aa7164be9eeb84686bb39896765"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac4569aa7164be9eeb84686bb39896765">&#9670;&#160;</a></span>Timing</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceGondwana_1_1Drawing_1_1Animation.html#a823bde6cfef5dc100b1cdc7943da709c">AnimationTransitionTiming</a> Gondwana.Drawing.Animation.AnimationTransitionDefinition.Timing</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Evaluation timing. The default retains conditional transitions and direct state requests. </p>
+
+<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00075">75</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -281,7 +309,7 @@ Properties</h2></td></tr>
 
 <p>New logical state. </p>
 
-<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00054">54</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AnimationStateMachineDefinition_8cs_source.html#l00068">68</a> of file <a class="el" href="AnimationStateMachineDefinition_8cs_source.html">AnimationStateMachineDefinition.cs</a>.</p>
 
 </div>
 </div>

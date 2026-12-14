@@ -1,5 +1,7 @@
 var NAVTREEINDEX6 =
 {
+"classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingManager.html#aaac4311858b7cf4f498612801ee47597":[1,0,0,6,2,7,3],
+"classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingManager.html#ab60d137d36f15888c56ae46ada79ecd8":[0,0,0,6,3,7,7],
 "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingManager.html#ab60d137d36f15888c56ae46ada79ecd8":[1,0,0,6,2,7,7],
 "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingManager.html#ac5c4c83dd26140b8e33f27db13aacc19":[0,0,0,6,3,7,1],
 "classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingManager.html#ac5c4c83dd26140b8e33f27db13aacc19":[1,0,0,6,2,7,1],
@@ -247,7 +249,5 @@ var NAVTREEINDEX6 =
 "classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abe6cc2ae40b89ec2448711065d4f172c":[1,0,0,6,2,17,7],
 "classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ac390bba823fd40d46c2516c9dc168382":[0,0,0,6,3,17,18],
 "classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#ac390bba823fd40d46c2516c9dc168382":[1,0,0,6,2,17,18],
-"classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#acf4a2ff6040e82f45563929a218e2f17":[0,0,0,6,3,17,3],
-"classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#acf4a2ff6040e82f45563929a218e2f17":[1,0,0,6,2,17,3],
-"classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#adeb285a1ff90fd5c7ba970f1c6c26813":[0,0,0,6,3,17,9]
+"classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#acf4a2ff6040e82f45563929a218e2f17":[0,0,0,6,3,17,3]
 };

@@ -1,5 +1,7 @@
 var NAVTREEINDEX11 =
 {
+"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#adf794732407ec3f35b159ed7a03af185":[1,0,0,6,4,0,2,1],
+"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#ae462af450d9baf4fcc696e4c78955bc1":[0,0,0,6,5,0,2,29],
 "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#ae462af450d9baf4fcc696e4c78955bc1":[1,0,0,6,4,0,2,29],
 "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#aec21db6340cb1d5953c62d659929e3fb":[0,0,0,6,5,0,2,34],
 "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#aec21db6340cb1d5953c62d659929e3fb":[1,0,0,6,4,0,2,34],
@@ -247,7 +249,5 @@ var NAVTREEINDEX11 =
 "classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegistry.html#aeb021f4defac154fb1cc577a81c0feca":[1,0,0,6,4,3,5],
 "classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegistry.html#afbcd5ba6a9d038ce1035553b273d0be5":[0,0,0,6,5,3,2],
 "classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegistry.html#afbcd5ba6a9d038ce1035553b273d0be5":[1,0,0,6,4,3,2],
-"classGondwana_1_1Effects_1_1DisplayEffect.html":[0,0,0,7,0],
-"classGondwana_1_1Effects_1_1DisplayEffect.html":[1,0,0,7,0],
-"classGondwana_1_1Effects_1_1DisplayEffect.html#a0b6af10fa98f0055b0ad073e88e41a77":[0,0,0,7,0,4]
+"classGondwana_1_1Effects_1_1DisplayEffect.html":[0,0,0,7,0]
 };

@@ -14,5 +14,6 @@ var searchData=
   ['audio_11',['Audio',['../namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1ab22f0418e8ac915eb66f829d262d14a2',1,'Gondwana::Assets']]],
   ['audiodefinition_12',['AudioDefinition',['../namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1af70d3c1295240449f0db0efcc4ee7482',1,'Gondwana::Assets']]],
   ['auto_13',['Auto',['../namespaceGondwana_1_1Widgets_1_1Controls.html#a5e584d4499255f2d04d820f96559a2cca06b9281e396db002010bde1de57262eb',1,'Gondwana::Widgets::Controls']]],
-  ['available_14',['Available',['../namespaceGondwana_1_1Diagnostics.html#a70f842f6f4201fc8955dc4f57fefe91aa78945de8de090e90045d299651a68a9b',1,'Gondwana::Diagnostics']]]
+  ['automatic_14',['Automatic',['../namespaceGondwana_1_1Drawing_1_1Animation.html#a823bde6cfef5dc100b1cdc7943da709ca086247a9b57fde6eefee2a0c4752242d',1,'Gondwana::Drawing::Animation']]],
+  ['available_15',['Available',['../namespaceGondwana_1_1Diagnostics.html#a70f842f6f4201fc8955dc4f57fefe91aa78945de8de090e90045d299651a68a9b',1,'Gondwana::Diagnostics']]]
 ];
