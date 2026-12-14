@@ -24,6 +24,15 @@ public sealed class AnimationManager
             _cycles.Remove(cycle.CycleKey);
     }
 
+    private readonly Dictionary<string, AnimationStateMachine> _stateMachines = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets a shared state machine loaded by LoadAllCycles, using its logical GANI key.</summary>
+    public AnimationStateMachine GetStateMachine(string key) =>
+        _stateMachines.TryGetValue(key, out var machine) ? machine :
+            throw new KeyNotFoundException($"No registered animation state machine has key '{key}'.");
+
+    internal void RegisterStateMachine(AnimationStateMachine machine) => _stateMachines[machine.Key] = machine;
+
     private readonly Dictionary<string, Cycle> _cycles = new(StringComparer.OrdinalIgnoreCase);
 
     // Canonical definitions are required by serializers and provenance. Playback callers use
@@ -103,6 +112,7 @@ public sealed class AnimationManager
     /// </summary>
     public void ClearCycles()
     {
+        _stateMachines.Clear();
         var tempCycles = new List<Cycle>(_cycles.Values);
 
         foreach (Cycle cyc in tempCycles)

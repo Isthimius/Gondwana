@@ -258,6 +258,7 @@ public struct FrameSequence : IEnumerable<Frame>
     /// </summary>
     public void Reset()
     {
+        cycleFinished = FrameCount == 0;
         currentFrameIdx = 0;
         curFrameIncrement = 1;
     }

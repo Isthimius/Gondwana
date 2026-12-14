@@ -213,7 +213,17 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets or sets whether animation is paused.
     /// </summary>
-    public virtual bool PauseAnimation { get; set; }
+    public virtual bool PauseAnimation
+    {
+        get;
+        set
+        {
+            if (field && !value)
+                animator?.ResumeClock();
+
+            field = value;
+        }
+    }
 
     /// <summary>
     /// Gets the collision shape associated with this tile.
