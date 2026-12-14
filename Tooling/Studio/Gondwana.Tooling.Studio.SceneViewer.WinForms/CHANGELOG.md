@@ -1,5 +1,7 @@
 # Changelog
 
+As of: 2026-12-14 03:20:48 UTC.
+
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
@@ -12,6 +14,7 @@
 <li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
+<li><a href="#feat">Feat</a></li>
 <li><a href="#refactor">Refactor</a></li>
 </ul>
 </details>
@@ -70,6 +73,11 @@
 
 ## Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
+
+
+
+## Feat
+- **[BREAKING]** Add template-backed scene sprite authoring and previews ([#655](https://github.com/Isthimius/Gondwana/pull/655))
 
 
 

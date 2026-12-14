@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file.
 
+As of: 2026-12-14 03:20:35 UTC.
+
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
@@ -55,12 +57,15 @@ All notable changes to this project will be documented in this file.
 
 ## Added
 - Add manifest-based plugin packaging and discovery (#471, phase 1) ([#568](https://github.com/Isthimius/Gondwana/pull/568))
+- Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
+- Add scene collision editors and improve inspectors and dependency browsing ([#662](https://github.com/Isthimius/Gondwana/pull/662))
 
 
 
 ## Refactoring
 - **[BREAKING]** Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 - **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- **[BREAKING]** Share GANI external sources across definitions and polish editor UX ([#661](https://github.com/Isthimius/Gondwana/pull/661))
 
 
 

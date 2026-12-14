@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file.
 
+As of: 2026-12-14 03:20:37 UTC.
+
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
@@ -15,6 +17,7 @@ All notable changes to this project will be documented in this file.
 <li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
+<li><a href="#feat">Feat</a></li>
 <li><a href="#refactor">Refactor</a></li>
 </ul>
 </details>
@@ -39,6 +42,9 @@ All notable changes to this project will be documented in this file.
 - Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
 - Improve dependency explorer drag-and-drop and archive discovery ([#651](https://github.com/Isthimius/Gondwana/pull/651))
 - Improve authoring UX and workspace responsiveness ([#653](https://github.com/Isthimius/Gondwana/pull/653))
+- Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
+- Open source documents from editor trees ([#659](https://github.com/Isthimius/Gondwana/pull/659))
+- Add scene collision editors and improve inspectors and dependency browsing ([#662](https://github.com/Isthimius/Gondwana/pull/662))
 
 
 
@@ -49,6 +55,8 @@ All notable changes to this project will be documented in this file.
 
 ## Refactoring
 - **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- **[BREAKING]** Remove the GAF cursor asset type ([#660](https://github.com/Isthimius/Gondwana/pull/660))
+- **[BREAKING]** Share GANI external sources across definitions and polish editor UX ([#661](https://github.com/Isthimius/Gondwana/pull/661))
 
 
 
@@ -60,6 +68,11 @@ All notable changes to this project will be documented in this file.
 ## Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 - Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+## Feat
+- **[BREAKING]** Add template-backed scene sprite authoring and previews ([#655](https://github.com/Isthimius/Gondwana/pull/655))
 
 
 

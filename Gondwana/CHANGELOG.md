@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file.
 
+As of: 2026-12-14 03:20:13 UTC.
+
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
@@ -15,6 +17,7 @@ All notable changes to this project will be documented in this file.
 <li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
+<li><a href="#feat">Feat</a></li>
 <li><a href="#refactor">Refactor</a></li>
 </ul>
 </details>
@@ -159,6 +162,8 @@ All notable changes to this project will be documented in this file.
 - Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
 - Introduce reusable SpriteTemplate ([#643](https://github.com/Isthimius/Gondwana/pull/643))
 - Improve authoring UX and workspace responsiveness ([#653](https://github.com/Isthimius/Gondwana/pull/653))
+- Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
+- Add scene collision editors and improve inspectors and dependency browsing ([#662](https://github.com/Isthimius/Gondwana/pull/662))
 
 
 
@@ -180,6 +185,8 @@ All notable changes to this project will be documented in this file.
 - Extract rectangle image-fill rendering ([#636](https://github.com/Isthimius/Gondwana/pull/636))
 - Organize TextBlock layout and reveal partials ([#637](https://github.com/Isthimius/Gondwana/pull/637))
 - Share darkness overlay implementation ([#638](https://github.com/Isthimius/Gondwana/pull/638))
+- **[BREAKING]** Remove the GAF cursor asset type ([#660](https://github.com/Isthimius/Gondwana/pull/660))
+- **[BREAKING]** Share GANI external sources across definitions and polish editor UX ([#661](https://github.com/Isthimius/Gondwana/pull/661))
 
 
 
@@ -191,6 +198,11 @@ All notable changes to this project will be documented in this file.
 ## Maintenance
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 - Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
+
+
+
+## Feat
+- **[BREAKING]** Add template-backed scene sprite authoring and previews ([#655](https://github.com/Isthimius/Gondwana/pull/655))
 
 
 

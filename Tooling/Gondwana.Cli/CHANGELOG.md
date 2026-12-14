@@ -1,6 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+As of: 2026-12-14 03:20:39 UTC.
+
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
@@ -115,11 +117,14 @@ All notable changes to this project will be documented in this file.
 - Harden and polish the command console ([#621](https://github.com/Isthimius/Gondwana/pull/621))
 - Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
 - Improve dependency explorer drag-and-drop and archive discovery ([#651](https://github.com/Isthimius/Gondwana/pull/651))
+- Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
 
 
 
 ## Refactoring
 - **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- **[BREAKING]** Remove the GAF cursor asset type ([#660](https://github.com/Isthimius/Gondwana/pull/660))
+- **[BREAKING]** Share GANI external sources across definitions and polish editor UX ([#661](https://github.com/Isthimius/Gondwana/pull/661))
 
 
 

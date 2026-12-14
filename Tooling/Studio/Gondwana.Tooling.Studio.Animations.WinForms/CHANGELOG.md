@@ -1,5 +1,7 @@
 # Changelog
 
+As of: 2026-12-14 03:20:43 UTC.
+
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
@@ -15,6 +17,7 @@
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
 <li><a href="#other-changes">Other Changes</a></li>
+<li><a href="#feat">Feat</a></li>
 </ul>
 </details>
 </li>
@@ -75,6 +78,8 @@
 - Streamline GSPR authoring and unify resource browsers ([#645](https://github.com/Isthimius/Gondwana/pull/645))
 - Improve file workflows, sprite editing, and theme readability ([#650](https://github.com/Isthimius/Gondwana/pull/650))
 - Improve authoring UX and workspace responsiveness ([#653](https://github.com/Isthimius/Gondwana/pull/653))
+- Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
+- Open source documents from editor trees ([#659](https://github.com/Isthimius/Gondwana/pull/659))
 
 
 
@@ -86,6 +91,7 @@
 ## Refactoring
 - **[BREAKING]** Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 - **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- **[BREAKING]** Share GANI external sources across definitions and polish editor UX ([#661](https://github.com/Isthimius/Gondwana/pull/661))
 
 
 
@@ -107,6 +113,11 @@
 
 ## Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+
+
+
+## Feat
+- **[BREAKING]** Add template-backed scene sprite authoring and previews ([#655](https://github.com/Isthimius/Gondwana/pull/655))
 
 # v2.6.2 - November 03, 2026
 

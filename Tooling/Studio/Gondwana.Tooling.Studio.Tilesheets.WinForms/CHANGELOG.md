@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file.
 
+As of: 2026-12-14 03:20:50 UTC.
+
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
@@ -17,6 +19,7 @@ All notable changes to this project will be documented in this file.
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
 <li><a href="#other-changes">Other Changes</a></li>
+<li><a href="#feat">Feat</a></li>
 </ul>
 </details>
 </li>
@@ -82,6 +85,7 @@ All notable changes to this project will be documented in this file.
 - Streamline GSPR authoring and unify resource browsers ([#645](https://github.com/Isthimius/Gondwana/pull/645))
 - Improve file workflows, sprite editing, and theme readability ([#650](https://github.com/Isthimius/Gondwana/pull/650))
 - Improve authoring UX and workspace responsiveness ([#653](https://github.com/Isthimius/Gondwana/pull/653))
+- Open source documents from editor trees ([#659](https://github.com/Isthimius/Gondwana/pull/659))
 
 
 
@@ -114,6 +118,11 @@ All notable changes to this project will be documented in this file.
 
 ## Other Changes
 - Prepare Oxygen icon assets and attribution infrastructure ([#603](https://github.com/Isthimius/Gondwana/pull/603))
+
+
+
+## Feat
+- **[BREAKING]** Add template-backed scene sprite authoring and previews ([#655](https://github.com/Isthimius/Gondwana/pull/655))
 
 # v2.6.2 - November 03, 2026
 
