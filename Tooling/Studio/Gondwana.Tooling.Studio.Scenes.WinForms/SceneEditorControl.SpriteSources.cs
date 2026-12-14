@@ -183,7 +183,7 @@ public sealed partial class SceneEditorControl
             if (!inherited.Contains(selected) && !scene.Contains(selected))
                 Document.History.Insert("Add scene machine source", sources, sources.Count, selected.ForScene(Document.BaseDirectory));
         }
-        placement.ApplyStates(dialog);
+        placement.ApplyStates(dialog.Selection);
         change.Commit();
     }
 

@@ -27,8 +27,12 @@ public sealed partial class AnimationEditorTests
             doc.History.Undo();
             Assert.Same(original, Assert.Single(doc.StateMachines));
             doc.History.Redo();
-            doc.Save(path);
-            using var reopened = AnimationDocument.Open(path);
+            string external = Path.Combine(root, "external.gani");
+            doc.AddAnimationSource("walk", new(external, Gondwana.Assets.AssetTypes.AnimationDefinition));
+            var destination = Path.Combine(root, "relocated", "machine.gani");
+            doc.Save(destination);
+            using var reopened = AnimationDocument.Open(destination);
+            Assert.Equal(external, Path.GetFullPath(Assert.Single(reopened.AnimationSources).GaniPath!, reopened.BaseDirectory));
             Assert.Equal("Walk", Assert.Single(reopened.StateMachines).DefaultState);
             Assert.Empty(reopened.Definitions);
         }

@@ -309,7 +309,7 @@ public sealed partial class AnimationDocument
             location,
             expected,
             check => AnimationDefinitionSerializer.Instance.SaveDocument(path,
-                new() { Definitions = snapshots, AnimationSources = _animationSources, StateMachines = _stateMachines }, check));
+                new() { Definitions = snapshots, AnimationSources = _animationSources, StateMachines = _stateMachines, ReferenceBaseDirectory = BaseDirectory }, check));
 
         var saved = AnimationDefinitionSerializer.Instance.LoadDocument(path);
         DocumentSourceSave.Verify(location, installed);

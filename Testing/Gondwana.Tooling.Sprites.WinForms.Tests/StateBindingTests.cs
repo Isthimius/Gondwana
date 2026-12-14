@@ -32,6 +32,11 @@ public sealed class StateBindingTests
             Assert.True(reference.IsStateMachine);
             Assert.Equal(machine, StateMachineSource.From(reference, reopened.BaseDirectory));
             Assert.Equal("Walk", reopened.Definition.CurrentState);
+            reopened.Definition.StartAnimation = true;
+            reopened.ApplyStates(null, ["Idle"], "Idle");
+            Assert.False(reopened.Definition.StartAnimation);
+            reopened.History.Undo();
+            Assert.True(reopened.Definition.StartAnimation);
             reopened.AssignAnimation(reopened.Definition, "peck");
             Assert.Null(reopened.Definition.AnimationStateMachineKey);
             reopened.History.Undo();

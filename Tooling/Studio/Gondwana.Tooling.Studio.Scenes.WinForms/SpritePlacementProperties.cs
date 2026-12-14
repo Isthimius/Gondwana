@@ -75,20 +75,28 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
     [Category("Animation")]
     [Description("GANI machine controlling this sprite. Open Placement states in the Sprites pane to change or inherit it.")]
     public string? AnimationStateMachineKey => Effective.AnimationStateMachineKey;
+    public void ResetAnimationStateMachineKey() => Inherit(nameof(AnimationStateMachineKey));
+    public bool ShouldSerializeAnimationStateMachineKey() => IsOverridden(nameof(AnimationStateMachineKey));
 
     [Category("Animation")]
     [Description("Starting state of this placement. A blank value uses the machine default or the first local state.")]
     public string? CurrentState => Effective.CurrentState;
+    public void ResetCurrentState() => Inherit(nameof(CurrentState));
+    public bool ShouldSerializeCurrentState() => IsOverridden(nameof(CurrentState));
 
-    internal void ApplyStates(SpriteStateDialog dialog) => SetOverride(o =>
+    internal void ApplyStates(SpriteStateSelection selection) => SetOverride(o =>
     {
-        o.AnimationStateMachineKey = dialog.Source?.Key;
-        o.AnimationStateMachineKeySpecified = !dialog.InheritMachine;
-        o.CurrentState = dialog.Initial;
-        o.CurrentStateSpecified = !dialog.InheritInitial;
-        o.ValidStates = dialog.LocalNames;
-        if (dialog.Source is not null)
+        var previous = Effective;
+        o.AnimationStateMachineKey = selection.MachineKey;
+        o.AnimationStateMachineKeySpecified = !selection.InheritMachine;
+        o.CurrentState = selection.Initial;
+        o.CurrentStateSpecified = !selection.InheritInitial;
+        o.ValidStates = selection.LocalNames;
+        if (selection.MachineKey is not null || selection.InheritMachine && _template?.AnimationStateMachineKey is not null)
             o.AnimationKeySpecified = false;
+        var effective = o.Apply(_template ?? new SpriteConfigurationDefinition());
+        if (previous.AnimationStateMachineKey is not null && effective.AnimationStateMachineKey is null && effective.AnimationKey is null && effective.StartAnimation)
+            o.StartAnimation = false;
     });
 
     internal SpriteConfigurationDefinition Effective =>
@@ -319,11 +327,12 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
         get => Effective.AnimationKey;
         set
         {
-            bool stop = value is null && StartAnimation;
+            bool bound = Effective.AnimationStateMachineKey is not null;
+            bool stop = value is null && !bound && StartAnimation;
             SetOverride(o =>
             {
                 o.AnimationKey = value;
-                if (value is not null && o.AnimationStateMachineKeySpecified)
+                if (value is not null && bound)
                 {
                     o.AnimationStateMachineKeySpecified = false;
                     o.CurrentStateSpecified = false;
@@ -481,6 +490,12 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
                 case nameof(Frame):
                     overrides.FrameSpecified = false;
                     break;
+                case nameof(CurrentState):
+                    overrides.CurrentStateSpecified = false;
+                    break;
+                case nameof(AnimationStateMachineKey):
+                    overrides.AnimationStateMachineKeySpecified = false;
+                    break;
                 case nameof(AnimationKey):
                     overrides.AnimationKeySpecified = false;
                     break;
@@ -551,6 +566,8 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
         nameof(NudgeX) or
         nameof(NudgeY) or
         nameof(EnableFog) or
+        nameof(CurrentState) or
+        nameof(AnimationStateMachineKey) or
         nameof(AnimationKey) or
         nameof(StartAnimation) or
         nameof(CollisionProfileName) or
@@ -573,6 +590,8 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
         return name switch
         {
             nameof(Frame) => overrides.FrameSpecified,
+            nameof(CurrentState) => overrides.CurrentStateSpecified,
+            nameof(AnimationStateMachineKey) => overrides.AnimationStateMachineKeySpecified,
             nameof(AnimationKey) => overrides.AnimationKeySpecified,
             nameof(CollisionProfileName) => overrides.CollisionProfileNameSpecified,
             nameof(AdjustCollisionArea) => overrides.AdjustCollisionAreaSpecified,

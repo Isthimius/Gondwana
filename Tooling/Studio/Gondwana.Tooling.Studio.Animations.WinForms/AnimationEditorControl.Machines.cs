@@ -26,8 +26,18 @@ public sealed partial class AnimationEditorControl
         }
 
         foreach (var key in machine.Transitions.SelectMany(t => t.AnimationKeys).Distinct(StringComparer.OrdinalIgnoreCase))
-            if (cycles.TryGetValue(key, out var clip) && clip.Definition.CycleType != CycleType.Simple)
+        {
+            if (!cycles.TryGetValue(key, out var clip))
+                continue;
+            if (clip.Definition.CycleType != CycleType.Simple)
                 yield return $"Transition clip '{key}' on '{machine.Key}' must be a Simple cycle.";
+            for (int i = 0; i < clip.Definition.Frames.Count; i++)
+            {
+                double seconds = clip.Definition.Frames[i].DurationSeconds ?? clip.Definition.ThrottleTime;
+                if (!AnimationTransitionDefinition.IsPlayableDuration(seconds))
+                    yield return $"Transition clip '{key}', frame {i + 1} on '{machine.Key}' needs a positive playable duration.";
+            }
+        }
     }
 
     private void ShowMachines()

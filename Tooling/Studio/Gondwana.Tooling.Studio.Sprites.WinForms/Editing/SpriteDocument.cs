@@ -24,6 +24,8 @@ public sealed partial class SpriteDocument
             }
             History.Set("Use state machine", () => sprite.AnimationKey, v => sprite.AnimationKey = v, null);
         }
+        else if (sprite.AnimationStateMachineKey is not null && sprite.AnimationKey is null)
+            History.Set("Clear animation startup", () => sprite.StartAnimation, v => sprite.StartAnimation = v, false);
         History.Set("Bind state machine", () => sprite.AnimationStateMachineKey, v => sprite.AnimationStateMachineKey = v, machine?.Key);
         if (!sprite.ValidStates.SequenceEqual(names))
             History.Set("Set local states", () => sprite.ValidStates, v => sprite.ValidStates = v, names.ToList());

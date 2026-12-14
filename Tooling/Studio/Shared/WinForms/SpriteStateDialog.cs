@@ -6,6 +6,8 @@ using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
+internal sealed record SpriteStateSelection(string? MachineKey, bool InheritMachine, List<string>? LocalNames, string? Initial, bool InheritInitial);
+
 /// <summary>Edits an initial state with the same source identity and inheritance rules in both hosts.</summary>
 internal sealed class SpriteStateDialog : Form
 {
@@ -31,6 +33,7 @@ internal sealed class SpriteStateDialog : Form
     internal bool InheritMachine => Equals(_machine.SelectedItem, Inherit);
     internal bool InheritInitial => Equals(_initial.SelectedItem, Inherit);
     internal string? Initial => _initial.SelectedItem as string;
+    internal SpriteStateSelection Selection => new(Source?.Key, InheritMachine, LocalNames, Initial, InheritInitial);
     internal List<string>? LocalNames => _names.ReadOnly ? null : [.. Names()];
 
     internal SpriteStateDialog(AssetPackageCatalog packages, string directory, IEnumerable<StateMachineSource> sources,

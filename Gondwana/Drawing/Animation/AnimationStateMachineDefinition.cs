@@ -40,6 +40,13 @@ public sealed class AnimationStateDefinition
 /// <summary>A directed transition whose finite clips run once in the declared order.</summary>
 public sealed class AnimationTransitionDefinition
 {
+    /// <summary>Whether a one-shot frame duration spans at least one representable engine tick.</summary>
+    public static bool IsPlayableDuration(double seconds)
+    {
+        double ticks = seconds * Timers.HighResTimer.TicksPerSecond;
+        return double.IsFinite(ticks) && ticks >= 1 && ticks < long.MaxValue;
+    }
+
     /// <summary>Previously accepted logical state.</summary>
     public string From { get; set; } = string.Empty;
 
