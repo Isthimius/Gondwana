@@ -37,6 +37,20 @@ public sealed class AnimationStateDefinition
     public string? AnimationKey { get; set; }
 }
 
+/// <summary>Specifies when a state machine evaluates this transition.</summary>
+[Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
+public enum AnimationTransitionTiming
+{
+    /// <summary>Evaluate when conditions are present. An edge without conditions is for direct state requests.</summary>
+    Conditional,
+
+    /// <summary>Evaluate every update, including when there are no conditions.</summary>
+    Automatic,
+
+    /// <summary>Evaluate when the source state's one-shot cycle completes.</summary>
+    OnCycleEnd
+}
+
 /// <summary>A directed transition whose finite clips run once in the declared order.</summary>
 public sealed class AnimationTransitionDefinition
 {
@@ -56,7 +70,11 @@ public sealed class AnimationTransitionDefinition
     /// <summary>Higher priority wins. Equal priorities use authored order.</summary>
     public int Priority { get; set; }
 
-    /// <summary>Automatic selection requires at least one condition. Direct requests can always select any valid state.</summary>
+    /// <summary>Evaluation timing. The default retains conditional transitions and direct state requests.</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public AnimationTransitionTiming Timing { get; set; }
+
+    /// <summary>Inputs that must all match for automatic selection. Direct requests can always select any valid state.</summary>
     public List<AnimationConditionDefinition> Conditions { get; set; } = [];
 
     /// <summary>Ordered logical cycle keys. An empty list selects the destination cycle immediately.</summary>

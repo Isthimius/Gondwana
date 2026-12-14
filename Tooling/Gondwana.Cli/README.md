@@ -234,7 +234,7 @@ gondwana import convert ./Tiled/world.tmx -o ./Assets --format tiled.tmx --overw
 Both analysis and conversion require a source file and an explicit
 `-o|--output` directory. The provider is selected by source extension unless
 `--format` specifies an ID listed by `import formats`. Supported sources are
-Tiled TSX/TMX, Godot 3/4 text TileSets and Godot 4 tile scenes, and Aseprite.
+Tiled TSX/TMX, Godot 3/4 text TileSets and sprite actor scenes (GTS/GANI/GSPR), Godot 4 tile scenes, and Aseprite.
 See [External Asset Importing](../../docs/wiki/External-Asset-Importing.md)
 for conversion limitations.
 

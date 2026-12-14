@@ -70,6 +70,12 @@ internal sealed class AnimationPreviewControl : Control
     /// </summary>
     public event EventHandler? CurrentFrameChanged;
 
+    internal event EventHandler? CycleCompleted
+    {
+        add => _playback.Completed += value;
+        remove => _playback.Completed -= value;
+    }
+
     /// <summary>Occurs when playback starts or stops, including automatic stops.</summary>
     public event EventHandler? PlaybackChanged;
 

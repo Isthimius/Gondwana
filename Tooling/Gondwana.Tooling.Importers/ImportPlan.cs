@@ -1,5 +1,6 @@
 using System.Text;
 using Gondwana.Audio.GSND;
+using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
@@ -66,13 +67,28 @@ public sealed class ImportPlan(ExternalImportRequest request)
         ArgumentNullException.ThrowIfNull(definition);
         definition.Source = AnimationDefinitionSource.Generated();
 
-        AddNative(
-            filename,
-            "GANI",
-            definition,
-            member => member.Key,
-            members => AnimationDefinitionSerializer.Instance.ValidateDocument(new() { Definitions = members }),
-            members => AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = members }));
+        AnimationOutputFor(filename).Document.Definitions.Add(definition);
+    }
+
+    /// <summary>Adds a machine to the GANI containing its cycles.</summary>
+    public void Add(string filename, AnimationStateMachineDefinition machine)
+    {
+        ArgumentNullException.ThrowIfNull(machine);
+        AnimationOutputFor(filename).Document.StateMachines.Add(machine);
+    }
+
+    private AnimationOutput AnimationOutputFor(string filename)
+    {
+        var path = OutputPath(filename);
+        var output = _planned.OfType<AnimationOutput>().FirstOrDefault(item => StringComparer.OrdinalIgnoreCase.Equals(item.Path, path));
+
+        if (output is null)
+        {
+            output = new AnimationOutput(path);
+            _planned.Add(output);
+        }
+
+        return output;
     }
 
     /// <summary>Adds a scene member to the output document at the provider-chosen filename.</summary>
@@ -197,6 +213,8 @@ public sealed class ImportPlan(ExternalImportRequest request)
         /// <summary>Gets all logical identities in member order.</summary>
         public abstract IReadOnlyList<string> Identities { get; }
 
+        public virtual IEnumerable<(string Kind, string Key)> RegistryKeys => Identities.Select(key => (Kind, key));
+
         /// <summary>Validates the complete output.</summary>
         /// <returns>Validation diagnostics.</returns>
         public abstract IReadOnlyList<string> Validate();
@@ -204,6 +222,17 @@ public sealed class ImportPlan(ExternalImportRequest request)
         /// <summary>Serializes the completed output once.</summary>
         /// <returns>The bytes to stage.</returns>
         public abstract byte[] Serialize();
+    }
+
+    private sealed class AnimationOutput(string path) : PlannedOutput(path, "GANI")
+    {
+        internal AnimationDefinitionDocument Document { get; } = new();
+        internal static IEnumerable<(string Kind, string Key)> Members(AnimationDefinitionDocument document) =>
+            document.Definitions.Select(d => ("GANI", d.Key)).Concat(document.StateMachines.Select(m => ("StateMachine", m.Key)));
+        public override IEnumerable<(string Kind, string Key)> RegistryKeys => Members(Document);
+        public override IReadOnlyList<string> Identities => RegistryKeys.Select(m => m.Key).ToArray();
+        public override IReadOnlyList<string> Validate() => AnimationDefinitionSerializer.Instance.ValidateDocument(Document);
+        public override byte[] Serialize() => Encoding.UTF8.GetBytes(AnimationDefinitionSerializer.Instance.ToDocumentJson(Document));
     }
 
     private sealed class RawOutput(
@@ -282,8 +311,8 @@ public sealed class ImportPlan(ExternalImportRequest request)
             if (!paths.Add(artifact.OutputPath))
                 Report(ExternalImportSeverity.Error, "output.duplicate", $"Duplicate output: {artifact.OutputPath}");
 
-            foreach (var key in artifact.LogicalKeys)
-                if (!keys.Add(RegistryIdentity(artifact.Kind, key)))
+            foreach (var (kind, key) in output.RegistryKeys)
+                if (!keys.Add(RegistryIdentity(kind, key)))
                     Report(
                         ExternalImportSeverity.Error,
                         "key.duplicate",
@@ -320,7 +349,7 @@ public sealed class ImportPlan(ExternalImportRequest request)
     }
 
     private static string RegistryIdentity(string kind, string key) =>
-        kind + ":" + (kind == "GSPR" ? key.ToUpperInvariant() : key);
+        kind + ":" + (kind is "GSPR" or "StateMachine" ? key.ToUpperInvariant() : key);
 
     private void CheckExistingKeys(HashSet<string> plannedKeys, CancellationToken token)
     {
@@ -340,17 +369,17 @@ public sealed class ImportPlan(ExternalImportRequest request)
                     continue;
 
                 var kind = Path.GetExtension(file).TrimStart('.').ToUpperInvariant();
-                IEnumerable<string> existingKeys;
+                IEnumerable<(string Kind, string Key)> existingKeys;
 
                 try
                 {
                     existingKeys = kind switch
                     {
-                        "GTS" => TilesheetDefinitionSerializer.Instance.LoadAll(file).Select(member => member.Name),
-                        "GANI" => AnimationDefinitionSerializer.Instance.LoadAll(file).Select(member => member.Key),
-                        "GSCN" => SceneDefinitionSerializer.Instance.LoadAll(file).Select(member => member.ID),
-                        "GSPR" => SpriteDefinitionSerializer.Instance.LoadAll(file).Select(member => member.Key),
-                        "GSND" => AudioDefinitionSerializer.Instance.LoadAll(file).Select(member => member.Key),
+                        "GTS" => TilesheetDefinitionSerializer.Instance.LoadAll(file).Select(member => (kind, member.Name)),
+                        "GANI" => AnimationOutput.Members(AnimationDefinitionSerializer.Instance.LoadDocument(file)),
+                        "GSCN" => SceneDefinitionSerializer.Instance.LoadAll(file).Select(member => (kind, member.ID)),
+                        "GSPR" => SpriteDefinitionSerializer.Instance.LoadAll(file).Select(member => (kind, member.Key)),
+                        "GSND" => AudioDefinitionSerializer.Instance.LoadAll(file).Select(member => (kind, member.Key)),
                         _ => []
                     };
                 }
@@ -365,12 +394,12 @@ public sealed class ImportPlan(ExternalImportRequest request)
                     continue;
                 }
 
-                foreach (var key in existingKeys)
-                    if (plannedKeys.Contains(RegistryIdentity(kind, key)))
+                foreach (var (registry, key) in existingKeys)
+                    if (plannedKeys.Contains(RegistryIdentity(registry, key)))
                         Report(
                             ExternalImportSeverity.Error,
                             "key.exists",
-                            $"Logical key {kind}:{key} already exists in {file}.");
+                            $"Logical key {registry}:{key} already exists in {file}.");
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

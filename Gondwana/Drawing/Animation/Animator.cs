@@ -241,7 +241,7 @@ public class Animator : IDisposable
 
         if (machine is not null)
         {
-            if (completed && machine.IsTransitioning)
+            if (completed && (machine.IsTransitioning || machine.CompleteStateCycle()))
                 return PlayStateCycle(machine.TakeNextCycle(), LastTick);
 
             return false;

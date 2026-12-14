@@ -47,6 +47,17 @@ internal static class AnimationStateMachineValidator
 
             string edge = $"{label}, transition '{transition.From}' to '{transition.To}'";
 
+            if (!Enum.IsDefined(transition.Timing))
+                yield return $"{edge} has an unsupported transition timing.";
+
+            if (transition.Timing == AnimationTransitionTiming.OnCycleEnd)
+            {
+                var state = machine.States!.First(s => s is not null && StringComparer.OrdinalIgnoreCase.Equals(s.Name, transition.From));
+
+                if (state.AnimationKey is not { } key || (cycles is not null && cycles.TryGetValue(key, out var type) && type != CycleType.Simple))
+                    yield return $"{edge} requires a Simple cycle on its source state.";
+            }
+
             if (!targets.Add(transition.To))
                 yield return $"{edge} is duplicated.";
 

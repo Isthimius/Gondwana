@@ -1,0 +1,64 @@
+[gd_scene load_steps=9 format=2]
+
+[ext_resource type="Texture" path="res://atlas.png" id=1]
+
+[sub_resource type="Animation" id=1]
+length = 0.5
+loop = true
+tracks/0/type = "value"
+tracks/0/path = NodePath("Art:frame")
+tracks/0/interp = 1
+tracks/0/keys = {
+"times": PoolRealArray(0),
+"transitions": PoolRealArray(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id=2]
+length = 0.5
+loop = false
+tracks/0/type = "value"
+tracks/0/path = NodePath("Art:frame")
+tracks/0/interp = 1
+tracks/0/keys = {
+"times": PoolRealArray(0, 0.125, 0.25, 0.375),
+"transitions": PoolRealArray(1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3]
+}
+
+[sub_resource type="AnimationNodeAnimation" id=3]
+animation = "idle"
+
+[sub_resource type="AnimationNodeAnimation" id=4]
+animation = "swing"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id=5]
+advance_condition = "hit"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id=6]
+auto_advance = true
+switch_mode = 2
+
+[sub_resource type="AnimationNodeStateMachine" id=8]
+states/idle/node = SubResource(3)
+states/swing/node = SubResource(4)
+transitions = ["idle", "swing", SubResource(5), "swing", "idle", SubResource(6)]
+start_node = "idle"
+
+[node name="Actor" type="Node2D"]
+
+[node name="Art" type="Sprite" parent="."]
+texture = ExtResource(1)
+hframes = 4
+vframes = 2
+
+[node name="Player" type="AnimationPlayer" parent="."]
+anims/idle = SubResource(1)
+anims/swing = SubResource(2)
+
+[node name="Tree" type="AnimationTree" parent="."]
+tree_root = SubResource(8)
+anim_player = NodePath("../Player")
+active = true

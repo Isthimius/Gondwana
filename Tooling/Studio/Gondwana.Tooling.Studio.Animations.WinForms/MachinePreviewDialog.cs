@@ -22,6 +22,8 @@ internal sealed class MachinePreviewDialog : Form
     private readonly Queue<string> _pending = new();
     private readonly Dictionary<string, double> _inputs = new(StringComparer.OrdinalIgnoreCase);
     private bool _transitionClip;
+    private bool _stateCycleEnded;
+    private readonly System.Windows.Forms.Timer _automatic = new() { Interval = 30 };
     private string _current;
     private int _generation;
 
@@ -48,19 +50,34 @@ internal sealed class MachinePreviewDialog : Form
             Controls.Add(ParameterBar());
 
         Controls.Add(stateBar);
-        _preview.PlaybackChanged += (_, _) =>
+        _preview.CycleCompleted += (_, _) =>
         {
-            if (_preview.IsPlaying || !_transitionClip || !IsHandleCreated || Disposing)
+            if (!IsHandleCreated || Disposing)
                 return;
 
             int generation = _generation;
             BeginInvoke(() =>
             {
-                if (!IsDisposed && !Disposing && generation == _generation && _transitionClip)
+                if (IsDisposed || Disposing || generation != _generation)
+                    return;
+
+                if (_transitionClip)
                     PlayNext();
+                else
+                {
+                    _stateCycleEnded = true;
+                    Advance(onlyCompletion: true);
+                }
             });
         };
-        Shown += (_, _) => PlayNext();
+        _automatic.Tick += (_, _) => Advance(onlyCompletion: false);
+        Shown += (_, _) =>
+        {
+            PlayNext();
+
+            if (_machine.Transitions.Any(t => t.Timing == AnimationTransitionTiming.Automatic))
+                _automatic.Start();
+        };
         ToolingAppearance.Apply(this);
     }
 
@@ -93,17 +110,25 @@ internal sealed class MachinePreviewDialog : Form
                 AnimationParameterKind.Boolean => boolean.Checked ? 1 : 0,
                 _ => (double)numeric.Value
             };
-            var edge = _machine.Transitions.Where(t => Same(t.From, _current) && !Same(t.To, _current) &&
-                    t.Conditions.Count > 0 && t.Conditions.All(c => c.MatchesInput(_inputs.GetValueOrDefault(c.Parameter))))
-                .OrderByDescending(t => t.Priority).FirstOrDefault();
-            if (edge is null)
-                return;
-
-            foreach (var condition in edge.Conditions.Where(c => c.Comparison == AnimationComparison.Triggered))
-                _inputs[condition.Parameter] = 0;
-
-            SelectState(edge.To);
+            Advance(onlyCompletion: false);
         }
+    }
+
+    private void Advance(bool onlyCompletion)
+    {
+        var edge = _machine.Transitions.Where(t => Same(t.From, _current) && !Same(t.To, _current) &&
+                (t.Timing == AnimationTransitionTiming.OnCycleEnd ? _stateCycleEnded :
+                    !onlyCompletion && (t.Timing == AnimationTransitionTiming.Automatic || t.Conditions.Count > 0)) &&
+                t.Conditions.All(c => c.MatchesInput(_inputs.GetValueOrDefault(c.Parameter))))
+            .OrderByDescending(t => t.Priority).FirstOrDefault();
+
+        if (edge is null)
+            return;
+
+        foreach (var condition in edge.Conditions.Where(c => c.Comparison == AnimationComparison.Triggered))
+            _inputs[condition.Parameter] = 0;
+
+        SelectState(edge.To);
     }
 
     private static bool Same(string left, string right) => StringComparer.OrdinalIgnoreCase.Equals(left, right);
@@ -120,6 +145,7 @@ internal sealed class MachinePreviewDialog : Form
         foreach (var clip in edge?.AnimationKeys ?? [])
             _pending.Enqueue(clip);
 
+        _stateCycleEnded = false;
         _current = next.Name;
         _states.SelectedItem = _current;
         PlayNext();
@@ -186,6 +212,7 @@ internal sealed class MachinePreviewDialog : Form
     {
         if (disposing)
         {
+            _automatic.Dispose();
             _generation++;
             _transitionClip = false;
             _preview.Pause();

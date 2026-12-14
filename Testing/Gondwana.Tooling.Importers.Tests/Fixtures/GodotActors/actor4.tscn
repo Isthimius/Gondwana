@@ -1,0 +1,43 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Texture2D" path="res://atlas.png" id="1"]
+[ext_resource type="AnimationLibrary" path="res://moves.tres" id="2"]
+
+[sub_resource type="AnimationNodeAnimation" id="3"]
+animation = &"moves/idle"
+
+[sub_resource type="AnimationNodeAnimation" id="4"]
+animation = &"moves/swing"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="5"]
+advance_mode = 2
+advance_condition = &"hit"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="6"]
+advance_mode = 2
+switch_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="7"]
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachine" id="8"]
+states/idle/node = SubResource("3")
+states/swing/node = SubResource("4")
+transitions = ["Start", "idle", SubResource("7"), "idle", "swing", SubResource("5"), "swing", "idle", SubResource("6")]
+
+[node name="Actor" type="Node2D"]
+
+[node name="Art" type="Sprite2D" parent="."]
+texture = ExtResource("1")
+hframes = 4
+vframes = 2
+
+[node name="Player" type="AnimationPlayer" parent="."]
+libraries = {
+&"moves": ExtResource("2")
+}
+
+[node name="Tree" type="AnimationTree" parent="."]
+tree_root = SubResource("8")
+anim_player = NodePath("../Player")
+active = true

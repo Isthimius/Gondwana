@@ -1,9 +1,9 @@
 # External Asset Importing
 
-Gondwana Studio and the Gondwana CLI can import supported Godot 3.x and Godot 4.x TileSets, Godot 4 tile scenes, Tiled TMX/TSX
+Gondwana Studio and the Gondwana CLI can import supported Godot 3.x and Godot 4.x TileSets and sprite actors, Godot 4 tile scenes, Tiled TMX/TSX
 content, and Aseprite sprites into native Gondwana authoring formats.
 Import is a one-time conversion, not live foreign-format runtime support.
-Games load ordinary GTS, GANI and GSCN files through existing serializers.
+Games load ordinary GTS, GANI, GSPR and GSCN files through existing serializers.
 Godot, Tiled and Aseprite do not need to be installed.
 
 ## Workflow
@@ -25,7 +25,7 @@ if recovery fails, the error identifies the staging directory containing backups
 This is not a transaction against external applications editing the same files.
 
 Successful import refreshes the working-directory browser, logs generated paths,
-and opens the primary GSCN or GTS document. Existing open documents retain Studio's
+and opens the primary scene, sprite template or tilesheet document. Existing open documents retain Studio's
 normal activation behavior; import does not discard unsaved editor changes.
 
 ## Command-line workflow
@@ -51,6 +51,7 @@ errors return exit code 1.
 | --- | --- | --- |
 | Godot 3.x TileSet (`format=2`) | Text .tres resources, single tiles, atlas tiles, underlying autotile atlas geometry, multiple tile IDs/textures, region offsets, tile sizes and spacing → grouped GTS | No binary .res or .tscn scenes. Autotile bitmask/priority/fallback/icon-selection semantics are not preserved. Collision, navigation, occlusion, materials, normal maps, modulation, offsets, z-index and unfamiliar metadata are diagnosed and omitted. No GANI is generated; AnimatedTexture traversal is unsupported. |
 | Godot 4 `.tres` TileSet | Text atlas sources, multiple images, margins/separation, single- and multi-cell atlas tiles, sparse atlas diagnostics, animation layout/speed/per-frame durations → grouped GTS/GANI | No `.res` or scene collections; use the `.tscn` provider for tile scenes. Multi-cell tiles become named regions containing their full atlas rectangles; animation frames have distinct regions when needed. Alternatives, TileData, terrain, polygons, navigation, proxies and custom metadata are diagnosed and omitted. Random animation starts warn. |
+| Godot 3 / 4 `.tscn` sprite actor | One sheet-backed `Sprite` / `Sprite2D`, an `AnimationPlayer` and a flat `AnimationTree` state machine → GTS, GANI and GSPR | Supports discrete and linear integer `frame` tracks, forward loops, direct and automatic transitions. Crossfades, blends, expressions and synchronized transitions require baking or simplification. |
 | Godot 4 `.tscn` tile scene | Legacy TileMap (`format = 2` cell data) and TileMapLayer (version 0 byte records), external `.tres` and embedded TileSets, multiple atlas sources, animations, negative coordinates, integer translations, visibility, layer order, H/V/transpose flags → GSCN plus one grouped GTS and GANI per atlas source | Orthogonal cells only. A plain Node root and Node2D translation/visibility/z-order ancestors are supported. Nontrivial transforms, Y sorting, proxies, alternatives, undeclared tiles, incompatible artwork dimensions, transposed rectangular tiles with mixed-parity dimensions (which require half-pixel anchoring), and unsupported tile ancestors block import. No general scene conversion or scene instancing. Scripts, cameras, physics, navigation, terrain rules and appearance overrides are diagnosed and omitted. |
 | Tiled `.tsx` | Single image atlas, margin/spacing, exact RGB mask, looping tile animations with millisecond timing → GTS/GANI | No image collections or per-tile subrectangles. Embedded atlas images with base64 data (optionally zlib/gzip-compressed) are decoded and written as PNG outputs. Nonzero tile offsets still require TMX context. Wang/terrain, properties, and transformation metadata warn and are omitted. A single unrotated rectangular collision object per tile becomes GTS frame collision metadata; unsupported or ambiguous shapes warn and are omitted. |
 | Tiled `.tmx` | Finite and chunked orthogonal/isometric maps normalized into finite GSCN layers, single-rectangle tileset collisions, external/embedded atlas tilesets grouped into one GTS document per map, multiple tilesets in one layer, sparse empty cells, visibility/order, integer pixel offsets, equal-axis parallax, animation references, all eight H/V/diagonal tile orientations → GSCN plus GTS/GANI | No staggered, hexagonal or oblique maps. Tiled's infinite flag affects only source layout, never Gondwana wrapping or dynamic allocation. H/V/diagonal flags become native TileTransform placements. The retained hex-only 120-degree bit is cleared with a warning on supported maps. Oversized atlas frames are mapped to GTS region overhang (top/right, with bottom-left tile-layer anchoring), subject to the current render-query culling fringe; tilesets using `tilerendersize="grid"` instead draw at map-cell size. Smaller-than-cell frames, drawing offsets requiring negative overhang and grid `preserve-aspect-fit` are unsupported. Representable drawing offsets are preserved as top/bottom/left/right OH. Object/image layers are omitted with warnings; opacity/tint/blend modes are omitted with warnings. Unequal-axis parallax warns and defaults to 1. |
@@ -192,15 +193,37 @@ dummy Godot project file is not required.
 
 A physical native output file contains a `Definitions` document. Each member has its own logical identity (`Name` for GTS, `Key` for GANI/GSPR/GSND, and `ID` for GSCN). The Studio preview lists all identities beside the single output path. The shared pipeline collects typed members, validates complete documents using the core serializers, and serializes each document once before transactional staging.
 
-Grouping is chosen by each provider's output filenames. Aseprite groups tags from a sprite into one GANI document. Tiled groups tile animations from a tileset into `<tileset-basename>-animations.gani`; TMX scene references retain each animation key while sharing that path. A TMX map's GTS definitions share one physical document while standalone TSX imports remain single-member. Godot 4 groups animations per atlas source into `<source-basename>-animations.gani`. Godot 3 and 4 group all GTS members from the same source TileSet into one physical GTS document, and TMX produces one GSCN per map. The pipeline also accepts grouped GSPR template definitions, GSND resources, and scene or tilesheet collections from providers; the current external converters do not invent sprite, audio, or scene-collection features.
+Grouping is chosen by each provider's output filenames. Aseprite groups tags from a sprite into one GANI document. Tiled groups tile animations from a tileset into `<tileset-basename>-animations.gani`; TMX scene references retain each animation key while sharing that path. A TMX map's GTS definitions share one physical document while standalone TSX imports remain single-member. Godot 4 groups animations per atlas source into `<source-basename>-animations.gani`. Godot 3 and 4 group all GTS members from the same source TileSet into one physical GTS document, and TMX produces one GSCN per map. The pipeline also accepts grouped GSPR template definitions, GSND resources, and scene or tilesheet collections from providers; Godot actor imports produce one bound sprite template per actor.
 
 The plan assigns generated-source provenance to all native members and retains each serializer's existing persistence rules (GSPR and GSND load provenance is not serialized). Cross-definition references retain logical selectors and output-relative paths. Duplicate identities within or across generated documents of the same type are errors, as are conflicts with any member of other native documents directly in the output directory.
 
 External conversion creates complete output documents. Overwrite replaces a destination file in full; it never appends to an existing `Definitions` collection. Use an editor's **Import definition…** command to combine existing native definitions interactively. External conversion does not relocate existing referenced resources or change GAF packaging.
 
+## Godot sprite actors
+
+Select the actor’s own `.tscn` in **External Asset Importer** or pass it to the CLI. Keep the extracted Godot project together so the importer can resolve `res://` textures and external text resources. The GTS points to the source image by relative path. The GANI groups each referenced cycle and the state machine in one document. The GSPR binds the machine to a reusable sprite template. Studio opens the GSPR after conversion.
+
+| Try this project | Actor scene | Runtime check |
+| --- | --- | --- |
+| [A Key’s Path, Godot 3](https://github.com/geegaz/A-Key-s-Path/tree/d5bf78c419a02ea3e22c44eba2fb77f2296cbd51) | `Scenes/Gameplay/Player.tscn` | Call `sprite.SetState("die")`. The one-shot returns the sprite to `idle`. |
+| [Adventurer, Godot 4](https://github.com/godotrecipes/ai_behavior_demos/tree/0b2ad43703152c53104d216102ad71cadbb6b42f) | `adventurer.tscn` | Call `sprite.SetState("attack1")`. The sword swing finishes and the sprite returns to `idle`. |
+
+Run these commands from the corresponding extracted project roots:
+
+```sh
+gondwana import convert Scenes/Gameplay/Player.tscn -o ./native
+gondwana import convert adventurer.tscn -o ./native
+```
+
+Load the GTS, then the GANI cycles and machines, then the GSPR template. Place two sprites from the template and trigger the action on one. The other keeps its current state. For a Studio-only check, open the GANI state machine preview and select the action state.
+
+Godot 3 supplies animations through the player's `anims/` entries and the initial state through `start_node`. Godot 4 supplies animation libraries and an automatic edge from `Start`. When the tree omits `active`, Godot 3, 4.0 and 4.1 default to paused. Starting in 4.2 it defaults to playing. The importer reads the project version when needed and warns if it has to assume the newer default. Both versions can use local subresources and external text resources. Enabled direct travel maps to `SetState`. Automatic Boolean conditions become per-sprite inputs, and an automatic **At End** edge waits for the source state's one-shot cycle to finish. Godot's lower numeric priority wins. For equal priorities, the last declared matching Godot edge wins.
+
+The actor must animate the `frame` of one uniform-grid sprite sheet. Clips may share artwork or be reused by several states. The importer reports omitted tracks, scripts, gameplay nodes and transforms. Replicate scripted decisions with `SetState` or Boolean inputs. A map containing actor instances still follows the tile-scene workflow.
+
 ## Godot tile scenes
 
-Choose **Godot 4 Tile Scene (.tscn)** or Auto-detect in Studio. Godot text
+Choose **Godot 3 / 4 Actor or Godot 4 Tile Scene (.tscn)** or Auto-detect in Studio. Godot text
 formats 3 and 4 are recognized; TileMapLayer data can use base64 or numeric
 `PackedByteArray` values. The test fixtures were saved with official Godot 4.3
 and 4.4 builds. Older Godot 3 TileMap layouts and unknown byte-data versions

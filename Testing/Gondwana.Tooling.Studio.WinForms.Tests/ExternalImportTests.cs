@@ -218,7 +218,7 @@ public sealed class ExternalImportTests
             using var panel = (ExternalImportPanel)plugin.CreatePanel();
             plugin.OnProjectOpened(services.CurrentWorkingDirectory);
             panel.SourcePath = Path.Combine(directory, "layers.tscn");
-            Assert.Contains("Godot 4 Tile Scene (.tscn)", panel.Formats);
+            Assert.Contains("Godot 3 / 4 Actor or Godot 4 Tile Scene (.tscn)", panel.Formats);
             panel.Analyze();
             Wait(panel);
             Assert.True(panel.CanImport, string.Join(";", panel.Analysis!.Diagnostics));
