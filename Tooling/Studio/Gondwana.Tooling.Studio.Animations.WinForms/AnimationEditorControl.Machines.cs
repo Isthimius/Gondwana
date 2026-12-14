@@ -1,5 +1,4 @@
 using Gondwana.Drawing.Animation;
-using Gondwana.Tooling.Studio.Shared.WinForms;
 using static Gondwana.Tooling.Studio.Animations.WinForms.MachineEditorFields;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;

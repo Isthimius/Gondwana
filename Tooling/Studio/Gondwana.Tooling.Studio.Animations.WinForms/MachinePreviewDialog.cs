@@ -2,7 +2,6 @@ using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Assets;
-using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Tilesheets.Sources;
 using static Gondwana.Tooling.Studio.Animations.WinForms.MachineEditorFields;
 
