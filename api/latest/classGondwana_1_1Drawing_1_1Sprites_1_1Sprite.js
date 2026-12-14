@@ -1,8 +1,10 @@
 var classGondwana_1_1Drawing_1_1Sprites_1_1Sprite =
 [
+    [ "BindStateMachine", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a8a8e84116f5344ad0cd832e14664d396", null ],
     [ "BindStateMachine", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aac84d4adb6c1aee5b74761363adf0140", null ],
     [ "CancelResize", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#ac6e9df3779449c4b2e6874eed9169c26", null ],
     [ "CancelVelocityComponent", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a4e8330739bf50c5672420653fae7802b", null ],
+    [ "ConfigureStates", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a56c0c156847a2d8c565f3087a20e1737", null ],
     [ "Dispose", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aa3c760f6aeae24f2a907da2f254cc84a", null ],
     [ "Draw", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a116577290ad932c190df818269e7c2ae", null ],
     [ "GetPosition", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aecb27b5190b87273097228a1aa4b5806", null ],

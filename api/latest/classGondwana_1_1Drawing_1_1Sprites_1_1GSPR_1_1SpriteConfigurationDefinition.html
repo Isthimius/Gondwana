@@ -111,12 +111,23 @@ Inheritance diagram for Gondwana.Drawing.Sprites.GSPR.SpriteConfigurationDefinit
   </map>
 </div></div>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Member Functions</h2></td></tr>
+<tr class="memitem:abbbe2fc11c25b57db5433cea3e86ed1e" id="r_abbbe2fc11c25b57db5433cea3e86ed1e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abbbe2fc11c25b57db5433cea3e86ed1e">ShouldSerializeValidStates</a> ()</td></tr>
+<tr class="memdesc:abbbe2fc11c25b57db5433cea3e86ed1e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Omits unused local state names when persisting a template.  <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:ad968d5264ddf41ec4e11f0f215b17db6" id="r_ad968d5264ddf41ec4e11f0f215b17db6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a97bdc064da6b8603de83656e36bd8bd4">SpriteFrameDefinition</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad968d5264ddf41ec4e11f0f215b17db6">Frame</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:ad968d5264ddf41ec4e11f0f215b17db6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the frame.  <br /></td></tr>
 <tr class="memitem:af50807e0f05a864bcb6195f9ec3bb424" id="r_af50807e0f05a864bcb6195f9ec3bb424"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af50807e0f05a864bcb6195f9ec3bb424">AnimationKey</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:af50807e0f05a864bcb6195f9ec3bb424"><td class="mdescLeft">&#160;</td><td class="mdescRight">The logical key of the registered animation cycle assigned to this sprite, if any.  <br /></td></tr>
+<tr class="memitem:a18f6d5bc3c322905c0105304f94a7ce9" id="r_a18f6d5bc3c322905c0105304f94a7ce9"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a18f6d5bc3c322905c0105304f94a7ce9">AnimationStateMachineKey</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a18f6d5bc3c322905c0105304f94a7ce9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional key of the registered state machine supplying the valid states.  <br /></td></tr>
+<tr class="memitem:a79a6724082a4ca3850ee265c8a0f518c" id="r_a79a6724082a4ca3850ee265c8a0f518c"><td class="memItemLeft" align="right" valign="top">List&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a79a6724082a4ca3850ee265c8a0f518c">ValidStates</a> = []<code> [get, set]</code></td></tr>
+<tr class="memdesc:a79a6724082a4ca3850ee265c8a0f518c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ordered state names when the sprite has no machine binding.  <br /></td></tr>
+<tr class="memitem:a6a543e8c8d27ffc1372e4ee244feab22" id="r_a6a543e8c8d27ffc1372e4ee244feab22"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6a543e8c8d27ffc1372e4ee244feab22">CurrentState</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a6a543e8c8d27ffc1372e4ee244feab22"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initial logical state. An omitted value uses the machine default or first local state.  <br /></td></tr>
 <tr class="memitem:a1f3e9a2d3a58ee2a0a4d3d55c4abe85d" id="r_a1f3e9a2d3a58ee2a0a4d3d55c4abe85d"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1f3e9a2d3a58ee2a0a4d3d55c4abe85d">StartAnimation</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a1f3e9a2d3a58ee2a0a4d3d55c4abe85d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the assigned animation should begin playing when materialized.  <br /></td></tr>
 <tr class="memitem:a8e411a1a7cc72ab4ba266399f6edd10b" id="r_a8e411a1a7cc72ab4ba266399f6edd10b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8e411a1a7cc72ab4ba266399f6edd10b">Visible</a><code> [get, set]</code></td></tr>
@@ -154,7 +165,27 @@ Properties</h2></td></tr>
 <div class="textblock"><p>Scene-independent initial values shared by <a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html">GSPR</a> templates and inline GSCN placements. </p>
 
 <p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00007">7</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
-</div><a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="abbbe2fc11c25b57db5433cea3e86ed1e" name="abbbe2fc11c25b57db5433cea3e86ed1e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abbbe2fc11c25b57db5433cea3e86ed1e">&#9670;&#160;</a></span>ShouldSerializeValidStates()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Drawing.Sprites.GSPR.SpriteConfigurationDefinition.ShouldSerializeValidStates </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Omits unused local state names when persisting a template. </p>
+
+</div>
+</div>
+<a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
 <a id="a1d3796de3b4305e4242b0b51044cd1d5" name="a1d3796de3b4305e4242b0b51044cd1d5"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1d3796de3b4305e4242b0b51044cd1d5">&#9670;&#160;</a></span>AdjustCollisionArea</h2>
 
@@ -177,7 +208,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the adjust collision area. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00068">68</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00080">80</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -203,7 +234,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether adjust collision area by frame is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00073">73</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00085">85</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -233,6 +264,32 @@ Properties</h2></td></tr>
 
 </div>
 </div>
+<a id="a18f6d5bc3c322905c0105304f94a7ce9" name="a18f6d5bc3c322905c0105304f94a7ce9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a18f6d5bc3c322905c0105304f94a7ce9">&#9670;&#160;</a></span>AnimationStateMachineKey</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">string? Gondwana.Drawing.Sprites.GSPR.SpriteConfigurationDefinition.AnimationStateMachineKey</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Optional key of the registered state machine supplying the valid states. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00018">18</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+
+</div>
+</div>
 <a id="a9049e0a9534595d86de572e1f87d3bf1" name="a9049e0a9534595d86de572e1f87d3bf1"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9049e0a9534595d86de572e1f87d3bf1">&#9670;&#160;</a></span>CollisionProfileName</h2>
 
@@ -255,7 +312,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the collision profile name. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00088">88</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00100">100</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -281,7 +338,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether this tile participates in collision detection. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00093">93</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00105">105</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -307,7 +364,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the collision type. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00078">78</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00090">90</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -333,7 +390,33 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether collision type by frame is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00083">83</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00095">95</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a6a543e8c8d27ffc1372e4ee244feab22" name="a6a543e8c8d27ffc1372e4ee244feab22"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6a543e8c8d27ffc1372e4ee244feab22">&#9670;&#160;</a></span>CurrentState</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">string? Gondwana.Drawing.Sprites.GSPR.SpriteConfigurationDefinition.CurrentState</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Initial logical state. An omitted value uses the machine default or first local state. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00024">24</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -359,7 +442,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether scene-layer fog applies to this tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00063">63</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00075">75</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -411,7 +494,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the horiz align. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00038">38</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00050">50</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -437,7 +520,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the nudge x. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00048">48</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00060">60</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -463,7 +546,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the nudge y. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00053">53</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00065">65</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -489,7 +572,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the render size. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00058">58</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00070">70</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -515,7 +598,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the rotation. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00033">33</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00045">45</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -541,7 +624,33 @@ Properties</h2></td></tr>
 
 <p>Whether the assigned animation should begin playing when materialized. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00018">18</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00030">30</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a79a6724082a4ca3850ee265c8a0f518c" name="a79a6724082a4ca3850ee265c8a0f518c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a79a6724082a4ca3850ee265c8a0f518c">&#9670;&#160;</a></span>ValidStates</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">List&lt;string&gt; Gondwana.Drawing.Sprites.GSPR.SpriteConfigurationDefinition.ValidStates = []</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Ordered state names when the sprite has no machine binding. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00021">21</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -567,7 +676,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the vert align. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00043">43</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00055">55</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -593,7 +702,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether this drawable is visible. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00023">23</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00035">35</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -619,7 +728,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the drawing order within the layer. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00028">28</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00040">40</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>

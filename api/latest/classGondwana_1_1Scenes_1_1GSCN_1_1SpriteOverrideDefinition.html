@@ -135,6 +135,16 @@ Properties</h2></td></tr>
 <tr class="memdesc:aefa0b6c30b34f42a14be10c82fd1b186"><td class="mdescLeft">&#160;</td><td class="mdescRight">Overrides AnimationKey, including an explicit null.  <br /></td></tr>
 <tr class="memitem:a774fb943ac0c6761567cd9928bedb24e" id="r_a774fb943ac0c6761567cd9928bedb24e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a774fb943ac0c6761567cd9928bedb24e">AnimationKeySpecified</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a774fb943ac0c6761567cd9928bedb24e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the placement explicitly supplies AnimationKey.  <br /></td></tr>
+<tr class="memitem:a30d6a9cb56283d569378f3c7f78443b9" id="r_a30d6a9cb56283d569378f3c7f78443b9"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a30d6a9cb56283d569378f3c7f78443b9">AnimationStateMachineKey</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a30d6a9cb56283d569378f3c7f78443b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Overrides the machine key, including an explicit null.  <br /></td></tr>
+<tr class="memitem:a93fb8b4cc691c562f4d620ddb3059012" id="r_a93fb8b4cc691c562f4d620ddb3059012"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a93fb8b4cc691c562f4d620ddb3059012">AnimationStateMachineKeySpecified</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a93fb8b4cc691c562f4d620ddb3059012"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether this placement explicitly supplies AnimationStateMachineKey.  <br /></td></tr>
+<tr class="memitem:a2542e8e8985d01c9a5abe71b23366661" id="r_a2542e8e8985d01c9a5abe71b23366661"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2542e8e8985d01c9a5abe71b23366661">CurrentState</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a2542e8e8985d01c9a5abe71b23366661"><td class="mdescLeft">&#160;</td><td class="mdescRight">Overrides the initial state, including an explicit null.  <br /></td></tr>
+<tr class="memitem:a331149ac87461027957a9f8d26c02b16" id="r_a331149ac87461027957a9f8d26c02b16"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a331149ac87461027957a9f8d26c02b16">CurrentStateSpecified</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a331149ac87461027957a9f8d26c02b16"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether this placement explicitly supplies CurrentState.  <br /></td></tr>
+<tr class="memitem:a0ed711fca07f56d7d331027af506d55b" id="r_a0ed711fca07f56d7d331027af506d55b"><td class="memItemLeft" align="right" valign="top">List&lt; string &gt;?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0ed711fca07f56d7d331027af506d55b">ValidStates</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a0ed711fca07f56d7d331027af506d55b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Replaces local state names. An omitted list inherits, and an empty list clears them.  <br /></td></tr>
 <tr class="memitem:a7ccce8fd10438144ba958425d3b7654d" id="r_a7ccce8fd10438144ba958425d3b7654d"><td class="memItemLeft" align="right" valign="top">bool?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7ccce8fd10438144ba958425d3b7654d">StartAnimation</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a7ccce8fd10438144ba958425d3b7654d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Overrides StartAnimation when supplied.  <br /></td></tr>
 <tr class="memitem:a10f7733da3629480ef35f42b1d3da00c" id="r_a10f7733da3629480ef35f42b1d3da00c"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a10f7733da3629480ef35f42b1d3da00c">CollisionProfileName</a><code> [get, set]</code></td></tr>
@@ -180,7 +190,7 @@ Properties</h2></td></tr>
 
 <p>Combines authored overrides and template defaults without changing either document. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00157">157</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00197">197</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -207,7 +217,7 @@ Properties</h2></td></tr>
 
 <p>Overrides AdjustCollisionArea, including an explicit null. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00100">100</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00140">140</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -233,7 +243,7 @@ Properties</h2></td></tr>
 
 <p>Overrides AdjustCollisionAreaByFrame when supplied. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00115">115</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00155">155</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -259,7 +269,7 @@ Properties</h2></td></tr>
 
 <p>Whether the placement explicitly supplies AdjustCollisionArea. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00112">112</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00152">152</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -315,6 +325,58 @@ Properties</h2></td></tr>
 
 </div>
 </div>
+<a id="a30d6a9cb56283d569378f3c7f78443b9" name="a30d6a9cb56283d569378f3c7f78443b9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a30d6a9cb56283d569378f3c7f78443b9">&#9670;&#160;</a></span>AnimationStateMachineKey</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">string? Gondwana.Scenes.GSCN.SpriteOverrideDefinition.AnimationStateMachineKey</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Overrides the machine key, including an explicit null. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00079">79</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a93fb8b4cc691c562f4d620ddb3059012" name="a93fb8b4cc691c562f4d620ddb3059012"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a93fb8b4cc691c562f4d620ddb3059012">&#9670;&#160;</a></span>AnimationStateMachineKeySpecified</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Scenes.GSCN.SpriteOverrideDefinition.AnimationStateMachineKeySpecified</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether this placement explicitly supplies AnimationStateMachineKey. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00091">91</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+
+</div>
+</div>
 <a id="a10f7733da3629480ef35f42b1d3da00c" name="a10f7733da3629480ef35f42b1d3da00c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a10f7733da3629480ef35f42b1d3da00c">&#9670;&#160;</a></span>CollisionProfileName</h2>
 
@@ -337,7 +399,7 @@ Properties</h2></td></tr>
 
 <p>Overrides CollisionProfileName, including an explicit null. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00082">82</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00122">122</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -363,7 +425,7 @@ Properties</h2></td></tr>
 
 <p>Whether the placement explicitly supplies CollisionProfileName. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00094">94</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00134">134</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -389,7 +451,7 @@ Properties</h2></td></tr>
 
 <p>Overrides CollisionsEnabled, including an explicit null. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00142">142</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00182">182</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -415,7 +477,7 @@ Properties</h2></td></tr>
 
 <p>Whether the placement explicitly supplies CollisionsEnabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00154">154</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00194">194</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -441,7 +503,7 @@ Properties</h2></td></tr>
 
 <p>Overrides CollisionType, including an explicit null. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00121">121</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00161">161</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -467,7 +529,7 @@ Properties</h2></td></tr>
 
 <p>Overrides CollisionTypeByFrame when supplied. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00136">136</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00176">176</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -493,7 +555,59 @@ Properties</h2></td></tr>
 
 <p>Whether the placement explicitly supplies CollisionType. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00133">133</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00173">173</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a2542e8e8985d01c9a5abe71b23366661" name="a2542e8e8985d01c9a5abe71b23366661"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2542e8e8985d01c9a5abe71b23366661">&#9670;&#160;</a></span>CurrentState</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">string? Gondwana.Scenes.GSCN.SpriteOverrideDefinition.CurrentState</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Overrides the initial state, including an explicit null. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00097">97</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a331149ac87461027957a9f8d26c02b16" name="a331149ac87461027957a9f8d26c02b16"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a331149ac87461027957a9f8d26c02b16">&#9670;&#160;</a></span>CurrentStateSpecified</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Scenes.GSCN.SpriteOverrideDefinition.CurrentStateSpecified</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether this placement explicitly supplies CurrentState. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00109">109</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -727,7 +841,33 @@ Properties</h2></td></tr>
 
 <p>Overrides StartAnimation when supplied. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00076">76</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00116">116</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a0ed711fca07f56d7d331027af506d55b" name="a0ed711fca07f56d7d331027af506d55b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0ed711fca07f56d7d331027af506d55b">&#9670;&#160;</a></span>ValidStates</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">List&lt;string&gt;? Gondwana.Scenes.GSCN.SpriteOverrideDefinition.ValidStates</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Replaces local state names. An omitted list inherits, and an empty list clears them. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteOverrideDefinition_8cs_source.html#l00113">113</a> of file <a class="el" href="SpriteOverrideDefinition_8cs_source.html">SpriteOverrideDefinition.cs</a>.</p>
 
 </div>
 </div>

@@ -126,6 +126,12 @@ Properties</h2></td></tr>
 <tr class="memdesc:a9d3e3b728aca2bdda9969bdd4d915f9c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the initial vertical pixel offset.  <br /></td></tr>
 <tr class="memitem:a3086198ea6372639adfe3a8928242565" id="r_a3086198ea6372639adfe3a8928242565"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3086198ea6372639adfe3a8928242565">AnimationKey</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a3086198ea6372639adfe3a8928242565"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets an optional registered animation cycle key.  <br /></td></tr>
+<tr class="memitem:a9053d2b7bfc2b1b898af1b49aaf042de" id="r_a9053d2b7bfc2b1b898af1b49aaf042de"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9053d2b7bfc2b1b898af1b49aaf042de">AnimationStateMachineKey</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a9053d2b7bfc2b1b898af1b49aaf042de"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional key of the registered state machine supplying the valid states.  <br /></td></tr>
+<tr class="memitem:a21d41894ef3ac5af853ea616dfd097e3" id="r_a21d41894ef3ac5af853ea616dfd097e3"><td class="memItemLeft" align="right" valign="top">List&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a21d41894ef3ac5af853ea616dfd097e3">ValidStates</a> = []<code> [get, set]</code></td></tr>
+<tr class="memdesc:a21d41894ef3ac5af853ea616dfd097e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ordered state names when the sprite has no machine binding.  <br /></td></tr>
+<tr class="memitem:ac668a675bcaaf83c4c85b142ffa5e43b" id="r_ac668a675bcaaf83c4c85b142ffa5e43b"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac668a675bcaaf83c4c85b142ffa5e43b">CurrentState</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:ac668a675bcaaf83c4c85b142ffa5e43b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initial logical state. An omitted value uses the machine default or first local state.  <br /></td></tr>
 <tr class="memitem:a9cce04692d85cffb9a0e4d34710f5f2c" id="r_a9cce04692d85cffb9a0e4d34710f5f2c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9cce04692d85cffb9a0e4d34710f5f2c">StartAnimation</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a9cce04692d85cffb9a0e4d34710f5f2c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets whether the assigned animation should start at creation.  <br /></td></tr>
 <tr class="memitem:aca73c9cd8dedaecb6ff0588ac1f13987" id="r_aca73c9cd8dedaecb6ff0588ac1f13987"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aca73c9cd8dedaecb6ff0588ac1f13987">EnableFog</a><code> [get, set]</code></td></tr>
@@ -171,7 +177,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets an explicit initial collision adjustment. Null preserves frame-derived defaults. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00079">79</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00088">88</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -197,7 +203,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether collision adjustment follows the current frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00082">82</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00091">91</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -227,6 +233,32 @@ Properties</h2></td></tr>
 
 </div>
 </div>
+<a id="a9053d2b7bfc2b1b898af1b49aaf042de" name="a9053d2b7bfc2b1b898af1b49aaf042de"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9053d2b7bfc2b1b898af1b49aaf042de">&#9670;&#160;</a></span>AnimationStateMachineKey</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">string? Gondwana.Drawing.Sprites.SpriteTemplate.AnimationStateMachineKey</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Optional key of the registered state machine supplying the valid states. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00065">65</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+
+</div>
+</div>
 <a id="a160f3c8e68589e85dcbe4461ed496acd" name="a160f3c8e68589e85dcbe4461ed496acd"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a160f3c8e68589e85dcbe4461ed496acd">&#9670;&#160;</a></span>CollisionProfileName</h2>
 
@@ -249,7 +281,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets an optional collision profile name resolved in the destination scene. Null or whitespace uses the manager's default profile. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00074">74</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00083">83</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -275,7 +307,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets an optional initial collision-enabled override, applied after collision type and frame-following settings. Null retains the enabled state implied by those settings. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00096">96</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00105">105</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -301,7 +333,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets an explicit initial collision type. Null preserves frame-derived defaults. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00087">87</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00096">96</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -327,7 +359,33 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether collision type follows the current frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00090">90</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00099">99</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+
+</div>
+</div>
+<a id="ac668a675bcaaf83c4c85b142ffa5e43b" name="ac668a675bcaaf83c4c85b142ffa5e43b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac668a675bcaaf83c4c85b142ffa5e43b">&#9670;&#160;</a></span>CurrentState</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">string? Gondwana.Drawing.Sprites.SpriteTemplate.CurrentState</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Initial logical state. An omitted value uses the machine default or first local state. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00071">71</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -353,7 +411,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether fog is enabled initially. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00068">68</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00077">77</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -561,7 +619,33 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether the assigned animation should start at creation. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00065">65</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00074">74</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+
+</div>
+</div>
+<a id="a21d41894ef3ac5af853ea616dfd097e3" name="a21d41894ef3ac5af853ea616dfd097e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a21d41894ef3ac5af853ea616dfd097e3">&#9670;&#160;</a></span>ValidStates</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">List&lt;string&gt; Gondwana.Drawing.Sprites.SpriteTemplate.ValidStates = []</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Ordered state names when the sprite has no machine binding. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00068">68</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>

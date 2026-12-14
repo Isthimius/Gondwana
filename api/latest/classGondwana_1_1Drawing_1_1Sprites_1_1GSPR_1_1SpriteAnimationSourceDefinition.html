@@ -99,7 +99,7 @@ $(function(){initNavTree('classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteA
 </div><!--header-->
 <div class="contents">
 
-<p>Identifies where authoring tools can find an animation referenced by its logical key. Runtime sprite materialization uses registered Cycle objects rather than these paths.  
+<p>Identifies where authoring tools can find an animation referenced by its logical key. Runtime sprite materialization resolves cycles and state machines by key through AnimationManager.  
  <a href="#details">More...</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
@@ -112,7 +112,9 @@ Static Public Member Functions</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:a3f6dbc8e111e1b5f326006aefda6da8f" id="r_a3f6dbc8e111e1b5f326006aefda6da8f"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3f6dbc8e111e1b5f326006aefda6da8f">AnimationKey</a> = string.Empty<code> [get, set]</code></td></tr>
-<tr class="memdesc:a3f6dbc8e111e1b5f326006aefda6da8f"><td class="mdescLeft">&#160;</td><td class="mdescRight">The logical animation/Cycle key.  <br /></td></tr>
+<tr class="memdesc:a3f6dbc8e111e1b5f326006aefda6da8f"><td class="mdescLeft">&#160;</td><td class="mdescRight">The logical key of the referenced cycle or sprite state machine.  <br /></td></tr>
+<tr class="memitem:a37e02eb62d85f8817202e34abf266d55" id="r_a37e02eb62d85f8817202e34abf266d55"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a37e02eb62d85f8817202e34abf266d55">IsStateMachine</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a37e02eb62d85f8817202e34abf266d55"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when AnimationKey selects a machine within the GANI document. The default selects a cycle.  <br /></td></tr>
 <tr class="memitem:ab3e791daf358829c03fc89205496ce5c" id="r_ab3e791daf358829c03fc89205496ce5c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#afeeff649dd057a0e84f3b5ed37c6a893">SpriteAnimationSourceKind</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab3e791daf358829c03fc89205496ce5c">Kind</a> = <a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#afeeff649dd057a0e84f3b5ed37c6a893a1b6a597f499a174695074341ea7a2cf6">SpriteAnimationSourceKind.LooseDefinitionFile</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:ab3e791daf358829c03fc89205496ce5c"><td class="mdescLeft">&#160;</td><td class="mdescRight">The form of the source.  <br /></td></tr>
 <tr class="memitem:a0c1319ef7c65ca99d905108aeb32b662" id="r_a0c1319ef7c65ca99d905108aeb32b662"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0c1319ef7c65ca99d905108aeb32b662">GaniPath</a><code> [get, set]</code></td></tr>
@@ -123,7 +125,7 @@ Properties</h2></td></tr>
 <tr class="memdesc:a96811cf83254d31ea9480b838f354ee1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Typed GANI entry name within the GAF.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Identifies where authoring tools can find an animation referenced by its logical key. Runtime sprite materialization uses registered Cycle objects rather than these paths. </p>
+<div class="textblock"><p>Identifies where authoring tools can find an animation referenced by its logical key. Runtime sprite materialization resolves cycles and state machines by key through AnimationManager. </p>
 
 <p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00021">21</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
@@ -156,7 +158,7 @@ Properties</h2></td></tr>
 
 <p>Creates a loose GANI source reference. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00039">39</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00043">43</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -194,7 +196,7 @@ Properties</h2></td></tr>
 
 <p>Creates a packed GANI source reference. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00047">47</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00051">51</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -219,7 +221,7 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>The logical animation/Cycle key. </p>
+<p>The logical key of the referenced cycle or sprite state machine. </p>
 
 <p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00024">24</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
 
@@ -247,7 +249,7 @@ Properties</h2></td></tr>
 
 <p>Typed GANI entry name within the GAF. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00036">36</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00040">40</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -273,7 +275,7 @@ Properties</h2></td></tr>
 
 <p>GAF path relative to the <a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html">GSPR</a>, when applicable. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00033">33</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00037">37</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -299,7 +301,33 @@ Properties</h2></td></tr>
 
 <p>Loose GANI file path relative to the <a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html">GSPR</a>, when applicable. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00030">30</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00034">34</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a37e02eb62d85f8817202e34abf266d55" name="a37e02eb62d85f8817202e34abf266d55"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a37e02eb62d85f8817202e34abf266d55">&#9670;&#160;</a></span>IsStateMachine</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Drawing.Sprites.GSPR.SpriteAnimationSourceDefinition.IsStateMachine</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when AnimationKey selects a machine within the GANI document. The default selects a cycle. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00028">28</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -325,7 +353,7 @@ Properties</h2></td></tr>
 
 <p>The form of the source. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00027">27</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html#l00031">31</a> of file <a class="el" href="SpriteAnimationSourceDefinition_8cs_source.html">SpriteAnimationSourceDefinition.cs</a>.</p>
 
 </div>
 </div>

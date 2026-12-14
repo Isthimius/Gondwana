@@ -115,8 +115,12 @@ Inheritance diagram for Gondwana.Drawing.Sprites.Sprite:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
+<tr class="memitem:a56c0c156847a2d8c565f3087a20e1737" id="r_a56c0c156847a2d8c565f3087a20e1737"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a56c0c156847a2d8c565f3087a20e1737">ConfigureStates</a> (IEnumerable&lt; string &gt; states, string? initialState=null)</td></tr>
+<tr class="memdesc:a56c0c156847a2d8c565f3087a20e1737"><td class="mdescLeft">&#160;</td><td class="mdescRight">Configures local states. Keep the current state, or supply its replacement when removing it.  <br /></td></tr>
 <tr class="memitem:aac84d4adb6c1aee5b74761363adf0140" id="r_aac84d4adb6c1aee5b74761363adf0140"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aac84d4adb6c1aee5b74761363adf0140">BindStateMachine</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a> machine, string? initialState=null)</td></tr>
 <tr class="memdesc:aac84d4adb6c1aee5b74761363adf0140"><td class="mdescLeft">&#160;</td><td class="mdescRight">Binds a machine and starts the selected state, or its default. Initial binding skips transition clips.  <br /></td></tr>
+<tr class="memitem:a8a8e84116f5344ad0cd832e14664d396" id="r_a8a8e84116f5344ad0cd832e14664d396"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8a8e84116f5344ad0cd832e14664d396">BindStateMachine</a> (<a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a> machine, string? initialState, bool startAnimation)</td></tr>
+<tr class="memdesc:a8a8e84116f5344ad0cd832e14664d396"><td class="mdescLeft">&#160;</td><td class="mdescRight">Binds a machine, optionally deferring visual playback and automatic evaluation until started.  <br /></td></tr>
 <tr class="memitem:aa57eddb693b9ca6c561ce7135d339400" id="r_aa57eddb693b9ca6c561ce7135d339400"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa57eddb693b9ca6c561ce7135d339400">SetState</a> (string name)</td></tr>
 <tr class="memdesc:aa57eddb693b9ca6c561ce7135d339400"><td class="mdescLeft">&#160;</td><td class="mdescRight">Accepts any valid state. An interruption uses the last accepted state as the source of the new edge.  <br /></td></tr>
 <tr class="memitem:a267ff9608c619fa8671c8a4ad6d2645a" id="r_a267ff9608c619fa8671c8a4ad6d2645a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a267ff9608c619fa8671c8a4ad6d2645a">UnbindStateMachine</a> ()</td></tr>
@@ -182,7 +186,7 @@ Properties</h2></td></tr>
 <tr class="memitem:ae42c102d3e91832fe7ada3a60722854f" id="r_ae42c102d3e91832fe7ada3a60722854f"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae42c102d3e91832fe7ada3a60722854f">CurrentState</a><code> [get]</code></td></tr>
 <tr class="memdesc:ae42c102d3e91832fe7ada3a60722854f"><td class="mdescLeft">&#160;</td><td class="mdescRight">The accepted logical state, including while its transition is playing.  <br /></td></tr>
 <tr class="memitem:a93e94f2f7c3ad6da43c5fe05e7f054b9" id="r_a93e94f2f7c3ad6da43c5fe05e7f054b9"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a93e94f2f7c3ad6da43c5fe05e7f054b9">ValidStates</a><code> [get]</code></td></tr>
-<tr class="memdesc:a93e94f2f7c3ad6da43c5fe05e7f054b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">The names available from this sprite's machine.  <br /></td></tr>
+<tr class="memdesc:a93e94f2f7c3ad6da43c5fe05e7f054b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">The valid local state names, or the states supplied by the bound machine.  <br /></td></tr>
 <tr class="memitem:a4cc607023b971bdcca2d4173c61c6ed2" id="r_a4cc607023b971bdcca2d4173c61c6ed2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4cc607023b971bdcca2d4173c61c6ed2">Template</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a4cc607023b971bdcca2d4173c61c6ed2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the originating template, retained for identity only. Live properties are independent.  <br /></td></tr>
 <tr class="memitem:a5af76c96faa97a96da6ce2c3059d4e8a" id="r_a5af76c96faa97a96da6ce2c3059d4e8a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceGondwana_1_1Physics_1_1Movement.html#aa42d600d851164fae8a0aae23536186c">MovementSpace</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5af76c96faa97a96da6ce2c3059d4e8a">PositionSpace</a><code> [get]</code></td></tr>
@@ -299,8 +303,36 @@ Additional Inherited Members</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00006">6</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a8a8e84116f5344ad0cd832e14664d396" name="a8a8e84116f5344ad0cd832e14664d396"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8a8e84116f5344ad0cd832e14664d396">&#9670;&#160;</a></span>BindStateMachine() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Gondwana.Drawing.Sprites.Sprite.BindStateMachine </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a></td>          <td class="paramname"><span class="paramname"><em>machine</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">string?</td>          <td class="paramname"><span class="paramname"><em>initialState</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>startAnimation</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Binds a machine, optionally deferring visual playback and automatic evaluation until started. </p>
+
+</div>
+</div>
 <a id="aac84d4adb6c1aee5b74761363adf0140" name="aac84d4adb6c1aee5b74761363adf0140"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aac84d4adb6c1aee5b74761363adf0140">&#9670;&#160;</a></span>BindStateMachine()</h2>
+<h2 class="memtitle"><span class="permalink"><a href="#aac84d4adb6c1aee5b74761363adf0140">&#9670;&#160;</a></span>BindStateMachine() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -319,8 +351,6 @@ Additional Inherited Members</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Binds a machine and starts the selected state, or its default. Initial binding skips transition clips. </p>
-
-<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00018">18</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
 
 </div>
 </div>
@@ -373,7 +403,32 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00313">313</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00315">315</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+
+</div>
+</div>
+<a id="a56c0c156847a2d8c565f3087a20e1737" name="a56c0c156847a2d8c565f3087a20e1737"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a56c0c156847a2d8c565f3087a20e1737">&#9670;&#160;</a></span>ConfigureStates()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Gondwana.Drawing.Sprites.Sprite.ConfigureStates </td>
+          <td>(</td>
+          <td class="paramtype">IEnumerable&lt; string &gt;</td>          <td class="paramname"><span class="paramname"><em>states</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">string?</td>          <td class="paramname"><span class="paramname"><em>initialState</em></span><span class="paramdefsep"> = </span><span class="paramdefval">null</span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Configures local states. Keep the current state, or supply its replacement when removing it. </p>
+
+<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00021">21</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
 
 </div>
 </div>
@@ -404,7 +459,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a6ca4859d010ae75a57af442c51e83022">Gondwana.Drawing.Tile</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00544">544</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00546">546</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -446,7 +501,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a4927327e6c632c964beae3b3bcdcb69b">Gondwana.Drawing.Tile</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00252">252</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00254">254</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -499,7 +554,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Computes the unrotated drawable bounds for a sprite position without materializing a sprite. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00462">462</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00464">464</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -781,7 +836,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00187">187</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00189">189</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -803,7 +858,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Accepts any valid state. An interruption uses the last accepted state as the source of the new edge. </p>
 <dl class="section return"><dt>Returns</dt><dd>False when the sprite is already in that state.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00028">28</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00094">94</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
 
 </div>
 </div>
@@ -956,7 +1011,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00285">285</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00287">287</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -977,7 +1032,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Releases the binding, stops playback, and retains the displayed frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00041">41</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00118">118</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
 
 </div>
 </div>
@@ -1004,7 +1059,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00324">324</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00326">326</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1030,7 +1085,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The accepted logical state, including while its transition is playing. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00012">12</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00015">15</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
 
 </div>
 </div>
@@ -1056,7 +1111,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00452">452</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00454">454</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1082,7 +1137,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the horiz align. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00349">349</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00351">351</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1134,7 +1189,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00494">494</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00496">496</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1212,7 +1267,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the controller that manages sprite movement. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00321">321</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00323">323</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1238,7 +1293,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the nudge x. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00391">391</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00393">393</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1264,7 +1319,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the nudge y. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00412">412</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00414">414</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1290,7 +1345,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the coordinate space used by the position API. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00174">174</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00176">176</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1316,7 +1371,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the render size. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00433">433</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00435">435</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1343,7 +1398,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Gets or sets the clockwise visual rotation, in degrees, around the center of the sprite's render rectangle. </p>
 <p>Rotation affects rendering and dirty-region bounds. Collision geometry remains axis-aligned and continues to use <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a39985eb5adff013e78446f18336963e9" title="Gets the effective collision area in world coordinates.">Tile.CollisionArea</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00212">212</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00214">214</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1369,7 +1424,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00500">500</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00502">502</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1395,7 +1450,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00497">497</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00499">499</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1421,7 +1476,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>This sprite's independent state-machine instance, if bound. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00009">9</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00012">12</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
 
 </div>
 </div>
@@ -1471,9 +1526,9 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>The names available from this sprite's machine. </p>
+<p>The valid local state names, or the states supplied by the bound machine. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00015">15</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8AnimationState_8cs_source.html#l00018">18</a> of file <a class="el" href="Sprite_8AnimationState_8cs_source.html">Sprite.AnimationState.cs</a>.</p>
 
 </div>
 </div>
@@ -1499,7 +1554,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the vert align. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00370">370</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00372">372</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1527,7 +1582,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Drawing_1_1IDrawable.html#a843ab6717c0e6887cf9d18f6240d6c2d">Gondwana.Drawing.IDrawable</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00336">336</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00338">338</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1553,7 +1608,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the axis-aligned world-pixel bounds enclosing the rotated sprite. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00237">237</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00239">239</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1581,7 +1636,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Drawing_1_1IDrawable.html#afe2fb2cda22db383aa386dc3c97af76c">Gondwana.Drawing.IDrawable</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00503">503</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00505">505</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
