@@ -23,7 +23,7 @@ public sealed partial class ViewerTests
         var placements = room.Layers[0].Sprites;
         placements[1].Overrides = new() { AnimationStateMachineKey = "patrol" };
         var placementSource = packed ? SceneAnimationSourceDefinition.Packed("patrol", "logic.gaf", "states")
-            : SceneAnimationSourceDefinition.Loose("patrol", "logic.gani");
+            : SceneAnimationSourceDefinition.Loose("patrol", "stale.gani");
         placementSource.IsStateMachine = true;
         room.AnimationSources.Add(placementSource);
         scenes.Save(ScenePath, room);
@@ -32,7 +32,7 @@ public sealed partial class ViewerTests
         actor.AnimationStateMachineKey = "motion";
         actor.StartAnimation = true;
         var source = packed ? SpriteAnimationSourceDefinition.Packed("motion", "logic.gaf", "states")
-            : SpriteAnimationSourceDefinition.Loose("motion", "logic.gani");
+            : SpriteAnimationSourceDefinition.Loose("motion", "stale.gani");
         source.IsStateMachine = true;
         actor.AnimationSources.Add(source);
         WriteTemplates("actor.gspr", false, actor);
@@ -47,7 +47,11 @@ public sealed partial class ViewerTests
         };
 
         if (packed)
+        {
+            // The adjacent loose walk cycle takes precedence over this packed copy.
+            document.Definitions = [new() { Key = "walk", ThrottleTime = .1, Frames = [new() { Tilesheet = "sheet", XTile = 1 }] }];
             Pack("logic.gaf", AssetTypes.AnimationDefinition, "states", AnimationDefinitionSerializer.Instance.ToDocumentJson(document));
+        }
         else
             AnimationDefinitionSerializer.Instance.SaveDocument(Path.Combine(_directory, "logic.gani"), document);
 
@@ -56,6 +60,53 @@ public sealed partial class ViewerTests
         Assert.Equal("Idle", actors["inherited"].CurrentState);
         Assert.Equal("Moving", actors["placed"].CurrentState);
         Assert.Equal("walk", actors["placed"].TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal(2, actors["placed"].TileAnimator.CurrentCycle.Sequence.FrameCount);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PlacementMachineResolvesExternalSceneOrTemplateClipsAndTemplateArtwork(bool sceneDeclaresClip)
+    {
+        WriteContent();
+        Place("actor");
+        var animations = AnimationDefinitionSerializer.Instance;
+        var external = Directory.CreateDirectory(Path.Combine(_directory, "external")).FullName;
+        var clipPath = Path.Combine(_directory, "animation.gani");
+        var clip = animations.Load(clipPath);
+        clip.TilesheetSources.Clear();
+        animations.Save(Path.Combine(external, "walk.gani"), clip);
+        File.Delete(clipPath);
+        foreach (var file in new[] { "sheet.gts", "image.png" })
+            File.Move(Path.Combine(_directory, file), Path.Combine(external, file));
+        animations.SaveDocument(Path.Combine(external, "logic.gani"), new()
+        {
+            StateMachines = [new() { Key = "patrol", DefaultState = "Walking", States = [new() { Name = "Walking", AnimationKey = "walk" }] }]
+        });
+
+        var room = SceneDefinitionSerializer.Instance.Load(ScenePath);
+        var machine = SceneAnimationSourceDefinition.Loose("patrol", "external/logic.gani");
+        machine.IsStateMachine = true;
+        room.AnimationSources = [machine];
+        room.TilesheetSources.Clear();
+        room.Layers[0].Tiles.Clear();
+        room.Layers[0].Sprites[0].Overrides = new() { AnimationStateMachineKey = "patrol", StartAnimation = true };
+        var template = new SpriteDefinition
+        {
+            Key = "actor",
+            TilesheetSources = [SpriteTilesheetSourceDefinition.Loose("sheet", "external/sheet.gts")]
+        };
+        if (sceneDeclaresClip)
+            room.AnimationSources.Add(SceneAnimationSourceDefinition.Loose("walk", "external/walk.gani"));
+        else
+            template.AnimationSources.Add(SpriteAnimationSourceDefinition.Loose("walk", "external/walk.gani"));
+        SceneDefinitionSerializer.Instance.Save(ScenePath, room);
+        WriteTemplates("actor.gspr", false, template);
+
+        using var scene = new ViewerSceneLoader().Load(ScenePath);
+        var actor = Assert.Single(SpriteManager.Instance.AllSprites);
+        Assert.Equal("Walking", actor.CurrentState);
+        Assert.Equal("sheet", actor.CurrentFrame.Tilesheet.Name);
     }
 
     [Theory]

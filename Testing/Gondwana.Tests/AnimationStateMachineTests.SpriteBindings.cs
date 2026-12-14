@@ -72,7 +72,7 @@ public sealed partial class AnimationStateMachineTests
             var room = new SceneDefinition { ID = "room", Layers = [new() { ID = "actors", Columns = 4, Rows = 1 }] };
             room.Layers[0].Sprites.AddRange([
                 new() { TemplateKey = template.Key, Nickname = "first" },
-                new() { TemplateKey = template.Key, Nickname = "second", Overrides = new() { CurrentState = "Walk", StartAnimation = false } },
+                new() { TemplateKey = template.Key, Nickname = "second", Overrides = new() { CurrentState = "Walk", ValidStates = [], StartAnimation = false } },
                 new() { TemplateKey = template.Key, Nickname = "local", Overrides = new() { AnimationStateMachineKey = null, ValidStates = ["Up", "Down"] } }
             ]);
             scenes.Save(gscn, room);

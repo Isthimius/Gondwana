@@ -200,7 +200,8 @@ public static class SceneDefinitionValidator
                         settings.StartAnimation = false;
 
                     SpriteDefinitionValidator.ValidateConfiguration(settings, label, errors,
-                        allowInheritedStates: overrides.ValidStates is null);
+                        allowInheritedStates: overrides.ValidStates is null ||
+                            (overrides.ValidStates.Count == 0 && !overrides.AnimationStateMachineKeySpecified && overrides.AnimationKey is null));
                 }
             }
 

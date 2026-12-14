@@ -20,8 +20,12 @@ internal sealed class ViewerSceneLoader
     private sealed record LoadedAnimation(ViewerContentCatalog.Source Source, AnimationDefinition Definition);
 
     private readonly Dictionary<string, LoadedAnimation> _animations = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, (ViewerContentCatalog.Source Source, AnimationStateMachineDefinition Definition)>
-        _machines = new(StringComparer.OrdinalIgnoreCase);
+    private sealed record LoadedMachine(ViewerContentCatalog.Source Source, AnimationStateMachineDefinition Definition)
+    {
+        internal HashSet<ViewerContentCatalog.SpriteDocument> Templates { get; } = [];
+    }
+
+    private readonly Dictionary<string, LoadedMachine> _machines = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<ViewerContentCatalog.Source, AnimationDefinitionDocument> _documents = [];
     private readonly Dictionary<string, Cycle> _cycles = new(StringComparer.OrdinalIgnoreCase);
     private ViewerContentCatalog _catalog = null!;
@@ -56,7 +60,7 @@ internal sealed class ViewerSceneLoader
             try
             {
                 bool packed = source.Kind == SceneAnimationSourceKind.PackedDefinitionFile;
-                var selected = source.IsStateMachine ? null : _catalog.Animation(source.AnimationKey);
+                var selected = source.IsStateMachine ? _catalog.Machine(source.AnimationKey) : _catalog.Animation(source.AnimationKey);
                 selected ??= new(Resolve(packed ? source.AssetsFilePath : source.GaniPath, directory),
                     packed ? source.AssetEntryName : null);
                 description = selected.ToString();
@@ -75,7 +79,7 @@ internal sealed class ViewerSceneLoader
         }
 
         var placements = definition.Layers.SelectMany(layer => layer.Sprites).ToList();
-        var templates = new List<SpriteDefinition>();
+        var templates = new Dictionary<string, ViewerContentCatalog.SpriteDocument>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var key in placements.Select(placement => placement.TemplateKey).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -107,15 +111,9 @@ internal sealed class ViewerSceneLoader
                 LoadSpriteAnimation(document, animation);
 
             if (member.AnimationStateMachineKey is { } machineKey)
-            {
-                var authoredMachine = member.AnimationSources.SingleOrDefault(item => item.IsStateMachine &&
-                    StringComparer.OrdinalIgnoreCase.Equals(item.AnimationKey, machineKey));
-                var machineSource = authoredMachine is null ? FindMachine(machineKey) :
-                    SpriteAnimationSource(authoredMachine, source);
-                LoadMachine(machineKey, machineSource, document);
-            }
+                LoadSpriteMachine(machineKey, document);
 
-            templates.Add(member);
+            templates.Add(key, document);
         }
 
         var tiles = definition.Layers.SelectMany(layer => layer.Tiles).ToList();
@@ -139,10 +137,13 @@ internal sealed class ViewerSceneLoader
                 LoadAnimation(key, _catalog.Animation(key) ?? throw new InvalidDataException($"No GANI source for '{key}'."));
         }
 
-        foreach (var key in placements.Select(placement => placement.Overrides?.AnimationStateMachineKey)
-                     .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
-            if (!_machines.ContainsKey(key))
-                LoadMachine(key, FindMachine(key));
+        foreach (var placement in placements)
+            if (placement.Overrides?.AnimationStateMachineKey is { } machineKey)
+                LoadSpriteMachine(machineKey, templates[placement.TemplateKey!]);
+
+        // Every scene and template declaration is now available, independent of source order.
+        foreach (var machine in _machines.Values)
+            LoadMachineCycles(machine);
 
         foreach (var loaded in _animations.Values)
         {
@@ -152,7 +153,7 @@ internal sealed class ViewerSceneLoader
         }
 
         RegisterCycles();
-        var registered = SpriteDefinitionSerializer.Instance.ToAllTemplates(new() { Definitions = templates });
+        var registered = SpriteDefinitionSerializer.Instance.ToAllTemplates(new() { Definitions = templates.Values.Select(template => template.Definition).ToList() });
 
         try
         {
@@ -208,8 +209,12 @@ internal sealed class ViewerSceneLoader
             packed ? authored.AssetEntryName : null);
     }
 
-    private ViewerContentCatalog.Source MachineCycleSource(string clip, ViewerContentCatalog.Source owner)
+    private ViewerContentCatalog.Source MachineCycleSource(string clip, ViewerContentCatalog.Source owner,
+        LoadedMachine machine)
     {
+        if (_catalog.Animation(clip) is { } local)
+            return local;
+
         var document = ReadGani(owner);
         if (document.Definitions.Any(cycle => StringComparer.OrdinalIgnoreCase.Equals(cycle.Key, clip)))
             return owner;
@@ -222,13 +227,31 @@ internal sealed class ViewerSceneLoader
             return new(source.Path, source.EntryName);
         }
 
-        return _animations.TryGetValue(clip, out var loaded) ? loaded.Source :
-            _catalog.Animation(clip) ?? throw new InvalidDataException($"No GANI cycle source for '{clip}' referenced by {owner}.");
+        var sources = machine.Templates.SelectMany(template => template.Definition.AnimationSources
+            .Where(item => !item.IsStateMachine && StringComparer.OrdinalIgnoreCase.Equals(item.AnimationKey, clip))
+            .Select(item => SpriteAnimationSource(item, template.Source))).Distinct().ToArray();
+
+        if (sources.Length > 1)
+            throw new InvalidDataException($"Conflicting template sources for animation '{clip}': {string.Join(", ", sources.AsEnumerable())}.");
+
+        return sources.FirstOrDefault() ?? (_animations.TryGetValue(clip, out var loaded) ? loaded.Source :
+            throw new InvalidDataException($"No GANI cycle source for '{clip}' referenced by {owner}."));
     }
 
-    private ViewerContentCatalog.Source FindMachine(string key) =>
-        _machines.TryGetValue(key, out var existing) ? existing.Source :
-        _catalog.Machine(key) ?? throw new InvalidDataException($"No GANI state machine source for '{key}'.");
+    private void LoadSpriteMachine(string key, ViewerContentCatalog.SpriteDocument template)
+    {
+        var source = _catalog.Machine(key);
+        if (source is null)
+        {
+            var authored = template.Definition.AnimationSources.SingleOrDefault(item =>
+                item.IsStateMachine && StringComparer.OrdinalIgnoreCase.Equals(item.AnimationKey, key));
+            source = authored is not null ? SpriteAnimationSource(authored, template.Source) :
+                _machines.TryGetValue(key, out var loaded) ? loaded.Source :
+                throw new InvalidDataException($"No GANI state machine source for '{key}'.");
+        }
+
+        LoadMachine(key, source).Templates.Add(template);
+    }
 
     private AnimationDefinitionDocument ReadGani(ViewerContentCatalog.Source source)
     {
@@ -243,35 +266,44 @@ internal sealed class ViewerSceneLoader
         return document;
     }
 
-    private void LoadMachine(string key, ViewerContentCatalog.Source source,
-        ViewerContentCatalog.SpriteDocument? sprite = null)
+    private LoadedMachine LoadMachine(string key, ViewerContentCatalog.Source source)
     {
-        if (_machines.TryGetValue(key, out var existing) && existing.Source != source)
-            throw new InvalidDataException($"Conflicting sources for state machine '{key}': {existing.Source} and {source}.");
-
-        var document = ReadGani(source);
-        var machine = document.StateMachines.SingleOrDefault(item => StringComparer.OrdinalIgnoreCase.Equals(item.Key, key))
-            ?? throw new InvalidDataException($"No state machine '{key}' in {source}.");
-        _machines[key] = (source, machine);
-
-        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var initial in machine.ReferencedCycleKeys())
+        if (_machines.TryGetValue(key, out var existing))
         {
-            var owner = source;
+            if (existing.Source != source)
+                throw new InvalidDataException($"Conflicting sources for state machine '{key}': {existing.Source} and {source}.");
+            return existing;
+        }
+
+        var definition = ReadGani(source).StateMachines.SingleOrDefault(item => StringComparer.OrdinalIgnoreCase.Equals(item.Key, key))
+            ?? throw new InvalidDataException($"No state machine '{key}' in {source}.");
+        var machine = new LoadedMachine(source, definition);
+        _machines.Add(key, machine);
+        return machine;
+    }
+
+    private void LoadMachineCycles(LoadedMachine machine)
+    {
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var initial in machine.Definition.ReferencedCycleKeys())
+        {
+            var owner = machine.Source;
             string? clip = initial;
             while (!string.IsNullOrWhiteSpace(clip))
             {
-                owner = MachineCycleSource(clip, owner);
+                owner = MachineCycleSource(clip, owner, machine);
                 var cycle = LoadAnimation(clip, owner);
                 if (!visited.Add(cycle.Key))
                     break;
 
-                if (sprite is not null)
+                foreach (var name in cycle.Frames.Select(frame => frame.Tilesheet).Distinct(StringComparer.Ordinal))
                 {
-                    foreach (var name in cycle.Frames.Select(frame => frame.Tilesheet).Distinct(StringComparer.Ordinal))
-                        if (!cycle.TilesheetSources.Any(sheet => sheet.Tilesheet == name))
-                            LoadSpriteTilesheet(sprite, name);
+                    if (cycle.TilesheetSources.Any(sheet => sheet.Tilesheet == name))
+                        continue;
+                    foreach (var template in machine.Templates.Where(template => template.Definition.TilesheetSources.Any(sheet => sheet.Tilesheet == name)))
+                        LoadSpriteTilesheet(template, name);
                 }
+
                 clip = cycle.NextCycleKey;
             }
         }
