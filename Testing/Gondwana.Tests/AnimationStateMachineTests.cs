@@ -140,7 +140,9 @@ public sealed class AnimationStateMachineTests : IDisposable
     {
         AnimationStateMachine Create(string key) => new(new AnimationStateMachineDefinition
         {
-            Key = key, DefaultState = "Idle", States = [new() { Name = "Idle" }]
+            Key = key,
+            DefaultState = "Idle",
+            States = [new() { Name = "Idle" }]
         });
         var original = Create("door");
         var replacement = Create("DOOR");
