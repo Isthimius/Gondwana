@@ -65,6 +65,21 @@ public sealed class GodotActorImportTests : IDisposable
         Assert.Equal(name + ".gani", source.GaniPath);
     }
 
+    [Theory]
+    [InlineData("4.1", false)]
+    [InlineData("4.2", true)]
+    public void OmittedActiveUsesProjectVersion(string version, bool expected)
+    {
+        var request = Request(4);
+        File.WriteAllText(request.SourcePath, File.ReadAllText(request.SourcePath).Replace("active = true", ""));
+        File.AppendAllText(Path.Combine(_root, "project.godot"), $"\n[application]\nconfig/features=PackedStringArray(\"{version}\", \"GL Compatibility\")\n");
+        var result = new GodotSceneImporter().Import(request);
+        Assert.True(result.Analysis.CanImport, string.Join(Environment.NewLine, result.Analysis.Diagnostics));
+        Assert.Contains(Path.Combine(_root, "project.godot"), result.Analysis.Dependencies);
+        var sprite = Assert.Single(SpriteDefinitionSerializer.Instance.LoadDocument(Path.Combine(request.OutputDirectory, "actor4.gspr")).Definitions);
+        Assert.Equal(expected, sprite.StartAnimation);
+    }
+
     [Fact]
     public void ExistingMachineKeyIsCheckedIndependentlyOfCycleKeys()
     {

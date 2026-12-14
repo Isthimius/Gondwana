@@ -108,12 +108,41 @@ internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOn
             TilesheetSources = [SpriteTilesheetSourceDefinition.Loose(_name, _name + ".gts")],
             AnimationStateMachineKey = machine.Key,
             AnimationSources = [sourceRef],
-            StartAnimation = Get(tree.Properties, "active", godot3 ? "false" : "true") == "true",
+            StartAnimation = StartsActive(tree),
             Visible = Get(spriteProps, "visible", "true") == "true"
         });
 
         plan.Report(ExternalImportSeverity.Warning, "godot.actor.scope",
             "Imported sprite artwork, state cycles and transitions. Scene transforms, scripts, gameplay nodes and travel routing are omitted. Call SetState for direct state changes.");
+    }
+
+    private bool StartsActive(GodotResourceSection tree)
+    {
+        if (tree.Properties.TryGetValue("active", out var active))
+            return active == "true";
+
+        if (godot3)
+            return false;
+
+        // AnimationTree inherited AnimationMixer's active-by-default behavior in Godot 4.2.
+        string project = ResolvePath(source, "res://project.godot");
+        if (File.Exists(project))
+        {
+            plan.Dependencies.Add(project);
+            foreach (string line in File.ReadLines(project))
+            {
+                if (!line.TrimStart().StartsWith("config/features", StringComparison.Ordinal))
+                    continue;
+
+                foreach (string feature in line.Split('"'))
+                    if (Version.TryParse(feature, out var version) && version.Major == 4)
+                        return version.Minor >= 2;
+            }
+        }
+
+        plan.Report(ExternalImportSeverity.Warning, "godot.actor.active",
+            "AnimationTree.active is omitted and the Godot minor version is unknown. Using the Godot 4.2+ active default. Check StartAnimation on the template.");
+        return true;
     }
 
     private static string NodeAddress(GodotResourceSection node) =>
@@ -214,6 +243,9 @@ internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOn
 
             if (Get(props, "advance_expression", "\"\"") != "\"\"" || GodotActorClip.Number(Get(props, "xfade_time", "0")) != 0)
                 throw new InvalidDataException($"Transition '{from}' to '{to}' uses an advance expression or crossfade. Bake or simplify it before importing.");
+
+            if (Get(props, "reset", "true") == "false")
+                throw new InvalidDataException($"Transition '{from}' to '{to}' resumes the destination playhead. Enable reset before importing.");
 
             if (!godot3 && from == "Start")
             {
