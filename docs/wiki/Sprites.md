@@ -334,6 +334,10 @@ Animation is built from three pieces:
 | `Cycle` | The sequence, frame timing, key, and next-cycle behavior |
 | `Animator` | Playback state for one tile or sprite |
 
+### Optional sprite state
+
+Bind an `AnimationStateMachine` to a sprite to give it named states. The definition can be created entirely in C# or loaded from GANI. Each bound sprite owns its own `SpriteStateMachine`. Read `sprite.CurrentState` for the accepted state, `sprite.StateMachine.IsTransitioning` for transition progress, and `sprite.TileAnimator.CurrentCycle` for the clip on screen. The same `Animator` also supports ordinary cycle playback for unbound sprites and enabled fixed tiles. [Code-first example](Tile-Animation#code-first-sprite-state-machines)
+
 ### Creating and playing a repeating animation
 
 ```csharp

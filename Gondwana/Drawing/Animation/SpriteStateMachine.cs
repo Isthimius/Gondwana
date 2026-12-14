@@ -1,5 +1,3 @@
-using Gondwana.Drawing.Animation.GANI;
-
 namespace Gondwana.Drawing.Animation;
 
 /// <summary>One sprite's logical state and progress through its current transition.</summary>
@@ -19,7 +17,7 @@ public sealed class SpriteStateMachine
         _state = definition.GetState(initialState ?? definition.DefaultState);
     }
 
-    /// <summary>Resolved GANI machine shared by sprites bound to the same definition.</summary>
+    /// <summary>Resolved machine shared by sprites bound to the same definition.</summary>
     public AnimationStateMachine Definition { get; }
 
     /// <summary>Accepted state, even while the animator is displaying a transition clip.</summary>

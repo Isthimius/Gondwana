@@ -99,6 +99,62 @@ public sealed class AnimationStateMachineTests : IDisposable
     }
 
     [Fact]
+    public void CodeFirstSpritePlaysTransitionWhileFixedTileFollowsNextCycle()
+    {
+        var walkFrames = new FrameSequence([_sheet.GetFrame(1, 0), _sheet.GetFrame(2, 0)])
+        {
+            SequenceCycleType = CycleType.Repeating
+        };
+        var walk = new Cycle(walkFrames, 0.1, "rooster.walk");
+        var rise = new Cycle(new FrameSequence(_sheet.GetFrame(0, 0)), 0.1, "rooster.rise");
+        var rest = new Cycle(new FrameSequence(_sheet.GetFrame(3, 0)), 0.5, "rooster.rest");
+        rise.NextCycle = rest;
+
+        var machine = new AnimationStateMachine(new AnimationStateMachineDefinition
+        {
+            Key = "rooster.movement",
+            DefaultState = "Idle",
+            States = [new() { Name = "Idle" }, new() { Name = "Walk", AnimationKey = walk.CycleKey }],
+            Transitions = [new() { From = "Idle", To = "Walk", AnimationKeys = [rise.CycleKey] }]
+        });
+        _animations.RegisterStateMachine(machine);
+        var sprite = NewSprite();
+        sprite.BindStateMachine(_animations.GetStateMachine("ROOSTER.MOVEMENT"));
+        var tile = _layer[0, 0]!;
+        tile.EnableAnimator = true;
+        tile.TileAnimator.StartAnimation(rise.CycleKey);
+        sprite.SetState("Walk");
+
+        Assert.True(sprite.StateMachine!.IsTransitioning);
+        At(.11);
+        Assert.False(sprite.StateMachine.IsTransitioning);
+        Assert.Equal(walk.CycleKey, sprite.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal(rest.CycleKey, tile.TileAnimator.CurrentCycle.CycleKey);
+        At(.21);
+        Assert.Equal(_sheet.GetFrame(2, 0), sprite.CurrentFrame);
+        Assert.Equal(_sheet.GetFrame(3, 0), tile.CurrentFrame);
+    }
+
+    [Fact]
+    public void RegisteringReplacementAffectsFutureLookupsAndPreservesExistingBindings()
+    {
+        AnimationStateMachine Create(string key) => new(new AnimationStateMachineDefinition
+        {
+            Key = key, DefaultState = "Idle", States = [new() { Name = "Idle" }]
+        });
+        var original = Create("door");
+        var replacement = Create("DOOR");
+        _animations.RegisterStateMachine(original);
+        var sprite = NewSprite();
+        sprite.BindStateMachine(_animations.GetStateMachine("door"));
+        _animations.RegisterStateMachine(replacement);
+
+        Assert.Same(original, sprite.StateMachine!.Definition);
+        Assert.Same(replacement, _animations.GetStateMachine("door"));
+        Assert.Throws<ArgumentNullException>(() => _animations.RegisterStateMachine(null!));
+    }
+
+    [Fact]
     public void ExternalClipFollowsNextCycleInOrdinaryPlaybackAndTheAuthoredQueueForAStateChange()
     {
         var machine = LoadMachine();

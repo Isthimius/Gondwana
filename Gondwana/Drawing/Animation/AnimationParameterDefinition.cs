@@ -1,7 +1,7 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
-namespace Gondwana.Drawing.Animation.GANI;
+namespace Gondwana.Drawing.Animation;
 
 /// <summary>The three kinds of per-sprite input available to automatic transitions.</summary>
 [JsonConverter(typeof(StringEnumConverter))]

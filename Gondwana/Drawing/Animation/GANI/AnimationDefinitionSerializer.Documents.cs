@@ -236,12 +236,12 @@ public sealed partial class AnimationDefinitionSerializer
 
         if (document.StateMachines is not { Count: 0 })
         {
-            var localCycles = new Dictionary<string, AnimationDefinition>(StringComparer.OrdinalIgnoreCase);
+            var localCycles = new Dictionary<string, CycleType>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var definition in document.Definitions ?? [])
             {
                 if (!string.IsNullOrWhiteSpace(definition?.Key))
-                    localCycles.TryAdd(definition.Key, definition);
+                    localCycles.TryAdd(definition.Key, definition.CycleType);
             }
 
             errors.AddRange(DefinitionDocumentJson.Validate(document.StateMachines, machine => machine.Key,

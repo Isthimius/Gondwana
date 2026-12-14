@@ -1,4 +1,4 @@
-GANI is Gondwana's portable definition format for reusable tile animations.
+GANI stores reusable tile animation cycles and optional sprite state-machine definitions.
 
 Game code accesses this serializer through `Engine.Instance.Serializers.Animations`.
 The direct `.Instance` examples below also support independent authoring tools without
@@ -67,7 +67,8 @@ var selected = AnimationDefinitionSerializer.Instance.Load("content.gani", "seco
 var definitions = AnimationDefinitionSerializer.Instance.LoadAll("content.gani");
 var document = AnimationDefinitionSerializer.Instance.LoadDocument("content.gani");
 AnimationDefinitionSerializer.Instance.SaveDocument("copy.gani", document);
-AnimationDefinitionSerializer.Instance.SaveAll("copy.gani", definitions);
+// For a cycle-only document:
+AnimationDefinitionSerializer.Instance.SaveAll("cycles.gani", definitions);
 
 var packed = AnimationDefinitionSerializer.Instance.Load(assetsFile, "content.gani", "second");
 var packedMembers = AnimationDefinitionSerializer.Instance.LoadAll(assetsFile, "content.gani");
@@ -114,7 +115,7 @@ frame's display duration. Cycles without overrides retain their historical total
 time calculation, including Simple's transition-time convention. A zero legacy
 `ThrottleTime` still stops playback safely; explicit overrides must be positive.
 
-A `.gani` file describes one registered animation cycle without serializing the runtime `Cycle`, `FrameSequence`, `Frame`, or `Tilesheet` object graphs.
+Each member of `Definitions` describes one reusable cycle. The optional `StateMachines` collection shares the same document envelope.
 
 The format lives under:
 
@@ -136,6 +137,7 @@ and follows the same definition-file approach used by GTS and GSCN.
 - [Loading and saving](#loading-and-saving)
 - [Runtime materialization](#runtime-materialization)
 - [Next-cycle transitions](#next-cycle-transitions)
+- [Optional sprite state machines](#optional-sprite-state-machines)
 - [Validation](#validation)
 - [Packed GANI definitions](#packed-gani-definitions)
 - [Provenance](#provenance)
@@ -479,6 +481,43 @@ idle -> blink -> idle
 If `NextCycleKey` is omitted or empty, GANI uses the normal runtime default and points the cycle back to itself.
 
 ---
+
+## Optional sprite state machines
+
+A document can declare a named machine alongside its cycles. This complete example uses `rooster.walk` and `rooster.rise` from previously registered cycles.
+
+```json
+{
+  "Definitions": [],
+  "StateMachines": [{
+    "Key": "rooster.movement",
+    "DefaultState": "Idle",
+    "States": [
+      { "Name": "Idle" },
+      { "Name": "Walk", "AnimationKey": "rooster.walk" }
+    ],
+    "Parameters": [{ "Name": "moving", "Kind": "Boolean" }],
+    "Transitions": [{
+      "From": "Idle", "To": "Walk",
+      "AnimationKeys": ["rooster.rise"],
+      "Conditions": [{ "Parameter": "moving", "Comparison": "IsTrue" }]
+    }]
+  }]
+}
+```
+
+`LoadAllCycles` materializes the document’s cycles first and then registers its machines. It accepts a loose filename, readable stream, or typed GAF entry. State names are unique within their machine and keys are case-insensitive. State mappings can use local or previously registered cycles. Each transition clip must be a playable `Simple` cycle.
+
+```csharp
+AnimationDefinitionSerializer.Instance.LoadAllCycles("movement.gani");
+var movement = AnimationManager.Instance.GetStateMachine("rooster.movement");
+rooster.BindStateMachine(movement);
+rooster.StateMachine!.SetBoolean("moving", true);
+```
+
+A machine takes effect when bound to a `Sprite`. Fixed `SceneLayerTile` cells and unbound sprites continue to play cycles with the base `Tile` animator, including `NextCycleKey` chains. Game code can construct the same machine, cycles and sprite entirely in memory. [Code-first example](Tile-Animation#code-first-sprite-state-machines)
+
+Use `LoadDocument` and `SaveDocument` to edit or relocate the complete document. The cycle-only `Save` and `SaveAll` APIs reject writes that would discard machine definitions. The Studio and standalone cycle editors preserve machine data when editing cycles.
 
 ## Validation
 

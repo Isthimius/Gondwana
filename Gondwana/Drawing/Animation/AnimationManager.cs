@@ -26,12 +26,18 @@ public sealed class AnimationManager
 
     private readonly Dictionary<string, AnimationStateMachine> _stateMachines = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Gets a shared state machine loaded by LoadAllCycles, using its logical GANI key.</summary>
+    /// <summary>Gets the registered state machine by its case-insensitive key.</summary>
     public AnimationStateMachine GetStateMachine(string key) =>
         _stateMachines.TryGetValue(key, out var machine) ? machine :
             throw new KeyNotFoundException($"No registered animation state machine has key '{key}'.");
 
-    internal void RegisterStateMachine(AnimationStateMachine machine) => _stateMachines[machine.Key] = machine;
+    /// <summary>Registers a resolved machine for lookup by key on the engine thread.</summary>
+    /// <remarks>Registering the same key replaces the entry for future lookups. Sprites retain their current bindings.</remarks>
+    public void RegisterStateMachine(AnimationStateMachine machine)
+    {
+        ArgumentNullException.ThrowIfNull(machine);
+        _stateMachines[machine.Key] = machine;
+    }
 
     private readonly Dictionary<string, Cycle> _cycles = new(StringComparer.OrdinalIgnoreCase);
 
@@ -108,7 +114,7 @@ public sealed class AnimationManager
     }
 
     /// <summary>
-    /// Removes and disposes all registered animation cycles
+    /// Removes all registered state machines and disposes all registered animation cycles
     /// </summary>
     public void ClearCycles()
     {

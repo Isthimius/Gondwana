@@ -10,6 +10,7 @@ into .NET applications.
 ## Features
 
 -   Tile and sprite rendering
+-   Frame-cycle animation for tiles and sprites, with optional code-first state machines for sprites. [Animation guide](https://github.com/Isthimius/Gondwana/wiki/Tile-Animation#code-first-sprite-state-machines)
 -   Layered scenes with z-ordering
 -   Parallax support
 -   Camera / view system

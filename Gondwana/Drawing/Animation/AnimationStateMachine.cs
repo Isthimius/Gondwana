@@ -1,8 +1,6 @@
-using Gondwana.Drawing.Animation.GANI;
-
 namespace Gondwana.Drawing.Animation;
 
-/// <summary>Resolved, shareable GANI machine. Each sprite has its own current state, transition index and frame cursor.</summary>
+/// <summary>Resolved, shareable animation state machine. Each sprite has its own current state, transition index and frame cursor.</summary>
 public sealed class AnimationStateMachine
 {
     internal sealed record State(string Name, Cycle? Cycle);

@@ -1,6 +1,6 @@
-namespace Gondwana.Drawing.Animation.GANI;
+namespace Gondwana.Drawing.Animation;
 
-/// <summary>Reusable named states and directed transitions in a GANI document. Cycle references are logical keys.</summary>
+/// <summary>Reusable named sprite states and directed transitions. Cycle references are logical keys.</summary>
 public sealed class AnimationStateMachineDefinition
 {
     /// <summary>Logical identity of the machine.</summary>

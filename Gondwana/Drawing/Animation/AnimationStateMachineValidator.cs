@@ -1,9 +1,9 @@
-namespace Gondwana.Drawing.Animation.GANI;
+namespace Gondwana.Drawing.Animation;
 
 internal static class AnimationStateMachineValidator
 {
     internal static IEnumerable<string> Validate(AnimationStateMachineDefinition machine,
-        IReadOnlyDictionary<string, AnimationDefinition>? cycles = null)
+        IReadOnlyDictionary<string, CycleType>? cycles = null)
     {
         string label = $"State machine '{machine.Key}'";
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -66,8 +66,8 @@ internal static class AnimationStateMachineValidator
             {
                 if (string.IsNullOrWhiteSpace(key))
                     yield return $"{edge} contains a blank animation key.";
-                else if (cycles is not null && cycles.TryGetValue(key, out var cycle) && cycle.CycleType != CycleType.Simple)
-                    yield return $"{edge} requires a Simple one-shot cycle, but '{key}' is {cycle.CycleType}.";
+                else if (cycles is not null && cycles.TryGetValue(key, out var cycleType) && cycleType != CycleType.Simple)
+                    yield return $"{edge} requires a Simple one-shot cycle, but '{key}' is {cycleType}.";
             }
         }
     }

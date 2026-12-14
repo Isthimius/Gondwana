@@ -7,7 +7,12 @@ Both of Gondwana's principal image-based world objects derive from `Tile`:
 - `Sprite` — movable, fractional-position actors
 - `SceneLayerTile` — fixed cells in a `SceneLayer` grid
 
-Both therefore use the same frame and animation machinery.
+Both use `Tile.TileAnimator` for frame playback. The optional state machine belongs to a sprite.
+
+| Runtime object | How to start ordinary playback | State-driven playback |
+| --- | --- | --- |
+| Fixed `SceneLayerTile` | Set `EnableAnimator = true`, then call `TileAnimator.StartAnimation(key)`. | Fixed cells use ordinary cycles and `NextCycle` for chaining. |
+| `Sprite` | Call `TileAnimator.StartAnimation(key)`. Its animator exists at construction. | Call `BindStateMachine(machine)` to opt this sprite in. Each bound sprite has independent state and playback. |
 
 ---
 
@@ -223,6 +228,42 @@ For the rest of the sprite model, see [[Sprites]].
 
 ---
 
+## Code-first sprite state machines
+
+This example starts with a scene layer and three in-memory frames. Constructing a `Cycle` registers its key. Construct the machine after its cycles so all keys resolve. All the animation types below live in `Gondwana.Drawing.Animation`.
+
+```csharp
+using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Sprites;
+
+var walkFrames = new FrameSequence([walkFrame1, walkFrame2])
+{
+    SequenceCycleType = CycleType.Repeating
+};
+_ = new Cycle(walkFrames, 0.12, "rooster.walk");
+_ = new Cycle(new FrameSequence(riseFrame), 0.20, "rooster.rise");
+
+var movement = new AnimationStateMachine(new AnimationStateMachineDefinition
+{
+    Key = "rooster.movement",
+    DefaultState = "Idle",
+    States = [new() { Name = "Idle" }, new() { Name = "Walk", AnimationKey = "rooster.walk" }],
+    Transitions = [new() { From = "Idle", To = "Walk", AnimationKeys = ["rooster.rise"] }]
+});
+
+var animations = AnimationManager.Instance;
+animations.RegisterStateMachine(movement);
+var rooster = SpriteManager.Instance.CreateSprite(layer, riseFrame);
+rooster.BindStateMachine(animations.GetStateMachine("rooster.movement"));
+rooster.SetState("Walk");
+```
+
+The sprite accepts `Walk` immediately. Its animator shows `rooster.rise` for 0.20 seconds and then loops `rooster.walk`. A state with no mapped cycle holds the displayed frame. A new request during a transition starts from the last accepted state. A request for the current state leaves playback in place.
+
+Registration lets other game code look up the same resolved machine by its case-insensitive key. Binding the object directly with `rooster.BindStateMachine(movement)` also works. Replacing a registration affects future lookups. Existing sprites keep their bound machine until explicitly rebound.
+
+For automatic changes, declare parameters and conditions on the machine. Set inputs on each sprite through `rooster.StateMachine.SetBoolean`, `SetNumber` or `Trigger` after binding. All conditions on an edge must match. At most one transition wins per tick, using highest priority and then declaration order. Only the winner consumes its triggers.
+
 ## Animating a fixed tile-grid cell
 
 Every cell in a `SceneLayer` is already a `SceneLayerTile`. You do not create a sprite simply to animate that location.
@@ -335,7 +376,9 @@ player.TileAnimator.Stopped += args =>
 
 ## `Cycle.NextCycle`
 
-A `Cycle` can reference another cycle through `NextCycle`. This allows one animation to transition into another after completion.
+During ordinary playback, a completed one-shot cycle starts its distinct `NextCycle`, including a follow-on authored as `NextCycleKey` in GANI. This applies to both fixed cells and sprites. A cycle with the default self-reference stops on its last frame.
+
+For a bound sprite the state machine chooses the next clip. It plays the directed transition’s finite clips in order, then the destination state’s cycle. The same one-shot clip can therefore follow its `NextCycle` on a fixed cell and lead into a different destination on a bound sprite.
 
 Typical uses include:
 
@@ -391,7 +434,7 @@ cannot remove its replacement. GANI rollback restores exact previous canonical i
 `GetCycles()` returns a detached list of canonical references; `GetCycle(key)` returns a
 playback clone or null. Cycle identities remain case-insensitive.
 
-`ClearCycles()` disposes canonical definitions without clearing active playback. Tiles and
+`ClearCycles()` clears registered machines and disposes canonical cycles. Existing bindings and active playback retain their own references. Tiles and
 animators manage active membership through start, stop and disposal. Cursor/boundary traversal
 preserves callback removal and reentry behavior without per-update copying; new or restarted
 registrations wait until the next pass. Both registries retain engine-thread access. See
