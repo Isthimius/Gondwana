@@ -1,5 +1,9 @@
 var NAVTREEINDEX29 =
 {
+"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a6bd8517dca3ca650969262d6082416d5":[0,0,0,6,4,0,9],
+"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a6bd8517dca3ca650969262d6082416d5a1b6a597f499a174695074341ea7a2cf6":[0,0,0,6,4,0,9,0],
+"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a6bd8517dca3ca650969262d6082416d5a89e42ca2f7d2fa6981f4fcc9df275297":[0,0,0,6,4,0,9,1],
+"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#afeeff649dd057a0e84f3b5ed37c6a893":[0,0,0,6,4,0,7],
 "namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#afeeff649dd057a0e84f3b5ed37c6a893a1b6a597f499a174695074341ea7a2cf6":[0,0,0,6,4,0,7,0],
 "namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#afeeff649dd057a0e84f3b5ed37c6a893a89e42ca2f7d2fa6981f4fcc9df275297":[0,0,0,6,4,0,7,1],
 "namespaceGondwana_1_1Drawing_1_1Tilesheets.html":[0,0,0,6,5],
@@ -245,9 +249,5 @@ var NAVTREEINDEX29 =
 "pages.html":[],
 "structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html":[0,0,0,6,0,11],
 "structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html":[1,0,0,6,0,11],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a0af24f6ee2e8d12691ae3e1b3a29c45e":[0,0,0,6,0,11,5],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a0af24f6ee2e8d12691ae3e1b3a29c45e":[1,0,0,6,0,11,5],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a0da89677dc5615ac0ddbcf009598d327":[0,0,0,6,0,11,8],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a0da89677dc5615ac0ddbcf009598d327":[1,0,0,6,0,11,8],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a1b6088a41202b60b59d8324295d5d97b":[0,0,0,6,0,11,2]
+"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a0af24f6ee2e8d12691ae3e1b3a29c45e":[0,0,0,6,0,11,5]
 };

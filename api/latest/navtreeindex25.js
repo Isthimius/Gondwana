@@ -1,5 +1,9 @@
 var NAVTREEINDEX25 =
 {
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a2b1ee0b925e8e8c66513110c306426d2":[1,0,0,17,10,34],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a2bd4dda8997009297228e443de760ede":[0,0,0,20,10,38],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a2bd4dda8997009297228e443de760ede":[1,0,0,17,10,38],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a3233fc47ac2be8fac9af4c35c0810ebd":[0,0,0,20,10,31],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a3233fc47ac2be8fac9af4c35c0810ebd":[1,0,0,17,10,31],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a32f2b40b9c48a2f855f3332d2c1b1013":[0,0,0,20,10,0],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a32f2b40b9c48a2f855f3332d2c1b1013":[1,0,0,17,10,0],
@@ -245,9 +249,5 @@ var NAVTREEINDEX25 =
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a883ee21427fc42c7211aed47a126892e":[1,0,0,18,1,0,0,0,5],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a94ba9673deddfc54f6e1ee05d4f63ab1":[0,0,0,21,1,0,0,0,4],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a94ba9673deddfc54f6e1ee05d4f63ab1":[1,0,0,18,1,0,0,0,4],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#ae475dc52d2dcf69db58249f3767143e6":[0,0,0,21,1,0,0,0,1],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#ae475dc52d2dcf69db58249f3767143e6":[1,0,0,18,1,0,0,0,1],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadManager.html":[0,0,0,21,1,0,0,1],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadManager.html":[1,0,0,18,1,0,0,1],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadManager.html#a158a96f6031b1d127ede957419074d39":[0,0,0,21,1,0,0,1,2]
+"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#ae475dc52d2dcf69db58249f3767143e6":[0,0,0,21,1,0,0,0,1]
 };

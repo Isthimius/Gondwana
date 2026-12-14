@@ -1,5 +1,9 @@
 var NAVTREEINDEX28 =
 {
+"namespaceGondwana_1_1Audio.html#a973077d5a560e4e7b680cb56380053b9":[0,0,0,1,8],
+"namespaceGondwana_1_1Audio.html#a973077d5a560e4e7b680cb56380053b9ac23e2b09ebe6bf4cb5e2a9abe85c0be2":[0,0,0,1,8,0],
+"namespaceGondwana_1_1Audio.html#a973077d5a560e4e7b680cb56380053b9ac9dbb2b7c84159b632d71e512eba8428":[0,0,0,1,8,1],
+"namespaceGondwana_1_1Audio.html#a973077d5a560e4e7b680cb56380053b9ae99180abf47a8b3a856e0bcb2656990a":[0,0,0,1,8,2],
 "namespaceGondwana_1_1Audio_1_1Browser.html":[0,0,0,1,0],
 "namespaceGondwana_1_1Audio_1_1GSND.html":[0,0,0,1,1],
 "namespaceGondwana_1_1Audio_1_1GSND.html#a401e76f38f63c88d19354870f02f6c77":[0,0,0,1,1,6],
@@ -245,9 +249,5 @@ var NAVTREEINDEX28 =
 "namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a3b5f315eabfcc91c4d76833fa429fc38a1b6a597f499a174695074341ea7a2cf6":[0,0,0,6,4,0,8,1],
 "namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a3b5f315eabfcc91c4d76833fa429fc38a5c5f06440fcb85cd5c8cfafe32e34b78":[0,0,0,6,4,0,8,3],
 "namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a3b5f315eabfcc91c4d76833fa429fc38a6adf97f83acf6453d4a6a4b1070f3754":[0,0,0,6,4,0,8,0],
-"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a3b5f315eabfcc91c4d76833fa429fc38a89e42ca2f7d2fa6981f4fcc9df275297":[0,0,0,6,4,0,8,2],
-"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a6bd8517dca3ca650969262d6082416d5":[0,0,0,6,4,0,9],
-"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a6bd8517dca3ca650969262d6082416d5a1b6a597f499a174695074341ea7a2cf6":[0,0,0,6,4,0,9,0],
-"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a6bd8517dca3ca650969262d6082416d5a89e42ca2f7d2fa6981f4fcc9df275297":[0,0,0,6,4,0,9,1],
-"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#afeeff649dd057a0e84f3b5ed37c6a893":[0,0,0,6,4,0,7]
+"namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a3b5f315eabfcc91c4d76833fa429fc38a89e42ca2f7d2fa6981f4fcc9df275297":[0,0,0,6,4,0,8,2]
 };

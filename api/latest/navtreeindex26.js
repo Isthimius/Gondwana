@@ -1,5 +1,9 @@
 var NAVTREEINDEX26 =
 {
+"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#ae475dc52d2dcf69db58249f3767143e6":[1,0,0,18,1,0,0,0,1],
+"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadManager.html":[0,0,0,21,1,0,0,1],
+"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadManager.html":[1,0,0,18,1,0,0,1],
+"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadManager.html#a158a96f6031b1d127ede957419074d39":[0,0,0,21,1,0,0,1,2],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadManager.html#a158a96f6031b1d127ede957419074d39":[1,0,0,18,1,0,0,1,2],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadManager.html#a4b2749a69f3f9c717a06a5982b98ecc1":[0,0,0,21,1,0,0,1,1],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadManager.html#a4b2749a69f3f9c717a06a5982b98ecc1":[1,0,0,18,1,0,0,1,1],
@@ -245,9 +249,5 @@ var NAVTREEINDEX26 =
 "interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeChild.html#aaae4fafcc48e50fcbca00ff971ff21f8":[1,0,0,6,2,22,2],
 "interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeChild.html#abcf39c7671bfe4a58640bc8118e53548":[0,0,0,6,3,22,4],
 "interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeChild.html#abcf39c7671bfe4a58640bc8118e53548":[1,0,0,6,2,22,4],
-"interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeChild.html#adf98bfa3ad36cebbc7d58f2e190c3514":[0,0,0,6,3,22,5],
-"interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeChild.html#adf98bfa3ad36cebbc7d58f2e190c3514":[1,0,0,6,2,22,5],
-"interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeContainer.html":[0,0,0,6,3,23],
-"interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeContainer.html":[1,0,0,6,2,23],
-"interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeContainer.html#a926e4f803855ece021a77f113b0ca042":[0,0,0,6,3,23,0]
+"interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectCompositeChild.html#adf98bfa3ad36cebbc7d58f2e190c3514":[0,0,0,6,3,22,5]
 };
