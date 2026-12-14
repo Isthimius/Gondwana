@@ -62,7 +62,7 @@ public class Cycle : ICloneable, IDisposable
         Sequence = fromCycle.Sequence;
         _throttle = fromCycle._throttle;
         _throttleTime = fromCycle._throttleTime;
-        NextCycle = this;
+        NextCycle = ReferenceEquals(fromCycle.NextCycle, fromCycle) ? this : fromCycle.NextCycle;
         CycleKey = fromCycle.CycleKey;
         HideTileOnCycleEnd = fromCycle.HideTileOnCycleEnd;
     }

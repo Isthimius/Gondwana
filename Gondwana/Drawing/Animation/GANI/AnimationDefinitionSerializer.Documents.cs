@@ -7,6 +7,11 @@ namespace Gondwana.Drawing.Animation.GANI;
 
 public sealed partial class AnimationDefinitionSerializer
 {
+    // Keep provenance on the collection as well as its members: a machine-only GANI has no cycles to stamp.
+    private sealed class MachineDocumentCycles(IEnumerable<AnimationDefinition> members) : List<AnimationDefinition>(members)
+    {
+    }
+
     /// <summary>Reads a complete document, accepting historical singleton JSON.</summary>
     /// <param name="json">The JSON text.</param>
     /// <param name="sourceIdentity">Optional physical filename or entry name for legacy identity inference.</param>
@@ -37,24 +42,61 @@ public sealed partial class AnimationDefinitionSerializer
             .ToArray();
 
         if (definitions.Length == 0)
+        {
+            if (root.GetValue("StateMachines", StringComparison.OrdinalIgnoreCase) is not null)
+                throw new InvalidDataException("GANI StateMachines must be declared alongside a Definitions array.");
+
             return new()
             {
                 Definitions = DefinitionDocumentJson.Read<AnimationDefinition>(
                     json, member => ParseDefinition(member, null, runtimeOnly),
                     definition => definition.Key, identityComparer: StringComparer.OrdinalIgnoreCase)
             };
+        }
 
         var sources = root.Properties()
             .Where(property => string.Equals(property.Name, "AnimationSources", StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
-        if (definitions.Length != 1 || sources.Length > 1 || root.Properties().Count() != 1 + sources.Length)
-            throw new InvalidDataException("GANI document may only contain Definitions and AnimationSources.");
+        var machines = root.Properties()
+            .Where(property => string.Equals(property.Name, "StateMachines", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        if (definitions.Length != 1 || sources.Length > 1 || machines.Length > 1 ||
+            root.Properties().Count() != 1 + sources.Length + machines.Length)
+            throw new InvalidDataException("GANI document may only contain Definitions, AnimationSources and StateMachines.");
+
+        List<AnimationStateMachineDefinition> stateMachines = [];
+
+        if (machines.Length != 0)
+        {
+            if (machines[0].Value is not JArray array)
+                throw new InvalidDataException("GANI StateMachines must be an array.");
+
+            try
+            {
+                stateMachines = array.ToObject<List<AnimationStateMachineDefinition>>(JsonSerializer.Create(Settings))!;
+            }
+            catch (JsonException ex)
+            {
+                throw new InvalidDataException("Failed to deserialize GANI StateMachines.", ex);
+            }
+
+            DefinitionDocumentJson.Check(stateMachines, machine => machine.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
+        }
 
         var membersOnly = new JObject(new JProperty("Definitions", definitions[0].Value.DeepClone()));
         var members = DefinitionDocumentJson.Read<AnimationDefinition>(
             membersOnly.ToString(), member => ParseDefinition(member, null, runtimeOnly),
             definition => definition.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
+
+        if (stateMachines.Count != 0)
+        {
+            members = new MachineDocumentCycles(members);
+
+            foreach (var member in members)
+                member.FromDocumentWithStateMachines = true;
+        }
 
         List<AnimationCycleSourceDefinition> shared = [];
 
@@ -78,7 +120,7 @@ public sealed partial class AnimationDefinitionSerializer
             }
         }
 
-        return new() { Definitions = members, AnimationSources = shared };
+        return new() { Definitions = members, AnimationSources = shared, StateMachines = stateMachines };
     }
 
     /// <summary>Serializes a complete document, omitting redundant physical self-origin paths.</summary>
@@ -93,6 +135,7 @@ public sealed partial class AnimationDefinitionSerializer
             definition => definition.Key,
             identityComparer: StringComparer.OrdinalIgnoreCase);
 
+        DefinitionDocumentJson.Check(document.StateMachines, machine => machine.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
         return DefinitionDocumentPersistence.Serialize(document, Settings);
     }
 
@@ -107,6 +150,7 @@ public sealed partial class AnimationDefinitionSerializer
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var path = Path.GetFullPath(filePath);
         var document = ParseDocument(File.ReadAllText(path), path, runtimeOnly);
+        document.ReferenceBaseDirectory = Path.GetDirectoryName(path);
 
         foreach (var definition in document.Definitions)
         {
@@ -159,6 +203,8 @@ public sealed partial class AnimationDefinitionSerializer
 
         using var reader = new StreamReader(stream);
         var document = ParseDocument(reader.ReadToEnd(), entryName, runtimeOnly);
+        if (!string.IsNullOrWhiteSpace(assetsFile.SourcePath))
+            document.ReferenceBaseDirectory = Path.GetDirectoryName(Path.GetFullPath(assetsFile.SourcePath));
 
         foreach (var definition in document.Definitions)
         {
@@ -194,6 +240,21 @@ public sealed partial class AnimationDefinitionSerializer
                 : AnimationDefinitionValidator.Validate(definition),
             "Animation",
             StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (document.StateMachines is not { Count: 0 })
+        {
+            var localCycles = new Dictionary<string, CycleType>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var definition in document.Definitions ?? [])
+            {
+                if (!string.IsNullOrWhiteSpace(definition?.Key))
+                    localCycles.TryAdd(definition.Key, definition.CycleType);
+            }
+
+            errors.AddRange(DefinitionDocumentJson.Validate(document.StateMachines, machine => machine.Key,
+                machine => AnimationStateMachineValidator.Validate(machine, localCycles).ToList(),
+                "State machine", StringComparer.OrdinalIgnoreCase));
+        }
 
         if (!runtimeOnly)
         {
@@ -239,7 +300,7 @@ public sealed partial class AnimationDefinitionSerializer
         var definitions = document.Definitions.Select(definition => PrepareDocumentMember(definition, path)).ToList();
         var origin = document.Definitions.FirstOrDefault();
         var sourceFile = origin?.Source.GaniFilePath ?? origin?.Source.AssetsFilePath;
-        var oldDirectory = origin?.LoadStamp?.ReferenceBaseDirectory ??
+        var oldDirectory = document.ReferenceBaseDirectory ?? origin?.LoadStamp?.ReferenceBaseDirectory ??
                            (string.IsNullOrWhiteSpace(sourceFile) || !Path.IsPathFullyQualified(sourceFile)
                                ? null : Path.GetDirectoryName(sourceFile));
         var destinationDirectory = Path.GetDirectoryName(path)!;
@@ -260,12 +321,13 @@ public sealed partial class AnimationDefinitionSerializer
         }).ToList();
 
         DefinitionDocumentPersistence.WriteAtomic(path,
-            ToDocumentJson(new() { Definitions = definitions, AnimationSources = shared }), beforeInstall);
+            ToDocumentJson(new() { Definitions = definitions, AnimationSources = shared, StateMachines = document.StateMachines }), beforeInstall);
     }
 
     /// <summary>Atomically saves all definitions, using the final destination for portable dependency paths.</summary>
     /// <param name="filePath">The destination physical path.</param>
     /// <param name="definitions">All logical definitions to persist.</param>
+    /// <remarks>Cycle-only saves reject machine documents. Use LoadDocument and SaveDocument to retain their mappings.</remarks>
     public void SaveAll(string filePath, IEnumerable<AnimationDefinition> definitions) =>
         SaveAll(filePath, definitions, null);
 
@@ -289,7 +351,41 @@ public sealed partial class AnimationDefinitionSerializer
             allowUnnamedSingleton: true,
             identityComparer: StringComparer.OrdinalIgnoreCase);
 
+        // A list of cycles cannot represent a machine document, even when saving under a new name.
+        if (definitions is MachineDocumentCycles || members.Any(member => member.FromDocumentWithStateMachines) ||
+            ContainsStateMachines(path))
+            throw new InvalidOperationException("Use LoadDocument and SaveDocument to save a GANI containing state machines.");
+
         SaveDocument(path, new() { Definitions = members }, beforeInstall);
+    }
+
+    private static bool ContainsStateMachines(string path)
+    {
+        if (!File.Exists(path))
+            return false;
+
+        using var stream = File.OpenText(path);
+        using var reader = new JsonTextReader(stream);
+
+        try
+        {
+            while (reader.Read())
+            {
+                if (reader.TokenType != JsonToken.PropertyName || reader.Depth != 1)
+                    continue;
+
+                if (string.Equals((string?)reader.Value, "StateMachines", StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                reader.Skip();
+            }
+        }
+        catch (JsonReaderException)
+        {
+            // A cycle-only save can still replace a malformed destination, as before.
+        }
+
+        return false;
     }
 
     private AnimationDefinition PrepareDocumentMember(AnimationDefinition definition, string path)
@@ -471,6 +567,12 @@ public sealed partial class AnimationDefinitionSerializer
 
             for (int i = 0; i < created.Count; i++)
                 ApplyNextCycle(created[i], document.Definitions[i], trackProvenance: trackProvenance);
+
+            // Resolve all local and previously registered external cycles before publishing any machine.
+            var machines = document.StateMachines.Select(definition => new AnimationStateMachine(definition)).ToArray();
+
+            foreach (var machine in machines)
+                AnimationManager.Instance.RegisterStateMachine(machine);
 
             return created;
         }

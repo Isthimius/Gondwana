@@ -16,7 +16,8 @@ public class Animator : IDisposable
     public event Action<AnimatorEventArgs> Started;
 
     /// <summary>
-    /// Occurs when an animation stops playing.
+    /// Occurs when a cycle finishes, is stopped, or is interrupted by state-driven playback.
+    /// The stopped cycle is still current during the callback. A replacement started by the callback takes precedence.
     /// </summary>
     public event Action<AnimatorEventArgs> Stopped;
 
@@ -32,6 +33,7 @@ public class Animator : IDisposable
     private readonly Tile parent;
     private bool cycling = false;
     private bool _disposed;
+    private bool _firstFramePending;
     private int _playbackVersion;
     private Cycle _currentCycle;
     private long LastTick = EngineSimulationClock.GetCurrentTick();
@@ -82,14 +84,10 @@ public class Animator : IDisposable
             if (ReferenceEquals(_currentCycle, value))
                 return;
 
-            _currentCycle = value;
-            _playbackVersion++;
+            SelectStandaloneCycle(value);
 
-            if (value is null)
-            {
-                cycling = false;
-                AnimationManager.Instance.UnregisterAnimation(parent);
-            }
+            if (cycling && value.Sequence.FrameCount != 0)
+                RewindCurrentCycle(EngineSimulationClock.GetCurrentTick());
         }
     }
 
@@ -134,15 +132,79 @@ public class Animator : IDisposable
     /// </summary>
     public void StartAnimation()
     {
-        if (!_disposed && !IsParentDisposalRequested && CurrentCycle != null && CurrentCycle.Sequence.FrameCount != 0)
+        if (parent is Sprite { StateMachine: { } machine })
         {
-            cycling = true;
-            _playbackVersion++;
-            AnimationManager.Instance.RegisterAnimation(parent);
-
-            if (Started != null)
-                Started(new AnimatorEventArgs(parent, this));
+            machine.CancelTransition();
+            PlayStateCycle(machine.TakeNextCycle(), EngineSimulationClock.GetCurrentTick());
         }
+        else
+            StartCurrentCycle(EngineSimulationClock.GetCurrentTick());
+    }
+
+    private void SelectStandaloneCycle(Cycle cycle)
+    {
+        if (parent is Sprite { StateMachine: not null } sprite)
+        {
+            sprite.ClearStateBinding();
+
+            if (!cycling)
+                AnimationManager.Instance.UnregisterAnimation(parent);
+        }
+
+        _firstFramePending = false;
+        _currentCycle = cycle;
+        _playbackVersion++;
+
+        if (cycle is null)
+        {
+            cycling = false;
+            AnimationManager.Instance.UnregisterAnimation(parent);
+        }
+    }
+
+    private bool StartCurrentCycle(long tick)
+    {
+        if (_disposed || IsParentDisposalRequested || _currentCycle is null || _currentCycle.Sequence.FrameCount == 0)
+            return false;
+
+        cycling = true;
+        int version = ++_playbackVersion;
+        AnimationManager.Instance.RegisterAnimation(parent);
+        RewindCurrentCycle(tick);
+
+        if (_playbackVersion == version && !IsParentDisposalRequested)
+            Started?.Invoke(new AnimatorEventArgs(parent, this));
+
+        return _playbackVersion == version && !IsParentDisposalRequested;
+    }
+
+    private void RewindCurrentCycle(long tick)
+    {
+        LastTick = tick;
+        _currentCycle.Sequence.Reset();
+        _firstFramePending = parent.PauseAnimation;
+
+        if (!_firstFramePending)
+            parent.CurrentFrame = _currentCycle.Sequence.CurrentFrame;
+    }
+
+    internal bool PlayStateCycle(Cycle? cycle, long tick)
+    {
+        if (cycling && !NotifyStopped(AnimationStopReason.Interrupted))
+            return false;
+
+        _currentCycle = cycle is null ? null : (Cycle)cycle.Clone();
+        _playbackVersion++;
+
+        if (_currentCycle is null)
+        {
+            cycling = false;
+            _firstFramePending = false;
+            UpdateIdleRegistration();
+            return false;
+        }
+
+        return StartCurrentCycle(tick);
     }
 
     /// <summary>
@@ -151,8 +213,8 @@ public class Animator : IDisposable
     /// <param name="cycleKey">The key identifying the animation cycle to play.</param>
     public void StartAnimation(string cycleKey)
     {
-        CurrentCycle = AnimationManager.Instance.GetCycle(cycleKey);
-        StartAnimation();
+        SelectStandaloneCycle(AnimationManager.Instance.GetCycle(cycleKey));
+        StartCurrentCycle(EngineSimulationClock.GetCurrentTick());
     }
 
     /// <summary>
@@ -160,35 +222,80 @@ public class Animator : IDisposable
     /// Raises the <see cref="Stopped"/> event and advances to the next cycle if one is configured.
     /// If there is no next cycle and the stopped cycle requests it, the parent tile is hidden.
     /// </summary>
-    public void StopAnimation()
+    public void StopAnimation() => EndCycle(completed: false);
+
+    private bool EndCycle(bool completed)
     {
-        // only perform action if actually cycling
-        if (cycling)
+        if (!cycling)
+            return false;
+
+        var stoppedCycle = _currentCycle;
+        var machine = (parent as Sprite)?.StateMachine;
+
+        if (!completed)
+            machine?.CancelTransition();
+
+        if (!NotifyStopped(completed ? AnimationStopReason.Completed : AnimationStopReason.Stopped))
+            return false;
+
+        if (machine is not null)
         {
-            cycling = false;
-            int version = ++_playbackVersion;
-            var stoppedCycle = CurrentCycle;
-            stoppedCycle?.Sequence.StopCycle();
+            if (completed && machine.IsTransitioning)
+                return PlayStateCycle(machine.TakeNextCycle(), LastTick);
 
-            AnimationManager.Instance.UnregisterAnimation(parent);
-
-            if (Stopped != null)
-                Stopped(new AnimatorEventArgs(parent, this));
-
-            // A callback may restart, replace or dispose this animator. Do not overwrite it.
-            if (_playbackVersion != version)
-                return;
-
-            if (stoppedCycle?.NextCycle != null)
-                CurrentCycle = stoppedCycle.NextCycle;
-            else if (stoppedCycle?.HideTileOnCycleEnd == true)
-                parent.Visible = false;
+            return false;
         }
+
+        if (stoppedCycle?.NextCycle is { } next)
+        {
+            // A cycle's default self-reference means stop on its last frame.
+            if (!ReferenceEquals(next, stoppedCycle))
+            {
+                CurrentCycle = (Cycle)next.Clone();
+
+                if (completed)
+                    return StartCurrentCycle(LastTick);
+            }
+        }
+        else if (stoppedCycle?.HideTileOnCycleEnd == true)
+            parent.Visible = false;
+
+        return false;
     }
+
+    private bool NotifyStopped(AnimationStopReason reason)
+    {
+        cycling = false;
+        int version = ++_playbackVersion;
+        _currentCycle?.Sequence.StopCycle();
+        UpdateIdleRegistration();
+        Stopped?.Invoke(new AnimatorEventArgs(parent, this, reason));
+        return _playbackVersion == version && !IsParentDisposalRequested;
+    }
+
+    private void UpdateIdleRegistration()
+    {
+        if (parent is Sprite { StateMachine.Definition.HasAutomaticTransitions: true })
+            AnimationManager.Instance.RegisterAnimation(parent);
+        else
+            AnimationManager.Instance.UnregisterAnimation(parent);
+    }
+
+    internal void ResumeClock() => LastTick = EngineSimulationClock.GetCurrentTick();
 
     internal void CycleAnimation(long currentTick)
     {
-        if (!cycling || _disposed || IsParentDisposalRequested || CurrentCycle is null)
+        if (_disposed || IsParentDisposalRequested)
+            return;
+
+        if (parent is Sprite { StateMachine: { } machine } && machine.Definition.HasAutomaticTransitions &&
+            machine.Evaluate(currentTick))
+        {
+            PlayStateCycle(machine.TakeNextCycle(), currentTick);
+            return;
+        }
+
+        if (!cycling || CurrentCycle is null)
             return;
 
         if (CurrentCycle.Sequence.FrameCount == 0)
@@ -198,6 +305,18 @@ public class Animator : IDisposable
         }
 
         int version = _playbackVersion;
+
+        if (parent.PauseAnimation)
+            return;
+
+        if (_firstFramePending)
+        {
+            _firstFramePending = false;
+            LastTick = currentTick;
+            parent.CurrentFrame = CurrentCycle.Sequence.CurrentFrame;
+            return;
+        }
+
         var throttle = CurrentCycle.CurrentFrameThrottle;
 
         // if throttle is 0, stop the animation so loop doesn't hang
@@ -207,15 +326,19 @@ public class Animator : IDisposable
             return;
         }
 
-        //if "throttle" time has passed
-        while (currentTick >= LastTick + throttle)
-        {
-            // capture the LastTick value
-            LastTick += throttle;
+        // Bound work and event delivery after a suspended host or a very small frame duration.
+        const int maxFramesPerUpdate = 256;
+        int advanced = 0;
 
-            // do not change image if animation is paused
-            if (parent.PauseAnimation)
+        while (currentTick - LastTick >= throttle)
+        {
+            if (parent.PauseAnimation || advanced++ == maxFramesPerUpdate)
+            {
+                LastTick = currentTick;
                 return;
+            }
+
+            LastTick += throttle;
 
             // cycle the frame and set the sprite image; this will add it to RefreshQueue
             parent.CurrentFrame = CurrentCycle.Sequence.AdvanceFrame();
@@ -232,8 +355,10 @@ public class Animator : IDisposable
             // if terminating cycle is done, stop the animation
             if (CurrentCycle.Sequence.FrameCount == 0 || CurrentCycle.Sequence.CycleFinished)
             {
-                StopAnimation();
-                return;
+                if (!EndCycle(completed: true))
+                    return;
+
+                version = _playbackVersion;
             }
 
             // recalculate throttle for the new current frame

@@ -9,6 +9,8 @@ public sealed class AnimationDefinition
 {
     [Newtonsoft.Json.JsonIgnore] internal DefinitionLoadStamp? LoadStamp { get; set; }
 
+    internal bool FromDocumentWithStateMachines { get; set; }
+
     private AnimationDefinitionSource _source = AnimationDefinitionSource.None();
 
     /// <summary>

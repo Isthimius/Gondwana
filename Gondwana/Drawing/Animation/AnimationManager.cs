@@ -24,6 +24,21 @@ public sealed class AnimationManager
             _cycles.Remove(cycle.CycleKey);
     }
 
+    private readonly Dictionary<string, AnimationStateMachine> _stateMachines = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets the registered state machine by its case-insensitive key.</summary>
+    public AnimationStateMachine GetStateMachine(string key) =>
+        _stateMachines.TryGetValue(key, out var machine) ? machine :
+            throw new KeyNotFoundException($"No registered animation state machine has key '{key}'.");
+
+    /// <summary>Registers a resolved machine for lookup by key on the engine thread.</summary>
+    /// <remarks>Registering the same key replaces the entry for future lookups. Sprites retain their current bindings.</remarks>
+    public void RegisterStateMachine(AnimationStateMachine machine)
+    {
+        ArgumentNullException.ThrowIfNull(machine);
+        _stateMachines[machine.Key] = machine;
+    }
+
     private readonly Dictionary<string, Cycle> _cycles = new(StringComparer.OrdinalIgnoreCase);
 
     // Canonical definitions are required by serializers and provenance. Playback callers use
@@ -99,10 +114,11 @@ public sealed class AnimationManager
     }
 
     /// <summary>
-    /// Removes and disposes all registered animation cycles
+    /// Removes all registered state machines and disposes all registered animation cycles
     /// </summary>
     public void ClearCycles()
     {
+        _stateMachines.Clear();
         var tempCycles = new List<Cycle>(_cycles.Values);
 
         foreach (Cycle cyc in tempCycles)

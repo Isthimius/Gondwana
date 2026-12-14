@@ -44,6 +44,7 @@ public sealed partial class AnimationDocument
         {
             _definitions = definitions,
             _animationSources = loaded.AnimationSources,
+            _stateMachines = loaded.StateMachines,
             PackedLocation = new(AssetTypes.AnimationDefinition, path, entryName)
         };
 
@@ -58,7 +59,8 @@ public sealed partial class AnimationDocument
         AnimationDefinitionSerializer.Instance.ToDocumentJson(new()
         {
             Definitions = _definitions,
-            AnimationSources = _animationSources
+            AnimationSources = _animationSources,
+            StateMachines = _stateMachines
         }));
 
     /// <summary>Clears the dirty flag and raises <see cref="Changed"/> after the host persists the original packed entry.</summary>

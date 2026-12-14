@@ -156,6 +156,9 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
         if (string.IsNullOrWhiteSpace(CollisionProfileName))
             SetCollisionProfile(SpriteManager.Instance.DefaultCollisionProfile);
 
+        if (sprite.StateMachine is { } machine)
+            BindStateMachine(machine.Definition, machine.CurrentState);
+
         _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
         SpriteManager.Instance.AddSprite(this);
     }
@@ -575,6 +578,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
             SpriteMoved = null;
             VisualBoundsChanged = null;
             Disposing = null;
+            ClearStateBinding();
             base.Dispose();
         }
 

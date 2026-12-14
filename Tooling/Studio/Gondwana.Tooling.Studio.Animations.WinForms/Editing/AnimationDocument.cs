@@ -96,6 +96,7 @@ public sealed partial class AnimationDocument
 
         document._definitions = definitions;
         document._animationSources = loaded.AnimationSources;
+        document._stateMachines = loaded.StateMachines;
         document.SourceVersion = version;
         document.RememberReferenceOrigins();
         return document;
@@ -131,7 +132,8 @@ public sealed partial class AnimationDocument
         AnimationDefinitionSerializer.Instance.ValidateDocument(new AnimationDefinitionDocument
         {
             Definitions = _definitions,
-            AnimationSources = _animationSources
+            AnimationSources = _animationSources,
+            StateMachines = _stateMachines
         });
 
     /// <summary>Replaces the selected definition's matching tilesheet sources with a loose reference and marks it dirty if changed.</summary>
@@ -307,7 +309,7 @@ public sealed partial class AnimationDocument
             location,
             expected,
             check => AnimationDefinitionSerializer.Instance.SaveDocument(path,
-                new() { Definitions = snapshots, AnimationSources = _animationSources }, check));
+                new() { Definitions = snapshots, AnimationSources = _animationSources, StateMachines = _stateMachines }, check));
 
         var saved = AnimationDefinitionSerializer.Instance.LoadDocument(path);
         DocumentSourceSave.Verify(location, installed);
@@ -364,6 +366,7 @@ public sealed partial class AnimationDocument
     }
 
     private List<AnimationDefinition> _definitions;
+    private List<AnimationStateMachineDefinition> _stateMachines = [];
     private List<AnimationCycleSourceDefinition> _animationSources = [];
 
     /// <summary>External GANI members shared by all definitions in this file.</summary>
