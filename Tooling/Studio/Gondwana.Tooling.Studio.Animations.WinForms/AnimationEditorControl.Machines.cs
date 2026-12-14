@@ -1,5 +1,6 @@
 using Gondwana.Drawing.Animation;
-using static Gondwana.Tooling.Studio.Animations.WinForms.MachineEditorFields;
+using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
@@ -39,61 +40,105 @@ public sealed partial class AnimationEditorControl
         }
     }
 
-    private void ShowMachines()
+    private readonly ListBox _machineList = new()
     {
-        using var manager = new Form { Text = "State machines", Size = new Size(650, 390), StartPosition = FormStartPosition.CenterParent };
-        var list = new ListBox { Dock = DockStyle.Fill, AccessibleName = "State machines", DisplayMember = nameof(AnimationStateMachineDefinition.Key) };
-        var edit = Button("Edit…", () => Edit(list.SelectedItem as AnimationStateMachineDefinition));
-        var remove = Button("Remove", () =>
+        Dock = DockStyle.Fill,
+        AccessibleName = "State machines",
+        DisplayMember = nameof(AnimationStateMachineDefinition.Key)
+    };
+
+    private ToolStripButton _editMachine = null!;
+    private ToolStripButton _removeMachine = null!;
+    private ToolStripButton _previewMachine = null!;
+
+    private ToolStrip BuildMachineToolbar()
+    {
+        var bar = new PaneToolStrip("GaniStateMachinesToolbar");
+        bar.AddCommand("Add…", ToolbarGlyphs.EditingCommand.Add, (_, _) => EditMachine(null), showText: true);
+        _editMachine = bar.AddCommand("Edit…", ToolbarGlyphs.EditingCommand.Rename, (_, _) =>
         {
-            if (list.SelectedItem is AnimationStateMachineDefinition machine && Document.RemoveMachine(machine))
-                RefreshList(null);
-        });
-        var preview = Button("Preview…", () =>
+            if (_machineList.SelectedItem is AnimationStateMachineDefinition machine)
+                EditMachine(machine);
+        }, showText: true);
+        _removeMachine = bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
         {
-            if (list.SelectedItem is not AnimationStateMachineDefinition machine)
-                return;
-            var cycles = MachineCycles();
-            var issues = Gondwana.Drawing.Animation.GANI.AnimationDefinitionSerializer.Instance.ValidateDocument(new() { StateMachines = [machine] })
-                .Concat(MachineCycleIssues(machine, cycles)).ToArray();
-            if (issues.Length > 0)
+            if (_machineList.SelectedItem is AnimationStateMachineDefinition machine && Document.RemoveMachine(machine))
+                RefreshMachineList();
+        }, showText: true);
+        _previewMachine = bar.AddCommand("Preview…", ToolbarGlyphs.EditingCommand.Play, (_, _) => PreviewMachine(), showText: true);
+        _machineList.DoubleClick += (_, _) => _editMachine.PerformClick();
+        _machineList.SelectedIndexChanged += (_, _) => UpdateMachineCommands();
+        RefreshMachineList();
+        return bar;
+    }
+
+    private void RefreshMachineList(AnimationStateMachineDefinition? preferred = null)
+    {
+        var machines = Document.StateMachines;
+
+        if (!_machineList.Items.Cast<AnimationStateMachineDefinition>().SequenceEqual(machines))
+        {
+            var selected = preferred ?? _machineList.SelectedItem;
+            int index = _machineList.SelectedIndex;
+            _machineList.BeginUpdate();
+
+            try
             {
-                MessageBox.Show(manager, string.Join(Environment.NewLine, issues), "Cannot preview machine");
-                return;
+                _machineList.Items.Clear();
+                _machineList.Items.AddRange(machines.Cast<object>().ToArray());
+
+                if (selected is not null && _machineList.Items.Contains(selected))
+                    _machineList.SelectedItem = selected;
+                else if (machines.Count > 0)
+                    _machineList.SelectedIndex = Math.Clamp(index, 0, machines.Count - 1);
             }
-            using var player = new MachinePreviewDialog(machine, cycles, _packages, frame => ResolveFramePreview(frame));
-            player.ShowDialog(manager);
-        });
-        list.SelectedIndexChanged += (_, _) =>
-        {
-            preview.Enabled = edit.Enabled = list.SelectedIndex >= 0;
-            remove.Enabled = edit.Enabled && (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1);
-        };
-        list.DoubleClick += (_, _) => edit.PerformClick();
-        manager.Controls.Add(list);
-        manager.Controls.Add(Bar(Button("Add…", () => Edit(null)), edit, remove, preview));
-        edit.Enabled = remove.Enabled = preview.Enabled = false;
-        RefreshList(null);
-        ToolingAppearance.Apply(manager);
-        manager.ShowDialog(this);
-
-        void RefreshList(string? key)
-        {
-            list.Items.Clear();
-            list.Items.AddRange(Document.StateMachines.Cast<object>().ToArray());
-            if (list.Items.Count > 0)
-                list.SelectedItem = Document.StateMachines.FirstOrDefault(m => m.Key == key) ?? Document.StateMachines[0];
-        }
-
-        void Edit(AnimationStateMachineDefinition? original)
-        {
-            var seed = original ?? new AnimationStateMachineDefinition { Key = "movement", DefaultState = "Idle", States = [new() { Name = "Idle" }] };
-            using var dialog = new MachineEditorDialog(seed, MachineCycles().Values.Select(c => c.Definition).ToArray(), result =>
+            finally
             {
-                Document.ApplyMachine(original, result);
-                RefreshList(result.Key);
-            });
-            dialog.ShowDialog(manager);
+                _machineList.EndUpdate();
+            }
         }
+
+        UpdateMachineCommands();
+    }
+
+    private void UpdateMachineCommands()
+    {
+        bool selected = _machineList.SelectedIndex >= 0;
+        _editMachine.Enabled = selected;
+        _previewMachine.Enabled = selected;
+        _removeMachine.Enabled = selected && (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1);
+    }
+
+    private void EditMachine(AnimationStateMachineDefinition? original)
+    {
+        var seed = original ?? new AnimationStateMachineDefinition
+        {
+            Key = "movement", DefaultState = "Idle", States = [new() { Name = "Idle" }]
+        };
+        using var dialog = new MachineEditorDialog(seed, MachineCycles().Values.Select(c => c.Definition).ToArray(), result =>
+        {
+            Document.ApplyMachine(original, result);
+            RefreshMachineList(result);
+        });
+        dialog.ShowDialog(this);
+    }
+
+    private void PreviewMachine()
+    {
+        if (_machineList.SelectedItem is not AnimationStateMachineDefinition machine)
+            return;
+
+        var cycles = MachineCycles();
+        var issues = AnimationDefinitionSerializer.Instance.ValidateDocument(new() { StateMachines = [machine] })
+            .Concat(MachineCycleIssues(machine, cycles)).ToArray();
+
+        if (issues.Length > 0)
+        {
+            MessageBox.Show(this, string.Join(Environment.NewLine, issues), "Cannot preview machine");
+            return;
+        }
+
+        using var player = new MachinePreviewDialog(machine, cycles, _packages, frame => ResolveFramePreview(frame));
+        player.ShowDialog(this);
     }
 }

@@ -57,6 +57,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         [
             "Tilesheets",
             "Animations",
+            "State machines",
             "Frame",
             "Preview",
             "Animation frames",
@@ -701,6 +702,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         var animations = _workspace.AddPane("gani-animations", "Animations", _animationSourceTree, BuildAnimationToolbar());
 
+        var machines = _workspace.AddPane("state-machines", "State machines", _machineList, BuildMachineToolbar());
+
         var preview = _workspace.AddPane(
             "preview",
             "Preview",
@@ -723,6 +726,22 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         {
             animations.Show(sources.Pane, null);
             sources.Show(sources.Pane, null);
+        });
+        _workspace.Place(machines, () =>
+        {
+            var group = animations.Pane ?? sources.Pane;
+
+            if (group is null)
+            {
+                machines.Show(dock, DockState.Document);
+                return;
+            }
+
+            var active = group.ActiveContent;
+            machines.Show(group, null);
+
+            if (active is not null)
+                group.ActiveContent = active;
         });
         _workspace.Place(frames, () => frames.Show(preview.Pane, DockAlignment.Bottom, 410d / 800));
         _workspace.Place(properties, () => properties.Show(frames.Pane, DockAlignment.Right, 320d / 880));
@@ -1136,6 +1155,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
             if (!IsDisposed)
             {
+                RefreshMachineList();
+
                 if (!Document.IsDirty)
                 {
                     _sourceDiagnostics.RemoveAll(message =>

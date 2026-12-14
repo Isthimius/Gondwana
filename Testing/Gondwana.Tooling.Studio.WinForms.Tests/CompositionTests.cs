@@ -36,7 +36,7 @@ public sealed partial class CompositionTests
         var document = studio.NewDocument(format, format == "gaf" ? firstPath : null);
         var model = document.Document;
         Assert.IsType(editorType, model.Editor);
-        string? stateCommand = format switch { "gani" => "State machines…", "gspr" => "Sprite states…", "gscn" => "Placement states…", _ => null };
+        string? stateCommand = format switch { "gspr" => "Sprite states…", "gscn" => "Placement states…", _ => null };
         if (stateCommand is not null)
         {
             var dock = Assert.Single(Descendants(model.Editor).OfType<DockPanel>());
@@ -52,6 +52,14 @@ public sealed partial class CompositionTests
         Assert.Equal(6, studio.Workspace.Contents.Count); // Document plus the five built-in tools.
         var inner = Assert.Single(Descendants(model.Editor).OfType<DockPanel>());
         var contents = inner.Contents.Cast<DockContent>().ToArray();
+        if (format == "gani")
+        {
+            Assert.Single(contents, pane => pane.Text == "State machines");
+            var animations = Assert.Single(contents, pane => pane.Text == "Animations");
+            Assert.DoesNotContain(Descendants(animations).OfType<ToolStrip>().SelectMany(bar => bar.Items.Cast<ToolStripItem>()),
+                item => item.Text == "State machines…");
+        }
+
         Assert.Equal(model.PaneNames.Count, contents.Length);
         Assert.All(contents, pane => Assert.Same(inner, pane.DockPanel));
 

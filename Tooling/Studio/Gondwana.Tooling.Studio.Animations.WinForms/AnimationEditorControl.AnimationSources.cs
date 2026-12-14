@@ -82,7 +82,6 @@ public sealed partial class AnimationEditorControl
             PackedResourcePicker.PickAndApply(this, _packages, Document.BaseDirectory,
                 AssetTypes.AnimationDefinition, AddPackedAnimationSource), true);
         bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSources());
-        bar.Items.Add("State machines…", null, (_, _) => ShowMachines());
         return bar;
     }
 
