@@ -50,7 +50,8 @@ public sealed partial class SpriteEditorControl
             Document.BaseDirectory,
             AssetTypes.TilesheetDefinition,
             AddPackedTilesheetSource),
-        RemoveSelectedTilesheetSource);
+        RemoveSelectedTilesheetSource,
+        showReload: false);
 
     private void ChooseTilesheetSources()
     {
