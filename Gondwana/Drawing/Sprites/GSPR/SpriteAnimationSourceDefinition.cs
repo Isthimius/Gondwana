@@ -16,11 +16,11 @@ public enum SpriteAnimationSourceKind
 
 /// <summary>
 /// Identifies where authoring tools can find an animation referenced by its logical key.
-/// Runtime sprite materialization uses registered Cycle objects rather than these paths.
+/// Runtime sprite materialization resolves cycles and state machines by key through AnimationManager.
 /// </summary>
 public sealed class SpriteAnimationSourceDefinition
 {
-    /// <summary>The logical animation/Cycle key.</summary>
+    /// <summary>The logical key of the referenced cycle or sprite state machine.</summary>
     public string AnimationKey { get; set; } = string.Empty;
 
     /// <summary>True when AnimationKey selects a machine within the GANI document. The default selects a cycle.</summary>
