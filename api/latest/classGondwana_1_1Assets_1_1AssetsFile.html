@@ -131,6 +131,8 @@ Public Member Functions</h2></td></tr>
 Static Public Member Functions</h2></td></tr>
 <tr class="memitem:a2beea2fa23c72caa8d55ae359dc34e36" id="r_a2beea2fa23c72caa8d55ae359dc34e36"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2beea2fa23c72caa8d55ae359dc34e36">Validate</a> (string path, string? password=null, bool testData=true)</td></tr>
 <tr class="memdesc:a2beea2fa23c72caa8d55ae359dc34e36"><td class="mdescLeft">&#160;</td><td class="mdescRight">Strictly validates an existing bundle's entry keys and archive integrity. Unlike runtime loading, rejects unrecognized and duplicate entries.  <br /></td></tr>
+<tr class="memitem:a20178a7eef6a295dafc9e6b2f79b3b77" id="r_a20178a7eef6a295dafc9e6b2f79b3b77"><td class="memItemLeft" align="right" valign="top">static IReadOnlySet&lt; <a class="el" href="classGondwana_1_1Assets_1_1AssetsFileEntry.html">AssetsFileEntry</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a20178a7eef6a295dafc9e6b2f79b3b77">ReadEntryIndex</a> (Stream stream, string? password=null, CancellationToken cancellationToken=default)</td></tr>
+<tr class="memdesc:a20178a7eef6a295dafc9e6b2f79b3b77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reads the typed entry names for browsing an existing archive.  <br /></td></tr>
 <tr class="memitem:aadcdc298f95ac3f58ab46793667d3363" id="r_aadcdc298f95ac3f58ab46793667d3363"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html">AssetsFile</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aadcdc298f95ac3f58ab46793667d3363">LoadOrCreate</a> (string path, string? password=null, bool encrypt=false)</td></tr>
 <tr class="memdesc:aadcdc298f95ac3f58ab46793667d3363"><td class="mdescLeft">&#160;</td><td class="mdescRight">Loads an existing asset file from the specified path or creates a new one if the file does not exist.  <br /></td></tr>
 <tr class="memitem:ae728e2dcbe1812183246027c24896cf2" id="r_ae728e2dcbe1812183246027c24896cf2"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html">AssetsFile</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae728e2dcbe1812183246027c24896cf2">LoadOrCreate</a> (string path, string? password, bool encrypt, bool register)</td></tr>
@@ -196,7 +198,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00377">377</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00421">421</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -235,7 +237,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00357">357</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00401">401</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -281,7 +283,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00399">399</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00443">443</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -302,7 +304,7 @@ Properties</h2></td></tr>
 
 <p>Releases all resources used by the <a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html" title="Represents an asset file used by the engine, providing functionality to load, manage,...">AssetsFile</a> instance. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00554">554</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00598">598</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -336,7 +338,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A Stream containing the asset data if a match is found; otherwise, <code>null</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00466">466</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00510">510</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -358,7 +360,7 @@ Properties</h2></td></tr>
 <p>Retrieves all entries from the asset file. </p>
 <dl class="section return"><dt>Returns</dt><dd>An IEnumerable&lt;T&gt; containing all entries in the asset file.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00500">500</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00544">544</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -468,7 +470,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The buffered archive, owned by the caller.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00165">165</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00209">209</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -567,7 +569,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The loaded or newly created package, owned by the caller.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00089">89</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00133">133</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -622,6 +624,54 @@ Properties</h2></td></tr>
 
 </div>
 </div>
+<a id="a20178a7eef6a295dafc9e6b2f79b3b77" name="a20178a7eef6a295dafc9e6b2f79b3b77"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a20178a7eef6a295dafc9e6b2f79b3b77">&#9670;&#160;</a></span>ReadEntryIndex()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">IReadOnlySet&lt; <a class="el" href="classGondwana_1_1Assets_1_1AssetsFileEntry.html">AssetsFileEntry</a> &gt; Gondwana.Assets.AssetsFile.ReadEntryIndex </td>
+          <td>(</td>
+          <td class="paramtype">Stream</td>          <td class="paramname"><span class="paramname"><em>stream</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">string?</td>          <td class="paramname"><span class="paramname"><em>password</em></span><span class="paramdefsep"> = </span><span class="paramdefval">null</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">CancellationToken</td>          <td class="paramname"><span class="paramname"><em>cancellationToken</em></span><span class="paramdefsep"> = </span><span class="paramdefval">default</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reads the typed entry names for browsing an existing archive. </p>
+<p>Unencrypted payloads are skipped. Encrypted entries are read to authenticate the supplied password.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">stream</td><td>Readable, seekable archive stream. The caller retains ownership.</td></tr>
+    <tr><td class="paramname">password</td><td>Optional password for protected entries.</td></tr>
+    <tr><td class="paramname">cancellationToken</td><td>Cancels an obsolete directory scan.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Distinct entry identities using the runtime's name and type comparison.</dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00063">63</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+
+</div>
+</div>
 <a id="aea8fb99a8e1e98ddbe9f382d19bac6e1" name="aea8fb99a8e1e98ddbe9f382d19bac6e1"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aea8fb99a8e1e98ddbe9f382d19bac6e1">&#9670;&#160;</a></span>Remove()</h2>
 
@@ -650,7 +700,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00431">431</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00475">475</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -671,7 +721,7 @@ Properties</h2></td></tr>
 
 <p>Saves the current set of entries to a zip file at the specified file path. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00509">509</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00553">553</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -744,7 +794,7 @@ Properties</h2></td></tr>
 
 <p>Gets the file path associated with the current instance. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00198">198</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00242">242</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -770,7 +820,7 @@ Properties</h2></td></tr>
 
 <p>Gets the password associated with the current instance. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00203">203</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00247">247</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -797,7 +847,7 @@ Properties</h2></td></tr>
 <p>Gets the archive's reconstructible origin, including an optional stream origin. </p>
 <p>File-backed archives use FilePath. Anonymous streams have no source path.</p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00212">212</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00256">256</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -831,7 +881,7 @@ Properties</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A readable stream if found; otherwise, <code>null</code>.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00453">453</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00497">497</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
@@ -857,7 +907,7 @@ Properties</h2></td></tr>
 
 <p>Gets a value indicating whether encryption is enabled for the current operation. </p>
 
-<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00208">208</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="AssetsFile_8cs_source.html#l00252">252</a> of file <a class="el" href="AssetsFile_8cs_source.html">AssetsFile.cs</a>.</p>
 
 </div>
 </div>
