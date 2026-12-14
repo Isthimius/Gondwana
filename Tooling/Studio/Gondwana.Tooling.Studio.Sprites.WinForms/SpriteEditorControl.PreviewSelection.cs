@@ -9,6 +9,8 @@ public sealed partial class SpriteEditorControl
     private readonly record struct TemplatePreviewAssignment(
         SpriteFrameDefinition? Frame,
         string? AnimationKey,
+        string? MachineKey,
+        string? InitialState,
         bool StartAnimation);
 
     private readonly Dictionary<TemplatePreviewAssignment, TemplatePreviewKind> _templatePreviewChoices = [];
@@ -23,6 +25,8 @@ public sealed partial class SpriteEditorControl
         var assignment = new TemplatePreviewAssignment(
             entry.Frame is { } frame ? frame with { } : null,
             entry.AnimationKey,
+            entry.AnimationStateMachineKey,
+            entry.CurrentState,
             entry.StartAnimation);
 
         if (!ReferenceEquals(_templatePreviewDefinition, entry))
@@ -39,7 +43,8 @@ public sealed partial class SpriteEditorControl
 
         if (_templatePreviewChoices.TryGetValue(assignment, out var previousChoice))
             _templatePreviewKind = previousChoice;
-        else if (assignment.StartAnimation != _templatePreviewAssignment.StartAnimation)
+        else if (assignment.StartAnimation != _templatePreviewAssignment.StartAnimation || assignment.MachineKey != _templatePreviewAssignment.MachineKey ||
+                 assignment.InitialState != _templatePreviewAssignment.InitialState)
             _templatePreviewKind = TemplatePreviewKind.Startup;
         else if (assignment.Frame != _templatePreviewAssignment.Frame)
             _templatePreviewKind = TemplatePreviewKind.Frame;

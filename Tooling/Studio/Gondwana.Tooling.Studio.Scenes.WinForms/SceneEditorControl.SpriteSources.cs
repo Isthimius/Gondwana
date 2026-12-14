@@ -3,6 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Editing;
 using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
@@ -157,6 +158,35 @@ public sealed partial class SceneEditorControl
         return content;
     }
 
+    private void EditPlacementStates()
+    {
+        if (_selectionProperties.SelectedObject is not SpritePlacementProperties placement)
+        {
+            MessageBox.Show(this, "Select a placed sprite in the scene first.", "Placement states");
+            return;
+        }
+        var template = placement.TemplateDefinition;
+        var directory = placement.TemplateAddress?.Resource.BaseDirectory ?? Document.BaseDirectory;
+        var inherited = template?.AnimationSources.Where(s => s.IsStateMachine)
+            .Select(s => StateMachineSource.From(s, directory)).ToList() ?? [];
+        var sources = Document.Definition.AnimationSources;
+        var scene = sources.Where(s => s.IsStateMachine).Select(s => StateMachineSource.From(s, Document.BaseDirectory));
+        using var dialog = new SpriteStateDialog(_packages, Document.BaseDirectory, inherited.Concat(scene),
+            template ?? new SpriteConfigurationDefinition(), placement.PlacementDefinition.Overrides, placement: true);
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+            return;
+        using var change = Document.History.BeginTransaction("Edit placement states");
+        if (dialog.Source is { } selected)
+        {
+            if (scene.Concat(inherited).Any(s => s != selected && StringComparer.OrdinalIgnoreCase.Equals(s.Key, selected.Key)))
+                throw new InvalidDataException($"Machine '{selected.Key}' already has a different source.");
+            if (!inherited.Contains(selected) && !scene.Contains(selected))
+                Document.History.Insert("Add scene machine source", sources, sources.Count, selected.ForScene(Document.BaseDirectory));
+        }
+        placement.ApplyStates(dialog.Selection);
+        change.Commit();
+    }
+
     private PaneToolStrip BuildSpriteSourcesToolbar()
     {
         var bar = new PaneToolStrip("GscnSpriteSourcesToolbar")
@@ -191,6 +221,7 @@ public sealed partial class SceneEditorControl
                     AddPackedSpriteSource(selection);
                 });
         }, showText: true);
+        bar.Items.Add("Placement states…", null, (_, _) => ExecuteSpriteSourceAction(EditPlacementStates));
         bar.Items.Add(_spriteSourceChange);
         bar.SetCommandGlyph(_spriteSourceChange, ToolbarGlyphs.EditingCommand.Replace, showText: true);
         _spriteSourceChange.Click += (_, _) => ChangeSelectedSpriteSource();

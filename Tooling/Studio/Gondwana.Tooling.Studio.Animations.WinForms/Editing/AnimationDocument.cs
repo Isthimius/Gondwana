@@ -85,11 +85,11 @@ public sealed partial class AnimationDocument
         var definitions = loaded.Definitions.ToList();
         DocumentSourceSave.Verify(location, version);
 
-        if (definitions.Count == 0)
+        if (definitions.Count == 0 && loaded.StateMachines.Count == 0)
             throw new InvalidDataException("Document contains no definitions.");
 
         var document = new AnimationDocument(
-            definitions[0],
+            definitions.FirstOrDefault() ?? new AnimationDefinition(),
             path,
             Path.GetDirectoryName(path)!,
             false);
@@ -309,7 +309,7 @@ public sealed partial class AnimationDocument
             location,
             expected,
             check => AnimationDefinitionSerializer.Instance.SaveDocument(path,
-                new() { Definitions = snapshots, AnimationSources = _animationSources, StateMachines = _stateMachines }, check));
+                new() { Definitions = snapshots, AnimationSources = _animationSources, StateMachines = _stateMachines, ReferenceBaseDirectory = BaseDirectory }, check));
 
         var saved = AnimationDefinitionSerializer.Instance.LoadDocument(path);
         DocumentSourceSave.Verify(location, installed);
@@ -367,6 +367,38 @@ public sealed partial class AnimationDocument
 
     private List<AnimationDefinition> _definitions;
     private List<AnimationStateMachineDefinition> _stateMachines = [];
+
+    public IReadOnlyList<AnimationStateMachineDefinition> StateMachines => _stateMachines.AsReadOnly();
+
+    internal void ApplyMachine(AnimationStateMachineDefinition? original, AnimationStateMachineDefinition edited)
+    {
+        if (_stateMachines.Any(machine => !ReferenceEquals(machine, original) &&
+            StringComparer.OrdinalIgnoreCase.Equals(machine.Key, edited.Key)))
+            throw new InvalidDataException($"State machine '{edited.Key}' already exists.");
+
+        var errors = AnimationDefinitionSerializer.Instance.ValidateDocument(new() { StateMachines = [edited] });
+        if (errors.Count > 0)
+            throw new InvalidDataException(string.Join(Environment.NewLine, errors));
+
+        if (original is null)
+        {
+            History.Insert("Add state machine", _stateMachines, _stateMachines.Count, edited);
+            return;
+        }
+
+        int index = _stateMachines.IndexOf(original);
+        if (index < 0)
+            throw new InvalidOperationException("The selected state machine has changed.");
+
+        if (Newtonsoft.Json.Linq.JToken.DeepEquals(Newtonsoft.Json.Linq.JToken.FromObject(original),
+                Newtonsoft.Json.Linq.JToken.FromObject(edited)))
+            return;
+
+        History.Execute("Edit state machine", () => _stateMachines[index] = edited, () => _stateMachines[index] = original);
+    }
+
+    internal bool RemoveMachine(AnimationStateMachineDefinition machine) =>
+        (_definitions.Count > 0 || _stateMachines.Count > 1) && History.Remove("Remove state machine", _stateMachines, machine);
     private List<AnimationCycleSourceDefinition> _animationSources = [];
 
     /// <summary>External GANI members shared by all definitions in this file.</summary>
@@ -418,7 +450,7 @@ public sealed partial class AnimationDocument
     {
         int index = _definitions.IndexOf(definition);
 
-        if (_definitions.Count == 1 || index < 0)
+        if ((_definitions.Count == 1 && _stateMachines.Count == 0) || index < 0)
             return false;
 
         var selected = Definition;
@@ -430,7 +462,7 @@ public sealed partial class AnimationDocument
                 _definitions.RemoveAt(index);
 
                 if (ReferenceEquals(Definition, definition))
-                    Definition = _definitions[0];
+                    Definition = _definitions.FirstOrDefault() ?? new AnimationDefinition();
             },
             () =>
             {

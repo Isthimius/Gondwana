@@ -399,6 +399,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private void LoadDefinitionTilesheetSources(bool recoverLegacySources = false)
     {
         _sourceDiagnostics.Clear();
+        if (Document.Definitions.Count == 0)
+            return;
 
         var explicitTilesheets = new HashSet<string>(
             (Definition.TilesheetSources ?? [])
@@ -596,6 +598,13 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         lines.AddRange(_animationSources.Where(source => source.Error is not null)
             .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}': {source.Error}"));
 
+        if (Document.StateMachines.Count > 0)
+        {
+            var cycles = MachineCycles();
+            foreach (var machine in Document.StateMachines)
+                lines.AddRange(MachineCycleIssues(machine, cycles).Select(issue => "WARNING: " + issue));
+        }
+
         var localCycleKeys = Document.Definitions.Select(member => member.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         lines.AddRange(_animationSources.Where(source => localCycleKeys.Contains(source.Reference.AnimationKey))
             .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}' in '{source.SourceText}' " +
@@ -707,6 +716,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         var properties = _workspace.AddPane("properties", "Animation", _properties);
         var tileProperties = _workspace.AddPane("tile-properties", "Frame", _sourceProperties);
         var validation = _workspace.AddPane("validation", "Validation", _validation);
+        _cyclePanes = [sources, preview, frames, properties, tileProperties];
         _workspace.Place(preview, () => preview.Show(dock, DockState.Document));
         _workspace.Place(sources, () => sources.Show(preview.Pane, DockAlignment.Left, 360d / 1200));
         _workspace.Place(animations, () =>
@@ -956,8 +966,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         SyncSelectedAnimationNode();
     }
 
+    private Control[] _cyclePanes = [];
+
     private void RefreshView()
     {
+        foreach (var pane in _cyclePanes)
+            pane.Enabled = Document.Definitions.Count > 0;
         RefreshSourceTree();
         RefreshFrameList();
         _properties.Refresh();

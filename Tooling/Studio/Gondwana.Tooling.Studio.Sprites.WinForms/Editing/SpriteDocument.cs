@@ -8,6 +8,31 @@ namespace Gondwana.Tooling.Sprites.Editing;
 /// <summary>UI-independent authoring session. Never creates runtime sprites or scenes.</summary>
 public sealed partial class SpriteDocument
 {
+    internal void ApplyStates(StateMachineSource? machine, List<string> names, string? initial)
+    {
+        var sprite = Definition;
+        using var change = History.BeginTransaction("Edit sprite states");
+        if (machine is not null)
+        {
+            var sources = sprite.AnimationSources;
+            var old = sources.FirstOrDefault(s => s.IsStateMachine && StringComparer.OrdinalIgnoreCase.Equals(s.AnimationKey, machine.Key));
+            if (old is null || StateMachineSource.From(old, BaseDirectory) != machine)
+            {
+                if (old is not null)
+                    History.Remove("Replace machine source", sources, old);
+                History.Insert("Add machine source", sources, sources.Count, machine.ForTemplate(BaseDirectory));
+            }
+            History.Set("Use state machine", () => sprite.AnimationKey, v => sprite.AnimationKey = v, null);
+        }
+        else if (sprite.AnimationStateMachineKey is not null && sprite.AnimationKey is null)
+            History.Set("Clear animation startup", () => sprite.StartAnimation, v => sprite.StartAnimation = v, false);
+        History.Set("Bind state machine", () => sprite.AnimationStateMachineKey, v => sprite.AnimationStateMachineKey = v, machine?.Key);
+        if (!sprite.ValidStates.SequenceEqual(names))
+            History.Set("Set local states", () => sprite.ValidStates, v => sprite.ValidStates = v, names.ToList());
+        History.Set("Set initial state", () => sprite.CurrentState, v => sprite.CurrentState = v, initial);
+        change.Commit();
+    }
+
     /// <summary>Last successfully opened or saved loose source version.</summary>
     public DocumentSourceVersion? SourceVersion { get; private set; }
 

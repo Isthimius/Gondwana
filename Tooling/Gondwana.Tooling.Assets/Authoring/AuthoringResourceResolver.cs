@@ -270,6 +270,13 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
         return AnimationDefinitionSerializer.Instance.LoadAll(stream);
     }
 
+    /// <summary>Reads cycles and machines from the exact loose GANI or typed GAF entry.</summary>
+    public AnimationDefinitionDocument LoadAnimationDocument(AuthoringResource resource)
+    {
+        using var stream = Open(resource, AssetTypes.AnimationDefinition);
+        return AnimationDefinitionSerializer.Instance.LoadDocument(stream);
+    }
+
     /// <summary>Loads one logical animation definition from an explicit loose or packed resource.</summary>
     /// <param name="resource">Physical location with the expected AnimationDefinition asset type.</param>
     /// <param name="identity">Logical member identity, or null for a document containing exactly one member.</param>

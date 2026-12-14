@@ -72,6 +72,33 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             .Concat(_document.Definition.AnimationSources.Where(source => !source.IsStateMachine).Select(source => source.AnimationKey))
             .Concat(_template?.AnimationKey is { } key ? [key] : []);
 
+    [Category("Animation")]
+    [Description("GANI machine controlling this sprite. Open Placement states in the Sprites pane to change or inherit it.")]
+    public string? AnimationStateMachineKey => Effective.AnimationStateMachineKey;
+    public void ResetAnimationStateMachineKey() => Inherit(nameof(AnimationStateMachineKey));
+    public bool ShouldSerializeAnimationStateMachineKey() => IsOverridden(nameof(AnimationStateMachineKey));
+
+    [Category("Animation")]
+    [Description("Starting state of this placement. A blank value uses the machine default or the first local state.")]
+    public string? CurrentState => Effective.CurrentState;
+    public void ResetCurrentState() => Inherit(nameof(CurrentState));
+    public bool ShouldSerializeCurrentState() => IsOverridden(nameof(CurrentState));
+
+    internal void ApplyStates(SpriteStateSelection selection) => SetOverride(o =>
+    {
+        var previous = Effective;
+        o.AnimationStateMachineKey = selection.MachineKey;
+        o.AnimationStateMachineKeySpecified = !selection.InheritMachine;
+        o.CurrentState = selection.Initial;
+        o.CurrentStateSpecified = !selection.InheritInitial;
+        o.ValidStates = selection.LocalNames;
+        if (selection.MachineKey is not null || selection.InheritMachine && _template?.AnimationStateMachineKey is not null)
+            o.AnimationKeySpecified = false;
+        var effective = o.Apply(_template ?? new SpriteConfigurationDefinition());
+        if (previous.AnimationStateMachineKey is not null && effective.AnimationStateMachineKey is null && effective.AnimationKey is null && effective.StartAnimation)
+            o.StartAnimation = false;
+    });
+
     internal SpriteConfigurationDefinition Effective =>
         _placement.Overrides?.Apply(_template ?? new SpriteConfigurationDefinition())
         ?? _template ?? new SpriteConfigurationDefinition();
@@ -300,10 +327,16 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
         get => Effective.AnimationKey;
         set
         {
-            bool stop = value is null && StartAnimation;
+            bool bound = Effective.AnimationStateMachineKey is not null;
+            bool stop = value is null && !bound && StartAnimation;
             SetOverride(o =>
             {
                 o.AnimationKey = value;
+                if (value is not null && bound)
+                {
+                    o.AnimationStateMachineKeySpecified = false;
+                    o.CurrentStateSpecified = false;
+                }
                 if (stop)
                     o.StartAnimation = false;
             });
@@ -457,6 +490,12 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
                 case nameof(Frame):
                     overrides.FrameSpecified = false;
                     break;
+                case nameof(CurrentState):
+                    overrides.CurrentStateSpecified = false;
+                    break;
+                case nameof(AnimationStateMachineKey):
+                    overrides.AnimationStateMachineKeySpecified = false;
+                    break;
                 case nameof(AnimationKey):
                     overrides.AnimationKeySpecified = false;
                     break;
@@ -527,6 +566,8 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
         nameof(NudgeX) or
         nameof(NudgeY) or
         nameof(EnableFog) or
+        nameof(CurrentState) or
+        nameof(AnimationStateMachineKey) or
         nameof(AnimationKey) or
         nameof(StartAnimation) or
         nameof(CollisionProfileName) or
@@ -549,6 +590,8 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
         return name switch
         {
             nameof(Frame) => overrides.FrameSpecified,
+            nameof(CurrentState) => overrides.CurrentStateSpecified,
+            nameof(AnimationStateMachineKey) => overrides.AnimationStateMachineKeySpecified,
             nameof(AnimationKey) => overrides.AnimationKeySpecified,
             nameof(CollisionProfileName) => overrides.CollisionProfileNameSpecified,
             nameof(AdjustCollisionArea) => overrides.AdjustCollisionAreaSpecified,
@@ -628,6 +671,11 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             if (source.FrameSpecified)
                 overrides.Frame = source.Frame is { } frame ? frame with { } : null;
 
+            overrides.ValidStates = source.ValidStates?.ToList();
+            if (source.AnimationStateMachineKeySpecified)
+                overrides.AnimationStateMachineKey = source.AnimationStateMachineKey;
+            if (source.CurrentStateSpecified)
+                overrides.CurrentState = source.CurrentState;
             if (source.AnimationKeySpecified)
                 overrides.AnimationKey = source.AnimationKey;
 
@@ -667,6 +715,8 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             {
                 overrides.FrameSpecified,
                 overrides.AnimationKeySpecified,
+                overrides.AnimationStateMachineKeySpecified,
+                overrides.CurrentStateSpecified,
                 overrides.CollisionProfileNameSpecified,
                 overrides.AdjustCollisionAreaSpecified,
                 overrides.CollisionTypeSpecified,
@@ -678,6 +728,7 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
     private static bool IsEmpty(SpriteOverrideDefinition overrides) =>
         !overrides.FrameSpecified &&
         !overrides.AnimationKeySpecified &&
+        !overrides.AnimationStateMachineKeySpecified && !overrides.CurrentStateSpecified && overrides.ValidStates is null &&
         !overrides.CollisionProfileNameSpecified &&
         !overrides.AdjustCollisionAreaSpecified &&
         !overrides.CollisionTypeSpecified &&

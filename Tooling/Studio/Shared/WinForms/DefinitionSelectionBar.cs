@@ -189,7 +189,12 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
                     _members.SelectedIndex = index;
             }
 
-            _identity.Text = _name(_selected());
+            bool hasMembers = _members.Items.Count > 0;
+            _identity.Enabled = hasMembers;
+            foreach (var command in new[] { "DuplicateDefinition", "RemoveDefinition", "RenameDefinition" })
+                if (Items[command] is { } button)
+                    button.Enabled = hasMembers;
+            _identity.Text = hasMembers ? _name(_selected()) : string.Empty;
         }
         finally
         {

@@ -484,6 +484,8 @@ If `NextCycleKey` is omitted or empty, GANI uses the normal runtime default and 
 
 ## Optional sprite state machines
 
+In Studio or the standalone GANI tool, choose **Animations → State machines…**. Add a machine or edit its key to rename it. On **States**, give each state a name and optionally choose a cycle. Choose the default state at the top. On **Parameters**, declare Boolean, Number, or Trigger inputs. On **Transitions**, select the endpoints, order the Simple clips, and add typed conditions and a priority. An edge with no clips enters its destination immediately. **Preview…** lets you set a state directly or evaluate a parameter and watch the sequence before saving. A GANI can contain only machines and reference cycles from another GANI.
+
 A document can declare a named machine alongside its cycles. This complete example uses `rooster.walk` and `rooster.rise` from previously registered cycles.
 
 ```json

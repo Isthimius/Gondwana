@@ -36,6 +36,13 @@ public sealed partial class CompositionTests
         var document = studio.NewDocument(format, format == "gaf" ? firstPath : null);
         var model = document.Document;
         Assert.IsType(editorType, model.Editor);
+        string? stateCommand = format switch { "gani" => "State machines…", "gspr" => "Sprite states…", "gscn" => "Placement states…", _ => null };
+        if (stateCommand is not null)
+        {
+            var dock = Assert.Single(Descendants(model.Editor).OfType<DockPanel>());
+            Assert.Contains(dock.Contents.OfType<Control>().SelectMany(Descendants).OfType<ToolStrip>()
+                .SelectMany(bar => bar.Items.Cast<ToolStripItem>()), item => item.Text == stateCommand);
+        }
         Assert.True(studio.Workspace.ShowDocumentIcon);
         Assert.Equal(new Size(16, 16), document.Icon.Size);
         Assert.NotNull(StudioFileTypeIcons.ResourceFileFor(format));

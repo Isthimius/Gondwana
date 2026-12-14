@@ -718,6 +718,8 @@ A missing override inherits the template’s value at instantiation. Explicit fa
 
 ### Sprite state overrides
 
+Select a placed sprite and open **Sprites → Placement states…**. The machine and starting state can each inherit the template setting. Choose a different machine or switch to local states for this instance. **Use default state** explicitly requests the machine default or first local state. Save and reopen the GSCN to inspect the override. Other placements of the same template retain their own settings.
+
 Each placement inherits the template's machine, starting state and playback setting. To place a second rooster already walking while the first starts idle, override just the state on the second placement.
 
 ```json

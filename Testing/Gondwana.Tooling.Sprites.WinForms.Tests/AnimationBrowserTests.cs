@@ -213,7 +213,7 @@ public sealed partial class InteractionTests
         Application.DoEvents();
         animations.Select("torch.burn");
         var toolbar = Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GsprAnimationsToolbar");
-        Assert.Equal(new[] { "Add GANI…", "Add from GAF…", "Remove" },
+        Assert.Equal(new[] { "Add GANI…", "Add from GAF…", "Remove", "Sprite states…" },
             toolbar.Items.OfType<ToolStripButton>().Select(button => button.Text));
         var remove = toolbar.Items.OfType<ToolStripButton>().Single(button => button.Text == "Remove");
         Assert.Equal(ToolStripItemDisplayStyle.Image, remove.DisplayStyle);

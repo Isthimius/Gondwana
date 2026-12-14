@@ -50,7 +50,8 @@ public static class PackedResourcePicker
         AssetPackageCatalog catalog,
         string directory,
         AssetTypes type,
-        Action<PackedResourceSelection> apply)
+        Action<PackedResourceSelection> apply,
+        bool stateMachines = false)
     {
         using var open = new OpenFileDialog
         {
@@ -66,7 +67,7 @@ public static class PackedResourcePicker
             catalog,
             open.FileName,
             type,
-            apply);
+            apply, null, stateMachines);
 
         dialog.ShowDialog(owner);
     }
@@ -84,7 +85,7 @@ public static class PackedResourcePicker
         string archivePath,
         AssetTypes type,
         Action<PackedResourceSelection> apply,
-        string? requiredMember)
+        string? requiredMember, bool stateMachines = false)
     {
         var dialog = new Form
         {
@@ -176,7 +177,9 @@ public static class PackedResourcePicker
 
             try
             {
-                var names = PackedResourceSelection.GetMembers(catalog, resource);
+                IReadOnlyList<string> names = stateMachines
+                    ? new AuthoringResourceResolver(catalog).LoadAnimationDocument(resource).StateMachines.Select(m => m.Key).ToArray()
+                    : PackedResourceSelection.GetMembers(catalog, resource);
 
                 if (requiredMember is not null)
                 {
@@ -224,7 +227,8 @@ public static class PackedResourcePicker
                     members.SelectedItem as string,
                     string.IsNullOrWhiteSpace(extension.Text) ? null : extension.Text.Trim());
 
-                selection.Validate(catalog, type);
+                if (!stateMachines)
+                    selection.Validate(catalog, type);
                 apply(selection);
                 dialog.DialogResult = DialogResult.OK;
                 dialog.Close();

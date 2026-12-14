@@ -66,9 +66,7 @@ public sealed class AnimationStateMachine
                 for (int i = 0; i < clip.Sequence.FrameCount; i++)
                 {
                     double seconds = clip.Sequence.GetDurationSeconds(i) ?? clip.ThrottleTime;
-                    double ticks = seconds * Timers.HighResTimer.TicksPerSecond;
-
-                    if (!double.IsFinite(ticks) || ticks < 1 || ticks >= long.MaxValue)
+                    if (!AnimationTransitionDefinition.IsPlayableDuration(seconds))
                         throw new InvalidDataException($"Machine '{Key}', {label}, cycle '{clip.CycleKey}' frame {i} requires a positive playable duration.");
                 }
             }

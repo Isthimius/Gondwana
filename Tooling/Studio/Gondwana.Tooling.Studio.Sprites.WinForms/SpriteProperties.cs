@@ -15,6 +15,14 @@ internal sealed partial class SpriteProperties(
     SpriteDocument? document = null,
     Func<IEnumerable<string>>? animationKeys = null) : CustomTypeDescriptor, IAnimationKeySource
 {
+    [Category("Animation")]
+    [Description("GANI machine that controls this sprite. Use Sprite states in the Animations pane to change the binding.")]
+    public string? AnimationStateMachineKey => entry.AnimationStateMachineKey;
+
+    [Category("Animation")]
+    [Description("Initial sprite state. An empty value starts at the machine default or the first local state.")]
+    public string? CurrentState => entry.CurrentState;
+
     private CollisionAdjust _initialInsets;
     private CollisionAdjust? _displayedInsets;
 

@@ -1,0 +1,142 @@
+using System.Globalization;
+
+namespace Gondwana.Tooling.Studio.Animations.WinForms;
+
+internal static class MachineEditorFields
+{
+    internal static ComboBox Selector(string name) => new()
+    {
+        AccessibleName = name,
+        DropDownStyle = ComboBoxStyle.DropDownList,
+        Width = 190
+    };
+
+    internal static void Choices(ComboBox box, IEnumerable<string> choices, string? current)
+    {
+        var values = choices.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        box.Items.Clear();
+        box.Items.AddRange(values);
+        box.SelectedIndex = Array.FindIndex(values, value => StringComparer.OrdinalIgnoreCase.Equals(value, current));
+    }
+
+    internal static DataGridView Grid(string name, params DataGridViewColumn[] columns)
+    {
+        var grid = new DataGridView
+        {
+            AccessibleName = name,
+            Dock = DockStyle.Fill,
+            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+            SelectionMode = DataGridViewSelectionMode.CellSelect,
+            MultiSelect = false,
+            AllowUserToOrderColumns = false
+        };
+        foreach (var column in columns)
+        {
+            column.SortMode = DataGridViewColumnSortMode.NotSortable;
+            grid.Columns.Add(column);
+        }
+
+        return grid;
+    }
+
+    internal static DataGridViewTextBoxColumn Text(string name) => new() { HeaderText = name };
+
+    internal static DataGridViewComboBoxColumn Pick(string name, IEnumerable<string> choices)
+    {
+        var column = new DataGridViewComboBoxColumn { HeaderText = name, DisplayStyle = DataGridViewComboBoxDisplayStyle.ComboBox };
+        column.Items.AddRange(choices.Distinct(StringComparer.OrdinalIgnoreCase).Cast<object>().ToArray());
+        return column;
+    }
+
+    internal static void AddRow(DataGridView grid, params string?[] values)
+    {
+        // Preserve an unresolved authored value so it can be identified and repaired.
+        for (int i = 0; i < values.Length; i++)
+        {
+            if (values[i] is { } value && grid.Columns[i] is DataGridViewComboBoxColumn column && !column.Items.Contains(value))
+                column.Items.Add(value);
+        }
+
+        grid.Rows.Add(values.Cast<object?>().ToArray());
+    }
+
+    internal static IEnumerable<DataGridViewRow> Rows(DataGridView grid)
+    {
+        if (!grid.EndEdit())
+            throw new InvalidDataException($"Finish editing {grid.AccessibleName}.");
+
+        return grid.Rows.Cast<DataGridViewRow>().Where(row => !row.IsNewRow);
+    }
+
+    internal static string Value(DataGridViewRow row, int column) =>
+        Convert.ToString(row.Cells[column].Value, CultureInfo.CurrentCulture)?.Trim() ?? "";
+
+    internal static Button Button(string label, Action click)
+    {
+        var button = new Button { Text = label, AutoSize = true };
+        button.Click += (_, _) => click();
+        return button;
+    }
+
+    internal static FlowLayoutPanel Bar(params Control[] controls)
+    {
+        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Padding = new Padding(4) };
+        bar.Controls.AddRange(controls);
+        return bar;
+    }
+
+    internal static Label Label(string text) => new() { Text = text, AutoSize = true, Margin = new Padding(5, 8, 3, 3) };
+
+    internal static void AddGridTab(TabControl tabs, DataGridView grid)
+    {
+        var tab = new TabPage(grid.AccessibleName);
+        void Move(int offset)
+        {
+            if (!grid.EndEdit() || grid.CurrentRow is not { IsNewRow: false } row)
+                return;
+
+            int target = row.Index + offset;
+            if (target < 0 || target >= grid.Rows.Count - 1)
+                return;
+
+            grid.Rows.Remove(row);
+            grid.Rows.Insert(target, row);
+            grid.CurrentCell = row.Cells[0];
+        }
+
+        var actions = Bar(Button("Move up", () => Move(-1)), Button("Move down", () => Move(1)), Button("Remove", () =>
+        {
+            if (grid.CurrentRow is { IsNewRow: false } row)
+                grid.Rows.Remove(row);
+        }));
+        tab.Controls.Add(grid);
+        tab.Controls.Add(actions);
+        tabs.TabPages.Add(tab);
+    }
+
+    internal static void Finish(Form form, Func<bool> apply)
+    {
+        var ok = Button("Apply", () =>
+        {
+            try
+            {
+                if (apply())
+                    form.DialogResult = DialogResult.OK;
+            }
+            catch (Exception ex) when (ex is InvalidDataException or ArgumentException or FormatException or OverflowException)
+            {
+                ThemedMessageBox.Show(form, ex.Message, form.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        });
+        var cancel = new Button { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
+        var footer = Bar(cancel, ok);
+        footer.FlowDirection = FlowDirection.RightToLeft;
+        footer.Dock = DockStyle.Bottom;
+        form.Controls.Add(footer);
+        form.CancelButton = cancel;
+        form.AcceptButton = ok;
+        form.StartPosition = FormStartPosition.CenterParent;
+        form.ShowInTaskbar = false;
+        ToolingAppearance.Apply(form);
+    }
+}
