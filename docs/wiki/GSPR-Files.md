@@ -29,6 +29,8 @@ Load artwork and animation cycles before materializing the templates that refer 
 
 ## Sprite state defaults
 
+In Studio or the standalone GSPR tool, open **Animations → Sprite states…**. For an unbound template, choose **Local states** and enter one name per line. For a bound template, choose a loose GANI or a GAF entry and select the machine by key. The machine supplies the read-only state list. Select a starting state or **Use default state**. The template preview shows the state and mapped cycle. Save, reopen, and return to **Sprite states…** to verify the source and initial state.
+
 A template with `AnimationStateMachineKey` uses the registered machine to resolve its states and animations. Register any external cycles, then the machine, then the template. A machine binding and a standalone `AnimationKey` are mutually exclusive.
 
 ```json

@@ -67,7 +67,12 @@ public sealed partial class SpriteDocument : IDisposable
             {
                 sprite.AnimationKey = key;
 
-                if (key is null)
+                if (key is not null && sprite.AnimationStateMachineKey is not null)
+                {
+                    sprite.AnimationStateMachineKey = null;
+                    sprite.CurrentState = null;
+                }
+                if (key is null && sprite.AnimationStateMachineKey is null)
                     sprite.StartAnimation = false;
             });
 

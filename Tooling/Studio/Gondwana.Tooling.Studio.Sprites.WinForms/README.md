@@ -17,6 +17,10 @@ Use File > New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save As (Ctrl+Shift+S), a
 
 Choose a working directory from File. The tree recognizes GSPR, GANI and GTS. Double-click GSPR to open it; double-click a dependency to add it to the active document, creating a document when necessary.
 
+## Editing template states
+
+Open **Animations → Sprite states…**. Choose **Local states** to enter names, or choose a loose GANI or a specific GAF entry and machine. A bound machine supplies the state list. Select the initial state or **Use default state**, then apply. The template preview identifies its starting state and mapped cycle. Save and reopen the GSPR to inspect the binding.
+
 ## Editing templates
 
 Each GSPR member has a unique template key. The outer Definition toolbar selects, renames, adds, imports, duplicates and removes members; Rename opens a dialog. The selected definition is the editor selection. Use Properties to edit rendering and collision defaults. **Frame** and **AnimationKey** use the same image-and-text dropdowns as GSCN, including thumbnails beside the selected values. Frame lists the template's associated GTS frames; AnimationKey lists its loaded logical GANI keys. Loose and packed choices preserve their source/member identities, and unresolved assignments remain visible for diagnosis.

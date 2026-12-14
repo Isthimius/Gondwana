@@ -95,6 +95,16 @@ public sealed partial class SpriteEditorControl
     {
         var entry = SelectedTemplate;
         var animation = entry.AnimationKey is { } key ? PropertyAnimation(key) : null;
+        string? state = entry.CurrentState ?? entry.ValidStates?.FirstOrDefault();
+        string? machine = entry.AnimationStateMachineKey;
+        if (machine is not null && _machines.TryGetValue(machine, out var preview))
+        {
+            state ??= preview.Machine.DefaultState;
+            var selected = preview.Machine.States.FirstOrDefault(s => StringComparer.OrdinalIgnoreCase.Equals(s.Name, state));
+            animation = selected?.AnimationKey is { } clip ? preview.Cycles.GetValueOrDefault(clip) : null;
+        }
+        _stateCaption.Visible = machine is not null || state is not null;
+        _stateCaption.Text = string.Join(" · ", new[] { machine, state, animation?.Key }.OfType<string>());
         bool showAnimation = PreviewUsesAnimation(entry) ||
                              _templatePreviewKind == TemplatePreviewKind.Startup && entry.Frame is null;
         bool reset = !ReferenceEquals(_previewPlaybackTemplate, entry) ||

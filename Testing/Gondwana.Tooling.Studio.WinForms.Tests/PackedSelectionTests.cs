@@ -20,6 +20,37 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 public sealed partial class CompositionTests
 {
     [Fact]
+    public void PackedMachinePickerSelectsExactEntryAndMember() => RunSta(root =>
+    {
+        var archive = Path.Combine(root, "actors.gaf");
+        var path = Path.Combine(root, "movement.gani");
+        AnimationDefinitionSerializer.Instance.SaveDocument(path, new()
+        {
+            Definitions = [new() { Key = "cycle" }],
+            StateMachines = [new() { Key = "guard", DefaultState = "Idle", States = [new() { Name = "Idle" }] },
+                new() { Key = "rooster", DefaultState = "Walk", States = [new() { Name = "Walk" }] }]
+        });
+        using (var package = AssetsFile.LoadOrCreate(archive, null, false, register: false))
+        using (var content = File.OpenRead(path))
+        {
+            package.Add(AssetTypes.AnimationDefinition, "birds/movement.gani", content);
+            package.Save();
+        }
+        using var catalog = new AssetPackageCatalog();
+        PackedResourceSelection? result = null;
+        using var dialog = PackedResourcePicker.CreateDialog(catalog, archive, AssetTypes.AnimationDefinition, r => result = r, null, true);
+        dialog.Show();
+        Application.DoEvents();
+        ((ListBox)dialog.Controls.Find("entries", true).Single()).SelectedIndex = 0;
+        var members = (ListBox)dialog.Controls.Find("members", true).Single();
+        Assert.Equal(new[] { "guard", "rooster" }, members.Items.Cast<string>());
+        members.SelectedIndex = 1;
+        ((Button)dialog.Controls.Find("add", true).Single()).PerformClick();
+        Assert.Equal("rooster", result!.Member);
+        Assert.Equal("birds/movement.gani", result.Resource.EntryName);
+    });
+
+    [Fact]
     public void StudioSelectionsShareCredentialsAcrossAllEditorsAndPackedDocumentOpens() => RunSta(root =>
     {
         var archive = CreatePreviewArchive(root, "encrypted.gaf", Color.LimeGreen);

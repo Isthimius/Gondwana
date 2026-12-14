@@ -91,6 +91,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         ConfigureSourceBrowser();
         Dock = DockStyle.Fill;
         Controls.Add(_workspace);
+        _preview.Controls.Add(_stateCaption);
         var preview = _workspace.AddPane("sprite-preview", "Template preview", _preview);
         var frames = _workspace.AddPane("gts-sources", "Tilesheets", _sourceBrowser, BuildSourceToolbar());
         var animations = _workspace.AddPane("gani-animations", "Animations", _animationBrowser, BuildAnimationToolbar());
@@ -199,6 +200,8 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
                     source);
         }
 
+        LoadMachinePreviews();
+
         foreach (var source in Document.Definition.TilesheetSources)
         {
             if (source.Kind == SpriteTilesheetSourceKind.LooseDefinitionFile && source.GtsPath is { } path)
@@ -222,6 +225,10 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
             source.Dispose();
 
         _animationTilesheets.Clear();
+        foreach (var sheet in _machineSheets.Values.SelectMany(s => s))
+            sheet.Dispose();
+        _machineSheets.Clear();
+        _machines.Clear();
     }
 
     /// <summary>Validates and adds one packed tilesheet member and its frame thumbnails.</summary>
@@ -481,6 +488,14 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
         if (SelectedTemplate is { } entry)
         {
+            if (entry.AnimationStateMachineKey is { } machineKey)
+            {
+                if (!_machines.TryGetValue(machineKey, out var machine))
+                    lines.Add($"WARNING: Sprite '{entry.Key}' cannot resolve machine '{machineKey}'.");
+                else if (entry.CurrentState is { } state && !machine.Machine.States.Any(s => StringComparer.OrdinalIgnoreCase.Equals(s.Name, state)))
+                    lines.Add($"WARNING: State '{state}' is missing from machine '{machineKey}'.");
+            }
+
             if (!string.IsNullOrWhiteSpace(entry.AnimationKey) &&
                 !_animationDefinitions.Any(animation => string.Equals(
                     animation.Key,

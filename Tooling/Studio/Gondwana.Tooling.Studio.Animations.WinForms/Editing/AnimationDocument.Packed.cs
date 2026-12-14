@@ -33,11 +33,11 @@ public sealed partial class AnimationDocument
         var loaded = AnimationDefinitionSerializer.Instance.LoadDocument(archive, entryName);
         var definitions = loaded.Definitions.ToList();
 
-        if (definitions.Count == 0)
+        if (definitions.Count == 0 && loaded.StateMachines.Count == 0)
             throw new InvalidDataException("Document contains no definitions.");
 
         var document = new AnimationDocument(
-            definitions[0],
+            definitions.FirstOrDefault() ?? new AnimationDefinition(),
             null,
             directory,
             false)

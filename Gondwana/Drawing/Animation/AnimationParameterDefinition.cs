@@ -41,6 +41,10 @@ public sealed class AnimationConditionDefinition
     public AnimationComparison Comparison { get; set; }
     public double? Value { get; set; }
 
+    /// <summary>Tests a numeric input, or a Boolean or trigger encoded as zero or one, using the runtime comparison.</summary>
+    public bool MatchesInput(double input) =>
+        new AnimationStateMachine.Condition(0, Comparison, Value ?? 0).Matches(input);
+
     internal AnimationParameterKind RequiredKind => Comparison switch
     {
         AnimationComparison.IsTrue or AnimationComparison.IsFalse => AnimationParameterKind.Boolean,

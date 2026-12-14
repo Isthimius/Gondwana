@@ -72,6 +72,25 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             .Concat(_document.Definition.AnimationSources.Where(source => !source.IsStateMachine).Select(source => source.AnimationKey))
             .Concat(_template?.AnimationKey is { } key ? [key] : []);
 
+    [Category("Animation")]
+    [Description("GANI machine controlling this sprite. Open Placement states in the Sprites pane to change or inherit it.")]
+    public string? AnimationStateMachineKey => Effective.AnimationStateMachineKey;
+
+    [Category("Animation")]
+    [Description("Starting state of this placement. A blank value uses the machine default or the first local state.")]
+    public string? CurrentState => Effective.CurrentState;
+
+    internal void ApplyStates(SpriteStateDialog dialog) => SetOverride(o =>
+    {
+        o.AnimationStateMachineKey = dialog.Source?.Key;
+        o.AnimationStateMachineKeySpecified = !dialog.InheritMachine;
+        o.CurrentState = dialog.Initial;
+        o.CurrentStateSpecified = !dialog.InheritInitial;
+        o.ValidStates = dialog.LocalNames;
+        if (dialog.Source is not null)
+            o.AnimationKeySpecified = false;
+    });
+
     internal SpriteConfigurationDefinition Effective =>
         _placement.Overrides?.Apply(_template ?? new SpriteConfigurationDefinition())
         ?? _template ?? new SpriteConfigurationDefinition();
@@ -304,6 +323,11 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             SetOverride(o =>
             {
                 o.AnimationKey = value;
+                if (value is not null && o.AnimationStateMachineKeySpecified)
+                {
+                    o.AnimationStateMachineKeySpecified = false;
+                    o.CurrentStateSpecified = false;
+                }
                 if (stop)
                     o.StartAnimation = false;
             });
@@ -628,6 +652,11 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             if (source.FrameSpecified)
                 overrides.Frame = source.Frame is { } frame ? frame with { } : null;
 
+            overrides.ValidStates = source.ValidStates?.ToList();
+            if (source.AnimationStateMachineKeySpecified)
+                overrides.AnimationStateMachineKey = source.AnimationStateMachineKey;
+            if (source.CurrentStateSpecified)
+                overrides.CurrentState = source.CurrentState;
             if (source.AnimationKeySpecified)
                 overrides.AnimationKey = source.AnimationKey;
 
@@ -667,6 +696,8 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             {
                 overrides.FrameSpecified,
                 overrides.AnimationKeySpecified,
+                overrides.AnimationStateMachineKeySpecified,
+                overrides.CurrentStateSpecified,
                 overrides.CollisionProfileNameSpecified,
                 overrides.AdjustCollisionAreaSpecified,
                 overrides.CollisionTypeSpecified,
@@ -678,6 +709,7 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
     private static bool IsEmpty(SpriteOverrideDefinition overrides) =>
         !overrides.FrameSpecified &&
         !overrides.AnimationKeySpecified &&
+        !overrides.AnimationStateMachineKeySpecified && !overrides.CurrentStateSpecified && overrides.ValidStates is null &&
         !overrides.CollisionProfileNameSpecified &&
         !overrides.AdjustCollisionAreaSpecified &&
         !overrides.CollisionTypeSpecified &&

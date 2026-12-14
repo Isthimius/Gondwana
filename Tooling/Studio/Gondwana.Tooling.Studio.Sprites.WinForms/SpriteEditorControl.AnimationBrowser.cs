@@ -18,6 +18,15 @@ public sealed partial class SpriteEditorControl
             PackedResourcePicker.PickAndApply(
                 this, _packages, Document.BaseDirectory, AssetTypes.AnimationDefinition, AddPackedAnimationSource), true);
         bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSource());
+        bar.Items.Add("Sprite states…", null, (_, _) =>
+        {
+            var entry = SelectedTemplate;
+            var sources = entry.AnimationSources.Where(s => s.IsStateMachine)
+                .Select(s => StateMachineSource.From(s, Document.BaseDirectory));
+            using var dialog = new SpriteStateDialog(_packages, Document.BaseDirectory, sources, entry);
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+                Document.ApplyStates(dialog.Source, dialog.LocalNames ?? [], dialog.Initial);
+        });
         return bar;
     }
 
@@ -59,7 +68,7 @@ public sealed partial class SpriteEditorControl
     private SpriteTilesheetSource? AnimationFrameSource(AnimationDefinition animation, AnimationFrameDefinition frame)
     {
         var sources = animation.TilesheetSources.Any(source => source.Tilesheet == frame.Tilesheet)
-            ? _animationTilesheets.GetValueOrDefault(animation.Key) ?? []
+            ? _machineSheets.GetValueOrDefault(animation) ?? _animationTilesheets.GetValueOrDefault(animation.Key) ?? []
             : _sources;
         var matches = sources.Where(source => source.Definition.Name == frame.Tilesheet).ToArray();
         return matches.Length == 1 ? matches[0] : null;
