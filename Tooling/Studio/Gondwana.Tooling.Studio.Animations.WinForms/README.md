@@ -65,8 +65,9 @@ The **State machines** pane lists each machine with the cycles used by its state
   Throttle time accepts non-negative decimal seconds. Clearing it sets it to zero.
   The **State machines** pane configures transitions between a sprite’s states.
 - Select a cycle in **Animations** or **State machines** to play it from the first frame. Both use the authored frame durations and cycle type.
-- **Play/Pause**, **Restart**, and **Step** control the current sequence. Fit, 1x, 2x
-  and 4x preview scales use nearest-neighbor sampling.
+- **Play/Pause**, **Restart**, and **Step** control the current sequence. Choose **Fit**
+  or a percentage for a nearest-neighbor preview. **Zoom out** and **Zoom in** step
+  from the displayed scale by a factor of 1.25.
 - **Overlays** in Preview shares the GTS frame legend, visibility toggles, and color
   picker: frame bounds, selected frame, padding, overhang, and effective collision
   bounds. Overlays follow the selected source frame and each playback frame, including

@@ -775,7 +775,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private ToolStrip BuildPreviewToolbar()
     {
-        var bar = new PaneToolStrip("GaniPreviewToolbar");
+        var bar = new PaneToolStrip("GaniPreviewToolbar") { ShowItemToolTips = true };
 
         EventHandler playbackChanged = (_, _) =>
         {
@@ -832,6 +832,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         var zoom = new ToolStripComboBox
         {
+            AccessibleName = "Preview zoom",
             Width = 80,
             DropDownStyle = ComboBoxStyle.DropDownList,
             BackColor = ToolingAppearance.Palette.Background,
@@ -839,25 +840,16 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             FlatStyle = FlatStyle.Flat
         };
 
-        zoom.Items.AddRange(["Fit", "1x", "2x", "4x"]);
-        zoom.SelectedIndex = 0;
+        var zoomSelector = new ZoomSelector(zoom.ComboBox, _preview.SetZoom);
+        zoomSelector.Show(1f, fit: true);
 
-        zoom.SelectedIndexChanged += (_, _) =>
-        {
-            _preview.SetZoom(
-                zoom.SelectedIndex switch
-                {
-                    1 => 1f,
-                    2 => 2f,
-                    3 => 4f,
-                    _ => null
-                });
-        };
+        void StepZoom(float factor) => zoomSelector.Show(_preview.ZoomBy(factor), fit: false);
 
         bar.Items.Add(new ToolStripSeparator());
-        bar.Items.Add(new ToolStripLabel("Zoom"));
+        bar.AddCommand("Zoom out", ToolbarGlyphs.EditingCommand.ZoomOut, (_, _) => StepZoom(1f / 1.25f));
         bar.Items.Add(zoom);
         bar.SetLogicalWidth(zoom, 80);
+        bar.AddCommand("Zoom in", ToolbarGlyphs.EditingCommand.ZoomIn, (_, _) => StepZoom(1.25f));
 
         var overlays = _preview.CreateAuthoringOverlayMenu();
         bar.Items.Add(overlays);
