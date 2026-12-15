@@ -51,9 +51,11 @@ The **State machines** pane lists each machine with the cycles used by its state
   insets and mask RGBA; those GTS metadata fields remain read-only.
   When inspecting an animation-sequence frame, **Selected frame → DurationSeconds** is editable:
   enter a positive decimal number of seconds or clear the field to inherit Throttle time.
-  The Frame pane follows playback, restart, manual stepping and selected animation frames.
+  Pause or step a local animation to inspect its current frame.
   Edit inherited source settings in the GTS editor; only DurationSeconds modifies the GANI.
-- The sequence panel provides **Add**, **Remove**, **Up**, and **Down** actions.
+- **Animation frames** highlights the current preview frame in both **Animations** and **State machines**.
+  It follows state and transition clips, including external cycles. **Add**, **Remove**, **Up**, and **Down**
+  are available when the list shows the definition being edited.
 - **Animations** displays the current GANI document first as `filename.gani (self)`, with all its
   cycle members beneath it, followed by external GANI sources. **Single-click** a local member
   to switch the selected Definition; **double-click** external members to open their source.

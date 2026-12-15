@@ -220,7 +220,7 @@ public sealed partial class AnimationEditorControl
         session.Start(key);
     }
 
-    private void EndPreviewSession()
+    private void EndPreviewSession(bool restoreFrames = true)
     {
         _previewedLocalCycle = null;
         if (_previewSession is null)
@@ -234,6 +234,9 @@ public sealed partial class AnimationEditorControl
         _animationDragHandle.Available = Document.Definitions.Count > 0;
         _preview.ClearSourceFrame();
         _preview.Configure(Definition, ResolveFramePreview);
+
+        if (restoreFrames && !ReferenceEquals(_listedDefinition, FrameListDefinition))
+            PopulateFrameList(FrameListDefinition);
     }
 
     private void RefreshContextualPreview()

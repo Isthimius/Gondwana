@@ -118,7 +118,7 @@ public sealed partial class AnimationEditorTests
             {
                 Key = "actor.movement",
                 DefaultState = "idle",
-                States = [new() { Name = "idle", AnimationKey = "actor.idle" }, new() { Name = "rest", AnimationKey = "actor.idle" }],
+                States = [new() { Name = "idle", AnimationKey = "actor.idle" }, new() { Name = "rest", AnimationKey = "actor.idle" }, new() { Name = "unmapped" }],
                 Transitions = [new() { From = "idle", To = "rest", AnimationKeys = ["actor.jump"] }]
             };
             document.ApplyMachine(null, machine);
@@ -128,6 +128,7 @@ public sealed partial class AnimationEditorTests
             var machines = Field<TreeView>(editor, "_machineTree");
             var canvas = Field<AnimationPreviewControl>(editor, "_preview");
             var self = animations.Nodes["self"]!;
+            var frames = Field<ListView>(editor, "_frames");
             editor.ShowPane("State machines");
             Application.DoEvents();
             var root = Assert.Single(machines.Nodes.Cast<TreeNode>());
@@ -145,6 +146,13 @@ public sealed partial class AnimationEditorTests
             toolbar.Items.Cast<ToolStripItem>().Single(item => item.Text == "Set state").PerformClick();
             Assert.Equal("actor.jump", Field<AnimationDefinition>(canvas, "_definition").Key);
             Assert.Equal("actor.idle", document.Definition.Key);
+            var jump = document.Definitions.Single(item => item.Key == "actor.jump");
+            Assert.Same(jump.Frames[0], Assert.Single(frames.SelectedItems.Cast<ListViewItem>()).Tag);
+            Assert.False(frames.AllowDrop);
+            Assert.False(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
+            states.SelectedItem = "unmapped";
+            toolbar.Items.Cast<ToolStripItem>().Single(item => item.Text == "Set state").PerformClick();
+            Assert.Empty(frames.Items.Cast<ListViewItem>());
             Assert.False(document.IsDirty);
 
             editor.ShowPane("Animations");
@@ -154,6 +162,9 @@ public sealed partial class AnimationEditorTests
                 [new TreeNodeMouseClickEventArgs(selectedCycle, MouseButtons.Left, 1, 0, 0)]);
             Assert.False(canvas.Parent.Controls.ContainsKey("GaniMachinePreviewToolbar"));
             Assert.Equal("actor.idle", Field<AnimationDefinition>(canvas, "_definition").Key);
+            Assert.Same(document.Definition.Frames[0], Assert.Single(frames.SelectedItems.Cast<ListViewItem>()).Tag);
+            Assert.True(frames.AllowDrop);
+            Assert.True(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
 
             animations.SelectedNode = self.Nodes["actor.walk"];
             Application.DoEvents();
@@ -228,16 +239,38 @@ public sealed partial class AnimationEditorTests
 
             void AssertTraversal()
             {
-                Assert.Same(cycle, Field<AnimationDefinition>(canvas, "_definition"));
+                var frames = Field<ListView>(editor, "_frames");
+                var inspector = Field<PropertyGrid>(editor, "_sourceProperties");
+                var inspected = inspector.SelectedObject;
+                var firstRow = frames.Items[0];
+                Assert.Same(cycle, canvas.DisplayedAnimation);
                 Assert.True(canvas.IsPlaying);
-                Assert.Equal(0, canvas.CurrentFrameIndex);
+                AssertHighlighted(0);
                 Assert.True(canvas.Advance());
-                Assert.Equal(1, canvas.CurrentFrameIndex);
+                AssertHighlighted(1);
                 Assert.True(canvas.Advance());
-                Assert.Equal(2, canvas.CurrentFrameIndex);
+                AssertHighlighted(2);
+                Assert.Same(inspected, inspector.SelectedObject);
                 Assert.Equal(keepsPlaying, canvas.Advance());
-                Assert.Equal(finalIndex, canvas.CurrentFrameIndex);
+                AssertHighlighted(finalIndex);
                 Assert.Equal(keepsPlaying, canvas.IsPlaying);
+                Assert.Same(firstRow, frames.Items[0]);
+
+                var transport = canvas.Parent!.Controls.OfType<ToolStrip>().Single(bar => bar.Name == "GaniPreviewToolbar");
+                transport.Items.Cast<ToolStripItem>().Single(item => item.Text == "Restart").PerformClick();
+                AssertHighlighted(0);
+                transport.Items.Cast<ToolStripItem>().Single(item => item.Text == "Step").PerformClick();
+                AssertHighlighted(1);
+                Assert.False(canvas.IsPlaying);
+
+                void AssertHighlighted(int index)
+                {
+                    Assert.Equal(index, canvas.CurrentFrameIndex);
+                    var row = Assert.Single(frames.SelectedItems.Cast<ListViewItem>());
+                    Assert.Equal(index, row.Index);
+                    Assert.Same(cycle.Frames[index], row.Tag);
+                    Assert.False(canvas.IsShowingSourceFrame);
+                }
             }
         });
 
@@ -250,7 +283,7 @@ public sealed partial class AnimationEditorTests
             {
                 Key = "other.slide",
                 ThrottleTime = 1,
-                Frames = [new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = 1 }],
+                Frames = [new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = 1 }, new() { Tilesheet = "test-sheet", RegionName = "walk" }],
                 TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("test-sheet", Path.Combine("second", "sheet.gts"))]
             };
             string path = Path.Combine(document.BaseDirectory, "other.gani");
@@ -290,13 +323,20 @@ public sealed partial class AnimationEditorTests
 
             void AssertArtwork()
             {
-                var shown = Field<AnimationDefinition>(canvas, "_definition");
-                var resolve = Field<Func<AnimationFrameDefinition, FramePreview?>>(canvas, "_resolver");
+                var shown = Assert.IsType<AnimationDefinition>(canvas.DisplayedAnimation);
+                var frames = Field<ListView>(editor, "_frames");
                 Assert.True(canvas.IsPlaying);
                 Assert.Equal("other.slide", shown.Key);
-                var frame = Assert.Single(shown.Frames);
-                var preview = resolve(frame)!.Value;
+                Assert.Same(shown.Frames[0], Assert.Single(frames.SelectedItems.Cast<ListViewItem>()).Tag);
+                Assert.True(canvas.Advance());
+                var row = Assert.Single(frames.SelectedItems.Cast<ListViewItem>());
+                var frame = shown.Frames[1];
+                Assert.Same(frame, row.Tag);
+                var preview = canvas.ResolveAnimationFrame(frame)!.Value;
                 Assert.Equal(Color.Blue.ToArgb(), preview.Image.GetPixel(preview.SourceBounds.Left, preview.SourceBounds.Top).ToArgb());
+                using var thumbnail = (Bitmap)frames.SmallImageList!.Images[row.ImageIndex];
+                Assert.Equal(Color.Blue.ToArgb(), thumbnail.GetPixel(thumbnail.Width / 2, thumbnail.Height / 2).ToArgb());
+                Assert.False(frames.AllowDrop);
             }
         });
 

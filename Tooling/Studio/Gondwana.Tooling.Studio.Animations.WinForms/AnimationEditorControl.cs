@@ -94,6 +94,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     };
 
     private readonly TreeView _sourceTree;
+    private readonly PaneToolStrip _sequenceToolbar = new("GaniSequenceToolbar");
+    private AnimationDefinition? _listedDefinition;
+    private bool CanEditListedFrames => ReferenceEquals(_listedDefinition, Definition);
 
     private readonly FrameSequenceListView _frames = new()
     {
@@ -185,7 +188,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         _frames.SelectedIndexChanged += (_, _) =>
         {
-            if (_syncingPreviewSelection)
+            if (_syncingPreviewSelection || !CanEditListedFrames)
                 return;
 
             _properties.Refresh();
@@ -194,7 +197,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         _frames.ItemActivate += (_, _) =>
         {
-            if (!_syncingPreviewSelection)
+            if (!_syncingPreviewSelection && CanEditListedFrames)
                 ShowSelectedAnimationFrameSource();
         };
 
@@ -706,7 +709,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         var properties = _workspace.AddPane("properties", "Animation", _properties);
         var tileProperties = _workspace.AddPane("tile-properties", "Frame", _sourceProperties);
         var validation = _workspace.AddPane("validation", "Validation", _validation);
-        _cyclePanes = [sources, frames, properties, tileProperties];
+        _cyclePanes = [sources, properties, tileProperties];
         _workspace.Place(preview, () => preview.Show(dock, DockState.Document));
         _workspace.Place(sources, () => sources.Show(preview.Pane, DockAlignment.Left, 360d / 1200));
         _workspace.Place(animations, () =>
@@ -752,13 +755,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private ToolStrip BuildSequenceToolbar()
     {
-        var bar = new PaneToolStrip("GaniSequenceToolbar");
-
-        bar.AddCommand("Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddSelectedSourceFrame());
-        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedFrame());
-        bar.AddCommand("Up", ToolbarGlyphs.EditingCommand.Up, (_, _) => MoveSelectedFrame(-1));
-        bar.AddCommand("Down", ToolbarGlyphs.EditingCommand.Down, (_, _) => MoveSelectedFrame(1));
-        return bar;
+        _sequenceToolbar.AddCommand("Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddSelectedSourceFrame());
+        _sequenceToolbar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedFrame());
+        _sequenceToolbar.AddCommand("Up", ToolbarGlyphs.EditingCommand.Up, (_, _) => MoveSelectedFrame(-1));
+        _sequenceToolbar.AddCommand("Down", ToolbarGlyphs.EditingCommand.Down, (_, _) => MoveSelectedFrame(1));
+        return _sequenceToolbar;
     }
 
     private bool PreviewIsPlaying => _preview.IsPlaying || _previewSession?.IsEvaluating == true;
@@ -912,7 +913,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void AddSelectedSourceFrame()
     {
-        if (SelectedSourceFrame is not { } frame)
+        if (!CanEditListedFrames || SelectedSourceFrame is not { } frame)
             return;
 
         Document.AddFrame(
@@ -926,7 +927,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void RemoveSelectedFrame()
     {
-        if (_frames.SelectedIndices.Count != 1)
+        if (!CanEditListedFrames || _frames.SelectedIndices.Count != 1)
             return;
 
         int index = _frames.SelectedIndices[0];
@@ -938,7 +939,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void MoveSelectedFrame(int offset)
     {
-        if (_frames.SelectedIndices.Count != 1)
+        if (!CanEditListedFrames || _frames.SelectedIndices.Count != 1)
             return;
 
         int index = _frames.SelectedIndices[0];
@@ -1040,35 +1041,81 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void SyncPlayingFrame()
     {
-        int index = _preview.CurrentFrameIndex;
-
-        // Keep continuous cycle previews off the property-grid rebuild path. Pause and Step still inspect the frame.
-        if (_previewSession is not null || (_previewedLocalCycle is not null && _preview.IsPlaying) ||
-            _preview.IsShowingSourceFrame || IsDisposed || Disposing ||
-            index < 0 || index >= _frames.Items.Count)
+        if (IsDisposed || Disposing)
             return;
 
-        ShowPreviewFrameProperties();
+        // A machine can move to another clip without changing the definition being edited.
+        if (_previewSession is not null && !ReferenceEquals(_listedDefinition, _preview.DisplayedAnimation))
+            PopulateFrameList(_preview.DisplayedAnimation);
+
+        int index = _preview.CurrentFrameIndex;
+
+        if (_preview.IsShowingSourceFrame || index < 0 || index >= _frames.Items.Count)
+            return;
+
+        if (_previewSession is null && (_previewedLocalCycle is null || !_preview.IsPlaying))
+            ShowPreviewFrameProperties();
+
+        var row = _frames.Items[index];
+
+        if (row.Selected)
+            return;
+
+        bool syncing = _syncingPreviewSelection;
         _syncingPreviewSelection = true;
 
         try
         {
-            _frames.Items[index].Selected = true;
-            _frames.Items[index].EnsureVisible();
+            row.Selected = true;
+            row.EnsureVisible();
         }
         finally
         {
-            _syncingPreviewSelection = false;
+            _syncingPreviewSelection = syncing;
         }
     }
+
+    private AnimationDefinition? FrameListDefinition => _previewSession is not null
+        ? _preview.DisplayedAnimation
+        : Document.Definitions.Count > 0 ? Definition : null;
 
     private void RefreshFrameList()
     {
         RefreshAnimationSources();
-        int selected = _frames.SelectedIndices.Count == 1
+        PopulateFrameList(FrameListDefinition);
+    }
+
+    private void PopulateFrameList(AnimationDefinition? cycle)
+    {
+        bool sameCycle = ReferenceEquals(_listedDefinition, cycle);
+        int selected = sameCycle && _frames.SelectedIndices.Count == 1
             ? _frames.SelectedIndices[0]
             : -1;
 
+        if (!sameCycle)
+            ClearFrameDrag();
+
+        _listedDefinition = cycle;
+        _sequenceToolbar.Enabled = CanEditListedFrames;
+        _frames.AllowDrop = CanEditListedFrames;
+        bool syncing = _syncingPreviewSelection;
+        _syncingPreviewSelection |= _previewSession is not null || _preview.IsPlaying;
+
+        try
+        {
+            ReplaceFrameRows(cycle);
+
+            if (selected >= 0 && selected < _frames.Items.Count)
+                _frames.Items[selected].Selected = true;
+        }
+        finally
+        {
+            _syncingPreviewSelection = syncing;
+        }
+    }
+
+    private void ReplaceFrameRows(AnimationDefinition? cycle)
+    {
         _frames.BeginUpdate();
 
         try
@@ -1076,16 +1123,19 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _frames.Items.Clear();
             _animationFrameImages.Images.Clear();
 
-            for (int i = 0; i < Definition.Frames.Count; i++)
+            if (cycle is null)
+                return;
+
+            for (int i = 0; i < cycle.Frames.Count; i++)
             {
-                var frame = Definition.Frames[i];
+                var frame = cycle.Frames[i];
 
                 var item = new ListViewItem(string.Empty)
                 {
                     Tag = frame
                 };
 
-                var preview = ResolveFramePreview(frame);
+                var preview = _previewSession is null ? ResolveFramePreview(frame) : _preview.ResolveAnimationFrame(frame);
 
                 if (preview is { } resolved)
                 {
@@ -1103,7 +1153,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
                 item.SubItems.Add(
                     frame.DurationSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture) ??
-                    $"{Definition.ThrottleTime.ToString(System.Globalization.CultureInfo.InvariantCulture)} (default)");
+                    $"{cycle.ThrottleTime.ToString(System.Globalization.CultureInfo.InvariantCulture)} (default)");
 
                 _frames.Items.Add(item);
             }
@@ -1111,21 +1161,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         finally
         {
             _frames.EndUpdate();
-        }
-
-        if (selected >= 0 && selected < _frames.Items.Count)
-        {
-            bool syncing = _syncingPreviewSelection;
-            _syncingPreviewSelection |= _previewSession is not null || _preview.IsPlaying;
-
-            try
-            {
-                _frames.Items[selected].Selected = true;
-            }
-            finally
-            {
-                _syncingPreviewSelection = syncing;
-            }
         }
     }
 
@@ -1303,7 +1338,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (disposing)
         {
             Document.Changed -= DocumentChanged;
-            EndPreviewSession();
+            EndPreviewSession(restoreFrames: false);
 
             _sourceBrowser.ShowRegion(null);
 

@@ -105,7 +105,6 @@ public sealed partial class AnimationEditorControl
                 _sourceFrames.DoDragDrop(new ResourceDragData<TilesheetFrameDrag>(frame), DragDropEffects.Copy);
         };
 
-        _frames.AllowDrop = true;
         _frames.DragEnter += FrameDragEnter;
         _frames.DragOver += FrameDragOver;
         _frames.DragLeave += (_, _) => ClearFrameDrag();
@@ -173,7 +172,7 @@ public sealed partial class AnimationEditorControl
         ClearFrameDrag();
         e.Effect = DragDropEffects.None;
 
-        if (GetDraggedFrame(e) is not { } frame)
+        if (!CanEditListedFrames || GetDraggedFrame(e) is not { } frame)
             return;
 
         var definition = Definition;
@@ -196,7 +195,7 @@ public sealed partial class AnimationEditorControl
             return;
         }
 
-        if (IsDisposed || Disposing || !ReferenceEquals(definition, Definition))
+        if (IsDisposed || Disposing || !CanEditListedFrames || !ReferenceEquals(definition, Definition))
             return;
 
         _hoveredFrame = frame;
@@ -276,7 +275,7 @@ public sealed partial class AnimationEditorControl
         _frames.Focus();
         e.Effect = DragDropEffects.Copy;
 
-        bool TargetUnchanged() => !IsDisposed && !Disposing && Enabled &&
+        bool TargetUnchanged() => !IsDisposed && !Disposing && Enabled && CanEditListedFrames &&
                                   !Document.History.InTransaction && !Document.History.IsExecuting &&
                                   ReferenceEquals(definition, Definition) && definition.Frames.SequenceEqual(frames) &&
                                   filePath == Document.FilePath && ReferenceEquals(
@@ -333,7 +332,7 @@ public sealed partial class AnimationEditorControl
 
     private int HoveredInsertionIndex(DragEventArgs e) =>
         _hoveredFrame is not null && _hoveredFrame.Matches(GetDraggedFrame(e)) &&
-        ReferenceEquals(_hoveredDefinition, Definition) && !IsDisposed && !Disposing && Enabled &&
+        ReferenceEquals(_hoveredDefinition, Definition) && !IsDisposed && !Disposing && Enabled && CanEditListedFrames &&
         !Document.History.InTransaction && !Document.History.IsExecuting &&
         _frames.Items.Count == Definition.Frames.Count
             ? _frames.GetInsertionIndex(_frames.PointToClient(new Point(e.X, e.Y)))

@@ -65,6 +65,10 @@ internal sealed class AnimationPreviewControl : Control
     /// <summary>Gets whether a source selection is displayed instead of the animation playback frame.</summary>
     public bool IsShowingSourceFrame => _sourcePreviewActive;
 
+    internal AnimationDefinition? DisplayedAnimation => _sourcePreviewActive ? null : _definition;
+
+    internal FramePreview? ResolveAnimationFrame(AnimationFrameDefinition frame) => _resolver?.Invoke(frame);
+
     /// <summary>
     /// Occurs when the current preview frame changes.
     /// </summary>
@@ -142,6 +146,7 @@ internal sealed class AnimationPreviewControl : Control
         _sourcePreview = preview;
         _sourcePreviewCaption = caption;
         _playback.ClearEndState();
+        CurrentFrameChanged?.Invoke(this, EventArgs.Empty);
         Invalidate();
     }
 
@@ -214,7 +219,7 @@ internal sealed class AnimationPreviewControl : Control
         var frame = _sourcePreview;
 
         if (!_sourcePreviewActive && _definition is { Frames.Count: > 0 } definition)
-            frame = _resolver?.Invoke(CurrentFrameOf(definition));
+            frame = ResolveAnimationFrame(CurrentFrameOf(definition));
 
         float fit = frame is { } preview ? FitScale(DisplayBounds(preview)) : 1f;
         float current = _zoom ?? fit;
@@ -281,7 +286,7 @@ internal sealed class AnimationPreviewControl : Control
         }
 
         var frame = CurrentFrameOf(_definition);
-        var preview = _resolver?.Invoke(frame);
+        var preview = ResolveAnimationFrame(frame);
 
         if (preview is null)
         {
