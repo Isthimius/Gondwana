@@ -109,19 +109,18 @@ public sealed class DockLayoutTests
     /// </summary>
     /// <param name="kind">The kind value for this test case.</param>
     /// <param name="count">The count value for this test case.</param>
+    /// <param name="defaultPaneGroups">Number of distinct dock groups in the default layout.</param>
     [Theory]
-    [InlineData("gts", 6)]
-    [InlineData("gani", 7)]
-    [InlineData("gsnd", 4)]
-    [InlineData("gscn", 11)]
-    [InlineData("gspr", 5)]
-    public void EditorSplitTabsSizingVisibilityRecoveryAndResetSurviveNewInstances(string kind, int count) => Sta(() =>
+    [InlineData("gts", 6, 6)]
+    [InlineData("gani", 8, 6)]
+    [InlineData("gsnd", 4, 4)]
+    [InlineData("gscn", 11, 10)]
+    [InlineData("gspr", 5, 5)]
+    public void EditorSplitTabsSizingVisibilityRecoveryAndResetSurviveNewInstances(string kind, int count, int defaultPaneGroups) => Sta(() =>
     {
         string[] names;
         DockContent[] owned;
         int splitWidth;
-        // GSCN and GANI each group two source tabs in one dock pane.
-        int defaultPaneGroups = kind is "gscn" or "gani" ? count - 1 : count;
 
         using (var editor = Editor(kind))
         {
