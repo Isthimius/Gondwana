@@ -32,32 +32,41 @@ public sealed class AnimationGaniTests : IDisposable
     }
 
     [Theory]
-    [InlineData("null")]
-    [InlineData("\"  \"")]
-    [InlineData("\"WALK\"")]
-    public void LegacyEmptyAndSelfLinksLoadWithoutWritingTheRetiredField(string value)
-    {
-        var serializer = AnimationDefinitionSerializer.Instance;
-        string json = $$"""{"NextCycleKey":{{value}},"Key":"walk","Frames":[{"Tilesheet":"sheet"}]}""";
-        foreach (string input in new[] { json, $$"""{"Definitions":[{{json}}]}""" })
-        {
-            var definition = serializer.FromJson(input);
-            Assert.Equal("walk", definition.Key);
-            Assert.DoesNotContain("NextCycleKey", serializer.ToJson(definition));
-        }
-    }
-
-    [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LegacyCrossCycleLinksIdentifyTheLinkThatNeedsMigration(bool envelope)
+    public void UnknownCyclePropertiesAreIgnoredOnLoadAndOmittedOnSave(bool envelope)
     {
-        const string member = """{"nextCycleKey":"idle","Key":"attack","Frames":[{"Tilesheet":"sheet"}]}""";
-        string json = envelope ? $$"""{"Definitions":[{{member}}]}""" : member;
-        var error = Assert.Throws<InvalidDataException>(() => AnimationDefinitionSerializer.Instance.FromJson(json));
-        Assert.Contains("attack", error.Message);
-        Assert.Contains("idle", error.Message);
-        Assert.Contains("OnCycleEnd", error.Message);
+        var sheet = CreateTilesheet();
+        string member = $$"""
+            {
+              "Key": "adventurer.attack1",
+              "NextCycleKey": "adventurer.attack2",
+              "UnknownMetadata": { "sample": true },
+              "Frames": [{ "Tilesheet": "{{sheet.Name}}", "XTile": 1 }]
+            }
+            """;
+        string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.gani");
+        var serializer = AnimationDefinitionSerializer.Instance;
+
+        try
+        {
+            File.WriteAllText(path, envelope ? $$"""{"Definitions":[{{member}}]}""" : member);
+            using var cycle = serializer.LoadCycle(path);
+            Assert.Equal("adventurer.attack1", cycle.CycleKey);
+
+            serializer.SaveDocument(path, serializer.LoadDocument(path));
+            string saved = File.ReadAllText(path);
+            Assert.DoesNotContain("NextCycleKey", saved);
+            Assert.DoesNotContain("UnknownMetadata", saved);
+
+            var reopened = Assert.Single(serializer.LoadDocument(path).Definitions);
+            Assert.Equal(cycle.CycleKey, reopened.Key);
+            Assert.Equal(1, Assert.Single(reopened.Frames).XTile);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     /// <summary>

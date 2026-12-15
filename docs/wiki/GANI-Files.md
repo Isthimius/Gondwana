@@ -136,7 +136,7 @@ and follows the same definition-file approach used by GTS and GSCN.
 - [Example](#example)
 - [Loading and saving](#loading-and-saving)
 - [Runtime materialization](#runtime-materialization)
-- [Migrating older cycles](#migrating-older-cycles)
+- [Cycle completion](#cycle-completion)
 - [Optional sprite state machines](#optional-sprite-state-machines)
 - [Validation](#validation)
 - [Packed GANI definitions](#packed-gani-definitions)
@@ -303,6 +303,8 @@ Its persistent fields are:
 | `Frames` | Ordered lightweight GTS frame references |
 | `Source` | Definition provenance |
 
+The serializer ignores unknown properties inside a cycle definition and omits them on save.
+
 Each `AnimationTilesheetSourceDefinition` contains:
 
 | Property | Meaning |
@@ -446,11 +448,9 @@ A missing tilesheet, missing region, or out-of-range frame coordinate fails with
 
 ---
 
-## Migrating older cycles
+## Cycle completion
 
 A standalone Simple cycle finishes on its last frame. Repeating and PingPong cycles keep playing. A sprite that should return from `attack` to `idle` can declare an **OnCycleEnd** transition between those states. For a plain tile, handle `Animator.Stopped` and start the desired cycle when `StopReason` is `Completed`.
-
-Older GANI files with a missing, blank, or self-referencing `NextCycleKey` load normally. Saving omits the field. A link to a different cycle produces a load error naming the link. Remove the field after moving its behavior to the sprite state machine or game code.
 
 ---
 
