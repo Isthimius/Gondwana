@@ -12,9 +12,11 @@ internal sealed class MachineStateNode : TreeNode
     {
         Name = LastSyncedName = name;
         CycleKey = cycleKey;
-        ImageKey = SelectedImageKey = "animation";
-        ToolTipText = name;
+        ImageKey = SelectedImageKey = "state";
+        UpdateNameHint();
     }
+
+    internal void UpdateNameHint() => ToolTipText = $"{Text} · Double-click or press F2 to rename.";
 
     internal static MachineStateNode? Find(TreeNode root, string? name) =>
         root.Nodes.OfType<MachineStateNode>().FirstOrDefault(row => StringComparer.OrdinalIgnoreCase.Equals(row.Name, name));
@@ -29,9 +31,19 @@ internal sealed class MachineStateTree : TreeView
 {
     private readonly Dictionary<MachineStateNode, ComboBox> _pickers = [];
     private string[] _cycles = [];
+    private int _cycleColumnLeft;
     private bool _layingOut;
     private bool _loadingChoices;
     internal event Action? StateEdited;
+
+    internal void SetCycleColumnLeft(int left)
+    {
+        if (_cycleColumnLeft == left)
+            return;
+
+        _cycleColumnLeft = left;
+        Invalidate();
+    }
 
     internal void SetCycles(IEnumerable<string> keys)
     {
@@ -64,6 +76,8 @@ internal sealed class MachineStateTree : TreeView
     private ComboBox CreatePicker(MachineStateNode state)
     {
         var picker = MachineEditorFields.Selector($"Cycle (optional) for {state.Text}");
+        picker.DrawMode = DrawMode.OwnerDrawFixed;
+        picker.DrawItem += (_, e) => ToolingAppearance.DrawComboItemWithIcon(picker, e, ImageList, "animation");
         LoadChoices(state, picker);
         picker.Enter += (_, _) => SelectedNode = state;
         picker.DropDown += (_, _) =>
@@ -121,7 +135,7 @@ internal sealed class MachineStateTree : TreeView
         try
         {
             var visible = new HashSet<MachineStateNode>();
-            int left = ClientSize.Width / 2;
+            int left = Math.Min(_cycleColumnLeft, Math.Max(0, ClientSize.Width - 1));
             int width = Math.Max(1, ClientSize.Width - left - LogicalToDeviceUnits(3));
 
             var node = TopNode;
@@ -188,6 +202,15 @@ internal sealed class MachineStateTree : TreeView
         row.BeginEdit();
     }
 
+    protected override void OnNodeMouseDoubleClick(TreeNodeMouseClickEventArgs e)
+    {
+        base.OnNodeMouseDoubleClick(e);
+
+        if (e.Button == MouseButtons.Left && e.Node is MachineStateNode { IsEditing: false } state &&
+            state.Bounds.Contains(e.Location))
+            state.BeginEdit();
+    }
+
     protected override void OnBeforeLabelEdit(NodeLabelEditEventArgs e)
     {
         base.OnBeforeLabelEdit(e);
@@ -202,7 +225,8 @@ internal sealed class MachineStateTree : TreeView
         if (e.Node is not MachineStateNode state || e.Label is null || e.Label.Trim() == state.Text)
             return;
 
-        state.Text = state.ToolTipText = e.Label.Trim();
+        state.Text = e.Label.Trim();
+        state.UpdateNameHint();
         StateEdited?.Invoke();
 
         // End the native edit before moving its row. Keep keyboard focus on the same state.

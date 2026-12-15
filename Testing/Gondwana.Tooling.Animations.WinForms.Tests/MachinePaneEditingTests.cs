@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
@@ -44,7 +45,7 @@ public sealed partial class AnimationEditorTests
             if (sharedClip)
                 typeof(TreeView).GetMethod("OnKeyDown", PrivateInstance)!.Invoke(tree, [new KeyEventArgs(Keys.Delete)]);
             else
-                Field<ToolStripButton>(editor, "_removeMachine").PerformClick();
+                Field<ToolStripButton>(editor, "_removeState").PerformClick();
 
             Application.DoEvents();
             var updated = Assert.Single(document.StateMachines);
@@ -121,7 +122,7 @@ public sealed partial class AnimationEditorTests
             {
                 var tree = Field<MachineStateTree>(editor, "_machineTree");
                 tree.SelectedNode = tree.Nodes[0].Nodes[name];
-                Field<ToolStripButton>(editor, "_removeMachine").PerformClick();
+                Field<ToolStripButton>(editor, "_removeState").PerformClick();
                 Application.DoEvents();
             }
         });
@@ -335,8 +336,21 @@ public sealed partial class AnimationEditorTests
             Assert.Equal(3, tree.Controls.OfType<ComboBox>().Count());
             var idle = Picker("idle");
             var rest = Picker("rest");
+            var headings = Assert.Single(Descendants<SplitContainer>(editor), split => split.AccessibleName == "State column width");
+            var fields = Assert.Single(Descendants<MachineDefinitionEditor>(editor)).MachineFields;
+            Assert.True(fields.RectangleToScreen(fields.ClientRectangle).Bottom <= headings.PointToScreen(Point.Empty).Y);
+            Assert.Contains(fields.Controls.OfType<TextBox>(), box => box.AccessibleName == "Machine key");
+            Assert.Contains(fields.Controls.OfType<ComboBox>(), box => box.AccessibleName == "Default state");
+            int before = rest.Left;
+            int distance = headings.SplitterDistance;
+            headings.SplitterDistance = Math.Max(headings.Panel1MinSize, distance - 24);
+            tree.Refresh();
+            Assert.True(rest.Left < before);
+            Assert.Equal(headings.SplitterDistance - distance, rest.Left - before);
+            Assert.False(editor.HasPendingEdits);
             Assert.Equal(idle.Left, rest.Left);
             Assert.Equal("actor.idle", rest.SelectedItem);
+            AssertPickerArtwork(rest, tree.ImageList!);
             Assert.Equal("", Picker("wait").SelectedItem);
             var row = root.Nodes["rest"]!;
             Assert.InRange(rest.Top + rest.Height / 2, row.Bounds.Top, row.Bounds.Bottom);
@@ -471,11 +485,69 @@ public sealed partial class AnimationEditorTests
             Assert.True(document.History.CanUndo);
         });
 
+    private static void AssertPickerArtwork(ComboBox picker, ImageList images)
+    {
+        int height = picker.ItemHeight;
+        var bounds = new Rectangle(0, 0, 160, height);
+
+        Bitmap DrawChoice(int index, DrawItemState state)
+        {
+            var image = new Bitmap(bounds.Width, height);
+            using var graphics = Graphics.FromImage(image);
+            typeof(ComboBox).GetMethod("OnDrawItem", PrivateInstance)!.Invoke(picker,
+                [new DrawItemEventArgs(graphics, picker.Font, bounds, index, state)]);
+            return image;
+        }
+
+        using var blank = DrawChoice(picker.Items.IndexOf(""), DrawItemState.None);
+        using var listItem = DrawChoice(picker.SelectedIndex, DrawItemState.None);
+        using var closed = DrawChoice(-1, DrawItemState.ComboBoxEdit);
+        int gap = Math.Max(1, height / 10);
+        int size = Math.Min(images.ImageSize.Height, Math.Max(1, height - 2 * gap));
+        using var expected = new Bitmap(size, size);
+        var background = blank.GetPixel(0, 0);
+
+        using (var graphics = Graphics.FromImage(expected))
+        {
+            graphics.Clear(background);
+            images.Draw(graphics, 0, 0, size, size, images.Images.IndexOfKey("animation"));
+        }
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int row = (height - size) / 2 + y;
+                Assert.Equal(background, blank.GetPixel(gap + x, row));
+                Assert.Equal(expected.GetPixel(x, y), listItem.GetPixel(gap + x, row));
+                Assert.Equal(expected.GetPixel(x, y), closed.GetPixel(gap + x, row));
+            }
+        }
+    }
+
     private static void RenameState(TreeView tree, TreeNode node, string name)
     {
         tree.SelectedNode = node;
-        typeof(TreeView).GetMethod("OnAfterLabelEdit", PrivateInstance)!.Invoke(tree, [new NodeLabelEditEventArgs(node, name)]);
+        node.EnsureVisible();
+        tree.Focus();
+        var bounds = node.Bounds;
+        typeof(TreeView).GetMethod("OnNodeMouseDoubleClick", PrivateInstance)!.Invoke(tree,
+            [new TreeNodeMouseClickEventArgs(node, MouseButtons.Left, 2, bounds.Left + 1, bounds.Top + bounds.Height / 2)]);
+        Assert.True(node.IsEditing);
+        const int TVM_GETEDITCONTROL = 0x110F;
+        nint edit = SendTreeMessage(tree.Handle, TVM_GETEDITCONTROL, 0, 0);
+        Assert.NotEqual(IntPtr.Zero, edit);
+        Assert.True(SetLabelText(edit, name));
+        node.EndEdit(cancel: false);
+        Assert.Equal(name, node.Text);
     }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendTreeMessage(nint window, int message, nint wParam, nint lParam);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowTextW", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetLabelText(nint window, string text);
 
     [Fact]
     public void InvalidInlineEditsStayWithTheirMachineUntilCorrectedOrReverted() =>

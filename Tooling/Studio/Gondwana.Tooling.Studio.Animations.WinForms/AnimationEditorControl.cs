@@ -703,7 +703,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         var animations = _workspace.AddPane("gani-animations", "Animations", _animationSourceTree, BuildAnimationToolbar());
 
-        var machines = _workspace.AddPane("state-machines", "State machines", _machineSplit, BuildMachineToolbar());
+        var machines = _workspace.AddPane("state-machines", "State machines", _machinePane, BuildMachineToolbar());
 
         var preview = _workspace.AddPane(
             "preview",

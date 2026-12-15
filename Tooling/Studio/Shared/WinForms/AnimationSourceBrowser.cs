@@ -112,7 +112,9 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
         if (includeMachine)
         {
             using var machine = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.StateMachine, pixels) ?? new Bitmap(pixels, pixels);
+            using var state = ToolingIconResources.CreateBitmap(IconProvider.Icons8, "icons8-rectangular.png", pixels);
             images.Images.Add("machine", machine);
+            images.Images.Add("state", state);
             _ = images.Handle;
         }
 

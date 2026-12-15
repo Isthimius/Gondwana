@@ -12,6 +12,7 @@ internal sealed class MachineDefinitionEditor : UserControl
     private readonly TextBox _key = new() { AccessibleName = "Machine key" };
     private readonly ComboBox _default = Selector("Default state");
     internal TreeNode Root { get; }
+    internal TableLayoutPanel MachineFields { get; }
     private readonly DataGridView _parameters;
     private readonly ComboBox _edges = Selector("Transitions");
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
@@ -77,7 +78,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         _tabs.TabPages.Add(_edgesTab);
         var body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, AutoScrollMinSize = new Size(0, Font.Height * 22) };
         body.Controls.Add(_tabs);
-        body.Controls.Add(Fields(("Machine key", _key), ("Default state", _default)));
+        MachineFields = Fields(("Machine key", _key), ("Default state", _default));
         Controls.Add(body);
         _apply = Button("Apply", () => TryApply());
         _revert = Button("Revert", reload);
@@ -132,6 +133,14 @@ internal sealed class MachineDefinitionEditor : UserControl
         _key.TextChanged += (_, _) => MarkChanged();
         _default.SelectedIndexChanged += (_, _) => MarkChanged();
         TrackGrid(_parameters, MarkChanged);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            MachineFields.Dispose();
+
+        base.Dispose(disposing);
     }
 
     // History can replace the entire machine or modify its state list in place (a cycle drop).

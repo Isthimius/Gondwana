@@ -52,6 +52,8 @@ public sealed partial class AnimationEditorControl
         AllowDrop = true
     };
 
+    private readonly Panel _machinePane = new() { Dock = DockStyle.Fill };
+
     private readonly SplitContainer _machineSplit = new()
     {
         Dock = DockStyle.Fill,
@@ -86,6 +88,7 @@ public sealed partial class AnimationEditorControl
 
     private ToolStripButton _removeMachine = null!;
     private ToolStripButton _addState = null!;
+    private ToolStripButton _removeState = null!;
     private MachinePreviewSession? _previewSession;
     private AnimationSourceEntry? _externalPreview;
     private bool _rebuildingMachineTree;
@@ -95,28 +98,34 @@ public sealed partial class AnimationEditorControl
 
     private ToolStrip BuildMachineToolbar()
     {
-        var bar = new PaneToolStrip("GaniStateMachinesToolbar");
-        var headings = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
-        headings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        headings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        headings.Controls.Add(new Label { Text = "State", AutoSize = true }, 0, 0);
-        headings.Controls.Add(new Label { Text = "Cycle (optional)", AutoSize = true }, 1, 0);
+        var bar = new PaneToolStrip("GaniStateMachinesToolbar") { ShowItemToolTips = true };
+        _machinePane.Controls.Add(_machineSplit);
         _machineSplit.Panel1.Controls.Add(_machineTree);
-        _machineSplit.Panel1.Controls.Add(headings);
-        bar.AddCommand("Add machine", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddMachine(), showText: true);
-        _addState = bar.AddCommand("Add state", ToolbarGlyphs.EditingCommand.Add, (_, _) =>
+        _machineSplit.Panel1.Controls.Add(BuildMachineColumnHeaders());
+
+        ToolStripButton Command(string label, string action, ToolbarGlyphs.EditingCommand glyph, Action click)
+        {
+            var button = bar.AddCommand(action, glyph, (_, _) => click(), showText: true);
+            button.Text = label;
+            return button;
+        }
+
+        Command("Machine", "Add machine", ToolbarGlyphs.EditingCommand.Add, AddMachine);
+        _removeMachine = Command("Machine", "Remove machine", ToolbarGlyphs.EditingCommand.Remove, RemoveSelectedMachine);
+        bar.Items.Add(new ToolStripSeparator());
+        _addState = Command("State", "Add state", ToolbarGlyphs.EditingCommand.Add, () =>
         {
             if (_machineEditor is { } editor)
                 _machineTree.AddState(editor.Root);
-        }, showText: true);
-        _removeMachine = bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveMachineSelection(), showText: true);
+        });
+        _removeState = Command("State", "Remove state", ToolbarGlyphs.EditingCommand.Remove, RemoveSelectedState);
         _machineTree.StateEdited += () => _machineEditor?.MarkChanged();
         _machineTree.KeyDown += (_, e) =>
         {
             if (e.KeyData == Keys.Delete && _machineTree.SelectedNode is MachineStateNode { IsEditing: false })
             {
                 e.SuppressKeyPress = true;
-                RemoveMachineSelection();
+                RemoveSelectedState();
             }
         };
         _machineTree.BeforeSelect += (_, e) =>
@@ -137,11 +146,56 @@ public sealed partial class AnimationEditorControl
         return bar;
     }
 
-    private void RemoveMachineSelection()
+    private SplitContainer BuildMachineColumnHeaders()
+    {
+        var columns = new SplitContainer
+        {
+            AccessibleName = "State column width",
+            AccessibleDescription = "Drag the divider between State and Cycle to resize the columns.",
+            Dock = DockStyle.Top,
+            Orientation = Orientation.Vertical,
+            Size = new Size(360, 24),
+            SplitterWidth = 6,
+            SplitterDistance = 177,
+            Panel1MinSize = 40,
+            Panel2MinSize = 64
+        };
+        columns.Panel1.Controls.Add(Heading("State"));
+        columns.Panel2.Controls.Add(Heading("Cycle (optional)"));
+        columns.Panel2.LocationChanged += (_, _) => _machineTree.SetCycleColumnLeft(columns.Panel2.Left);
+        _machineTree.SetCycleColumnLeft(columns.Panel2.Left);
+        columns.FontChanged += (_, _) => SizeHeadings();
+        columns.DpiChangedAfterParent += (_, _) => SizeHeadings();
+        SizeHeadings();
+        columns.Paint += (_, e) =>
+        {
+            var divider = columns.SplitterRectangle;
+            int x = divider.Left + divider.Width / 2;
+            using var pen = new Pen(ToolingAppearance.Palette.Border);
+            e.Graphics.DrawLine(pen, x, divider.Top, x, divider.Bottom);
+        };
+        return columns;
+
+        void SizeHeadings() => columns.Height = columns.Font.Height + columns.LogicalToDeviceUnits(6);
+
+        static Label Heading(string text) => new()
+        {
+            Text = text,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Padding = new Padding(3, 0, 0, 0)
+        };
+    }
+
+    private void RemoveSelectedState()
     {
         if (_machineTree.SelectedNode is MachineStateNode state)
             _machineEditor?.RemoveState(state);
-        else if (_machineTree.SelectedNode?.Tag is AnimationStateMachineDefinition && CommitMachineEdits() &&
+    }
+
+    private void RemoveSelectedMachine()
+    {
+        if (_machineTree.SelectedNode?.Tag is AnimationStateMachineDefinition && CommitMachineEdits() &&
             _machineEditor is { } editor && Document.RemoveMachine(editor.Machine))
             RefreshMachineTree();
     }
@@ -260,8 +314,9 @@ public sealed partial class AnimationEditorControl
     {
         var selected = _machineTree.SelectedNode;
         _addState.Enabled = MachineAt(selected) is not null;
-        _removeMachine.Enabled = selected is MachineStateNode || (selected?.Tag is AnimationStateMachineDefinition &&
-            (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1));
+        _removeState.Enabled = selected is MachineStateNode;
+        _removeMachine.Enabled = selected?.Tag is AnimationStateMachineDefinition &&
+            (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1);
     }
 
     private bool CommitMachineEdits()
@@ -303,6 +358,7 @@ public sealed partial class AnimationEditorControl
         {
             _machineEditor = new MachineDefinitionEditor(root!, machine, cycles, Document,
                 () => RefreshMachineTree(reloadEditor: true), () => PendingEditsChanged?.Invoke(this, EventArgs.Empty));
+            _machinePane.Controls.Add(_machineEditor.MachineFields);
             _machineSplit.Panel2.Controls.Add(_machineEditor);
             ToolingAppearance.Apply(_machineEditor);
         }
