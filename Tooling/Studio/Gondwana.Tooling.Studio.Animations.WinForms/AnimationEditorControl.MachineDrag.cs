@@ -38,7 +38,7 @@ public sealed partial class AnimationEditorControl
             RefreshMachineTree();
             var root = _machineTree.Nodes[machine.Key]!;
             root.Expand();
-            _machineTree.SelectedNode = root.Nodes[target.Key];
+            _machineTree.SelectedNode = FindCycleNode(root, target.Key, null);
             e.Effect = DragDropEffects.Copy;
         };
     }

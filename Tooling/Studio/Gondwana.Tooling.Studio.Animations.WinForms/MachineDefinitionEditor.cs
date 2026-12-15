@@ -11,7 +11,7 @@ internal sealed class MachineDefinitionEditor : UserControl
 {
     private readonly TextBox _key = new() { AccessibleName = "Machine key" };
     private readonly ComboBox _default = Selector("Default state");
-    private readonly DataGridView _states;
+    internal TreeNode Root { get; }
     private readonly DataGridView _parameters;
     private readonly ComboBox _edges = Selector("Transitions");
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
@@ -42,10 +42,11 @@ internal sealed class MachineDefinitionEditor : UserControl
     internal AnimationStateMachineDefinition Machine { get; private set; }
     internal bool HasChanges { get; private set; }
 
-    internal MachineDefinitionEditor(AnimationStateMachineDefinition machine, IReadOnlyList<AnimationDefinition> cycles,
+    internal MachineDefinitionEditor(TreeNode root, AnimationStateMachineDefinition machine, IReadOnlyList<AnimationDefinition> cycles,
         AnimationDocument document, Action reload, Action pendingChanged)
     {
         Dock = DockStyle.Fill;
+        Root = root;
         Machine = machine;
         _document = document;
         _reload = reload;
@@ -54,14 +55,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         _cycles = cycles.Select(c => (c.Key, c.CycleType)).ToArray();
         _transitions = JsonConvert.DeserializeObject<List<AnimationTransitionDefinition>>(JsonConvert.SerializeObject(machine.Transitions))!;
         _key.Text = machine.Key;
-        _states = Grid("States", MachineEditorFields.Text("State"), Pick("Cycle (optional)", cycles.Select(c => c.Key).Prepend("")));
         _parameters = Grid("Parameters", MachineEditorFields.Text("Parameter"), Pick("Type", Enum.GetNames<AnimationParameterKind>()));
-
-        foreach (var state in machine.States)
-        {
-            AddRow(_states, state.Name, state.AnimationKey);
-            _states.Rows[_states.Rows.Count - 2].Tag = state.Name;
-        }
 
         foreach (var parameter in machine.Parameters)
         {
@@ -70,7 +64,6 @@ internal sealed class MachineDefinitionEditor : UserControl
         }
 
         Choices(_default, StateNames(), machine.DefaultState);
-        AddGridTab(_tabs, _states, "GaniStatesToolbar", removeRow: RemoveState);
         AddGridTab(_tabs, _parameters, "GaniParametersToolbar");
         var commands = new PaneToolStrip("GaniTransitionsToolbar");
         commands.AddCommand("Add transition", ToolbarGlyphs.EditingCommand.Add, (_, _) => TryAction(AddTransition));
@@ -126,10 +119,18 @@ internal sealed class MachineDefinitionEditor : UserControl
                 _syncing = false;
             }
         };
-        _default.DropDown += (_, _) => TryAction(SyncNames);
+        _default.DropDown += (_, _) => TryAction(() =>
+        {
+            if (_tabs.SelectedTab == _edgesTab)
+                StoreTransition();
+
+            SyncNames();
+
+            if (_tabs.SelectedTab == _edgesTab)
+                ShowTransitions(_edgeIndex);
+        });
         _key.TextChanged += (_, _) => MarkChanged();
         _default.SelectedIndexChanged += (_, _) => MarkChanged();
-        TrackGrid(_states, MarkChanged);
         TrackGrid(_parameters, MarkChanged);
     }
 
@@ -149,7 +150,6 @@ internal sealed class MachineDefinitionEditor : UserControl
 
         try
         {
-            UpdateCycleChoices(_states, 1, _cycles.Select(c => c.Key).Prepend(""));
             _edgeEditor?.UpdateOneShots(OneShots());
         }
         finally
@@ -166,7 +166,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         _key.SelectAll();
     }
 
-    private void MarkChanged()
+    internal void MarkChanged()
     {
         if (!_syncing && !Disposing && !IsDisposed)
             SetPending(true);
@@ -184,7 +184,7 @@ internal sealed class MachineDefinitionEditor : UserControl
 
     internal bool TryApply() => !HasChanges || TryAction(() => ApplyEdits());
 
-    private void RemoveState(DataGridViewRow row)
+    internal void RemoveState(MachineStateNode row)
     {
         // Keep earlier valid edits in their own undo entry. Removing an incomplete row can also repair an invalid draft.
         if (HasChanges)
@@ -194,7 +194,7 @@ internal sealed class MachineDefinitionEditor : UserControl
             _reload();
     }
 
-    private void ApplyEdits(DataGridViewRow? removedState = null)
+    private void ApplyEdits(MachineStateNode? removedState = null)
     {
         if (_baseline != JsonConvert.SerializeObject(Machine))
             throw new InvalidOperationException("This machine changed while you were editing. Revert to load the current values.");
@@ -203,15 +203,15 @@ internal sealed class MachineDefinitionEditor : UserControl
             StoreTransition();
 
         SyncNames();
-        var stateRows = RowsByName(_states).ToArray();
+        var stateRows = StateRows().ToArray();
         var result = new AnimationStateMachineDefinition
         {
             Key = _key.Text.Trim(),
             DefaultState = _default.SelectedItem as string ?? "",
             States = stateRows.Select(row => new AnimationStateDefinition
             {
-                Name = Value(row, 0),
-                AnimationKey = Value(row, 1) is { Length: > 0 } cycle ? cycle : null
+                Name = row.Text,
+                AnimationKey = row.CycleKey
             }).ToList(),
             Parameters = Parameters().ToList(),
             // Keep the document's undo snapshots independent of subsequent inline edits.
@@ -272,23 +272,22 @@ internal sealed class MachineDefinitionEditor : UserControl
                 ? kind : throw new InvalidDataException("Choose a type for every parameter.")
         }).ToArray();
 
-    private static Dictionary<string, string> Renames(DataGridView grid)
+    private static Dictionary<string, string> Renames<T>(IEnumerable<T> source, Func<T, string> nameOf,
+        Func<T, string?> previousName, Action<T, string> remember)
     {
         var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var rows = Rows(grid).ToArray();
+        var rows = source.Select(row => (Row: row, Name: nameOf(row))).ToArray();
 
-        if (rows.Any(row => Value(row, 0).Length == 0) ||
-            rows.Select(row => Value(row, 0)).Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Length)
+        if (rows.Any(row => row.Name.Length == 0) ||
+            rows.Select(row => row.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Length)
             return names;
 
         foreach (var row in rows)
         {
-            var name = Value(row, 0);
+            if (previousName(row.Row) is { Length: > 0 } old && old != row.Name)
+                names[old] = row.Name;
 
-            if (row.Tag is string old && old != name)
-                names[old] = name;
-
-            row.Tag = name;
+            remember(row.Row, row.Name);
         }
 
         return names;
@@ -296,8 +295,8 @@ internal sealed class MachineDefinitionEditor : UserControl
 
     private void SyncNames()
     {
-        var states = Renames(_states);
-        var parameters = Renames(_parameters);
+        var states = Renames(StateRows(), row => row.Text, row => row.LastSyncedName, (row, name) => row.LastSyncedName = name);
+        var parameters = Renames(Rows(_parameters), row => Value(row, 0), row => row.Tag as string, (row, name) => row.Tag = name);
 
         foreach (var edge in _transitions)
         {
@@ -321,7 +320,10 @@ internal sealed class MachineDefinitionEditor : UserControl
         }
     }
 
-    private string[] StateNames() => RowsByName(_states).Select(row => Value(row, 0)).Where(name => name.Length > 0).ToArray();
+    private IEnumerable<MachineStateNode> StateRows() =>
+        Root.Nodes.OfType<MachineStateNode>().OrderBy(row => row.Text, StringComparer.OrdinalIgnoreCase);
+
+    private string[] StateNames() => StateRows().Select(row => row.Text).Where(name => name.Length > 0).ToArray();
 
     private void StoreTransition()
     {

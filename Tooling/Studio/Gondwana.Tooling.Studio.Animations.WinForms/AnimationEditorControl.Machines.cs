@@ -42,10 +42,11 @@ public sealed partial class AnimationEditorControl
         }
     }
 
-    private readonly TreeView _machineTree = new()
+    private readonly MachineStateTree _machineTree = new()
     {
         Dock = DockStyle.Fill,
         AccessibleName = "State machines",
+        LabelEdit = true,
         HideSelection = false,
         ShowNodeToolTips = true,
         AllowDrop = true
@@ -57,7 +58,7 @@ public sealed partial class AnimationEditorControl
         Orientation = Orientation.Horizontal,
         Size = new Size(360, 640),
         FixedPanel = FixedPanel.Panel1,
-        SplitterDistance = 150,
+        SplitterDistance = 210,
         Panel1MinSize = 40,
         Panel2MinSize = 80
     };
@@ -75,7 +76,7 @@ public sealed partial class AnimationEditorControl
 
         // A valid draft becomes one redoable history entry. An incomplete draft has no model change to undo.
         if (!editor.TryApply())
-            RefreshMachineEditor(force: true);
+            RefreshMachineTree(reloadEditor: true);
         else if (!ReferenceEquals(previous, editor.Machine))
             Document.History.Undo();
     }
@@ -84,6 +85,7 @@ public sealed partial class AnimationEditorControl
     public event EventHandler? PendingEditsChanged;
 
     private ToolStripButton _removeMachine = null!;
+    private ToolStripButton _addState = null!;
     private MachinePreviewSession? _previewSession;
     private AnimationSourceEntry? _externalPreview;
     private bool _rebuildingMachineTree;
@@ -94,15 +96,29 @@ public sealed partial class AnimationEditorControl
     private ToolStrip BuildMachineToolbar()
     {
         var bar = new PaneToolStrip("GaniStateMachinesToolbar");
+        var headings = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
+        headings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        headings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        headings.Controls.Add(new Label { Text = "State", AutoSize = true }, 0, 0);
+        headings.Controls.Add(new Label { Text = "Cycle (optional)", AutoSize = true }, 1, 0);
         _machineSplit.Panel1.Controls.Add(_machineTree);
-        bar.AddCommand("Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddMachine(), showText: true);
-        _removeMachine = bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
+        _machineSplit.Panel1.Controls.Add(headings);
+        bar.AddCommand("Add machine", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddMachine(), showText: true);
+        _addState = bar.AddCommand("Add state", ToolbarGlyphs.EditingCommand.Add, (_, _) =>
         {
-            if (_machineTree.SelectedNode?.Tag is AnimationStateMachineDefinition && CommitMachineEdits() &&
-                _machineEditor is { } editor && Document.RemoveMachine(editor.Machine))
-                RefreshMachineTree();
+            if (_machineEditor is { } editor)
+                _machineTree.AddState(editor.Root);
         }, showText: true);
-
+        _removeMachine = bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveMachineSelection(), showText: true);
+        _machineTree.StateEdited += () => _machineEditor?.MarkChanged();
+        _machineTree.KeyDown += (_, e) =>
+        {
+            if (e.KeyData == Keys.Delete && _machineTree.SelectedNode is MachineStateNode { IsEditing: false })
+            {
+                e.SuppressKeyPress = true;
+                RemoveMachineSelection();
+            }
+        };
         _machineTree.BeforeSelect += (_, e) =>
         {
             if (!_rebuildingMachineTree && !Disposing && _machineEditor is { HasChanges: true } editor &&
@@ -121,64 +137,98 @@ public sealed partial class AnimationEditorControl
         return bar;
     }
 
+    private void RemoveMachineSelection()
+    {
+        if (_machineTree.SelectedNode is MachineStateNode state)
+            _machineEditor?.RemoveState(state);
+        else if (_machineTree.SelectedNode?.Tag is AnimationStateMachineDefinition && CommitMachineEdits() &&
+            _machineEditor is { } editor && Document.RemoveMachine(editor.Machine))
+            RefreshMachineTree();
+    }
+
+    private static TreeNode BuildMachineRoot(AnimationStateMachineDefinition machine)
+    {
+        var root = new TreeNode(machine.Key) { Name = machine.Key, Tag = machine, ImageKey = "machine", SelectedImageKey = "machine" };
+
+        foreach (var state in machine.States.OrderBy(state => state.Name, StringComparer.OrdinalIgnoreCase))
+            root.Nodes.Add(new MachineStateNode(state.Name, state.AnimationKey));
+
+        foreach (string clip in MachineStateNode.TransitionOnlyClips(machine))
+        {
+            root.Nodes.Add(new TreeNode(clip)
+            {
+                Tag = clip,
+                ImageKey = "animation",
+                SelectedImageKey = "animation",
+                ToolTipText = $"Transition clip: {clip}"
+            });
+        }
+
+        return root;
+    }
+
+    private static bool MatchesMachineRows(TreeNode root, AnimationStateMachineDefinition machine) =>
+        root.Text == machine.Key &&
+        root.Nodes.OfType<MachineStateNode>().Select(row => (row.Text, row.CycleKey))
+            .SequenceEqual(machine.States.OrderBy(state => state.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(state => (state.Name, state.AnimationKey))) &&
+        root.Nodes.Cast<TreeNode>().Select(node => node.Tag).OfType<string>()
+            .SequenceEqual(MachineStateNode.TransitionOnlyClips(machine));
+
     private void RefreshMachineTree(AnimationStateMachineDefinition? preferred = null, bool reloadEditor = false)
     {
-        var machines = Document.StateMachines;
         var roots = _machineTree.Nodes.Cast<TreeNode>().ToArray();
-
-        bool matches = roots.Length == machines.Count && roots.Zip(machines).All(pair =>
-            ReferenceEquals(pair.First.Tag, pair.Second) && pair.First.Text == pair.Second.Key &&
-            pair.First.Nodes.Cast<TreeNode>().Select(child => child.Name).SequenceEqual(pair.Second.ReferencedCycleKeys()));
-
-        if (!matches)
+        var previous = _machineTree.SelectedNode;
+        var previousRoot = previous?.Parent ?? previous;
+        var updatedRoots = Document.StateMachines.Select(machine =>
         {
-            var previous = _machineTree.SelectedNode;
-            var previousRoot = previous?.Parent ?? previous;
-            string? cycle = preferred is null ? previous?.Tag as string : null;
-            var selected = preferred ?? MachineAt(previous);
-            var collapsed = roots.Where(root => root.Nodes.Count > 0 && !root.IsExpanded)
-                .Select(root => root.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var root = roots.FirstOrDefault(node => ReferenceEquals(node.Tag, machine));
+
+            if (root is not null && !(reloadEditor && root == previousRoot) &&
+                ((HasPendingEdits && root == _machineEditor?.Root) || MatchesMachineRows(root, machine)))
+                return root;
+
+            return BuildMachineRoot(machine);
+        }).ToArray();
+
+        if (!roots.SequenceEqual(updatedRoots))
+        {
+            var collapsed = roots.Where(root => !root.IsExpanded).Select(root => root.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var previousMachine = MachineAt(previous);
             _rebuildingMachineTree = true;
             _machineTree.BeginUpdate();
 
             try
             {
                 _machineTree.Nodes.Clear();
+                _machineTree.Nodes.AddRange(updatedRoots);
 
-                foreach (var machine in machines)
+                foreach (var root in updatedRoots)
                 {
-                    var root = new TreeNode(machine.Key) { Name = machine.Key, Tag = machine, ImageKey = "machine", SelectedImageKey = "machine" };
-
-                    foreach (string key in machine.ReferencedCycleKeys())
-                    {
-                        root.Nodes.Add(new TreeNode(key)
-                        {
-                            Name = key,
-                            Tag = key,
-                            ImageKey = "animation",
-                            SelectedImageKey = "animation"
-                        });
-                    }
-
-                    _machineTree.Nodes.Add(root);
-
                     if (!collapsed.Contains(root.Name))
                         root.Expand();
                 }
 
-                if (_machineTree.Nodes.Count > 0)
+                if (updatedRoots.Length > 0)
                 {
-                    var root = _machineTree.Nodes.Cast<TreeNode>().FirstOrDefault(node => ReferenceEquals(node.Tag, selected))
+                    var root = updatedRoots.FirstOrDefault(node => ReferenceEquals(node.Tag, preferred ?? previousMachine))
                         ?? _machineTree.Nodes[previousRoot?.Name ?? ""]
-                        ?? _machineTree.Nodes[Math.Clamp(Array.IndexOf(roots, previousRoot), 0, machines.Count - 1)];
-                    if (preferred is null && _previewSession is { CurrentState: { } active } session &&
-                        ReferenceEquals(session.Machine, previousRoot?.Tag) && root.Tag is AnimationStateMachineDefinition updated &&
-                        !updated.States.Any(state => StringComparer.OrdinalIgnoreCase.Equals(state.Name, active)))
-                    {
-                        cycle = updated.States.FirstOrDefault(state => StringComparer.OrdinalIgnoreCase.Equals(state.Name, updated.DefaultState))?.AnimationKey;
-                    }
+                        ?? updatedRoots[Math.Clamp(Array.IndexOf(roots, previousRoot), 0, updatedRoots.Length - 1)];
+                    var updated = (AnimationStateMachineDefinition)root.Tag!;
+                    TreeNode? child = null;
 
-                    _machineTree.SelectedNode = (cycle is null ? null : root.Nodes[cycle]) ?? root;
+                    if (preferred is null && previous is MachineStateNode state)
+                        child = MachineStateNode.Find(root, state.Text) ?? MachineStateNode.Find(root, state.Name)
+                            ?? MachineStateNode.Find(root, updated.DefaultState);
+                    else if (preferred is null && previous?.Tag is string clip)
+                        child = FindCycleNode(root, clip, null);
+
+                    if (preferred is null && _previewSession is { CurrentState: { } active } session &&
+                        ReferenceEquals(session.Machine, previousMachine) && MachineStateNode.Find(root, active) is null &&
+                        !(previous is MachineStateNode old && StringComparer.OrdinalIgnoreCase.Equals(old.Name, active)))
+                        child = MachineStateNode.Find(root, updated.DefaultState);
+
+                    _machineTree.SelectedNode = child ?? root;
                 }
             }
             finally
@@ -192,18 +242,38 @@ public sealed partial class AnimationEditorControl
         RefreshMachineEditor(force: reloadEditor);
     }
 
+    private static TreeNode? FindCycleNode(TreeNode root, string key, string? state)
+    {
+        var active = MachineStateNode.Find(root, state);
+
+        if (active is not null && StringComparer.OrdinalIgnoreCase.Equals(active.CycleKey, key))
+            return active;
+
+        return root.Nodes.Cast<TreeNode>().FirstOrDefault(node => node.Tag is string clip && StringComparer.OrdinalIgnoreCase.Equals(clip, key))
+            ?? root.Nodes.OfType<MachineStateNode>().FirstOrDefault(row => StringComparer.OrdinalIgnoreCase.Equals(row.CycleKey, key));
+    }
+
     private void UpdateMachineCommands()
     {
         var selected = _machineTree.SelectedNode;
-        _removeMachine.Enabled = selected?.Tag is AnimationStateMachineDefinition &&
-            (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1);
+        _addState.Enabled = MachineAt(selected) is not null;
+        _removeMachine.Enabled = selected is MachineStateNode || (selected?.Tag is AnimationStateMachineDefinition &&
+            (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1));
     }
 
-    private bool CommitMachineEdits() => _machineEditor?.TryApply() ?? true;
+    private bool CommitMachineEdits()
+    {
+        if (_machineTree.SelectedNode is { IsEditing: true } editing)
+            editing.EndEdit(cancel: false);
+
+        return _machineEditor?.TryApply() ?? true;
+    }
 
     private void RefreshMachineEditor(bool force = false)
     {
-        var machine = MachineAt(_machineTree.SelectedNode);
+        var selected = _machineTree.SelectedNode;
+        var root = selected?.Parent ?? selected;
+        var machine = root?.Tag as AnimationStateMachineDefinition;
 
         if (machine is null && _machineEditor is null)
         {
@@ -213,9 +283,11 @@ public sealed partial class AnimationEditorControl
 
         var cycles = MachineCycles().Values.Select(c => c.Definition).ToArray();
 
-        if (!force && machine is not null && _machineEditor?.Matches(machine) == true)
+        _machineTree.SetCycles(cycles.Select(cycle => cycle.Key));
+
+        if (!force && machine is not null && _machineEditor is { } editor && editor.Root == root && editor.Matches(machine))
         {
-            _machineEditor.UpdateCycles(cycles);
+            editor.UpdateCycles(cycles);
             return;
         }
 
@@ -226,7 +298,7 @@ public sealed partial class AnimationEditorControl
 
         if (machine is not null)
         {
-            _machineEditor = new MachineDefinitionEditor(machine, cycles, Document,
+            _machineEditor = new MachineDefinitionEditor(root!, machine, cycles, Document,
                 () => RefreshMachineTree(reloadEditor: true), () => PendingEditsChanged?.Invoke(this, EventArgs.Empty));
             _machineSplit.Panel2.Controls.Add(_machineEditor);
             ToolingAppearance.Apply(_machineEditor);
@@ -266,10 +338,15 @@ public sealed partial class AnimationEditorControl
 
         UpdateMachineCommands();
         RefreshMachineEditor();
-        string? key = node!.Tag as string;
+        var state = node as MachineStateNode;
+        var applied = state is null ? null : machine.States.FirstOrDefault(candidate =>
+            StringComparer.OrdinalIgnoreCase.Equals(candidate.Name, state.Name));
+        string? key = applied?.AnimationKey ?? node!.Tag as string;
 
         if (!refresh && _previewSession is { } session && ReferenceEquals(session.Machine, machine) &&
-            session.SelectedCycle == key && (key is null || StringComparer.OrdinalIgnoreCase.Equals(key, session.DisplayedCycle)))
+            session.SelectedCycle == key && session.SelectedState == state?.Name &&
+            (state is null || StringComparer.OrdinalIgnoreCase.Equals(session.CurrentState, state.Name)) &&
+            (key is null || StringComparer.OrdinalIgnoreCase.Equals(key, session.DisplayedCycle)))
             return;
 
         var cycles = MachineCycles();
@@ -277,11 +354,11 @@ public sealed partial class AnimationEditorControl
         if (!refresh && key is not null && cycles.TryGetValue(key, out var cycle) && Document.Definitions.Contains(cycle.Definition))
             SelectDefinition(cycle.Definition);
 
-        StartPreviewSession(machine, key, cycles);
+        StartPreviewSession(machine, key, cycles, stateName: state?.Name);
     }
 
     private void StartPreviewSession(AnimationStateMachineDefinition? machine, string? key,
-        IReadOnlyDictionary<string, MachineCycle> cycles, AnimationSourceEntry? external = null)
+        IReadOnlyDictionary<string, MachineCycle> cycles, AnimationSourceEntry? external = null, string? stateName = null)
     {
         EndPreviewSession();
         _externalPreview = external;
@@ -299,20 +376,24 @@ public sealed partial class AnimationEditorControl
 
         session.EvaluationChanged += UpdatePlaybackControls;
         session.CyclePaused += SelectPausedMachineCycle;
-        session.Start(key);
+        session.Start(key, stateName);
     }
 
     private void SelectPausedMachineCycle(AnimationDefinition cycle)
     {
-        if (IsDisposed || Disposing || ReferenceEquals(cycle, Definition) || !Document.Definitions.Contains(cycle))
+        if (IsDisposed || Disposing || !Document.Definitions.Contains(cycle))
             return;
 
         // Switch the authoring target without restarting the machine or losing its position and inputs.
-        SelectDocumentMember(cycle);
-        RefreshSelectedDefinition(preservePreview: true);
-        SyncPlayingFrame();
+        if (!ReferenceEquals(cycle, Definition))
+        {
+            SelectDocumentMember(cycle);
+            RefreshSelectedDefinition(preservePreview: true);
+            SyncPlayingFrame();
+        }
 
-        if (_machineTree.SelectedNode?.Parent?.Nodes[cycle.Key] is { } child)
+        if (_machineTree.SelectedNode?.Parent is { } root && FindCycleNode(root, cycle.Key, _previewSession?.CurrentState) is { } child &&
+            child != _machineTree.SelectedNode)
         {
             _rebuildingMachineTree = true;
 

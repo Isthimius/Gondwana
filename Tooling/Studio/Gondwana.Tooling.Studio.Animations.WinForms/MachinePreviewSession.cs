@@ -35,6 +35,7 @@ internal sealed class MachinePreviewSession : IDisposable
     internal PaneToolStrip Toolbar { get; } = new("GaniMachinePreviewToolbar");
     internal string? DisplayedCycle { get; private set; }
     internal string? SelectedCycle { get; private set; }
+    internal string? SelectedState { get; private set; }
     internal bool IsEvaluating => _automatic.Enabled;
     internal event Action? EvaluationChanged;
     internal event Action<AnimationDefinition>? CyclePaused;
@@ -74,14 +75,17 @@ internal sealed class MachinePreviewSession : IDisposable
         _automatic.Tick += (_, _) => Advance(onlyCompletion: false);
     }
 
-    internal void Start(string? key)
+    internal void Start(string? key, string? stateName = null)
     {
         SelectedCycle = key;
+        SelectedState = stateName;
         _paused = !_preview.Visible;
         var defaultState = Machine?.States.FirstOrDefault(state => Same(state.Name, Machine?.DefaultState));
         var state = defaultState;
 
-        if (key is not null && !Same(defaultState?.AnimationKey, key))
+        if (stateName is not null)
+            state = Machine?.States.FirstOrDefault(candidate => Same(candidate.Name, stateName));
+        else if (key is not null && !Same(defaultState?.AnimationKey, key))
             state = Machine?.States.FirstOrDefault(candidate => Same(candidate.AnimationKey, key));
 
         _current = state?.Name;
