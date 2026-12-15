@@ -217,16 +217,19 @@ public sealed partial class AnimationEditorControl
                     var updated = (AnimationStateMachineDefinition)root.Tag!;
                     TreeNode? child = null;
 
-                    if (preferred is null && previous is MachineStateNode state)
-                        child = MachineStateNode.Find(root, state.Text) ?? MachineStateNode.Find(root, state.Name)
-                            ?? MachineStateNode.Find(root, updated.DefaultState);
-                    else if (preferred is null && previous?.Tag is string clip)
-                        child = FindCycleNode(root, clip, null);
+                    // A removed state falls back to its machine's default. Removing the whole
+                    // machine selects the next gear row, even when both machines share state names.
+                    bool sameMachine = StringComparer.OrdinalIgnoreCase.Equals(previousRoot?.Name, root.Name) ||
+                        (_machineEditor?.Root == previousRoot && ReferenceEquals(_machineEditor?.Machine, updated));
 
-                    if (preferred is null && _previewSession is { CurrentState: { } active } session &&
-                        ReferenceEquals(session.Machine, previousMachine) && MachineStateNode.Find(root, active) is null &&
-                        !(previous is MachineStateNode old && StringComparer.OrdinalIgnoreCase.Equals(old.Name, active)))
-                        child = MachineStateNode.Find(root, updated.DefaultState);
+                    if (preferred is null && sameMachine)
+                    {
+                        if (previous is MachineStateNode state)
+                            child = MachineStateNode.Find(root, state.Text) ?? MachineStateNode.Find(root, state.Name)
+                                ?? MachineStateNode.Find(root, updated.DefaultState);
+                        else if (previous?.Tag is string clip)
+                            child = FindCycleNode(root, clip, null);
+                    }
 
                     _machineTree.SelectedNode = child ?? root;
                 }
