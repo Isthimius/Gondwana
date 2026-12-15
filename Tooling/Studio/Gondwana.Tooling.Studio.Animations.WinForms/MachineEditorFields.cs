@@ -114,29 +114,33 @@ internal static class MachineEditorFields
         tabs.TabPages.Add(tab);
     }
 
-    internal static void Finish(Form form, Func<bool> apply)
+    internal static TableLayoutPanel Fields(params (string Label, Control Editor)[] fields)
     {
-        var ok = Button("Apply", () =>
+        var panel = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        foreach (var (label, editor) in fields)
         {
-            try
-            {
-                if (apply())
-                    form.DialogResult = DialogResult.OK;
-            }
-            catch (Exception ex) when (ex is InvalidDataException or ArgumentException or FormatException or OverflowException)
-            {
-                ThemedMessageBox.Show(form, ex.Message, form.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-        });
-        var cancel = new Button { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
-        var footer = Bar(cancel, ok);
-        footer.FlowDirection = FlowDirection.RightToLeft;
-        footer.Dock = DockStyle.Bottom;
-        form.Controls.Add(footer);
-        form.CancelButton = cancel;
-        form.AcceptButton = ok;
-        form.StartPosition = FormStartPosition.CenterParent;
-        form.ShowInTaskbar = false;
-        ToolingAppearance.Apply(form);
+            int row = panel.RowCount++;
+            panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            panel.Controls.Add(Label(label), 0, row);
+            editor.Dock = DockStyle.Fill;
+            panel.Controls.Add(editor, 1, row);
+        }
+
+        return panel;
+    }
+
+    internal static void TrackGrid(DataGridView grid, Action changed)
+    {
+        grid.CellValueChanged += (_, _) => changed();
+        grid.RowsAdded += (_, _) => changed();
+        grid.RowsRemoved += (_, _) => changed();
+        grid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (grid.IsCurrentCellDirty)
+                changed();
+        };
     }
 }

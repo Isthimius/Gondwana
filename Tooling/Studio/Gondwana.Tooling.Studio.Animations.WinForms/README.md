@@ -66,7 +66,10 @@ The **State machines** pane lists each machine with the cycles used by its state
   or drag an animation from the Working Directory.
 - **Animation** edits the GANI key, throttle, cycle type and hide-on-end flag.
   Throttle time accepts non-negative decimal seconds. Clearing it sets it to zero.
-  The **State machines** pane configures transitions between a sprite’s states.
+  In **State machines**, select a machine to edit it below the tree. **States** assigns cycles,
+  **Parameters** declares inputs, and **Transitions** edits the selected edge’s endpoints, timing,
+  priority, ordered clips, and conditions in place. **Apply** records the machine edits together for undo.
+  **Revert** discards pending edits. Save also applies valid pending edits.
 - Select a cycle in **Animations** or **State machines** to play it from the first frame. Both use the authored frame durations and cycle type.
 - **Play/Pause**, **Restart**, and **Step** control the current sequence. Choose **Fit**
   or a percentage for a nearest-neighbor preview. **Zoom out** and **Zoom in** step

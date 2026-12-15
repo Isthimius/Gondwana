@@ -244,7 +244,7 @@ internal sealed class StudioDocument : IDisposable
                         PackedLocation = () => model.PackedLocation,
                         SerializePacked = model.SerializePacked,
                         AcceptPackedSave = model.AcceptPackedSave,
-                        Dirty = () => model.IsDirty,
+                        Dirty = () => model.IsDirty || editor.HasPendingEdits,
                         CommitEdits = editor.CommitEdits,
                         Validate = editor.UpdateValidation,
                         Save = model.Save,
@@ -256,7 +256,12 @@ internal sealed class StudioDocument : IDisposable
                     };
 
                     model.Changed += result.OnChanged;
-                    result._detach = () => model.Changed -= result.OnChanged;
+                    editor.PendingEditsChanged += result.OnChanged;
+                    result._detach = () =>
+                    {
+                        model.Changed -= result.OnChanged;
+                        editor.PendingEditsChanged -= result.OnChanged;
+                    };
 
                     return result;
                 }

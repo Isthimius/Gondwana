@@ -370,7 +370,7 @@ public sealed partial class AnimationDocument
 
     public IReadOnlyList<AnimationStateMachineDefinition> StateMachines => _stateMachines.AsReadOnly();
 
-    internal void ApplyMachine(AnimationStateMachineDefinition? original, AnimationStateMachineDefinition edited)
+    internal AnimationStateMachineDefinition ApplyMachine(AnimationStateMachineDefinition? original, AnimationStateMachineDefinition edited)
     {
         if (_stateMachines.Any(machine => !ReferenceEquals(machine, original) &&
             StringComparer.OrdinalIgnoreCase.Equals(machine.Key, edited.Key)))
@@ -383,7 +383,7 @@ public sealed partial class AnimationDocument
         if (original is null)
         {
             History.Insert("Add state machine", _stateMachines, _stateMachines.Count, edited);
-            return;
+            return edited;
         }
 
         int index = _stateMachines.IndexOf(original);
@@ -392,9 +392,10 @@ public sealed partial class AnimationDocument
 
         if (Newtonsoft.Json.Linq.JToken.DeepEquals(Newtonsoft.Json.Linq.JToken.FromObject(original),
                 Newtonsoft.Json.Linq.JToken.FromObject(edited)))
-            return;
+            return original;
 
         History.Execute("Edit state machine", () => _stateMachines[index] = edited, () => _stateMachines[index] = original);
+        return edited;
     }
 
     internal bool AddMachineCycle(AnimationStateMachineDefinition machine, string cycleKey)

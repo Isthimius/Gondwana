@@ -72,8 +72,8 @@ public sealed partial class AnimationEditorTests
             var tree = Assert.Single(Descendants<TreeView>(editor), t => t.AccessibleName == "State machines");
             var bar = Assert.Single(Descendants<ToolStrip>(editor), b => b.Name == "GaniStateMachinesToolbar");
             var buttons = bar.Items.OfType<ToolStripButton>().ToDictionary(b => b.Text!);
-            Assert.Equal(new[] { "Add…", "Edit…", "Remove" }, bar.Items.OfType<ToolStripButton>().Select(b => b.Text));
-            Assert.True(buttons["Edit…"].Enabled);
+            Assert.Equal(new[] { "Add", "Remove" }, bar.Items.OfType<ToolStripButton>().Select(b => b.Text));
+            Assert.Equal("player", Assert.Single(Descendants<TextBox>(editor), box => box.AccessibleName == "Machine key").Text);
             Assert.False(buttons["Remove"].Enabled);
             var player = Assert.Single(document.StateMachines);
             Assert.Same(player, tree.SelectedNode!.Tag);
@@ -101,6 +101,12 @@ public sealed partial class AnimationEditorTests
             Application.DoEvents();
             Assert.Single(tree.Nodes.Cast<TreeNode>());
             Assert.False(buttons["Remove"].Enabled);
+
+            buttons["Add"].PerformClick();
+            Assert.Equal("movement", tree.SelectedNode!.Text);
+            Assert.Equal("movement", Assert.Single(Descendants<TextBox>(editor), box => box.AccessibleName == "Machine key").Text);
+            buttons["Add"].PerformClick();
+            Assert.Equal("movement 2", tree.SelectedNode!.Text);
         }
         finally
         {

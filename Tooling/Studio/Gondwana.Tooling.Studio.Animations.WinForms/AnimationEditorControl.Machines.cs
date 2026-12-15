@@ -50,7 +50,19 @@ public sealed partial class AnimationEditorControl
         AllowDrop = true
     };
 
-    private ToolStripButton _editMachine = null!;
+    private readonly SplitContainer _machineSplit = new()
+    {
+        Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, Size = new Size(360, 640),
+        FixedPanel = FixedPanel.Panel1, SplitterDistance = 150, Panel1MinSize = 40, Panel2MinSize = 80
+    };
+    private MachineDefinitionEditor? _machineEditor;
+
+    /// <summary>Whether the inline machine editor has unapplied changes.</summary>
+    public bool HasPendingEdits => _machineEditor?.HasChanges == true;
+
+    /// <summary>Raised when inline edits begin, are applied, or are reverted.</summary>
+    public event EventHandler? PendingEditsChanged;
+
     private ToolStripButton _removeMachine = null!;
     private MachinePreviewSession? _previewSession;
     private AnimationSourceEntry? _externalPreview;
@@ -62,29 +74,28 @@ public sealed partial class AnimationEditorControl
     private ToolStrip BuildMachineToolbar()
     {
         var bar = new PaneToolStrip("GaniStateMachinesToolbar");
-        bar.AddCommand("Add…", ToolbarGlyphs.EditingCommand.Add, (_, _) => EditMachine(null), showText: true);
-        _editMachine = bar.AddCommand("Edit…", ToolbarGlyphs.EditingCommand.Rename, (_, _) =>
-        {
-            if (MachineAt(_machineTree.SelectedNode) is { } machine)
-                EditMachine(machine);
-        }, showText: true);
+        _machineSplit.Panel1.Controls.Add(_machineTree);
+        _machineSplit.Panel2.AutoScroll = true;
+        _machineSplit.Panel2.AutoScrollMinSize = new Size(0, Font.Height * 22);
+        bar.AddCommand("Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddMachine(), showText: true);
         _removeMachine = bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
         {
-            if (_machineTree.SelectedNode?.Tag is AnimationStateMachineDefinition machine && Document.RemoveMachine(machine))
+            if (_machineTree.SelectedNode?.Tag is AnimationStateMachineDefinition && CommitMachineEdits() &&
+                _machineEditor is { } editor && Document.RemoveMachine(editor.Machine))
                 RefreshMachineTree();
         }, showText: true);
 
+        _machineTree.BeforeSelect += (_, e) =>
+        {
+            if (!_rebuildingMachineTree && !ReferenceEquals(MachineAt(e.Node), MachineAt(_machineTree.SelectedNode)))
+                e.Cancel = !CommitMachineEdits();
+        };
         NavigationSizing.Attach(_machineTree, pixels => AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages(pixels, includeMachine: true));
         _machineTree.AfterSelect += (_, e) => SelectMachineNode(e.Node);
         _machineTree.NodeMouseClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Left && e.Node == _machineTree.SelectedNode)
                 SelectMachineNode(e.Node);
-        };
-        _machineTree.NodeMouseDoubleClick += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Left && e.Node?.Tag is AnimationStateMachineDefinition machine)
-                EditMachine(machine);
         };
         WireMachineCycleDrop();
         RefreshMachineTree();
@@ -104,7 +115,7 @@ public sealed partial class AnimationEditorControl
         {
             var previous = _machineTree.SelectedNode;
             var previousRoot = previous?.Parent ?? previous;
-            string? cycle = previous?.Tag as string;
+            string? cycle = preferred is null ? previous?.Tag as string : null;
             var selected = preferred ?? MachineAt(previous);
             var collapsed = roots.Where(root => root.Nodes.Count > 0 && !root.IsExpanded)
                 .Select(root => root.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -152,30 +163,70 @@ public sealed partial class AnimationEditorControl
         }
 
         UpdateMachineCommands();
+        RefreshMachineEditor();
     }
 
     private void UpdateMachineCommands()
     {
         var selected = _machineTree.SelectedNode;
-        _editMachine.Enabled = MachineAt(selected) is not null;
         _removeMachine.Enabled = selected?.Tag is AnimationStateMachineDefinition &&
             (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1);
     }
 
-    private void EditMachine(AnimationStateMachineDefinition? original)
+    private bool CommitMachineEdits() => _machineEditor?.TryApply() ?? true;
+
+    private void RefreshMachineEditor(bool force = false)
     {
-        var seed = original ?? new AnimationStateMachineDefinition
+        var machine = MachineAt(_machineTree.SelectedNode);
+
+        if (machine is null && _machineEditor is null)
         {
-            Key = "movement",
+            _machineSplit.Panel2Collapsed = true;
+            return;
+        }
+
+        var cycles = MachineCycles().Values.Select(c => c.Definition).ToArray();
+
+        if (!force && machine is not null && _machineEditor?.Matches(machine, cycles) == true)
+            return;
+
+        bool hadPending = HasPendingEdits;
+        _machineEditor?.Dispose();
+        _machineEditor = null;
+        _machineSplit.Panel2Collapsed = machine is null;
+
+        if (machine is not null)
+        {
+            _machineEditor = new MachineDefinitionEditor(machine, cycles, Document.ApplyMachine,
+                () => RefreshMachineEditor(force: true), () => PendingEditsChanged?.Invoke(this, EventArgs.Empty));
+            _machineSplit.Panel2.Controls.Add(_machineEditor);
+            ToolingAppearance.Apply(_machineEditor);
+        }
+
+        if (hadPending)
+            PendingEditsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void AddMachine()
+    {
+        if (!CommitMachineEdits())
+            return;
+
+        string key = "movement";
+
+        for (int suffix = 2; Document.StateMachines.Any(m => StringComparer.OrdinalIgnoreCase.Equals(m.Key, key)); suffix++)
+            key = $"movement {suffix}";
+
+        var machine = new AnimationStateMachineDefinition
+        {
+            Key = key,
             DefaultState = "Idle",
             States = [new() { Name = "Idle" }]
         };
-        using var dialog = new MachineEditorDialog(seed, MachineCycles().Values.Select(c => c.Definition).ToArray(), result =>
-        {
-            Document.ApplyMachine(original, result);
-            RefreshMachineTree(result);
-        });
-        dialog.ShowDialog(this);
+        Document.ApplyMachine(null, machine);
+        RefreshMachineTree(machine);
+        SelectMachineNode(_machineTree.SelectedNode);
+        _machineEditor?.FocusKey();
     }
 
     private void SelectMachineNode(TreeNode? node, bool refresh = false)
@@ -185,6 +236,7 @@ public sealed partial class AnimationEditorControl
             return;
 
         UpdateMachineCommands();
+        RefreshMachineEditor();
         string? key = node!.Tag as string;
 
         if (!refresh && _previewSession is { } session && ReferenceEquals(session.Machine, machine) &&

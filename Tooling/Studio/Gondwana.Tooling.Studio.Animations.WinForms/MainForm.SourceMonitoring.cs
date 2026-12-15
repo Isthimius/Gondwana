@@ -24,7 +24,7 @@ internal sealed partial class MainForm
                 Location = () => model.FilePath is null ? null : Owner(),
                 ReferenceOwner = Owner,
                 Accepted = () => model.SourceVersion,
-                Dirty = () => model.IsDirty,
+                Dirty = () => model.IsDirty || tab.Editor.HasPendingEdits,
                 Commit = tab.CommitEdits,
                 Password = tab.Editor.SourcePackages.CachedPassword,
                 Invalidate = tab.Editor.SourcePackages.Invalidate,
@@ -70,6 +70,11 @@ internal sealed partial class MainForm
             });
 
         model.Changed += tab.Sources.Changed;
-        tab.Disposed += (_, _) => model.Changed -= tab.Sources.Changed;
+        tab.Editor.PendingEditsChanged += tab.Sources.Changed;
+        tab.Disposed += (_, _) =>
+        {
+            model.Changed -= tab.Sources.Changed;
+            tab.Editor.PendingEditsChanged -= tab.Sources.Changed;
+        };
     }
 }

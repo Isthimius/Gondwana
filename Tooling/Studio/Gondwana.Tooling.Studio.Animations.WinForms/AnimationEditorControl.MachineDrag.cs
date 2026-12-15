@@ -22,12 +22,21 @@ public sealed partial class AnimationEditorControl
         {
             e.Effect = DragDropEffects.None;
 
-            if (MachineDropTarget(e) is not { } target || !MachineCycles().ContainsKey(target.Key) ||
-                !Document.AddMachineCycle(target.Machine, target.Key))
+            if (MachineDropTarget(e) is not { } target || !MachineCycles().ContainsKey(target.Key))
+                return;
+
+            bool editingTarget = ReferenceEquals(target.Machine, _machineEditor?.Machine);
+
+            if (!CommitMachineEdits())
+                return;
+
+            var machine = editingTarget ? _machineEditor!.Machine : target.Machine;
+
+            if (!Document.AddMachineCycle(machine, target.Key))
                 return;
 
             RefreshMachineTree();
-            var root = _machineTree.Nodes[target.Machine.Key]!;
+            var root = _machineTree.Nodes[machine.Key]!;
             root.Expand();
             _machineTree.SelectedNode = root.Nodes[target.Key];
             e.Effect = DragDropEffects.Copy;

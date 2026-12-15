@@ -35,6 +35,7 @@ internal sealed class AnimationEditorDocument : DockContent
         Controls.Add(Editor);
 
         Document.Changed += DocumentChanged;
+        Editor.PendingEditsChanged += DocumentChanged;
 
         FormClosing += (_, e) =>
         {
@@ -121,7 +122,7 @@ internal sealed class AnimationEditorDocument : DockContent
                    Document.FilePath is null
                        ? Document.Definition.Key
                        : Path.GetFileName(Document.FilePath)) +
-               (Document.IsDirty ? " *" : string.Empty);
+               (Document.IsDirty || Editor.HasPendingEdits ? " *" : string.Empty);
 
         ToolTipText =
             Document.FilePath ??
@@ -132,7 +133,10 @@ internal sealed class AnimationEditorDocument : DockContent
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
             Document.Changed -= DocumentChanged;
+            Editor.PendingEditsChanged -= DocumentChanged;
+        }
 
         base.Dispose(disposing);
 

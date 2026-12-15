@@ -667,7 +667,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public bool CommitEdits()
     {
         _validation.Focus();
-        return !_properties.ContainsFocus && !_sourceProperties.ContainsFocus && ValidateChildren();
+        if (_properties.ContainsFocus || _sourceProperties.ContainsFocus || !ValidateChildren())
+            return false;
+
+        if (CommitMachineEdits())
+            return true;
+
+        ShowPane("State machines");
+        return false;
     }
 
     private void BuildLayout()
@@ -692,7 +699,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         var animations = _workspace.AddPane("gani-animations", "Animations", _animationSourceTree, BuildAnimationToolbar());
 
-        var machines = _workspace.AddPane("state-machines", "State machines", _machineTree, BuildMachineToolbar());
+        var machines = _workspace.AddPane("state-machines", "State machines", _machineSplit, BuildMachineToolbar());
 
         var preview = _workspace.AddPane(
             "preview",
@@ -1089,6 +1096,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private void RefreshFrameList()
     {
         RefreshAnimationSources();
+        RefreshMachineEditor();
         PopulateFrameList(FrameListDefinition);
     }
 
