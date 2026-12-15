@@ -20,8 +20,7 @@ public sealed partial class AnimationEditorControl
 
     private static IEnumerable<string> MachineCycleIssues(AnimationStateMachineDefinition machine, Dictionary<string, MachineCycle> cycles)
     {
-        foreach (var key in machine.States.Select(s => s.AnimationKey).OfType<string>()
-            .Concat(machine.Transitions.SelectMany(t => t.AnimationKeys)).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var key in machine.ReferencedCycleKeys())
         {
             if (!cycles.TryGetValue(key, out var clip) || clip.Definition.Frames.Count == 0)
                 yield return $"Machine '{machine.Key}' cannot preview cycle '{key}'. Choose a unique, non-empty cycle or add its GANI source.";
@@ -84,7 +83,7 @@ public sealed partial class AnimationEditorControl
         };
         _machineTree.NodeMouseDoubleClick += (_, e) =>
         {
-            if (e.Button == MouseButtons.Left && e.Node.Tag is AnimationStateMachineDefinition machine)
+            if (e.Button == MouseButtons.Left && e.Node?.Tag is AnimationStateMachineDefinition machine)
                 EditMachine(machine);
         };
         WireMachineCycleDrop();
@@ -188,7 +187,8 @@ public sealed partial class AnimationEditorControl
         UpdateMachineCommands();
         string? key = node!.Tag as string;
 
-        if (!refresh && _previewSession is { } session && ReferenceEquals(session.Machine, machine) && session.SelectedCycle == key)
+        if (!refresh && _previewSession is { } session && ReferenceEquals(session.Machine, machine) &&
+            session.SelectedCycle == key && (key is null || StringComparer.OrdinalIgnoreCase.Equals(key, session.DisplayedCycle)))
             return;
 
         var cycles = MachineCycles();
@@ -216,6 +216,7 @@ public sealed partial class AnimationEditorControl
             ToolingAppearance.Apply(session.Toolbar);
         }
 
+        session.EvaluationChanged += UpdatePlaybackGlyph;
         session.Start(key, play: machine is not null);
     }
 
@@ -224,8 +225,10 @@ public sealed partial class AnimationEditorControl
         if (_previewSession is null)
             return;
 
+        _previewSession.EvaluationChanged -= UpdatePlaybackGlyph;
         _previewSession.Dispose();
         _previewSession = null;
+        UpdatePlaybackGlyph();
         _externalPreview = null;
         _animationDragHandle.Available = Document.Definitions.Count > 0;
         _preview.ClearSourceFrame();

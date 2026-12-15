@@ -21,7 +21,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     string IEditorStatusSource.StatusContext =>
         $"{Definition.Frames.Count} frame(s)  |  " +
         $"{Definition.Frames.Sum(frame => frame.DurationSeconds ?? Definition.ThrottleTime):0.###} s sequence  |  " +
-        $"{(_preview.IsPlaying ? "Playing" : "Paused")}";
+        $"{(PreviewIsPlaying ? "Playing" : "Paused")}";
 
     internal AssetPackageCatalog SourcePackages => _packages;
 
@@ -122,6 +122,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private ToolStripControlHost _animationDragHandle = null!;
     private readonly AnimationPropertyAdapter _propertyAdapter;
     private bool _refreshPending;
+    private bool _selectingDefinition;
     private bool _syncingPreviewSelection;
     private bool _syncingSourceTreeSelection;
     private EditorDockWorkspace _workspace = null!;
@@ -198,17 +199,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         };
 
         _preview.CurrentFrameChanged += (_, _) => SyncPlayingFrame();
-        _preview.PlaybackChanged += (_, _) =>
-        {
-            if (!_preview.IsPlaying && IsHandleCreated && !Disposing && !IsDisposed)
-            {
-                BeginInvoke(() =>
-                {
-                    if (!_preview.IsPlaying)
-                        SyncPlayingFrame();
-                });
-            }
-        };
 
         // Legacy inference is an initial-load migration, never a member refresh.
         LoadDefinitionTilesheetSources(recoverLegacySources: true);
@@ -219,7 +209,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             () => Document.Definitions,
             () => Document.SelectedDefinition,
             definition => definition.Key,
-            Document.SelectDefinition,
+            SelectDocumentMember,
             () => Document.AddDefinition(),
             () => Document.DuplicateDefinition(),
             () => Document.RemoveDefinition(Document.SelectedDefinition),
@@ -772,17 +762,21 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         return bar;
     }
 
+    private bool PreviewIsPlaying => _preview.IsPlaying || _previewSession?.IsEvaluating == true;
+
+    private void UpdatePlaybackGlyph()
+    {
+        _playButton.Text = PreviewIsPlaying ? "Pause" : "Play";
+        _playButton.ToolTipText = _playButton.Text;
+        _playButton.AccessibleName = _playButton.Text;
+
+        if (_playButton.Owner is PaneToolStrip bar)
+            bar.RefreshGlyph(_playButton);
+    }
+
     private ToolStrip BuildPreviewToolbar()
     {
         var bar = new PaneToolStrip("GaniPreviewToolbar");
-
-        void UpdatePlaybackGlyph()
-        {
-            _playButton.Text = _preview.IsPlaying ? "Pause" : "Play";
-            _playButton.ToolTipText = _playButton.Text;
-            _playButton.AccessibleName = _playButton.Text;
-            bar.RefreshGlyph(_playButton);
-        }
 
         EventHandler playbackChanged = (_, _) => UpdatePlaybackGlyph();
         _preview.PlaybackChanged += playbackChanged;
@@ -814,7 +808,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         };
         bar.Items.Add(_playButton);
         bar.SetCommandGlyph(_playButton, pixels => ToolbarGlyphs.CreateEditingBitmap(
-            _preview.IsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels));
+            PreviewIsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels));
         UpdatePlaybackGlyph();
 
         bar.AddCommand(
@@ -981,8 +975,24 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (ReferenceEquals(Document.SelectedDefinition, definition))
             return;
 
-        Document.SelectDefinition(definition);
+        SelectDocumentMember(definition);
         RefreshSelectedDefinition();
+    }
+
+    private void SelectDocumentMember(AnimationDefinition definition)
+    {
+        // Both selection entry points refresh synchronously. A second posted refresh would
+        // reload the same artwork and restart a machine preview opened by that selection.
+        _selectingDefinition = true;
+
+        try
+        {
+            Document.SelectDefinition(definition);
+        }
+        finally
+        {
+            _selectingDefinition = false;
+        }
     }
 
     private void RefreshSelectedDefinition()
@@ -1001,6 +1011,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         LoadDefinitionTilesheetSources();
         _historyDefinition = Definition;
         _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
+        _historyFrames = Definition.Frames.ToArray();
         RefreshView();
         SyncSelectedAnimationNode();
     }
@@ -1036,9 +1047,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             index < 0 || index >= _frames.Items.Count)
             return;
 
-        if (!_preview.IsPlaying)
-            ShowPreviewFrameProperties();
-
+        ShowPreviewFrameProperties();
         _syncingPreviewSelection = true;
 
         try
@@ -1106,7 +1115,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (selected >= 0 && selected < _frames.Items.Count)
         {
             bool syncing = _syncingPreviewSelection;
-            _syncingPreviewSelection = true;
+            _syncingPreviewSelection |= _previewSession is not null || _preview.IsPlaying;
 
             try
             {
@@ -1203,6 +1212,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
+        if (_selectingDefinition)
+            return;
+
         if (!IsHandleCreated)
         {
             HandleCreated -= RefreshWhenHosted;

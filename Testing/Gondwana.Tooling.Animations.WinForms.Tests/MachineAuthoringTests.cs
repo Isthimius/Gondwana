@@ -179,6 +179,64 @@ public sealed partial class AnimationEditorTests
         });
 
     [Fact]
+    public void ExternalMachineCyclePreviewsItsOwnArtworkWithoutSwitchingTheEditedDefinition() =>
+        WithNextCycleEditor(false, (editor, document) =>
+        {
+            var edited = document.Definition;
+            var cycle = new AnimationDefinition
+            {
+                Key = "other.slide",
+                ThrottleTime = 1,
+                Frames = [new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = 1 }],
+                TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("test-sheet", Path.Combine("second", "sheet.gts"))]
+            };
+            string path = Path.Combine(document.BaseDirectory, "other.gani");
+            AnimationDefinitionSerializer.Instance.SaveAll(path, [cycle]);
+            editor.AddAnimationSources([path]);
+            var machine = new AnimationStateMachineDefinition
+            {
+                Key = "movement",
+                DefaultState = "slide",
+                States = [new() { Name = "slide" }]
+            };
+            document.ApplyMachine(null, machine);
+            Application.DoEvents();
+            var animations = Field<TreeView>(editor, "_animationSourceTree");
+            var machines = Field<TreeView>(editor, "_machineTree");
+            var canvas = Field<AnimationPreviewControl>(editor, "_preview");
+            var external = animations.Nodes["other.gani"]!.Nodes["other.slide"]!;
+            var data = Assert.IsType<DataObject>(editor.CreateMachineCycleDrag(external));
+            editor.ShowPane("State machines");
+            Application.DoEvents();
+            var root = machines.Nodes["movement"]!;
+            var point = machines.PointToScreen(new Point(root.Bounds.Left + 2, root.Bounds.Top + 2));
+            var drop = new DragEventArgs(data, 0, point.X, point.Y, DragDropEffects.Copy, DragDropEffects.None);
+            RaiseDrag(machines, "Drop", drop);
+            Application.DoEvents();
+            Assert.Equal(DragDropEffects.Copy, drop.Effect);
+            Assert.Equal("other.slide", Assert.Single(machine.States).AnimationKey);
+            Assert.Same(edited, document.Definition);
+            Assert.True(canvas.Parent!.Controls.ContainsKey("GaniMachinePreviewToolbar"));
+            AssertArtwork();
+
+            editor.ShowPane("Animations");
+            animations.SelectedNode = external;
+            Assert.False(canvas.Parent.Controls.ContainsKey("GaniMachinePreviewToolbar"));
+            Assert.Same(edited, document.Definition);
+            AssertArtwork();
+
+            void AssertArtwork()
+            {
+                var shown = Field<AnimationDefinition>(canvas, "_definition");
+                var resolve = Field<Func<AnimationFrameDefinition, FramePreview?>>(canvas, "_resolver");
+                Assert.Equal("other.slide", shown.Key);
+                var frame = Assert.Single(shown.Frames);
+                var preview = resolve(frame)!.Value;
+                Assert.Equal(Color.Blue.ToArgb(), preview.Image.GetPixel(preview.SourceBounds.Left, preview.SourceBounds.Top).ToArgb());
+            }
+        });
+
+    [Fact]
     public void MachinePreviewPlaysOrderedClipsAndClearsArtworkForAnUnmappedState() => RunSta(() =>
     {
         var machine = new AnimationStateMachineDefinition

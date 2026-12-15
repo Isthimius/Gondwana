@@ -626,7 +626,7 @@ thumbnail when available. Choose
 for cycles registered elsewhere by the game; an unresolved or ambiguous local key
 stays visible without borrowing an unrelated animation's thumbnail.
 
-The **Frame** pane follows the source frame being inspected or played. Its fields
+The **Frame** pane follows the source frame being inspected or played. During a machine preview, the frame selection stays with the cycle being edited. Its fields
 are grouped under Definition, Region, Coordinates, Geometry, Collision and Mask,
 using the same categories as the GTS inspectors. Expand compound values to inspect
 individual coordinates, edge insets or mask RGBA components. All inherited GTS values

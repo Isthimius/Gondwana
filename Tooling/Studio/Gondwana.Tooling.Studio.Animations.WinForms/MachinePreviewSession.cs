@@ -33,6 +33,8 @@ internal sealed class MachinePreviewSession : IDisposable
     internal PaneToolStrip Toolbar { get; } = new("GaniMachinePreviewToolbar");
     internal string? DisplayedCycle { get; private set; }
     internal string? SelectedCycle { get; private set; }
+    internal bool IsEvaluating => _automatic.Enabled;
+    internal event Action? EvaluationChanged;
 
     internal MachinePreviewSession(AnimationPreviewControl preview, AnimationStateMachineDefinition? machine,
         IReadOnlyDictionary<string, MachineCycle> cycles, AssetPackageCatalog packages, Func<AnimationFrameDefinition, FramePreview?> fallback)
@@ -68,7 +70,7 @@ internal sealed class MachinePreviewSession : IDisposable
     internal void Start(string? key, bool play)
     {
         SelectedCycle = key;
-        _paused = !play;
+        _paused = !play || !_preview.Visible;
         var matching = Machine?.States.Where(state => key is not null && Same(state.AnimationKey, key));
         var state = matching?.FirstOrDefault(s => Same(s.Name, Machine?.DefaultState)) ?? matching?.FirstOrDefault();
         _current = key is null ? Machine?.DefaultState : state?.Name;
@@ -79,9 +81,7 @@ internal sealed class MachinePreviewSession : IDisposable
         else
             PlayNext();
 
-        if (Machine?.Transitions.Any(edge => edge.Timing == AnimationTransitionTiming.Automatic) == true &&
-            !_paused && _current is not null && _preview.Visible)
-            _automatic.Start();
+        UpdateEvaluation();
     }
 
     private void AddParameterControls(AnimationStateMachineDefinition machine)
@@ -178,8 +178,7 @@ internal sealed class MachinePreviewSession : IDisposable
         _states.SelectedItem = _current;
         PlayNext();
 
-        if (!_paused && _preview.Visible && Machine.Transitions.Any(t => t.Timing == AnimationTransitionTiming.Automatic))
-            _automatic.Start();
+        UpdateEvaluation();
     }
 
     private void PlayNext()
@@ -193,7 +192,8 @@ internal sealed class MachinePreviewSession : IDisposable
     {
         _preview.Pause();
         DisplayedCycle = key;
-        _status.Text = _current is null ? key : $"{_current} · {key ?? "no cycle"}";
+        _status.Text = _current is not null ? $"{_current} · {key ?? "no cycle"}" :
+            Machine is not null ? $"Transition clip · {key}" : key;
 
         if (key is null || !_cycles.TryGetValue(key, out var clip) || clip.Definition.Frames.Count == 0)
         {
@@ -248,8 +248,7 @@ internal sealed class MachinePreviewSession : IDisposable
         _paused = false;
         PlayCycle(DisplayedCycle);
 
-        if (_preview.Visible && Machine?.Transitions.Any(t => t.Timing == AnimationTransitionTiming.Automatic) == true)
-            _automatic.Start();
+        UpdateEvaluation();
     }
 
     internal void TogglePlay()
@@ -265,8 +264,7 @@ internal sealed class MachinePreviewSession : IDisposable
         if (DisplayedCycle is not null)
             _preview.Play();
 
-        if (_preview.Visible && Machine?.Transitions.Any(t => t.Timing == AnimationTransitionTiming.Automatic) == true)
-            _automatic.Start();
+        UpdateEvaluation();
     }
 
     internal void Step()
@@ -286,8 +284,20 @@ internal sealed class MachinePreviewSession : IDisposable
     private void Pause()
     {
         _paused = true;
-        _automatic.Stop();
+        UpdateEvaluation();
         _preview.Pause();
+    }
+
+    private void UpdateEvaluation()
+    {
+        bool enabled = !_paused && _current is not null && _preview.Visible &&
+            Machine?.Transitions.Any(t => t.Timing == AnimationTransitionTiming.Automatic) == true;
+
+        if (_automatic.Enabled == enabled)
+            return;
+
+        _automatic.Enabled = enabled;
+        EvaluationChanged?.Invoke();
     }
 
     public void Dispose()
