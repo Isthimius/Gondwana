@@ -76,7 +76,7 @@ internal sealed class MachineStateTree : TreeView
     private ComboBox CreatePicker(MachineStateNode state)
     {
         var picker = MachineEditorFields.Selector($"Cycle (optional) for {state.Text}");
-        picker.DrawMode = DrawMode.OwnerDrawFixed;
+        picker.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
         picker.DrawItem += (_, e) => ToolingAppearance.DrawComboItemWithIcon(picker, e, ImageList, "animation");
         LoadChoices(state, picker);
         picker.Enter += (_, _) => SelectedNode = state;
