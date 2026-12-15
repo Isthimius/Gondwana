@@ -80,8 +80,10 @@ internal sealed class MachineDefinitionEditor : UserControl
         _edgesTab.Controls.Add(commands);
         commands.ShowItemToolTips = true;
         _tabs.TabPages.Add(_edgesTab);
-        Controls.Add(_tabs);
-        Controls.Add(Fields(("Machine key", _key), ("Default state", _default)));
+        var body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, AutoScrollMinSize = new Size(0, Font.Height * 22) };
+        body.Controls.Add(_tabs);
+        body.Controls.Add(Fields(("Machine key", _key), ("Default state", _default)));
+        Controls.Add(body);
         _apply = Button("Apply", () => TryApply());
         _revert = Button("Revert", revert);
         _apply.Enabled = _revert.Enabled = false;

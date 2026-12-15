@@ -2,6 +2,7 @@ using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
@@ -65,6 +66,20 @@ public sealed partial class AnimationEditorControl
     /// <summary>Whether the inline machine editor has unapplied changes.</summary>
     public bool HasPendingEdits => _machineEditor?.HasChanges == true;
 
+    void IPendingEditUndo.UndoPendingEdits()
+    {
+        if (_machineEditor is not { HasChanges: true } editor)
+            return;
+
+        var previous = editor.Machine;
+
+        // A valid draft becomes one redoable history entry. An incomplete draft has no model change to undo.
+        if (!editor.TryApply())
+            RefreshMachineEditor(force: true);
+        else if (!ReferenceEquals(previous, editor.Machine))
+            Document.History.Undo();
+    }
+
     /// <summary>Raised when inline edits begin, are applied, or are reverted.</summary>
     public event EventHandler? PendingEditsChanged;
 
@@ -80,8 +95,6 @@ public sealed partial class AnimationEditorControl
     {
         var bar = new PaneToolStrip("GaniStateMachinesToolbar");
         _machineSplit.Panel1.Controls.Add(_machineTree);
-        _machineSplit.Panel2.AutoScroll = true;
-        _machineSplit.Panel2.AutoScrollMinSize = new Size(0, Font.Height * 22);
         bar.AddCommand("Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddMachine(), showText: true);
         _removeMachine = bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
         {

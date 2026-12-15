@@ -320,7 +320,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         var menu = new MenuStrip();
 
         Disposed += (_, _) => _undoRedo?.Dispose();
-        _undoRedo = new(() => ActiveHistory, CommitActiveHistoryEdits);
+        _undoRedo = new(() => ActiveHistory, CommitActiveHistoryEdits, () => ActiveDocument?.Document.Editor as IPendingEditUndo);
 
         Workspace.ActiveDocumentChanged += (_, _) =>
         {
@@ -1514,5 +1514,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             this,
             keyData,
             ActiveHistory,
-            CommitActiveHistoryEdits)) || base.ProcessCmdKey(ref msg, keyData);
+            CommitActiveHistoryEdits,
+            ActiveDocument?.Document.Editor as IPendingEditUndo)) || base.ProcessCmdKey(ref msg, keyData);
 }

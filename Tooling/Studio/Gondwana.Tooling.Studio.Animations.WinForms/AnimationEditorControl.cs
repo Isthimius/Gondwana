@@ -13,7 +13,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GANI document.</summary>
-public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor
+public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor, IPendingEditUndo
 {
     /// <summary>Requests the exact source document and selection from the host.</summary>
     public event Action<ResourceAddress>? OpenSourceRequested;

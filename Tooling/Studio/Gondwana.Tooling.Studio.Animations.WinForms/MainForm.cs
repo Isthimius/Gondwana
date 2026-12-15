@@ -63,7 +63,8 @@ internal sealed partial class MainForm : Form
         _layout.Register(_workspace, () => _workspace.Show(_dock, DockState.DockLeft));
 
         var menu = new MenuStrip();
-        _undoRedo = new(() => ActiveEditor?.Document.History, () => ActiveEditor?.CommitEdits() == true);
+        _undoRedo = new(() => ActiveEditor?.Document.History, () => ActiveEditor?.CommitEdits() == true,
+            () => ActiveEditor?.Editor);
         Disposed += (_, _) => _undoRedo.Dispose();
         _dock.ActiveDocumentChanged += (_, _) => _undoRedo.Refresh();
         var file = new ToolStripMenuItem("&File");
@@ -741,5 +742,6 @@ internal sealed partial class MainForm : Form
             this,
             keyData,
             ActiveEditor?.Document.History,
-            () => ActiveEditor?.CommitEdits() == true) || base.ProcessCmdKey(ref msg, keyData);
+            () => ActiveEditor?.CommitEdits() == true,
+            ActiveEditor?.Editor) || base.ProcessCmdKey(ref msg, keyData);
 }

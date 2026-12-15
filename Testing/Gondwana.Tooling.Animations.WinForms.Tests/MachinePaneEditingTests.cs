@@ -1,6 +1,7 @@
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 
@@ -216,6 +217,52 @@ public sealed partial class AnimationEditorTests
             var saved = Assert.Single(document.StateMachines);
             Assert.Equal("edited.movement", saved.Key);
             Assert.Equal("other.jump", saved.States[0].AnimationKey);
+        });
+
+    [Fact]
+    public void UndoHandlesTheFirstPendingMachineEditAndTheFooterStaysInView() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var original = document.ApplyMachine(null, new()
+            {
+                Key = "movement", DefaultState = "idle", States = [new() { Name = "idle" }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var split = Field<SplitContainer>(editor, "_machineSplit");
+            split.SplitterDistance = split.ClientSize.Height - split.SplitterWidth - split.Panel2MinSize;
+            Application.DoEvents();
+            var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            var revert = Field<Button>(machine, "_revert");
+            Assert.True(split.Panel2.RectangleToScreen(split.Panel2.ClientRectangle).Contains(revert.RectangleToScreen(revert.ClientRectangle)));
+            Field<TextBox>(machine, "_key").Text = "travel";
+            using var menu = new UndoRedoMenu(() => document.History, editor.CommitEdits, () => editor);
+            var undo = (ToolStripMenuItem)menu.Menu.DropDownItems[0];
+            var redo = (ToolStripMenuItem)menu.Menu.DropDownItems[1];
+            Assert.False(document.History.CanUndo);
+            Assert.True(undo.Enabled);
+            Field<TreeView>(editor, "_machineTree").Focus();
+            Assert.True(UndoRedoMenu.TryShortcut(editor, Keys.Control | Keys.Z, document.History, editor.CommitEdits));
+            Application.DoEvents();
+            Assert.Same(original, Assert.Single(document.StateMachines));
+            Assert.False(document.IsDirty);
+            Assert.False(editor.HasPendingEdits);
+            Assert.True(redo.Enabled);
+            redo.PerformClick();
+            Application.DoEvents();
+            var travel = Assert.Single(document.StateMachines);
+            Assert.Equal("travel", travel.Key);
+
+            machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            Field<TextBox>(machine, "_key").Text = "";
+            menu.Refresh();
+            undo.PerformClick();
+            Application.DoEvents();
+            Assert.False(editor.HasPendingEdits);
+            Assert.Same(travel, Assert.Single(document.StateMachines));
+            Assert.Equal("travel", Assert.Single(Descendants<TextBox>(editor), box => box.AccessibleName == "Machine key").Text);
+            Assert.True(document.History.CanUndo);
         });
 
     [Fact]
