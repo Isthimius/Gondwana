@@ -129,6 +129,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private bool _syncingPreviewSelection;
     private bool _syncingSourceTreeSelection;
     private EditorDockWorkspace _workspace = null!;
+    private readonly DefinitionSelectionBar<AnimationDefinition> _definitionBar;
 
     /// <summary>Gets the mutable authoring document displayed by this editor.</summary>
     public AnimationDocument Document { get; }
@@ -208,7 +209,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         Document.Changed += DocumentChanged;
 
-        var definitionBar = new DefinitionSelectionBar<AnimationDefinition>(
+        _definitionBar = new DefinitionSelectionBar<AnimationDefinition>(
             () => Document.Definitions,
             () => Document.SelectedDefinition,
             definition => definition.Key,
@@ -225,10 +226,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             "gani",
             (path, select) => Document.ImportDefinitions(path, select));
 
-        definitionBar.UseModalRenameAfterSelector();
-        Controls.Add(definitionBar);
-        Document.Changed += definitionBar.RefreshMembers;
-        definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
+        _definitionBar.UseModalRenameAfterSelector();
+        Controls.Add(_definitionBar);
+        Document.Changed += _definitionBar.RefreshMembers;
+        _definitionBar.Disposed += (_, _) => Document.Changed -= _definitionBar.RefreshMembers;
         ToolingAppearance.Apply(this);
         RefreshView();
         _historyDefinition = Definition;
@@ -666,7 +667,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     /// <returns><see langword="true"/> if control validation succeeds and the property editor releases focus; otherwise, <see langword="false"/>.</returns>
     public bool CommitEdits()
     {
-        _validation.Focus();
+        // The Validation pane can be closed while the Animation or Frame property grid has focus.
+        if (!_validation.Focus() && (_properties.ContainsFocus || _sourceProperties.ContainsFocus))
+            _definitionBar.FocusMemberSelector();
+
         if (_properties.ContainsFocus || _sourceProperties.ContainsFocus || !ValidateChildren())
             return false;
 

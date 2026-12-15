@@ -1,10 +1,33 @@
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
+using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 
 public sealed partial class AnimationEditorTests
 {
+    [Fact]
+    public void UndoCommitsTheFocusedPropertyGridWhenValidationIsHidden() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var dock = Assert.Single(Descendants<DockPanel>(editor));
+            var validation = Assert.Single(dock.Contents.OfType<DockContent>(), pane => pane.Text == "Validation");
+            validation.Hide();
+            Assert.True(editor.ShowPane("Animation"));
+            var original = document.Definition.Frames.ToArray();
+            document.AddFrame(new() { Tilesheet = "test-sheet", RegionName = "walk" });
+            Application.DoEvents();
+            var properties = Field<PropertyGrid>(editor, "_properties");
+            properties.Focus();
+            Assert.True(properties.ContainsFocus);
+            Assert.True(UndoRedoMenu.TryShortcut(editor, Keys.Control | Keys.Z, document.History, editor.CommitEdits));
+            Application.DoEvents();
+            Assert.Equal(original, document.Definition.Frames);
+            Assert.True(document.History.CanRedo);
+            Assert.True(validation.IsHidden);
+        });
+
     [Fact]
     public void ReplayRefreshesFramesSourcesPropertiesAndPlayback() => RunSta(() =>
     {

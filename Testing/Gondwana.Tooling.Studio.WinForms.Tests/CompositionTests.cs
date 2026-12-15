@@ -212,9 +212,10 @@ public sealed partial class CompositionTests
     });
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DirtyGaniOffersSaveDiscardAndCancelEvenWithAnInvalidMachineEdit(bool closeStudio) => RunSta(directory =>
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void DirtyGaniOffersSaveDiscardAndCancelEvenWithAnInvalidMachineEdit(bool closeStudio, bool saveCorrection) => RunSta(directory =>
     {
         var path = Path.Combine(directory, "adventurer.gani");
         AnimationDefinitionSerializer.Instance.SaveDocument(path, new()
@@ -266,12 +267,21 @@ public sealed partial class CompositionTests
         Assert.False(tab.IsDisposed);
         Assert.True(editor.HasPendingEdits);
         Assert.Equal(saved, File.ReadAllBytes(path));
-        choice = DialogResult.No;
+
+        if (saveCorrection)
+            key.Text = "adventurer.travel";
+        else
+            choice = DialogResult.No;
+
         Close();
         Assert.Equal(3, prompts);
         Assert.True(tab.IsDisposed);
         Assert.Equal(closeStudio, studio.IsDisposed);
-        Assert.Equal(saved, File.ReadAllBytes(path));
+
+        if (saveCorrection)
+            Assert.Equal("adventurer.travel", Assert.Single(AnimationDefinitionSerializer.Instance.LoadDocument(path).StateMachines).Key);
+        else
+            Assert.Equal(saved, File.ReadAllBytes(path));
     });
 
     /// <summary>
