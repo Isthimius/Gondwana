@@ -365,6 +365,36 @@ public sealed partial class AnimationEditorTests
         });
 
     [Fact]
+    public void ScrollingTheStateTreeEditsTheVisibleRowAndRetiresOffscreenPickers() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "state00",
+                States = Enumerable.Range(0, 40).Select(i => new AnimationStateDefinition { Name = $"state{i:00}" }).ToList()
+            });
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            var root = tree.Nodes[0];
+            root.Expand();
+            tree.TopNode = root;
+            tree.Refresh();
+            var first = Assert.Single(tree.Controls.OfType<ComboBox>(), box => box.AccessibleName == "Cycle (optional) for state00");
+            var last = root.Nodes["state39"]!;
+            last.EnsureVisible();
+            tree.Refresh();
+            Assert.True(first.IsDisposed);
+            var picker = Assert.Single(tree.Controls.OfType<ComboBox>(), box => box.AccessibleName == "Cycle (optional) for state39");
+            Assert.InRange(picker.Top + picker.Height / 2, last.Bounds.Top, last.Bounds.Bottom);
+            picker.SelectedItem = "actor.walk";
+            Assert.True(editor.CommitEdits());
+            var assigned = Assert.Single(document.StateMachines[0].States, state => state.AnimationKey is not null);
+            Assert.Equal(("state39", "actor.walk"), (assigned.Name, assigned.AnimationKey));
+        });
+
+    [Fact]
     public void AddingAnAnimationSourceUpdatesInlineChoicesWithoutDiscardingTheDraft() =>
         WithAnimationSources(false, (editor, document) =>
         {

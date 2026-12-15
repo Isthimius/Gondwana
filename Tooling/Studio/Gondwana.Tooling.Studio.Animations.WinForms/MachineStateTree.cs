@@ -64,7 +64,6 @@ internal sealed class MachineStateTree : TreeView
     private ComboBox CreatePicker(MachineStateNode state)
     {
         var picker = MachineEditorFields.Selector($"Cycle (optional) for {state.Text}");
-        picker.Font = Font;
         LoadChoices(state, picker);
         picker.Enter += (_, _) => SelectedNode = state;
         picker.DropDown += (_, _) =>
@@ -99,6 +98,16 @@ internal sealed class MachineStateTree : TreeView
     protected override void WndProc(ref Message m)
     {
         const int WM_PAINT = 0x000F;
+        const int TVM_SETITEMHEIGHT = 0x111B;
+
+        // Navigation sizing also sets the row height when DPI or icon size changes. Reserve
+        // room for a combo in that request. Setting ItemHeight during paint can recreate the HWND.
+        if (m.Msg == TVM_SETITEMHEIGHT && m.WParam.ToInt32() > 0)
+        {
+            int height = Math.Max(m.WParam.ToInt32(), Font.Height + LogicalToDeviceUnits(10));
+            m.WParam = (height + 1) & ~1;
+        }
+
         base.WndProc(ref m);
 
         if (m.Msg == WM_PAINT && !_layingOut && !Disposing && !IsDisposed)
@@ -111,17 +120,20 @@ internal sealed class MachineStateTree : TreeView
 
         try
         {
-            int minimumHeight = Font.Height + LogicalToDeviceUnits(10);
-
-            if (ItemHeight < minimumHeight)
-                ItemHeight = minimumHeight;
-
             var visible = new HashSet<MachineStateNode>();
             int left = ClientSize.Width / 2;
             int width = Math.Max(1, ClientSize.Width - left - LogicalToDeviceUnits(3));
 
-            for (var node = TopNode; node is not null && node.Bounds.Top < ClientSize.Height; node = node.NextVisibleNode)
+            var node = TopNode;
+            int count = VisibleCount + 1;
+
+            for (int index = 0; index < count && node is not null; index++, node = node.NextVisibleNode)
             {
+                var bounds = node.Bounds;
+
+                if (bounds.IsEmpty || bounds.Top >= ClientSize.Height)
+                    break;
+
                 if (node is not MachineStateNode state)
                     continue;
 
@@ -130,17 +142,21 @@ internal sealed class MachineStateTree : TreeView
                 if (!_pickers.TryGetValue(state, out var picker))
                     _pickers.Add(state, picker = CreatePicker(state));
 
-                if (!picker.Font.Equals(Font))
-                    picker.Font = Font;
+                var location = new Point(left, bounds.Top + (bounds.Height - picker.Height) / 2);
 
-                int height = picker.PreferredHeight;
+                if (picker.Width != width)
+                    picker.Width = width;
 
-                if (ItemHeight < height)
-                    ItemHeight = height;
+                if (picker.Location != location)
+                    picker.Location = location;
 
-                picker.SetBounds(left, node.Bounds.Top + (ItemHeight - height) / 2, width, height);
-                picker.TabIndex = visible.Count;
-                picker.AccessibleName = $"Cycle (optional) for {state.Text}";
+                if (picker.TabIndex != index)
+                    picker.TabIndex = index;
+
+                string accessibleName = $"Cycle (optional) for {state.Text}";
+
+                if (picker.AccessibleName != accessibleName)
+                    picker.AccessibleName = accessibleName;
             }
 
             foreach (var state in _pickers.Keys.Except(visible).ToArray())
@@ -190,6 +206,9 @@ internal sealed class MachineStateTree : TreeView
         StateEdited?.Invoke();
 
         // End the native edit before moving its row. Keep keyboard focus on the same state.
+        if (!IsHandleCreated || Disposing || IsDisposed)
+            return;
+
         BeginInvoke(() =>
         {
             if (IsDisposed || state.TreeView != this || state.Parent is not { } root)
