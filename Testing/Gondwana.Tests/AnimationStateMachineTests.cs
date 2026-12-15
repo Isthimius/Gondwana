@@ -66,7 +66,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
     {
         var rise = Cycle("rise", CycleType.Simple, 0, 1);
         rise.Frames[1].DurationSeconds = .3;
-        rise.NextCycleKey = "rest";
+ "rest";
         var external = new AnimationDefinitionDocument
         {
             Definitions = [rise, Cycle("step", CycleType.Simple, 2)],
@@ -99,7 +99,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
     }
 
     [Fact]
-    public void CodeFirstSpritePlaysTransitionWhileFixedTileFollowsNextCycle()
+    public void CodeFirstSpritePlaysTransitionWhileFixedTileHoldsItsFinalFrame()
     {
         var walkFrames = new FrameSequence([_sheet.GetFrame(1, 0), _sheet.GetFrame(2, 0)])
         {
@@ -107,8 +107,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         };
         var walk = new Cycle(walkFrames, 0.1, "rooster.walk");
         var rise = new Cycle(new FrameSequence(_sheet.GetFrame(0, 0)), 0.1, "rooster.rise");
-        var rest = new Cycle(new FrameSequence(_sheet.GetFrame(3, 0)), 0.5, "rooster.rest");
-        rise.NextCycle = rest;
+         rest;
 
         var machine = new AnimationStateMachine(new AnimationStateMachineDefinition
         {
@@ -129,10 +128,30 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         At(.11);
         Assert.False(sprite.StateMachine.IsTransitioning);
         Assert.Equal(walk.CycleKey, sprite.TileAnimator.CurrentCycle.CycleKey);
-        Assert.Equal(rest.CycleKey, tile.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal(rise.CycleKey, tile.TileAnimator.CurrentCycle.CycleKey);
+        Assert.False(tile.TileAnimator.IsCycling);
         At(.21);
         Assert.Equal(_sheet.GetFrame(2, 0), sprite.CurrentFrame);
-        Assert.Equal(_sheet.GetFrame(3, 0), tile.CurrentFrame);
+        Assert.Equal(_sheet.GetFrame(0, 0), tile.CurrentFrame);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StandaloneHideOnEndOnlyAppliesOnNaturalCompletion(bool complete)
+    {
+        var cycle = new Cycle(new FrameSequence(_sheet.GetFrame(0, 0)), .1, "flash", hideTileOnCycleEnd: true);
+        var tile = _layer[0, 0]!;
+        tile.EnableAnimator = true;
+        tile.TileAnimator.StartAnimation(cycle.CycleKey);
+
+        if (complete)
+            At(.11);
+        else
+            tile.TileAnimator.StopAnimation();
+
+        Assert.False(tile.TileAnimator.IsCycling);
+        Assert.Equal(!complete, tile.Visible);
     }
 
     [Theory]
@@ -233,7 +252,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
     }
 
     [Fact]
-    public void ExternalClipFollowsNextCycleInOrdinaryPlaybackAndTheAuthoredQueueForAStateChange()
+    public void ExternalOneShotStopsOnItsFinalFrameWhileTheMachineContinuesItsTransition()
     {
         var machine = LoadMachine();
         var sprite = NewSprite();
@@ -256,8 +275,9 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         Assert.Equal("rise", sprite.TileAnimator.CurrentCycle.CycleKey);
         At(.41);
         Assert.Equal("step", sprite.TileAnimator.CurrentCycle.CycleKey);
-        Assert.Equal("rest", ordinary.TileAnimator.CurrentCycle.CycleKey);
-        Assert.True(ordinary.TileAnimator.IsCycling);
+        Assert.Equal("rise", ordinary.TileAnimator.CurrentCycle.CycleKey);
+        Assert.False(ordinary.TileAnimator.IsCycling);
+        Assert.Equal(_sheet.GetFrame(1, 0), ordinary.CurrentFrame);
         At(.51);
         Assert.False(sprite.StateMachine.IsTransitioning);
         Assert.Equal("walk", sprite.TileAnimator.CurrentCycle.CycleKey);

@@ -208,17 +208,13 @@ public sealed partial class SceneDefinitionSerializer
                     definition.TilesheetSources.Add(SceneTilesheetSourceDefinition.Packed(name, archive, entry));
             }
 
-            if (animation is { Length: > 0 } key)
+            if (animation is { Length: > 0 } key && animations.Add(key))
             {
-                foreach (var (animationKey, source) in
-                         DefinitionDependencyProvenance.ForAnimationChain(key, animations))
-                {
-                    if (source.FilePath is { } loose)
-                        definition.AnimationSources.Add(SceneAnimationSourceDefinition.Loose(animationKey, loose));
-                    else if (source.AssetsFilePath is { } archive && source.AssetEntryName is { } entry)
-                        definition.AnimationSources.Add(
-                            SceneAnimationSourceDefinition.Packed(animationKey, archive, entry));
-                }
+                var source = DefinitionDependencyProvenance.ForAnimation(key);
+                if (source?.FilePath is { } loose)
+                    definition.AnimationSources.Add(SceneAnimationSourceDefinition.Loose(key, loose));
+                else if (source?.AssetsFilePath is { } archive && source.AssetEntryName is { } entry)
+                    definition.AnimationSources.Add(SceneAnimationSourceDefinition.Packed(key, archive, entry));
             }
         }
 

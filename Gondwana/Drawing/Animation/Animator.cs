@@ -220,8 +220,7 @@ public class Animator : IDisposable
 
     /// <summary>
     /// Stops the current animation cycle.
-    /// Raises the <see cref="Stopped"/> event and advances to the next cycle if one is configured.
-    /// If there is no next cycle and the stopped cycle requests it, the parent tile is hidden.
+    /// Raises the <see cref="Stopped"/> event with <see cref="AnimationStopReason.Stopped"/>.
     /// </summary>
     public void StopAnimation() => EndCycle(completed: false);
 
@@ -247,18 +246,7 @@ public class Animator : IDisposable
             return false;
         }
 
-        if (stoppedCycle?.NextCycle is { } next)
-        {
-            // A cycle's default self-reference means stop on its last frame.
-            if (!ReferenceEquals(next, stoppedCycle))
-            {
-                CurrentCycle = (Cycle)next.Clone();
-
-                if (completed)
-                    return StartCurrentCycle(LastTick);
-            }
-        }
-        else if (stoppedCycle?.HideTileOnCycleEnd == true)
+        if (completed && stoppedCycle?.HideTileOnCycleEnd == true)
             parent.Visible = false;
 
         return false;

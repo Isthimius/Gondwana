@@ -16,7 +16,7 @@ public enum AnimationCycleSourceKind
 
 /// <summary>
 /// Identifies where authoring tools can find an animation referenced by its logical key.
-/// NextCycleKey identifies the registered cycle at runtime.
+/// A state or transition identifies the registered cycle by key at runtime.
 /// </summary>
 public sealed class AnimationCycleSourceDefinition
 {

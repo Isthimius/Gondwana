@@ -31,6 +31,35 @@ public sealed class AnimationGaniTests : IDisposable
             tilesheet.Dispose();
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"  \"")]
+    [InlineData("\"WALK\"")]
+    public void LegacyEmptyAndSelfLinksLoadWithoutWritingTheRetiredField(string value)
+    {
+        var serializer = AnimationDefinitionSerializer.Instance;
+        string json = $$"""{"NextCycleKey":{{value}},"Key":"walk","Frames":[{"Tilesheet":"sheet"}]}""";
+        foreach (string input in new[] { json, $$"""{"Definitions":[{{json}}]}""" })
+        {
+            var definition = serializer.FromJson(input);
+            Assert.Equal("walk", definition.Key);
+            Assert.DoesNotContain("NextCycleKey", serializer.ToJson(definition));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LegacyCrossCycleLinksIdentifyTheLinkThatNeedsMigration(bool envelope)
+    {
+        const string member = """{"nextCycleKey":"idle","Key":"attack","Frames":[{"Tilesheet":"sheet"}]}""";
+        string json = envelope ? $$"""{"Definitions":[{{member}}]}""" : member;
+        var error = Assert.Throws<InvalidDataException>(() => AnimationDefinitionSerializer.Instance.FromJson(json));
+        Assert.Contains("attack", error.Message);
+        Assert.Contains("idle", error.Message);
+        Assert.Contains("OnCycleEnd", error.Message);
+    }
+
     /// <summary>
     /// Verifies runtime cycle round trips persistent definition.
     /// </summary>
@@ -61,7 +90,7 @@ public sealed class AnimationGaniTests : IDisposable
         Assert.DoesNotContain("\"$id\"", json);
         Assert.DoesNotContain("\"$ref\"", json);
         Assert.Equal("actor.walk", definition.Key);
-        Assert.Equal("actor.walk", definition.NextCycleKey);
+        Assert.DoesNotContain("NextCycleKey", json);
         Assert.Equal(2, definition.Frames.Count);
 
         original.Dispose();
@@ -73,7 +102,6 @@ public sealed class AnimationGaniTests : IDisposable
         Assert.Equal(0.125, restored.ThrottleTime);
         Assert.Equal(CycleType.PingPong, restored.Sequence.SequenceCycleType);
         Assert.True(restored.HideTileOnCycleEnd);
-        Assert.Same(restored, restored.NextCycle);
         Assert.Equal(2, restored.Sequence.FrameCount);
         Assert.Equal(sheet.Name, restored.Sequence[0].Tilesheet.Name);
         Assert.Equal(1, restored.Sequence[1].XTile);
@@ -225,7 +253,6 @@ public sealed class AnimationGaniTests : IDisposable
         Assert.Equal(CycleType.Repeating, cycle.Sequence.SequenceCycleType);
         Assert.Single(cycle.Sequence.FrameList);
         Assert.Same(sheet, cycle.Sequence[0].Tilesheet);
-        Assert.Same(cycle, cycle.NextCycle);
     }
 
     /// <summary>

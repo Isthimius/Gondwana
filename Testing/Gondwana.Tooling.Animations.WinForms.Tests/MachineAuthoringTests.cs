@@ -109,7 +109,7 @@ public sealed partial class AnimationEditorTests
     [InlineData(false)]
     [InlineData(true)]
     public void MachineTreeSharesCycleIconsAndCanvasAndAcceptsAnUndoableDrop(bool packed) =>
-        WithNextCycleEditor(packed, (editor, document) =>
+        WithAnimationSources(packed, (editor, document) =>
         {
             foreach (var definition in document.Definitions)
                 definition.ThrottleTime = 1;
@@ -187,7 +187,7 @@ public sealed partial class AnimationEditorTests
 
     [Fact]
     public void ExternalMachineCyclePreviewsItsOwnArtworkWithoutSwitchingTheEditedDefinition() =>
-        WithNextCycleEditor(false, (editor, document) =>
+        WithAnimationSources(false, (editor, document) =>
         {
             var edited = document.Definition;
             var cycle = new AnimationDefinition

@@ -54,7 +54,7 @@ public sealed partial class SemanticAssetPackTests
         Content(true, false);
         var path = Path.Combine(Source, "cycles.gani");
         var document = AnimationDefinitionSerializer.Instance.LoadDocument(path);
-        document.Definitions[0].NextCycleKey = "missing-cycle";
+        document.AnimationSources.Add(AnimationCycleSourceDefinition.Loose("missing-cycle", "missing-cycle.gani"));
         document.Definitions[1].Frames[0].XTile = 999;
         File.WriteAllText(path, AnimationDefinitionSerializer.Instance.ToDocumentJson(document));
         File.WriteAllText(Path.Combine(Source, "broken.gspr"), "not JSON");
@@ -138,21 +138,6 @@ public sealed partial class SemanticAssetPackTests
         Assert.Contains("Invalid entry format", error);
     }
 
-    /// <summary>Indexes case-insensitive cycle identities while preserving missing and ambiguous link diagnostics.</summary>
-    [Fact]
-    public void ProjectDiagnosticsReportsAmbiguousNextCycle()
-    {
-        Content(true, false);
-        var path = Path.Combine(Source, "cycles.gani");
-        var document = AnimationDefinitionSerializer.Instance.LoadDocument(path);
-        document.Definitions[0].NextCycleKey = "WALK1";
-        File.WriteAllText(path, AnimationDefinitionSerializer.Instance.ToDocumentJson(document));
-        var duplicate = Path.Combine(Source, "duplicate.gani");
-        File.WriteAllText(duplicate, AnimationDefinitionSerializer.Instance.ToJson(document.Definitions[1]));
-        var report = ProjectContentDiagnostics.Scan(Source);
-        Assert.Contains(report.Problems, p => p.Kind == ReferenceProblemKind.Ambiguous && p.Message.Contains("WALK1"));
-    }
-
     /// <summary>Checks only the selected document and reachable definitions while retaining the scope inventory.</summary>
     [Fact]
     public void TargetDiagnosticsTraverseDependenciesButIgnoreUnrelatedDefinitionErrors()
@@ -179,20 +164,24 @@ public sealed partial class SemanticAssetPackTests
     }
 
     [Fact]
-    public void TargetDiagnosticsFollowNextCycleAcrossFilesWithoutRepeatingDocuments()
+    public void TargetDiagnosticsFollowSharedAnimationSourcesAcrossFiles()
     {
         Content(true, false);
         string path = Path.Combine(Source, "cycles.gani");
         var original = AnimationDefinitionSerializer.Instance.LoadDocument(path);
-        File.WriteAllText(path, AnimationDefinitionSerializer.Instance.ToJson(original.Definitions[0]));
+        AnimationDefinitionSerializer.Instance.SaveDocument(path, new()
+        {
+            Definitions = [original.Definitions[0]],
+            AnimationSources = [AnimationCycleSourceDefinition.Loose(original.Definitions[1].Key, "next.gani")]
+        });
         File.WriteAllText(Path.Combine(Source, "next.gani"), AnimationDefinitionSerializer.Instance.ToJson(original.Definitions[1]));
         var report = ProjectContentDiagnostics.ScanTarget(Source, new(AssetTypes.AnimationDefinition, path));
         Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Problems.Select(p => p.Message)));
         Assert.Equal(3, report.CheckedDocumentCount);
-        original.Definitions[1].NextCycleKey = "missing-next";
+        original.Definitions[1].Frames[0].XTile = 999;
         File.WriteAllText(Path.Combine(Source, "next.gani"), AnimationDefinitionSerializer.Instance.ToJson(original.Definitions[1]));
         report = ProjectContentDiagnostics.ScanTarget(Source, new(AssetTypes.AnimationDefinition, path));
-        Assert.Contains(report.Problems, p => p.Message.Contains("missing-next"));
+        Assert.Contains(report.Problems, p => p.Message.Contains("outside tilesheet"));
     }
 
     [Fact]

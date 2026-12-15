@@ -46,6 +46,7 @@ public sealed partial class AnimationDefinitionSerializer
             if (root.GetValue("StateMachines", StringComparison.OrdinalIgnoreCase) is not null)
                 throw new InvalidDataException("GANI StateMachines must be declared alongside a Definitions array.");
 
+            CheckRetiredCycleLink(root);
             return new()
             {
                 Definitions = DefinitionDocumentJson.Read<AnimationDefinition>(
@@ -85,6 +86,12 @@ public sealed partial class AnimationDefinitionSerializer
             DefinitionDocumentJson.Check(stateMachines, machine => machine.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
         }
 
+        if (definitions[0].Value is JArray cycles)
+        {
+            foreach (var cycle in cycles.OfType<JObject>())
+                CheckRetiredCycleLink(cycle);
+        }
+
         var membersOnly = new JObject(new JProperty("Definitions", definitions[0].Value.DeepClone()));
         var members = DefinitionDocumentJson.Read<AnimationDefinition>(
             membersOnly.ToString(), member => ParseDefinition(member, null, runtimeOnly),
@@ -121,6 +128,22 @@ public sealed partial class AnimationDefinitionSerializer
         }
 
         return new() { Definitions = members, AnimationSources = shared, StateMachines = stateMachines };
+    }
+
+    private static void CheckRetiredCycleLink(JObject cycle)
+    {
+        var next = cycle.GetValue("NextCycleKey", StringComparison.OrdinalIgnoreCase);
+        if (next is null || next.Type == JTokenType.Null)
+            return;
+
+        var key = (string?)cycle.GetValue("Key", StringComparison.OrdinalIgnoreCase);
+        if (next.Type == JTokenType.String && (string.IsNullOrWhiteSpace((string?)next) ||
+            string.Equals((string?)next, key, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        throw new InvalidDataException(
+            $"GANI cycle '{key}' uses the retired NextCycleKey '{next}'. " +
+            "Remove the link and use an OnCycleEnd sprite state transition or handle Animator.Stopped in code.");
     }
 
     /// <summary>Serializes a complete document, omitting redundant physical self-origin paths.</summary>
@@ -570,10 +593,13 @@ public sealed partial class AnimationDefinitionSerializer
         try
         {
             foreach (var definition in document.Definitions)
-                created.Add(MaterializeCycle(definition));
+            {
+                var cycle = MaterializeCycle(definition);
+                created.Add(cycle);
 
-            for (int i = 0; i < created.Count; i++)
-                ApplyNextCycle(created[i], document.Definitions[i], trackProvenance: trackProvenance);
+                if (trackProvenance)
+                    CaptureProvenance(cycle, definition);
+            }
 
             // Resolve all local and previously registered external cycles before publishing any machine.
             var machines = document.StateMachines.Select(definition => new AnimationStateMachine(definition)

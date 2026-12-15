@@ -5,7 +5,7 @@ using Gondwana.Tooling.Animations.Editing;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
-internal sealed partial class AnimationPropertyAdapter
+internal sealed class AnimationPropertyAdapter
 {
     private readonly AnimationDocument _document;
 
@@ -69,34 +69,6 @@ internal sealed partial class AnimationPropertyAdapter
             _document.Definition.HideTileOnCycleEnd,
             value,
             v => _document.Definition.HideTileOnCycleEnd = v);
-    }
-
-    /// <summary>Gets or sets the cycle to transition to; blank input clears the key, other input is trimmed, and changes mark the document dirty.</summary>
-    [Category("Playback")]
-    [DisplayName("Next cycle key")]
-    [Description("Optional cycle key to transition to when this cycle completes. Empty means self.")]
-    public string NextCycleKey
-    {
-        get => _document.Definition.NextCycleKey ?? string.Empty;
-        set
-        {
-            var normalized = string.IsNullOrWhiteSpace(value)
-                ? null
-                : value.Trim();
-
-            if (string.Equals(
-                    _document.Definition.NextCycleKey,
-                    normalized,
-                    StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            _document.Edit(
-                _document.Definition,
-                "Change next cycle key",
-                () => _document.Definition.NextCycleKey = normalized);
-        }
     }
 
     /// <summary>Gets the provenance kind of the selected animation definition as display text.</summary>

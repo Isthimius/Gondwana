@@ -10,7 +10,7 @@ namespace Gondwana.Serialization;
 /// <summary>Transforms complete native documents without file, archive, or registry mutations.</summary>
 /// <remarks>
 /// Returned documents are independent authoring copies without load stamps: only loading committed
-/// content establishes provenance for the new physical source. Logical selectors and NextCycleKey are unchanged.
+/// content establishes provenance for the new physical source. Logical selectors retain their identities.
 /// </remarks>
 public static class DefinitionReferenceRelocator
 {

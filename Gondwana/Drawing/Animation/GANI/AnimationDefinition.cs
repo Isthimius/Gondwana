@@ -34,12 +34,6 @@ public sealed class AnimationDefinition
     public bool HideTileOnCycleEnd { get; set; }
 
     /// <summary>
-    /// Gets or sets the key of the cycle to transition to when this cycle ends.
-    /// A null or empty value uses the runtime default of transitioning to this cycle.
-    /// </summary>
-    public string? NextCycleKey { get; set; }
-
-    /// <summary>
     /// Gets or sets authoring-time locations for logical GTS dependencies used by this animation.
     /// Runtime materialization still resolves frames through the registered tilesheet name.
     /// </summary>

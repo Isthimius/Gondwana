@@ -42,8 +42,6 @@ public sealed class ProjectContentDiagnostics
     private readonly List<ReferenceScanProblem> _problems = [];
     private readonly Dictionary<string, PackDefinitionDocument> _parsed = new(StringComparer.Ordinal);
 
-    private Dictionary<string, List<DefinitionReferenceDiscovery.Content>>? _cycles;
-    private readonly Dictionary<string, Lazy<bool>> _validatedCycles = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Document, string Selector), Dictionary<string, (long Columns, long Rows)>> _regionGrids = new();
 
     private ProjectContentDiagnostics()
@@ -117,8 +115,7 @@ public sealed class ProjectContentDiagnostics
         DefinitionReferenceDiscovery scan,
         DefinitionReferenceDiscovery.Content content,
         int referenceStart,
-        CancellationToken cancellation,
-        Action<DefinitionReferenceDiscovery.Content>? visitDependency = null)
+        CancellationToken cancellation)
     {
         if (content.Document is null)
             return;
@@ -150,13 +147,6 @@ public sealed class ProjectContentDiagnostics
                         CheckImage(scan, content.Location, sheet, images.GetValueOrDefault(identity));
                         break;
                     case AnimationDefinition animation:
-                        if (!string.IsNullOrWhiteSpace(animation.NextCycleKey) &&
-                            !(content.Document.SharedAnimationSources?.Any(source => StringComparer.OrdinalIgnoreCase.Equals(source.AnimationKey, animation.NextCycleKey)) ?? false) &&
-                            !StringComparer.OrdinalIgnoreCase.Equals(animation.NextCycleKey, animation.Key))
-                        {
-                            CheckNextCycle(scan, animation.NextCycleKey, cancellation, visitDependency);
-                        }
-
                         foreach (var frame in animation.Frames)
                         {
                             cancellation.ThrowIfCancellationRequested();
@@ -283,77 +273,6 @@ public sealed class ProjectContentDiagnostics
 
         _regionGrids.Add(key, regions);
         return regions;
-    }
-
-    private void CheckNextCycle(
-        DefinitionReferenceDiscovery scan,
-        string selector,
-        CancellationToken cancellation,
-        Action<DefinitionReferenceDiscovery.Content>? visitDependency)
-    {
-        _cycles ??= BuildCycleIndex(scan, cancellation);
-
-        if (!_cycles.TryGetValue(selector, out var matches) || matches.Count != 1)
-        {
-            int count = matches?.Count ?? 0;
-            throw new ReferenceInspectionException(
-                count == 0 ? ReferenceProblemKind.Missing : ReferenceProblemKind.Ambiguous,
-                $"Logical {AssetTypes.AnimationDefinition} '{selector}' has {count} matching documents in scope; author an explicit physical source.");
-        }
-
-        var target = matches[0];
-        visitDependency?.Invoke(target);
-        var key = DefinitionReferenceDiscovery.Key(target.Location);
-
-        if (!_validatedCycles.TryGetValue(key, out var validation))
-        {
-            validation = new Lazy<bool>(() =>
-            {
-                ReadDocument(target).Validate(target.Location.ToString());
-                return true;
-            });
-            _validatedCycles.Add(key, validation);
-        }
-
-        _ = validation.Value;
-    }
-
-    private Dictionary<string, List<DefinitionReferenceDiscovery.Content>> BuildCycleIndex(
-        DefinitionReferenceDiscovery scan,
-        CancellationToken cancellation)
-    {
-        var index = new Dictionary<string, List<DefinitionReferenceDiscovery.Content>>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var key in scan.Included)
-        {
-            cancellation.ThrowIfCancellationRequested();
-            var content = scan.Contents[key];
-
-            if (content.Location.AssetType != AssetTypes.AnimationDefinition)
-                continue;
-
-            try
-            {
-                foreach (var (identity, _) in ReadDocument(content).Members().Where(member => member.Member is AnimationDefinition))
-                {
-                    cancellation.ThrowIfCancellationRequested();
-
-                    if (!index.TryGetValue(identity, out var matches))
-                    {
-                        matches = [];
-                        index.Add(identity, matches);
-                    }
-
-                    matches.Add(content);
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // The regular document scan reports malformed input at its physical location.
-            }
-        }
-
-        return index;
     }
 
     private PackDefinitionDocument ReadDocument(DefinitionReferenceDiscovery.Content content)

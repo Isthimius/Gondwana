@@ -93,7 +93,7 @@ Saving writes every member, and Save As rebases references for every member with
 modifying unrelated content. At least one member remains in an editable session.
 
 Use `AnimationDefinitionSerializer.Instance.LoadAllCycles` to materialize every member.
-All cycles are created before next-cycle links are wired, including mutual references.
+The loader registers the document’s cycles before resolving its sprite state machines.
 
 Load-all operations roll back newly created runtime content if a member fails.
 For physical packaging, export, move, and deletion workflows, see [Assets Files](Assets-Files). These operations preserve logical member identities; [Reference Relocation](Reference-Relocation) describes scope and safety guarantees.
@@ -136,7 +136,7 @@ and follows the same definition-file approach used by GTS and GSCN.
 - [Example](#example)
 - [Loading and saving](#loading-and-saving)
 - [Runtime materialization](#runtime-materialization)
-- [Next-cycle transitions](#next-cycle-transitions)
+- [Migrating older cycles](#migrating-older-cycles)
 - [Optional sprite state machines](#optional-sprite-state-machines)
 - [Validation](#validation)
 - [Packed GANI definitions](#packed-gani-definitions)
@@ -299,7 +299,6 @@ Its persistent fields are:
 | `ThrottleTime` | Seconds between frame transitions |
 | `CycleType` | `Simple`, `Repeating`, or `PingPong` |
 | `HideTileOnCycleEnd` | Runtime cycle behavior flag |
-| `NextCycleKey` | Optional key for the follow-on cycle |
 | `TilesheetSources` | Optional authoring-time locations for logical GTS dependencies |
 | `Frames` | Ordered lightweight GTS frame references |
 | `Source` | Definition provenance |
@@ -337,7 +336,6 @@ A repeating water animation could be written as:
   "ThrottleTime": 0.18,
   "CycleType": "Repeating",
   "HideTileOnCycleEnd": false,
-  "NextCycleKey": "world.water",
   "TilesheetSources": [
     {
       "Tilesheet": "world",
@@ -441,7 +439,6 @@ Materialization:
 2. resolves each logical frame reference through `TilesheetRegistry`
 3. builds a runtime `FrameSequence`
 4. creates/registers the `Cycle`
-5. resolves its follow-on cycle
 
 A missing tilesheet, missing region, or out-of-range frame coordinate fails with an `InvalidDataException` rather than silently substituting another frame.
 
@@ -449,36 +446,11 @@ A missing tilesheet, missing region, or out-of-range frame coordinate fails with
 
 ---
 
-## Next-cycle transitions
+## Migrating older cycles
 
-`Cycle.NextCycle` is represented by logical identity:
+A standalone Simple cycle finishes on its last frame. Repeating and PingPong cycles keep playing. A sprite that should return from `attack` to `idle` can declare an **OnCycleEnd** transition between those states. For a plain tile, handle `Animator.Stopped` and start the desired cycle when `StopReason` is `Completed`.
 
-```json
-"NextCycleKey": "actor.idle"
-```
-
-rather than by serializing another `Cycle` object.
-
-That allows definitions such as:
-
-```text
-actor.attack.gani
-        |
-        +---- NextCycleKey: actor.idle
-                            |
-                            v
-                     actor.idle.gani
-```
-
-For standalone `ToCycle` / `LoadCycle` calls, a different `NextCycleKey` must already be registered.
-
-`LoadAllCycles` and `ToAllCycles` materialize all members of an animation document before resolving next-cycle links. That permits circular definition relationships such as:
-
-```text
-idle -> blink -> idle
-```
-
-If `NextCycleKey` is omitted or empty, GANI uses the normal runtime default and points the cycle back to itself.
+Older GANI files with a missing, blank, or self-referencing `NextCycleKey` load normally. Saving omits the field. A link to a different cycle produces a load error naming the link. Remove the field after moving its behavior to the sprite state machine or game code.
 
 ---
 
@@ -517,7 +489,7 @@ rooster.BindStateMachine(movement);
 rooster.StateMachine!.SetBoolean("moving", true);
 ```
 
-A machine takes effect when bound to a `Sprite`. Fixed `SceneLayerTile` cells and unbound sprites continue to play cycles with the base `Tile` animator, including `NextCycleKey` chains. Game code can construct the same machine, cycles and sprite entirely in memory. [Code-first example](Tile-Animation#code-first-sprite-state-machines)
+A machine takes effect when bound to a `Sprite`. Fixed `SceneLayerTile` cells and unbound sprites continue to play cycles with the base `Tile` animator. Game code can construct the same machine, cycles and sprite entirely in memory. [Code-first example](Tile-Animation#code-first-sprite-state-machines)
 
 Use `LoadDocument` and `SaveDocument` to edit or relocate the complete document. The cycle-only `Save` and `SaveAll` APIs reject writes that would discard machine definitions. The Studio and standalone cycle editors preserve machine data when editing cycles.
 
@@ -605,7 +577,6 @@ Animation
 │   ├── GTS frame reference
 │   ├── GTS frame reference
 │   └── ...
-├── Next cycle
 └── Preview
 ```
 
@@ -613,18 +584,13 @@ The editor can validate and save the definition without needing to serialize a l
 
 ### Animation and frame inspectors
 
-The **Animation** pane edits the selected definition. **Next cycle key** uses the
-image-and-text dropdown for sibling cycles and shared external animation sources.
+The **Animation** pane edits the selected cycle’s timing and playback properties.
 In the **Animations** tab beside **Tilesheets**, single-click a member under
 `filename.gani (self)` to select its definition, or double-click an external GANI
 member to open its source. Add loose GANI files or typed GANI members from a GAF.
 The physical GANI document owns a single top-level `AnimationSources` collection
 shared by **all** definitions in that file; selecting, adding or deleting a cycle does
-not copy or remove these external references. Each cycle shows its own first-frame
-thumbnail when available. Choose
-**(self)** or clear the field for the default self link. Manual keys remain supported
-for cycles registered elsewhere by the game; an unresolved or ambiguous local key
-stays visible without borrowing an unrelated animation's thumbnail.
+not copy or remove these external references.
 
 The **Frame** pane follows the source frame being inspected or played. During a machine preview, the frame selection stays with the cycle being edited. Its fields
 are grouped under Definition, Region, Coordinates, Geometry, Collision and Mask,

@@ -231,7 +231,7 @@ internal sealed class MachinePreviewSession : IDisposable
                     ShowUnavailable($"Cannot play transition cycle '{key}'. Check the frame timing.");
             }
         }
-        catch (Exception ex) when (AnimationNextCyclePropertySource.IsPreviewException(ex))
+        catch (Exception ex) when (AnimationEditorControl.IsPreviewException(ex))
         {
             ShowUnavailable(ex.Message);
         }

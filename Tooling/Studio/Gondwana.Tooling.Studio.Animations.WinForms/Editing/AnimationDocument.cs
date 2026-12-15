@@ -192,7 +192,7 @@ public sealed partial class AnimationDocument
         return true;
     }
 
-    /// <summary>Registers an external GANI member for the selected definition's next-cycle picker.</summary>
+    /// <summary>Registers an external GANI member for the document's shared animation sources.</summary>
     public bool AddAnimationSource(string key, AuthoringResource resource)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -223,7 +223,7 @@ public sealed partial class AnimationDocument
         return true;
     }
 
-    /// <summary>Removes a source without changing the logical next-cycle key.</summary>
+    /// <summary>Removes a shared animation source.</summary>
     public bool RemoveAnimationSource(AnimationCycleSourceDefinition source) =>
         History.Remove("Remove animation source", _animationSources, source);
 

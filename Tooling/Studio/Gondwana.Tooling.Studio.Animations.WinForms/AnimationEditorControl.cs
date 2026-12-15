@@ -370,7 +370,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     /// <remarks>Also clears a cache supplied by the host. Does not save or change the authoring document.</remarks>
     public void ReloadSources()
     {
-        ClearNextCycleProperties();
         _animationSourceDirectory = null;
         _packages.Clear();
         _preview.ClearSourceFrame();
@@ -597,7 +596,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         var localCycleKeys = Document.Definitions.Select(member => member.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         lines.AddRange(_animationSources.Where(source => localCycleKeys.Contains(source.Reference.AnimationKey))
             .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}' in '{source.SourceText}' " +
-                              "duplicates a cycle in this GANI. The local cycle takes precedence in Next cycle key; " +
+                              "duplicates a cycle in this GANI; " +
                               "rename the external key to reference it separately."));
 
         for (int i = 0; i < Definition.Frames.Count; i++)
@@ -1001,7 +1000,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
             return;
 
-        ClearNextCycleProperties();
         _sourceBrowser.ShowRegion(null);
 
         foreach (var source in _sources)
@@ -1063,7 +1061,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void RefreshFrameList()
     {
-        RefreshNextCycleProperties();
+        RefreshAnimationSources();
         int selected = _frames.SelectedIndices.Count == 1
             ? _frames.SelectedIndices[0]
             : -1;
@@ -1303,7 +1301,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         {
             Document.Changed -= DocumentChanged;
             EndPreviewSession();
-            ClearNextCycleProperties();
 
             _sourceBrowser.ShowRegion(null);
 

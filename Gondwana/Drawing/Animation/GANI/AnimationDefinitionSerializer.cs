@@ -136,7 +136,6 @@ public sealed partial class AnimationDefinitionSerializer
             ThrottleTime = cycle.ThrottleTime,
             CycleType = cycle.Sequence.SequenceCycleType,
             HideTileOnCycleEnd = cycle.HideTileOnCycleEnd,
-            NextCycleKey = cycle.NextCycle?.CycleKey,
             Frames = cycle.Sequence.FrameList
                 .Select((frame, index) =>
                 {
@@ -184,8 +183,6 @@ public sealed partial class AnimationDefinitionSerializer
     /// <summary>
     /// Materializes and registers a runtime cycle from a GANI definition.
     /// Referenced tilesheets must already be registered.
-    /// Referenced next cycles must already be registered unless the definition
-    /// transitions to itself.
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The resulting cycle.</returns>
@@ -206,7 +203,9 @@ public sealed partial class AnimationDefinitionSerializer
 
         try
         {
-            ApplyNextCycle(cycle, definition, trackProvenance: trackProvenance);
+            if (trackProvenance)
+                CaptureProvenance(cycle, definition);
+
             return cycle;
         }
         catch
@@ -281,37 +280,6 @@ public sealed partial class AnimationDefinitionSerializer
             definition.ThrottleTime,
             definition.Key,
             definition.HideTileOnCycleEnd);
-    }
-
-    internal void ApplyNextCycle(
-        Cycle cycle,
-        AnimationDefinition definition,
-        bool trackProvenance = true)
-    {
-        ArgumentNullException.ThrowIfNull(cycle);
-        ArgumentNullException.ThrowIfNull(definition);
-
-        if (string.IsNullOrWhiteSpace(definition.NextCycleKey) ||
-            string.Equals(
-                definition.NextCycleKey,
-                cycle.CycleKey,
-                StringComparison.OrdinalIgnoreCase))
-        {
-            cycle.NextCycle = cycle;
-            if (trackProvenance)
-                CaptureProvenance(cycle, definition);
-            return;
-        }
-
-        if (!AnimationManager.Instance.TryGetRegisteredCycle(definition.NextCycleKey, out var nextCycle))
-        {
-            throw new InvalidDataException(
-                $"GANI animation '{definition.Key}' references next cycle '{definition.NextCycleKey}', but it is not registered.");
-        }
-
-        cycle.NextCycle = nextCycle;
-        if (trackProvenance)
-            CaptureProvenance(cycle, definition);
     }
 
     private void CaptureProvenance(Cycle cycle, AnimationDefinition definition) =>

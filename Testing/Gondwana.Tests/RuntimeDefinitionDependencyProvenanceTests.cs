@@ -203,7 +203,7 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
     }
 
     [Fact]
-    public void FromScene_ExportsIndirectNextCycleSourceAndDeduplicatesLoops()
+    public void FromScene_ExportsBothAssignedSourcesAndDeduplicatesRepeatedTiles()
     {
         using var sheet = NewSheet();
         var firstKey = $"scene.first.{Guid.NewGuid():N}";
@@ -213,8 +213,6 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
 
         using var first = new Cycle(new FrameSequence([sheet.GetFrame(0, 0)]), 0.1, firstKey);
         using var next = new Cycle(new FrameSequence([sheet.GetFrame(1, 0)]), 0.1, nextKey);
-        first.NextCycle = next;
-        next.NextCycle = first; // An intentional cycle must not recurse indefinitely.
 
         first.DefinitionProvenance = DefinitionProvenance.Capture(
             firstPath,
@@ -233,16 +231,16 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
         using var scene = new Scene();
 
         var layer = scene.AddLayer(
-            2,
+            3,
             1,
             16,
             16);
 
-        foreach (var tile in new[] { layer[0, 0]!, layer[1, 0]! })
+        foreach (var tile in new[] { layer[0, 0]!, layer[1, 0]!, layer[2, 0]! })
         {
             tile.CurrentFrame = sheet.GetFrame(0, 0);
             tile.EnableAnimator = true;
-            tile.TileAnimator.SetCurrentCycle(firstKey);
+            tile.TileAnimator.SetCurrentCycle(tile == layer[2, 0] ? nextKey : firstKey);
         }
 
         var definition = SceneDefinitionSerializer.Instance.FromScene(scene);
@@ -252,18 +250,18 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
             firstPath,
             Assert.Single(definition.AnimationSources, source => source.AnimationKey == firstKey).GaniPath);
 
-        var indirect = Assert.Single(definition.AnimationSources, source => source.AnimationKey == nextKey);
-        Assert.Equal(SceneAnimationSourceKind.PackedDefinitionFile, indirect.Kind);
-        Assert.Equal(nextArchive, indirect.AssetsFilePath);
-        Assert.Equal("next-cycle", indirect.AssetEntryName);
+        var packed = Assert.Single(definition.AnimationSources, source => source.AnimationKey == nextKey);
+        Assert.Equal(SceneAnimationSourceKind.PackedDefinitionFile, packed.Kind);
+        Assert.Equal(nextArchive, packed.AssetsFilePath);
+        Assert.Equal("next-cycle", packed.AssetEntryName);
 
-        Assert.DoesNotContain(
+        Assert.Contains(
             definition.Layers.SelectMany(layer => layer.Tiles),
             tile => tile.AnimationKey == nextKey);
     }
 
     [Fact]
-    public void ScenePlacementOverrideExportsIndirectNextCycleSource()
+    public void ScenePlacementExportsOnlyItsAssignedAnimationSource()
     {
         using var sheet = NewSheet();
         var firstKey = $"sprites.first.{Guid.NewGuid():N}";
@@ -273,7 +271,6 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
 
         using var first = new Cycle(new FrameSequence([sheet.GetFrame(0, 0)]), 0.1, firstKey);
         using var next = new Cycle(new FrameSequence([sheet.GetFrame(1, 0)]), 0.1, nextKey);
-        first.NextCycle = next;
 
         first.DefinitionProvenance = DefinitionProvenance.Capture(
             firstPath,
@@ -309,15 +306,13 @@ public sealed class RuntimeDefinitionDependencyProvenanceTests : IDisposable
         {
             sprite.TileAnimator.SetCurrentCycle(firstKey);
             var definition = SceneDefinitionSerializer.Instance.FromScene(scene);
-            Assert.Equal(2, definition.AnimationSources.Count);
+            Assert.Single(definition.AnimationSources);
 
             Assert.Equal(
                 firstPath,
                 Assert.Single(definition.AnimationSources, source => source.AnimationKey == firstKey).GaniPath);
 
-            Assert.Equal(
-                nextPath,
-                Assert.Single(definition.AnimationSources, source => source.AnimationKey == nextKey).GaniPath);
+            Assert.DoesNotContain(definition.AnimationSources, source => source.AnimationKey == nextKey);
 
             var placement = Assert.Single(definition.Layers.SelectMany(member => member.Sprites));
             Assert.Equal(template.Key, placement.TemplateKey);

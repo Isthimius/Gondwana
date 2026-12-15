@@ -288,26 +288,20 @@ public sealed partial class ViewerTests : IDisposable
             Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath)).Message);
     }
 
-    /// <summary>
-    /// Verifies cross cycle links are wired after registration.
-    /// </summary>
     [Fact]
-    public void CrossCycleLinksAreWiredAfterRegistration()
+    public void SceneViewerRegistersBothDeclaredAnimationSources()
     {
         WriteContent();
-        var first = AnimationDefinitionSerializer.Instance.Load(Path.Combine(_directory, "animation.gani"));
-        first.NextCycleKey = "return";
-        AnimationDefinitionSerializer.Instance.Save(Path.Combine(_directory, "animation.gani"), first);
-        first.Key = "return";
-        first.NextCycleKey = "walk";
-        AnimationDefinitionSerializer.Instance.Save(Path.Combine(_directory, "return.gani"), first);
+        var cycle = AnimationDefinitionSerializer.Instance.Load(Path.Combine(_directory, "animation.gani"));
+        cycle.Key = "return";
+        AnimationDefinitionSerializer.Instance.Save(Path.Combine(_directory, "return.gani"), cycle);
         var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
         definition.AnimationSources.Add(SceneAnimationSourceDefinition.Loose("return", "return.gani"));
         SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
+
         using var scene = new ViewerSceneLoader().Load(ScenePath);
-        var cycle = Assert.Single(AnimationManager.Instance.GetCycles(), candidate => candidate.CycleKey == "walk");
-        Assert.Equal("return", cycle.NextCycle.CycleKey);
-        Assert.Same(cycle, cycle.NextCycle.NextCycle);
+        Assert.Contains(AnimationManager.Instance.GetCycles(), item => item.CycleKey == "walk");
+        Assert.Contains(AnimationManager.Instance.GetCycles(), item => item.CycleKey == "return");
     }
 
     /// <summary>

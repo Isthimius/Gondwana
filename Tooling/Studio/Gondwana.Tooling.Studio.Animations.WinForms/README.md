@@ -61,18 +61,9 @@ The **State machines** pane lists each machine with the cycles used by its state
   for **every** Definition. Removing an animation source affects the shared document list;
   Remove cannot delete local members. Add a loose GANI file, pick a member from a GAF,
   or drag an animation from the Working Directory.
-- **Animation** edits the GANI key, throttle, cycle type, hide-on-end flag and
-  next-cycle key. Throttle time accepts non-negative decimal seconds; clearing the
-  field automatically sets it to 0 rather than storing null. **Next cycle key** offers an image-and-text dropdown of the current
-  document's animations and its declared animation sources, with a first-frame thumbnail in the list and selected value.
-  Clear the key or choose **(self)** to retain the existing self behavior; the empty value
-  displays as `(self)` beside its thumbnail. A literal cycle key named `(self)` is displayed
-  and entered as `"(self)"` to distinguish it from the empty value. Keys can still be entered
-  manually, including references resolved by the game at runtime. When an external source
-  duplicates a key defined in this document, the local member stays selectable and Validation
-  warns that the external key must be renamed to target it separately. Paths outside the
-  Working Directory are supported; missing or ambiguous matches remain visible without a
-  misleading thumbnail.
+- **Animation** edits the GANI key, throttle, cycle type and hide-on-end flag.
+  Throttle time accepts non-negative decimal seconds. Clearing it sets it to zero.
+  The **State machines** pane configures transitions between a sprite’s states.
 - **Play/Pause**, **Restart**, and **Step** preview the current sequence. Fit, 1x, 2x
   and 4x preview scales use nearest-neighbor sampling.
 - **Overlays** in Preview shares the GTS frame legend, visibility toggles, and color

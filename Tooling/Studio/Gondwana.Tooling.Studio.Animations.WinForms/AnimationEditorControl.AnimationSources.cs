@@ -108,13 +108,13 @@ public sealed partial class AnimationEditorControl
         {
             AddAnimationSources(dialog.FileNames);
         }
-        catch (Exception ex) when (AnimationNextCyclePropertySource.IsPreviewException(ex))
+        catch (Exception ex) when (IsPreviewException(ex))
         {
             ShowError(ex);
         }
     }
 
-    /// <summary>Adds the members of loose GANI files to this document's shared next-cycle sources.</summary>
+    /// <summary>Adds the members of loose GANI files to this document's shared animation sources.</summary>
     public void AddAnimationSources(IEnumerable<string> paths)
     {
         using var edit = Document.History.BeginTransaction("Add animation sources");
@@ -186,6 +186,10 @@ public sealed partial class AnimationEditorControl
         }
     }
 
+    internal static bool IsPreviewException(Exception exception) => exception is IOException or InvalidDataException
+        or ArgumentException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException
+        or OperationCanceledException or System.Runtime.InteropServices.ExternalException;
+
     private void RefreshAnimationSources()
     {
         string selfSourceText = Document.PackedLocation is { } packed
@@ -224,7 +228,7 @@ public sealed partial class AnimationEditorControl
                 var error = matches.Length == 0 ? "Key not found" : "Ambiguous key";
                 return new AnimationSourceEntry(reference, resource, null, $"{error} in {resource.Path}.");
             }
-            catch (Exception ex) when (AnimationNextCyclePropertySource.IsPreviewException(ex))
+            catch (Exception ex) when (IsPreviewException(ex))
             {
                 return new AnimationSourceEntry(reference, resource, null, ex.Message);
             }

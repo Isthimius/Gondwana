@@ -248,7 +248,6 @@ public sealed partial class CompositionTests
         {
             "gts" => "Name",
             "gscn" => "ID",
-            "gani" => "NextCycleKey",
             "gspr" => "CollisionProfileName",
             _ => "Key"
         };

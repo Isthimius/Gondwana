@@ -147,7 +147,6 @@ public sealed partial class SemanticAssetPackTests : IDisposable
                 new()
                 {
                     Key = $"walk{i}",
-                    NextCycleKey = $"walk{(i + 1) % count}",
                     ThrottleTime = .2,
                     Frames = [new() { Tilesheet = $"terrain{i}" }]
                 });
@@ -274,14 +273,13 @@ public sealed partial class SemanticAssetPackTests : IDisposable
     }
 
     [Fact]
-    public void PackRewritesExternalNextCycleSourceToItsTypedEntry()
+    public void PackRewritesSharedAnimationSourceToItsTypedEntry()
     {
         Content(true, false);
         var serializer = AnimationDefinitionSerializer.Instance;
         var transition = new AnimationDefinition
         {
             Key = "transition",
-            NextCycleKey = "walk1",
             Frames = [new() { Tilesheet = "terrain0" }],
             TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("terrain0", "tiles.gts")]
         };
@@ -295,12 +293,12 @@ public sealed partial class SemanticAssetPackTests : IDisposable
 
         using var archive = AssetsFile.LoadOrCreate(Output);
         var savedDocument = serializer.LoadDocument(archive, "transition.gani");
-        var saved = Assert.Single(savedDocument.Definitions);
+        Assert.Equal("transition", Assert.Single(savedDocument.Definitions).Key);
         var source = Assert.Single(savedDocument.AnimationSources);
         Assert.Equal(AnimationCycleSourceKind.PackedDefinitionFile, source.Kind);
         Assert.Equal("cycles.gani", source.AssetEntryName);
         Assert.Equal(Output, Path.GetFullPath(source.AssetsFilePath!, Path.GetDirectoryName(Output)!));
-        Assert.Equal(saved.NextCycleKey, serializer.Load(archive, source.AssetEntryName!, source.AnimationKey).Key);
+        Assert.Equal("walk1", serializer.Load(archive, source.AssetEntryName!, source.AnimationKey).Key);
     }
 
     /// <summary>All five formats and every member materialize from the package without loose inputs.</summary>

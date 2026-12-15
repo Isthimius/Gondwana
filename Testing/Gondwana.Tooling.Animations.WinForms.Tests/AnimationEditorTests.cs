@@ -34,7 +34,6 @@ public sealed partial class AnimationEditorTests
             document.Definition.ThrottleTime = 0.125;
             document.Definition.CycleType = CycleType.PingPong;
             document.Definition.HideTileOnCycleEnd = true;
-            document.Definition.NextCycleKey = "actor.idle";
 
             document.Definition.Frames.Add(
                 new AnimationFrameDefinition
@@ -60,7 +59,6 @@ public sealed partial class AnimationEditorTests
             Assert.Equal(0.125, loaded.Definition.ThrottleTime);
             Assert.Equal(CycleType.PingPong, loaded.Definition.CycleType);
             Assert.True(loaded.Definition.HideTileOnCycleEnd);
-            Assert.Equal("actor.idle", loaded.Definition.NextCycleKey);
 
             var frame = Assert.Single(loaded.Definition.Frames);
             Assert.Equal("actors", frame.Tilesheet);
