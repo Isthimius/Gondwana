@@ -349,13 +349,15 @@ public sealed partial class AnimationEditorTests
                 States = [new() { Name = "attack1", AnimationKey = attack.Key }, new() { Name = "idle", AnimationKey = idle.Key }],
                 Transitions = [new() { From = "attack1", To = "idle", Timing = AnimationTransitionTiming.OnCycleEnd }]
             });
-            Application.DoEvents();
             document.History.ResetSaved();
+            Application.DoEvents();
             editor.ShowPane("State machines");
             var machines = Field<TreeView>(editor, "_machineTree");
             machines.SelectedNode = machines.Nodes["adventurer.movement"]!.Nodes[attack.Key];
             var session = Field<MachinePreviewSession>(editor, "_previewSession");
             var canvas = Field<AnimationPreviewControl>(editor, "_preview");
+            Assert.Same(attack, canvas.DisplayedAnimation);
+            Assert.True(canvas.IsPlaying);
             Assert.False(canvas.Advance());
             Application.DoEvents();
             Assert.Same(idle, canvas.DisplayedAnimation);
