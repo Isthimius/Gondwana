@@ -67,10 +67,10 @@ internal sealed class MachinePreviewSession : IDisposable
         _automatic.Tick += (_, _) => Advance(onlyCompletion: false);
     }
 
-    internal void Start(string? key, bool play)
+    internal void Start(string? key)
     {
         SelectedCycle = key;
-        _paused = !play || !_preview.Visible;
+        _paused = !_preview.Visible;
         var defaultState = Machine?.States.FirstOrDefault(state => Same(state.Name, Machine?.DefaultState));
         var state = defaultState;
 
@@ -194,7 +194,6 @@ internal sealed class MachinePreviewSession : IDisposable
 
     private void PlayCycle(string? key)
     {
-        _preview.Pause();
         DisplayedCycle = key;
         _status.Text = _current is not null ? $"{_current} · {key ?? "no cycle"}" :
             Machine is not null ? $"Transition clip · {key}" : key;
@@ -219,17 +218,11 @@ internal sealed class MachinePreviewSession : IDisposable
                 drawable.Add(source.Tilesheet, sheet);
             }
 
-            _preview.Configure(clip.Definition, frame => drawable.TryGetValue(frame.Tilesheet, out var source)
-                ? AnimationEditorControl.ResolveFrameArtwork(source, frame) : _fallback(frame), _current ?? key);
-            _preview.Restart();
+            _preview.StartCycle(clip.Definition, frame => drawable.TryGetValue(frame.Tilesheet, out var source)
+                ? AnimationEditorControl.ResolveFrameArtwork(source, frame) : _fallback(frame), _current ?? key, play: !_paused);
 
-            if (!_paused)
-            {
-                _preview.Play();
-
-                if (!_preview.IsPlaying && _transitionClip)
-                    ShowUnavailable($"Cannot play transition cycle '{key}'. Check the frame timing.");
-            }
+            if (!_paused && !_preview.IsPlaying && _transitionClip)
+                ShowUnavailable($"Cannot play transition cycle '{key}'. Check the frame timing.");
         }
         catch (Exception ex) when (AnimationEditorControl.IsPreviewException(ex))
         {

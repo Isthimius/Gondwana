@@ -119,6 +119,17 @@ internal sealed class AnimationPreviewControl : Control
         Invalidate();
     }
 
+    internal void StartCycle(AnimationDefinition definition, Func<AnimationFrameDefinition, FramePreview?> resolver,
+        string? captionPrefix, bool play)
+    {
+        Pause();
+        Configure(definition, resolver, captionPrefix);
+        Restart();
+
+        if (play)
+            Play();
+    }
+
     /// <summary>Pauses playback and displays a source frame independently of the animation frame index.</summary>
     /// <param name="preview">Borrowed preview data, or null for an unavailable frame.</param>
     /// <param name="caption">Text identifying the source selection.</param>

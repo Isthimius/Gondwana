@@ -217,11 +217,12 @@ public sealed partial class AnimationEditorControl
         }
 
         session.EvaluationChanged += UpdatePlaybackGlyph;
-        session.Start(key, play: machine is not null);
+        session.Start(key);
     }
 
     private void EndPreviewSession()
     {
+        _previewedLocalCycle = null;
         if (_previewSession is null)
             return;
 

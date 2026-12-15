@@ -66,7 +66,6 @@ public sealed partial class AnimationStateMachineTests : IDisposable
     {
         var rise = Cycle("rise", CycleType.Simple, 0, 1);
         rise.Frames[1].DurationSeconds = .3;
- "rest";
         var external = new AnimationDefinitionDocument
         {
             Definitions = [rise, Cycle("step", CycleType.Simple, 2)],
@@ -107,7 +106,6 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         };
         var walk = new Cycle(walkFrames, 0.1, "rooster.walk");
         var rise = new Cycle(new FrameSequence(_sheet.GetFrame(0, 0)), 0.1, "rooster.rise");
-         rest;
 
         var machine = new AnimationStateMachine(new AnimationStateMachineDefinition
         {

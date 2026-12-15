@@ -777,7 +777,13 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     {
         var bar = new PaneToolStrip("GaniPreviewToolbar");
 
-        EventHandler playbackChanged = (_, _) => UpdatePlaybackGlyph();
+        EventHandler playbackChanged = (_, _) =>
+        {
+            UpdatePlaybackGlyph();
+
+            if (_previewedLocalCycle is not null && !_preview.IsPlaying)
+                SyncPlayingFrame();
+        };
         _preview.PlaybackChanged += playbackChanged;
         _playButton.Disposed += (_, _) =>
         {
@@ -1032,7 +1038,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _animationDragHandle.Available = _previewSession is null && Document.Definitions.Count > 0;
 
         if (_previewSession is null)
-            _preview.Configure(Definition, ResolveFramePreview);
+            _preview.Configure(Definition, ResolveFramePreview, _previewedLocalCycle?.Key);
         else
             RefreshContextualPreview();
     }
@@ -1041,7 +1047,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     {
         int index = _preview.CurrentFrameIndex;
 
-        if (_previewSession is not null || _preview.IsShowingSourceFrame || IsDisposed || Disposing ||
+        // Keep continuous cycle previews off the property-grid rebuild path. Pause and Step still inspect the frame.
+        if (_previewSession is not null || (_previewedLocalCycle is not null && _preview.IsPlaying) ||
+            _preview.IsShowingSourceFrame || IsDisposed || Disposing ||
             index < 0 || index >= _frames.Items.Count)
             return;
 

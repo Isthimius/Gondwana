@@ -185,6 +185,61 @@ public sealed partial class AnimationEditorTests
             Assert.NotNull(machines.Nodes[0].Nodes["actor.walk"]);
         });
 
+    [Theory]
+    [InlineData(CycleType.Simple, 2, false)]
+    [InlineData(CycleType.Repeating, 0, true)]
+    [InlineData(CycleType.PingPong, 1, true)]
+    public void SelectingTheSameCycleFromEitherPaneStartsAtFrameOneAndUsesItsTraversal(
+        CycleType type, int finalIndex, bool keepsPlaying) =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var cycle = document.Definitions.Single(item => item.Key == "actor.idle");
+            cycle.CycleType = type;
+            cycle.ThrottleTime = 10;
+            cycle.Frames.Add(new() { Tilesheet = "test-sheet", RegionName = "walk", DurationSeconds = 5 });
+            cycle.Frames.Add(new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = 1 });
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement", DefaultState = "idle",
+                States = [new() { Name = "idle", AnimationKey = cycle.Key }]
+            });
+            Application.DoEvents();
+            document.History.ResetSaved();
+
+            var animations = Field<TreeView>(editor, "_animationSourceTree");
+            var machines = Field<TreeView>(editor, "_machineTree");
+            var canvas = Field<AnimationPreviewControl>(editor, "_preview");
+            editor.ShowPane("State machines");
+            machines.SelectedNode = machines.Nodes["movement"]!.Nodes[cycle.Key];
+            AssertTraversal();
+            Assert.True(canvas.Parent!.Controls.ContainsKey("GaniMachinePreviewToolbar"));
+
+            editor.ShowPane("Animations");
+            // The machine selection already synchronized the local tree. Click that same highlighted row.
+            var selected = animations.SelectedNode!;
+            Assert.Equal(cycle.Key, selected.Name);
+            typeof(TreeView).GetMethod("OnNodeMouseClick", PrivateInstance)!.Invoke(animations,
+                [new TreeNodeMouseClickEventArgs(selected, MouseButtons.Left, 1, 0, 0)]);
+            AssertTraversal();
+            Assert.False(canvas.Parent.Controls.ContainsKey("GaniMachinePreviewToolbar"));
+            Assert.NotNull(editor.CreateAnimationDrag());
+            Assert.False(document.IsDirty);
+
+            void AssertTraversal()
+            {
+                Assert.Same(cycle, Field<AnimationDefinition>(canvas, "_definition"));
+                Assert.True(canvas.IsPlaying);
+                Assert.Equal(0, canvas.CurrentFrameIndex);
+                Assert.True(canvas.Advance());
+                Assert.Equal(1, canvas.CurrentFrameIndex);
+                Assert.True(canvas.Advance());
+                Assert.Equal(2, canvas.CurrentFrameIndex);
+                Assert.Equal(keepsPlaying, canvas.Advance());
+                Assert.Equal(finalIndex, canvas.CurrentFrameIndex);
+                Assert.Equal(keepsPlaying, canvas.IsPlaying);
+            }
+        });
+
     [Fact]
     public void ExternalMachineCyclePreviewsItsOwnArtworkWithoutSwitchingTheEditedDefinition() =>
         WithAnimationSources(false, (editor, document) =>
@@ -236,6 +291,7 @@ public sealed partial class AnimationEditorTests
             {
                 var shown = Field<AnimationDefinition>(canvas, "_definition");
                 var resolve = Field<Func<AnimationFrameDefinition, FramePreview?>>(canvas, "_resolver");
+                Assert.True(canvas.IsPlaying);
                 Assert.Equal("other.slide", shown.Key);
                 var frame = Assert.Single(shown.Frames);
                 var preview = resolve(frame)!.Value;
@@ -261,7 +317,7 @@ public sealed partial class AnimationEditorTests
         host.Controls.Add(canvas);
         host.Show();
         using var preview = new MachinePreviewSession(canvas, machine, cycles, packages, _ => null);
-        preview.Start(null, play: true);
+        preview.Start(null);
         Assert.Equal("idle", Assert.Single(preview.Toolbar.Items.OfType<ToolStripComboBox>()).SelectedItem);
         preview.SelectState("walk");
         Assert.Equal("start", preview.DisplayedCycle);

@@ -592,7 +592,7 @@ The physical GANI document owns a single top-level `AnimationSources` collection
 shared by **all** definitions in that file; selecting, adding or deleting a cycle does
 not copy or remove these external references.
 
-The **Frame** pane follows the source frame being inspected or played. During a machine preview, the frame selection stays with the cycle being edited. Its fields
+Selecting a cycle in either **Animations** or **State machines** starts its preview at the first frame with the authored timing and cycle type. The **Frame** pane keeps the editing selection during playback. Pause or step a local animation to inspect its current frame. Its fields
 are grouped under Definition, Region, Coordinates, Geometry, Collision and Mask,
 using the same categories as the GTS inspectors. Expand compound values to inspect
 individual coordinates, edge insets or mask RGBA components. All inherited GTS values

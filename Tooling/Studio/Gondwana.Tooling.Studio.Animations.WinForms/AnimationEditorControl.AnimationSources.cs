@@ -41,6 +41,7 @@ public sealed partial class AnimationEditorControl
     private string[] _selfAnimationKeys = [];
     private string? _selfSourceText;
     private bool _rebuildingAnimationSourceTree;
+    private AnimationDefinition? _previewedLocalCycle;
 
     private void ConfigureAnimationSourceTree()
     {
@@ -74,8 +75,12 @@ public sealed partial class AnimationEditorControl
 
         if (node?.Tag is AnimationDefinition local)
         {
-            if (_previewSession is not null || !ReferenceEquals(Definition, local))
-                SelectDefinition(local);
+            if (ReferenceEquals(_previewedLocalCycle, local) && !_preview.IsShowingSourceFrame)
+                return;
+
+            SelectDefinition(local);
+            _previewedLocalCycle = local;
+            _preview.StartCycle(local, ResolveFramePreview, local.Key, play: _preview.Visible);
         }
         else if (node?.Tag is AnimationSourceEntry entry && !ReferenceEquals(entry, _externalPreview))
             PreviewExternalAnimation(entry);
