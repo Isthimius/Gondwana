@@ -113,7 +113,9 @@ public sealed partial class AnimationEditorControl
     {
         var seed = original ?? new AnimationStateMachineDefinition
         {
-            Key = "movement", DefaultState = "Idle", States = [new() { Name = "Idle" }]
+            Key = "movement",
+            DefaultState = "Idle",
+            States = [new() { Name = "Idle" }]
         };
         using var dialog = new MachineEditorDialog(seed, MachineCycles().Values.Select(c => c.Definition).ToArray(), result =>
         {

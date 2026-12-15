@@ -49,7 +49,9 @@ public sealed partial class AnimationEditorTests
             string path = Path.Combine(directory, "actors.gani");
             var idle = new AnimationStateMachineDefinition
             {
-                Key = "player", DefaultState = "idle", States = [new() { Name = "idle" }]
+                Key = "player",
+                DefaultState = "idle",
+                States = [new() { Name = "idle" }]
             };
             AnimationDefinitionSerializer.Instance.SaveDocument(path, new() { StateMachines = [idle] });
             using var document = AnimationDocument.Open(path);
@@ -72,7 +74,9 @@ public sealed partial class AnimationEditorTests
 
             var guard = new AnimationStateMachineDefinition
             {
-                Key = "guard", DefaultState = "stand", States = [new() { Name = "stand" }]
+                Key = "guard",
+                DefaultState = "stand",
+                States = [new() { Name = "stand" }]
             };
             document.ApplyMachine(null, guard);
             Application.DoEvents();
