@@ -148,6 +148,13 @@ public sealed partial class AnimationEditorTests
             Assert.False(document.IsDirty);
 
             editor.ShowPane("Animations");
+            var selectedCycle = animations.SelectedNode!;
+            Assert.Same(self.Nodes["actor.idle"], selectedCycle);
+            typeof(TreeView).GetMethod("OnNodeMouseClick", PrivateInstance)!.Invoke(animations,
+                [new TreeNodeMouseClickEventArgs(selectedCycle, MouseButtons.Left, 1, 0, 0)]);
+            Assert.False(canvas.Parent.Controls.ContainsKey("GaniMachinePreviewToolbar"));
+            Assert.Equal("actor.idle", Field<AnimationDefinition>(canvas, "_definition").Key);
+
             animations.SelectedNode = self.Nodes["actor.walk"];
             Application.DoEvents();
             Assert.DoesNotContain(canvas.Parent.Controls.OfType<ToolStrip>(), bar => bar.Name == "GaniMachinePreviewToolbar");
@@ -242,7 +249,7 @@ public sealed partial class AnimationEditorTests
         var machine = new AnimationStateMachineDefinition
         {
             Key = "movement",
-            DefaultState = "idle",
+            DefaultState = "IDLE",
             States = [new() { Name = "idle" }, new() { Name = "walk", AnimationKey = "loop" }],
             Transitions = [new() { From = "idle", To = "walk", AnimationKeys = ["start", "step"] }]
         };
@@ -255,6 +262,7 @@ public sealed partial class AnimationEditorTests
         host.Show();
         using var preview = new MachinePreviewSession(canvas, machine, cycles, packages, _ => null);
         preview.Start(null, play: true);
+        Assert.Equal("idle", Assert.Single(preview.Toolbar.Items.OfType<ToolStripComboBox>()).SelectedItem);
         preview.SelectState("walk");
         Assert.Equal("start", preview.DisplayedCycle);
         CompleteClip();

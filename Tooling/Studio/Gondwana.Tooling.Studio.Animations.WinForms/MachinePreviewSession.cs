@@ -71,10 +71,14 @@ internal sealed class MachinePreviewSession : IDisposable
     {
         SelectedCycle = key;
         _paused = !play || !_preview.Visible;
-        var matching = Machine?.States.Where(state => key is not null && Same(state.AnimationKey, key));
-        var state = matching?.FirstOrDefault(s => Same(s.Name, Machine?.DefaultState)) ?? matching?.FirstOrDefault();
-        _current = key is null ? Machine?.DefaultState : state?.Name;
-        _states.SelectedItem = _current ?? Machine?.DefaultState;
+        var defaultState = Machine?.States.FirstOrDefault(state => Same(state.Name, Machine?.DefaultState));
+        var state = defaultState;
+
+        if (key is not null && !Same(defaultState?.AnimationKey, key))
+            state = Machine?.States.FirstOrDefault(candidate => Same(candidate.AnimationKey, key));
+
+        _current = state?.Name;
+        _states.SelectedItem = _current ?? defaultState?.Name;
 
         if (_current is null && key is not null)
             PlayCycle(key);

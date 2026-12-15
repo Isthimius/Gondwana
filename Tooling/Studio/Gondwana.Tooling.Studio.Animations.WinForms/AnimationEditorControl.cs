@@ -179,7 +179,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         _preview.DoubleClick += (_, _) =>
         {
-            if (_preview.IsShowingSourceFrame)
+            if (_previewSession is null && _preview.IsShowingSourceFrame)
                 AddSelectedSourceFrame();
         };
 
@@ -1252,6 +1252,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                         RefreshSourcesPreservingSelection();
                         return;
                     }
+
+                    if (!ReferenceEquals(_historyDefinition, Definition))
+                        EndPreviewSession();
 
                     _preview.ClearSourceFrame();
                     RefreshSelectedDefinition();
