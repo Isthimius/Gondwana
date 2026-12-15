@@ -370,7 +370,8 @@ public sealed partial class AnimationDocument
 
     public IReadOnlyList<AnimationStateMachineDefinition> StateMachines => _stateMachines.AsReadOnly();
 
-    internal AnimationStateMachineDefinition ApplyMachine(AnimationStateMachineDefinition? original, AnimationStateMachineDefinition edited)
+    internal AnimationStateMachineDefinition ApplyMachine(AnimationStateMachineDefinition? original, AnimationStateMachineDefinition edited,
+        string description = "Edit state machine")
     {
         if (_stateMachines.Any(machine => !ReferenceEquals(machine, original) &&
             StringComparer.OrdinalIgnoreCase.Equals(machine.Key, edited.Key)))
@@ -394,7 +395,7 @@ public sealed partial class AnimationDocument
                 Newtonsoft.Json.Linq.JToken.FromObject(edited)))
             return original;
 
-        History.Execute("Edit state machine", () => _stateMachines[index] = edited, () => _stateMachines[index] = original);
+        History.Execute(description, () => _stateMachines[index] = edited, () => _stateMachines[index] = original);
         return edited;
     }
 

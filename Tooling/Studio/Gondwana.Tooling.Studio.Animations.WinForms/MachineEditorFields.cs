@@ -102,7 +102,8 @@ internal static class MachineEditorFields
 
     internal static Label Label(string text) => new() { Text = text, AutoSize = true, Margin = new Padding(5, 8, 3, 3) };
 
-    internal static void AddGridTab(TabControl tabs, DataGridView grid, string toolbarName, bool allowReorder = false)
+    internal static void AddGridTab(TabControl tabs, DataGridView grid, string toolbarName, bool allowReorder = false,
+        Action<DataGridViewRow>? removeRow = null)
     {
         var tab = new TabPage(grid.AccessibleName);
         var actions = new PaneToolStrip(toolbarName) { ShowItemToolTips = true };
@@ -117,11 +118,31 @@ internal static class MachineEditorFields
             SortGridByName(grid);
         }
 
-        actions.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
+        void RemoveCurrentRow()
         {
             if (grid.CurrentRow is { IsNewRow: false } row)
-                grid.Rows.Remove(row);
-        }, showText: true);
+            {
+                if (removeRow is null)
+                    grid.Rows.Remove(row);
+                else
+                    removeRow(row);
+            }
+        }
+
+        if (removeRow is not null)
+        {
+            grid.AllowUserToDeleteRows = false;
+            grid.KeyDown += (_, e) =>
+            {
+                if (e.KeyData == Keys.Delete && !grid.IsCurrentCellInEditMode)
+                {
+                    e.SuppressKeyPress = true;
+                    RemoveCurrentRow();
+                }
+            };
+        }
+
+        actions.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveCurrentRow(), showText: true);
         tab.Controls.Add(grid);
         tab.Controls.Add(actions);
         tabs.TabPages.Add(tab);

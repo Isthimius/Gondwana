@@ -121,7 +121,7 @@ public sealed partial class AnimationEditorControl
         return bar;
     }
 
-    private void RefreshMachineTree(AnimationStateMachineDefinition? preferred = null)
+    private void RefreshMachineTree(AnimationStateMachineDefinition? preferred = null, bool reloadEditor = false)
     {
         var machines = Document.StateMachines;
         var roots = _machineTree.Nodes.Cast<TreeNode>().ToArray();
@@ -171,6 +171,13 @@ public sealed partial class AnimationEditorControl
                     var root = _machineTree.Nodes.Cast<TreeNode>().FirstOrDefault(node => ReferenceEquals(node.Tag, selected))
                         ?? _machineTree.Nodes[previousRoot?.Name ?? ""]
                         ?? _machineTree.Nodes[Math.Clamp(Array.IndexOf(roots, previousRoot), 0, machines.Count - 1)];
+                    if (preferred is null && _previewSession is { CurrentState: { } active } session &&
+                        ReferenceEquals(session.Machine, previousRoot?.Tag) && root.Tag is AnimationStateMachineDefinition updated &&
+                        !updated.States.Any(state => StringComparer.OrdinalIgnoreCase.Equals(state.Name, active)))
+                    {
+                        cycle = updated.States.FirstOrDefault(state => StringComparer.OrdinalIgnoreCase.Equals(state.Name, updated.DefaultState))?.AnimationKey;
+                    }
+
                     _machineTree.SelectedNode = (cycle is null ? null : root.Nodes[cycle]) ?? root;
                 }
             }
@@ -182,7 +189,7 @@ public sealed partial class AnimationEditorControl
         }
 
         UpdateMachineCommands();
-        RefreshMachineEditor();
+        RefreshMachineEditor(force: reloadEditor);
     }
 
     private void UpdateMachineCommands()
@@ -219,8 +226,8 @@ public sealed partial class AnimationEditorControl
 
         if (machine is not null)
         {
-            _machineEditor = new MachineDefinitionEditor(machine, cycles, Document.ApplyMachine,
-                () => RefreshMachineEditor(force: true), () => PendingEditsChanged?.Invoke(this, EventArgs.Empty));
+            _machineEditor = new MachineDefinitionEditor(machine, cycles, Document,
+                () => RefreshMachineTree(reloadEditor: true), () => PendingEditsChanged?.Invoke(this, EventArgs.Empty));
             _machineSplit.Panel2.Controls.Add(_machineEditor);
             ToolingAppearance.Apply(_machineEditor);
         }

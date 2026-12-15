@@ -1,5 +1,6 @@
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Newtonsoft.Json;
 using static Gondwana.Tooling.Studio.Animations.WinForms.MachineEditorFields;
@@ -28,7 +29,8 @@ internal sealed class MachineDefinitionEditor : UserControl
     };
     private readonly Button _apply;
     private readonly Button _revert;
-    private readonly Func<AnimationStateMachineDefinition, AnimationStateMachineDefinition, AnimationStateMachineDefinition> _commit;
+    private readonly AnimationDocument _document;
+    private readonly Action _reload;
     private readonly Action _pendingChanged;
     private readonly List<AnimationTransitionDefinition> _transitions;
     private (string Key, CycleType Type)[] _cycles;
@@ -41,12 +43,12 @@ internal sealed class MachineDefinitionEditor : UserControl
     internal bool HasChanges { get; private set; }
 
     internal MachineDefinitionEditor(AnimationStateMachineDefinition machine, IReadOnlyList<AnimationDefinition> cycles,
-        Func<AnimationStateMachineDefinition, AnimationStateMachineDefinition, AnimationStateMachineDefinition> commit,
-        Action revert, Action pendingChanged)
+        AnimationDocument document, Action reload, Action pendingChanged)
     {
         Dock = DockStyle.Fill;
         Machine = machine;
-        _commit = commit;
+        _document = document;
+        _reload = reload;
         _pendingChanged = pendingChanged;
         _baseline = JsonConvert.SerializeObject(machine);
         _cycles = cycles.Select(c => (c.Key, c.CycleType)).ToArray();
@@ -68,7 +70,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         }
 
         Choices(_default, StateNames(), machine.DefaultState);
-        AddGridTab(_tabs, _states, "GaniStatesToolbar");
+        AddGridTab(_tabs, _states, "GaniStatesToolbar", removeRow: RemoveState);
         AddGridTab(_tabs, _parameters, "GaniParametersToolbar");
         var commands = new PaneToolStrip("GaniTransitionsToolbar");
         commands.AddCommand("Add transition", ToolbarGlyphs.EditingCommand.Add, (_, _) => TryAction(AddTransition));
@@ -85,7 +87,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         body.Controls.Add(Fields(("Machine key", _key), ("Default state", _default)));
         Controls.Add(body);
         _apply = Button("Apply", () => TryApply());
-        _revert = Button("Revert", revert);
+        _revert = Button("Revert", reload);
         _apply.Enabled = _revert.Enabled = false;
         var footer = Bar(_apply, _revert);
         footer.Dock = DockStyle.Bottom;
@@ -180,7 +182,19 @@ internal sealed class MachineDefinitionEditor : UserControl
         _pendingChanged();
     }
 
-    internal bool TryApply() => !HasChanges || TryAction(() =>
+    internal bool TryApply() => !HasChanges || TryAction(() => ApplyEdits());
+
+    private void RemoveState(DataGridViewRow row)
+    {
+        // Keep earlier valid edits in their own undo entry. Removing an incomplete row can also repair an invalid draft.
+        if (HasChanges)
+            TryApply();
+
+        if (TryAction(() => ApplyEdits(row)))
+            _reload();
+    }
+
+    private void ApplyEdits(DataGridViewRow? removedState = null)
     {
         if (_baseline != JsonConvert.SerializeObject(Machine))
             throw new InvalidOperationException("This machine changed while you were editing. Revert to load the current values.");
@@ -189,11 +203,12 @@ internal sealed class MachineDefinitionEditor : UserControl
             StoreTransition();
 
         SyncNames();
+        var stateRows = RowsByName(_states).ToArray();
         var result = new AnimationStateMachineDefinition
         {
             Key = _key.Text.Trim(),
             DefaultState = _default.SelectedItem as string ?? "",
-            States = RowsByName(_states).Select(row => new AnimationStateDefinition
+            States = stateRows.Select(row => new AnimationStateDefinition
             {
                 Name = Value(row, 0),
                 AnimationKey = Value(row, 1) is { Length: > 0 } cycle ? cycle : null
@@ -202,14 +217,36 @@ internal sealed class MachineDefinitionEditor : UserControl
             // Keep the document's undo snapshots independent of subsequent inline edits.
             Transitions = JsonConvert.DeserializeObject<List<AnimationTransitionDefinition>>(JsonConvert.SerializeObject(_transitions))!
         };
-        Machine = _commit(Machine, result);
+        if (removedState is not null)
+        {
+            if (stateRows.Length == 1)
+                throw new InvalidDataException("A state machine needs at least one state. Add another state before removing this one.");
+
+            int index = Array.IndexOf(stateRows, removedState);
+            if (index < 0)
+                throw new InvalidDataException("Select a state to remove.");
+
+            string name = result.States[index].Name;
+            result.States.RemoveAt(index);
+            var comparer = StringComparer.OrdinalIgnoreCase;
+
+            if (!result.States.Any(state => comparer.Equals(state.Name, name)))
+            {
+                result.Transitions.RemoveAll(edge => comparer.Equals(edge.From, name) || comparer.Equals(edge.To, name));
+
+                if (comparer.Equals(result.DefaultState, name))
+                    result.DefaultState = result.States[0].Name;
+            }
+        }
+
+        Machine = _document.ApplyMachine(Machine, result, removedState is null ? "Edit state machine" : "Remove state");
         _key.Text = Machine.Key;
         _baseline = JsonConvert.SerializeObject(Machine);
         SetPending(false);
 
         if (_tabs.SelectedTab == _edgesTab)
             ShowTransitions(_edgeIndex);
-    });
+    }
 
     private bool TryAction(Action action)
     {

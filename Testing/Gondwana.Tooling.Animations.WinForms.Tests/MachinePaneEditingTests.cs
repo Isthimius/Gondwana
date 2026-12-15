@@ -7,6 +7,126 @@ namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 
 public sealed partial class AnimationEditorTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void RemovingThePlayingStateUpdatesTheTreePreviewAndFramesInOneUndoStep(bool sharedState, bool sharedClip) =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var run = document.Definitions.Single(cycle => cycle.Key == "actor.walk");
+            var idle = document.Definitions.Single(cycle => cycle.Key == "actor.idle");
+            run.CycleType = CycleType.Simple;
+            idle.CycleType = CycleType.Repeating;
+            run.ThrottleTime = idle.ThrottleTime = 10;
+            run.Frames.Add(new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = 1 });
+            var machine = document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle", AnimationKey = idle.Key }, new() { Name = "run", AnimationKey = run.Key },
+                    new() { Name = "sleep", AnimationKey = sharedState ? run.Key : null }],
+                Transitions = [new() { From = "idle", To = "RUN", AnimationKeys = ["actor.jump"] },
+                    new() { From = "Run", To = "sleep" },
+                    new() { From = "sleep", To = "idle", AnimationKeys = sharedClip ? [run.Key] : [] }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<TreeView>(editor, "_machineTree");
+            tree.SelectedNode = tree.Nodes[machine.Key]!.Nodes[run.Key];
+            Application.DoEvents();
+            var preview = Field<AnimationPreviewControl>(editor, "_preview");
+            var frames = Field<ListView>(editor, "_frames");
+            Assert.True(preview.IsPlaying);
+            Assert.Same(run, preview.DisplayedAnimation);
+            Assert.Equal(2, frames.Items.Count);
+            var states = Assert.Single(Descendants<DataGridView>(editor), grid => grid.AccessibleName == "States");
+            states.CurrentCell = states.Rows.Cast<DataGridViewRow>().Single(row => Equals(row.Cells[0].Value, "run")).Cells[0];
+
+            if (sharedClip)
+                typeof(DataGridView).GetMethod("OnKeyDown", PrivateInstance)!.Invoke(states, [new KeyEventArgs(Keys.Delete)]);
+            else
+                Assert.Single(states.Parent!.Controls.OfType<ToolStrip>()).Items[0].PerformClick();
+
+            Application.DoEvents();
+            var updated = Assert.Single(document.StateMachines);
+            Assert.Equal(new[] { "idle", "sleep" }, updated.States.Select(state => state.Name));
+            var edge = Assert.Single(updated.Transitions);
+            Assert.Equal(("sleep", "idle"), (edge.From, edge.To));
+            Assert.Equal(sharedState || sharedClip, tree.Nodes[0].Nodes.ContainsKey(run.Key));
+            Assert.False(tree.Nodes[0].Nodes.ContainsKey("actor.jump"));
+            Assert.Equal(idle.Key, tree.SelectedNode!.Name);
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            var chooser = Assert.Single(session.Toolbar.Items.OfType<ToolStripComboBox>());
+            Assert.Equal(new[] { "idle", "sleep" }, chooser.Items.Cast<string>());
+            Assert.Equal("idle", chooser.SelectedItem);
+            Assert.Same(idle, preview.DisplayedAnimation);
+            Assert.Same(idle.Frames[0], Assert.Single(frames.Items.Cast<ListViewItem>()).Tag);
+            Assert.True(Field<TreeView>(editor, "_animationSourceTree").Nodes["self"]!.Nodes.ContainsKey(run.Key));
+            Assert.Equal(2, run.Frames.Count);
+            Assert.False(editor.HasPendingEdits);
+            Assert.Equal("Remove state", document.History.UndoDescription);
+
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Same(machine, Assert.Single(document.StateMachines));
+            Assert.Equal(3, machine.Transitions.Count);
+            Assert.True(tree.Nodes[0].Nodes.ContainsKey(run.Key));
+            Assert.True(tree.Nodes[0].Nodes.ContainsKey("actor.jump"));
+            Assert.False(document.History.CanUndo);
+            document.History.Redo();
+            Application.DoEvents();
+            string path = Path.Combine(document.BaseDirectory, "removed-state.gani");
+            document.Save(path);
+            using var reopened = AnimationDocument.Open(path);
+            var saved = Assert.Single(reopened.StateMachines);
+            Assert.Equal(new[] { "idle", "sleep" }, saved.States.Select(state => state.Name));
+            Assert.Single(saved.Transitions);
+            Assert.Equal(sharedState || sharedClip, saved.ReferencedCycleKeys().Contains(run.Key));
+            Assert.Equal(2, reopened.Definitions.Single(definition => definition.Key == run.Key).Frames.Count);
+        });
+
+    [Fact]
+    public void RemovingTheDefaultChoosesTheFirstRemainingStateAndProtectsTheLastState() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "Old",
+                States = [new() { Name = "Zulu" }, new() { Name = "Old" }, new() { Name = "alpha" }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            Field<TextBox>(Assert.Single(Descendants<MachineDefinitionEditor>(editor)), "_key").Text = "travel";
+            Remove("Old");
+            Assert.Equal("alpha", document.StateMachines[0].DefaultState);
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Equal("travel", document.StateMachines[0].Key);
+            Assert.Equal("Old", document.StateMachines[0].DefaultState);
+            document.History.Redo();
+            Application.DoEvents();
+            Remove("Zulu");
+            document.History.ResetSaved();
+            Application.DoEvents();
+            Remove("alpha");
+            Assert.Equal("alpha", Assert.Single(document.StateMachines[0].States).Name);
+            Assert.False(document.History.CanUndo);
+            var validation = Assert.Single(Descendants<TextBox>(editor), box => box.AccessibleName == "State machine validation");
+            Assert.Contains("at least one state", validation.Text);
+
+            void Remove(string name)
+            {
+                var states = Assert.Single(Descendants<DataGridView>(editor), grid => grid.AccessibleName == "States");
+                states.CurrentCell = states.Rows.Cast<DataGridViewRow>().Single(row => Equals(row.Cells[0].Value, name)).Cells[0];
+                Assert.Single(states.Parent!.Controls.OfType<ToolStrip>()).Items[0].PerformClick();
+                Application.DoEvents();
+            }
+        });
+
     [Fact]
     public void InlineMachineAndTransitionEditsRoundTripAsOneUndoableEdit() =>
         WithAnimationSources(false, (editor, document) =>
@@ -225,7 +345,9 @@ public sealed partial class AnimationEditorTests
         {
             var original = document.ApplyMachine(null, new()
             {
-                Key = "movement", DefaultState = "idle", States = [new() { Name = "idle" }]
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle" }]
             });
             document.History.ResetSaved();
             Application.DoEvents();
