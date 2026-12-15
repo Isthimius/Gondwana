@@ -52,11 +52,12 @@ The **State machines** pane lists each machine with the cycles used by its state
   When inspecting an animation-sequence frame, **Selected frame → DurationSeconds** is editable:
   enter a positive decimal number of seconds or clear the field to inherit Throttle time.
   During playback **Frame** shows the prompt **Pause to inspect the current frame**. Pausing, stepping, or reaching
-  the end shows the highlighted frame’s timing and source properties. Frames from other definitions are read-only.
+  the end shows the highlighted frame’s timing and source properties. Frames from external GANI files are read-only.
   Edit inherited source settings in the GTS editor; only DurationSeconds modifies the GANI.
 - **Animation frames** highlights the current preview frame in both **Animations** and **State machines**.
   It follows state and transition clips, including external cycles. **Add**, **Remove**, **Up**, and **Down**
-  are available when playback is paused or finished and the list shows the definition being edited.
+  are available when playback is paused or finished on a cycle in the open GANI. If the machine reached
+  a different local cycle, pausing selects that definition and keeps the current frame highlighted.
 - **Animations** displays the current GANI document first as `filename.gani (self)`, with all its
   cycle members beneath it, followed by external GANI sources. **Single-click** a local member
   to switch the selected Definition; **double-click** external members to open their source.

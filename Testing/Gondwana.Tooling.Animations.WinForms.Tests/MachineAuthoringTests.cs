@@ -171,7 +171,9 @@ public sealed partial class AnimationEditorTests
             Assert.False(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
             Field<ToolStripButton>(editor, "_playButton").PerformClick();
             var inspector = Field<PropertyGrid>(editor, "_sourceProperties");
-            Assert.Equal(jump.Frames[0].XTile, Assert.IsType<ReadOnlyAnimationFramePropertyAdapter>(inspector.SelectedObject).Column);
+            Assert.Same(jump, document.Definition);
+            Assert.True(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
+            Assert.Equal(jump.Frames[0].XTile, Assert.IsType<AnimationFramePropertyAdapter>(inspector.SelectedObject).Column);
             states.SelectedItem = "unmapped";
             setState.PerformClick();
             Assert.Empty(frames.Items.Cast<ListViewItem>());
@@ -180,11 +182,11 @@ public sealed partial class AnimationEditorTests
 
             editor.ShowPane("Animations");
             var selectedCycle = animations.SelectedNode!;
-            Assert.Same(self.Nodes["actor.idle"], selectedCycle);
+            Assert.Same(self.Nodes["actor.jump"], selectedCycle);
             typeof(TreeView).GetMethod("OnNodeMouseClick", PrivateInstance)!.Invoke(animations,
                 [new TreeNodeMouseClickEventArgs(selectedCycle, MouseButtons.Left, 1, 0, 0)]);
             Assert.False(canvas.Parent.Controls.ContainsKey("GaniMachinePreviewToolbar"));
-            Assert.Equal("actor.idle", Field<AnimationDefinition>(canvas, "_definition").Key);
+            Assert.Same(jump, canvas.DisplayedAnimation);
             Assert.Same(document.Definition.Frames[0], Assert.Single(frames.SelectedItems.Cast<ListViewItem>()).Tag);
             Assert.True(frames.AllowDrop);
             Assert.False(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
@@ -322,6 +324,71 @@ public sealed partial class AnimationEditorTests
                     Assert.False(canvas.IsShowingSourceFrame);
                 }
             }
+        });
+
+    [Fact]
+    public void PausingAfterAttackReturnsToIdleEditsTheHighlightedIdleFrame() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var attack = document.Definitions.Single(c => c.Key == "actor.jump");
+            var idle = document.Definitions.Single(c => c.Key == "actor.idle");
+            attack.Key = "adventurer.attack1";
+            idle.Key = "adventurer.idle";
+            idle.CycleType = CycleType.Repeating;
+            attack.ThrottleTime = idle.ThrottleTime = 10;
+
+            for (int i = 1; i < 12; i++)
+                idle.Frames.Add(new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = i % 2 });
+
+            var attackFrame = Assert.Single(attack.Frames);
+            var idleFrames = idle.Frames.ToArray();
+            document.ApplyMachine(null, new()
+            {
+                Key = "adventurer.movement",
+                DefaultState = "attack1",
+                States = [new() { Name = "attack1", AnimationKey = attack.Key }, new() { Name = "idle", AnimationKey = idle.Key }],
+                Transitions = [new() { From = "attack1", To = "idle", Timing = AnimationTransitionTiming.OnCycleEnd }]
+            });
+            Application.DoEvents();
+            document.History.ResetSaved();
+            editor.ShowPane("State machines");
+            var machines = Field<TreeView>(editor, "_machineTree");
+            machines.SelectedNode = machines.Nodes["adventurer.movement"]!.Nodes[attack.Key];
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            var canvas = Field<AnimationPreviewControl>(editor, "_preview");
+            Assert.False(canvas.Advance());
+            Application.DoEvents();
+            Assert.Same(idle, canvas.DisplayedAnimation);
+            Assert.Same(attack, document.Definition);
+            var commands = Field<ToolStrip>(editor, "_sequenceToolbar").Items.OfType<ToolStripButton>().ToArray();
+            Assert.All(commands, command => Assert.False(command.Enabled));
+
+            for (int i = 0; i < 6; i++)
+                Assert.True(canvas.Advance());
+
+            var play = Field<ToolStripButton>(editor, "_playButton");
+            play.PerformClick();
+            Application.DoEvents();
+            Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
+            Assert.False(canvas.IsPlaying);
+            Assert.Equal(6, canvas.CurrentFrameIndex);
+            Assert.Same(idle, document.Definition);
+            Assert.Equal(idle.Key, machines.SelectedNode!.Name);
+            Assert.Equal(idle.Key, Field<TreeView>(editor, "_animationSourceTree").SelectedNode!.Name);
+            Assert.Same(idleFrames[6], Assert.Single(Field<ListView>(editor, "_frames").SelectedItems.Cast<ListViewItem>()).Tag);
+            Assert.All(commands, command => Assert.True(command.Enabled));
+            Assert.False(document.IsDirty);
+
+            commands.Single(command => command.Text == "Remove").PerformClick();
+            Application.DoEvents();
+            Assert.DoesNotContain(idleFrames[6], idle.Frames);
+            Assert.Equal(11, idle.Frames.Count);
+            Assert.Same(attackFrame, Assert.Single(attack.Frames));
+            Assert.False(canvas.IsPlaying);
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Equal(idleFrames, idle.Frames);
+            Assert.False(document.IsDirty);
         });
 
     [Fact]

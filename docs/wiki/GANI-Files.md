@@ -602,12 +602,12 @@ not copy or remove these external references.
 
 Selecting a cycle in either **Animations** or **State machines** starts its preview at the first frame with the authored timing and cycle type.
 The **Animation frames** pane highlights the frame on screen and scrolls to keep it visible.
-Pause playback or let the cycle finish to use **Add**, **Remove**, **Up**, and **Down** on the definition you’re editing.
-When a state machine switches clips, the list follows the new clip. Frames from an external cycle or a transition to another definition are read-only until you open that definition for editing.
+Pause playback or let the cycle finish to use **Add**, **Remove**, **Up**, and **Down** on a local cycle.
+When a state machine switches clips, the list follows the new clip. Pausing on a cycle in the open GANI selects it for editing and preserves the highlighted frame. To edit an external cycle, open its source GANI.
 
 The docked **Frame** pane shows “Pause to inspect the current frame” during playback from either pane.
 Pause, step, or let playback finish to inspect the highlighted frame. You can edit its duration when the preview shows the selected local definition.
-Frames in other definitions show read-only timing and source properties. The inspector’s fields
+Frames from external GANI files show read-only timing and source properties. The inspector’s fields
 are grouped under Definition, Region, Coordinates, Geometry, Collision and Mask,
 using the same categories as the GTS inspectors. Expand compound values to inspect
 individual coordinates, edge insets or mask RGBA components. All inherited GTS values

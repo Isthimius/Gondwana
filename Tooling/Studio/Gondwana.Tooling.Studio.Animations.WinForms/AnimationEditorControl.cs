@@ -946,9 +946,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         int index = _frames.SelectedIndices[0];
         Document.RemoveFrame(Definition.Frames[index]);
-
-        if (Definition.Frames.Count > 0)
-            SelectFrame(Math.Min(index, Definition.Frames.Count - 1));
+        SelectFrame(Math.Min(index, Definition.Frames.Count - 1));
     }
 
     private void MoveSelectedFrame(int offset)
@@ -968,6 +966,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void SelectFrame(int index)
     {
+        // Editing a sequence selects the authored frame, just like clicking its row.
+        if (_previewSession?.Machine is not null && !PreviewIsPlaying && CanEditListedFrames)
+            EndPreviewSession();
+
         RefreshFrameList();
 
         if (index < 0 || index >= _frames.Items.Count)
@@ -1010,7 +1012,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         }
     }
 
-    private void RefreshSelectedDefinition()
+    private void RefreshSelectedDefinition(bool preservePreview = false)
     {
         if (IsDisposed || Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing ||
             _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
@@ -1026,20 +1028,23 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _historyDefinition = Definition;
         _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
         _historyFrames = Definition.Frames.ToArray();
-        RefreshView();
+        RefreshView(preservePreview);
         SyncSelectedAnimationNode();
     }
 
     private Control[] _cyclePanes = [];
 
-    private void RefreshView()
+    private void RefreshView(bool preservePreview = false)
     {
         foreach (var pane in _cyclePanes)
             pane.Enabled = Document.Definitions.Count > 0;
         RefreshSourceTree();
         RefreshFrameList();
         _properties.Refresh();
-        RefreshPreview();
+
+        if (!preservePreview)
+            RefreshPreview();
+
         UpdateValidation();
     }
 

@@ -278,7 +278,33 @@ public sealed partial class AnimationEditorControl
         }
 
         session.EvaluationChanged += UpdatePlaybackControls;
+        session.CyclePaused += SelectPausedMachineCycle;
         session.Start(key);
+    }
+
+    private void SelectPausedMachineCycle(AnimationDefinition cycle)
+    {
+        if (IsDisposed || Disposing || ReferenceEquals(cycle, Definition) || !Document.Definitions.Contains(cycle))
+            return;
+
+        // Switch the authoring target without restarting the machine or losing its position and inputs.
+        SelectDocumentMember(cycle);
+        RefreshSelectedDefinition(preservePreview: true);
+        SyncPlayingFrame();
+
+        if (_machineTree.SelectedNode?.Parent?.Nodes[cycle.Key] is { } child)
+        {
+            _rebuildingMachineTree = true;
+
+            try
+            {
+                _machineTree.SelectedNode = child;
+            }
+            finally
+            {
+                _rebuildingMachineTree = false;
+            }
+        }
     }
 
     private void EndPreviewSession(bool restoreFrames = true)
@@ -288,6 +314,7 @@ public sealed partial class AnimationEditorControl
             return;
 
         _previewSession.EvaluationChanged -= UpdatePlaybackControls;
+        _previewSession.CyclePaused -= SelectPausedMachineCycle;
         _previewSession.Dispose();
         _previewSession = null;
         _externalPreview = null;

@@ -36,6 +36,7 @@ internal sealed class MachinePreviewSession : IDisposable
     internal string? SelectedCycle { get; private set; }
     internal bool IsEvaluating => _automatic.Enabled;
     internal event Action? EvaluationChanged;
+    internal event Action<AnimationDefinition>? CyclePaused;
 
     internal TilesheetSource? FindFrameSource(string name) => _clipSheets.GetValueOrDefault(name) ?? _fallbackSource(name);
 
@@ -147,6 +148,8 @@ internal sealed class MachinePreviewSession : IDisposable
                 _stateCycleEnded = true;
                 Advance(onlyCompletion: true);
             }
+
+            NotifyPausedCycle();
         });
     }
 
@@ -228,6 +231,8 @@ internal sealed class MachinePreviewSession : IDisposable
 
             if (!_paused && !_preview.IsPlaying && _transitionClip)
                 ShowUnavailable($"Cannot play transition cycle '{key}'. Check the frame timing.");
+            else if (_paused)
+                NotifyPausedCycle();
         }
         catch (Exception ex) when (AnimationEditorControl.IsPreviewException(ex))
         {
@@ -281,6 +286,8 @@ internal sealed class MachinePreviewSession : IDisposable
     {
         if (!_preview.Visible)
             Pause();
+        else if (_paused)
+            NotifyPausedCycle();
     }
 
     private void Pause()
@@ -288,6 +295,14 @@ internal sealed class MachinePreviewSession : IDisposable
         _paused = true;
         UpdateEvaluation();
         _preview.Pause();
+        NotifyPausedCycle();
+    }
+
+    private void NotifyPausedCycle()
+    {
+        if (Machine is not null && _preview.Visible && !_preview.IsPlaying && !IsEvaluating &&
+            _preview.DisplayedAnimation is { } cycle)
+            CyclePaused?.Invoke(cycle);
     }
 
     private void UpdateEvaluation()
