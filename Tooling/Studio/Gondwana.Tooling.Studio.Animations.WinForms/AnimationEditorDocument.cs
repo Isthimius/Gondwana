@@ -9,6 +9,7 @@ internal sealed class AnimationEditorDocument : DockContent
     internal Gondwana.Tooling.Studio.Shared.WinForms.EditorSourceMonitorController.Document? Sources;
 
     private readonly Func<AnimationEditorDocument, bool, bool> _save;
+    private bool HasUnsavedChanges => Document.IsDirty || Editor.HasPendingEdits;
 
     /// <summary>Gets the mutable document hosted in this dock tab.</summary>
     public AnimationDocument Document { get; }
@@ -95,10 +96,7 @@ internal sealed class AnimationEditorDocument : DockContent
     /// <returns><see langword="true"/> if the document may be closed; otherwise, <see langword="false"/>.</returns>
     public bool ConfirmClose()
     {
-        if (!CommitEdits())
-            return false;
-
-        if (!Document.IsDirty)
+        if (!HasUnsavedChanges && CommitEdits() && !HasUnsavedChanges)
             return true;
 
         var result = ThemedMessageBox.Show(
@@ -122,7 +120,7 @@ internal sealed class AnimationEditorDocument : DockContent
                    Document.FilePath is null
                        ? Document.Definition.Key
                        : Path.GetFileName(Document.FilePath)) +
-               (Document.IsDirty || Editor.HasPendingEdits ? " *" : string.Empty);
+               (HasUnsavedChanges ? " *" : string.Empty);
 
         ToolTipText =
             Document.FilePath ??

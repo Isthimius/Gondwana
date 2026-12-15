@@ -1313,13 +1313,13 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
             return await pending;
 
-        if (!document.Document.CommitEdits())
-            return false;
+        var model = document.Document;
 
-        if (!document.Document.Dirty())
+        // A pending cell edit can dirty a clean document. An invalid edit must still be discardable.
+        if (!model.Dirty() && model.CommitEdits() && !model.Dirty())
             return true;
 
-        return AskSave(document.Document) switch
+        return AskSave(model) switch
         {
             DialogResult.No => true,
             DialogResult.Yes => await SaveDocument(document),

@@ -73,8 +73,8 @@ internal sealed class MachineTransitionEditor : UserControl
         };
 
         var tabs = new TabControl { Dock = DockStyle.Fill };
-        AddGridTab(tabs, _clips);
-        AddGridTab(tabs, _conditions);
+        AddGridTab(tabs, _clips, "GaniTransitionClipsToolbar", allowReorder: true);
+        AddGridTab(tabs, _conditions, "GaniConditionsToolbar");
         Controls.Add(tabs);
         Controls.Add(Fields(("From", _from), ("To", _to), ("Timing", _timing), ("Priority", _priority)));
         TrackGrid(_clips, changed);
@@ -91,7 +91,7 @@ internal sealed class MachineTransitionEditor : UserControl
     {
         var conditions = new List<AnimationConditionDefinition>();
 
-        foreach (var row in Rows(_conditions))
+        foreach (var row in RowsByName(_conditions))
         {
             if (!Enum.TryParse<AnimationComparison>(Value(row, 1), out var comparison))
                 throw new InvalidDataException("Choose a parameter and comparison for every condition.");

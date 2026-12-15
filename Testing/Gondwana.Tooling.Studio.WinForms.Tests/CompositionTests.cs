@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using Gondwana.Assets;
+using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Audio.WinForms;
 using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Assets.WinForms;
@@ -208,6 +209,69 @@ public sealed partial class CompositionTests
         Assert.Equal(5, prompts);
         Assert.All(documents, doc => Assert.True(doc.IsDisposed));
         Assert.All(documents, doc => Assert.True(doc.Document.Editor.IsDisposed));
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DirtyGaniOffersSaveDiscardAndCancelEvenWithAnInvalidMachineEdit(bool closeStudio) => RunSta(directory =>
+    {
+        var path = Path.Combine(directory, "adventurer.gani");
+        AnimationDefinitionSerializer.Instance.SaveDocument(path, new()
+        {
+            Definitions = [new() { Key = "adventurer.idle", ThrottleTime = 0.1, Frames = [new() { Tilesheet = "adventurer" }] }],
+            StateMachines = [new()
+            {
+                Key = "adventurer.movement", DefaultState = "idle",
+                States = [new() { Name = "idle", AnimationKey = "adventurer.idle" }]
+            }]
+        });
+        var saved = File.ReadAllBytes(path);
+        using var studio = Host(directory);
+        var tab = studio.OpenDocument(path);
+        var editor = Assert.IsType<AnimationEditorControl>(tab.Document.Editor);
+        Assert.True(editor.ShowPane("State machines"));
+        Application.DoEvents();
+        var key = Assert.Single(Descendants(editor).OfType<TextBox>(), box => box.AccessibleName == "Machine key");
+        key.Text = "";
+        Assert.True(editor.HasPendingEdits);
+        Assert.False(editor.Document.History.CanUndo);
+        Assert.EndsWith(" *", tab.Text);
+        int prompts = 0;
+        var choice = DialogResult.Cancel;
+        studio.AskSave = model =>
+        {
+            Assert.Same(tab.Document, model);
+            prompts++;
+            return choice;
+        };
+
+        void Close()
+        {
+            if (closeStudio)
+                studio.Close();
+            else
+                tab.Close();
+
+            Application.DoEvents();
+        }
+
+        Close();
+        Assert.Equal(1, prompts);
+        Assert.False(tab.IsDisposed);
+        Assert.True(editor.HasPendingEdits);
+        choice = DialogResult.Yes;
+        Close();
+        Assert.Equal(2, prompts);
+        Assert.False(tab.IsDisposed);
+        Assert.True(editor.HasPendingEdits);
+        Assert.Equal(saved, File.ReadAllBytes(path));
+        choice = DialogResult.No;
+        Close();
+        Assert.Equal(3, prompts);
+        Assert.True(tab.IsDisposed);
+        Assert.Equal(closeStudio, studio.IsDisposed);
+        Assert.Equal(saved, File.ReadAllBytes(path));
     });
 
     /// <summary>

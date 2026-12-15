@@ -458,9 +458,12 @@ A standalone Simple cycle finishes on its last frame. Repeating and PingPong cyc
 
 In Studio or the standalone GANI tool, open **State machines** alongside **Animations**. Select a machine or choose **Add**. The editor below the tree shows its **Machine key** and **Default state**. Drag the divider to give the tree or editor more space. Selecting a child previews its cycle while you edit the parent machine.
 
+- **States**, **Parameters**, and **Conditions** list names alphabetically, ignoring case. Conditions use the parameter name.
 - On **States**, name a state and optionally choose its cycle. Set the default at the top.
 - On **Parameters**, declare Boolean, Number, or Trigger inputs.
-- On **Transitions**, select an edge or add one. Set its **From**, **To**, **Timing**, and **Priority** inline. **Transition clips** holds ordered Simple cycles. **Conditions** pairs each input with a comparison and, for numeric inputs, a value.
+- On **Transitions**, select an edge or add one. Set its **From**, **To**, **Timing**, and **Priority** inline. Use the up and down arrows to break ties between eligible transitions of equal priority. Under **Transition clips**, the arrows set the playback order of the Simple cycles. **Conditions** pairs each input with a comparison and, for numeric inputs, a value.
+
+To remove an entire machine, select its gear row in the tree and click **Remove** on the pane toolbar. The GANI must retain at least one local animation or state machine.
 
 **Apply** records the pending machine and transition edits as one undoable change. **Revert** restores the machine’s applied settings. Saving or selecting another machine also applies valid edits. If validation fails, the editor shows the error and keeps the draft available for correction.
 

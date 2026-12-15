@@ -44,7 +44,27 @@ public sealed partial class AnimationEditorTests
             var conditions = Field<DataGridView>(transition, "_conditions");
             Assert.Equal("velocity", conditions.Rows[0].Cells[0].Value);
             conditions.Rows[0].Cells[2].Value = "2";
-            Field<DataGridView>(transition, "_clips").Rows.Add("actor.walk");
+            var clips = Field<DataGridView>(transition, "_clips");
+            clips.Rows.Add("actor.walk");
+            var clipBar = Assert.Single(Descendants<ToolStrip>(transition), bar => bar.Name == "GaniTransitionClipsToolbar");
+            var clipButtons = clipBar.Items.OfType<ToolStripButton>().ToDictionary(b => b.Text!);
+
+            foreach (var arrows in new[] { buttons, clipButtons })
+            {
+                foreach (var name in new[] { "Move up", "Move down" })
+                {
+                    Assert.Equal(ToolStripItemDisplayStyle.Image, arrows[name].DisplayStyle);
+                    Assert.NotNull(arrows[name].Image);
+                    Assert.Equal(name, arrows[name].AccessibleName);
+                    Assert.Equal(name, arrows[name].ToolTipText);
+                }
+            }
+
+            clips.CurrentCell = clips.Rows[1].Cells[0];
+            clipButtons["Move up"].PerformClick();
+            Assert.Equal("actor.walk", clips.Rows[0].Cells[0].Value);
+            clipButtons["Move down"].PerformClick();
+            Assert.Equal("actor.walk", clips.Rows[1].Cells[0].Value);
 
             buttons["Add transition"].PerformClick();
             transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));
@@ -93,6 +113,79 @@ public sealed partial class AnimationEditorTests
                     Assert.Equal("velocity", condition.Parameter);
                     Assert.Equal(2d, condition.Value);
                 });
+            }
+        });
+
+    [Fact]
+    public void NamedRowsStayAlphabeticalWhenOpenedAddedAndRenamed() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "Zulu",
+                States = [new() { Name = "Zulu" }, new() { Name = "alpha" }, new() { Name = "Bravo" }],
+                Parameters = [new() { Name = "speed" }, new() { Name = "Alpha" }, new() { Name = "Beta" }],
+                Transitions = [new()
+                {
+                    From = "Zulu", To = "alpha",
+                    Conditions = [new() { Parameter = "speed", Comparison = AnimationComparison.IsTrue },
+                        new() { Parameter = "Alpha", Comparison = AnimationComparison.IsFalse }]
+                }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            var tabs = Field<TabControl>(machine, "_tabs");
+            var states = Field<DataGridView>(machine, "_states");
+            AssertNames(states, "alpha", "Bravo", "Zulu");
+            Assert.False(editor.HasPendingEdits);
+
+            var editedCell = states.Rows[2].Cells[0];
+            states.CurrentCell = editedCell;
+            Assert.True(states.BeginEdit(false));
+            Assert.IsType<DataGridViewTextBoxEditingControl>(states.EditingControl).Text = "Amber";
+            Assert.True(states.EndEdit());
+            Application.DoEvents();
+            AssertNames(states, "alpha", "Amber", "Bravo");
+            Assert.Same(editedCell, states.CurrentCell);
+            states.Rows.Add("aardvark", "");
+            Application.DoEvents();
+            AssertNames(states, "aardvark", "alpha", "Amber", "Bravo");
+
+            tabs.SelectedIndex = 1;
+            var parameters = Field<DataGridView>(machine, "_parameters");
+            AssertNames(parameters, "Alpha", "Beta", "speed");
+            parameters.Rows[2].Cells[0].Value = "Agility";
+            Application.DoEvents();
+            AssertNames(parameters, "Agility", "Alpha", "Beta");
+            tabs.SelectedIndex = 2;
+            var transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));
+            var conditions = Field<DataGridView>(transition, "_conditions");
+            ((TabControl)conditions.Parent!.Parent!).SelectedTab = (TabPage)conditions.Parent;
+            AssertNames(conditions, "Agility", "Alpha");
+            conditions.Rows[0].Cells[0].Value = "Beta";
+            Application.DoEvents();
+            AssertNames(conditions, "Alpha", "Beta");
+            Assert.True(editor.CommitEdits());
+            string path = Path.Combine(document.BaseDirectory, "ordered.gani");
+            document.Save(path);
+            using var reopened = AnimationDocument.Open(path);
+            var saved = Assert.Single(reopened.StateMachines);
+            Assert.Equal("Amber", saved.DefaultState);
+            Assert.Equal(new[] { "aardvark", "alpha", "Amber", "Bravo" }, saved.States.Select(state => state.Name));
+            Assert.Equal(new[] { "Agility", "Alpha", "Beta" }, saved.Parameters.Select(parameter => parameter.Name));
+            var edge = Assert.Single(saved.Transitions);
+            Assert.Equal("Amber", edge.From);
+            Assert.Equal(new[] { "Alpha", "Beta" }, edge.Conditions.Select(condition => condition.Parameter));
+
+            static void AssertNames(DataGridView grid, params string[] names)
+            {
+                var bar = Assert.Single(grid.Parent!.Controls.OfType<ToolStrip>());
+                Assert.Equal("Remove", Assert.Single(bar.Items.OfType<ToolStripButton>()).Text);
+                Assert.Equal(names, grid.Rows.Cast<DataGridViewRow>().Where(row => !row.IsNewRow).Select(row => row.Cells[0].Value as string));
+                Assert.True(grid.Rows[grid.Rows.Count - 1].IsNewRow);
             }
         });
 

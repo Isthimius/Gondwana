@@ -145,8 +145,12 @@ public sealed partial class AnimationEditorTests
             Assert.True(machines.ImageList!.Images.ContainsKey(root.ImageKey));
             Assert.Equal(new[] { "actor.idle", "actor.jump" }, root.Nodes.Cast<TreeNode>().Select(node => node.Text));
             Assert.All(root.Nodes.Cast<TreeNode>(), node => Assert.Equal(self.Nodes[0].ImageKey, node.ImageKey));
+            machines.SelectedNode = root;
+            var removeMachine = Field<ToolStripButton>(editor, "_removeMachine");
+            Assert.True(removeMachine.Enabled);
             machines.SelectedNode = root.Nodes["actor.idle"];
             Application.DoEvents();
+            Assert.False(removeMachine.Enabled);
             Assert.Equal("actor.idle", document.Definition.Key);
             var toolbar = Assert.Single(canvas.Parent!.Controls.OfType<ToolStrip>(), bar => bar.Name == "GaniMachinePreviewToolbar");
             var states = Assert.Single(toolbar.Items.OfType<ToolStripComboBox>());

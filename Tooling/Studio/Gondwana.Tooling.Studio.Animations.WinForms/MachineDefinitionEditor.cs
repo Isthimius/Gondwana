@@ -67,9 +67,9 @@ internal sealed class MachineDefinitionEditor : UserControl
             _parameters.Rows[_parameters.Rows.Count - 2].Tag = parameter.Name;
         }
 
-        Choices(_default, machine.States.Select(s => s.Name), machine.DefaultState);
-        AddGridTab(_tabs, _states);
-        AddGridTab(_tabs, _parameters);
+        Choices(_default, StateNames(), machine.DefaultState);
+        AddGridTab(_tabs, _states, "GaniStatesToolbar");
+        AddGridTab(_tabs, _parameters, "GaniParametersToolbar");
         var commands = new PaneToolStrip("GaniTransitionsToolbar");
         commands.AddCommand("Add transition", ToolbarGlyphs.EditingCommand.Add, (_, _) => TryAction(AddTransition));
         commands.AddCommand("Remove transition", ToolbarGlyphs.EditingCommand.Remove, (_, _) => TryAction(RemoveTransition));
@@ -191,7 +191,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         {
             Key = _key.Text.Trim(),
             DefaultState = _default.SelectedItem as string ?? "",
-            States = Rows(_states).Select(row => new AnimationStateDefinition
+            States = RowsByName(_states).Select(row => new AnimationStateDefinition
             {
                 Name = Value(row, 0),
                 AnimationKey = Value(row, 1) is { Length: > 0 } cycle ? cycle : null
@@ -225,7 +225,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         }
     }
 
-    private AnimationParameterDefinition[] Parameters() => Rows(_parameters).Select(row =>
+    private AnimationParameterDefinition[] Parameters() => RowsByName(_parameters).Select(row =>
         new AnimationParameterDefinition
         {
             Name = Value(row, 0),
@@ -282,7 +282,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         }
     }
 
-    private string[] StateNames() => Rows(_states).Select(row => Value(row, 0)).Where(name => name.Length > 0).ToArray();
+    private string[] StateNames() => RowsByName(_states).Select(row => Value(row, 0)).Where(name => name.Length > 0).ToArray();
 
     private void StoreTransition()
     {
