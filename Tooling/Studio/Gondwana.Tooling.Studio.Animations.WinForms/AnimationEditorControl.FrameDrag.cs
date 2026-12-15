@@ -15,7 +15,7 @@ public sealed partial class AnimationEditorControl
 
     internal AnimationDrag? CreateAnimationDrag()
     {
-        if (_previewSession is not null || Document.Definitions.Count == 0 || Document.IsDirty || string.IsNullOrWhiteSpace(Definition.Key))
+        if (_previewSession is not null || Document.Definitions.Count == 0 || Document.IsDirty || HasPendingEdits || string.IsNullOrWhiteSpace(Definition.Key))
             return null;
 
         var location = Document.PackedLocation;

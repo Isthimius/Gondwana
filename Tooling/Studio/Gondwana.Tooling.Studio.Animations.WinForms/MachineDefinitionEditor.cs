@@ -18,15 +18,20 @@ internal sealed class MachineDefinitionEditor : UserControl
     private readonly Panel _edgeHost = new() { Dock = DockStyle.Fill };
     private readonly TextBox _error = new()
     {
-        AccessibleName = "State machine validation", ReadOnly = true, Multiline = true, Dock = DockStyle.Bottom,
-        Height = 48, ScrollBars = ScrollBars.Vertical, Visible = false
+        AccessibleName = "State machine validation",
+        ReadOnly = true,
+        Multiline = true,
+        Dock = DockStyle.Bottom,
+        Height = 48,
+        ScrollBars = ScrollBars.Vertical,
+        Visible = false
     };
     private readonly Button _apply;
     private readonly Button _revert;
     private readonly Func<AnimationStateMachineDefinition, AnimationStateMachineDefinition, AnimationStateMachineDefinition> _commit;
     private readonly Action _pendingChanged;
     private readonly List<AnimationTransitionDefinition> _transitions;
-    private readonly (string Key, CycleType Type)[] _cycles;
+    private (string Key, CycleType Type)[] _cycles;
     private MachineTransitionEditor? _edgeEditor;
     private int _edgeIndex = -1;
     private bool _syncing;
@@ -67,7 +72,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         AddGridTab(_tabs, _parameters);
         var commands = new PaneToolStrip("GaniTransitionsToolbar");
         commands.AddCommand("Add transition", ToolbarGlyphs.EditingCommand.Add, (_, _) => TryAction(AddTransition));
-        commands.AddCommand("Remove transition", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveTransition());
+        commands.AddCommand("Remove transition", ToolbarGlyphs.EditingCommand.Remove, (_, _) => TryAction(RemoveTransition));
         commands.AddCommand("Move up", ToolbarGlyphs.EditingCommand.Up, (_, _) => TryAction(() => MoveTransition(-1)));
         commands.AddCommand("Move down", ToolbarGlyphs.EditingCommand.Down, (_, _) => TryAction(() => MoveTransition(1)));
         _edgesTab.Controls.Add(_edgeHost);
@@ -125,9 +130,31 @@ internal sealed class MachineDefinitionEditor : UserControl
     }
 
     // History can replace the entire machine or modify its state list in place (a cycle drop).
-    internal bool Matches(AnimationStateMachineDefinition machine, IReadOnlyList<AnimationDefinition> cycles) =>
-        ReferenceEquals(Machine, machine) && (HasChanges || (_baseline == JsonConvert.SerializeObject(machine) &&
-            _cycles.SequenceEqual(cycles.Select(c => (c.Key, c.CycleType)))));
+    internal bool Matches(AnimationStateMachineDefinition machine) =>
+        ReferenceEquals(Machine, machine) && (HasChanges || _baseline == JsonConvert.SerializeObject(machine));
+
+    internal void UpdateCycles(IReadOnlyList<AnimationDefinition> cycles)
+    {
+        var choices = cycles.Select(c => (c.Key, c.CycleType)).ToArray();
+
+        if (_cycles.SequenceEqual(choices))
+            return;
+
+        _cycles = choices;
+        _syncing = true;
+
+        try
+        {
+            UpdateCycleChoices(_states, 1, _cycles.Select(c => c.Key).Prepend(""));
+            _edgeEditor?.UpdateOneShots(OneShots());
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    private IEnumerable<string> OneShots() => _cycles.Where(c => c.Type == CycleType.Simple).Select(c => c.Key);
 
     internal void FocusKey()
     {
@@ -315,8 +342,7 @@ internal sealed class MachineDefinitionEditor : UserControl
 
             if (_edgeIndex >= 0)
             {
-                _edgeEditor = new MachineTransitionEditor(_transitions[_edgeIndex], states, parameters,
-                    _cycles.Where(c => c.Type == CycleType.Simple).Select(c => c.Key), MarkChanged);
+                _edgeEditor = new MachineTransitionEditor(_transitions[_edgeIndex], states, parameters, OneShots(), MarkChanged);
                 _edgeHost.Controls.Add(_edgeEditor);
                 ToolingAppearance.Apply(_edgeEditor);
             }

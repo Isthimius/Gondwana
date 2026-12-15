@@ -60,6 +60,15 @@ internal static class MachineEditorFields
         grid.Rows.Add(values.Cast<object?>().ToArray());
     }
 
+    // Keep unresolved keys visible so an existing row can still be inspected and repaired.
+    internal static void UpdateCycleChoices(DataGridView grid, int columnIndex, IEnumerable<string> keys)
+    {
+        var authored = grid.Rows.Cast<DataGridViewRow>().Where(row => !row.IsNewRow)
+            .Select(row => row.Cells[columnIndex].Value).OfType<string>();
+        var column = (DataGridViewComboBoxColumn)grid.Columns[columnIndex];
+        column.DataSource = keys.Concat(authored).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
     internal static IEnumerable<DataGridViewRow> Rows(DataGridView grid)
     {
         if (!grid.EndEdit())

@@ -1,4 +1,5 @@
 using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
@@ -28,6 +29,7 @@ public sealed partial class AnimationEditorTests
             var tree = Field<TreeView>(editor, "_machineTree");
             tree.SelectedNode = tree.Nodes["movement"]!;
             var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            Assert.False(editor.HasPendingEdits);
             var tabs = Field<TabControl>(machine, "_tabs");
             Field<TextBox>(machine, "_key").Text = "actor.movement";
             Field<DataGridView>(machine, "_states").Rows[0].Cells[0].Value = "stand";
@@ -95,12 +97,43 @@ public sealed partial class AnimationEditorTests
         });
 
     [Fact]
+    public void AddingAnAnimationSourceUpdatesInlineChoicesWithoutDiscardingTheDraft() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle", AnimationKey = "actor.idle" }]
+            });
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            Field<TextBox>(machine, "_key").Text = "edited.movement";
+            string path = Path.Combine(document.BaseDirectory, "other.gani");
+            AnimationDefinitionSerializer.Instance.SaveAll(path, [new() { Key = "other.jump", Frames = [new() { Tilesheet = "test-sheet" }] }]);
+            editor.AddAnimationSources([path]);
+            Application.DoEvents();
+            Assert.Same(machine, Assert.Single(Descendants<MachineDefinitionEditor>(editor)));
+            var states = Field<DataGridView>(machine, "_states");
+            var choices = (DataGridViewComboBoxColumn)states.Columns[1];
+            Assert.Contains("other.jump", choices.Items.Cast<string>());
+            states.Rows[0].Cells[1].Value = "other.jump";
+            Assert.True(editor.CommitEdits());
+            var saved = Assert.Single(document.StateMachines);
+            Assert.Equal("edited.movement", saved.Key);
+            Assert.Equal("other.jump", saved.States[0].AnimationKey);
+        });
+
+    [Fact]
     public void InvalidInlineEditsStayWithTheirMachineUntilCorrectedOrReverted() =>
         WithAnimationSources(false, (editor, document) =>
         {
             AnimationStateMachineDefinition Add(string key) => document.ApplyMachine(null, new()
             {
-                Key = key, DefaultState = "idle", States = [new() { Name = "idle", AnimationKey = "actor.idle" }]
+                Key = key,
+                DefaultState = "idle",
+                States = [new() { Name = "idle", AnimationKey = "actor.idle" }]
             });
             var first = Add("first");
             var second = Add("second");

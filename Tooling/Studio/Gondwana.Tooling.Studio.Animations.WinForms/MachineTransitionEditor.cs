@@ -85,6 +85,8 @@ internal sealed class MachineTransitionEditor : UserControl
         _priority.ValueChanged += (_, _) => changed();
     }
 
+    internal void UpdateOneShots(IEnumerable<string> keys) => UpdateCycleChoices(_clips, 0, keys);
+
     internal AnimationTransitionDefinition Read()
     {
         var conditions = new List<AnimationConditionDefinition>();

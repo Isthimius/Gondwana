@@ -52,8 +52,13 @@ public sealed partial class AnimationEditorControl
 
     private readonly SplitContainer _machineSplit = new()
     {
-        Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, Size = new Size(360, 640),
-        FixedPanel = FixedPanel.Panel1, SplitterDistance = 150, Panel1MinSize = 40, Panel2MinSize = 80
+        Dock = DockStyle.Fill,
+        Orientation = Orientation.Horizontal,
+        Size = new Size(360, 640),
+        FixedPanel = FixedPanel.Panel1,
+        SplitterDistance = 150,
+        Panel1MinSize = 40,
+        Panel2MinSize = 80
     };
     private MachineDefinitionEditor? _machineEditor;
 
@@ -87,8 +92,9 @@ public sealed partial class AnimationEditorControl
 
         _machineTree.BeforeSelect += (_, e) =>
         {
-            if (!_rebuildingMachineTree && !ReferenceEquals(MachineAt(e.Node), MachineAt(_machineTree.SelectedNode)))
-                e.Cancel = !CommitMachineEdits();
+            if (!_rebuildingMachineTree && !Disposing && _machineEditor is { HasChanges: true } editor &&
+                !ReferenceEquals(MachineAt(e.Node), editor.Machine))
+                e.Cancel = !editor.TryApply();
         };
         NavigationSizing.Attach(_machineTree, pixels => AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages(pixels, includeMachine: true));
         _machineTree.AfterSelect += (_, e) => SelectMachineNode(e.Node);
@@ -187,8 +193,11 @@ public sealed partial class AnimationEditorControl
 
         var cycles = MachineCycles().Values.Select(c => c.Definition).ToArray();
 
-        if (!force && machine is not null && _machineEditor?.Matches(machine, cycles) == true)
+        if (!force && machine is not null && _machineEditor?.Matches(machine) == true)
+        {
+            _machineEditor.UpdateCycles(cycles);
             return;
+        }
 
         bool hadPending = HasPendingEdits;
         _machineEditor?.Dispose();
