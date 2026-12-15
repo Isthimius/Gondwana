@@ -121,6 +121,7 @@ public sealed partial class AnimationEditorControl
 
     private void ShowSourceFrame(FrameTag frame, AnimationFrameDefinition? animationFrame = null)
     {
+        EndPreviewSession();
         _sourceProperties.SelectedObject = animationFrame is null
             ? new SourceFramePropertyAdapter(frame.Source.Definition, frame.Region, frame.X, frame.Y)
             : new AnimationFramePropertyAdapter(Document, animationFrame,
@@ -166,6 +167,7 @@ public sealed partial class AnimationEditorControl
             return;
         }
 
+        EndPreviewSession();
         _syncingSourceTreeSelection = true;
 
         try

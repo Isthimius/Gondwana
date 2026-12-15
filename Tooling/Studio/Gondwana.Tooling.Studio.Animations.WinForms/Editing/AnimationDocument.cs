@@ -397,6 +397,36 @@ public sealed partial class AnimationDocument
         History.Execute("Edit state machine", () => _stateMachines[index] = edited, () => _stateMachines[index] = original);
     }
 
+    internal bool AddMachineCycle(AnimationStateMachineDefinition machine, string cycleKey)
+    {
+        if (!_stateMachines.Contains(machine) || string.IsNullOrWhiteSpace(cycleKey) ||
+            machine.ReferencedCycleKeys().Contains(cycleKey, StringComparer.OrdinalIgnoreCase))
+            return false;
+
+        string stem = cycleKey[(cycleKey.LastIndexOf('.') + 1)..];
+
+        if (string.IsNullOrWhiteSpace(stem))
+            stem = cycleKey;
+
+        var names = machine.States.ToDictionary(state => state.Name, StringComparer.OrdinalIgnoreCase);
+        string name = stem;
+
+        for (int suffix = 2; names.TryGetValue(name, out var existing); suffix++)
+        {
+            if (existing.AnimationKey is null)
+            {
+                History.Execute("Assign animation to state", () => existing.AnimationKey = cycleKey, () => existing.AnimationKey = null);
+                return true;
+            }
+
+            name = $"{stem} {suffix}";
+        }
+
+        History.Insert("Add state for animation", machine.States, machine.States.Count,
+            new AnimationStateDefinition { Name = name, AnimationKey = cycleKey });
+        return true;
+    }
+
     internal bool RemoveMachine(AnimationStateMachineDefinition machine) =>
         (_definitions.Count > 0 || _stateMachines.Count > 1) && History.Remove("Remove state machine", _stateMachines, machine);
     private List<AnimationCycleSourceDefinition> _animationSources = [];

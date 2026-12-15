@@ -22,7 +22,7 @@ state.
 `AnimationEditorControl` is a public, hostable WinForms surface. The standalone
 application places that control inside a DockPanelSuite document, and Gondwana Studio already hosts the same editor surface without depending on the standalone `MainForm`.
 
-Open the **State machines** pane, docked alongside **Animations** by default, to add, edit, rename, remove, or preview a machine. Set its default state, assign optional cycles, and arrange Simple transition clips in playback order. **Preview…** accepts direct state changes and typed parameter inputs. Each applied machine edit is one undo step. The same document can be authored in Core C# or GANI JSON. [GANI state machines](https://github.com/Isthimius/Gondwana/wiki/GANI-Files#optional-sprite-state-machines)
+The **State machines** pane lists each machine with the cycles used by its states and transitions. Select a machine to preview its default state, or select a child to preview that cycle directly. The docked **Preview** toolbar lets you set the state and evaluate parameters. Selecting a cycle in **Animations** restores the ordinary cycle controls. Drag a cycle from **Animations** onto a machine to map it to a state in one undo step. Hover over the **State machines** tab while dragging to reveal its tree. The same document can be authored in Core C# or GANI JSON. [GANI state machines](https://github.com/Isthimius/Gondwana/wiki/GANI-Files#optional-sprite-state-machines)
 
 ## Workflow
 

@@ -99,13 +99,23 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
         }
     }
 
-    internal static ImageList CreateTreeImages(int pixels)
+    internal static ImageList CreateTreeImages(int pixels) => CreateTreeImages(pixels, includeMachine: false);
+
+    internal static ImageList CreateTreeImages(int pixels, bool includeMachine)
     {
         var images = new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit };
         using var source = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Animation, pixels) ?? new Bitmap(pixels, pixels);
         using var animation = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels);
         images.Images.Add("source", source);
         images.Images.Add("animation", animation);
+
+        if (includeMachine)
+        {
+            using var machine = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.StateMachine, pixels) ?? new Bitmap(pixels, pixels);
+            images.Images.Add("machine", machine);
+            _ = images.Handle;
+        }
+
         _ = images.Handle;
         return images;
     }

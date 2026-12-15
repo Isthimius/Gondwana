@@ -45,19 +45,11 @@ public sealed partial class AnimationEditorControl
     private void ConfigureAnimationSourceTree()
     {
         SourceNavigationNode.Attach(_animationSourceTree, address => OpenSourceRequested?.Invoke(address));
-        // Local cycles behave like the Definition selector: a single selection navigates
-        // immediately. External nodes retain the SourceNavigationNode double-click action.
-        _animationSourceTree.AfterSelect += (_, e) =>
+        _animationSourceTree.AfterSelect += (_, e) => SelectAnimationNode(e.Node);
+        _animationSourceTree.NodeMouseClick += (_, e) =>
         {
-            // A native selection notification can arrive while a dock pane is being
-            // disposed. Never refresh source bindings after their tree has gone away.
-            if (_rebuildingAnimationSourceTree || IsDisposed || Disposing ||
-                _animationSourceTree.IsDisposed || _animationSourceTree.Disposing ||
-                _sourceTree.IsDisposed || _sourceTree.Disposing)
-                return;
-
-            if (e.Node.Tag is AnimationDefinition local && !ReferenceEquals(Definition, local))
-                SelectDefinition(local);
+            if (e.Button == MouseButtons.Left && e.Node == _animationSourceTree.SelectedNode)
+                SelectAnimationNode(e.Node);
         };
         NavigationSizing.Attach(_animationSourceTree, AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages);
         SourcePaneDrop.Attach(_animationSourceTree, AssetTypes.AnimationDefinition, _packages,
@@ -72,6 +64,21 @@ public sealed partial class AnimationEditorControl
                 _animationDropError = error;
                 UpdateValidation();
             });
+    }
+
+    private void SelectAnimationNode(TreeNode? node)
+    {
+        if (_rebuildingAnimationSourceTree || IsDisposed || Disposing ||
+            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing)
+            return;
+
+        if (node?.Tag is AnimationDefinition local)
+        {
+            if (_previewSession is not null || !ReferenceEquals(Definition, local))
+                SelectDefinition(local);
+        }
+        else if (node?.Tag is AnimationSourceEntry entry && !ReferenceEquals(entry, _externalPreview))
+            PreviewExternalAnimation(entry);
     }
 
     private ToolStrip BuildAnimationToolbar()
@@ -163,9 +170,20 @@ public sealed partial class AnimationEditorControl
         var selected = self?.Nodes.Cast<TreeNode>()
             .FirstOrDefault(node => ReferenceEquals(node.Tag, Document.SelectedDefinition));
 
-        // AfterSelect only switches definitions when they differ, so this does not re-enter navigation.
-        if (selected is not null && !ReferenceEquals(_animationSourceTree.SelectedNode, selected))
+        if (selected is null || ReferenceEquals(_animationSourceTree.SelectedNode, selected))
+            return;
+
+        // Reflect changes from the definition bar and machine tree without taking over their preview.
+        _rebuildingAnimationSourceTree = true;
+
+        try
+        {
             _animationSourceTree.SelectedNode = selected;
+        }
+        finally
+        {
+            _rebuildingAnimationSourceTree = false;
+        }
     }
 
     private void RefreshAnimationSources()

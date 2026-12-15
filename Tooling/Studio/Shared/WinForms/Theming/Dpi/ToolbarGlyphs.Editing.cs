@@ -5,7 +5,7 @@ namespace Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 public static partial class ToolbarGlyphs
 {
     /// <summary>Shared semantic artwork assignments for editing commands.</summary>
-    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties, Image, GafImage, Reload, ZoomOut, ZoomIn, Up, Down, Play, Pause, Restart, Step, Animation, RectangleErase, Stop, RotateLeft, RotateRight, FlipHorizontal, FlipVertical, Show, Hide, Drag, Color, Validate, Analyze, Dependencies, Reference, Warning, Plugin, RectanglePaint, Layers, Export, Install, Uninstall, Import, Move, AddUri }
+    public enum EditingCommand { Add, Remove, Delete, Duplicate, Rename, Replace, Prune, Apply, Cancel, Select, Paint, Erase, Fill, Grid, Properties, Image, GafImage, Reload, ZoomOut, ZoomIn, Up, Down, Play, Pause, Restart, Step, Animation, RectangleErase, Stop, RotateLeft, RotateRight, FlipHorizontal, FlipVertical, Show, Hide, Drag, Color, Validate, Analyze, Dependencies, Reference, Warning, Plugin, RectanglePaint, Layers, Export, Install, Uninstall, Import, Move, AddUri, StateMachine }
 
     /// <summary>Loads the assigned editing artwork for the active theme and device-pixel size.</summary>
     public static Bitmap? CreateEditingBitmap(EditingCommand command, int pixels)
@@ -58,6 +58,7 @@ public static partial class ToolbarGlyphs
             EditingCommand.Pause => "media-playback-pause.png",
             EditingCommand.Restart => "media-skip-backward.png",
             EditingCommand.Step => "media-skip-forward.png",
+            EditingCommand.StateMachine => "system-run.png",
             EditingCommand.Stop => "media-playback-stop.png",
             EditingCommand.RotateLeft => "object-rotate-left.png",
             EditingCommand.RotateRight => "object-rotate-right.png",

@@ -1,6 +1,8 @@
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
@@ -40,16 +42,23 @@ public sealed partial class AnimationEditorControl
         }
     }
 
-    private readonly ListBox _machineList = new()
+    private readonly TreeView _machineTree = new()
     {
         Dock = DockStyle.Fill,
         AccessibleName = "State machines",
-        DisplayMember = nameof(AnimationStateMachineDefinition.Key)
+        HideSelection = false,
+        ShowNodeToolTips = true,
+        AllowDrop = true
     };
 
     private ToolStripButton _editMachine = null!;
     private ToolStripButton _removeMachine = null!;
-    private ToolStripButton _previewMachine = null!;
+    private MachinePreviewSession? _previewSession;
+    private AnimationSourceEntry? _externalPreview;
+    private bool _rebuildingMachineTree;
+
+    private static AnimationStateMachineDefinition? MachineAt(TreeNode? node) =>
+        (node?.Parent ?? node)?.Tag as AnimationStateMachineDefinition;
 
     private ToolStrip BuildMachineToolbar()
     {
@@ -57,44 +66,89 @@ public sealed partial class AnimationEditorControl
         bar.AddCommand("Add…", ToolbarGlyphs.EditingCommand.Add, (_, _) => EditMachine(null), showText: true);
         _editMachine = bar.AddCommand("Edit…", ToolbarGlyphs.EditingCommand.Rename, (_, _) =>
         {
-            if (_machineList.SelectedItem is AnimationStateMachineDefinition machine)
+            if (MachineAt(_machineTree.SelectedNode) is { } machine)
                 EditMachine(machine);
         }, showText: true);
         _removeMachine = bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
         {
-            if (_machineList.SelectedItem is AnimationStateMachineDefinition machine && Document.RemoveMachine(machine))
-                RefreshMachineList();
+            if (_machineTree.SelectedNode?.Tag is AnimationStateMachineDefinition machine && Document.RemoveMachine(machine))
+                RefreshMachineTree();
         }, showText: true);
-        _previewMachine = bar.AddCommand("Preview…", ToolbarGlyphs.EditingCommand.Play, (_, _) => PreviewMachine(), showText: true);
-        _machineList.DoubleClick += (_, _) => _editMachine.PerformClick();
-        _machineList.SelectedIndexChanged += (_, _) => UpdateMachineCommands();
-        RefreshMachineList();
+
+        NavigationSizing.Attach(_machineTree, pixels => AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages(pixels, includeMachine: true));
+        _machineTree.AfterSelect += (_, e) => SelectMachineNode(e.Node);
+        _machineTree.NodeMouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && e.Node == _machineTree.SelectedNode)
+                SelectMachineNode(e.Node);
+        };
+        _machineTree.NodeMouseDoubleClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && e.Node.Tag is AnimationStateMachineDefinition machine)
+                EditMachine(machine);
+        };
+        WireMachineCycleDrop();
+        RefreshMachineTree();
         return bar;
     }
 
-    private void RefreshMachineList(AnimationStateMachineDefinition? preferred = null)
+    private void RefreshMachineTree(AnimationStateMachineDefinition? preferred = null)
     {
         var machines = Document.StateMachines;
+        var roots = _machineTree.Nodes.Cast<TreeNode>().ToArray();
 
-        if (!_machineList.Items.Cast<AnimationStateMachineDefinition>().SequenceEqual(machines))
+        bool matches = roots.Length == machines.Count && roots.Zip(machines).All(pair =>
+            ReferenceEquals(pair.First.Tag, pair.Second) && pair.First.Text == pair.Second.Key &&
+            pair.First.Nodes.Cast<TreeNode>().Select(child => child.Name).SequenceEqual(pair.Second.ReferencedCycleKeys()));
+
+        if (!matches)
         {
-            var selected = preferred ?? _machineList.SelectedItem;
-            int index = _machineList.SelectedIndex;
-            _machineList.BeginUpdate();
+            var previous = _machineTree.SelectedNode;
+            var previousRoot = previous?.Parent ?? previous;
+            string? cycle = previous?.Tag as string;
+            var selected = preferred ?? MachineAt(previous);
+            var collapsed = roots.Where(root => root.Nodes.Count > 0 && !root.IsExpanded)
+                .Select(root => root.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            _rebuildingMachineTree = true;
+            _machineTree.BeginUpdate();
 
             try
             {
-                _machineList.Items.Clear();
-                _machineList.Items.AddRange(machines.Cast<object>().ToArray());
+                _machineTree.Nodes.Clear();
 
-                if (selected is not null && _machineList.Items.Contains(selected))
-                    _machineList.SelectedItem = selected;
-                else if (machines.Count > 0)
-                    _machineList.SelectedIndex = Math.Clamp(index, 0, machines.Count - 1);
+                foreach (var machine in machines)
+                {
+                    var root = new TreeNode(machine.Key) { Name = machine.Key, Tag = machine, ImageKey = "machine", SelectedImageKey = "machine" };
+
+                    foreach (string key in machine.ReferencedCycleKeys())
+                    {
+                        root.Nodes.Add(new TreeNode(key)
+                        {
+                            Name = key,
+                            Tag = key,
+                            ImageKey = "animation",
+                            SelectedImageKey = "animation"
+                        });
+                    }
+
+                    _machineTree.Nodes.Add(root);
+
+                    if (!collapsed.Contains(root.Name))
+                        root.Expand();
+                }
+
+                if (_machineTree.Nodes.Count > 0)
+                {
+                    var root = _machineTree.Nodes.Cast<TreeNode>().FirstOrDefault(node => ReferenceEquals(node.Tag, selected))
+                        ?? _machineTree.Nodes[previousRoot?.Name ?? ""]
+                        ?? _machineTree.Nodes[Math.Clamp(Array.IndexOf(roots, previousRoot), 0, machines.Count - 1)];
+                    _machineTree.SelectedNode = (cycle is null ? null : root.Nodes[cycle]) ?? root;
+                }
             }
             finally
             {
-                _machineList.EndUpdate();
+                _machineTree.EndUpdate();
+                _rebuildingMachineTree = false;
             }
         }
 
@@ -103,10 +157,10 @@ public sealed partial class AnimationEditorControl
 
     private void UpdateMachineCommands()
     {
-        bool selected = _machineList.SelectedIndex >= 0;
-        _editMachine.Enabled = selected;
-        _previewMachine.Enabled = selected;
-        _removeMachine.Enabled = selected && (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1);
+        var selected = _machineTree.SelectedNode;
+        _editMachine.Enabled = MachineAt(selected) is not null;
+        _removeMachine.Enabled = selected?.Tag is AnimationStateMachineDefinition &&
+            (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1);
     }
 
     private void EditMachine(AnimationStateMachineDefinition? original)
@@ -120,27 +174,81 @@ public sealed partial class AnimationEditorControl
         using var dialog = new MachineEditorDialog(seed, MachineCycles().Values.Select(c => c.Definition).ToArray(), result =>
         {
             Document.ApplyMachine(original, result);
-            RefreshMachineList(result);
+            RefreshMachineTree(result);
         });
         dialog.ShowDialog(this);
     }
 
-    private void PreviewMachine()
+    private void SelectMachineNode(TreeNode? node, bool refresh = false)
     {
-        if (_machineList.SelectedItem is not AnimationStateMachineDefinition machine)
+        if (_rebuildingMachineTree || IsDisposed || Disposing || _machineTree.IsDisposed || _machineTree.Disposing ||
+            _preview.Parent is null || MachineAt(node) is not { } machine)
+            return;
+
+        UpdateMachineCommands();
+        string? key = node!.Tag as string;
+
+        if (!refresh && _previewSession is { } session && ReferenceEquals(session.Machine, machine) && session.SelectedCycle == key)
             return;
 
         var cycles = MachineCycles();
-        var issues = AnimationDefinitionSerializer.Instance.ValidateDocument(new() { StateMachines = [machine] })
-            .Concat(MachineCycleIssues(machine, cycles)).ToArray();
 
-        if (issues.Length > 0)
+        if (!refresh && key is not null && cycles.TryGetValue(key, out var cycle) && Document.Definitions.Contains(cycle.Definition))
+            SelectDefinition(cycle.Definition);
+
+        StartPreviewSession(machine, key, cycles);
+    }
+
+    private void StartPreviewSession(AnimationStateMachineDefinition? machine, string? key,
+        IReadOnlyDictionary<string, MachineCycle> cycles, AnimationSourceEntry? external = null)
+    {
+        EndPreviewSession();
+        _externalPreview = external;
+        var session = new MachinePreviewSession(_preview, machine, cycles, _packages, ResolveFramePreview);
+        _previewSession = session;
+        _animationDragHandle.Available = false;
+
+        if (machine is not null)
         {
-            MessageBox.Show(this, string.Join(Environment.NewLine, issues), "Cannot preview machine");
-            return;
+            var pane = _preview.Parent!;
+            pane.Controls.Add(session.Toolbar);
+            pane.Controls.SetChildIndex(session.Toolbar, 1);
+            ToolingAppearance.Apply(session.Toolbar);
         }
 
-        using var player = new MachinePreviewDialog(machine, cycles, _packages, frame => ResolveFramePreview(frame));
-        player.ShowDialog(this);
+        session.Start(key, play: machine is not null);
+    }
+
+    private void EndPreviewSession()
+    {
+        if (_previewSession is null)
+            return;
+
+        _previewSession.Dispose();
+        _previewSession = null;
+        _externalPreview = null;
+        _animationDragHandle.Available = Document.Definitions.Count > 0;
+        _preview.ClearSourceFrame();
+        _preview.Configure(Definition, ResolveFramePreview);
+    }
+
+    private void RefreshContextualPreview()
+    {
+        if (_previewSession?.Machine is not null && MachineAt(_machineTree.SelectedNode) is not null)
+            SelectMachineNode(_machineTree.SelectedNode, refresh: true);
+        else if (_externalPreview is { } previous && _animationSources.FirstOrDefault(entry => entry.Reference == previous.Reference) is { } current)
+            PreviewExternalAnimation(current);
+        else
+            EndPreviewSession();
+    }
+
+    private void PreviewExternalAnimation(AnimationSourceEntry entry)
+    {
+        var cycles = new Dictionary<string, MachineCycle>(StringComparer.OrdinalIgnoreCase);
+
+        if (entry.Definition is { } definition && entry.Resource is { } resource)
+            cycles[definition.Key] = new MachineCycle(definition, resource.BaseDirectory);
+
+        StartPreviewSession(null, entry.Reference.AnimationKey, cycles, entry);
     }
 }

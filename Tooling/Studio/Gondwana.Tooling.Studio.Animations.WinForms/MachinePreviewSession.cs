@@ -1,0 +1,307 @@
+using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+using Gondwana.Tooling.Tilesheets.Sources;
+
+namespace Gondwana.Tooling.Studio.Animations.WinForms;
+
+internal sealed record MachineCycle(AnimationDefinition Definition, string Directory);
+
+/// <summary>Plays states, transition clips or a referenced cycle on the editor's existing preview canvas.</summary>
+internal sealed class MachinePreviewSession : IDisposable
+{
+    private readonly AnimationPreviewControl _preview;
+    private readonly IReadOnlyDictionary<string, MachineCycle> _cycles;
+    private readonly AssetPackageCatalog _packages;
+    private readonly Func<AnimationFrameDefinition, FramePreview?> _fallback;
+    private readonly Dictionary<ResourceAddress, TilesheetSource> _sheets = [];
+    private readonly Queue<string> _pending = new();
+    private readonly Dictionary<string, double> _inputs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Windows.Forms.Timer _automatic = new() { Interval = 30 };
+    private readonly ToolStripComboBox _states = new() { AccessibleName = "Preview state", DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly ToolStripLabel _status = new();
+    private string? _current;
+    private bool _transitionClip;
+    private bool _stateCycleEnded;
+    private bool _paused;
+    private bool _disposed;
+    private int _generation;
+
+    internal AnimationStateMachineDefinition? Machine { get; }
+    internal PaneToolStrip Toolbar { get; } = new("GaniMachinePreviewToolbar");
+    internal string? DisplayedCycle { get; private set; }
+    internal string? SelectedCycle { get; private set; }
+
+    internal MachinePreviewSession(AnimationPreviewControl preview, AnimationStateMachineDefinition? machine,
+        IReadOnlyDictionary<string, MachineCycle> cycles, AssetPackageCatalog packages, Func<AnimationFrameDefinition, FramePreview?> fallback)
+    {
+        _preview = preview;
+        Machine = machine;
+        _cycles = cycles;
+        _packages = packages;
+        _fallback = fallback;
+        Toolbar.Items.Add(new ToolStripLabel("State"));
+        Toolbar.Items.Add(_states);
+        Toolbar.SetLogicalWidth(_states, 140);
+        Toolbar.Items.Add("Set state", null, (_, _) =>
+        {
+            if (_states.SelectedItem is string state)
+                SelectState(state);
+        });
+        Toolbar.Items.Add(_status);
+
+        if (machine is not null)
+        {
+            _states.Items.AddRange(machine.States.Select(state => state.Name).Cast<object>().ToArray());
+
+            if (machine.Parameters.Count > 0)
+                AddParameterControls(machine);
+        }
+
+        _preview.CycleCompleted += CycleCompleted;
+        _preview.VisibleChanged += PreviewVisibleChanged;
+        _automatic.Tick += (_, _) => Advance(onlyCompletion: false);
+    }
+
+    internal void Start(string? key, bool play)
+    {
+        SelectedCycle = key;
+        _paused = !play;
+        var matching = Machine?.States.Where(state => key is not null && Same(state.AnimationKey, key));
+        var state = matching?.FirstOrDefault(s => Same(s.Name, Machine?.DefaultState)) ?? matching?.FirstOrDefault();
+        _current = key is null ? Machine?.DefaultState : state?.Name;
+        _states.SelectedItem = _current ?? Machine?.DefaultState;
+
+        if (_current is null && key is not null)
+            PlayCycle(key);
+        else
+            PlayNext();
+
+        if (Machine?.Transitions.Any(edge => edge.Timing == AnimationTransitionTiming.Automatic) == true &&
+            !_paused && _current is not null && _preview.Visible)
+            _automatic.Start();
+    }
+
+    private void AddParameterControls(AnimationStateMachineDefinition machine)
+    {
+        var parameter = new ToolStripComboBox { AccessibleName = "Preview parameter", DropDownStyle = ComboBoxStyle.DropDownList };
+        var numeric = new NumericUpDown { DecimalPlaces = 3, Minimum = -1000000000000000m, Maximum = 1000000000000000m };
+        var boolean = new CheckBox { Text = "True", AutoSize = true };
+        var numberHost = new ToolStripControlHost(numeric);
+        var boolHost = new ToolStripControlHost(boolean);
+        var apply = new ToolStripButton("Evaluate");
+        Toolbar.Items.AddRange([new ToolStripSeparator(), new ToolStripLabel("Parameter"), parameter, numberHost, boolHost, apply]);
+        Toolbar.SetLogicalWidth(parameter, 120);
+        Toolbar.SetLogicalWidth(numberHost, 95);
+        parameter.Items.AddRange(machine.Parameters.Select(item => item.Name).Cast<object>().ToArray());
+        parameter.SelectedIndexChanged += (_, _) =>
+        {
+            var selected = machine.Parameters[parameter.SelectedIndex];
+            double value = _inputs.GetValueOrDefault(selected.Name);
+            numberHost.Available = selected.Kind == AnimationParameterKind.Number;
+            boolHost.Available = selected.Kind == AnimationParameterKind.Boolean;
+            apply.Text = selected.Kind == AnimationParameterKind.Trigger ? "Trigger and evaluate" : "Evaluate";
+            numeric.Value = (decimal)value;
+            boolean.Checked = value == 1;
+        };
+        parameter.SelectedIndex = 0;
+        apply.Click += (_, _) =>
+        {
+            var selected = machine.Parameters[parameter.SelectedIndex];
+            _inputs[selected.Name] = selected.Kind switch
+            {
+                AnimationParameterKind.Trigger => 1,
+                AnimationParameterKind.Boolean => boolean.Checked ? 1 : 0,
+                _ => (double)numeric.Value
+            };
+            Advance(onlyCompletion: false);
+        };
+    }
+
+    private void CycleCompleted(object? sender, EventArgs e)
+    {
+        if (Machine is null || _current is null || !_preview.IsHandleCreated)
+            return;
+
+        int generation = _generation;
+        _preview.BeginInvoke(() =>
+        {
+            if (_disposed || generation != _generation)
+                return;
+
+            if (_transitionClip)
+                PlayNext();
+            else
+            {
+                _stateCycleEnded = true;
+                Advance(onlyCompletion: true);
+            }
+        });
+    }
+
+    private void Advance(bool onlyCompletion)
+    {
+        var edge = Machine?.Transitions.Where(t => Same(t.From, _current) && !Same(t.To, _current) &&
+                (t.Timing == AnimationTransitionTiming.OnCycleEnd ? _stateCycleEnded :
+                    !onlyCompletion && (t.Timing == AnimationTransitionTiming.Automatic || t.Conditions.Count > 0)) &&
+                t.Conditions.All(c => c.MatchesInput(_inputs.GetValueOrDefault(c.Parameter))))
+            .OrderByDescending(t => t.Priority).FirstOrDefault();
+
+        if (edge is null)
+            return;
+
+        foreach (var condition in edge.Conditions.Where(c => c.Comparison == AnimationComparison.Triggered))
+            _inputs[condition.Parameter] = 0;
+
+        SelectState(edge.To);
+    }
+
+    private static bool Same(string? left, string? right) => StringComparer.OrdinalIgnoreCase.Equals(left, right);
+
+    internal void SelectState(string name)
+    {
+        if (Machine is null || Same(name, _current))
+            return;
+
+        var next = Machine.States.First(s => Same(s.Name, name));
+        var edge = Machine.Transitions.FirstOrDefault(t => Same(t.From, _current) && Same(t.To, next.Name));
+        _generation++;
+        _pending.Clear();
+
+        foreach (var clip in edge?.AnimationKeys ?? [])
+            _pending.Enqueue(clip);
+
+        _stateCycleEnded = false;
+        _current = next.Name;
+        _states.SelectedItem = _current;
+        PlayNext();
+
+        if (!_paused && _preview.Visible && Machine.Transitions.Any(t => t.Timing == AnimationTransitionTiming.Automatic))
+            _automatic.Start();
+    }
+
+    private void PlayNext()
+    {
+        _transitionClip = _pending.TryDequeue(out var key);
+        key ??= Machine?.States.FirstOrDefault(s => Same(s.Name, _current))?.AnimationKey;
+        PlayCycle(key);
+    }
+
+    private void PlayCycle(string? key)
+    {
+        _preview.Pause();
+        DisplayedCycle = key;
+        _status.Text = _current is null ? key : $"{_current} · {key ?? "no cycle"}";
+
+        if (key is null || !_cycles.TryGetValue(key, out var clip) || clip.Definition.Frames.Count == 0)
+        {
+            ShowUnavailable(key is null ? _status.Text : $"Missing, ambiguous or empty cycle '{key}'.");
+            return;
+        }
+
+        try
+        {
+            var drawable = new Dictionary<string, TilesheetSource>(StringComparer.Ordinal);
+
+            foreach (var source in clip.Definition.TilesheetSources)
+            {
+                var address = new ResourceAddress(AuthoringResourceResolver.TilesheetSource(source, clip.Directory), source.Tilesheet);
+
+                if (!_sheets.TryGetValue(address, out var sheet))
+                    _sheets[address] = sheet = TilesheetSource.LoadResource(address.Resource, address.Member, _packages);
+
+                drawable.Add(source.Tilesheet, sheet);
+            }
+
+            _preview.Configure(clip.Definition, frame => drawable.TryGetValue(frame.Tilesheet, out var source)
+                ? AnimationEditorControl.ResolveFrameArtwork(source, frame) : _fallback(frame), _current ?? key);
+            _preview.Restart();
+
+            if (!_paused)
+            {
+                _preview.Play();
+
+                if (!_preview.IsPlaying && _transitionClip)
+                    ShowUnavailable($"Cannot play transition cycle '{key}'. Check the frame timing.");
+            }
+        }
+        catch (Exception ex) when (AnimationNextCyclePropertySource.IsPreviewException(ex))
+        {
+            ShowUnavailable(ex.Message);
+        }
+    }
+
+    private void ShowUnavailable(string? message)
+    {
+        _transitionClip = false;
+        DisplayedCycle = null;
+        _status.Text = message;
+        _preview.ShowSourceFrame(null, message ?? "No cycle");
+    }
+
+    internal void Restart()
+    {
+        _generation++;
+        _stateCycleEnded = false;
+        _paused = false;
+        PlayCycle(DisplayedCycle);
+
+        if (_preview.Visible && Machine?.Transitions.Any(t => t.Timing == AnimationTransitionTiming.Automatic) == true)
+            _automatic.Start();
+    }
+
+    internal void TogglePlay()
+    {
+        if (_preview.IsPlaying || _automatic.Enabled)
+        {
+            Pause();
+            return;
+        }
+
+        _paused = false;
+
+        if (DisplayedCycle is not null)
+            _preview.Play();
+
+        if (_preview.Visible && Machine?.Transitions.Any(t => t.Timing == AnimationTransitionTiming.Automatic) == true)
+            _automatic.Start();
+    }
+
+    internal void Step()
+    {
+        Pause();
+
+        if (DisplayedCycle is not null)
+            _preview.Step();
+    }
+
+    private void PreviewVisibleChanged(object? sender, EventArgs e)
+    {
+        if (!_preview.Visible)
+            Pause();
+    }
+
+    private void Pause()
+    {
+        _paused = true;
+        _automatic.Stop();
+        _preview.Pause();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _preview.CycleCompleted -= CycleCompleted;
+        _preview.VisibleChanged -= PreviewVisibleChanged;
+        _automatic.Dispose();
+        _preview.Pause();
+        Toolbar.Dispose();
+
+        foreach (var sheet in _sheets.Values)
+            sheet.Dispose();
+
+        _sheets.Clear();
+    }
+}
