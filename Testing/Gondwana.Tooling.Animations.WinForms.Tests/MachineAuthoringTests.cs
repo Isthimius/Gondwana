@@ -200,7 +200,8 @@ public sealed partial class AnimationEditorTests
             cycle.Frames.Add(new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = 1 });
             document.ApplyMachine(null, new()
             {
-                Key = "movement", DefaultState = "idle",
+                Key = "movement",
+                DefaultState = "idle",
                 States = [new() { Name = "idle", AnimationKey = cycle.Key }]
             });
             Application.DoEvents();

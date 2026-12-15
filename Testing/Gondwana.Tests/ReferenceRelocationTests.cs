@@ -705,7 +705,7 @@ public sealed class ReferenceRelocationTests : IDisposable
         Assert.Equal(before, TilesheetDefinitionSerializer.Instance.ToDocumentJson(input));
     }
 
-    /// <summary>Logical animation chains, frame coordinates, and sprite scene/layer identities survive relocation.</summary>
+    /// <summary>Cycle keys, frame coordinates, and sprite scene/layer identities survive relocation.</summary>
     [Fact]
     public void LogicalContentIsIndependentOfPhysicalSources()
     {

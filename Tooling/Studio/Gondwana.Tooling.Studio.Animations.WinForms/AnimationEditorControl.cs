@@ -799,8 +799,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                     session.Restart();
                 else
                 {
-                    _preview.Restart();
-                    _preview.Play();
+                    _previewedLocalCycle = Definition;
+                    _preview.StartCycle(Definition, ResolveFramePreview, Definition.Key, play: true);
                 }
             });
 
@@ -809,7 +809,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             if (_previewSession is { } session)
                 session.TogglePlay();
             else
+            {
+                _previewedLocalCycle = Definition;
                 _preview.TogglePlay();
+            }
         };
         bar.Items.Add(_playButton);
         bar.SetCommandGlyph(_playButton, pixels => ToolbarGlyphs.CreateEditingBitmap(
