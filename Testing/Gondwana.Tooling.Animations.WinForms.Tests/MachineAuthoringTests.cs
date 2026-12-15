@@ -141,9 +141,19 @@ public sealed partial class AnimationEditorTests
             Assert.Equal("actor.idle", document.Definition.Key);
             var toolbar = Assert.Single(canvas.Parent!.Controls.OfType<ToolStrip>(), bar => bar.Name == "GaniMachinePreviewToolbar");
             var states = Assert.Single(toolbar.Items.OfType<ToolStripComboBox>());
+            var setState = toolbar.Items.Cast<ToolStripItem>().Single(item => item.Text == "Set state");
+            int dividerIndex = toolbar.Items.IndexOf(setState) + 1;
+            Assert.IsType<ToolStripSeparator>(toolbar.Items[dividerIndex]);
+            var gear = Assert.IsType<ToolStripLabel>(toolbar.Items[dividerIndex + 1]);
+            Assert.Equal("State machine", gear.AccessibleName);
+            Assert.Equal(ToolStripItemDisplayStyle.Image, gear.DisplayStyle);
+            Assert.NotNull(gear.Image);
+            var status = Assert.IsType<ToolStripLabel>(toolbar.Items[dividerIndex + 2]);
             Assert.Equal("idle", states.SelectedItem);
             states.SelectedItem = "rest";
-            toolbar.Items.Cast<ToolStripItem>().Single(item => item.Text == "Set state").PerformClick();
+            Assert.Equal("idle · actor.idle", status.Text);
+            setState.PerformClick();
+            Assert.Equal("rest · actor.jump", status.Text);
             Assert.Equal("actor.jump", Field<AnimationDefinition>(canvas, "_definition").Key);
             Assert.Equal("actor.idle", document.Definition.Key);
             var jump = document.Definitions.Single(item => item.Key == "actor.jump");
@@ -151,7 +161,7 @@ public sealed partial class AnimationEditorTests
             Assert.False(frames.AllowDrop);
             Assert.False(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
             states.SelectedItem = "unmapped";
-            toolbar.Items.Cast<ToolStripItem>().Single(item => item.Text == "Set state").PerformClick();
+            setState.PerformClick();
             Assert.Empty(frames.Items.Cast<ListViewItem>());
             Assert.False(document.IsDirty);
 

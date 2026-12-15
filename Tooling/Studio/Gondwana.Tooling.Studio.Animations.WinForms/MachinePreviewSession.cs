@@ -52,7 +52,9 @@ internal sealed class MachinePreviewSession : IDisposable
             if (_states.SelectedItem is string state)
                 SelectState(state);
         });
-        Toolbar.Items.Add(_status);
+        var machineIcon = new ToolStripLabel("State machine");
+        Toolbar.Items.AddRange([new ToolStripSeparator(), machineIcon, _status]);
+        Toolbar.SetCommandGlyph(machineIcon, ToolbarGlyphs.EditingCommand.StateMachine);
 
         if (machine is not null)
         {
