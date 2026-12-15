@@ -594,6 +594,7 @@ not copy or remove these external references.
 
 Selecting a cycle in either **Animations** or **State machines** starts its preview at the first frame with the authored timing and cycle type.
 The **Animation frames** pane highlights the frame on screen and scrolls to keep it visible.
+Pause playback or let the cycle finish to use **Add**, **Remove**, **Up**, and **Down** on the definition you’re editing.
 When a state machine switches clips, the list follows the new clip. Frames from an external cycle or a transition to another definition are read-only until you open that definition for editing.
 
 The **Frame** pane keeps the editing selection during playback. Pause or step a local animation to inspect its current frame. Its fields

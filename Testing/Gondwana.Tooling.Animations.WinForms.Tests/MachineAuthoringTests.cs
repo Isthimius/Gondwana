@@ -174,7 +174,7 @@ public sealed partial class AnimationEditorTests
             Assert.Equal("actor.idle", Field<AnimationDefinition>(canvas, "_definition").Key);
             Assert.Same(document.Definition.Frames[0], Assert.Single(frames.SelectedItems.Cast<ListViewItem>()).Tag);
             Assert.True(frames.AllowDrop);
-            Assert.True(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
+            Assert.False(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
 
             animations.SelectedNode = self.Nodes["actor.walk"];
             Application.DoEvents();
@@ -253,8 +253,11 @@ public sealed partial class AnimationEditorTests
                 var inspector = Field<PropertyGrid>(editor, "_sourceProperties");
                 var inspected = inspector.SelectedObject;
                 var firstRow = frames.Items[0];
+                var commands = Field<ToolStrip>(editor, "_sequenceToolbar").Items.OfType<ToolStripButton>().ToArray();
+                Assert.Equal(new[] { "Add", "Remove", "Up", "Down" }, commands.Select(item => item.Text));
                 Assert.Same(cycle, canvas.DisplayedAnimation);
                 Assert.True(canvas.IsPlaying);
+                AssertCommandsEnabled(false);
                 AssertHighlighted(0);
                 Assert.True(canvas.Advance());
                 AssertHighlighted(1);
@@ -264,14 +267,25 @@ public sealed partial class AnimationEditorTests
                 Assert.Equal(keepsPlaying, canvas.Advance());
                 AssertHighlighted(finalIndex);
                 Assert.Equal(keepsPlaying, canvas.IsPlaying);
+                AssertCommandsEnabled(!keepsPlaying);
                 Assert.Same(firstRow, frames.Items[0]);
 
                 var transport = canvas.Parent!.Controls.OfType<ToolStrip>().Single(bar => bar.Name == "GaniPreviewToolbar");
                 transport.Items.Cast<ToolStripItem>().Single(item => item.Text == "Restart").PerformClick();
                 AssertHighlighted(0);
+                AssertCommandsEnabled(false);
                 transport.Items.Cast<ToolStripItem>().Single(item => item.Text == "Step").PerformClick();
                 AssertHighlighted(1);
                 Assert.False(canvas.IsPlaying);
+                AssertCommandsEnabled(true);
+
+                var playPause = transport.Items.Cast<ToolStripItem>().Single(item => item.Text == "Play");
+                playPause.PerformClick();
+                AssertCommandsEnabled(false);
+                playPause.PerformClick();
+                AssertCommandsEnabled(true);
+
+                void AssertCommandsEnabled(bool enabled) => Assert.All(commands, button => Assert.Equal(enabled, button.Enabled));
 
                 void AssertHighlighted(int index)
                 {
@@ -347,6 +361,9 @@ public sealed partial class AnimationEditorTests
                 using var thumbnail = (Bitmap)frames.SmallImageList!.Images[row.ImageIndex];
                 Assert.Equal(Color.Blue.ToArgb(), thumbnail.GetPixel(thumbnail.Width / 2, thumbnail.Height / 2).ToArgb());
                 Assert.False(frames.AllowDrop);
+                Field<ToolStripButton>(editor, "_playButton").PerformClick();
+                Assert.False(canvas.IsPlaying);
+                Assert.False(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
             }
         });
 

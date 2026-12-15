@@ -216,7 +216,7 @@ public sealed partial class AnimationEditorControl
             ToolingAppearance.Apply(session.Toolbar);
         }
 
-        session.EvaluationChanged += UpdatePlaybackGlyph;
+        session.EvaluationChanged += UpdatePlaybackControls;
         session.Start(key);
     }
 
@@ -226,10 +226,10 @@ public sealed partial class AnimationEditorControl
         if (_previewSession is null)
             return;
 
-        _previewSession.EvaluationChanged -= UpdatePlaybackGlyph;
+        _previewSession.EvaluationChanged -= UpdatePlaybackControls;
         _previewSession.Dispose();
         _previewSession = null;
-        UpdatePlaybackGlyph();
+        UpdatePlaybackControls();
         _externalPreview = null;
         _animationDragHandle.Available = Document.Definitions.Count > 0;
         _preview.ClearSourceFrame();

@@ -764,8 +764,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private bool PreviewIsPlaying => _preview.IsPlaying || _previewSession?.IsEvaluating == true;
 
-    private void UpdatePlaybackGlyph()
+    private void UpdateFrameCommands() =>
+        _sequenceToolbar.Enabled = CanEditListedFrames && !PreviewIsPlaying;
+
+    private void UpdatePlaybackControls()
     {
+        UpdateFrameCommands();
         _playButton.Text = PreviewIsPlaying ? "Pause" : "Play";
         _playButton.ToolTipText = _playButton.Text;
         _playButton.AccessibleName = _playButton.Text;
@@ -780,7 +784,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         EventHandler playbackChanged = (_, _) =>
         {
-            UpdatePlaybackGlyph();
+            UpdatePlaybackControls();
 
             if (_previewedLocalCycle is not null && !_preview.IsPlaying)
                 SyncPlayingFrame();
@@ -818,7 +822,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         bar.Items.Add(_playButton);
         bar.SetCommandGlyph(_playButton, pixels => ToolbarGlyphs.CreateEditingBitmap(
             PreviewIsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels));
-        UpdatePlaybackGlyph();
+        UpdatePlaybackControls();
 
         bar.AddCommand(
             "Step",
@@ -1096,7 +1100,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             ClearFrameDrag();
 
         _listedDefinition = cycle;
-        _sequenceToolbar.Enabled = CanEditListedFrames;
+        UpdateFrameCommands();
         _frames.AllowDrop = CanEditListedFrames;
         bool syncing = _syncingPreviewSelection;
         _syncingPreviewSelection |= _previewSession is not null || _preview.IsPlaying;

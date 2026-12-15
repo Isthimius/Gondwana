@@ -55,7 +55,7 @@ The **State machines** pane lists each machine with the cycles used by its state
   Edit inherited source settings in the GTS editor; only DurationSeconds modifies the GANI.
 - **Animation frames** highlights the current preview frame in both **Animations** and **State machines**.
   It follows state and transition clips, including external cycles. **Add**, **Remove**, **Up**, and **Down**
-  are available when the list shows the definition being edited.
+  are available when playback is paused or finished and the list shows the definition being edited.
 - **Animations** displays the current GANI document first as `filename.gani (self)`, with all its
   cycle members beneath it, followed by external GANI sources. **Single-click** a local member
   to switch the selected Definition; **double-click** external members to open their source.
