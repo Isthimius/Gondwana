@@ -1,5 +1,8 @@
+using System.ComponentModel;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Physics.Collisions;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
 
@@ -160,9 +163,13 @@ public sealed partial class AnimationEditorTests
             Assert.Same(jump.Frames[0], Assert.Single(frames.SelectedItems.Cast<ListViewItem>()).Tag);
             Assert.False(frames.AllowDrop);
             Assert.False(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
+            Field<ToolStripButton>(editor, "_playButton").PerformClick();
+            var inspector = Field<PropertyGrid>(editor, "_sourceProperties");
+            Assert.Equal(jump.Frames[0].XTile, Assert.IsType<ReadOnlyAnimationFramePropertyAdapter>(inspector.SelectedObject).Column);
             states.SelectedItem = "unmapped";
             setState.PerformClick();
             Assert.Empty(frames.Items.Cast<ListViewItem>());
+            Assert.Null(inspector.SelectedObject);
             Assert.False(document.IsDirty);
 
             editor.ShowPane("Animations");
@@ -251,22 +258,29 @@ public sealed partial class AnimationEditorTests
             {
                 var frames = Field<ListView>(editor, "_frames");
                 var inspector = Field<PropertyGrid>(editor, "_sourceProperties");
-                var inspected = inspector.SelectedObject;
+                var hint = Field<Label>(editor, "_framePlaybackHint");
                 var firstRow = frames.Items[0];
                 var commands = Field<ToolStrip>(editor, "_sequenceToolbar").Items.OfType<ToolStripButton>().ToArray();
                 Assert.Equal(new[] { "Add", "Remove", "Up", "Down" }, commands.Select(item => item.Text));
                 Assert.Same(cycle, canvas.DisplayedAnimation);
                 Assert.True(canvas.IsPlaying);
+                Assert.True(hint.Visible);
+                Assert.False(inspector.Visible);
                 AssertCommandsEnabled(false);
                 AssertHighlighted(0);
                 Assert.True(canvas.Advance());
                 AssertHighlighted(1);
                 Assert.True(canvas.Advance());
                 AssertHighlighted(2);
-                Assert.Same(inspected, inspector.SelectedObject);
+                Assert.Null(inspector.SelectedObject);
                 Assert.Equal(keepsPlaying, canvas.Advance());
                 AssertHighlighted(finalIndex);
                 Assert.Equal(keepsPlaying, canvas.IsPlaying);
+                Assert.Equal(keepsPlaying, hint.Visible);
+
+                if (!keepsPlaying)
+                    Assert.Equal(cycle.Frames[finalIndex].XTile, Assert.IsType<AnimationFramePropertyAdapter>(inspector.SelectedObject).Column);
+
                 AssertCommandsEnabled(!keepsPlaying);
                 Assert.Same(firstRow, frames.Items[0]);
 
@@ -277,13 +291,19 @@ public sealed partial class AnimationEditorTests
                 transport.Items.Cast<ToolStripItem>().Single(item => item.Text == "Step").PerformClick();
                 AssertHighlighted(1);
                 Assert.False(canvas.IsPlaying);
+                Assert.False(hint.Visible);
+                Assert.True(inspector.Visible);
+                Assert.Equal(5d, Assert.IsType<AnimationFramePropertyAdapter>(inspector.SelectedObject).DurationSeconds);
                 AssertCommandsEnabled(true);
 
                 var playPause = transport.Items.Cast<ToolStripItem>().Single(item => item.Text == "Play");
                 playPause.PerformClick();
                 AssertCommandsEnabled(false);
+                Assert.True(hint.Visible);
+                Assert.Null(inspector.SelectedObject);
                 playPause.PerformClick();
                 AssertCommandsEnabled(true);
+                Assert.False(hint.Visible);
 
                 void AssertCommandsEnabled(bool enabled) => Assert.All(commands, button => Assert.Equal(enabled, button.Enabled));
 
@@ -303,11 +323,15 @@ public sealed partial class AnimationEditorTests
         WithAnimationSources(false, (editor, document) =>
         {
             var edited = document.Definition;
+            string sheetPath = Path.Combine(document.BaseDirectory, "second", "sheet.gts");
+            var sheet = TilesheetDefinitionSerializer.Instance.Load(sheetPath);
+            sheet.Regions.Single(region => region.Name == "walk").CollisionType = TileCollisionType.Trigger;
+            TilesheetDefinitionSerializer.Instance.Save(sheetPath, sheet);
             var cycle = new AnimationDefinition
             {
                 Key = "other.slide",
                 ThrottleTime = 1,
-                Frames = [new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = 1 }, new() { Tilesheet = "test-sheet", RegionName = "walk" }],
+                Frames = [new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = 1 }, new() { Tilesheet = "test-sheet", RegionName = "walk", DurationSeconds = 5 }],
                 TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("test-sheet", Path.Combine("second", "sheet.gts"))]
             };
             string path = Path.Combine(document.BaseDirectory, "other.gani");
@@ -351,6 +375,7 @@ public sealed partial class AnimationEditorTests
                 var frames = Field<ListView>(editor, "_frames");
                 Assert.True(canvas.IsPlaying);
                 Assert.Equal("other.slide", shown.Key);
+                Assert.True(Field<Label>(editor, "_framePlaybackHint").Visible);
                 Assert.Same(shown.Frames[0], Assert.Single(frames.SelectedItems.Cast<ListViewItem>()).Tag);
                 Assert.True(canvas.Advance());
                 var row = Assert.Single(frames.SelectedItems.Cast<ListViewItem>());
@@ -364,6 +389,12 @@ public sealed partial class AnimationEditorTests
                 Field<ToolStripButton>(editor, "_playButton").PerformClick();
                 Assert.False(canvas.IsPlaying);
                 Assert.False(Field<ToolStrip>(editor, "_sequenceToolbar").Enabled);
+                var adapter = Assert.IsType<ReadOnlyAnimationFramePropertyAdapter>(Field<PropertyGrid>(editor, "_sourceProperties").SelectedObject);
+                Assert.Equal(frame.XTile, adapter.Column);
+                Assert.Equal(TileCollisionType.Trigger, adapter.CollisionType);
+                var duration = TypeDescriptor.GetProperties(adapter)[nameof(adapter.DurationSeconds)]!;
+                Assert.True(duration.IsReadOnly);
+                Assert.Equal(5d, duration.GetValue(adapter));
             }
         });
 

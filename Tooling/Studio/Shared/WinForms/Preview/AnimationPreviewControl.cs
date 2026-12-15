@@ -126,12 +126,13 @@ internal sealed class AnimationPreviewControl : Control
     internal void StartCycle(AnimationDefinition definition, Func<AnimationFrameDefinition, FramePreview?> resolver,
         string? captionPrefix, bool play)
     {
-        Pause();
         Configure(definition, resolver, captionPrefix);
         Restart();
 
         if (play)
             Play();
+        else
+            Pause();
     }
 
     /// <summary>Pauses playback and displays a source frame independently of the animation frame index.</summary>
@@ -141,10 +142,10 @@ internal sealed class AnimationPreviewControl : Control
         FramePreview? preview,
         string caption)
     {
-        Pause();
         _sourcePreviewActive = true;
         _sourcePreview = preview;
         _sourcePreviewCaption = caption;
+        Pause();
         _playback.ClearEndState();
         CurrentFrameChanged?.Invoke(this, EventArgs.Empty);
         Invalidate();

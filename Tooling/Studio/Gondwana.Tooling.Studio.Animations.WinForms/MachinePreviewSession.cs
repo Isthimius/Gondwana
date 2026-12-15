@@ -15,8 +15,9 @@ internal sealed class MachinePreviewSession : IDisposable
     private readonly AnimationPreviewControl _preview;
     private readonly IReadOnlyDictionary<string, MachineCycle> _cycles;
     private readonly AssetPackageCatalog _packages;
-    private readonly Func<AnimationFrameDefinition, FramePreview?> _fallback;
+    private readonly Func<string, TilesheetSource?> _fallbackSource;
     private readonly Dictionary<ResourceAddress, TilesheetSource> _sheets = [];
+    private readonly Dictionary<string, TilesheetSource> _clipSheets = new(StringComparer.Ordinal);
     private readonly Queue<string> _pending = new();
     private readonly Dictionary<string, double> _inputs = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Windows.Forms.Timer _automatic = new() { Interval = 30 };
@@ -36,14 +37,16 @@ internal sealed class MachinePreviewSession : IDisposable
     internal bool IsEvaluating => _automatic.Enabled;
     internal event Action? EvaluationChanged;
 
+    internal TilesheetSource? FindFrameSource(string name) => _clipSheets.GetValueOrDefault(name) ?? _fallbackSource(name);
+
     internal MachinePreviewSession(AnimationPreviewControl preview, AnimationStateMachineDefinition? machine,
-        IReadOnlyDictionary<string, MachineCycle> cycles, AssetPackageCatalog packages, Func<AnimationFrameDefinition, FramePreview?> fallback)
+        IReadOnlyDictionary<string, MachineCycle> cycles, AssetPackageCatalog packages, Func<string, TilesheetSource?> fallbackSource)
     {
         _preview = preview;
         Machine = machine;
         _cycles = cycles;
         _packages = packages;
-        _fallback = fallback;
+        _fallbackSource = fallbackSource;
         Toolbar.Items.Add(new ToolStripLabel("State"));
         Toolbar.Items.Add(_states);
         Toolbar.SetLogicalWidth(_states, 140);
@@ -208,7 +211,7 @@ internal sealed class MachinePreviewSession : IDisposable
 
         try
         {
-            var drawable = new Dictionary<string, TilesheetSource>(StringComparer.Ordinal);
+            _clipSheets.Clear();
 
             foreach (var source in clip.Definition.TilesheetSources)
             {
@@ -217,11 +220,11 @@ internal sealed class MachinePreviewSession : IDisposable
                 if (!_sheets.TryGetValue(address, out var sheet))
                     _sheets[address] = sheet = TilesheetSource.LoadResource(address.Resource, address.Member, _packages);
 
-                drawable.Add(source.Tilesheet, sheet);
+                _clipSheets.Add(source.Tilesheet, sheet);
             }
 
-            _preview.StartCycle(clip.Definition, frame => drawable.TryGetValue(frame.Tilesheet, out var source)
-                ? AnimationEditorControl.ResolveFrameArtwork(source, frame) : _fallback(frame), _current ?? key, play: !_paused);
+            _preview.StartCycle(clip.Definition, frame => AnimationEditorControl.ResolveFrameArtwork(
+                FindFrameSource(frame.Tilesheet), frame), _current ?? key, play: !_paused);
 
             if (!_paused && !_preview.IsPlaying && _transitionClip)
                 ShowUnavailable($"Cannot play transition cycle '{key}'. Check the frame timing.");

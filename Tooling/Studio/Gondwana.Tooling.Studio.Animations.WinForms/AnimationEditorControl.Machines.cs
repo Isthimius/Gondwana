@@ -204,7 +204,7 @@ public sealed partial class AnimationEditorControl
     {
         EndPreviewSession();
         _externalPreview = external;
-        var session = new MachinePreviewSession(_preview, machine, cycles, _packages, ResolveFramePreview);
+        var session = new MachinePreviewSession(_preview, machine, cycles, _packages, FindSource);
         _previewSession = session;
         _animationDragHandle.Available = false;
 
@@ -229,14 +229,18 @@ public sealed partial class AnimationEditorControl
         _previewSession.EvaluationChanged -= UpdatePlaybackControls;
         _previewSession.Dispose();
         _previewSession = null;
-        UpdatePlaybackControls();
         _externalPreview = null;
         _animationDragHandle.Available = Document.Definitions.Count > 0;
         _preview.ClearSourceFrame();
         _preview.Configure(Definition, ResolveFramePreview);
 
-        if (restoreFrames && !ReferenceEquals(_listedDefinition, FrameListDefinition))
-            PopulateFrameList(FrameListDefinition);
+        if (restoreFrames)
+        {
+            if (!ReferenceEquals(_listedDefinition, FrameListDefinition))
+                PopulateFrameList(FrameListDefinition);
+
+            UpdatePlaybackControls();
+        }
     }
 
     private void RefreshContextualPreview()

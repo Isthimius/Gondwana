@@ -707,9 +707,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             BuildSequenceToolbar());
 
         var properties = _workspace.AddPane("properties", "Animation", _properties);
-        var tileProperties = _workspace.AddPane("tile-properties", "Frame", _sourceProperties);
+        var tileProperties = _workspace.AddPane("tile-properties", "Frame", _sourceProperties, _framePlaybackHint);
         var validation = _workspace.AddPane("validation", "Validation", _validation);
-        _cyclePanes = [sources, properties, tileProperties];
+        _cyclePanes = [sources, properties];
         _workspace.Place(preview, () => preview.Show(dock, DockState.Document));
         _workspace.Place(sources, () => sources.Show(preview.Pane, DockAlignment.Left, 360d / 1200));
         _workspace.Place(animations, () =>
@@ -770,7 +770,16 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private void UpdatePlaybackControls()
     {
         UpdateFrameCommands();
-        _playButton.Text = PreviewIsPlaying ? "Pause" : "Play";
+        bool playing = PreviewIsPlaying;
+        _sourceProperties.Visible = !playing;
+        _framePlaybackHint.Visible = playing;
+
+        if (playing)
+            _sourceProperties.SelectedObject = null;
+        else
+            ShowPreviewFrameProperties();
+
+        _playButton.Text = playing ? "Pause" : "Play";
         _playButton.ToolTipText = _playButton.Text;
         _playButton.AccessibleName = _playButton.Text;
 
@@ -782,13 +791,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     {
         var bar = new PaneToolStrip("GaniPreviewToolbar") { ShowItemToolTips = true };
 
-        EventHandler playbackChanged = (_, _) =>
-        {
-            UpdatePlaybackControls();
-
-            if (_previewedLocalCycle is not null && !_preview.IsPlaying)
-                SyncPlayingFrame();
-        };
+        EventHandler playbackChanged = (_, _) => UpdatePlaybackControls();
         _preview.PlaybackChanged += playbackChanged;
         _playButton.Disposed += (_, _) =>
         {
@@ -1054,11 +1057,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         int index = _preview.CurrentFrameIndex;
 
+        if (!PreviewIsPlaying)
+            ShowPreviewFrameProperties();
+
         if (_preview.IsShowingSourceFrame || index < 0 || index >= _frames.Items.Count)
             return;
-
-        if (_previewSession is null && (_previewedLocalCycle is null || !_preview.IsPlaying))
-            ShowPreviewFrameProperties();
 
         var row = _frames.Items[index];
 

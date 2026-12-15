@@ -14,7 +14,7 @@ public sealed partial class AnimationEditorTests
     [InlineData(CycleType.Repeating)]
     [InlineData(CycleType.PingPong)]
     [InlineData(CycleType.Simple)]
-    public void PreviewPropertiesFollowPlaybackRestartAndStepWithoutPausing(CycleType cycleType) => RunSta(() =>
+    public void FrameInspectorShowsThePauseHintDuringPlaybackAndInspectsTheStoppedFrame(CycleType cycleType) => RunSta(() =>
     {
         string directory = CreateTempDirectory();
 
@@ -43,33 +43,38 @@ public sealed partial class AnimationEditorTests
             editor.AddTilesheetSource(path);
             Application.DoEvents();
             document.History.ResetSaved();
+            editor.ShowPane("Frame");
             var properties = Field<PropertyGrid>(editor, "_sourceProperties");
+            var hint = Field<Label>(editor, "_framePlaybackHint");
             var grid = Field<ListView>(editor, "_sourceFrames");
             var preview = Field<AnimationPreviewControl>(editor, "_preview");
             grid.Items[1].Selected = true;
             Assert.Equal(1, Assert.IsAssignableFrom<SourceFramePropertyAdapter>(properties.SelectedObject).Column);
 
             preview.Play();
-            AssertFrame(0, TileCollisionType.Blocking);
-            Assert.True(preview.IsPlaying);
+            AssertPlaying(0);
             Advance();
+            AssertPlaying(1);
+            preview.Pause();
             AssertFrame(1, TileCollisionType.Trigger);
-            Assert.True(preview.IsPlaying);
+            preview.Play();
             Assert.False(preview.IsShowingSourceFrame);
             Advance();
-            Assert.Null(properties.SelectedObject);
-            Assert.True(preview.IsPlaying);
+            AssertPlaying(2);
             Advance();
 
             if (cycleType == CycleType.Simple)
             {
                 Assert.False(preview.IsPlaying);
+                Assert.False(hint.Visible);
+                Assert.True(properties.Visible);
                 Assert.Null(properties.SelectedObject);
             }
             else
             {
-                Assert.True(preview.IsPlaying);
                 int expected = cycleType == CycleType.Repeating ? 0 : 1;
+                AssertPlaying(expected);
+                preview.Pause();
                 AssertFrame(expected, expected == 0 ? TileCollisionType.Blocking : TileCollisionType.Trigger);
             }
 
@@ -83,8 +88,20 @@ public sealed partial class AnimationEditorTests
 
             void Advance() => typeof(AnimationPreviewControl).GetMethod("Advance", PrivateInstance)!.Invoke(preview, null);
 
+            void AssertPlaying(int frame)
+            {
+                Assert.True(preview.IsPlaying);
+                Assert.Equal(frame, preview.CurrentFrameIndex);
+                Assert.True(hint.Visible);
+                Assert.Equal("Pause to inspect the current frame", hint.Text);
+                Assert.False(properties.Visible);
+                Assert.Null(properties.SelectedObject);
+            }
+
             void AssertFrame(int column, TileCollisionType collision)
             {
+                Assert.False(hint.Visible);
+                Assert.True(properties.Visible);
                 var selected = Assert.IsAssignableFrom<SourceFramePropertyAdapter>(properties.SelectedObject);
                 Assert.Equal(column, selected.Column);
                 Assert.Equal(collision, selected.CollisionType);

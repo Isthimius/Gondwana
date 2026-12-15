@@ -51,7 +51,8 @@ The **State machines** pane lists each machine with the cycles used by its state
   insets and mask RGBA; those GTS metadata fields remain read-only.
   When inspecting an animation-sequence frame, **Selected frame → DurationSeconds** is editable:
   enter a positive decimal number of seconds or clear the field to inherit Throttle time.
-  Pause or step a local animation to inspect its current frame.
+  During playback **Frame** shows the prompt **Pause to inspect the current frame**. Pausing, stepping, or reaching
+  the end shows the highlighted frame’s timing and source properties. Frames from other definitions are read-only.
   Edit inherited source settings in the GTS editor; only DurationSeconds modifies the GANI.
 - **Animation frames** highlights the current preview frame in both **Animations** and **State machines**.
   It follows state and transition clips, including external cycles. **Add**, **Remove**, **Up**, and **Down**

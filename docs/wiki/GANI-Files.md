@@ -597,7 +597,9 @@ The **Animation frames** pane highlights the frame on screen and scrolls to keep
 Pause playback or let the cycle finish to use **Add**, **Remove**, **Up**, and **Down** on the definition you’re editing.
 When a state machine switches clips, the list follows the new clip. Frames from an external cycle or a transition to another definition are read-only until you open that definition for editing.
 
-The **Frame** pane keeps the editing selection during playback. Pause or step a local animation to inspect its current frame. Its fields
+The docked **Frame** pane shows “Pause to inspect the current frame” during playback from either pane.
+Pause, step, or let playback finish to inspect the highlighted frame. You can edit its duration when the preview shows the selected local definition.
+Frames in other definitions show read-only timing and source properties. The inspector’s fields
 are grouped under Definition, Region, Coordinates, Geometry, Collision and Mask,
 using the same categories as the GTS inspectors. Expand compound values to inspect
 individual coordinates, edge insets or mask RGBA components. All inherited GTS values
