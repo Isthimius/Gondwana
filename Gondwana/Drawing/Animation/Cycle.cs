@@ -50,7 +50,6 @@ public class Cycle : ICloneable, IDisposable
     {
         Sequence = sequence;
         ThrottleTime = throttleTime;
-        NextCycle = this;
         CycleKey = cycleKey;
         HideTileOnCycleEnd = hideTileOnCycleEnd;
 
@@ -62,7 +61,6 @@ public class Cycle : ICloneable, IDisposable
         Sequence = fromCycle.Sequence;
         _throttle = fromCycle._throttle;
         _throttleTime = fromCycle._throttleTime;
-        NextCycle = ReferenceEquals(fromCycle.NextCycle, fromCycle) ? this : fromCycle.NextCycle;
         CycleKey = fromCycle.CycleKey;
         HideTileOnCycleEnd = fromCycle.HideTileOnCycleEnd;
     }
@@ -142,11 +140,6 @@ public class Cycle : ICloneable, IDisposable
             }
         }
     }
-
-    /// <summary>
-    /// Gets or sets the next cycle to transition to when this cycle completes
-    /// </summary>
-    public Cycle NextCycle { get; set; }
 
     #endregion public properties
 

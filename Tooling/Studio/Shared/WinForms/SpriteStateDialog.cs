@@ -52,7 +52,7 @@ internal sealed class SpriteStateDialog : Form
         var files = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
         files.Controls.Add(MakeButton("Choose GANI…", () =>
         {
-            using var open = new OpenFileDialog { Filter = "Animation definitions|*.gani", InitialDirectory = directory };
+            using var open = new OpenFileDialog { Filter = ToolingBranding.GaniFileFilter, InitialDirectory = directory };
             if (open.ShowDialog(this) == DialogResult.OK)
                 AddFile(new(open.FileName, AssetTypes.AnimationDefinition), null);
         }));

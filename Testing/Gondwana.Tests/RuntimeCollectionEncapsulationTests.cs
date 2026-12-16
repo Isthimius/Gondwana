@@ -318,13 +318,14 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
     {
         var previous = CreateCycle("rollback");
         var unrelated = CreateCycle("unrelated");
-        var definition = Define(previous.CycleKey.ToUpperInvariant(), "missing-collection-cycle");
+        var definition = Define(previous.CycleKey.ToUpperInvariant());
+        definition.Frames[0].Tilesheet = "missing-collection-sheet";
 
         if (multiple)
         {
             var document = new AnimationDefinitionDocument
             {
-                Definitions = [Define("new-collection-cycle", previous.CycleKey), definition]
+                Definitions = [Define("new-collection-cycle"), definition]
             };
 
             Assert.Throws<InvalidDataException>(() => AnimationDefinitionSerializer.Instance.ToAllCycles(document));
@@ -342,18 +343,20 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
     }
 
     [Fact]
-    public void DocumentChainsResolveCanonicalAndSelfReferences()
+    public void DocumentRegistersEachCycleUnderItsOwnKey()
     {
         var document = new AnimationDefinitionDocument
         {
-            Definitions = [Define("chain-a", "CHAIN-B"), Define("chain-b", "chain-c"), Define("chain-c", "CHAIN-C")]
+            Definitions = [Define("walk"), Define("run")]
         };
 
         var cycles = AnimationDefinitionSerializer.Instance.ToAllCycles(document);
         _cycles.AddRange(cycles);
-        Assert.Same(cycles[1], cycles[0].NextCycle);
-        Assert.Same(cycles[2], cycles[1].NextCycle);
-        Assert.Same(cycles[2], cycles[2].NextCycle);
+        foreach (var cycle in cycles)
+        {
+            Assert.True(AnimationManager.Instance.TryGetRegisteredCycle(cycle.CycleKey, out var registered));
+            Assert.Same(cycle, registered);
+        }
     }
 
     [Theory]
@@ -623,10 +626,9 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
         return cycle;
     }
 
-    private AnimationDefinition Define(string key, string next) => new()
+    private AnimationDefinition Define(string key) => new()
     {
         Key = key,
-        NextCycleKey = next,
         Frames = [new AnimationFrameDefinition { Tilesheet = _sheet.Name }]
     };
 

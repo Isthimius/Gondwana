@@ -130,7 +130,7 @@ Omit `CurrentState` to use the machine's default. With `StartAnimation = false`,
 
 A sprite can also carry local state names, for example `door.ConfigureStates(["Open", "Closed"], "Closed")`. These names can coexist with ordinary cycle playback. Changing a local state updates the logical value only. A bound machine supplies its own valid names and cycle mappings.
 
-The base `Tile` animator continues to run cycles and follow `NextCycle` on both scene-layer tiles and sprites. Only a `Sprite` can bind a state machine.
+The base `Tile` animator continues to run individual cycles on both scene-layer tiles and sprites. Only a `Sprite` can bind a state machine.
 
 ### Collision settings
 

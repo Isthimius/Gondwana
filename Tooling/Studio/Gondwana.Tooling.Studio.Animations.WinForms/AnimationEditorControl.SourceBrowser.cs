@@ -9,6 +9,14 @@ public sealed partial class AnimationEditorControl
     private readonly TilesheetSourceBrowser _sourceBrowser = new();
     private readonly ListView _sourceFrames;
 
+    private readonly Label _framePlaybackHint = new()
+    {
+        Dock = DockStyle.Fill,
+        Text = "Pause to inspect the current frame",
+        TextAlign = ContentAlignment.MiddleCenter,
+        Visible = false
+    };
+
     private readonly PropertyGrid _sourceProperties = new()
     {
         Dock = DockStyle.Fill,
@@ -115,12 +123,13 @@ public sealed partial class AnimationEditorControl
             ShowSelectedAnimationFrameSource();
         else if (showingSource && SelectedSourceFrame is { } frame)
             ShowSourceFrame(frame);
-        else if (_frames.SelectedIndices.Count == 1)
+        else if (!PreviewIsPlaying && _frames.SelectedIndices.Count == 1)
             ShowPreviewFrameProperties();
     }
 
     private void ShowSourceFrame(FrameTag frame, AnimationFrameDefinition? animationFrame = null)
     {
+        EndPreviewSession();
         _sourceProperties.SelectedObject = animationFrame is null
             ? new SourceFramePropertyAdapter(frame.Source.Definition, frame.Region, frame.X, frame.Y)
             : new AnimationFramePropertyAdapter(Document, animationFrame,
@@ -134,23 +143,28 @@ public sealed partial class AnimationEditorControl
 
     private void ShowPreviewFrameProperties()
     {
+        if (_preview.IsShowingSourceFrame)
+        {
+            // Tilesheet selections supply their own inspector. An unavailable machine clip has no frame.
+            if (_previewSession is not null)
+                _sourceProperties.SelectedObject = null;
+
+            return;
+        }
+
+        var cycle = _preview.DisplayedAnimation;
         int index = _preview.CurrentFrameIndex;
 
-        if (index >= 0 && index < Definition.Frames.Count)
+        if (cycle is not null && index >= 0 && index < cycle.Frames.Count)
         {
-            var frame = Definition.Frames[index];
-            var source = FindSource(frame.Tilesheet);
+            var frame = cycle.Frames[index];
+            var source = _previewSession is { } session ? session.FindFrameSource(frame.Tilesheet) : FindSource(frame.Tilesheet);
 
             if (source is not null && source.TryResolve(frame, out var region, out _))
             {
-                _sourceProperties.SelectedObject = new AnimationFramePropertyAdapter(
-                    Document,
-                    frame,
-                    source.Definition,
-                    region!,
-                    frame.XTile,
-                    frame.YTile);
-
+                _sourceProperties.SelectedObject = ReferenceEquals(cycle, Definition)
+                    ? new AnimationFramePropertyAdapter(Document, frame, source.Definition, region!, frame.XTile, frame.YTile)
+                    : new ReadOnlyAnimationFramePropertyAdapter(frame, source.Definition, region!);
                 return;
             }
         }
@@ -166,6 +180,7 @@ public sealed partial class AnimationEditorControl
             return;
         }
 
+        EndPreviewSession();
         _syncingSourceTreeSelection = true;
 
         try

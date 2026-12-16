@@ -402,8 +402,6 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         var animation = AnimationDefinitionSerializer.Instance.Load(archive, "walk.gani");
         var otherAnimation = AnimationDefinitionSerializer.Instance.FromJson(AnimationDefinitionSerializer.Instance.ToJson(animation));
         otherAnimation.Key = "run";
-        animation.NextCycleKey = "run";
-        otherAnimation.NextCycleKey = "walk";
         var animations = new AnimationDefinitionDocument { Definitions = [animation, otherAnimation] };
         var scene = SceneDefinitionSerializer.Instance.Load(archive, "level.gscn");
         var otherScene = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(scene));
@@ -449,8 +447,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
             ? AnimationDefinitionSerializer.Instance.LoadAllCycles(archive, "shared.gani")
             : AnimationDefinitionSerializer.Instance.LoadAllCycles(PathFor("gani"));
 
-        Assert.Same(cycles[1], cycles[0].NextCycle);
-        Assert.Same(cycles[0], cycles[1].NextCycle);
+        Assert.Equal(["walk", "run"], cycles.Select(cycle => cycle.CycleKey));
 
         SpriteDefinitionSerializer.Instance.LoadTemplate(archive, "actors.gspr");
         Assert.Equal(
@@ -459,7 +456,7 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
                 ? SceneDefinitionSerializer.Instance.LoadAllScenes(archive, "shared.gscn").Count
                 : SceneDefinitionSerializer.Instance.LoadAllScenes(PathFor("gscn")).Count);
 
-        animations.Definitions[1].NextCycleKey = "missing";
+        animations.Definitions[1].Frames[0].Tilesheet = "missing";
         Assert.ThrowsAny<Exception>(() => AnimationDefinitionSerializer.Instance.ToAllCycles(animations));
         Assert.True(AnimationManager.Instance.TryGetRegisteredCycle("walk", out var restoredWalk));
         Assert.Same(cycles[0], restoredWalk);

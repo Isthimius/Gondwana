@@ -30,10 +30,14 @@ public sealed partial class AnimationEditorControl
     {
         Dock = DockStyle.Fill,
         HideSelection = false,
+        LabelEdit = true,
         ShowNodeToolTips = true,
         AccessibleName = "Animation sources and keys"
     };
 
+    private ToolStripButton _removeGaniReference = null!;
+    private ToolStripButton _addCycle = null!;
+    private ToolStripButton _removeCycle = null!;
     private string? _animationSourceDirectory;
     private string? _animationDropError;
     private AnimationSourceEntry[] _animationSources = [];
@@ -41,23 +45,51 @@ public sealed partial class AnimationEditorControl
     private string[] _selfAnimationKeys = [];
     private string? _selfSourceText;
     private bool _rebuildingAnimationSourceTree;
+    private AnimationDefinition? _previewedLocalCycle;
 
     private void ConfigureAnimationSourceTree()
     {
         SourceNavigationNode.Attach(_animationSourceTree, address => OpenSourceRequested?.Invoke(address));
-        // Local cycles behave like the Definition selector: a single selection navigates
-        // immediately. External nodes retain the SourceNavigationNode double-click action.
-        _animationSourceTree.AfterSelect += (_, e) =>
+        _animationSourceTree.BeforeLabelEdit += (_, e) => e.CancelEdit = e.Node?.Tag is not AnimationDefinition;
+        _animationSourceTree.AfterLabelEdit += (_, e) =>
         {
-            // A native selection notification can arrive while a dock pane is being
-            // disposed. Never refresh source bindings after their tree has gone away.
-            if (_rebuildingAnimationSourceTree || IsDisposed || Disposing ||
-                _animationSourceTree.IsDisposed || _animationSourceTree.Disposing ||
-                _sourceTree.IsDisposed || _sourceTree.Disposing)
+            e.CancelEdit = true;
+
+            if (e.Node?.Tag is not AnimationDefinition local || e.Label is null || e.Label.Trim() == local.Key)
                 return;
 
-            if (e.Node.Tag is AnimationDefinition local && !ReferenceEquals(Definition, local))
-                SelectDefinition(local);
+            try
+            {
+                if (CommitMachineEdits())
+                    Document.RenameDefinition(local, e.Label.Trim());
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidDataException)
+            {
+                ShowError(ex);
+            }
+        };
+        _animationSourceTree.NodeMouseDoubleClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && e.Node.Tag is AnimationDefinition && !e.Node.IsEditing && e.Node.Bounds.Contains(e.Location))
+                e.Node.BeginEdit();
+        };
+        _animationSourceTree.KeyDown += (_, e) =>
+        {
+            if (e.KeyData == Keys.F2 && _animationSourceTree.SelectedNode is { Tag: AnimationDefinition } node)
+            {
+                node.BeginEdit();
+                e.SuppressKeyPress = true;
+            }
+        };
+        _animationSourceTree.AfterSelect += (_, e) =>
+        {
+            UpdateAnimationCommands();
+            SelectAnimationNode(e.Node);
+        };
+        _animationSourceTree.NodeMouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && e.Node == _animationSourceTree.SelectedNode)
+                SelectAnimationNode(e.Node);
         };
         NavigationSizing.Attach(_animationSourceTree, AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages);
         SourcePaneDrop.Attach(_animationSourceTree, AssetTypes.AnimationDefinition, _packages,
@@ -74,23 +106,86 @@ public sealed partial class AnimationEditorControl
             });
     }
 
+    private void SelectAnimationNode(TreeNode? node)
+    {
+        if (_rebuildingAnimationSourceTree || IsDisposed || Disposing ||
+            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing)
+            return;
+
+        if (node?.Tag is AnimationDefinition local)
+        {
+            if (ReferenceEquals(_previewedLocalCycle, local) && !_preview.IsShowingSourceFrame)
+                return;
+
+            SelectDefinition(local);
+            _previewedLocalCycle = local;
+            _preview.StartCycle(local, ResolveFramePreview, local.Key, play: _preview.Visible);
+        }
+        else if (node?.Tag is AnimationSourceEntry entry && !ReferenceEquals(entry, _externalPreview))
+            PreviewExternalAnimation(entry);
+    }
+
     private ToolStrip BuildAnimationToolbar()
     {
-        var bar = new PaneToolStrip("GaniAnimationsToolbar");
+        var bar = new PaneToolStrip("GaniAnimationsToolbar") { ShowItemToolTips = true };
         bar.AddCommand("Add GANI…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseAnimationSources(), true);
         bar.AddCommand("Add from GAF…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) =>
             PackedResourcePicker.PickAndApply(this, _packages, Document.BaseDirectory,
                 AssetTypes.AnimationDefinition, AddPackedAnimationSource), true);
-        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSources());
-        bar.Items.Add("State machines…", null, (_, _) => ShowMachines());
+        _removeGaniReference = bar.AddCommand("Remove gani reference", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSources());
+        bar.Items.Add(new ToolStripSeparator());
+        _addCycle = bar.AddCommand("Add cycle", ToolbarGlyphs.EditingCommand.Add, (_, _) => Document.AddDefinition());
+        _removeCycle = bar.AddCommand("Remove cycle", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
+        {
+            if (_animationSourceTree.SelectedNode?.Tag is AnimationDefinition cycle)
+                Document.RemoveDefinition(cycle);
+        });
+        AttachNodeMenu(_animationSourceTree, node =>
+        {
+            if (IsSelfRoot(node))
+                return ("Add cycle", _addCycle);
+
+            if (node.Tag is AnimationDefinition cycle)
+                return ($"Remove {cycle.Key}", _removeCycle);
+
+            return null;
+        });
+        UpdateAnimationCommands();
         return bar;
+    }
+
+    private static bool IsSelfRoot(TreeNode? node) => node is { Parent: null, Name: "self" } and not SourceNavigationNode;
+
+    private void UpdateAnimationCommands()
+    {
+        var node = _animationSourceTree.SelectedNode;
+        bool localCycle = node?.Tag is AnimationDefinition cycle && Document.Definitions.Contains(cycle);
+        _addCycle.Enabled = IsSelfRoot(node) || localCycle;
+        _removeCycle.Enabled = localCycle && Document.CanRemoveCycle;
+        _removeGaniReference.Enabled = SelectedAnimationReferences().Any();
+    }
+
+    private IEnumerable<AnimationCycleSourceDefinition> SelectedAnimationReferences()
+    {
+        var node = _animationSourceTree.SelectedNode;
+
+        if (node is not SourceNavigationNode)
+            return [];
+
+        var sources = Document.AnimationSources;
+
+        if (node.Tag is AnimationSourceEntry entry)
+            return sources.Contains(entry.Reference) ? [entry.Reference] : [];
+
+        return node.Nodes.Cast<TreeNode>().Select(child => child.Tag).OfType<AnimationSourceEntry>()
+            .Select(child => child.Reference).Where(sources.Contains);
     }
 
     private void ChooseAnimationSources()
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "Gondwana animations|*.gani",
+            Filter = ToolingBranding.GaniFileFilter,
             Multiselect = true,
             InitialDirectory = Document.BaseDirectory
         };
@@ -102,13 +197,13 @@ public sealed partial class AnimationEditorControl
         {
             AddAnimationSources(dialog.FileNames);
         }
-        catch (Exception ex) when (AnimationNextCyclePropertySource.IsPreviewException(ex))
+        catch (Exception ex) when (IsPreviewException(ex))
         {
             ShowError(ex);
         }
     }
 
-    /// <summary>Adds the members of loose GANI files to this document's shared next-cycle sources.</summary>
+    /// <summary>Adds the members of loose GANI files to this document's shared animation sources.</summary>
     public void AddAnimationSources(IEnumerable<string> paths)
     {
         using var edit = Document.History.BeginTransaction("Add animation sources");
@@ -133,15 +228,8 @@ public sealed partial class AnimationEditorControl
 
     private void RemoveSelectedAnimationSources()
     {
-        if (_animationSourceTree.SelectedNode is not { } selected)
-            return;
+        var references = SelectedAnimationReferences().ToArray();
 
-        AnimationCycleSourceDefinition[] references = selected.Tag is AnimationSourceEntry entry
-            ? [entry.Reference]
-            : selected.Nodes.Cast<TreeNode>().Select(node => node.Tag)
-                .OfType<AnimationSourceEntry>().Select(item => item.Reference).ToArray();
-
-        // The (self) branch represents owned definitions, not removable external references.
         if (references.Length == 0)
             return;
 
@@ -164,10 +252,25 @@ public sealed partial class AnimationEditorControl
         var selected = self?.Nodes.Cast<TreeNode>()
             .FirstOrDefault(node => ReferenceEquals(node.Tag, Document.SelectedDefinition));
 
-        // AfterSelect only switches definitions when they differ, so this does not re-enter navigation.
-        if (selected is not null && !ReferenceEquals(_animationSourceTree.SelectedNode, selected))
+        if (selected is null || ReferenceEquals(_animationSourceTree.SelectedNode, selected))
+            return;
+
+        // Reflect changes from the definition bar and machine tree without taking over their preview.
+        _rebuildingAnimationSourceTree = true;
+
+        try
+        {
             _animationSourceTree.SelectedNode = selected;
+        }
+        finally
+        {
+            _rebuildingAnimationSourceTree = false;
+        }
     }
+
+    internal static bool IsPreviewException(Exception exception) => exception is IOException or InvalidDataException
+        or ArgumentException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException
+        or OperationCanceledException or System.Runtime.InteropServices.ExternalException;
 
     private void RefreshAnimationSources()
     {
@@ -207,7 +310,7 @@ public sealed partial class AnimationEditorControl
                 var error = matches.Length == 0 ? "Key not found" : "Ambiguous key";
                 return new AnimationSourceEntry(reference, resource, null, $"{error} in {resource.Path}.");
             }
-            catch (Exception ex) when (AnimationNextCyclePropertySource.IsPreviewException(ex))
+            catch (Exception ex) when (IsPreviewException(ex))
             {
                 return new AnimationSourceEntry(reference, resource, null, ex.Message);
             }
@@ -242,7 +345,7 @@ public sealed partial class AnimationEditorControl
                     ImageKey = "animation",
                     SelectedImageKey = "animation",
                     Tag = definition,
-                    ToolTipText = "Animation in the current GANI document; single-click to select."
+                    ToolTipText = $"{definition.Key} · Click to preview. Double-click or press F2 to rename."
                 });
             }
 
@@ -286,6 +389,11 @@ public sealed partial class AnimationEditorControl
             _rebuildingAnimationSourceTree = false;
         }
 
-        SyncSelectedAnimationNode();
+        if (selfDefinitions.Length == 0)
+            _animationSourceTree.SelectedNode = _animationSourceTree.Nodes["self"];
+        else
+            SyncSelectedAnimationNode();
+
+        UpdateAnimationCommands();
     }
 }

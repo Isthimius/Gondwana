@@ -7,7 +7,7 @@ lifecycle; managers and registries own live resources; applications own gameplay
 | --- | --- | --- |
 | GAF | Typed asset archive, including media and definitions | `AssetsFile` creation, loading, entry streams, and saving |
 | GTS | Tilesheet media and region layout | `TilesheetDefinitionSerializer`, `TilesheetRegistry` |
-| GANI | Animation frames, timing, and next-cycle links | `AnimationDefinitionSerializer` |
+| GANI | Animations & State Machines (cycles for tiles and sprites, state machines for sprites) | `AnimationDefinitionSerializer` |
 | GSCN | Scene layers, tiles, and collision definitions | `SceneDefinitionSerializer` |
 | GSPR | Reusable sprite template defaults, artwork, animation and collisions | `SpriteDefinitionSerializer` |
 | GSND | Audio sources and portable playback settings | `AudioDefinitionSerializer`, `AudioResourceManager` |
@@ -107,7 +107,7 @@ editing round trips. Relocation and rebasing operate on complete definitions ind
 materialization and do not establish new source-fidelity evidence.
 
 Applications remain responsible for loading dependencies: archives/media and tilesheets first,
-then animations (including next-cycle dependencies), sprite templates, and scenes. Multi-definition
+then animation cycles, sprite state machines, sprite templates, and scenes. Multi-definition
 materializers retain their existing rollback rules. GAF remains the same typed asset container;
 its compression, encryption, entry addressing, and asset-type values are unchanged.
 
@@ -155,10 +155,7 @@ var scene = Engine.Instance.Serializers.Scenes.LoadScene("content/level.gscn");
 var audio = Engine.Instance.Serializers.Audio.LoadIntoManager("content/audio.gsnd");
 ```
 
-Load any required GAF archives before their consumers. A single animation's different
-`NextCycleKey` must already be registered. For linked animations within one document,
-`LoadAllCycles` / `ToAllCycles` materialize the group and resolve its links, including
-circular chains, with rollback on failure. Every GSCN sprite placement references a GSPR template key. GSCN resolves that key against SpriteManager, applies explicit overrides, and attaches the sprite to the enclosing layer. Supplied placement IDs must be unique across all scenes in the document. Capturing a live scene requires each sprite's exact originating template to remain registered; capture fails if a sprite cannot be represented by that contract.
+Load any required GAF archives before their consumers. `LoadAllCycles` and `ToAllCycles` register a document’s cycles before resolving its sprite state machines. Load cycles from other documents first. A failed load rolls back its registrations. Every GSCN sprite placement references a GSPR template key. GSCN resolves that key against SpriteManager, applies explicit overrides, and attaches the sprite to the enclosing layer. Supplied placement IDs must be unique across all scenes in the document. Capturing a live scene requires each sprite's exact originating template to remain registered; capture fails if a sprite cannot be represented by that contract.
 
 Physical authoring references do not request recursive runtime loading. Each application
 chooses its content and loading order. Initialization loads engine configuration and

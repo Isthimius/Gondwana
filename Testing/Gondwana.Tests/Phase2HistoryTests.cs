@@ -206,10 +206,6 @@ public sealed class Phase2HistoryTests : IDisposable
         properties.ThrottleTime = .4;
         properties.CycleType = CycleType.PingPong;
         properties.HideTileOnCycleEnd = true;
-        properties.NextCycleKey = " next ";
-        Assert.Equal("next", d.Definition.NextCycleKey);
-        d.History.Undo();
-        Assert.Null(d.Definition.NextCycleKey);
         d.History.Undo();
         Assert.False(d.Definition.HideTileOnCycleEnd);
         d.History.Undo();
@@ -330,7 +326,7 @@ public sealed class Phase2HistoryTests : IDisposable
     }
 
     [Fact]
-    public void NextCycleSourcesRetainMemberAndLocationAcrossSaveAsAndUndo()
+    public void AnimationSourcesRetainMemberAndLocationAcrossSaveAsAndUndo()
     {
         using var document = AnimationDocument.Create(_root);
         var loose = new AuthoringResource(Path.Combine(_root, "cycles.gani"), AssetTypes.AnimationDefinition);
@@ -340,7 +336,6 @@ public sealed class Phase2HistoryTests : IDisposable
         Assert.Throws<InvalidDataException>(() => document.AddAnimationSource("idle", packed));
         Assert.True(document.AddAnimationSource("stop", packed));
         var stop = document.AnimationSources[1];
-        document.Definition.NextCycleKey = "idle";
         document.RemoveAnimationSource(stop);
 
         var moved = Path.Combine(_root, "scenes", "actor.gani");
@@ -350,7 +345,6 @@ public sealed class Phase2HistoryTests : IDisposable
         document.Save(moved, true);
 
         using var reopened = AnimationDocument.Open(moved);
-        Assert.Equal("idle", reopened.Definition.NextCycleKey);
         Assert.Collection(reopened.AnimationSources,
             source => Assert.Equal(loose.Path, reopened.ResolveReferencePath(source.GaniPath!)),
             source =>

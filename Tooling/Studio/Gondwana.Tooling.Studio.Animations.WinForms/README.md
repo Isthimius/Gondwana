@@ -1,11 +1,11 @@
-# Gondwana Animations (WinForms)
+# Gondwana Animations & State Machines (WinForms)
 
 The standalone shell opens loose definition documents. To open and save a definition
 inside a GAF, use [Gondwana Studio](../Gondwana.Tooling.Studio.WinForms/README.md#editing-packed-definitions),
 which hosts this same editor. Packed documents retain all logical members and their
 source references; Save updates the typed archive entry, while Save As adopts a loose copy.
 
-Standalone .NET 10 Windows editor for Gondwana `.gani` animation definitions.
+The .NET 10 Windows editor opens `.gani` files containing animation cycles, sprite state machines, or both. Tiles play cycles directly. Sprites can play cycles directly or bind a state machine.
 
 Run from the repository root:
 
@@ -15,14 +15,12 @@ dotnet run --project Tooling/Studio/Gondwana.Tooling.Studio.Animations.WinForms 
 
 ## Design
 
-The editor is definition-driven. It edits `AnimationDefinition` directly and never
-boots a `GameHost`, creates a runtime `Animator`, or serializes runtime playback
-state.
+The editor works directly with `AnimationDefinition` for cycles and `AnimationStateMachineDefinition` for sprite state machines. Preview runs independently of a game host.
 
 `AnimationEditorControl` is a public, hostable WinForms surface. The standalone
 application places that control inside a DockPanelSuite document, and Gondwana Studio already hosts the same editor surface without depending on the standalone `MainForm`.
 
-Open **Animations → State machines…** to add, edit, rename, remove, or preview a machine. Set its default state, assign optional cycles, and arrange Simple transition clips in playback order. **Preview…** accepts direct state changes and typed parameter inputs. Each applied machine edit is one undo step. The same document can be authored in Core C# or GANI JSON. [GANI state machines](https://github.com/Isthimius/Gondwana/wiki/GANI-Files#optional-sprite-state-machines)
+The **State machines** pane lists each machine with the cycles used by its states and transitions. Select a machine to preview its default state, or select a child to preview that cycle directly. The docked **Preview** toolbar lets you set the state and evaluate parameters. Selecting a cycle in **Animations** restores the ordinary cycle controls. Drag a cycle from **Animations** onto a machine to map it to a state in one undo step. Hover over the **State machines** tab while dragging to reveal its tree. The same document can be authored in Core C# or GANI JSON. [GANI state machines](https://github.com/Isthimius/Gondwana/wiki/GANI-Files#optional-sprite-state-machines)
 
 ## Workflow
 
@@ -51,9 +49,13 @@ Open **Animations → State machines…** to add, edit, rename, remove, or previ
   insets and mask RGBA; those GTS metadata fields remain read-only.
   When inspecting an animation-sequence frame, **Selected frame → DurationSeconds** is editable:
   enter a positive decimal number of seconds or clear the field to inherit Throttle time.
-  The Frame pane follows playback, restart, manual stepping and selected animation frames.
+  During playback **Frame** shows the prompt **Pause to inspect the current frame**. Pausing, stepping, or reaching
+  the end shows the highlighted frame’s timing and source properties. Frames from external GANI files are read-only.
   Edit inherited source settings in the GTS editor; only DurationSeconds modifies the GANI.
-- The sequence panel provides **Add**, **Remove**, **Up**, and **Down** actions.
+- **Animation frames** highlights the current preview frame in both **Animations** and **State machines**.
+  It follows state and transition clips, including external cycles. **Add**, **Remove**, **Up**, and **Down**
+  are available when playback is paused or finished on a cycle in the open GANI. If the machine reached
+  a different local cycle, pausing selects that definition and keeps the current frame highlighted.
 - **Animations** displays the current GANI document first as `filename.gani (self)`, with all its
   cycle members beneath it, followed by external GANI sources. **Single-click** a local member
   to switch the selected Definition; **double-click** external members to open their source.
@@ -61,20 +63,16 @@ Open **Animations → State machines…** to add, edit, rename, remove, or previ
   for **every** Definition. Removing an animation source affects the shared document list;
   Remove cannot delete local members. Add a loose GANI file, pick a member from a GAF,
   or drag an animation from the Working Directory.
-- **Animation** edits the GANI key, throttle, cycle type, hide-on-end flag and
-  next-cycle key. Throttle time accepts non-negative decimal seconds; clearing the
-  field automatically sets it to 0 rather than storing null. **Next cycle key** offers an image-and-text dropdown of the current
-  document's animations and its declared animation sources, with a first-frame thumbnail in the list and selected value.
-  Clear the key or choose **(self)** to retain the existing self behavior; the empty value
-  displays as `(self)` beside its thumbnail. A literal cycle key named `(self)` is displayed
-  and entered as `"(self)"` to distinguish it from the empty value. Keys can still be entered
-  manually, including references resolved by the game at runtime. When an external source
-  duplicates a key defined in this document, the local member stays selectable and Validation
-  warns that the external key must be renamed to target it separately. Paths outside the
-  Working Directory are supported; missing or ambiguous matches remain visible without a
-  misleading thumbnail.
-- **Play/Pause**, **Restart**, and **Step** preview the current sequence. Fit, 1x, 2x
-  and 4x preview scales use nearest-neighbor sampling.
+- **Animation** edits the GANI key, throttle, cycle type and hide-on-end flag.
+  Throttle time accepts non-negative decimal seconds. Clearing it sets it to zero.
+  In **State machines**, select a machine to edit it below the tree. **States** assigns cycles,
+  **Parameters** declares inputs, and **Transitions** edits the selected edge’s endpoints, timing,
+  priority, ordered clips, and conditions in place. **Apply** records the machine edits together for undo.
+  **Revert** discards pending edits. Save also applies valid pending edits.
+- Select a cycle in **Animations** or **State machines** to play it from the first frame. Both use the authored frame durations and cycle type.
+- **Play/Pause**, **Restart**, and **Step** control the current sequence. Choose **Fit**
+  or a percentage for a nearest-neighbor preview. **Zoom out** and **Zoom in** step
+  from the displayed scale by a factor of 1.25.
 - **Overlays** in Preview shares the GTS frame legend, visibility toggles, and color
   picker: frame bounds, selected frame, padding, overhang, and effective collision
   bounds. Overlays follow the selected source frame and each playback frame, including

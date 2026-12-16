@@ -570,10 +570,13 @@ public sealed partial class AnimationDefinitionSerializer
         try
         {
             foreach (var definition in document.Definitions)
-                created.Add(MaterializeCycle(definition));
+            {
+                var cycle = MaterializeCycle(definition);
+                created.Add(cycle);
 
-            for (int i = 0; i < created.Count; i++)
-                ApplyNextCycle(created[i], document.Definitions[i], trackProvenance: trackProvenance);
+                if (trackProvenance)
+                    CaptureProvenance(cycle, definition);
+            }
 
             // Resolve all local and previously registered external cycles before publishing any machine.
             var machines = document.StateMachines.Select(definition => new AnimationStateMachine(definition)

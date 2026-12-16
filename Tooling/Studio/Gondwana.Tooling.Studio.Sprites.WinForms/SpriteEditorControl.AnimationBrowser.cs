@@ -34,7 +34,7 @@ public sealed partial class SpriteEditorControl
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "Gondwana animations|*.gani",
+            Filter = ToolingBranding.GaniFileFilter,
             Multiselect = true,
             InitialDirectory = Document.BaseDirectory
         };

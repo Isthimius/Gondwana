@@ -316,7 +316,7 @@ public sealed partial class SemanticAssetPackTests
         Assert.False(File.Exists(target));
     }
 
-    /// <summary>Discovery covers all known edges and every member without interpreting NextCycleKey as a physical edge.</summary>
+    /// <summary>Discovery covers all known edges and every member.</summary>
     [Fact]
     public void RelocationDiscoveryCoversEveryMemberAndEdge()
     {
@@ -339,8 +339,8 @@ public sealed partial class SemanticAssetPackTests
         plan.Commit();
 
         Assert.Equal(
-            "walk1",
-            AnimationDefinitionSerializer.Instance.Load(Path.Combine(Source, "cycles.gani"), "walk0").NextCycleKey);
+            "walk0",
+            AnimationDefinitionSerializer.Instance.Load(Path.Combine(Source, "cycles.gani"), "walk0").Key);
 
         Assert.Equal(
             target,

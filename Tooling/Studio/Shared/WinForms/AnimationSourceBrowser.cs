@@ -99,13 +99,34 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
         }
     }
 
-    internal static ImageList CreateTreeImages(int pixels)
+    internal static ImageList CreateTreeImages(int pixels) => CreateTreeImages(pixels, includeMachine: false);
+
+    internal static ImageList CreateTreeImages(int pixels, bool includeMachine)
     {
         var images = new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit };
         using var source = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Animation, pixels) ?? new Bitmap(pixels, pixels);
         using var animation = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels);
         images.Images.Add("source", source);
         images.Images.Add("animation", animation);
+
+        if (includeMachine)
+        {
+            using var machine = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.StateMachine, pixels) ?? new Bitmap(pixels, pixels);
+            using var state = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.State, pixels) ?? new Bitmap(pixels, pixels);
+            using var folder = ToolbarGlyphs.Studio("folder", pixels, ToolingAppearance.Palette);
+            using var parameter = ToolbarGlyphs.Studio("parameter", pixels, ToolingAppearance.Palette);
+            images.Images.Add("machine", machine);
+            images.Images.Add("state", state);
+            images.Images.Add("folder", folder);
+            images.Images.Add("parameter", parameter);
+            foreach (string type in new[] { "Boolean", "Number", "Trigger" })
+            {
+                using var icon = ToolbarGlyphs.Studio(type, pixels, ToolingAppearance.Palette);
+                images.Images.Add(type, icon);
+                _ = images.Handle;
+            }
+        }
+
         _ = images.Handle;
         return images;
     }

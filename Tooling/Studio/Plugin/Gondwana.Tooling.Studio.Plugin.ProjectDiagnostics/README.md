@@ -67,8 +67,7 @@ beneath that application's `plugins/` directory.
 
 Paths are resolved relative to the containing definition file, matching the
 authoring document models. Serialized load provenance is not treated as a
-dependency. Runtime tilesheet names, animation keys, scene IDs and next-cycle
-keys are not guessed into filenames. GSCN sprite sources identify exact template members in loose or packed GSPR documents.
+dependency. Runtime tilesheet names, animation keys, and scene IDs are not guessed into filenames. GSCN sprite sources identify exact template members in loose or packed GSPR documents.
 
 The scanner uses the public `*DefinitionSerializer.Load` and
 `*DefinitionValidator.Validate` APIs. Successful parsing and validation are

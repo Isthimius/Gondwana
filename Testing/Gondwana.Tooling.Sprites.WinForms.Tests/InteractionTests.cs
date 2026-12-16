@@ -224,7 +224,6 @@ public sealed partial class InteractionTests
         Application.DoEvents();
         editor.AddTilesheetSources([gts]);
         entry.Visible = true;
-        editor.ReloadSources();
         Assert.True(editor.ShowPane("Tilesheets"));
         Application.DoEvents();
         var browser = Descendants(editor).OfType<TilesheetSourceBrowser>().Single();
@@ -239,7 +238,7 @@ public sealed partial class InteractionTests
 
         var toolbar = Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GsprGtsSourcesToolbar");
         Assert.Equal(
-            ["Reload sources", "Add GTS…", "Add from GAF…", "Remove"],
+            ["Add GTS…", "Add from GAF…", "Remove"],
             toolbar.Items.OfType<ToolStripButton>().Select(button => button.Text).ToArray());
 
         Assert.True(browser.SelectFrame(1, 0));

@@ -645,7 +645,7 @@ public sealed partial class DirectoryPanel : UserControl
         {
             "gaf" => "Asset File",
             "gts" => "Tilesheet",
-            "gani" => "Animation",
+            "gani" => ToolingBranding.GaniMenuText + " File",
             "gscn" => "Scene",
             "gspr" => "Sprite",
             "gsnd" => "Sound",

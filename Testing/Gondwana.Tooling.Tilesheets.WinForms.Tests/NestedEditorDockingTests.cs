@@ -47,7 +47,7 @@ public sealed class NestedEditorDockingTests
             {
                 "GTS" => ["Image", "Preview", "Definition", "Region", "Frame", "Validation"],
                 "GAF" => ["Assets", "Preview"],
-                _ => ["Tilesheets", "Animations", "Preview", "Animation frames", "Animation", "Frame", "Validation"]
+                _ => ["Tilesheets", "Animations", "State machines", "Preview", "Animation frames", "Animation", "Frame", "Validation"]
             };
 
             // Construction/disposal must also work without ever attaching a host.
@@ -113,7 +113,10 @@ public sealed class NestedEditorDockingTests
                 {
                     var animations = panes.Single(pane => pane.Text == "Animations");
                     var tilesheets = panes.Single(pane => pane.Text == "Tilesheets");
+                    var machines = panes.Single(pane => pane.Text == "State machines");
                     Assert.Same(tilesheets.Pane, animations.Pane);
+                    Assert.Same(animations.Pane, machines.Pane);
+                    machines.Show(tilesheets.Pane, DockAlignment.Right, .4);
                     animations.Show(tilesheets.Pane, DockAlignment.Bottom, .4);
                 }
 

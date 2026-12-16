@@ -108,7 +108,7 @@ Studio and the standalone editors operate on the same native formats consumed by
 | --- | --- | --- | --- |
 | GAF / ZIP | Typed asset containers | `Gondwana.Tooling.Studio.Assets.WinForms` | [[Assets Files]] |
 | GTS | Tilesheet definitions | `Gondwana.Tooling.Studio.Tilesheets.WinForms` | [[.gts Files|GTS-Files]] |
-| GANI | Animation definitions | `Gondwana.Tooling.Studio.Animations.WinForms` | [[.gani Files|GANI-Files]] |
+| GANI | Animations & State Machines | `Gondwana.Tooling.Studio.Animations.WinForms` | [[Animations & State Machines (.gani)|GANI-Files]] |
 | GSND | Audio definitions | `Gondwana.Tooling.Studio.Audio.WinForms` | [[.gsnd Files|GSND-Files]] |
 | GSCN | Scene definitions | `Gondwana.Tooling.Studio.Scenes.WinForms` | [[.gscn Files|GSCN-Files]] |
 | GSPR | Sprite collections | `Gondwana.Tooling.Studio.Sprites.WinForms` | [[.gspr Files|GSPR-Files]] |
@@ -242,7 +242,7 @@ shutdown, and confirmed Reload document remain available.
 - [[External Asset Importing]]
 - [[Assets Files]]
 - [[.gts Files|GTS-Files]]
-- [[.gani Files|GANI-Files]]
+- [[Animations & State Machines (.gani)|GANI-Files]]
 - [[.gsnd Files|GSND-Files]]
 - [[.gscn Files|GSCN-Files]]
 - [[.gspr Files|GSPR-Files]]

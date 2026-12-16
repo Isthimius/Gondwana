@@ -12,6 +12,43 @@ namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 
 public sealed partial class AnimationEditorTests
 {
+    [Fact]
+    public void PreviewZoomButtonsStepFromFitAndKeepTheSelectorInSync() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var preview = Field<AnimationPreviewControl>(editor, "_preview");
+            var bar = Descendants<ToolStrip>(editor).Single(strip => strip.Name == "GaniPreviewToolbar");
+            var selector = Assert.Single(bar.Items.OfType<ToolStripComboBox>());
+            int index = bar.Items.IndexOf(selector);
+            var zoomOut = Assert.IsType<ToolStripButton>(bar.Items[index - 1]);
+            var zoomIn = Assert.IsType<ToolStripButton>(bar.Items[index + 1]);
+            Assert.Equal("Zoom out", zoomOut.AccessibleName);
+            Assert.Equal("Zoom in", zoomIn.AccessibleName);
+            Assert.NotNull(zoomOut.Image);
+            Assert.NotNull(zoomIn.Image);
+            Assert.Equal("Fit", selector.Text);
+
+            using var image = new Bitmap(8, 8);
+            preview.ShowSourceFrame(new FramePreview(image, new Rectangle(0, 0, 8, 8)), "Source frame");
+            float fit = Math.Min((preview.ClientSize.Width - 40f) / 8, (preview.ClientSize.Height - 60f) / 8);
+            zoomIn.PerformClick();
+            Assert.Equal(fit * 1.25f, Field<float?>(preview, "_zoom"));
+            Assert.True(preview.IsShowingSourceFrame);
+
+            selector.SelectedItem = "100%";
+            document.Definition.ThrottleTime = 10;
+            preview.Play();
+            zoomOut.PerformClick();
+            Assert.Equal("80%", selector.Text);
+            Assert.Equal(.8f, Field<float?>(preview, "_zoom"));
+            zoomIn.PerformClick();
+            Assert.Equal("100%", selector.Text);
+            Assert.True(preview.IsPlaying);
+            selector.SelectedItem = "Fit";
+            Assert.Null(Field<float?>(preview, "_zoom"));
+            Assert.False(document.IsDirty);
+        });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

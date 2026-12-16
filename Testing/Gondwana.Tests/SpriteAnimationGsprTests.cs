@@ -32,7 +32,6 @@ public sealed class SpriteAnimationGsprTests
         Assert.NotSame(registered, copy);
         Assert.True(copy.HideTileOnCycleEnd);
         Assert.Equal(registered.CycleKey, copy.CycleKey);
-        Assert.Same(copy, copy.NextCycle);
     }
 
     [Fact]

@@ -7,7 +7,8 @@ namespace Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 public enum IconProvider
 {
     Oxygen,
-    Icons8
+    Icons8,
+    Godot
 }
 
 /// <summary>Loads shared PNG artwork as independently owned, DPI-sized bitmaps.</summary>
@@ -19,12 +20,11 @@ public static class ToolingIconResources
     public const string SpriteFileName = "icons8-alien-monster.png";
 
     private const string ResourcePrefix = "Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets.";
-    private const string Icons8ResourcePrefix = ResourcePrefix + "icons8/";
     private static readonly int[] NativeSizes = [8, 16, 22, 24, 30, 32, 40, 48, 60, 64, 80, 96, 128, 256];
     private static readonly Dictionary<string, string> EmbeddedIcons = typeof(ToolingIconResources).Assembly
         .GetManifestResourceNames()
-        .Where(name => name.StartsWith(Icons8ResourcePrefix, StringComparison.Ordinal))
-        .ToDictionary(name => name[Icons8ResourcePrefix.Length..].Replace('\\', '/'), StringComparer.Ordinal);
+        .Where(name => name.StartsWith(ResourcePrefix, StringComparison.Ordinal))
+        .ToDictionary(name => name[ResourcePrefix.Length..].Replace('\\', '/'), StringComparer.Ordinal);
 
     /// <summary>Returns an owned bitmap sized for the requesting control's effective DPI.</summary>
     public static Bitmap CreateBitmap(string fileName, int pixels)
@@ -58,7 +58,8 @@ public static class ToolingIconResources
         using Stream? stream = provider switch
         {
             IconProvider.Oxygen => OpenOxygen(fileName, pixels),
-            IconProvider.Icons8 => OpenIcons8(fileName, pixels),
+            IconProvider.Icons8 => OpenEmbedded("icons8", fileName, pixels),
+            IconProvider.Godot => OpenEmbedded("godot", fileName, pixels),
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         };
 
@@ -75,12 +76,13 @@ public static class ToolingIconResources
         return path is null ? null : File.OpenRead(path);
     }
 
-    private static Stream? OpenIcons8(string fileName, int pixels)
+    private static Stream? OpenEmbedded(string collection, string fileName, int pixels)
     {
-        var relative = FindArtwork(fileName, pixels, ToolingAppearance.Current, EmbeddedIcons.ContainsKey);
+        var relative = FindArtwork(fileName, pixels, ToolingAppearance.Current,
+            path => EmbeddedIcons.ContainsKey($"{collection}/{path}"));
         return relative is null
             ? null
-            : typeof(ToolingIconResources).Assembly.GetManifestResourceStream(EmbeddedIcons[relative]);
+            : typeof(ToolingIconResources).Assembly.GetManifestResourceStream(EmbeddedIcons[$"{collection}/{relative}"]);
     }
 
     private static void Validate(string fileName, int pixels)

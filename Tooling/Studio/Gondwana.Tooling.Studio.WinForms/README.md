@@ -5,7 +5,7 @@ It brings the standalone editors together in one dockable, multi-document interf
 
 - **Assets:** `.gaf` and `.zip` containers
 - **Tilesheets:** `.gts`
-- **Animations:** `.gani`
+- **Animations & State Machines** (`.gani`)
 - **Sound:** `.gsnd`
 - **Scenes:** `.gscn`
 - **Sprites:** `.gspr`
@@ -217,6 +217,8 @@ sequence (GAF editors before packed children) and coalesces Working Directory
 refreshes until the batch ends, including when a later save is cancelled or
 fails. Archive writes still wait for active archive reads to release their
 handles.
+
+If invalid data blocks a save, Studio brings the affected document forward and shows the validation reason and where to correct it. Save All stops at that document. Correct the issue and choose Save All again to finish the remaining documents.
 
 To rename a saved loose file or archive in place, save and close authoring
 documents, then right-click its physical file in **Working directory** and choose

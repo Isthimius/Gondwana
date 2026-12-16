@@ -183,7 +183,7 @@ public sealed partial class SemanticAssetPackTests
                     AnimationTilesheetSourceKind.LooseDefinitionFile,
                     Assert.Single(animation.TilesheetSources).Kind);
 
-                Assert.StartsWith("walk", animation.NextCycleKey);
+                Assert.StartsWith("walk", animation.Key);
             });
 
         Assert.Equal(count, TilesheetRegistry.Instance.LoadAllFromDefinitionFile(PathFor("tiles.gts")).Count);

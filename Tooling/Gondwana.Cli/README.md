@@ -163,15 +163,14 @@ gondwana assets diagnostics --scope ./Assets --target ./Assets/game.gaf --entry 
 The read-only scan inventories loose and packed GTS, GANI, GSCN, GSPR, and GSND
 documents in the declared recursive directory or single GAF/ZIP archive.
 It validates archive integrity, exact typed references, document structure,
-logical selectors, scene/layer references, animation next-cycle links, tilesheet
+logical selectors, scene/layer references, tilesheet
 image headers and region dimensions, and authored frame coordinates. It resolves
 implicit logical references against the scoped inventory and follows explicit
 physical dependencies for reference resolution, including authored paths outside
 the scope. Unrelated external documents are not independently scanned in a full-scope run.
 
 With optional `--target`, only the selected native definition (all its members)
-or archive and the recursively reached native dependencies are checked, including
-next-cycle links. The scope still supplies the full inventory for logical lookup;
+or archive and the recursively reached native dependencies are checked. The scope still supplies the full inventory for logical lookup;
 unreadable inventory resources can therefore fail a targeted scan. The target must
 be inside the scope. Loose targets infer their type; packed targets require
 `--entry` and `--type` together. Paths are relative to the current directory.
@@ -304,8 +303,7 @@ reference discovery, use `assets references --scope <path>`.
 These commands validate document structure, direct dependencies and selected
 logical members, including sprite scene/layer references. URI-backed audio
 sources are not fetched. They do not recursively validate every dependency,
-verify artwork frame bounds against decoded media, resolve animation
-next-cycle links across documents, or materialize runtime objects. Exit code 0
+verify artwork frame bounds against decoded media, or materialize runtime objects. Exit code 0
 means these checks passed; 1 indicates a failure. No files are modified.
 
 ### Serve an existing published browser build
@@ -850,7 +848,7 @@ using var assets = AssetKeys.Load("mypassword");
 
 `gondwana assets pack` (also `gondwana pack`) automatically recognizes `.gts`, `.gani`, `.gscn`, `.gspr`, and `.gsnd` as their corresponding definition asset types. It reads every member through the Core serializers and writes one canonical document per input file. It does not split members or change their logical identities.
 
-Before writing, packing resolves image/audio resources and GTS/GANI/GSCN dependencies across the complete inventory. Explicit authoring sources select a physical document and logical member. When source metadata is absent, a unique matching logical member in the final inventory supplies it; ambiguous matches fail. Physical references are transformed through `DefinitionReferenceRelocator`. `NextCycleKey` remains a logical reference; cycle relationships are allowed. URI audio resources remain unchanged.
+Before writing, packing resolves image/audio resources and GTS/GANI/GSCN dependencies across the complete inventory. Explicit authoring sources select a physical document and logical member. When source metadata is absent, a unique matching logical member in the final inventory supplies it; ambiguous matches fail. Physical references are transformed through `DefinitionReferenceRelocator`. URI audio resources remain unchanged.
 
 By default dependencies must be in the planned package. Use `--allow-external` only when deliberately retaining existing loose files or external GAF dependencies. Explicit external targets must exist, and referenced typed entries and logical members are checked. This option does not search for unspecified external dependencies or recursively package external documents. External GAFs use the supplied password. External paths are rebased relative to the final output where possible. Binary media are not decoded during preflight.
 

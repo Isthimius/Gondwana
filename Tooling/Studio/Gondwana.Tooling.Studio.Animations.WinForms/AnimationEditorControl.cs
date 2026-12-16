@@ -13,7 +13,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GANI document.</summary>
-public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor
+public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor, IPendingEditUndo
 {
     /// <summary>Requests the exact source document and selection from the host.</summary>
     public event Action<ResourceAddress>? OpenSourceRequested;
@@ -21,7 +21,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     string IEditorStatusSource.StatusContext =>
         $"{Definition.Frames.Count} frame(s)  |  " +
         $"{Definition.Frames.Sum(frame => frame.DurationSeconds ?? Definition.ThrottleTime):0.###} s sequence  |  " +
-        $"{(_preview.IsPlaying ? "Playing" : "Paused")}";
+        $"{(PreviewIsPlaying ? "Playing" : "Paused")}";
 
     internal AssetPackageCatalog SourcePackages => _packages;
 
@@ -57,6 +57,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         [
             "Tilesheets",
             "Animations",
+            "State machines",
             "Frame",
             "Preview",
             "Animation frames",
@@ -93,6 +94,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     };
 
     private readonly TreeView _sourceTree;
+    private readonly PaneToolStrip _sequenceToolbar = new("GaniSequenceToolbar");
+    private AnimationDefinition? _listedDefinition;
+    private bool CanEditListedFrames => ReferenceEquals(_listedDefinition, Definition);
 
     private readonly FrameSequenceListView _frames = new()
     {
@@ -118,11 +122,15 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private readonly AnimationPreviewControl _preview = new();
     private readonly ToolStripButton _playButton = new("Play");
+    private ToolStripControlHost _animationDragHandle = null!;
     private readonly AnimationPropertyAdapter _propertyAdapter;
     private bool _refreshPending;
+    private bool _previewRefreshPending;
+    private bool _selectingDefinition;
     private bool _syncingPreviewSelection;
     private bool _syncingSourceTreeSelection;
     private EditorDockWorkspace _workspace = null!;
+    private readonly DefinitionSelectionBar<AnimationDefinition> _definitionBar;
 
     /// <summary>Gets the mutable authoring document displayed by this editor.</summary>
     public AnimationDocument Document { get; }
@@ -176,67 +184,53 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         _preview.DoubleClick += (_, _) =>
         {
-            if (_preview.IsShowingSourceFrame)
+            if (_previewSession is null && _preview.IsShowingSourceFrame)
                 AddSelectedSourceFrame();
         };
 
         _frames.SelectedIndexChanged += (_, _) =>
         {
-            _properties.Refresh();
+            if (_syncingPreviewSelection || !CanEditListedFrames)
+                return;
 
-            if (!_syncingPreviewSelection)
-                ShowSelectedAnimationFrameSource();
+            _properties.Refresh();
+            ShowSelectedAnimationFrameSource();
         };
 
         _frames.ItemActivate += (_, _) =>
         {
-            if (!_syncingPreviewSelection)
+            if (!_syncingPreviewSelection && CanEditListedFrames)
                 ShowSelectedAnimationFrameSource();
         };
 
-        _preview.CurrentFrameChanged += (_, _) =>
-        {
-            ShowPreviewFrameProperties();
-
-            if (_preview.CurrentFrameIndex >= 0 &&
-                _preview.CurrentFrameIndex < _frames.Items.Count)
-            {
-                _syncingPreviewSelection = true;
-
-                try
-                {
-                    _frames.Items[_preview.CurrentFrameIndex].Selected = true;
-                    _frames.Items[_preview.CurrentFrameIndex].EnsureVisible();
-                }
-                finally
-                {
-                    _syncingPreviewSelection = false;
-                }
-            }
-        };
+        _preview.CurrentFrameChanged += (_, _) => SyncPlayingFrame();
 
         // Legacy inference is an initial-load migration, never a member refresh.
         LoadDefinitionTilesheetSources(recoverLegacySources: true);
 
         Document.Changed += DocumentChanged;
 
-        var definitionBar = new DefinitionSelectionBar<AnimationDefinition>(
+        _definitionBar = new DefinitionSelectionBar<AnimationDefinition>(
             () => Document.Definitions,
             () => Document.SelectedDefinition,
             definition => definition.Key,
-            Document.SelectDefinition,
+            SelectDocumentMember,
             () => Document.AddDefinition(),
             () => Document.DuplicateDefinition(),
             () => Document.RemoveDefinition(Document.SelectedDefinition),
-            Document.RenameDefinition,
-            RefreshSelectedDefinition,
+            RenameSelectedCycle,
+            () =>
+            {
+                EndPreviewSession();
+                RefreshSelectedDefinition();
+            },
             "gani",
             (path, select) => Document.ImportDefinitions(path, select));
 
-        definitionBar.UseModalRenameAfterSelector();
-        Controls.Add(definitionBar);
-        Document.Changed += definitionBar.RefreshMembers;
-        definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
+        _definitionBar.UseModalRenameAfterSelector();
+        Controls.Add(_definitionBar);
+        Document.Changed += _definitionBar.RefreshMembers;
+        _definitionBar.Disposed += (_, _) => Document.Changed -= _definitionBar.RefreshMembers;
         ToolingAppearance.Apply(this);
         RefreshView();
         _historyDefinition = Definition;
@@ -381,10 +375,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     /// <remarks>Also clears a cache supplied by the host. Does not save or change the authoring document.</remarks>
     public void ReloadSources()
     {
-        ClearNextCycleProperties();
         _animationSourceDirectory = null;
         _packages.Clear();
         _preview.ClearSourceFrame();
+        _previewSession?.ClearSheetCache();
 
         _sourceBrowser.ShowRegion(null);
 
@@ -608,7 +602,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         var localCycleKeys = Document.Definitions.Select(member => member.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         lines.AddRange(_animationSources.Where(source => localCycleKeys.Contains(source.Reference.AnimationKey))
             .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}' in '{source.SourceText}' " +
-                              "duplicates a cycle in this GANI. The local cycle takes precedence in Next cycle key; " +
+                              "duplicates a cycle in this GANI; " +
                               "rename the external key to reference it separately."));
 
         for (int i = 0; i < Definition.Frames.Count; i++)
@@ -675,8 +669,30 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     /// <returns><see langword="true"/> if control validation succeeds and the property editor releases focus; otherwise, <see langword="false"/>.</returns>
     public bool CommitEdits()
     {
-        _validation.Focus();
-        return !_properties.ContainsFocus && !_sourceProperties.ContainsFocus && ValidateChildren();
+        bool committed = CommitEdits(out var machineError);
+
+        if (machineError is not null)
+            ShowPane("State machines");
+
+        return committed;
+    }
+
+    /// <summary>Commits pending edits and returns the inline diagnostic when a machine draft fails validation.</summary>
+    public bool CommitEdits(out string? machineError)
+    {
+        machineError = null;
+        // The Validation pane can be closed while the Animation or Frame property grid has focus.
+        if (!_validation.Focus() && (_properties.ContainsFocus || _sourceProperties.ContainsFocus))
+            _definitionBar.FocusMemberSelector();
+
+        if (_properties.ContainsFocus || _sourceProperties.ContainsFocus || !ValidateChildren())
+            return false;
+
+        if (CommitMachineEdits())
+            return true;
+
+        machineError = _machineEditor!.ValidationMessage;
+        return false;
     }
 
     private void BuildLayout()
@@ -701,6 +717,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         var animations = _workspace.AddPane("gani-animations", "Animations", _animationSourceTree, BuildAnimationToolbar());
 
+        var machines = _workspace.AddPane("state-machines", "State machines", _machinePane, BuildMachineToolbar());
+
         var preview = _workspace.AddPane(
             "preview",
             "Preview",
@@ -714,15 +732,31 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             BuildSequenceToolbar());
 
         var properties = _workspace.AddPane("properties", "Animation", _properties);
-        var tileProperties = _workspace.AddPane("tile-properties", "Frame", _sourceProperties);
+        var tileProperties = _workspace.AddPane("tile-properties", "Frame", _sourceProperties, _framePlaybackHint);
         var validation = _workspace.AddPane("validation", "Validation", _validation);
-        _cyclePanes = [sources, preview, frames, properties, tileProperties];
+        _cyclePanes = [sources, properties];
         _workspace.Place(preview, () => preview.Show(dock, DockState.Document));
         _workspace.Place(sources, () => sources.Show(preview.Pane, DockAlignment.Left, 360d / 1200));
         _workspace.Place(animations, () =>
         {
             animations.Show(sources.Pane, null);
             sources.Show(sources.Pane, null);
+        });
+        _workspace.Place(machines, () =>
+        {
+            var group = animations.Pane ?? sources.Pane;
+
+            if (group is null)
+            {
+                machines.Show(dock, DockState.Document);
+                return;
+            }
+
+            var active = group.ActiveContent;
+            machines.Show(group, null);
+
+            if (active is not null)
+                group.ActiveContent = active;
         });
         _workspace.Place(frames, () => frames.Show(preview.Pane, DockAlignment.Bottom, 410d / 800));
         _workspace.Place(properties, () => properties.Show(frames.Pane, DockAlignment.Right, 320d / 880));
@@ -746,28 +780,43 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private ToolStrip BuildSequenceToolbar()
     {
-        var bar = new PaneToolStrip("GaniSequenceToolbar");
+        _sequenceToolbar.AddCommand("Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddSelectedSourceFrame());
+        _sequenceToolbar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedFrame());
+        _sequenceToolbar.AddCommand("Up", ToolbarGlyphs.EditingCommand.Up, (_, _) => MoveSelectedFrame(-1));
+        _sequenceToolbar.AddCommand("Down", ToolbarGlyphs.EditingCommand.Down, (_, _) => MoveSelectedFrame(1));
+        return _sequenceToolbar;
+    }
 
-        bar.AddCommand("Add", ToolbarGlyphs.EditingCommand.Add, (_, _) => AddSelectedSourceFrame());
-        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedFrame());
-        bar.AddCommand("Up", ToolbarGlyphs.EditingCommand.Up, (_, _) => MoveSelectedFrame(-1));
-        bar.AddCommand("Down", ToolbarGlyphs.EditingCommand.Down, (_, _) => MoveSelectedFrame(1));
-        return bar;
+    private bool PreviewIsPlaying => _preview.IsPlaying || _previewSession?.IsEvaluating == true;
+
+    private void UpdateFrameCommands() =>
+        _sequenceToolbar.Enabled = CanEditListedFrames && !PreviewIsPlaying;
+
+    private void UpdatePlaybackControls()
+    {
+        UpdateFrameCommands();
+        bool playing = PreviewIsPlaying;
+        _sourceProperties.Visible = !playing;
+        _framePlaybackHint.Visible = playing;
+
+        if (playing)
+            _sourceProperties.SelectedObject = null;
+        else
+            ShowPreviewFrameProperties();
+
+        _playButton.Text = playing ? "Pause" : "Play";
+        _playButton.ToolTipText = _playButton.Text;
+        _playButton.AccessibleName = _playButton.Text;
+
+        if (_playButton.Owner is PaneToolStrip bar)
+            bar.RefreshGlyph(_playButton);
     }
 
     private ToolStrip BuildPreviewToolbar()
     {
-        var bar = new PaneToolStrip("GaniPreviewToolbar");
+        var bar = new PaneToolStrip("GaniPreviewToolbar") { ShowItemToolTips = true };
 
-        void UpdatePlaybackGlyph()
-        {
-            _playButton.Text = _preview.IsPlaying ? "Pause" : "Play";
-            _playButton.ToolTipText = _playButton.Text;
-            _playButton.AccessibleName = _playButton.Text;
-            bar.RefreshGlyph(_playButton);
-        }
-
-        EventHandler playbackChanged = (_, _) => UpdatePlaybackGlyph();
+        EventHandler playbackChanged = (_, _) => UpdatePlaybackControls();
         _preview.PlaybackChanged += playbackChanged;
         _playButton.Disposed += (_, _) =>
         {
@@ -779,23 +828,44 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             ToolbarGlyphs.EditingCommand.Restart,
             (_, _) =>
             {
-                _preview.Restart();
-                _preview.Play();
+                if (_previewSession is { } session)
+                    session.Restart();
+                else
+                {
+                    _previewedLocalCycle = Definition;
+                    _preview.StartCycle(Definition, ResolveFramePreview, Definition.Key, play: true);
+                }
             });
 
-        _playButton.Click += (_, _) => _preview.TogglePlay();
+        _playButton.Click += (_, _) =>
+        {
+            if (_previewSession is { } session)
+                session.TogglePlay();
+            else
+            {
+                _previewedLocalCycle = Definition;
+                _preview.TogglePlay();
+            }
+        };
         bar.Items.Add(_playButton);
         bar.SetCommandGlyph(_playButton, pixels => ToolbarGlyphs.CreateEditingBitmap(
-            _preview.IsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels));
-        UpdatePlaybackGlyph();
+            PreviewIsPlaying ? ToolbarGlyphs.EditingCommand.Pause : ToolbarGlyphs.EditingCommand.Play, pixels) ?? new Bitmap(pixels, pixels));
+        UpdatePlaybackControls();
 
         bar.AddCommand(
             "Step",
             ToolbarGlyphs.EditingCommand.Step,
-            (_, _) => _preview.Step());
+            (_, _) =>
+            {
+                if (_previewSession is { } session)
+                    session.Step();
+                else
+                    _preview.Step();
+            });
 
         var zoom = new ToolStripComboBox
         {
+            AccessibleName = "Preview zoom",
             Width = 80,
             DropDownStyle = ComboBoxStyle.DropDownList,
             BackColor = ToolingAppearance.Palette.Background,
@@ -803,32 +873,24 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             FlatStyle = FlatStyle.Flat
         };
 
-        zoom.Items.AddRange(["Fit", "1x", "2x", "4x"]);
-        zoom.SelectedIndex = 0;
+        var zoomSelector = new ZoomSelector(zoom.ComboBox, _preview.SetZoom);
+        zoomSelector.Show(1f, fit: true);
 
-        zoom.SelectedIndexChanged += (_, _) =>
-        {
-            _preview.SetZoom(
-                zoom.SelectedIndex switch
-                {
-                    1 => 1f,
-                    2 => 2f,
-                    3 => 4f,
-                    _ => null
-                });
-        };
+        void StepZoom(float factor) => zoomSelector.Show(_preview.ZoomBy(factor), fit: false);
 
         bar.Items.Add(new ToolStripSeparator());
-        bar.Items.Add(new ToolStripLabel("Zoom"));
+        bar.AddCommand("Zoom out", ToolbarGlyphs.EditingCommand.ZoomOut, (_, _) => StepZoom(1f / 1.25f));
         bar.Items.Add(zoom);
         bar.SetLogicalWidth(zoom, 80);
+        bar.AddCommand("Zoom in", ToolbarGlyphs.EditingCommand.ZoomIn, (_, _) => StepZoom(1.25f));
 
         var overlays = _preview.CreateAuthoringOverlayMenu();
         bar.Items.Add(overlays);
         bar.SetGlyph(overlays, pixels => ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Grid, pixels) ?? new Bitmap(pixels, pixels));
 
         bar.Items.Add(new ToolStripSeparator());
-        bar.Items.Add(CreateAnimationDragHandle());
+        _animationDragHandle = CreateAnimationDragHandle();
+        bar.Items.Add(_animationDragHandle);
 
         return bar;
     }
@@ -883,7 +945,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void AddSelectedSourceFrame()
     {
-        if (SelectedSourceFrame is not { } frame)
+        if (!CanEditListedFrames || SelectedSourceFrame is not { } frame)
             return;
 
         Document.AddFrame(
@@ -897,19 +959,17 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void RemoveSelectedFrame()
     {
-        if (_frames.SelectedIndices.Count != 1)
+        if (!CanEditListedFrames || _frames.SelectedIndices.Count != 1)
             return;
 
         int index = _frames.SelectedIndices[0];
         Document.RemoveFrame(Definition.Frames[index]);
-
-        if (Definition.Frames.Count > 0)
-            SelectFrame(Math.Min(index, Definition.Frames.Count - 1));
+        SelectFrame(Math.Min(index, Definition.Frames.Count - 1));
     }
 
     private void MoveSelectedFrame(int offset)
     {
-        if (_frames.SelectedIndices.Count != 1)
+        if (!CanEditListedFrames || _frames.SelectedIndices.Count != 1)
             return;
 
         int index = _frames.SelectedIndices[0];
@@ -924,6 +984,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void SelectFrame(int index)
     {
+        // Editing a sequence selects the authored frame, just like clicking its row.
+        if (_previewSession?.Machine is not null && !PreviewIsPlaying && CanEditListedFrames)
+            EndPreviewSession();
+
         RefreshFrameList();
 
         if (index < 0 || index >= _frames.Items.Count)
@@ -938,54 +1002,209 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public void SelectDefinition(AnimationDefinition definition)
     {
         if (IsDisposed || Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing ||
-            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing ||
-            ReferenceEquals(Document.SelectedDefinition, definition))
+            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
             return;
 
-        Document.SelectDefinition(definition);
+        EndPreviewSession();
+
+        if (ReferenceEquals(Document.SelectedDefinition, definition))
+            return;
+
+        SelectDocumentMember(definition);
         RefreshSelectedDefinition();
     }
 
-    private void RefreshSelectedDefinition()
+    internal void RenameSelectedCycle(string name)
+    {
+        if (!CommitMachineEdits())
+            throw new InvalidDataException($"{_machineEditor!.ValidationMessage}{Environment.NewLine}Cancel Rename and correct the draft in State machines.");
+
+        Document.RenameDefinition(name);
+    }
+
+    private void SelectDocumentMember(AnimationDefinition definition)
+    {
+        // Both selection entry points refresh synchronously. A second posted refresh would
+        // reload the same artwork and restart a machine preview opened by that selection.
+        _selectingDefinition = true;
+
+        try
+        {
+            Document.SelectDefinition(definition);
+        }
+        finally
+        {
+            _selectingDefinition = false;
+        }
+    }
+
+    private void RefreshSelectedDefinition(bool preservePreview = false)
     {
         if (IsDisposed || Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing ||
             _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
             return;
 
-        ClearNextCycleProperties();
-        _sourceBrowser.ShowRegion(null);
+        bool reuseSources = preservePreview && HasSelectedTilesheetSources();
 
-        foreach (var source in _sources)
-            source.Dispose();
+        if (!reuseSources)
+        {
+            _sourceBrowser.ShowRegion(null);
 
-        _sources.Clear();
-        LoadDefinitionTilesheetSources();
+            foreach (var source in _sources)
+                source.Dispose();
+
+            _sources.Clear();
+            LoadDefinitionTilesheetSources();
+        }
+
         _historyDefinition = Definition;
         _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
-        RefreshView();
+        _historyFrames = Definition.Frames.ToArray();
+        RefreshView(preservePreview, reuseSources);
         SyncSelectedAnimationNode();
+    }
+
+    private bool HasSelectedTilesheetSources()
+    {
+        if (Definition.TilesheetSources is not { } references || references.Count != _sources.Count || _sourceDiagnostics.Count > 0)
+            return false;
+
+        try
+        {
+            for (int i = 0; i < references.Count; i++)
+            {
+                var reference = references[i];
+                var loaded = _sources[i];
+
+                var requested = new ResourceAddress(AuthoringResourceResolver.TilesheetSource(reference, Document.BaseDirectory), reference.Tilesheet);
+
+                if (loaded.Image is null || requested != new ResourceAddress(loaded.Resource, loaded.Definition.Name))
+                    return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (IsPreviewException(ex))
+        {
+            // Let the normal source loader report an invalid reference in the validation pane.
+            return false;
+        }
     }
 
     private Control[] _cyclePanes = [];
 
-    private void RefreshView()
+    private void RefreshView(bool preservePreview = false, bool reuseSources = false)
     {
         foreach (var pane in _cyclePanes)
             pane.Enabled = Document.Definitions.Count > 0;
-        RefreshSourceTree();
-        RefreshFrameList();
+
+        if (reuseSources)
+        {
+            _frames.AllowDrop = CanEditListedFrames;
+            UpdatePlaybackControls();
+        }
+        else
+        {
+            RefreshSourceTree();
+            RefreshFrameList();
+        }
+
         _properties.Refresh();
-        _preview.Configure(Definition, ResolveFramePreview);
+
+        if (!preservePreview)
+            RefreshPreview();
+
         UpdateValidation();
     }
 
+    private void RefreshPreview()
+    {
+        _animationDragHandle.Available = _previewSession is null && Document.Definitions.Count > 0;
+
+        if (_previewSession is null)
+            _preview.Configure(Definition, ResolveFramePreview, _previewedLocalCycle?.Key);
+        else
+            RefreshContextualPreview();
+    }
+
+    private void SyncPlayingFrame()
+    {
+        if (IsDisposed || Disposing)
+            return;
+
+        // A machine can move to another clip without changing the definition being edited.
+        if (_previewSession is not null && !ReferenceEquals(_listedDefinition, _preview.DisplayedAnimation))
+            PopulateFrameList(_preview.DisplayedAnimation);
+
+        int index = _preview.CurrentFrameIndex;
+
+        if (!PreviewIsPlaying)
+            ShowPreviewFrameProperties();
+
+        if (_preview.IsShowingSourceFrame || index < 0 || index >= _frames.Items.Count)
+            return;
+
+        var row = _frames.Items[index];
+
+        if (row.Selected)
+            return;
+
+        bool syncing = _syncingPreviewSelection;
+        _syncingPreviewSelection = true;
+
+        try
+        {
+            row.Selected = true;
+            row.EnsureVisible();
+        }
+        finally
+        {
+            _syncingPreviewSelection = syncing;
+        }
+    }
+
+    private AnimationDefinition? FrameListDefinition => _previewSession is not null
+        ? _preview.DisplayedAnimation
+        : Document.Definitions.Count > 0 ? Definition : null;
+
     private void RefreshFrameList()
     {
-        RefreshNextCycleProperties();
-        int selected = _frames.SelectedIndices.Count == 1
+        RefreshAnimationSources();
+        RefreshMachineEditor();
+        PopulateFrameList(FrameListDefinition);
+    }
+
+    private void PopulateFrameList(AnimationDefinition? cycle)
+    {
+        bool sameCycle = ReferenceEquals(_listedDefinition, cycle);
+        int selected = sameCycle && _frames.SelectedIndices.Count == 1
             ? _frames.SelectedIndices[0]
             : -1;
 
+        if (!sameCycle)
+            ClearFrameDrag();
+
+        _listedDefinition = cycle;
+        UpdateFrameCommands();
+        _frames.AllowDrop = CanEditListedFrames;
+        bool syncing = _syncingPreviewSelection;
+        _syncingPreviewSelection |= _previewSession is not null || _preview.IsPlaying;
+
+        try
+        {
+            ReplaceFrameRows(cycle);
+
+            if (selected >= 0 && selected < _frames.Items.Count)
+                _frames.Items[selected].Selected = true;
+        }
+        finally
+        {
+            _syncingPreviewSelection = syncing;
+        }
+    }
+
+    private void ReplaceFrameRows(AnimationDefinition? cycle)
+    {
         _frames.BeginUpdate();
 
         try
@@ -993,16 +1212,19 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _frames.Items.Clear();
             _animationFrameImages.Images.Clear();
 
-            for (int i = 0; i < Definition.Frames.Count; i++)
+            if (cycle is null)
+                return;
+
+            for (int i = 0; i < cycle.Frames.Count; i++)
             {
-                var frame = Definition.Frames[i];
+                var frame = cycle.Frames[i];
 
                 var item = new ListViewItem(string.Empty)
                 {
                     Tag = frame
                 };
 
-                var preview = ResolveFramePreview(frame);
+                var preview = _previewSession is null ? ResolveFramePreview(frame) : _preview.ResolveAnimationFrame(frame);
 
                 if (preview is { } resolved)
                 {
@@ -1020,7 +1242,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
                 item.SubItems.Add(
                     frame.DurationSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture) ??
-                    $"{Definition.ThrottleTime.ToString(System.Globalization.CultureInfo.InvariantCulture)} (default)");
+                    $"{cycle.ThrottleTime.ToString(System.Globalization.CultureInfo.InvariantCulture)} (default)");
 
                 _frames.Items.Add(item);
             }
@@ -1029,9 +1251,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         {
             _frames.EndUpdate();
         }
-
-        if (selected >= 0 && selected < _frames.Items.Count)
-            _frames.Items[selected].Selected = true;
     }
 
     private void RefreshSourceTree()
@@ -1077,11 +1296,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         ShowSourceRegion(e.Node.Tag as RegionTag);
     }
 
-    private FramePreview? ResolveFramePreview(
-        AnimationFrameDefinition frame)
-    {
-        var source = FindSource(frame.Tilesheet);
+    private FramePreview? ResolveFramePreview(AnimationFrameDefinition frame) =>
+        ResolveFrameArtwork(FindSource(frame.Tilesheet), frame);
 
+    internal static FramePreview? ResolveFrameArtwork(TilesheetSource? source, AnimationFrameDefinition frame)
+    {
         if (source?.Image is null)
             return null;
 
@@ -1118,12 +1337,21 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
+        UpdateAnimationCommands();
+
+        if (_selectingDefinition)
+            return;
+
         if (!IsHandleCreated)
         {
             HandleCreated -= RefreshWhenHosted;
             HandleCreated += RefreshWhenHosted;
             return;
         }
+
+        // Apply and history replace the machine object. Update a compatible session before the
+        // posted tree refresh so the controls and evaluator immediately use the same applied edit.
+        _previewRefreshPending |= !UpdateAppliedMachinePreview();
 
         if (_refreshPending)
             return;
@@ -1132,10 +1360,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         BeginInvoke(() =>
         {
+            bool refreshPreview = _previewRefreshPending;
+            _previewRefreshPending = false;
             _refreshPending = false;
 
             if (!IsDisposed)
             {
+                RefreshMachineTree();
+
                 if (!Document.IsDirty)
                 {
                     _sourceDiagnostics.RemoveAll(message =>
@@ -1154,6 +1386,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                         return;
                     }
 
+                    if (!ReferenceEquals(_historyDefinition, Definition))
+                        EndPreviewSession();
+
                     _preview.ClearSourceFrame();
                     RefreshSelectedDefinition();
                     _historyDefinition = Definition;
@@ -1168,9 +1403,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 _historyFrames = frames;
                 RefreshFrameList();
                 _properties.Refresh();
-                _preview.Configure(Definition, ResolveFramePreview);
 
-                if (Definition.Frames.Count == 0)
+                if (refreshPreview)
+                    RefreshPreview();
+
+                if (_previewSession is null && Definition.Frames.Count == 0)
                 {
                     _preview.Pause();
                 }
@@ -1200,7 +1437,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (disposing)
         {
             Document.Changed -= DocumentChanged;
-            ClearNextCycleProperties();
+            EndPreviewSession(restoreFrames: false);
 
             _sourceBrowser.ShowRegion(null);
 

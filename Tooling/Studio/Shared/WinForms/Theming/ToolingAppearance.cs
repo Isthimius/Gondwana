@@ -460,10 +460,14 @@ public static class ToolingAppearance
             Apply(drop.DropDown);
     }
 
-    private static void DrawComboItem(object? sender, DrawItemEventArgs e)
+    private static void DrawComboItem(object? sender, DrawItemEventArgs e) =>
+        DrawComboItemWithIcon((ComboBox)sender!, e, null, null);
+
+    /// <summary>Draws a themed combo item with optional leading artwork. An empty choice has no icon.</summary>
+    public static void DrawComboItemWithIcon(ComboBox combo, DrawItemEventArgs e, ImageList? images, string? imageKey)
     {
-        var combo = (ComboBox)sender!;
-        DrawTextItem(e, e.Index < 0 ? combo.Text : combo.GetItemText(combo.Items[e.Index]), combo.Enabled);
+        string? text = e.Index < 0 ? combo.Text : combo.GetItemText(combo.Items[e.Index]);
+        DrawTextItem(e, text, combo.Enabled, images, imageKey);
     }
 
     private static void DrawListCell(
@@ -578,17 +582,31 @@ public static class ToolingAppearance
         control.Disposed += (_, _) => tooltip.Dispose();
     }
 
-    private static void DrawTextItem(DrawItemEventArgs e, string? text, bool enabled)
+    private static void DrawTextItem(DrawItemEventArgs e, string? text, bool enabled, ImageList? images = null, string? imageKey = null)
     {
         bool selected = (e.State & DrawItemState.Selected) != 0;
         using var brush = new SolidBrush(selected ? Palette.Selection : Palette.Surface);
         e.Graphics.FillRectangle(brush, e.Bounds);
 
+        var bounds = e.Bounds;
+
+        int index = imageKey is null ? -1 : images?.Images.IndexOfKey(imageKey) ?? -1;
+
+        if (!string.IsNullOrEmpty(text) && images is not null && index >= 0)
+        {
+            int gap = Math.Max(1, bounds.Height / 10);
+            int size = Math.Min(images.ImageSize.Height, Math.Max(1, bounds.Height - 2 * gap));
+            images.Draw(e.Graphics, bounds.X + gap, bounds.Y + (bounds.Height - size) / 2, size, size, index);
+            int indent = size + 2 * gap;
+            bounds.X += indent;
+            bounds.Width = Math.Max(0, bounds.Width - indent);
+        }
+
         TextRenderer.DrawText(
             e.Graphics,
             text,
             e.Font,
-            e.Bounds,
+            bounds,
             !enabled ? Palette.DisabledForeground : selected ? Palette.SelectionForeground : Palette.Foreground,
             TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
 

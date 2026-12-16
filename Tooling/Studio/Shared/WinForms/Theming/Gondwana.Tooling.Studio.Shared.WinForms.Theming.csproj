@@ -25,6 +25,9 @@
         <EmbeddedResource Include="assets/**/*" Exclude="assets/icons/**/*" LogicalName="Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets.%(Filename)%(Extension)" />
 
         <EmbeddedResource Include="assets/icons/icons8/**/*.png" LogicalName="Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets.icons8/%(RecursiveDir)%(Filename)%(Extension)" />
+        <EmbeddedResource Include="assets/icons/godot/**/*.png" LogicalName="Gondwana.Tooling.Studio.Shared.WinForms.Theming.assets.godot/%(RecursiveDir)%(Filename)%(Extension)" />
+        <None Include="assets/icons/godot/GraphNode.svg" />
+        <Content Include="assets/icons/godot/LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
 
         <!-- Explicit project items retain the empty resolution folders in Solution Explorer. -->
         <None Include="assets/icons/**/.gitkeep" />

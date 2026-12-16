@@ -227,15 +227,12 @@ public sealed partial class SpriteDefinitionSerializer
             definition.AnimationSources.Add(reference);
         }
 
-        if (template.AnimationKey is { } key)
+        if (template.AnimationKey is { } key && DefinitionDependencyProvenance.ForAnimation(key) is { } animation)
         {
-            foreach (var (name, animation) in DefinitionDependencyProvenance.ForAnimationChain(key, new(StringComparer.OrdinalIgnoreCase)))
-            {
-                if (animation.FilePath is { } loose)
-                    definition.AnimationSources.Add(SpriteAnimationSourceDefinition.Loose(name, loose));
-                else if (animation.AssetsFilePath is { } package && animation.AssetEntryName is { } member)
-                    definition.AnimationSources.Add(SpriteAnimationSourceDefinition.Packed(name, package, member));
-            }
+            if (animation.FilePath is { } loose)
+                definition.AnimationSources.Add(SpriteAnimationSourceDefinition.Loose(key, loose));
+            else if (animation.AssetsFilePath is { } package && animation.AssetEntryName is { } member)
+                definition.AnimationSources.Add(SpriteAnimationSourceDefinition.Packed(key, package, member));
         }
 
         return definition;

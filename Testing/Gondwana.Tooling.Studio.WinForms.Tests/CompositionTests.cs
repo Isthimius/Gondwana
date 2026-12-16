@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using Gondwana.Assets;
+using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Audio.WinForms;
 using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Assets.WinForms;
@@ -36,7 +37,7 @@ public sealed partial class CompositionTests
         var document = studio.NewDocument(format, format == "gaf" ? firstPath : null);
         var model = document.Document;
         Assert.IsType(editorType, model.Editor);
-        string? stateCommand = format switch { "gani" => "State machines…", "gspr" => "Sprite states…", "gscn" => "Placement states…", _ => null };
+        string? stateCommand = format switch { "gspr" => "Sprite states…", "gscn" => "Placement states…", _ => null };
         if (stateCommand is not null)
         {
             var dock = Assert.Single(Descendants(model.Editor).OfType<DockPanel>());
@@ -52,6 +53,14 @@ public sealed partial class CompositionTests
         Assert.Equal(6, studio.Workspace.Contents.Count); // Document plus the five built-in tools.
         var inner = Assert.Single(Descendants(model.Editor).OfType<DockPanel>());
         var contents = inner.Contents.Cast<DockContent>().ToArray();
+        if (format == "gani")
+        {
+            Assert.Single(contents, pane => pane.Text == "State machines");
+            var animations = Assert.Single(contents, pane => pane.Text == "Animations");
+            Assert.DoesNotContain(Descendants(animations).OfType<ToolStrip>().SelectMany(bar => bar.Items.Cast<ToolStripItem>()),
+                item => item.Text == "State machines…");
+        }
+
         Assert.Equal(model.PaneNames.Count, contents.Length);
         Assert.All(contents, pane => Assert.Same(inner, pane.DockPanel));
 
@@ -200,6 +209,143 @@ public sealed partial class CompositionTests
         Assert.Equal(5, prompts);
         Assert.All(documents, doc => Assert.True(doc.IsDisposed));
         Assert.All(documents, doc => Assert.True(doc.Document.Editor.IsDisposed));
+    });
+
+    [Theory]
+    [InlineData("Save")]
+    [InlineData("Save As")]
+    [InlineData("Save All")]
+    public void SavingADuplicateTransitionIdentifiesTheDocumentAndLetsTheUserCorrectIt(string command) => RunSta(directory =>
+    {
+        var path = Path.Combine(directory, "adventurer.gani");
+        var copy = Path.Combine(directory, "copy.gani");
+        AnimationDefinitionSerializer.Instance.SaveDocument(path, new()
+        {
+            StateMachines = [new()
+            {
+                Key = "movement", DefaultState = "idle",
+                States = [new() { Name = "idle" }, new() { Name = "hurt" }, new() { Name = "die" }],
+                Transitions = [new() { From = "idle", To = "hurt" }, new() { From = "idle", To = "die" }]
+            }]
+        });
+        var original = File.ReadAllBytes(path);
+        using var studio = Host(directory);
+        var tab = studio.OpenDocument(path);
+        var editor = Assert.IsType<AnimationEditorControl>(tab.Document.Editor);
+        editor.ShowPane("State machines");
+        Application.DoEvents();
+        var to = Assert.Single(Descendants(editor).OfType<ComboBox>(), box => box.AccessibleName == "To state");
+        to.SelectedItem = "die";
+
+        if (command == "Save All")
+        {
+            var other = Path.Combine(directory, "other.gani");
+            File.Copy(path, other);
+            studio.OpenDocument(other);
+        }
+
+        var messages = new List<Exception>();
+        studio.ReportError = error =>
+        {
+            Assert.Same(tab, tab.Pane.ActiveContent);
+            messages.Add(error);
+        };
+        studio.SavePath = _ => copy;
+        bool Save() => AwaitUi(command == "Save All" ? studio.SaveAllDocuments() : studio.SaveDocument(tab, saveAs: command == "Save As"));
+        Assert.False(Save());
+        var error = Assert.IsType<InvalidDataException>(Assert.Single(messages));
+        Assert.Contains("Could not save 'adventurer.gani'", error.Message);
+        Assert.Contains("'idle' to 'die' is duplicated", error.Message);
+        Assert.Contains("Remove one copy", error.Message);
+        Assert.Contains("State machines", error.Message);
+        Application.DoEvents();
+        Assert.Same(tab, studio.ActiveDocument);
+        Assert.True(editor.HasPendingEdits);
+        Assert.Equal(original, File.ReadAllBytes(path));
+        Assert.False(File.Exists(copy));
+
+        var from = Assert.Single(Descendants(editor).OfType<ComboBox>(), box => box.AccessibleName == "From state");
+        from.SelectedItem = "hurt";
+        Assert.True(Save());
+        Assert.Single(messages);
+        var saved = AnimationDefinitionSerializer.Instance.LoadDocument(command == "Save As" ? copy : path);
+        Assert.Contains(Assert.Single(saved.StateMachines).Transitions, edge => edge.From == "hurt" && edge.To == "die");
+    });
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void DirtyGaniOffersSaveDiscardAndCancelEvenWithAnInvalidMachineEdit(bool closeStudio, bool saveCorrection) => RunSta(directory =>
+    {
+        var path = Path.Combine(directory, "adventurer.gani");
+        AnimationDefinitionSerializer.Instance.SaveDocument(path, new()
+        {
+            Definitions = [new() { Key = "adventurer.idle", ThrottleTime = 0.1, Frames = [new() { Tilesheet = "adventurer" }] }],
+            StateMachines = [new()
+            {
+                Key = "adventurer.movement", DefaultState = "idle",
+                States = [new() { Name = "idle", AnimationKey = "adventurer.idle" }]
+            }]
+        });
+        var saved = File.ReadAllBytes(path);
+        using var studio = Host(directory);
+        var tab = studio.OpenDocument(path);
+        var editor = Assert.IsType<AnimationEditorControl>(tab.Document.Editor);
+        Assert.True(editor.ShowPane("State machines"));
+        Application.DoEvents();
+        var key = Assert.Single(Descendants(editor).OfType<TextBox>(), box => box.AccessibleName == "Machine key");
+        key.Text = "";
+        Assert.True(editor.HasPendingEdits);
+        Assert.False(editor.Document.History.CanUndo);
+        Assert.EndsWith(" *", tab.Text);
+        var failures = new List<Exception>();
+        studio.ReportError = failures.Add;
+        int prompts = 0;
+        var choice = DialogResult.Cancel;
+        studio.AskSave = model =>
+        {
+            Assert.Same(tab.Document, model);
+            prompts++;
+            return choice;
+        };
+
+        void Close()
+        {
+            if (closeStudio)
+                studio.Close();
+            else
+                tab.Close();
+
+            Application.DoEvents();
+        }
+
+        Close();
+        Assert.Equal(1, prompts);
+        Assert.False(tab.IsDisposed);
+        Assert.True(editor.HasPendingEdits);
+        choice = DialogResult.Yes;
+        Close();
+        Assert.Equal(2, prompts);
+        Assert.Contains("adventurer.gani", Assert.Single(failures).Message);
+        Assert.False(tab.IsDisposed);
+        Assert.True(editor.HasPendingEdits);
+        Assert.Equal(saved, File.ReadAllBytes(path));
+
+        if (saveCorrection)
+            key.Text = "adventurer.travel";
+        else
+            choice = DialogResult.No;
+
+        Close();
+        Assert.Equal(3, prompts);
+        Assert.True(tab.IsDisposed);
+        Assert.Equal(closeStudio, studio.IsDisposed);
+
+        if (saveCorrection)
+            Assert.Equal("adventurer.travel", Assert.Single(AnimationDefinitionSerializer.Instance.LoadDocument(path).StateMachines).Key);
+        else
+            Assert.Equal(saved, File.ReadAllBytes(path));
     });
 
     /// <summary>
@@ -394,7 +540,7 @@ public sealed partial class CompositionTests
         Assert.Equal(
             new[]
             {
-                "Assets (.gaf)", "Tilesheets (.gts)", "Animations (.gani)", "Scenes (.gscn)", "Sprites (.gspr)",
+                "Assets (.gaf)", "Tilesheets (.gts)", "Animations & State Machines (.gani)", "Scenes (.gscn)", "Sprites (.gspr)",
                 "Sound (.gsnd)", "Misc"
             },
             root.Nodes.Cast<TreeNode>().Select(node => node.Text));

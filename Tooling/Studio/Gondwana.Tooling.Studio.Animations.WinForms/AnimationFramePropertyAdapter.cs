@@ -37,6 +37,15 @@ internal sealed class AnimationFramePropertyAdapter : SourceFramePropertyAdapter
     }
 }
 
+/// <summary>Frame timing and source metadata for a previewed cycle owned by another definition.</summary>
+internal sealed class ReadOnlyAnimationFramePropertyAdapter(AnimationFrameDefinition frame,
+    TilesheetDefinition sheet, TilesheetRegionDefinition region) : SourceFramePropertyAdapter(sheet, region, frame.XTile, frame.YTile)
+{
+    [Category("Selected frame")]
+    [Description("Duration of this animation frame in seconds. A blank value uses the cycle’s throttle time.")]
+    public double? DurationSeconds => frame.DurationSeconds;
+}
+
 /// <summary>Accepts positive decimal seconds or blank/null for the frame-specific override.</summary>
 internal sealed class OptionalFrameSecondsConverter : NullableConverter
 {

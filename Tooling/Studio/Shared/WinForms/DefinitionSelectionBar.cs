@@ -152,6 +152,8 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
         ShowItemToolTips = true;
     }
 
+    internal void FocusMemberSelector() => _members.ComboBox.Focus();
+
     /// <summary>Places a modal rename button directly after the definition picker, without an inline name field.</summary>
     public void UseModalRenameAfterSelector()
     {

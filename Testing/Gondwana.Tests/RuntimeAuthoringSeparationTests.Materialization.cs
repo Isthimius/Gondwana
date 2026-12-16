@@ -42,7 +42,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
 
         internal JObject Member(string format, string name = "active") => JObject.Parse(format switch
         {
-            "gani" => $$"""{"Key":"{{name}}","NextCycleKey":"separation-idle","Frames":[{"Tilesheet":"separation-terrain","RegionName":"default","XTile":1}]}""",
+            "gani" => $$"""{"Key":"{{name}}","Frames":[{"Tilesheet":"separation-terrain","RegionName":"default","XTile":1}]}""",
             "gscn" => $$"""{"ID":"{{name}}","Layers":[{"ID":"layer","Columns":1,"Rows":1,"Tiles":[{"Frame":{"Tilesheet":"separation-terrain","RegionName":"default","XTile":1},"AnimationKey":"separation-idle"}]}]}""",
             "gspr" => $$"""{"Key":"{{name}}","Frame":{"Tilesheet":"separation-terrain","RegionName":"default","XTile":1},"AnimationKey":"separation-idle"}""",
             _ => throw new ArgumentOutOfRangeException(nameof(format))
@@ -130,7 +130,6 @@ public sealed partial class RuntimeAuthoringSeparationTests
             case Cycle cycle:
                 Assert.Equal("separation-terrain", cycle.Sequence[0].Tilesheet.Name);
                 Assert.Equal(1, cycle.Sequence[0].XTile);
-                Assert.Equal("separation-idle", cycle.NextCycle.CycleKey);
                 break;
             case Scene scene:
                 var tile = scene.SceneLayers.Single()[0, 0]!;

@@ -1,4 +1,4 @@
-GANI stores reusable tile animation cycles and optional sprite state-machine definitions.
+**Animations & State Machines** is Gondwana’s `.gani` format. A file can contain animation cycles, sprite state machines, or both. Tiles play cycles directly. Sprites can play cycles directly or bind a state machine that selects cycles as their state changes.
 
 Game code accesses this serializer through `Engine.Instance.Serializers.Animations`.
 The direct `.Instance` examples below also support independent authoring tools without
@@ -43,7 +43,7 @@ for comparison semantics, physical resolution, and loading order.
 
 ## Definition documents and logical members
 
-One physical `.gani` file contains a document object with a `Definitions` array.
+One physical `.gani` file holds animation cycles in `Definitions` and can also hold sprite state machines in `StateMachines`. A machine-only document can reference cycles from another GANI.
 Every member has a unique, non-empty `Key`; animation identity comparison is case-insensitive.
 The document location (loose path, or GAF path plus typed entry name) is independent
 of that logical identity.
@@ -93,7 +93,7 @@ Saving writes every member, and Save As rebases references for every member with
 modifying unrelated content. At least one member remains in an editable session.
 
 Use `AnimationDefinitionSerializer.Instance.LoadAllCycles` to materialize every member.
-All cycles are created before next-cycle links are wired, including mutual references.
+The loader registers the document’s cycles before resolving its sprite state machines.
 
 Load-all operations roll back newly created runtime content if a member fails.
 For physical packaging, export, move, and deletion workflows, see [Assets Files](Assets-Files). These operations preserve logical member identities; [Reference Relocation](Reference-Relocation) describes scope and safety guarantees.
@@ -136,7 +136,7 @@ and follows the same definition-file approach used by GTS and GSCN.
 - [Example](#example)
 - [Loading and saving](#loading-and-saving)
 - [Runtime materialization](#runtime-materialization)
-- [Next-cycle transitions](#next-cycle-transitions)
+- [Cycle completion](#cycle-completion)
 - [Optional sprite state machines](#optional-sprite-state-machines)
 - [Validation](#validation)
 - [Packed GANI definitions](#packed-gani-definitions)
@@ -191,7 +191,7 @@ A GANI file does **not** store per-object playback state such as:
 
 Those remain runtime concerns.
 
-A GANI definition corresponds to one reusable registered `Cycle`.
+Each animation definition corresponds to one reusable `Cycle`. Each state-machine definition describes a reusable `AnimationStateMachine`. A bound sprite maintains its own current state and parameter values.
 
 ---
 
@@ -299,10 +299,11 @@ Its persistent fields are:
 | `ThrottleTime` | Seconds between frame transitions |
 | `CycleType` | `Simple`, `Repeating`, or `PingPong` |
 | `HideTileOnCycleEnd` | Runtime cycle behavior flag |
-| `NextCycleKey` | Optional key for the follow-on cycle |
 | `TilesheetSources` | Optional authoring-time locations for logical GTS dependencies |
 | `Frames` | Ordered lightweight GTS frame references |
 | `Source` | Definition provenance |
+
+The serializer ignores unknown properties inside a cycle definition and omits them on save.
 
 Each `AnimationTilesheetSourceDefinition` contains:
 
@@ -337,7 +338,6 @@ A repeating water animation could be written as:
   "ThrottleTime": 0.18,
   "CycleType": "Repeating",
   "HideTileOnCycleEnd": false,
-  "NextCycleKey": "world.water",
   "TilesheetSources": [
     {
       "Tilesheet": "world",
@@ -441,7 +441,6 @@ Materialization:
 2. resolves each logical frame reference through `TilesheetRegistry`
 3. builds a runtime `FrameSequence`
 4. creates/registers the `Cycle`
-5. resolves its follow-on cycle
 
 A missing tilesheet, missing region, or out-of-range frame coordinate fails with an `InvalidDataException` rather than silently substituting another frame.
 
@@ -449,42 +448,31 @@ A missing tilesheet, missing region, or out-of-range frame coordinate fails with
 
 ---
 
-## Next-cycle transitions
+## Cycle completion
 
-`Cycle.NextCycle` is represented by logical identity:
-
-```json
-"NextCycleKey": "actor.idle"
-```
-
-rather than by serializing another `Cycle` object.
-
-That allows definitions such as:
-
-```text
-actor.attack.gani
-        |
-        +---- NextCycleKey: actor.idle
-                            |
-                            v
-                     actor.idle.gani
-```
-
-For standalone `ToCycle` / `LoadCycle` calls, a different `NextCycleKey` must already be registered.
-
-`LoadAllCycles` and `ToAllCycles` materialize all members of an animation document before resolving next-cycle links. That permits circular definition relationships such as:
-
-```text
-idle -> blink -> idle
-```
-
-If `NextCycleKey` is omitted or empty, GANI uses the normal runtime default and points the cycle back to itself.
+A standalone Simple cycle finishes on its last frame. Repeating and PingPong cycles keep playing. A sprite that should return from `attack` to `idle` can declare an **OnCycleEnd** transition between those states. For a plain tile, handle `Animator.Stopped` and start the desired cycle when `StopReason` is `Completed`.
 
 ---
 
 ## Optional sprite state machines
 
-In Studio or the standalone GANI tool, choose **Animations → State machines…**. Add a machine or edit its key to rename it. On **States**, give each state a name and optionally choose a cycle. Choose the default state at the top. On **Parameters**, declare Boolean, Number, or Trigger inputs. On **Transitions**, select the endpoints, order the Simple clips, and add typed conditions and a priority. The **Timing** selector controls when an edge can run. **Conditional** (the default) evaluates declared conditions and leaves an edge with no conditions available for direct state requests. **Automatic** also allows an unconditional edge on update. **OnCycleEnd** requires the source state to play a Simple cycle and waits for its natural completion and any declared conditions. A manual stop does not complete the cycle. An edge with no transition clips enters its destination immediately. **Preview…** lets you set a state directly or evaluate a parameter and watch the sequence before saving. A GANI can contain only machines and reference cycles from another GANI.
+In Studio or the standalone GANI tool, open **State machines** alongside **Animations**. Select a machine or choose **+ Machine**. Its **Machine key** and **Default state** appear directly under the toolbar. The two toolbar buttons follow the selected machine, state, or parameter. Right-click **States** or **Parameters** to add a child, or right-click an individual state or parameter to remove it. Drag the vertical divider in the tree to resize the name and dropdown columns, or focus the tree and press **Ctrl+Left** or **Ctrl+Right**. The horizontal divider below the tree controls the height of the lower editor. Expand the machine’s **States** group to see its states with a **Cycle (optional)** dropdown on each row. Selecting a state previews that specific state, including when another state shares its cycle.
+
+- The state tree, **Parameters**, and **Conditions** list names alphabetically, ignoring case. Conditions use the parameter name.
+- Use **+ State** to create a state. Double-click its name or press **F2** to edit it inline. Press **F4** to open its cycle dropdown. The outlined node marks a state, and the play icon identifies an animation cycle. Choose the blank entry to clear the assignment. With a state selected, **− State** or **Delete** removes it and its incoming and outgoing transitions in one undoable edit. Its cycle and frames stay available in **Animations**.
+- Set the **Default state** at the top. Removing the state currently playing switches the machine preview to its default. Removing the default makes the first remaining state alphabetically the new default. Every machine needs at least one state.
+- Expand the sibling **Parameters** group. **+ Parameter** adds a Boolean input. Double-click its name or press **F2** to rename it. Every parameter needs a type. Use the dropdown beside its name (or press **F4**) to choose **Boolean** (toggle switch), **Number** (number sign), or **Trigger** (lightning bolt). **− Parameter** lists any transitions whose conditions still use the input. Remove those conditions to enable the removal. The sliders icon marks parameter names in the tree and the choices under **Transitions → Conditions**.
+- On **Transitions**, select an edge or add one. Set its **From**, **To**, **Timing**, and **Priority** inline. Use the up and down arrows to break ties between eligible transitions of equal priority. Under **Transition clips**, the arrows set the playback order of the Simple cycles. **Conditions** pairs each input with a comparison and, for numeric inputs, a value.
+
+To remove an entire machine, select its gear row in the tree and click **− Machine** on the pane toolbar. The GANI must retain at least one local animation or state machine.
+
+**Apply** records the pending machine and transition edits as one undoable change. Preview uses the last successfully applied parameters and conditions. After **Apply**, new parameters appear in the Preview toolbar immediately. **Revert** restores the machine’s applied settings. Saving or selecting another machine also applies valid edits. If validation fails, the editor shows the error and keeps the draft available for correction.
+
+**Add transition** chooses an unused pair of different states, starting with the default state as the source. The button disables when every such pair is in use. If you edit two transitions to have the same **From** and **To**, saving identifies the duplicate. Change one endpoint or remove one copy, click **Apply**, and save again.
+
+Before applying, **Edit → Undo** restores the last applied machine. A valid draft can be redone. While typing, **Ctrl+Z** first undoes text in the active field. Closing a modified GANI offers the choice to save, discard, or cancel, including when the current draft is incomplete.
+
+The **Timing** selector controls when an edge can run. **Conditional** (the default) evaluates declared conditions and leaves an edge with no conditions available for direct state requests. **Automatic** also allows an unconditional edge on update. **OnCycleEnd** requires the source state to play a Simple cycle and waits for its natural completion and any declared conditions. A manual stop does not complete the cycle. An edge with no transition clips enters its destination immediately. Cycles used exclusively by transitions appear beneath the state rows. Click one to inspect the clip directly in the docked **Preview**, or select the machine to start at its default state. Use **Set state** or evaluate a parameter to try a transition. Selecting a cycle from **Animations** hides the machine controls. To associate another cycle, drag its node from **Animations**, hover over the **State machines** tab, and drop on the target machine. For example, dropping `adventurer.run` fills an unmapped `run` state or adds a new one. An occupied name gets a numeric suffix. Repeating a drop has no effect. A GANI can contain only machines and reference cycles from another GANI.
 
 A document can declare a named machine alongside its cycles. This complete example uses `rooster.walk` and `rooster.rise` from previously registered cycles.
 
@@ -517,7 +505,7 @@ rooster.BindStateMachine(movement);
 rooster.StateMachine!.SetBoolean("moving", true);
 ```
 
-A machine takes effect when bound to a `Sprite`. Fixed `SceneLayerTile` cells and unbound sprites continue to play cycles with the base `Tile` animator, including `NextCycleKey` chains. Game code can construct the same machine, cycles and sprite entirely in memory. [Code-first example](Tile-Animation#code-first-sprite-state-machines)
+A machine takes effect when bound to a `Sprite`. Fixed `SceneLayerTile` cells and unbound sprites continue to play cycles with the base `Tile` animator. Game code can construct the same machine, cycles and sprite entirely in memory. [Code-first example](Tile-Animation#code-first-sprite-state-machines)
 
 Use `LoadDocument` and `SaveDocument` to edit or relocate the complete document. The cycle-only `Save` and `SaveAll` APIs reject writes that would discard machine definitions. The Studio and standalone cycle editors preserve machine data when editing cycles.
 
@@ -596,7 +584,7 @@ Provenance describes the definition's origin. The animation's runtime identity i
 
 GANI supports both programmatic runtime persistence and authoring workflows.
 
-The animation editor works against `AnimationDefinition`:
+The **Animations & State Machines** editor uses `AnimationDefinition` for cycles and `AnimationStateMachineDefinition` for machines. The **Animations** pane shows the cycles in the file.
 
 ```text
 Animation
@@ -605,7 +593,6 @@ Animation
 │   ├── GTS frame reference
 │   ├── GTS frame reference
 │   └── ...
-├── Next cycle
 └── Preview
 ```
 
@@ -613,20 +600,26 @@ The editor can validate and save the definition without needing to serialize a l
 
 ### Animation and frame inspectors
 
-The **Animation** pane edits the selected definition. **Next cycle key** uses the
-image-and-text dropdown for sibling cycles and shared external animation sources.
+The **Animation** pane edits the selected cycle’s timing and playback properties.
 In the **Animations** tab beside **Tilesheets**, single-click a member under
-`filename.gani (self)` to select its definition, or double-click an external GANI
-member to open its source. Add loose GANI files or typed GANI members from a GAF.
+`filename.gani (self)` to select its definition. Double-click a local animation or press **F2** to rename it. References to that local cycle in the same GANI follow the rename in one undoable edit. Double-click an external GANI
+member to open its source.
+
+On the **Animations** toolbar, **Add cycle** (+) is available on the **(self)** row and its local cycles. **Remove cycle** (−) acts on the selected local cycle. You can also right-click **(self)** to add a cycle or right-click a local cycle to remove it. A GANI must keep at least one local cycle or state machine.
+
+Use **Add GANI…** or **Add from GAF…** to attach external animation sources. **Remove gani reference** unlinks the selected external cycle, or all references under the selected source-file row.
 The physical GANI document owns a single top-level `AnimationSources` collection
 shared by **all** definitions in that file; selecting, adding or deleting a cycle does
-not copy or remove these external references. Each cycle shows its own first-frame
-thumbnail when available. Choose
-**(self)** or clear the field for the default self link. Manual keys remain supported
-for cycles registered elsewhere by the game; an unresolved or ambiguous local key
-stays visible without borrowing an unrelated animation's thumbnail.
+not copy or remove these external references.
 
-The **Frame** pane follows the source frame being inspected or played. Its fields
+Selecting a cycle in either **Animations** or **State machines** starts its preview at the first frame with the authored timing and cycle type.
+The **Animation frames** pane highlights the frame on screen and scrolls to keep it visible.
+Pause playback or let the cycle finish to use **Add**, **Remove**, **Up**, and **Down** on a local cycle.
+When a state machine switches clips, the list follows the new clip. Pausing on a cycle in the open GANI selects it for editing and preserves the highlighted frame. To edit an external cycle, open its source GANI.
+
+The docked **Frame** pane shows “Pause to inspect the current frame” during playback from either pane.
+Pause, step, or let playback finish to inspect the highlighted frame. You can edit its duration when the preview shows the selected local definition.
+Frames from external GANI files show read-only timing and source properties. The inspector’s fields
 are grouped under Definition, Region, Coordinates, Geometry, Collision and Mask,
 using the same categories as the GTS inspectors. Expand compound values to inspect
 individual coordinates, edge insets or mask RGBA components. All inherited GTS values
@@ -654,7 +647,7 @@ The WinForms GANI editor persists loose and packed GTS dependencies in `Tileshee
 
 Saving or **Save As** rebases loose dependency and archive paths relative to the new GANI location when both files are on the same filesystem root, preserving exact entry and logical member identities.
 
-Gondwana Studio and the standalone WinForms animation tool share the same animation editor.
+Gondwana Studio and the standalone **Animations & State Machines** tool share the same editor.
 
 ---
 

@@ -236,7 +236,7 @@ Studio hosts six built-in editors:
 | --- | --- |
 | GAF / ZIP | `AssetEditorControl` |
 | GTS | `TilesheetEditorControl` |
-| GANI | `AnimationEditorControl` |
+| GANI (Animations & State Machines) | `AnimationEditorControl` |
 | GSND | `AudioEditorControl` |
 | GSCN | `SceneEditorControl` |
 | GSPR | `SpriteEditorControl` |

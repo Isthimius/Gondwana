@@ -44,7 +44,7 @@
 <summary><strong>Systems</strong></summary>
 
 - [[Tile Animation]]
-  - [[.gani Files|GANI-Files]]
+  - [[Animations & State Machines (.gani)|GANI-Files]]
 - [[Movement and Controllers]]
   - [[Moving Sprites and Direct Drawings]]
 - [[Input Handling]]
@@ -134,7 +134,7 @@
 - <strong>Content Editors</strong>
   - [[GAF / ZIP|Assets Files]]
   - [[GTS|GTS-Files]]
-  - [[GANI|GANI-Files]]
+  - [[GANI — Animations & State Machines|GANI-Files]]
   - [[GSND|GSND-Files]]
   - [[GSCN|GSCN-Files]]
   - [[GSPR|GSPR-Files]]

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Assets.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
@@ -59,7 +60,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     [
         ("gaf", "Asset file / GAF…"),
         ("gts", "Tilesheet / GTS"),
-        ("gani", "Animation / GANI"),
+        ("gani", $"{ToolingBranding.GaniMenuText} / GANI"),
         ("gsnd", "Sound / GSND"),
         ("gscn", "Scene / GSCN"),
         ("gspr", "Sprite / GSPR")
@@ -320,7 +321,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         var menu = new MenuStrip();
 
         Disposed += (_, _) => _undoRedo?.Dispose();
-        _undoRedo = new(() => ActiveHistory, CommitActiveHistoryEdits);
+        _undoRedo = new(() => ActiveHistory, CommitActiveHistoryEdits, () => ActiveDocument?.Document.Editor as IPendingEditUndo);
 
         Workspace.ActiveDocumentChanged += (_, _) =>
         {
@@ -722,7 +723,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         Add(
             _view,
-            $"Show all {active.Document.Kind} panes",
+            $"Show all {active.Document.DisplayKind.Replace("&", "&&")} panes",
             Keys.None,
             active.Document.ShowAllPanes);
 
@@ -1119,7 +1120,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             await SaveDocument(document, saveAs);
     }
 
-    internal Task<bool> SaveDocument(StudioDockDocument document, bool saveAs = false, string? destination = null)
+    internal Task<bool> SaveDocument(StudioDockDocument document, bool saveAs = false, string? destination = null, bool onlyIfDirty = false)
     {
         if (_cliMutation || _workingDirectoryRefreshCancellation is not null)
             return Task.FromResult(false);
@@ -1127,16 +1128,36 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
             return pending;
 
-        return _saves[document] = SaveDocumentCore(document, saveAs, destination);
+        return _saves[document] = SaveDocumentCore(document, saveAs, destination, onlyIfDirty);
     }
 
-    private async Task<bool> SaveDocumentCore(StudioDockDocument document, bool saveAs, string? destination)
+    private async Task<bool> SaveDocumentCore(StudioDockDocument document, bool saveAs, string? destination, bool onlyIfDirty)
     {
         try
         {
             var model = document.Document;
 
-            if (!model.CommitEdits() || !model.CanSave())
+            if (model.Editor is AnimationEditorControl animation)
+            {
+                if (!animation.CommitEdits(out var machineError))
+                {
+                    if (machineError is not null)
+                    {
+                        document.Activate();
+                        animation.ShowPane("State machines");
+                        ReportError(SaveValidationError.MachineDraft(model.Caption, machineError));
+                    }
+
+                    return false;
+                }
+            }
+            else if (!model.CommitEdits())
+                return false;
+
+            if (onlyIfDirty && !model.Dirty())
+                return true;
+
+            if (!model.CanSave())
                 return false;
 
             bool packedSave = !saveAs && destination is null && model.PackedLocation() is not null;
@@ -1256,6 +1277,21 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         {
             return false;
         }
+        catch (InvalidDataException ex)
+        {
+            await RunSaveUiAsync(() =>
+            {
+                var model = document.Document;
+                document.Activate();
+
+                if (model.Kind != "asset")
+                    model.ShowPane("Validation");
+
+                ReportError(SaveValidationError.Document(model.Caption, ex, archive: model.Kind == "asset"));
+            });
+
+            return false;
+        }
         catch (Exception ex)
         {
             await RunSaveUiAsync(() =>
@@ -1292,7 +1328,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     {
         using var dialog = new SaveFileDialog
         {
-            Filter = model.Kind == "asset" ? "Asset files|*.gaf;*.zip" : $"Gondwana {model.Kind}|*.{model.Extension}",
+            Filter = model.Kind switch
+            {
+                "asset" => "Asset files|*.gaf;*.zip",
+                "animation" => ToolingBranding.GaniFileFilter,
+                _ => $"Gondwana {model.Kind}|*.{model.Extension}"
+            },
             DefaultExt = model.Extension,
             AddExtension = true,
             InitialDirectory = model.Location is { } location
@@ -1313,13 +1354,13 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
             return await pending;
 
-        if (!document.Document.CommitEdits())
-            return false;
+        var model = document.Document;
 
-        if (!document.Document.Dirty())
+        // A pending cell edit can dirty a clean document. An invalid edit must still be discardable.
+        if (!model.Dirty() && model.CommitEdits() && !model.Dirty())
             return true;
 
-        return AskSave(document.Document) switch
+        return AskSave(model) switch
         {
             DialogResult.No => true,
             DialogResult.Yes => await SaveDocument(document),
@@ -1514,5 +1555,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             this,
             keyData,
             ActiveHistory,
-            CommitActiveHistoryEdits)) || base.ProcessCmdKey(ref msg, keyData);
+            CommitActiveHistoryEdits,
+            ActiveDocument?.Document.Editor as IPendingEditUndo)) || base.ProcessCmdKey(ref msg, keyData);
 }

@@ -41,6 +41,17 @@ matching upstream sources; `libvlc/COPYING.LIB` carries the license text.
 
 ## Studio and standalone editors
 
+### Godot GraphNode
+
+The GANI state icon comes from Godot 4.4, copyright Godot Engine contributors,
+Juan Linietsky and Ariel Manzur. The embedded PNGs were rendered from the
+original SVG. The Light theme uses Godot's light-theme green.
+[Original artwork](https://github.com/godotengine/godot/blob/4.4-stable/editor/icons/GraphNode.svg) ·
+[Godot editor color map](https://github.com/godotengine/godot/blob/4.4-stable/editor/themes/editor_color_map.cpp).
+
+The MIT license is distributed at `assets/icons/godot/LICENSE.txt` in build
+and publish output. [License and copyright notice](Tooling/Studio/Shared/WinForms/Theming/assets/icons/godot/LICENSE.txt).
+
 ### Icons8
 
 [Nature](https://icons8.com/icon/25449/nature) and [Alien Monster Emoji](https://icons8.com/icon/JDQzGI4Km19p/alien-monster-emoji) icons by [Icons8](https://icons8.com/).

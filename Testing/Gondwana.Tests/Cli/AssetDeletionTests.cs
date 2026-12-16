@@ -143,9 +143,9 @@ public sealed partial class SemanticAssetPackTests
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(Output)!, ".gondwana-relocate-*"));
     }
 
-    /// <summary>URI audio is not a file edge and dangling logical next-cycle keys are not physical deletion blockers.</summary>
+    /// <summary>An external audio URI does not block deleting a local audio file.</summary>
     [Fact]
-    public void DeletionIgnoresUrisAndNextCycleKeys()
+    public void DeletionIgnoresExternalAudioUris()
     {
         Image("art.png");
         TilesheetDefinitionSerializer.Instance.Save(Path.Combine(Source, "tiles.gts"), Sheet("terrain", "art.png"));
@@ -155,7 +155,6 @@ public sealed partial class SemanticAssetPackTests
             new AnimationDefinition()
             {
                 Key = "walk",
-                NextCycleKey = "not-a-file",
                 ThrottleTime = .2,
                 Frames = [new() { Tilesheet = "terrain" }],
                 TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("terrain", "tiles.gts")]
@@ -182,7 +181,7 @@ public sealed partial class SemanticAssetPackTests
         Assert.False(plan.ForceRequired);
         plan.Commit();
         Assert.False(File.Exists(leaf));
-        Assert.Equal("not-a-file", AnimationDefinitionSerializer.Instance.Load(Path.Combine(Source, "walk.gani")).NextCycleKey);
+        Assert.Equal("walk", AnimationDefinitionSerializer.Instance.Load(Path.Combine(Source, "walk.gani")).Key);
     }
 
     /// <summary>Typed CLI entry and whole-package deletion preserve preview and credential rules.</summary>

@@ -11,7 +11,7 @@ Both use `Tile.TileAnimator` for frame playback. The optional state machine belo
 
 | Runtime object | How to start ordinary playback | State-driven playback |
 | --- | --- | --- |
-| Fixed `SceneLayerTile` | Set `EnableAnimator = true`, then call `TileAnimator.StartAnimation(key)`. | Fixed cells use ordinary cycles and `NextCycle` for chaining. |
+| Fixed `SceneLayerTile` | Set `EnableAnimator = true`, then call `TileAnimator.StartAnimation(key)`. | Fixed cells play individual cycles. A Simple cycle stops after its final frame. |
 | `Sprite` | Call `TileAnimator.StartAnimation(key)`. Its animator exists at construction. | Call `BindStateMachine(machine)` to opt this sprite in. Each bound sprite has independent state and playback. |
 
 ---
@@ -144,7 +144,7 @@ finishes safely and can accept new frames. Runtime cycles, frames and tiles rema
 
 The programmatic `FrameSequence` / `Cycle` API remains valid, but reusable animation definitions can also be stored as `.gani` files.
 
-A GANI definition stores the cycle's key, timing, playback type, ordered frame references, and follow-on cycle identity without embedding runtime tilesheet graphs.
+A GANI definition stores the cycle's key, timing, playback type, and ordered frame references without embedding runtime tilesheet graphs.
 
 For example:
 
@@ -264,6 +264,15 @@ Registration lets other game code look up the same resolved machine by its case-
 
 For automatic changes, declare parameters and conditions on the machine. Set inputs on each sprite through `rooster.StateMachine.SetBoolean`, `SetNumber` or `Trigger` after binding. All conditions on an edge must match. At most one transition wins per tick, using highest priority and then declaration order. Only the winner consumes its triggers.
 
+Subscribe to `Sprite.StateChanged` to observe local state selections, direct requests and automatic transitions. The event fires when the sprite accepts a new logical state, before its transition clips play. Firing a trigger produces an event when its transition wins. A request for the current state is silent, including a case-only difference.
+
+```csharp
+rooster.StateChanged += e =>
+    Console.WriteLine($"{e.Sprite.Nickname}: {e.PreviousState} → {e.CurrentState}");
+```
+
+The first selection has a null `PreviousState`. Unbinding a machine or switching to a standalone animation clears the bound state and reports a null `CurrentState`. A handler can request another state, and playback follows that newer request.
+
 ## Animating a fixed tile-grid cell
 
 Every cell in a `SceneLayer` is already a `SceneLayerTile`. You do not create a sprite simply to animate that location.
@@ -374,20 +383,11 @@ player.TileAnimator.Stopped += args =>
 
 ---
 
-## `Cycle.NextCycle`
+## When a cycle finishes
 
-During ordinary playback, a completed one-shot cycle starts its distinct `NextCycle`, including a follow-on authored as `NextCycleKey` in GANI. This applies to both fixed cells and sprites. A cycle with the default self-reference stops on its last frame.
+A standalone Simple cycle holds its final frame, or hides its tile when `HideTileOnCycleEnd` is enabled. Repeating and PingPong cycles continue until stopped. For a code-driven sequence on a fixed tile, handle `Animator.Stopped` and start another cycle when the event’s `StopReason` is `AnimationStopReason.Completed`.
 
-For a bound sprite the state machine chooses the next clip. It plays the directed transition’s finite clips in order, then the destination state’s cycle. The same one-shot clip can therefore follow its `NextCycle` on a fixed cell and lead into a different destination on a bound sprite.
-
-Typical uses include:
-
-- attack -> idle
-- spawn -> idle
-- open -> opened/idle
-- one-shot effect -> hidden or follow-on state
-
-For simple repeating environmental animation, the default repeating cycle is usually enough and no explicit transition is needed.
+For a sprite, bind a state machine and declare an `OnCycleEnd` transition from a state with a Simple cycle. For example, an `attack` state can return to `idle` as soon as its last frame finishes. The same attack cycle can be reused in another machine with a different destination.
 
 ---
 

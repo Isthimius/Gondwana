@@ -313,8 +313,7 @@ For example:
 
 `SceneDefinitionSerializer.Instance.FromScene()` records GTS and GANI source locations for
 referenced runtime dependencies when their definitions match the recorded provenance.
-Animation sources include registered cycles reachable through `NextCycle` transitions,
-with duplicate and circular references handled once per key. Dependencies without
+The serializer records each assigned cycle once per key. Dependencies without
 matching provenance retain their logical references without a physical source path.
 `Save(path, scene)` stores source paths relative to the destination GSCN; a direct
 `FromScene()` result may contain absolute paths.
@@ -732,7 +731,7 @@ Each placement inherits the template's machine, starting state and playback sett
 
 Set `Overrides.AnimationStateMachineKey` to another registered machine to use its default state, or also specify a valid `CurrentState`. An explicit `null` machine key clears the inherited binding. A placement can then supply its own `ValidStates` list. An omitted list inherits the template's local names and an empty list clears them. An explicit `null` starting state selects the effective machine default or first local state. Override `StartAnimation` to control initial playback independently.
 
-Capturing a running scene saves each sprite's accepted logical state. Reopening starts in that state using the authored startup setting. A transition clip, elapsed time and temporary frame are playback details. Scene-layer tiles continue to use their ordinary animator and cycle chain.
+Capturing a running scene saves each sprite's accepted logical state. Reopening starts in that state using the authored startup setting. A transition clip, elapsed time and temporary frame are playback details. Scene-layer tiles continue to use their ordinary animator and selected cycle.
 
 ### Sprites pane
 

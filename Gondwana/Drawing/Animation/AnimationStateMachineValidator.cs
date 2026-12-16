@@ -59,7 +59,7 @@ internal static class AnimationStateMachineValidator
             }
 
             if (!targets.Add(transition.To))
-                yield return $"{edge} is duplicated.";
+                yield return $"{edge} is duplicated. Remove one copy or choose a different source or destination state.";
 
             foreach (var condition in transition.Conditions ?? [])
             {

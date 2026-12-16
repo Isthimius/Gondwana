@@ -331,7 +331,7 @@ Animation is built from three pieces:
 | Type | Responsibility |
 | --- | --- |
 | `FrameSequence` | The ordered collection of frames and its cycle pattern |
-| `Cycle` | The sequence, frame timing, key, and next-cycle behavior |
+| `Cycle` | The sequence, frame timing, key, and playback pattern |
 | `Animator` | Playback state for one tile or sprite |
 
 ### Optional sprite state
@@ -381,7 +381,7 @@ player.PauseAnimation = false;
 player.TileAnimator.StopAnimation();
 ```
 
-Pausing prevents the frame from advancing without discarding the current cycle. Stopping removes the sprite from the engine's active animation list and applies any configured next-cycle behavior.
+Pausing prevents the frame from advancing without discarding the current cycle. Stopping removes the sprite from the engine's active animation list.
 
 ### Animation events
 

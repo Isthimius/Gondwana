@@ -72,7 +72,7 @@ Studio currently authors:
 | -------- | --------------------------------------------------- |
 | **GAF**  | Asset packages                                      |
 | **GTS**  | Tilesheets, regions, frames, and collision metadata |
-| **GANI** | Animation cycles and optional sprite state machines |
+| **GANI** | Animations & State Machines (tile and sprite cycles, sprite state machines) |
 | **GSND** | Sound definitions                                   |
 | **GSCN** | Scenes and SceneLayers                              |
 | **GSPR** | Reusable sprite templates                                  |
@@ -132,7 +132,7 @@ Gondwana is an engine and framework rather than an all-encompassing visual game-
 - **Multiple coordinate systems**: orthogonal, rhombic isometric, axial isometric, flat-top hex, pointy-top hex, left oblique, and right oblique
 - **Sprites and DirectDrawing** for reusable images, rectangles, lines, polylines, polygons, ellipses, paths, text, particles, overlays, effects, composites, and high-volume bitmap instances
 - **Reusable game UI widgets** with lifecycle events, automatic input registration, focus, keyboard and pointer routing, dragging, hit testing, and components such as `SplashScreen`
-- **Tile animation** with reusable frame cycles and follow-on cycles. Sprites can also bind a state machine defined in C# or loaded from GANI. [Tile Animation](https://github.com/Isthimius/Gondwana/wiki/Tile-Animation)
+- **Tile animation** with reusable one-shot, repeating, and ping-pong cycles. Sprites can also bind a state machine defined in C# or loaded from GANI. [Tile Animation](https://github.com/Isthimius/Gondwana/wiki/Tile-Animation)
 - **Sprite and camera movement** with easing, target following, interpolation, scripted paths, and reusable visual effects
 - **Collision detection and kinematic resolution**, including per-frame and per-tile collision adjustments for more precise collision geometry
 - **High-resolution timing** and thread-safe drawable management with stable z-order sorting
@@ -140,7 +140,7 @@ Gondwana is an engine and framework rather than an all-encompassing visual game-
 - **Unified keyboard, mouse, touch, and gamepad input**, with SDL2 gamepad support available as a dedicated package
 - **Audio and MIDI support** through optional desktop and browser backends
 - **Native desktop video playback** through LibVLCSharp, including `DirectVideo` rendering and optional interactive `VideoWidget` integration
-- **First-class authoring formats** for packaged assets (GAF), tilesheets (GTS), animations (GANI), sounds (GSND), scenes with layer-owned sprite placements (GSCN), and reusable sprite templates (GSPR)
+- **First-class authoring formats** for packaged assets (GAF), tilesheets (GTS), Animations & State Machines (GANI), sounds (GSND), scenes with layer-owned sprite placements (GSCN), and reusable sprite templates (GSPR)
 - **Gondwana Studio** for integrated multi-document authoring, visual previews, validation, dependency-aware workflows, reusable docked editors, and persistent layouts
 - **Engine-aware AI integration** through the official Gondwana Game Engine plugin for ChatGPT and Codex, grounded in current source, tests, and documentation
 

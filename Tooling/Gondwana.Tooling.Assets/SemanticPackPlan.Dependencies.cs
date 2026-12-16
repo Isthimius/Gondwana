@@ -127,11 +127,6 @@ internal sealed partial class SemanticPackPlan
                                     PackedPath(location),
                                     location.AssetEntryName));
 
-                        if (_referenceResolver is null && !string.IsNullOrWhiteSpace(animation.NextCycleKey) &&
-                            !(owner.Document.SharedAnimationSources?.Any(source => StringComparer.OrdinalIgnoreCase.Equals(source.AnimationKey, animation.NextCycleKey)) ?? false) &&
-                            !StringComparer.OrdinalIgnoreCase.Equals(animation.NextCycleKey, animation.Key))
-                            Logical(AssetTypes.AnimationDefinition, animation.NextCycleKey, label + " :: NextCycleKey");
-
                         break;
                     case SceneDefinition scene:
                         {

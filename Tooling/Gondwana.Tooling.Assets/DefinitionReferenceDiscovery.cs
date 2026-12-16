@@ -387,7 +387,7 @@ public sealed class DefinitionReferenceDiscovery
                     (member, uri, field) =>
                         result._externalReferences.Add((new(content.Location, member, field), uri)));
 
-                project?.CheckDocument(result, content, referenceStart, cancellation, EnqueueDependency);
+                project?.CheckDocument(result, content, referenceStart, cancellation);
             }
             catch (OperationCanceledException)
             {

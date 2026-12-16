@@ -455,7 +455,7 @@ internal sealed partial class MainForm : Form
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "Gondwana animations|*.gani",
+            Filter = ToolingBranding.GaniFileFilter,
             Multiselect = true,
             InitialDirectory = _directory
         };
@@ -582,6 +582,12 @@ internal sealed partial class MainForm : Form
             editor.Sources?.Saved();
             _statusBar.Report($"Saved: {path}");
             return true;
+        }
+        catch (InvalidDataException ex)
+        {
+            editor.ShowPane("Validation");
+            ShowError(SaveValidationError.Document(editor.Text.TrimEnd(' ', '*'), ex));
+            return false;
         }
         catch (Exception ex) when (
             ex is IOException or

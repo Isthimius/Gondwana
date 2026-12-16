@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using Gondwana.Assets;
+using ICSharpCode.SharpZipLib;
 using ICSharpCode.SharpZipLib.Zip;
 
 namespace Gondwana.Tests;
@@ -74,7 +75,8 @@ public sealed class AssetsFileReadLimitTests
     public void EntryIndexRejectsProtectedArchiveWithoutCorrectPassword(string? password)
     {
         using var input = Archive("secret", 8192);
-        Assert.Throws<ZipException>(() => AssetsFile.ReadEntryIndex(input, password));
+        // SharpZipLib can reject the password while opening the entry or decoding its contents.
+        Assert.ThrowsAny<SharpZipBaseException>(() => AssetsFile.ReadEntryIndex(input, password));
         Assert.True(input.CanRead);
     }
 

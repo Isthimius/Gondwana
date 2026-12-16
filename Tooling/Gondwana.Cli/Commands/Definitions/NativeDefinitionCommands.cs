@@ -154,7 +154,6 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
             ("Throttle (s)", animation.ThrottleTime),
             ("Frames", animation.Frames.Count),
             ("Tilesheet sources", animation.TilesheetSources.Count),
-            ("Next cycle", animation.NextCycleKey),
             ("Hide on end", animation.HideTileOnCycleEnd));
         var table = DefinitionConsole.Table("#", "Tilesheet", "Region", "Frame (X, Y)", "Duration (s)");
 

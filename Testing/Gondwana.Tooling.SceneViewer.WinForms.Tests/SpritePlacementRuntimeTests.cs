@@ -243,14 +243,9 @@ public sealed partial class ViewerTests
     }
 
     [Fact]
-    public void SpriteSourceCompletesTheSceneAnimationCycleChain()
+    public void SceneAndSpriteResolveTheirOwnAnimationSources()
     {
         WriteContent();
-        string walkPath = Path.Combine(_directory, "animation.gani");
-        var walk = AnimationDefinitionSerializer.Instance.Load(walkPath);
-        walk.NextCycleKey = "return";
-        AnimationDefinitionSerializer.Instance.Save(walkPath, walk);
-
         Directory.CreateDirectory(Path.Combine(_directory, "external"));
 
         AnimationDefinitionSerializer.Instance.Save(
@@ -258,22 +253,21 @@ public sealed partial class ViewerTests
             new AnimationDefinition
             {
                 Key = "return",
-                NextCycleKey = "walk",
                 ThrottleTime = .1,
                 Frames = [new AnimationFrameDefinition { Tilesheet = "sheet" }]
             });
 
         Place("walker");
         var sprite = Template("walker");
-        sprite.AnimationKey = "walk";
+        sprite.AnimationKey = "return";
         sprite.StartAnimation = true;
         sprite.AnimationSources = [SpriteAnimationSourceDefinition.Loose("return", "external/return.gani")];
         WriteTemplates("walker.gspr", false, sprite);
 
         using var scene = new ViewerSceneLoader().Load(ScenePath);
-        Assert.True(Assert.Single(SpriteManager.Instance.AllSprites).TileAnimator.IsCycling);
-        var first = Assert.Single(AnimationManager.Instance.GetCycles(), candidate => candidate.CycleKey == "walk");
-        Assert.Equal("return", first.NextCycle.CycleKey);
-        Assert.Same(first, first.NextCycle.NextCycle);
+        var animator = Assert.Single(SpriteManager.Instance.AllSprites).TileAnimator;
+        Assert.True(animator.IsCycling);
+        Assert.Equal("return", animator.CurrentCycle.CycleKey);
+        Assert.Contains(AnimationManager.Instance.GetCycles(), cycle => cycle.CycleKey == "walk");
     }
 }

@@ -30,8 +30,12 @@ internal sealed class AnimationPreviewPlayback : IDisposable
     {
         _definition = definition;
         IsHiddenAtEnd = false;
+        ClampFrameIndex();
+    }
 
-        if (_index >= definition.Frames.Count)
+    internal void ClampFrameIndex()
+    {
+        if (_definition is { } definition && _index >= definition.Frames.Count)
             _index = Math.Max(0, definition.Frames.Count - 1);
     }
 

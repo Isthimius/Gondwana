@@ -2,6 +2,13 @@ using Gondwana.Tooling.Editing;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 
+/// <summary>An editor with an unapplied edit that precedes the next document-history undo.</summary>
+public interface IPendingEditUndo
+{
+    bool HasPendingEdits { get; }
+    void UndoPendingEdits();
+}
+
 /// <summary>Shared host routing; history remains in the active document and text input retains local undo.</summary>
 public sealed class UndoRedoMenu : IDisposable
 {
@@ -47,6 +54,7 @@ public sealed class UndoRedoMenu : IDisposable
 
     private readonly Func<EditHistory?> _history;
     private readonly Func<bool> _commit;
+    private readonly Func<IPendingEditUndo?>? _pendingEditor;
 
     // Accelerators are registered by Route, not by these display labels. Registering
     // unconditional menu shortcuts would also intercept native text-editing undo.
@@ -57,15 +65,18 @@ public sealed class UndoRedoMenu : IDisposable
 
     public ToolStripMenuItem Menu { get; } = new("&Edit");
 
-    public UndoRedoMenu(Func<EditHistory?> history, Func<bool> commit)
+    public UndoRedoMenu(Func<EditHistory?> history, Func<bool> commit) : this(history, commit, null) { }
+
+    public UndoRedoMenu(Func<EditHistory?> history, Func<bool> commit, Func<IPendingEditUndo?>? pendingEditor)
     {
         _history = history;
         _commit = commit;
+        _pendingEditor = pendingEditor;
 
         Menu.DropDownItems.AddRange([_undo, _redo]);
         Menu.DropDownOpening += (_, _) => Refresh();
 
-        _undo.Click += (_, _) => Perform(_history(), _commit, redo: false);
+        _undo.Click += (_, _) => Perform(_history(), _commit, redo: false, pendingEditor: _pendingEditor?.Invoke());
         _redo.Click += (_, _) => Perform(_history(), _commit, redo: true);
 
         Refresh();
@@ -86,9 +97,10 @@ public sealed class UndoRedoMenu : IDisposable
                 _observed.Changed += Changed;
         }
 
-        _undo.Enabled = current?.CanUndo == true;
+        bool pending = current is not null && _pendingEditor?.Invoke()?.HasPendingEdits == true;
+        _undo.Enabled = pending || current?.CanUndo == true;
         _redo.Enabled = current?.CanRedo == true;
-        _undo.Text = "&Undo" + (current?.UndoDescription is { } undo ? " " + undo : "");
+        _undo.Text = pending ? "&Undo pending edit" : "&Undo" + (current?.UndoDescription is { } undo ? " " + undo : "");
         _redo.Text = "&Redo" + (current?.RedoDescription is { } redo ? " " + redo : "");
     }
 
@@ -98,7 +110,15 @@ public sealed class UndoRedoMenu : IDisposable
         Control owner,
         Keys keys,
         EditHistory? history,
-        Func<bool> commit)
+        Func<bool> commit) =>
+        TryShortcut(owner, keys, history, commit, owner as IPendingEditUndo);
+
+    public static bool TryShortcut(
+        Control owner,
+        Keys keys,
+        EditHistory? history,
+        Func<bool> commit,
+        IPendingEditUndo? pendingEditor)
     {
         if (!owner.Enabled)
             return false;
@@ -126,16 +146,17 @@ public sealed class UndoRedoMenu : IDisposable
             }
         }
 
-        if (focus is TextBoxBase { ReadOnly: false } text && (!inPropertyGrid || text.Modified))
+        if (focus is TextBoxBase { ReadOnly: false } text && (!inPropertyGrid || text.Modified)
+            && (redo || text.CanUndo || pendingEditor?.HasPendingEdits != true))
             return false;
 
-        if (focus is ComboBox { DropDownStyle: not ComboBoxStyle.DropDownList } or UpDownBase)
+        if (focus is ComboBox { DropDownStyle: not ComboBoxStyle.DropDownList } or UpDownBase or TreeView { SelectedNode.IsEditing: true })
             return false;
 
         if (history is null)
             return false;
 
-        Perform(history, commit, redo);
+        Perform(history, commit, redo, pendingEditor);
 
         if (!focus.IsDisposed && focus.CanFocus)
             focus.Focus();
@@ -143,9 +164,18 @@ public sealed class UndoRedoMenu : IDisposable
         return true;
     }
 
-    private static void Perform(EditHistory? history, Func<bool> commit, bool redo)
+    private static void Perform(EditHistory? history, Func<bool> commit, bool redo, IPendingEditUndo? pendingEditor = null)
     {
-        if (history is null || !(redo ? history.CanRedo : history.CanUndo) || !commit())
+        if (history is null)
+            return;
+
+        if (!redo && pendingEditor is { HasPendingEdits: true })
+        {
+            pendingEditor.UndoPendingEdits();
+            return;
+        }
+
+        if (!(redo ? history.CanRedo : history.CanUndo) || !commit())
             return;
 
         if (redo)

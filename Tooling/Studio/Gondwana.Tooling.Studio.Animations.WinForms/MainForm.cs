@@ -47,7 +47,7 @@ internal sealed partial class MainForm : Form
     {
         Icon = ToolingBranding.CreateIcon();
         ReportSessionError = message => WorkspaceSessionController.ShowPersistenceError(this, message);
-        Text = "Gondwana Animations — GANI editor";
+        Text = $"Gondwana {ToolingBranding.GaniDisplayName} — GANI editor";
         Size = new Size(1450, 900);
         MinimumSize = new Size(900, 600);
         StartPosition = FormStartPosition.CenterScreen;
@@ -63,7 +63,8 @@ internal sealed partial class MainForm : Form
         _layout.Register(_workspace, () => _workspace.Show(_dock, DockState.DockLeft));
 
         var menu = new MenuStrip();
-        _undoRedo = new(() => ActiveEditor?.Document.History, () => ActiveEditor?.CommitEdits() == true);
+        _undoRedo = new(() => ActiveEditor?.Document.History, () => ActiveEditor?.CommitEdits() == true,
+            () => ActiveEditor?.Editor);
         Disposed += (_, _) => _undoRedo.Dispose();
         _dock.ActiveDocumentChanged += (_, _) => _undoRedo.Refresh();
         var file = new ToolStripMenuItem("&File");
@@ -485,7 +486,7 @@ internal sealed partial class MainForm : Form
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "Gondwana animations|*.gani",
+            Filter = ToolingBranding.GaniFileFilter,
             Multiselect = true,
             InitialDirectory = _directory
         };
@@ -614,8 +615,16 @@ internal sealed partial class MainForm : Form
     {
         try
         {
-            if (!editor.CommitEdits())
+            if (!editor.Editor.CommitEdits(out var machineError))
+            {
+                if (machineError is not null)
+                {
+                    editor.ShowPane("State machines");
+                    ShowError(SaveValidationError.MachineDraft(editor.Text.TrimEnd(' ', '*'), machineError));
+                }
+
                 return false;
+            }
 
             string? path = editor.Document.FilePath;
 
@@ -623,7 +632,7 @@ internal sealed partial class MainForm : Form
             {
                 using var dialog = new SaveFileDialog
                 {
-                    Filter = "Gondwana animations|*.gani",
+                    Filter = ToolingBranding.GaniFileFilter,
                     DefaultExt = "gani",
                     AddExtension = true,
                     InitialDirectory =
@@ -679,6 +688,12 @@ internal sealed partial class MainForm : Form
             editor.Sources?.Saved();
             _statusBar.Report($"Saved: {path}");
             return true;
+        }
+        catch (InvalidDataException ex)
+        {
+            editor.ShowPane("Validation");
+            ShowError(SaveValidationError.Document(editor.Text.TrimEnd(' ', '*'), ex));
+            return false;
         }
         catch (Exception ex) when (
             ex is IOException or
@@ -741,5 +756,6 @@ internal sealed partial class MainForm : Form
             this,
             keyData,
             ActiveEditor?.Document.History,
-            () => ActiveEditor?.CommitEdits() == true) || base.ProcessCmdKey(ref msg, keyData);
+            () => ActiveEditor?.CommitEdits() == true,
+            ActiveEditor?.Editor) || base.ProcessCmdKey(ref msg, keyData);
 }

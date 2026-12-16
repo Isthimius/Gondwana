@@ -323,7 +323,6 @@ public sealed partial class ImportPipelineTests
                     new AnimationDefinition
                     {
                         Key = key,
-                        NextCycleKey = key == "walk" ? "run" : "walk",
                         Frames = [new() { Tilesheet = "actors" }],
                         TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("actors", "tiles.gts")]
                     });
@@ -358,7 +357,6 @@ public sealed partial class ImportPipelineTests
         Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
         string Output(string filename) => Path.Combine(request.OutputDirectory, filename);
         var animation = AnimationDefinitionSerializer.Instance.Load(Output("animations.gani"), "walk");
-        Assert.Equal("run", animation.NextCycleKey);
         Assert.Equal("actors", animation.Frames[0].Tilesheet);
         Assert.Equal("actors", animation.TilesheetSources[0].Tilesheet);
         Assert.Equal("tiles.gts", animation.TilesheetSources[0].GtsPath);

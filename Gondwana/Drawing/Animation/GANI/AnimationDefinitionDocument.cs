@@ -11,7 +11,7 @@ public sealed class AnimationDefinitionDocument
     public List<AnimationDefinition> Definitions { get; set; } = [];
 
     /// <summary>Authoring-time external GANI members shared by every animation in this physical document.</summary>
-    /// <remarks>These are editor/dependency locations; runtime next-cycle resolution remains key-based.</remarks>
+    /// <remarks>These are editor/dependency locations; state machines resolve registered cycles by key at runtime.</remarks>
     public List<AnimationCycleSourceDefinition> AnimationSources { get; set; } = [];
 
     /// <summary>Optional state machines sharing this document's local and external cycles.</summary>

@@ -65,6 +65,10 @@ internal sealed class AnimationPreviewControl : Control
     /// <summary>Gets whether a source selection is displayed instead of the animation playback frame.</summary>
     public bool IsShowingSourceFrame => _sourcePreviewActive;
 
+    internal AnimationDefinition? DisplayedAnimation => _sourcePreviewActive ? null : _definition;
+
+    internal FramePreview? ResolveAnimationFrame(AnimationFrameDefinition frame) => _resolver?.Invoke(frame);
+
     /// <summary>
     /// Occurs when the current preview frame changes.
     /// </summary>
@@ -119,6 +123,24 @@ internal sealed class AnimationPreviewControl : Control
         Invalidate();
     }
 
+    internal void RefreshCycleFrames()
+    {
+        _playback.ClampFrameIndex();
+        Invalidate();
+    }
+
+    internal void StartCycle(AnimationDefinition definition, Func<AnimationFrameDefinition, FramePreview?> resolver,
+        string? captionPrefix, bool play)
+    {
+        Configure(definition, resolver, captionPrefix);
+        Restart();
+
+        if (play)
+            Play();
+        else
+            Pause();
+    }
+
     /// <summary>Pauses playback and displays a source frame independently of the animation frame index.</summary>
     /// <param name="preview">Borrowed preview data, or null for an unavailable frame.</param>
     /// <param name="caption">Text identifying the source selection.</param>
@@ -126,11 +148,12 @@ internal sealed class AnimationPreviewControl : Control
         FramePreview? preview,
         string caption)
     {
-        Pause();
         _sourcePreviewActive = true;
         _sourcePreview = preview;
         _sourcePreviewCaption = caption;
+        Pause();
         _playback.ClearEndState();
+        CurrentFrameChanged?.Invoke(this, EventArgs.Empty);
         Invalidate();
     }
 
@@ -198,6 +221,25 @@ internal sealed class AnimationPreviewControl : Control
         Invalidate();
     }
 
+    internal float ZoomBy(float factor)
+    {
+        var frame = _sourcePreview;
+
+        if (!_sourcePreviewActive && _definition is { Frames.Count: > 0 } definition)
+            frame = ResolveAnimationFrame(CurrentFrameOf(definition));
+
+        float fit = frame is { } preview ? FitScale(DisplayBounds(preview)) : 1f;
+        float current = _zoom ?? fit;
+        // Small frames can already exceed 16x in Fit. Allow magnification from that scale too.
+        float maximum = Math.Max(current, 16f * Math.Max(1f, fit));
+        float next = Math.Clamp(current * factor, 0.01f, maximum);
+        SetZoom(next);
+        return next;
+    }
+
+    private AnimationFrameDefinition CurrentFrameOf(AnimationDefinition definition) =>
+        definition.Frames[Math.Clamp(CurrentFrameIndex, 0, definition.Frames.Count - 1)];
+
     /// <summary>Advances playback deterministically for authoring regression tests.</summary>
     internal bool Advance() => _playback.Advance();
 
@@ -250,10 +292,8 @@ internal sealed class AnimationPreviewControl : Control
             return;
         }
 
-        var frame = _definition.Frames[
-            Math.Clamp(CurrentFrameIndex, 0, _definition.Frames.Count - 1)];
-
-        var preview = _resolver?.Invoke(frame);
+        var frame = CurrentFrameOf(_definition);
+        var preview = ResolveAnimationFrame(frame);
 
         if (preview is null)
         {
@@ -272,6 +312,20 @@ internal sealed class AnimationPreviewControl : Control
         DrawFrame(graphics, preview.Value, caption);
     }
 
+    private RectangleF DisplayBounds(FramePreview preview)
+    {
+        if (_overlaySettings is null || preview.Overlays is not { } overlays)
+            return preview.SourceBounds;
+
+        var bounds = overlays.VisibleBounds(_overlayVisible);
+        bounds.Inflate(4, 4);
+        return bounds;
+    }
+
+    private float FitScale(RectangleF bounds) =>
+        bounds.Width <= 0 || bounds.Height <= 0 ? 1f : Math.Max(0.01f,
+            Math.Min((ClientSize.Width - 40f) / bounds.Width, (ClientSize.Height - 60f) / bounds.Height));
+
     private void DrawFrame(
         Graphics graphics,
         FramePreview preview,
@@ -289,14 +343,11 @@ internal sealed class AnimationPreviewControl : Control
         graphics.PixelOffsetMode = PixelOffsetMode.Half;
         graphics.SmoothingMode = SmoothingMode.None;
 
+        var extent = DisplayBounds(preview);
+        float scale = _zoom ?? FitScale(extent);
+
         if (_overlaySettings is not null && preview.Overlays is { } overlays)
         {
-            var extent = overlays.VisibleBounds(_overlayVisible);
-            extent.Inflate(4, 4);
-            float scale = _zoom ?? Math.Min(
-                Math.Max(0.01f, (ClientSize.Width - 40f) / extent.Width),
-                Math.Max(0.01f, (ClientSize.Height - 60f) / extent.Height));
-
             var state = graphics.Save();
             graphics.TranslateTransform(
                 (ClientSize.Width - extent.Width * scale) / 2 - extent.X * scale,
@@ -308,10 +359,6 @@ internal sealed class AnimationPreviewControl : Control
         }
         else
         {
-            float scale = _zoom ?? Math.Min(
-                Math.Max(0.01f, (ClientSize.Width - 40f) / source.Width),
-                Math.Max(0.01f, (ClientSize.Height - 60f) / source.Height));
-
             var width = Math.Max(1, (int)Math.Round(source.Width * scale));
             var height = Math.Max(1, (int)Math.Round(source.Height * scale));
 

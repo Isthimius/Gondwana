@@ -196,9 +196,6 @@ public sealed class ReferenceRelocationTests : IDisposable
     {
         var member = new JObject { [format.Identity] = key };
 
-        if (extension == "gani")
-            member["NextCycleKey"] = "untouched-next";
-
         foreach (var (reference, location) in dependencies)
         {
             var packed = location.AssetEntryName is not null;
@@ -332,9 +329,6 @@ public sealed class ReferenceRelocationTests : IDisposable
                 if (references[i].Collection is not null)
                     Assert.Contains("logical-member", actual.ToString());
             }
-
-        if (extension == "gani")
-            Assert.Equal("untouched-next", (string?)outputJson["Definitions"]![0]!["NextCycleKey"]);
 
         var repeated = format.Relocate(
             output,
@@ -711,7 +705,7 @@ public sealed class ReferenceRelocationTests : IDisposable
         Assert.Equal(before, TilesheetDefinitionSerializer.Instance.ToDocumentJson(input));
     }
 
-    /// <summary>Logical animation chains, frame coordinates, and sprite scene/layer identities survive relocation.</summary>
+    /// <summary>Cycle keys, frame coordinates, and sprite scene/layer identities survive relocation.</summary>
     [Fact]
     public void LogicalContentIsIndependentOfPhysicalSources()
     {
@@ -720,7 +714,6 @@ public sealed class ReferenceRelocationTests : IDisposable
         var animation = new AnimationDefinition
         {
             Key = "Walk",
-            NextCycleKey = "Walk",
             Frames =
             [
                 new() { Tilesheet = "Actors", RegionName = "poses", XTile = 3, YTile = 7, DurationSeconds = .25 }
@@ -738,7 +731,7 @@ public sealed class ReferenceRelocationTests : IDisposable
             location,
             [mapping]);
 
-        Assert.Equal("Walk", output.Definitions[0].NextCycleKey);
+        Assert.Equal("Walk", output.Definitions[0].Key);
 
         Assert.Equal(
             JArray.FromObject(animation.Frames).ToString(),

@@ -192,7 +192,7 @@ public sealed partial class AnimationDocument
         return true;
     }
 
-    /// <summary>Registers an external GANI member for the selected definition's next-cycle picker.</summary>
+    /// <summary>Registers an external GANI member for the document's shared animation sources.</summary>
     public bool AddAnimationSource(string key, AuthoringResource resource)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -223,7 +223,7 @@ public sealed partial class AnimationDocument
         return true;
     }
 
-    /// <summary>Removes a source without changing the logical next-cycle key.</summary>
+    /// <summary>Removes a shared animation source.</summary>
     public bool RemoveAnimationSource(AnimationCycleSourceDefinition source) =>
         History.Remove("Remove animation source", _animationSources, source);
 
@@ -370,7 +370,8 @@ public sealed partial class AnimationDocument
 
     public IReadOnlyList<AnimationStateMachineDefinition> StateMachines => _stateMachines.AsReadOnly();
 
-    internal void ApplyMachine(AnimationStateMachineDefinition? original, AnimationStateMachineDefinition edited)
+    internal AnimationStateMachineDefinition ApplyMachine(AnimationStateMachineDefinition? original, AnimationStateMachineDefinition edited,
+        string description = "Edit state machine")
     {
         if (_stateMachines.Any(machine => !ReferenceEquals(machine, original) &&
             StringComparer.OrdinalIgnoreCase.Equals(machine.Key, edited.Key)))
@@ -383,7 +384,7 @@ public sealed partial class AnimationDocument
         if (original is null)
         {
             History.Insert("Add state machine", _stateMachines, _stateMachines.Count, edited);
-            return;
+            return edited;
         }
 
         int index = _stateMachines.IndexOf(original);
@@ -392,9 +393,40 @@ public sealed partial class AnimationDocument
 
         if (Newtonsoft.Json.Linq.JToken.DeepEquals(Newtonsoft.Json.Linq.JToken.FromObject(original),
                 Newtonsoft.Json.Linq.JToken.FromObject(edited)))
-            return;
+            return original;
 
-        History.Execute("Edit state machine", () => _stateMachines[index] = edited, () => _stateMachines[index] = original);
+        History.Execute(description, () => _stateMachines[index] = edited, () => _stateMachines[index] = original);
+        return edited;
+    }
+
+    internal bool AddMachineCycle(AnimationStateMachineDefinition machine, string cycleKey)
+    {
+        if (!_stateMachines.Contains(machine) || string.IsNullOrWhiteSpace(cycleKey) ||
+            machine.ReferencedCycleKeys().Contains(cycleKey, StringComparer.OrdinalIgnoreCase))
+            return false;
+
+        string stem = cycleKey[(cycleKey.LastIndexOf('.') + 1)..];
+
+        if (string.IsNullOrWhiteSpace(stem))
+            stem = cycleKey;
+
+        var names = machine.States.ToDictionary(state => state.Name, StringComparer.OrdinalIgnoreCase);
+        string name = stem;
+
+        for (int suffix = 2; names.TryGetValue(name, out var existing); suffix++)
+        {
+            if (existing.AnimationKey is null)
+            {
+                History.Execute("Assign animation to state", () => existing.AnimationKey = cycleKey, () => existing.AnimationKey = null);
+                return true;
+            }
+
+            name = $"{stem} {suffix}";
+        }
+
+        History.Insert("Add state for animation", machine.States, machine.States.Count,
+            new AnimationStateDefinition { Name = name, AnimationKey = cycleKey });
+        return true;
     }
 
     internal bool RemoveMachine(AnimationStateMachineDefinition machine) =>
@@ -443,6 +475,8 @@ public sealed partial class AnimationDocument
         return definition;
     }
 
+    internal bool CanRemoveCycle => _definitions.Count > 1 || (_definitions.Count == 1 && _stateMachines.Count > 0);
+
     /// <summary>Removes a member, marks the document dirty, and selects the first remaining member if necessary.</summary>
     /// <param name="definition">The member instance to remove.</param>
     /// <returns>True if removed; false if it is absent or is the document's only member.</returns>
@@ -450,7 +484,7 @@ public sealed partial class AnimationDocument
     {
         int index = _definitions.IndexOf(definition);
 
-        if ((_definitions.Count == 1 && _stateMachines.Count == 0) || index < 0)
+        if (!CanRemoveCycle || index < 0)
             return false;
 
         var selected = Definition;
@@ -478,20 +512,58 @@ public sealed partial class AnimationDocument
     /// <exception cref="ArgumentNullException"><paramref name="identity"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="identity"/> is empty or whitespace.</exception>
     /// <exception cref="InvalidDataException">Another member already uses the identity.</exception>
-    public void RenameDefinition(string identity)
+    public void RenameDefinition(string identity) => RenameDefinition(Definition, identity);
+
+    internal void RenameDefinition(AnimationDefinition member, string identity)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identity);
 
-        if (_definitions.Any(member => !ReferenceEquals(member, Definition) && member.Key == identity))
+        if (!_definitions.Contains(member))
+            throw new InvalidDataException("The animation is no longer in this document.");
+
+        string previous = member.Key;
+
+        if (identity == previous)
+            return;
+
+        var comparer = StringComparer.OrdinalIgnoreCase;
+
+        if (_definitions.Any(other => other != member && other.Key == identity))
             throw new InvalidDataException($"Duplicate definition identity '{identity}'.");
 
-        var member = Definition;
+        // Only move references that uniquely identified this local cycle before the rename.
+        bool unique = !_definitions.Any(other => other != member && comparer.Equals(other.Key, previous)) &&
+            !_animationSources.Any(source => comparer.Equals(source.AnimationKey, previous));
 
-        History.Set(
-            "Rename animation definition",
-            () => member.Key,
-            value => member.Key = value,
-            identity);
+        if (unique && _stateMachines.Any(machine => machine.ReferencedCycleKeys().Contains(previous, comparer)) &&
+            (_definitions.Any(other => other != member && comparer.Equals(other.Key, identity)) ||
+             _animationSources.Any(source => comparer.Equals(source.AnimationKey, identity))))
+            throw new InvalidDataException("A machine uses this animation. Choose a key that uniquely identifies it in this GANI.");
+
+        using var edit = History.BeginTransaction("Rename animation definition");
+        History.Set("Rename animation definition", () => member.Key, value => member.Key = value, identity);
+
+        if (unique)
+        {
+            foreach (var machine in _stateMachines)
+            {
+                foreach (var state in machine.States.Where(state => comparer.Equals(state.AnimationKey, previous)))
+                    History.Set("Rename state cycle", () => state.AnimationKey, value => state.AnimationKey = value, identity);
+
+                foreach (var edge in machine.Transitions)
+                {
+                    for (int i = 0; i < edge.AnimationKeys.Count; i++)
+                    {
+                        int index = i;
+
+                        if (comparer.Equals(edge.AnimationKeys[index], previous))
+                            History.Set("Rename transition clip", () => edge.AnimationKeys[index], value => edge.AnimationKeys[index] = value, identity);
+                    }
+                }
+            }
+        }
+
+        edit.Commit();
     }
 
     /// <summary>Imports selected GANI members as independent copies, rebasing dependencies without copying resources.</summary>
