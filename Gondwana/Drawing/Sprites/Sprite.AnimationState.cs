@@ -8,6 +8,10 @@ public partial class Sprite
     private IReadOnlyList<string> _localStates = Array.Empty<string>();
     private string? _localState;
 
+    /// <summary>Occurs when the sprite accepts a different logical state, including automatic transitions.</summary>
+    /// <remarks>State names are compared case-insensitively. Transition clips play after the notification.</remarks>
+    public event Action<SpriteStateChangedEventArgs>? StateChanged;
+
     /// <summary>This sprite's independent state-machine instance, if bound.</summary>
     public SpriteStateMachine? StateMachine { get; private set; }
 
@@ -33,8 +37,18 @@ public partial class Sprite
         if (error is not null)
             throw new ArgumentException(error, nameof(states));
 
+        string? previousState = _localState;
         _localState = names.FirstOrDefault(name => StringComparer.OrdinalIgnoreCase.Equals(name, selected));
         _localStates = Array.AsReadOnly(names);
+        RaiseStateChanged(previousState);
+    }
+
+    internal void RaiseStateChanged(string? previousState)
+    {
+        string? currentState = CurrentState;
+
+        if (!StringComparer.OrdinalIgnoreCase.Equals(previousState, currentState))
+            StateChanged?.Invoke(new SpriteStateChangedEventArgs(this, previousState, currentState));
     }
 
     internal static string? ValidateStateConfiguration(string? machineKey, string? cycleKey,
@@ -83,10 +97,12 @@ public partial class Sprite
     {
         ArgumentNullException.ThrowIfNull(machine);
         ObjectDisposedException.ThrowIf(IsDisposed || _pendingDispose, this);
+        string? previousState = CurrentState;
         StateMachine = new SpriteStateMachine(machine, initialState, bindingFrame, startOnBind) { Activated = activate };
         _localState = null;
         _localStates = Array.Empty<string>();
-        TileAnimator.PlayStateCycle(activate ? StateMachine.TakeNextCycle() : null, EngineSimulationClock.GetCurrentTick());
+        var cycle = activate ? StateMachine.TakeNextCycle() : null;
+        TileAnimator.PlayStateChange(this, previousState, cycle, EngineSimulationClock.GetCurrentTick());
     }
 
     /// <summary>Accepts any valid state. An interruption uses the last accepted state as the source of the new edge.</summary>
@@ -94,6 +110,8 @@ public partial class Sprite
     public bool SetState(string name)
     {
         ObjectDisposedException.ThrowIf(IsDisposed || _pendingDispose, this);
+        string? previousState = CurrentState;
+
         if (StateMachine is not { } machine)
         {
             var selected = _localStates.FirstOrDefault(state => StringComparer.OrdinalIgnoreCase.Equals(state, name))
@@ -103,6 +121,7 @@ public partial class Sprite
                 return false;
 
             _localState = selected;
+            RaiseStateChanged(previousState);
             return true;
         }
 
@@ -110,18 +129,18 @@ public partial class Sprite
             return false;
 
         machine.Activated = true;
-        TileAnimator.PlayStateCycle(machine.TakeNextCycle(), EngineSimulationClock.GetCurrentTick());
+        TileAnimator.PlayStateChange(this, previousState, machine.TakeNextCycle(), EngineSimulationClock.GetCurrentTick());
         return true;
     }
 
     /// <summary>Releases the binding, stops playback, and retains the displayed frame.</summary>
     public void UnbindStateMachine()
     {
-        if (StateMachine is null)
+        if (StateMachine is not { } machine)
             return;
 
         ClearStateBinding();
-        TileAnimator.PlayStateCycle(null, EngineSimulationClock.GetCurrentTick());
+        TileAnimator.PlayStateChange(this, machine.CurrentState, null, EngineSimulationClock.GetCurrentTick());
     }
 
     internal void ClearStateBinding() => StateMachine = null;

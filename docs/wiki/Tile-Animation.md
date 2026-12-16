@@ -264,6 +264,15 @@ Registration lets other game code look up the same resolved machine by its case-
 
 For automatic changes, declare parameters and conditions on the machine. Set inputs on each sprite through `rooster.StateMachine.SetBoolean`, `SetNumber` or `Trigger` after binding. All conditions on an edge must match. At most one transition wins per tick, using highest priority and then declaration order. Only the winner consumes its triggers.
 
+Subscribe to `Sprite.StateChanged` to observe local state selections, direct requests and automatic transitions. The event fires when the sprite accepts a new logical state, before its transition clips play. Firing a trigger produces an event when its transition wins. A request for the current state is silent, including a case-only difference.
+
+```csharp
+rooster.StateChanged += e =>
+    Console.WriteLine($"{e.Sprite.Nickname}: {e.PreviousState} → {e.CurrentState}");
+```
+
+The first selection has a null `PreviousState`. Unbinding a machine or switching to a standalone animation clears the bound state and reports a null `CurrentState`. A handler can request another state, and playback follows that newer request.
+
 ## Animating a fixed tile-grid cell
 
 Every cell in a `SceneLayer` is already a `SceneLayerTile`. You do not create a sprite simply to animate that location.

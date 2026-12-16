@@ -579,6 +579,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
 
             SpriteMoved = null;
             VisualBoundsChanged = null;
+            StateChanged = null;
             Disposing = null;
             ClearStateBinding();
             base.Dispose();
