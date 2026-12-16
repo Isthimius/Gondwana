@@ -134,19 +134,128 @@ public sealed partial class AnimationEditorTests
             Assert.Equal("actor.idle", opened?.Member);
             Assert.Same(secondLocal, document.Definition);
 
+            var commands = Assert.Single(Descendants<ToolStrip>(editor), bar => bar.Name == "GaniAnimationsToolbar");
+            var unlink = Assert.Single(commands.Items.OfType<ToolStripButton>(), button => button.ToolTipText == "Remove gani reference");
+            var add = Assert.Single(commands.Items.OfType<ToolStripButton>(), button => button.ToolTipText == "Add cycle");
+            var remove = Assert.Single(commands.Items.OfType<ToolStripButton>(), button => button.ToolTipText == "Remove cycle");
+            Assert.IsType<ToolStripSeparator>(commands.Items[commands.Items.IndexOf(add) - 1]);
+            Assert.Equal(ToolStripItemDisplayStyle.Image, add.DisplayStyle);
+            Assert.Equal(ToolStripItemDisplayStyle.Image, remove.DisplayStyle);
+            Assert.True(unlink.Enabled);
+            Assert.False(add.Enabled);
+            Assert.False(remove.Enabled);
             int count = document.AnimationSources.Count;
-            var remove = typeof(AnimationEditorControl).GetMethod("RemoveSelectedAnimationSources", PrivateInstance)!;
             tree.SelectedNode = self;
-            remove.Invoke(editor, null);
+            Assert.True(add.Enabled);
+            Assert.False(remove.Enabled);
+            Assert.False(unlink.Enabled);
             tree.SelectedNode = self.Nodes[0];
-            remove.Invoke(editor, null);
+            Assert.True(add.Enabled);
+            Assert.True(remove.Enabled);
+            Assert.False(unlink.Enabled);
+            tree.SelectedNode = externalRoot;
+            Assert.True(unlink.Enabled);
+            Assert.False(add.Enabled);
+            Assert.False(remove.Enabled);
+            unlink.PerformClick();
+            Assert.Empty(document.AnimationSources);
+            Assert.Equal(4, document.Definitions.Count);
+            document.History.Undo();
+            Application.DoEvents();
             Assert.Equal(count, document.AnimationSources.Count);
+            tree.SelectedNode = tree.Nodes[1].Nodes[0];
+            unlink.PerformClick();
+            Assert.Equal(count - 1, document.AnimationSources.Count);
+            Assert.Equal(4, document.Definitions.Count);
 
             using var toolbar = Assert.IsAssignableFrom<ToolStrip>(
                 typeof(AnimationEditorControl).GetMethod("BuildSourceToolbar", PrivateInstance)!.Invoke(editor, null));
             Assert.DoesNotContain(toolbar.Items.Cast<ToolStripItem>(), item =>
                 item.Text == "Reload sources" || item.ToolTipText == "Reload sources");
         });
+
+    [Fact]
+    public void CycleMenuAndToolbarEditTheLocalDocumentAndProtectItsLastMember() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            editor.ShowPane("Animations");
+            var tree = Field<TreeView>(editor, "_animationSourceTree");
+            var add = Field<ToolStripButton>(editor, "_addCycle");
+            var remove = Field<ToolStripButton>(editor, "_removeCycle");
+            int originalCount = document.Definitions.Count;
+            var root = tree.Nodes["self"]!;
+            var addItem = OpenNodeMenu(tree, root, "Add cycle");
+            Assert.False(remove.Enabled);
+            addItem.PerformClick();
+            Application.DoEvents();
+            var added = document.Definition;
+            Assert.Equal(originalCount + 1, document.Definitions.Count);
+            Assert.Same(added, tree.SelectedNode!.Tag);
+            add.PerformClick();
+            Application.DoEvents();
+            Assert.Equal(originalCount + 2, document.Definitions.Count);
+
+            // The pointer targets a different cycle than the one in the top Definition selector.
+            var target = tree.Nodes["self"]!.Nodes[added.Key]!;
+            var removeItem = OpenNodeMenu(tree, target, $"Remove {added.Key}");
+            removeItem.PerformClick();
+            Application.DoEvents();
+            Assert.DoesNotContain(added, document.Definitions);
+            Assert.Equal(originalCount + 1, document.Definitions.Count);
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Contains(added, document.Definitions);
+            tree.SelectedNode = tree.Nodes["self"]!.Nodes[added.Key];
+            remove.PerformClick();
+            Application.DoEvents();
+            Assert.DoesNotContain(added, document.Definitions);
+
+            while (document.Definitions.Count > 1)
+                document.RemoveDefinition(document.Definitions[^1]);
+
+            Application.DoEvents();
+            var last = Assert.Single(document.Definitions);
+            target = tree.Nodes["self"]!.Nodes[last.Key]!;
+            Assert.False(OpenNodeMenu(tree, target, $"Remove {last.Key}").Enabled);
+            tree.ContextMenuStrip!.Close();
+            Assert.False(remove.Enabled);
+            var machine = document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle" }]
+            });
+            Application.DoEvents();
+            Assert.True(remove.Enabled);
+            remove.PerformClick();
+            Application.DoEvents();
+            Assert.Empty(document.Definitions);
+            Assert.Same(machine, Assert.Single(document.StateMachines));
+            Assert.Same(tree.Nodes["self"], tree.SelectedNode);
+            Assert.True(add.Enabled);
+            Assert.False(remove.Enabled);
+            add.PerformClick();
+            Application.DoEvents();
+            Assert.Same(Assert.Single(document.Definitions), tree.SelectedNode!.Tag);
+        });
+
+    private static ToolStripMenuItem OpenNodeMenu(TreeView tree, TreeNode target, string text)
+    {
+        var menu = tree.ContextMenuStrip!;
+        menu.Close();
+        target.EnsureVisible();
+        tree.Refresh();
+        var location = new Point(target.Bounds.Left + 1, target.Bounds.Top + target.Bounds.Height / 2);
+        Assert.Same(target, tree.GetNodeAt(location));
+        typeof(TreeView).GetMethod("OnMouseDown", PrivateInstance)!.Invoke(tree,
+            [new MouseEventArgs(MouseButtons.Right, 1, location.X, location.Y, 0)]);
+        menu.Show(tree, location);
+        Assert.True(menu.Visible);
+        Assert.Same(target, tree.SelectedNode);
+        var item = Assert.Single(menu.Items.OfType<ToolStripMenuItem>());
+        Assert.Equal(text, item.Text);
+        return item;
+    }
 
     private static void WithAnimationSources(bool packed, Action<AnimationEditorControl, AnimationDocument> test) => RunSta(() =>
     {

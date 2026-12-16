@@ -98,6 +98,54 @@ public sealed partial class AnimationEditorTests
             Assert.False(document.IsDirty);
         });
 
+    [Fact]
+    public void MachineNodeMenusUseTheClickedGroupOrMemberAndRespectRemovalRules() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var original = document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle" }, new() { Name = "run" }],
+                Parameters = [new() { Name = "moving" }],
+                Transitions = [new() { From = "idle", To = "run", Conditions = [new() { Parameter = "moving" }] }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            var root = (MachineRootNode)tree.Nodes[0];
+            OpenNodeMenu(tree, root.Parameters, "Add parameter").PerformClick();
+            var parameter = Assert.IsType<MachineParameterNode>(tree.SelectedNode);
+            parameter.EndEdit(cancel: true);
+            tree.SelectedNode = root.States;
+            OpenNodeMenu(tree, parameter, "Remove Parameter").PerformClick();
+            Assert.DoesNotContain(parameter, root.Parameters.Nodes.Cast<TreeNode>());
+            OpenNodeMenu(tree, root.Parameters.Nodes["moving"]!, "Remove moving").PerformClick();
+            var error = Assert.Single(Descendants<TextBox>(editor), box => box.AccessibleName == "State machine validation");
+            Assert.Contains("idle → run", error.Text);
+            Assert.NotNull(root.Parameters.Nodes["moving"]);
+            OpenNodeMenu(tree, root.States, "Add state").PerformClick();
+            var state = Assert.IsType<MachineStateNode>(tree.SelectedNode);
+            state.EndEdit(cancel: true);
+            OpenNodeMenu(tree, root.States.Nodes["run"]!, "Remove run").PerformClick();
+            Application.DoEvents();
+            var edited = Assert.Single(document.StateMachines);
+            Assert.DoesNotContain(edited.States, row => row.Name == "run");
+            Assert.Contains(edited.States, row => row.Name == state.Text);
+            Assert.Empty(edited.Transitions);
+            document.History.Undo();
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Same(original, Assert.Single(document.StateMachines));
+            root = (MachineRootNode)tree.Nodes[0];
+            OpenNodeMenu(tree, root.States.Nodes["run"]!, "Remove run").PerformClick();
+            Application.DoEvents();
+            root = (MachineRootNode)tree.Nodes[0];
+            Assert.False(OpenNodeMenu(tree, root.States.Nodes["idle"]!, "Remove idle").Enabled);
+            tree.ContextMenuStrip!.Close();
+        });
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]

@@ -1316,6 +1316,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
+        UpdateAnimationCommands();
+
         if (_selectingDefinition)
             return;
 

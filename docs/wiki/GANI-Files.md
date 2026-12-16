@@ -456,7 +456,7 @@ A standalone Simple cycle finishes on its last frame. Repeating and PingPong cyc
 
 ## Optional sprite state machines
 
-In Studio or the standalone GANI tool, open **State machines** alongside **Animations**. Select a machine or choose **+ Machine**. Its **Machine key** and **Default state** appear directly under the toolbar. The two toolbar buttons follow the selected machine, state, or parameter. Selecting a group enables adding a child. Drag the vertical divider in the tree to resize the name and dropdown columns, or focus the tree and press **Ctrl+Left** or **Ctrl+Right**. The horizontal divider below the tree controls the height of the lower editor. Expand the machine’s **States** group to see its states with a **Cycle (optional)** dropdown on each row. Selecting a state previews that specific state, including when another state shares its cycle.
+In Studio or the standalone GANI tool, open **State machines** alongside **Animations**. Select a machine or choose **+ Machine**. Its **Machine key** and **Default state** appear directly under the toolbar. The two toolbar buttons follow the selected machine, state, or parameter. Right-click **States** or **Parameters** to add a child, or right-click an individual state or parameter to remove it. Drag the vertical divider in the tree to resize the name and dropdown columns, or focus the tree and press **Ctrl+Left** or **Ctrl+Right**. The horizontal divider below the tree controls the height of the lower editor. Expand the machine’s **States** group to see its states with a **Cycle (optional)** dropdown on each row. Selecting a state previews that specific state, including when another state shares its cycle.
 
 - The state tree, **Parameters**, and **Conditions** list names alphabetically, ignoring case. Conditions use the parameter name.
 - Use **+ State** to create a state. Double-click its name or press **F2** to edit it inline. Press **F4** to open its cycle dropdown. The outlined node marks a state, and the play icon identifies an animation cycle. Choose the blank entry to clear the assignment. With a state selected, **− State** or **Delete** removes it and its incoming and outgoing transitions in one undoable edit. Its cycle and frames stay available in **Animations**.
@@ -601,7 +601,11 @@ The editor can validate and save the definition without needing to serialize a l
 The **Animation** pane edits the selected cycle’s timing and playback properties.
 In the **Animations** tab beside **Tilesheets**, single-click a member under
 `filename.gani (self)` to select its definition. Double-click a local animation or press **F2** to rename it. References to that local cycle in the same GANI follow the rename in one undoable edit. Double-click an external GANI
-member to open its source. Add loose GANI files or typed GANI members from a GAF.
+member to open its source.
+
+On the **Animations** toolbar, **Add cycle** (+) is available on the **(self)** row and its local cycles. **Remove cycle** (−) acts on the selected local cycle. You can also right-click **(self)** to add a cycle or right-click a local cycle to remove it. A GANI must keep at least one local cycle or state machine.
+
+Use **Add GANI…** or **Add from GAF…** to attach external animation sources. **Remove gani reference** unlinks the selected external cycle, or all references under the selected source-file row.
 The physical GANI document owns a single top-level `AnimationSources` collection
 shared by **all** definitions in that file; selecting, adding or deleting a cycle does
 not copy or remove these external references.

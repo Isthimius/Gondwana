@@ -35,6 +35,9 @@ public sealed partial class AnimationEditorControl
         AccessibleName = "Animation sources and keys"
     };
 
+    private ToolStripButton _removeGaniReference = null!;
+    private ToolStripButton _addCycle = null!;
+    private ToolStripButton _removeCycle = null!;
     private string? _animationSourceDirectory;
     private string? _animationDropError;
     private AnimationSourceEntry[] _animationSources = [];
@@ -78,7 +81,11 @@ public sealed partial class AnimationEditorControl
                 e.SuppressKeyPress = true;
             }
         };
-        _animationSourceTree.AfterSelect += (_, e) => SelectAnimationNode(e.Node);
+        _animationSourceTree.AfterSelect += (_, e) =>
+        {
+            UpdateAnimationCommands();
+            SelectAnimationNode(e.Node);
+        };
         _animationSourceTree.NodeMouseClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Left && e.Node == _animationSourceTree.SelectedNode)
@@ -120,13 +127,58 @@ public sealed partial class AnimationEditorControl
 
     private ToolStrip BuildAnimationToolbar()
     {
-        var bar = new PaneToolStrip("GaniAnimationsToolbar");
+        var bar = new PaneToolStrip("GaniAnimationsToolbar") { ShowItemToolTips = true };
         bar.AddCommand("Add GANI…", ToolbarGlyphs.EditingCommand.Add, (_, _) => ChooseAnimationSources(), true);
         bar.AddCommand("Add from GAF…", ToolbarGlyphs.EditingCommand.GafImage, (_, _) =>
             PackedResourcePicker.PickAndApply(this, _packages, Document.BaseDirectory,
                 AssetTypes.AnimationDefinition, AddPackedAnimationSource), true);
-        bar.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSources());
+        _removeGaniReference = bar.AddCommand("Remove gani reference", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSources());
+        bar.Items.Add(new ToolStripSeparator());
+        _addCycle = bar.AddCommand("Add cycle", ToolbarGlyphs.EditingCommand.Add, (_, _) => Document.AddDefinition());
+        _removeCycle = bar.AddCommand("Remove cycle", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
+        {
+            if (_animationSourceTree.SelectedNode?.Tag is AnimationDefinition cycle)
+                Document.RemoveDefinition(cycle);
+        });
+        AttachNodeMenu(_animationSourceTree, node =>
+        {
+            if (IsSelfRoot(node))
+                return ("Add cycle", _addCycle);
+
+            if (node.Tag is AnimationDefinition cycle)
+                return ($"Remove {cycle.Key}", _removeCycle);
+
+            return null;
+        });
+        UpdateAnimationCommands();
         return bar;
+    }
+
+    private static bool IsSelfRoot(TreeNode? node) => node is { Parent: null, Name: "self" } and not SourceNavigationNode;
+
+    private void UpdateAnimationCommands()
+    {
+        var node = _animationSourceTree.SelectedNode;
+        bool localCycle = node?.Tag is AnimationDefinition cycle && Document.Definitions.Contains(cycle);
+        _addCycle.Enabled = IsSelfRoot(node) || localCycle;
+        _removeCycle.Enabled = localCycle && Document.CanRemoveCycle;
+        _removeGaniReference.Enabled = SelectedAnimationReferences().Any();
+    }
+
+    private IEnumerable<AnimationCycleSourceDefinition> SelectedAnimationReferences()
+    {
+        var node = _animationSourceTree.SelectedNode;
+
+        if (node is not SourceNavigationNode)
+            return [];
+
+        var sources = Document.AnimationSources;
+
+        if (node.Tag is AnimationSourceEntry entry)
+            return sources.Contains(entry.Reference) ? [entry.Reference] : [];
+
+        return node.Nodes.Cast<TreeNode>().Select(child => child.Tag).OfType<AnimationSourceEntry>()
+            .Select(child => child.Reference).Where(sources.Contains);
     }
 
     private void ChooseAnimationSources()
@@ -176,15 +228,8 @@ public sealed partial class AnimationEditorControl
 
     private void RemoveSelectedAnimationSources()
     {
-        if (_animationSourceTree.SelectedNode is not { } selected)
-            return;
+        var references = SelectedAnimationReferences().ToArray();
 
-        AnimationCycleSourceDefinition[] references = selected.Tag is AnimationSourceEntry entry
-            ? [entry.Reference]
-            : selected.Nodes.Cast<TreeNode>().Select(node => node.Tag)
-                .OfType<AnimationSourceEntry>().Select(item => item.Reference).ToArray();
-
-        // The (self) branch represents owned definitions, not removable external references.
         if (references.Length == 0)
             return;
 
@@ -344,6 +389,11 @@ public sealed partial class AnimationEditorControl
             _rebuildingAnimationSourceTree = false;
         }
 
-        SyncSelectedAnimationNode();
+        if (selfDefinitions.Length == 0)
+            _animationSourceTree.SelectedNode = _animationSourceTree.Nodes["self"];
+        else
+            SyncSelectedAnimationNode();
+
+        UpdateAnimationCommands();
     }
 }

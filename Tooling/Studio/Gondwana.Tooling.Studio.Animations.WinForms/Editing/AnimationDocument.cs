@@ -475,6 +475,8 @@ public sealed partial class AnimationDocument
         return definition;
     }
 
+    internal bool CanRemoveCycle => _definitions.Count > 1 || (_definitions.Count == 1 && _stateMachines.Count > 0);
+
     /// <summary>Removes a member, marks the document dirty, and selects the first remaining member if necessary.</summary>
     /// <param name="definition">The member instance to remove.</param>
     /// <returns>True if removed; false if it is absent or is the document's only member.</returns>
@@ -482,7 +484,7 @@ public sealed partial class AnimationDocument
     {
         int index = _definitions.IndexOf(definition);
 
-        if ((_definitions.Count == 1 && _stateMachines.Count == 0) || index < 0)
+        if (!CanRemoveCycle || index < 0)
             return false;
 
         var selected = Definition;

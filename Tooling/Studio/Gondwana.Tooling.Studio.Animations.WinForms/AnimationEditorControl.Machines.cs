@@ -129,6 +129,21 @@ public sealed partial class AnimationEditorControl
             if (e.Button == MouseButtons.Left && e.Node == _machineTree.SelectedNode)
                 SelectMachineNode(e.Node);
         };
+        AttachNodeMenu(_machineTree, node =>
+        {
+            if (node is MachineRowNode)
+                return ($"Remove {node.Text}", _removeMachineItem);
+
+            var root = MachineRootNode.Of(node);
+
+            if (node == root?.States)
+                return ("Add state", _addMachineItem);
+
+            if (node == root?.Parameters)
+                return ("Add parameter", _addMachineItem);
+
+            return null;
+        });
         WireMachineCycleDrop();
         RefreshMachineTree();
         return bar;
