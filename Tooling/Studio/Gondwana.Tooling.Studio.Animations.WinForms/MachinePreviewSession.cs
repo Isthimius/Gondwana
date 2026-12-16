@@ -19,7 +19,8 @@ internal sealed class MachinePreviewSession : IDisposable
     private readonly Dictionary<string, TilesheetSource> _clipSheets = new(StringComparer.Ordinal);
     private readonly Queue<string> _pending = new();
     private readonly Dictionary<string, double> _inputs = new(StringComparer.OrdinalIgnoreCase);
-    private readonly (string Name, AnimationParameterKind Kind)[] _parameters;
+    private (string Name, AnimationParameterKind Kind)[] _parameters = [];
+    private Action? _refreshParameterControls;
     private readonly System.Windows.Forms.Timer _automatic = new() { Interval = 30 };
     private readonly ToolStripComboBox _states = new() { AccessibleName = "Preview state", DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ToolStripLabel _status = new();
@@ -30,7 +31,7 @@ internal sealed class MachinePreviewSession : IDisposable
     private bool _disposed;
     private int _generation;
 
-    internal AnimationStateMachineDefinition? Machine { get; }
+    internal AnimationStateMachineDefinition? Machine { get; private set; }
     internal IReadOnlyDictionary<string, MachineCycle> Cycles { get; set; }
     internal string? CurrentState => _current;
     internal PaneToolStrip Toolbar { get; } = new("GaniMachinePreviewToolbar");
@@ -49,7 +50,6 @@ internal sealed class MachinePreviewSession : IDisposable
         _preview = preview;
         Machine = machine;
         Cycles = cycles;
-        _parameters = machine?.Parameters.Select(p => (p.Name, p.Kind)).ToArray() ?? [];
         _packages = packages;
         _fallbackSource = fallbackSource;
         Toolbar.Items.Add(new ToolStripLabel("State"));
@@ -64,8 +64,8 @@ internal sealed class MachinePreviewSession : IDisposable
         Toolbar.Items.AddRange([new ToolStripSeparator(), machineIcon, _status]);
         Toolbar.SetCommandGlyph(machineIcon, ToolbarGlyphs.EditingCommand.StateMachine);
 
-        if (_parameters.Length > 0)
-            AddParameterControls();
+        if (machine is not null)
+            UpdateParameters(machine);
 
         _preview.CycleCompleted += CycleCompleted;
         _preview.VisibleChanged += PreviewVisibleChanged;
@@ -75,6 +75,56 @@ internal sealed class MachinePreviewSession : IDisposable
     internal bool MatchesMachine(AnimationStateMachineDefinition machine) =>
         ReferenceEquals(Machine, machine) &&
         _parameters.SequenceEqual(machine.Parameters.Select(parameter => (parameter.Name, parameter.Kind)));
+
+    internal bool TryUpdateAppliedMachine(AnimationStateMachineDefinition applied)
+    {
+        if (Machine is null || !Same(Machine.DefaultState, applied.DefaultState) ||
+            !StateMappings(Machine).SequenceEqual(StateMappings(applied)))
+            return false;
+
+        if ((_transitionClip || _current is null) && DisplayedCycle is { } playing &&
+            !applied.ReferencedCycleKeys().Contains(playing, StringComparer.OrdinalIgnoreCase))
+            return false;
+
+        Machine = applied;
+        UpdateParameters(applied);
+
+        UpdateStateChoices(applied);
+        UpdateEvaluation();
+        return true;
+
+        static IEnumerable<(string, string?)> StateMappings(AnimationStateMachineDefinition machine) =>
+            machine.States.OrderBy(state => state.Name, StringComparer.OrdinalIgnoreCase).Select(state => (state.Name, state.AnimationKey));
+    }
+
+    private void UpdateParameters(AnimationStateMachineDefinition machine)
+    {
+        var parameters = machine.Parameters.Select(p => (p.Name, p.Kind)).ToArray();
+
+        if (_parameters.SequenceEqual(parameters))
+            return;
+
+        foreach (var old in _parameters)
+        {
+            if (!parameters.Any(p => Same(p.Name, old.Name) && p.Kind == old.Kind))
+                _inputs.Remove(old.Name);
+        }
+
+        _parameters = parameters;
+        _refreshParameterControls ??= CreateParameterControls();
+        _refreshParameterControls();
+    }
+
+    private void UpdateStateChoices(AnimationStateMachineDefinition machine)
+    {
+        if (_states.Items.Cast<string>().SequenceEqual(machine.States.Select(state => state.Name)))
+            return;
+
+        var selected = _states.SelectedItem;
+        _states.Items.Clear();
+        _states.Items.AddRange(machine.States.Select(state => state.Name).Cast<object>().ToArray());
+        _states.SelectedItem = selected;
+    }
 
     internal void Start(string? key, string? stateName = null)
     {
@@ -87,11 +137,8 @@ internal sealed class MachinePreviewSession : IDisposable
         SelectedState = stateName;
         _paused = !_preview.Visible;
 
-        if (Machine is not null && !_states.Items.Cast<string>().SequenceEqual(Machine.States.Select(state => state.Name)))
-        {
-            _states.Items.Clear();
-            _states.Items.AddRange(Machine.States.Select(state => state.Name).Cast<object>().ToArray());
-        }
+        if (Machine is not null)
+            UpdateStateChoices(Machine);
 
         var defaultState = Machine?.States.FirstOrDefault(state => Same(state.Name, Machine?.DefaultState));
         var state = defaultState;
@@ -112,7 +159,7 @@ internal sealed class MachinePreviewSession : IDisposable
         UpdateEvaluation();
     }
 
-    private void AddParameterControls()
+    private Action CreateParameterControls()
     {
         var parameter = new ToolStripComboBox { AccessibleName = "Preview parameter", DropDownStyle = ComboBoxStyle.DropDownList };
         var numeric = new NumericUpDown { DecimalPlaces = 3, Minimum = -1000000000000000m, Maximum = 1000000000000000m };
@@ -120,12 +167,19 @@ internal sealed class MachinePreviewSession : IDisposable
         var numberHost = new ToolStripControlHost(numeric);
         var boolHost = new ToolStripControlHost(boolean);
         var apply = new ToolStripButton("Evaluate");
-        Toolbar.Items.AddRange([new ToolStripSeparator(), new ToolStripLabel("Parameter"), parameter, numberHost, boolHost, apply]);
+        var separator = new ToolStripSeparator();
+        var label = new ToolStripLabel("Parameter");
+        Toolbar.Items.AddRange([separator, label, parameter, numberHost, boolHost, apply]);
         Toolbar.SetLogicalWidth(parameter, 120);
         Toolbar.SetLogicalWidth(numberHost, 95);
-        parameter.Items.AddRange(_parameters.Select(item => item.Name).Cast<object>().ToArray());
-        parameter.SelectedIndexChanged += (_, _) =>
+        void ShowSelectedParameter()
         {
+            if (parameter.SelectedIndex < 0)
+            {
+                numberHost.Available = boolHost.Available = false;
+                return;
+            }
+
             var selected = _parameters[parameter.SelectedIndex];
             double value = _inputs.GetValueOrDefault(selected.Name);
             numberHost.Available = selected.Kind == AnimationParameterKind.Number;
@@ -133,10 +187,14 @@ internal sealed class MachinePreviewSession : IDisposable
             apply.Text = selected.Kind == AnimationParameterKind.Trigger ? "Trigger and evaluate" : "Evaluate";
             numeric.Value = (decimal)value;
             boolean.Checked = value == 1;
-        };
-        parameter.SelectedIndex = 0;
+        }
+
+        parameter.SelectedIndexChanged += (_, _) => ShowSelectedParameter();
         apply.Click += (_, _) =>
         {
+            if (parameter.SelectedIndex < 0)
+                return;
+
             var selected = _parameters[parameter.SelectedIndex];
             _inputs[selected.Name] = selected.Kind switch
             {
@@ -145,6 +203,18 @@ internal sealed class MachinePreviewSession : IDisposable
                 _ => (double)numeric.Value
             };
             Advance(onlyCompletion: false);
+        };
+
+        return () =>
+        {
+            bool available = _parameters.Length > 0;
+            separator.Available = label.Available = parameter.Available = apply.Available = available;
+            var selected = parameter.SelectedItem as string;
+            parameter.Items.Clear();
+            parameter.Items.AddRange(_parameters.Select(p => p.Name).Cast<object>().ToArray());
+            int index = Array.FindIndex(_parameters, p => Same(p.Name, selected));
+            parameter.SelectedIndex = available ? Math.Max(index, 0) : -1;
+            ShowSelectedParameter();
         };
     }
 

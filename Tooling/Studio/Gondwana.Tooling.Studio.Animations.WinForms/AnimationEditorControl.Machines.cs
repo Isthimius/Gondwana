@@ -548,6 +548,15 @@ public sealed partial class AnimationEditorControl
         }
     }
 
+    private bool UpdateAppliedMachinePreview()
+    {
+        if (_previewSession is not { Machine: { } previous } session || Document.StateMachines.Contains(previous))
+            return false;
+
+        var applied = Document.StateMachines.FirstOrDefault(machine => StringComparer.OrdinalIgnoreCase.Equals(machine.Key, previous.Key));
+        return applied is not null && session.TryUpdateAppliedMachine(applied);
+    }
+
     private void RefreshContextualPreview()
     {
         if (_previewSession?.Machine is not null && MachineAt(_machineTree.SelectedNode) is not null)

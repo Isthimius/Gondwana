@@ -9,6 +9,135 @@ namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 public sealed partial class AnimationEditorTests
 {
     [Fact]
+    public void PreviewEvaluatesNewParametersAndConditionsOnlyAfterSuccessfulApply() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var hurt = document.Definitions.Single(cycle => cycle.Key == "actor.walk");
+            hurt.CycleType = CycleType.Simple;
+            hurt.ThrottleTime = 60;
+            var original = document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle" }, new() { Name = "hurt", AnimationKey = hurt.Key }, new() { Name = "die" }],
+                Parameters = [new() { Name = "IsMoving" }],
+                Transitions = [new() { From = "hurt", To = "die", Timing = AnimationTransitionTiming.OnCycleEnd }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            var root = (MachineRootNode)tree.Nodes[0];
+            tree.SelectedNode = root.States.Nodes["hurt"];
+            tree.SelectedNode = root.Parameters;
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            var inputs = Assert.Single(session.Toolbar.Items.OfType<ToolStripComboBox>(), box => box.AccessibleName == "Preview parameter");
+            var moving = Assert.Single(session.Toolbar.Items.OfType<ToolStripControlHost>().Select(host => host.Control).OfType<CheckBox>());
+            var evaluate = Assert.Single(session.Toolbar.Items.OfType<ToolStripButton>(), button => button.Text == "Evaluate");
+            moving.Checked = true;
+            evaluate.PerformClick();
+            Field<ToolStripButton>(editor, "_addMachineItem").PerformClick();
+            SetEditedLabel(tree, tree.SelectedNode!, "Health");
+            Application.DoEvents();
+            tree.Refresh();
+            var type = Assert.Single(tree.Controls.OfType<ComboBox>(), box => box.AccessibleName == "Type for Health");
+            type.SelectedItem = "Number";
+            var author = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            var edge = Assert.Single(Descendants<MachineTransitionEditor>(author));
+            var conditions = Field<DataGridView>(edge, "_conditions");
+            int row = conditions.Rows.Add("Health", "LessOrEqual", null);
+            Assert.DoesNotContain("Health", inputs.Items.Cast<string>());
+            var apply = Field<Button>(author, "_apply");
+            apply.PerformClick();
+            Assert.True(editor.HasPendingEdits);
+            Assert.Same(original, session.Machine);
+            Assert.DoesNotContain("Health", inputs.Items.Cast<string>());
+            conditions.Rows[row].Cells[2].Value = "0";
+            apply.PerformClick();
+            Assert.False(editor.HasPendingEdits);
+            Assert.Same(Assert.Single(document.StateMachines), session.Machine);
+            Assert.Equal(new[] { "Health", "IsMoving" }, inputs.Items.Cast<string>());
+            Assert.Equal("IsMoving", inputs.SelectedItem);
+            Assert.True(moving.Checked);
+            Application.DoEvents();
+            Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
+            Assert.Equal("hurt", session.CurrentState);
+
+            inputs.SelectedItem = "Health";
+            var numeric = Assert.Single(session.Toolbar.Items.OfType<ToolStripControlHost>().Select(host => host.Control).OfType<NumericUpDown>());
+            numeric.Value = 1;
+            evaluate.PerformClick();
+            var canvas = Field<AnimationPreviewControl>(editor, "_preview");
+            Assert.False(canvas.Advance());
+            Application.DoEvents();
+            Assert.Equal("hurt", session.CurrentState);
+            numeric.Value = 0;
+            evaluate.PerformClick();
+            Assert.Equal("die", session.CurrentState);
+
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Equal(new[] { "IsMoving" }, inputs.Items.Cast<string>());
+            Assert.True(moving.Checked);
+            document.History.Redo();
+            Application.DoEvents();
+            Assert.Contains("Health", inputs.Items.Cast<string>());
+            Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
+        });
+
+    [Fact]
+    public void AppliedParameterControlsFollowFirstAddTypeChangesAndLastRemoval() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var machine = document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle" }]
+            });
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            tree.SelectedNode = ((MachineRootNode)tree.Nodes[0]).Parameters;
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            Assert.Empty(VisibleParameters());
+            Apply(new AnimationParameterDefinition { Name = "Health", Kind = AnimationParameterKind.Number });
+            var picker = Assert.Single(VisibleParameters());
+            var controls = session.Toolbar.Items.OfType<ToolStripControlHost>().Select(host => host.Control);
+            var number = Assert.Single(controls.OfType<NumericUpDown>());
+            number.Value = 32;
+            var evaluate = Assert.Single(session.Toolbar.Items.OfType<ToolStripButton>(), button => button.Text == "Evaluate");
+            evaluate.PerformClick();
+            Apply(new AnimationParameterDefinition { Name = "Health", Kind = AnimationParameterKind.Trigger });
+            Assert.Equal("Trigger and evaluate", evaluate.Text);
+            Apply(new AnimationParameterDefinition { Name = "Health", Kind = AnimationParameterKind.Number });
+            Assert.Equal(0m, number.Value);
+            Apply();
+            Assert.Empty(VisibleParameters());
+            Assert.False(evaluate.Available);
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Same(picker, Assert.Single(VisibleParameters()));
+            Assert.Equal("Health", picker.SelectedItem);
+
+            IEnumerable<ToolStripComboBox> VisibleParameters() => session.Toolbar.Items.OfType<ToolStripComboBox>()
+                .Where(box => box.AccessibleName == "Preview parameter" && box.Available);
+
+            void Apply(params AnimationParameterDefinition[] parameters)
+            {
+                machine = document.ApplyMachine(machine, new()
+                {
+                    Key = machine.Key,
+                    DefaultState = machine.DefaultState,
+                    States = machine.States,
+                    Parameters = [.. parameters]
+                });
+                Application.DoEvents();
+                Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
+            }
+        });
+
+    [Fact]
     public void ContextCommandsEditTypedParameterRowsAndProtectConditions() =>
         WithAnimationSources(false, (editor, document) =>
         {

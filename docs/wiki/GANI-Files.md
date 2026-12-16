@@ -466,7 +466,7 @@ In Studio or the standalone GANI tool, open **State machines** alongside **Anima
 
 To remove an entire machine, select its gear row in the tree and click **− Machine** on the pane toolbar. The GANI must retain at least one local animation or state machine.
 
-**Apply** records the pending machine and transition edits as one undoable change. **Revert** restores the machine’s applied settings. Saving or selecting another machine also applies valid edits. If validation fails, the editor shows the error and keeps the draft available for correction.
+**Apply** records the pending machine and transition edits as one undoable change. Preview uses the last successfully applied parameters and conditions. After **Apply**, new parameters appear in the Preview toolbar immediately. **Revert** restores the machine’s applied settings. Saving or selecting another machine also applies valid edits. If validation fails, the editor shows the error and keeps the draft available for correction.
 
 Before applying, **Edit → Undo** restores the last applied machine. A valid draft can be redone. While typing, **Ctrl+Z** first undoes text in the active field. Closing a modified GANI offers the choice to save, discard, or cancel, including when the current draft is incomplete.
 

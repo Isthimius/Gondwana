@@ -125,6 +125,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private ToolStripControlHost _animationDragHandle = null!;
     private readonly AnimationPropertyAdapter _propertyAdapter;
     private bool _refreshPending;
+    private bool _previewRefreshPending;
     private bool _selectingDefinition;
     private bool _syncingPreviewSelection;
     private bool _syncingSourceTreeSelection;
@@ -1328,6 +1329,10 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             return;
         }
 
+        // Apply and history replace the machine object. Update a compatible session before the
+        // posted tree refresh so the controls and evaluator immediately use the same applied edit.
+        _previewRefreshPending |= !UpdateAppliedMachinePreview();
+
         if (_refreshPending)
             return;
 
@@ -1335,6 +1340,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         BeginInvoke(() =>
         {
+            bool refreshPreview = _previewRefreshPending;
+            _previewRefreshPending = false;
             _refreshPending = false;
 
             if (!IsDisposed)
@@ -1376,7 +1383,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 _historyFrames = frames;
                 RefreshFrameList();
                 _properties.Refresh();
-                RefreshPreview();
+
+                if (refreshPreview)
+                    RefreshPreview();
 
                 if (_previewSession is null && Definition.Frames.Count == 0)
                 {
