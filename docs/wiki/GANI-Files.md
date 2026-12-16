@@ -1,4 +1,4 @@
-GANI stores reusable tile animation cycles and optional sprite state-machine definitions.
+**Animations & State Machines** is Gondwana’s `.gani` format. A file can contain animation cycles, sprite state machines, or both. Tiles play cycles directly. Sprites can play cycles directly or bind a state machine that selects cycles as their state changes.
 
 Game code accesses this serializer through `Engine.Instance.Serializers.Animations`.
 The direct `.Instance` examples below also support independent authoring tools without
@@ -43,7 +43,7 @@ for comparison semantics, physical resolution, and loading order.
 
 ## Definition documents and logical members
 
-One physical `.gani` file contains a document object with a `Definitions` array.
+One physical `.gani` file holds animation cycles in `Definitions` and can also hold sprite state machines in `StateMachines`. A machine-only document can reference cycles from another GANI.
 Every member has a unique, non-empty `Key`; animation identity comparison is case-insensitive.
 The document location (loose path, or GAF path plus typed entry name) is independent
 of that logical identity.
@@ -191,7 +191,7 @@ A GANI file does **not** store per-object playback state such as:
 
 Those remain runtime concerns.
 
-A GANI definition corresponds to one reusable registered `Cycle`.
+Each animation definition corresponds to one reusable `Cycle`. Each state-machine definition describes a reusable `AnimationStateMachine`. A bound sprite maintains its own current state and parameter values.
 
 ---
 
@@ -582,7 +582,7 @@ Provenance describes the definition's origin. The animation's runtime identity i
 
 GANI supports both programmatic runtime persistence and authoring workflows.
 
-The animation editor works against `AnimationDefinition`:
+The **Animations & State Machines** editor uses `AnimationDefinition` for cycles and `AnimationStateMachineDefinition` for machines. The **Animations** pane shows the cycles in the file.
 
 ```text
 Animation
@@ -645,7 +645,7 @@ The WinForms GANI editor persists loose and packed GTS dependencies in `Tileshee
 
 Saving or **Save As** rebases loose dependency and archive paths relative to the new GANI location when both files are on the same filesystem root, preserving exact entry and logical member identities.
 
-Gondwana Studio and the standalone WinForms animation tool share the same animation editor.
+Gondwana Studio and the standalone **Animations & State Machines** tool share the same editor.
 
 ---
 

@@ -59,7 +59,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     [
         ("gaf", "Asset file / GAF…"),
         ("gts", "Tilesheet / GTS"),
-        ("gani", "Animation / GANI"),
+        ("gani", $"{ToolingBranding.GaniMenuText} / GANI"),
         ("gsnd", "Sound / GSND"),
         ("gscn", "Scene / GSCN"),
         ("gspr", "Sprite / GSPR")
@@ -722,7 +722,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         Add(
             _view,
-            $"Show all {active.Document.Kind} panes",
+            $"Show all {active.Document.DisplayKind.Replace("&", "&&")} panes",
             Keys.None,
             active.Document.ShowAllPanes);
 
@@ -1292,7 +1292,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     {
         using var dialog = new SaveFileDialog
         {
-            Filter = model.Kind == "asset" ? "Asset files|*.gaf;*.zip" : $"Gondwana {model.Kind}|*.{model.Extension}",
+            Filter = model.Kind switch
+            {
+                "asset" => "Asset files|*.gaf;*.zip",
+                "animation" => ToolingBranding.GaniFileFilter,
+                _ => $"Gondwana {model.Kind}|*.{model.Extension}"
+            },
             DefaultExt = model.Extension,
             AddExtension = true,
             InitialDirectory = model.Location is { } location

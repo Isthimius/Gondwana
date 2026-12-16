@@ -1,11 +1,11 @@
-# Gondwana Animations (WinForms)
+# Gondwana Animations & State Machines (WinForms)
 
 The standalone shell opens loose definition documents. To open and save a definition
 inside a GAF, use [Gondwana Studio](../Gondwana.Tooling.Studio.WinForms/README.md#editing-packed-definitions),
 which hosts this same editor. Packed documents retain all logical members and their
 source references; Save updates the typed archive entry, while Save As adopts a loose copy.
 
-Standalone .NET 10 Windows editor for Gondwana `.gani` animation definitions.
+The .NET 10 Windows editor opens `.gani` files containing animation cycles, sprite state machines, or both. Tiles play cycles directly. Sprites can play cycles directly or bind a state machine.
 
 Run from the repository root:
 
@@ -15,9 +15,7 @@ dotnet run --project Tooling/Studio/Gondwana.Tooling.Studio.Animations.WinForms 
 
 ## Design
 
-The editor is definition-driven. It edits `AnimationDefinition` directly and never
-boots a `GameHost`, creates a runtime `Animator`, or serializes runtime playback
-state.
+The editor works directly with `AnimationDefinition` for cycles and `AnimationStateMachineDefinition` for sprite state machines. Preview runs independently of a game host.
 
 `AnimationEditorControl` is a public, hostable WinForms surface. The standalone
 application places that control inside a DockPanelSuite document, and Gondwana Studio already hosts the same editor surface without depending on the standalone `MainForm`.

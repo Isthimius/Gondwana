@@ -167,7 +167,7 @@ public sealed partial class CompositionTests
     [Theory]
     [InlineData("gaf", "Add New Asset File")]
     [InlineData("gts", "Add New Tilesheet")]
-    [InlineData("gani", "Add New Animation")]
+    [InlineData("gani", "Add New Animations && State Machines File")]
     [InlineData("gscn", "Add New Scene")]
     [InlineData("gspr", "Add New Sprite")]
     [InlineData("gsnd", "Add New Sound")]

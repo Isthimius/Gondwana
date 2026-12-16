@@ -10,7 +10,7 @@ The standalone editors are not reduced copies of Gondwana Studio. Their reusable
 | --- | --- | --- |
 | GAF / ZIP | `Gondwana.Tooling.Studio.Assets.WinForms` | Create and manage typed asset containers. |
 | GTS | `Gondwana.Tooling.Studio.Tilesheets.WinForms` | Author tilesheets, regions, frames, collision metadata, and image sources. |
-| GANI | `Gondwana.Tooling.Studio.Animations.WinForms` | Author animation definitions and GTS-backed frame sequences. |
+| GANI | `Gondwana.Tooling.Studio.Animations.WinForms` | Use **Animations & State Machines** to author GTS-backed cycles for tiles and sprites, and to edit and preview sprite state machines. |
 | GSND | `Gondwana.Tooling.Studio.Audio.WinForms` | Author portable sound definitions and source metadata. |
 | GSCN | `Gondwana.Tooling.Studio.Scenes.WinForms` | Author scenes, SceneLayers, sparse tile placements, GTS/GANI sources, and scene preview. |
 | GSPR | `Gondwana.Tooling.Studio.Sprites.WinForms` | Author reusable sprite templates with artwork and animation references. |
@@ -58,7 +58,7 @@ Use the corresponding format pages for serialization and runtime semantics:
 
 - [[Assets Files]]
 - [[.gts Files|GTS-Files]]
-- [[.gani Files|GANI-Files]]
+- [[Animations & State Machines (.gani)|GANI-Files]]
 - [[.gsnd Files|GSND-Files]]
 - [[.gscn Files|GSCN-Files]]
 - [[.gspr Files|GSPR-Files]]
@@ -74,7 +74,7 @@ Editor-specific behavior remains with the editor. Examples include:
 - GAF entry import/export/filtering and password-protected containers;
 - GTS image and packed-image browsing, plus a selected-frame **Preview** pane with
   independent zoom and frame, padding, overhang, and collision overlay controls;
-- GANI GTS source browsing and animation preview;
+- GANI tilesheet browsing, cycle playback, and sprite state-machine preview
 - GSND portable audio-source editing without requiring a backend just to edit;
 - GSCN scene/layer editing, GTS/GANI source browsing, sparse tile editing, and definition-driven preview;
 - GSPR has Template preview, Tilesheets, Animations, Properties and Validation panes, with definition management in the outer toolbar. Sources belong to the selected definition. Assign AnimationKey through Properties and place saved templates using the preview toolbar's Drag template handle. Preview overlays share the GTS legend and color preferences. The GSCN editor owns layer placements and their overrides.

@@ -5,7 +5,7 @@ It brings the standalone editors together in one dockable, multi-document interf
 
 - **Assets:** `.gaf` and `.zip` containers
 - **Tilesheets:** `.gts`
-- **Animations:** `.gani`
+- **Animations & State Machines** (`.gani`)
 - **Sound:** `.gsnd`
 - **Scenes:** `.gscn`
 - **Sprites:** `.gspr`

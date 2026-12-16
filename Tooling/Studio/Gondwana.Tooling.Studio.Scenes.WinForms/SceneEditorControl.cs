@@ -1056,7 +1056,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "Gondwana animations|*.gani",
+            Filter = ToolingBranding.GaniFileFilter,
             Multiselect = true,
             InitialDirectory = Document.BaseDirectory
         };

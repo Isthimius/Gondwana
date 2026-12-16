@@ -7,7 +7,7 @@ lifecycle; managers and registries own live resources; applications own gameplay
 | --- | --- | --- |
 | GAF | Typed asset archive, including media and definitions | `AssetsFile` creation, loading, entry streams, and saving |
 | GTS | Tilesheet media and region layout | `TilesheetDefinitionSerializer`, `TilesheetRegistry` |
-| GANI | Animation cycles, frame timing, and optional sprite state machines | `AnimationDefinitionSerializer` |
+| GANI | Animations & State Machines (cycles for tiles and sprites, state machines for sprites) | `AnimationDefinitionSerializer` |
 | GSCN | Scene layers, tiles, and collision definitions | `SceneDefinitionSerializer` |
 | GSPR | Reusable sprite template defaults, artwork, animation and collisions | `SpriteDefinitionSerializer` |
 | GSND | Audio sources and portable playback settings | `AudioDefinitionSerializer`, `AudioResourceManager` |

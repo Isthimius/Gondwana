@@ -9,6 +9,7 @@ using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Assets.WinForms;
 using Gondwana.Tooling.Studio.Scenes.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Sprites.WinForms;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
@@ -78,7 +79,8 @@ internal sealed class StudioDocument : IDisposable
             ? System.IO.Path.GetFileName(path)
             : $"Untitled.{Extension}";
 
-    internal string Tooltip => Location?.ToString() ?? $"Unsaved {Kind}";
+    internal string DisplayKind => Kind == "animation" ? ToolingBranding.GaniDisplayName : Kind;
+    internal string Tooltip => Location?.ToString() ?? $"Unsaved {DisplayKind}";
 
     internal static AssetTypes TypeFor(string format) => format switch
     {

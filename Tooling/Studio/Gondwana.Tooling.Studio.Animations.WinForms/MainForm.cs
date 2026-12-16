@@ -47,7 +47,7 @@ internal sealed partial class MainForm : Form
     {
         Icon = ToolingBranding.CreateIcon();
         ReportSessionError = message => WorkspaceSessionController.ShowPersistenceError(this, message);
-        Text = "Gondwana Animations — GANI editor";
+        Text = $"Gondwana {ToolingBranding.GaniDisplayName} — GANI editor";
         Size = new Size(1450, 900);
         MinimumSize = new Size(900, 600);
         StartPosition = FormStartPosition.CenterScreen;
@@ -486,7 +486,7 @@ internal sealed partial class MainForm : Form
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "Gondwana animations|*.gani",
+            Filter = ToolingBranding.GaniFileFilter,
             Multiselect = true,
             InitialDirectory = _directory
         };
@@ -624,7 +624,7 @@ internal sealed partial class MainForm : Form
             {
                 using var dialog = new SaveFileDialog
                 {
-                    Filter = "Gondwana animations|*.gani",
+                    Filter = ToolingBranding.GaniFileFilter,
                     DefaultExt = "gani",
                     AddExtension = true,
                     InitialDirectory =

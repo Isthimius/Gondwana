@@ -185,7 +185,7 @@ public sealed partial class AnimationEditorControl
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = "Gondwana animations|*.gani",
+            Filter = ToolingBranding.GaniFileFilter,
             Multiselect = true,
             InitialDirectory = Document.BaseDirectory
         };

@@ -476,7 +476,7 @@ public sealed partial class CompositionTests
         Assert.Equal(
             new[]
             {
-                "Assets (.gaf)", "Tilesheets (.gts)", "Animations (.gani)", "Scenes (.gscn)", "Sprites (.gspr)",
+                "Assets (.gaf)", "Tilesheets (.gts)", "Animations & State Machines (.gani)", "Scenes (.gscn)", "Sprites (.gspr)",
                 "Sound (.gsnd)", "Misc"
             },
             root.Nodes.Cast<TreeNode>().Select(node => node.Text));

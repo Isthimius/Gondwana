@@ -13,7 +13,7 @@ internal static class StudioFileTypeIcons
     [
         ("gaf", "Assets (.gaf)", "A", Color.Goldenrod),
         ("gts", "Tilesheets (.gts)", "T", Color.DodgerBlue),
-        ("gani", "Animations (.gani)", "▶", Color.MediumOrchid),
+        ("gani", $"{ToolingBranding.GaniDisplayName} (.gani)", "▶", Color.MediumOrchid),
         ("gscn", "Scenes (.gscn)", "S", Color.SeaGreen),
         ("gspr", "Sprites (.gspr)", "◆", Color.Coral),
         ("gsnd", "Sound (.gsnd)", "♪", Color.Teal),
