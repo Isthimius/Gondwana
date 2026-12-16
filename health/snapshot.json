@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-15T23:41:38+00:00",
+  "collected_at": "2026-12-16T00:49:50+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -880,12 +880,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "passed",
           "count": 1,
@@ -1055,6 +1049,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -1249,12 +1249,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "passed",
           "count": 1,
@@ -1424,6 +1418,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -1775,12 +1775,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "passed",
           "count": 1,
@@ -1952,6 +1946,12 @@
           "date": "2026-12-15",
           "status": "passed",
           "count": 1,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -2090,12 +2090,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -2265,6 +2259,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -2381,12 +2381,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -2556,6 +2550,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -3271,12 +3271,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 3,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -3449,6 +3443,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": [
@@ -3477,12 +3477,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -3652,6 +3646,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -3673,12 +3673,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -3848,6 +3842,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -3869,12 +3869,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -4044,6 +4038,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -4065,12 +4065,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -4240,6 +4234,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -4261,12 +4261,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -4436,6 +4430,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -4777,12 +4777,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 4,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -4955,6 +4949,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -5121,12 +5121,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
         {
           "date": "2026-11-17",
           "status": "no-run",
@@ -5300,6 +5294,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -5412,12 +5412,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
         {
           "date": "2026-11-17",
           "status": "no-run",
@@ -5591,6 +5585,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -5733,12 +5733,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
         {
           "date": "2026-11-17",
           "status": "no-run",
@@ -5912,6 +5906,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -6050,12 +6050,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
         {
           "date": "2026-11-17",
           "status": "no-run",
@@ -6229,6 +6223,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -6242,20 +6242,20 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 49667975658,
+        "id": 49676481061,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-15T22:53:22Z",
-        "updated_at": "2026-12-15T22:54:13Z",
-        "sha": "5aaab023a265",
-        "duration_seconds": 51,
+        "created_at": "2026-12-15T23:43:05Z",
+        "updated_at": "2026-12-15T23:43:50Z",
+        "sha": "65ea7f477482",
+        "duration_seconds": 45,
         "status": "passed",
         "jobs": [
           {
-            "id": 152984126721,
+            "id": 153014139757,
             "name": "build",
             "status": "passed",
-            "check_id": 152984126721,
+            "check_id": 153014139757,
             "duration_seconds": 17,
             "steps": [
               {
@@ -6280,7 +6280,7 @@
                 "name": "Post Checkout",
                 "number": 6,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               },
               {
                 "name": "Complete job",
@@ -6291,23 +6291,23 @@
             ]
           },
           {
-            "id": 152984340387,
-            "name": "report-build-status",
+            "id": 153014326599,
+            "name": "deploy",
             "status": "passed",
-            "check_id": 152984340387,
-            "duration_seconds": 8,
+            "check_id": 153014326599,
+            "duration_seconds": 17,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 1
               },
               {
-                "name": "Report Build Status",
+                "name": "Deploy to GitHub Pages",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 4
+                "duration_seconds": 14
               },
               {
                 "name": "Complete job",
@@ -6318,23 +6318,23 @@
             ]
           },
           {
-            "id": 152984340400,
-            "name": "deploy",
+            "id": 153014326627,
+            "name": "report-build-status",
             "status": "passed",
-            "check_id": 152984340400,
-            "duration_seconds": 22,
+            "check_id": 153014326627,
+            "duration_seconds": 4,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 2
+                "duration_seconds": 1
               },
               {
-                "name": "Deploy to GitHub Pages",
+                "name": "Report Build Status",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 18
+                "duration_seconds": 1
               },
               {
                 "name": "Complete job",
@@ -6349,7 +6349,7 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 152984126721,
+              "id": 153014139757,
               "annotations_complete": true,
               "warning_annotations": 1,
               "failure_annotations": 0,
@@ -6374,7 +6374,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 152984340387,
+              "id": 153014326599,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6386,7 +6386,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 152984340400,
+              "id": 153014326627,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6415,23 +6415,17 @@
         }
       },
       "last_success": {
-        "id": 49667975658,
+        "id": 49676481061,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-15T22:53:22Z",
-        "updated_at": "2026-12-15T22:54:13Z",
-        "sha": "5aaab023a265",
-        "duration_seconds": 51
+        "created_at": "2026-12-15T23:43:05Z",
+        "updated_at": "2026-12-15T23:43:50Z",
+        "sha": "65ea7f477482",
+        "duration_seconds": 45
       },
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "warning",
-          "count": 2,
-          "partial": false
-        },
         {
           "date": "2026-11-17",
           "status": "no-run",
@@ -6603,11 +6597,26 @@
         {
           "date": "2026-12-15",
           "status": "warning",
-          "count": 26,
+          "count": 28,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
       "recent_failures": [
+        {
+          "id": 49676478294,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-15T23:43:04Z",
+          "updated_at": "2026-12-15T23:43:08Z",
+          "sha": "65ea7f477482",
+          "duration_seconds": 4
+        },
         {
           "id": 49667969231,
           "attempt": 1,
@@ -6625,15 +6634,6 @@
           "updated_at": "2026-12-15T22:43:14Z",
           "sha": "b33fb695931f",
           "duration_seconds": 3
-        },
-        {
-          "id": 49654742633,
-          "attempt": 1,
-          "event": "dynamic",
-          "created_at": "2026-12-15T21:43:17Z",
-          "updated_at": "2026-12-15T21:43:22Z",
-          "sha": "a06fff1cb356",
-          "duration_seconds": 5
         }
       ]
     },
@@ -6739,12 +6739,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 4,
-          "partial": false
-        },
         {
           "date": "2026-11-17",
           "status": "no-run",
@@ -6915,6 +6909,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -7025,12 +7025,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 4,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -7200,6 +7194,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -7338,12 +7338,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 4,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -7513,6 +7507,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -7623,12 +7623,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 4,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -7801,6 +7795,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -7814,63 +7814,336 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 49664554185,
-        "attempt": 2,
+        "id": 49677957487,
+        "attempt": 1,
         "event": "pull_request",
-        "created_at": "2026-12-15T22:34:26Z",
-        "updated_at": "2026-12-15T22:57:03Z",
-        "sha": "b4628c4a676e",
-        "duration_seconds": 289,
+        "created_at": "2026-12-15T23:52:14Z",
+        "updated_at": "2026-12-16T00:06:29Z",
+        "sha": "8b9bb5e56c33",
+        "duration_seconds": 855,
         "status": "passed",
         "jobs": [
           {
-            "id": 152983403640,
-            "name": "blazor-consumer",
+            "id": 153019279321,
+            "name": "build",
             "status": "passed",
-            "check_id": 152983403640,
-            "duration_seconds": 282,
+            "check_id": 153019279321,
+            "duration_seconds": 498,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 3
+                "duration_seconds": 2
+              },
+              {
+                "name": "Checkout",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 8
+              },
+              {
+                "name": "Setup .NET",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 8
+              },
+              {
+                "name": "Install .NET 10 WebAssembly workload",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 27
+              },
+              {
+                "name": "Restore workloads",
+                "number": 5,
+                "status": "passed",
+                "duration_seconds": 22
+              },
+              {
+                "name": "Restore",
+                "number": 6,
+                "status": "passed",
+                "duration_seconds": 21
+              },
+              {
+                "name": "Verify formatting",
+                "number": 7,
+                "status": "passed",
+                "duration_seconds": 46
+              },
+              {
+                "name": "Verify dead-code and using cleanup",
+                "number": 8,
+                "status": "passed",
+                "duration_seconds": 70
+              },
+              {
+                "name": "Build",
+                "number": 9,
+                "status": "passed",
+                "duration_seconds": 241
+              },
+              {
+                "name": "Gondwana.Tests unit tests",
+                "number": 10,
+                "status": "passed",
+                "duration_seconds": 48
+              },
+              {
+                "name": "Setup Node for browser presentation tests",
+                "number": 11,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Browser helper tests",
+                "number": 12,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Report repository health test counts",
+                "number": 13,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Setup Node for browser presentation tests",
+                "number": 24,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Setup .NET",
+                "number": 25,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Checkout",
+                "number": 26,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Complete job",
+                "number": 27,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 153019279594,
+            "name": "changes",
+            "status": "passed",
+            "check_id": 153019279594,
+            "duration_seconds": 17,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 1
               },
               {
                 "name": "Run actions/checkout@v4",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 12
+                "duration_seconds": 11
+              },
+              {
+                "name": "Run dorny/paths-filter@v3",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "number": 6,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Complete job",
+                "number": 7,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 153019462425,
+            "name": "winforms-editor-tests",
+            "status": "passed",
+            "check_id": 153019462425,
+            "duration_seconds": 831,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 17
               },
               {
                 "name": "Run actions/setup-dotnet@v4",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 10
+                "duration_seconds": 32
+              },
+              {
+                "name": "Select affected WinForms editor suites",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Restore tooling test projects",
+                "number": 5,
+                "status": "passed",
+                "duration_seconds": 51
+              },
+              {
+                "name": "Build tooling test projects",
+                "number": 6,
+                "status": "passed",
+                "duration_seconds": 85
+              },
+              {
+                "name": "Tilesheet WinForms editor interaction tests",
+                "number": 7,
+                "status": "passed",
+                "duration_seconds": 37
+              },
+              {
+                "name": "Animation WinForms editor interaction tests",
+                "number": 8,
+                "status": "passed",
+                "duration_seconds": 23
+              },
+              {
+                "name": "Audio WinForms editor interaction tests",
+                "number": 9,
+                "status": "passed",
+                "duration_seconds": 3
+              },
+              {
+                "name": "Scene WinForms editor interaction tests",
+                "number": 10,
+                "status": "passed",
+                "duration_seconds": 144
+              },
+              {
+                "name": "Sprite WinForms editor interaction tests",
+                "number": 11,
+                "status": "passed",
+                "duration_seconds": 32
+              },
+              {
+                "name": "Scene Viewer runtime loading and camera tests",
+                "number": 12,
+                "status": "passed",
+                "duration_seconds": 4
+              },
+              {
+                "name": "Studio WinForms composition tests",
+                "number": 13,
+                "status": "passed",
+                "duration_seconds": 310
+              },
+              {
+                "name": "Validate bundled Studio CLI on Windows",
+                "number": 14,
+                "status": "passed",
+                "duration_seconds": 81
+              },
+              {
+                "name": "Tooling importer tests",
+                "number": 15,
+                "status": "passed",
+                "duration_seconds": 4
+              },
+              {
+                "name": "Report repository health test counts",
+                "number": 16,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Run actions/setup-dotnet@v4",
+                "number": 31,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "number": 32,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Complete job",
+                "number": 33,
+                "status": "passed",
+                "duration_seconds": 1
+              }
+            ]
+          },
+          {
+            "id": 153019462454,
+            "name": "blazor-consumer",
+            "status": "passed",
+            "check_id": 153019462454,
+            "duration_seconds": 288,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 9
+              },
+              {
+                "name": "Run actions/setup-dotnet@v4",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 12
               },
               {
                 "name": "Run actions/setup-node@v4",
                 "number": 4,
                 "status": "passed",
-                "duration_seconds": 4
+                "duration_seconds": 1
               },
               {
                 "name": "Install .NET 10 WebAssembly workload",
                 "number": 5,
                 "status": "passed",
-                "duration_seconds": 18
+                "duration_seconds": 14
               },
               {
                 "name": "Install Chromium system dependencies",
                 "number": 6,
                 "status": "passed",
-                "duration_seconds": 37
+                "duration_seconds": 17
               },
               {
                 "name": "Pack, generate and test Blazor NuGet consumer",
                 "number": 7,
                 "status": "passed",
-                "duration_seconds": 193
+                "duration_seconds": 231
               },
               {
                 "name": "Upload consumer diagnostics",
@@ -7905,315 +8178,36 @@
             ]
           },
           {
-            "id": 152983405423,
-            "name": "build",
-            "status": "passed",
-            "check_id": 152983405423,
-            "duration_seconds": 475,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Checkout",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 9
-              },
-              {
-                "name": "Setup .NET",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 7
-              },
-              {
-                "name": "Install .NET 10 WebAssembly workload",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 21
-              },
-              {
-                "name": "Restore workloads",
-                "number": 5,
-                "status": "passed",
-                "duration_seconds": 21
-              },
-              {
-                "name": "Restore",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 17
-              },
-              {
-                "name": "Verify formatting",
-                "number": 7,
-                "status": "passed",
-                "duration_seconds": 53
-              },
-              {
-                "name": "Verify dead-code and using cleanup",
-                "number": 8,
-                "status": "passed",
-                "duration_seconds": 81
-              },
-              {
-                "name": "Build",
-                "number": 9,
-                "status": "passed",
-                "duration_seconds": 205
-              },
-              {
-                "name": "Gondwana.Tests unit tests",
-                "number": 10,
-                "status": "passed",
-                "duration_seconds": 52
-              },
-              {
-                "name": "Setup Node for browser presentation tests",
-                "number": 11,
-                "status": "passed",
-                "duration_seconds": 3
-              },
-              {
-                "name": "Browser helper tests",
-                "number": 12,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Report repository health test counts",
-                "number": 13,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Setup Node for browser presentation tests",
-                "number": 24,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Setup .NET",
-                "number": 25,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Checkout",
-                "number": 26,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Complete job",
-                "number": 27,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 152983405965,
+            "id": 153019465253,
             "name": "changelog-tests",
             "status": "skipped",
-            "check_id": 152983405965,
+            "check_id": 153019465253,
             "duration_seconds": 0,
             "steps": []
           },
           {
-            "id": 152983406034,
-            "name": "winforms-editor-tests",
-            "status": "passed",
-            "check_id": 152983406034,
-            "duration_seconds": 998,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 2
-              },
-              {
-                "name": "Run actions/checkout@v4",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 15
-              },
-              {
-                "name": "Run actions/setup-dotnet@v4",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 32
-              },
-              {
-                "name": "Select affected WinForms editor suites",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Restore tooling test projects",
-                "number": 5,
-                "status": "passed",
-                "duration_seconds": 41
-              },
-              {
-                "name": "Build tooling test projects",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 93
-              },
-              {
-                "name": "Tilesheet WinForms editor interaction tests",
-                "number": 7,
-                "status": "passed",
-                "duration_seconds": 48
-              },
-              {
-                "name": "Animation WinForms editor interaction tests",
-                "number": 8,
-                "status": "passed",
-                "duration_seconds": 30
-              },
-              {
-                "name": "Audio WinForms editor interaction tests",
-                "number": 9,
-                "status": "passed",
-                "duration_seconds": 4
-              },
-              {
-                "name": "Scene WinForms editor interaction tests",
-                "number": 10,
-                "status": "passed",
-                "duration_seconds": 185
-              },
-              {
-                "name": "Sprite WinForms editor interaction tests",
-                "number": 11,
-                "status": "passed",
-                "duration_seconds": 36
-              },
-              {
-                "name": "Scene Viewer runtime loading and camera tests",
-                "number": 12,
-                "status": "passed",
-                "duration_seconds": 4
-              },
-              {
-                "name": "Studio WinForms composition tests",
-                "number": 13,
-                "status": "passed",
-                "duration_seconds": 379
-              },
-              {
-                "name": "Validate bundled Studio CLI on Windows",
-                "number": 14,
-                "status": "passed",
-                "duration_seconds": 118
-              },
-              {
-                "name": "Tooling importer tests",
-                "number": 15,
-                "status": "passed",
-                "duration_seconds": 5
-              },
-              {
-                "name": "Report repository health test counts",
-                "number": 16,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Run actions/setup-dotnet@v4",
-                "number": 31,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Run actions/checkout@v4",
-                "number": 32,
-                "status": "passed",
-                "duration_seconds": 3
-              },
-              {
-                "name": "Complete job",
-                "number": 33,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 152983406608,
+            "id": 153019465838,
             "name": "demo-tests",
             "status": "skipped",
-            "check_id": 152983406608,
+            "check_id": 153019465838,
             "duration_seconds": 0,
             "steps": []
-          },
-          {
-            "id": 152983474560,
-            "name": "changes",
-            "status": "passed",
-            "check_id": 152983474560,
-            "duration_seconds": 14,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Run actions/checkout@v4",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 9
-              },
-              {
-                "name": "Run dorny/paths-filter@v3",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Run actions/checkout@v4",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Complete job",
-                "number": 7,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
           }
         ],
         "jobs_complete": true
       },
       "last_success": {
-        "id": 49664554185,
-        "attempt": 2,
+        "id": 49677957487,
+        "attempt": 1,
         "event": "pull_request",
-        "created_at": "2026-12-15T22:34:26Z",
-        "updated_at": "2026-12-15T22:57:03Z",
-        "sha": "b4628c4a676e",
-        "duration_seconds": 289
+        "created_at": "2026-12-15T23:52:14Z",
+        "updated_at": "2026-12-16T00:06:29Z",
+        "sha": "8b9bb5e56c33",
+        "duration_seconds": 855
       },
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "unknown",
-          "count": 0,
-          "partial": true
-        },
         {
           "date": "2026-11-17",
           "status": "unknown",
@@ -8241,7 +8235,7 @@
         {
           "date": "2026-11-21",
           "status": "failed",
-          "count": 48,
+          "count": 47,
           "partial": true
         },
         {
@@ -8385,7 +8379,13 @@
         {
           "date": "2026-12-15",
           "status": "failed",
-          "count": 27,
+          "count": 28,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -8428,21 +8428,21 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 49664549719,
+        "id": 49677954223,
         "attempt": 1,
         "event": "pull_request_target",
-        "created_at": "2026-12-15T22:34:24Z",
-        "updated_at": "2026-12-15T22:34:34Z",
-        "sha": "b4628c4a676e",
-        "duration_seconds": 10,
+        "created_at": "2026-12-15T23:52:13Z",
+        "updated_at": "2026-12-15T23:52:24Z",
+        "sha": "8b9bb5e56c33",
+        "duration_seconds": 11,
         "status": "passed",
         "jobs": [
           {
-            "id": 152971941251,
+            "id": 153019268484,
             "name": "label",
             "status": "passed",
-            "check_id": 152971941251,
-            "duration_seconds": 5,
+            "check_id": 153019268484,
+            "duration_seconds": 7,
             "steps": [
               {
                 "name": "Set up job",
@@ -8468,23 +8468,17 @@
         "jobs_complete": true
       },
       "last_success": {
-        "id": 49664549719,
+        "id": 49677954223,
         "attempt": 1,
         "event": "pull_request_target",
-        "created_at": "2026-12-15T22:34:24Z",
-        "updated_at": "2026-12-15T22:34:34Z",
-        "sha": "b4628c4a676e",
-        "duration_seconds": 10
+        "created_at": "2026-12-15T23:52:13Z",
+        "updated_at": "2026-12-15T23:52:24Z",
+        "sha": "8b9bb5e56c33",
+        "duration_seconds": 11
       },
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "unknown",
-          "count": 0,
-          "partial": true
-        },
         {
           "date": "2026-11-17",
           "status": "unknown",
@@ -8524,20 +8518,20 @@
         {
           "date": "2026-11-23",
           "status": "unknown",
-          "count": 1,
+          "count": 0,
           "partial": true
         },
         {
           "date": "2026-11-24",
-          "status": "no-run",
+          "status": "unknown",
           "count": 0,
-          "partial": false
+          "partial": true
         },
         {
           "date": "2026-11-25",
-          "status": "passed",
+          "status": "unknown",
           "count": 20,
-          "partial": false
+          "partial": true
         },
         {
           "date": "2026-11-26",
@@ -8656,7 +8650,13 @@
         {
           "date": "2026-12-15",
           "status": "passed",
-          "count": 31,
+          "count": 32,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -8699,27 +8699,27 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 49664550495,
+        "id": 49677953976,
         "attempt": 1,
         "event": "pull_request_target",
-        "created_at": "2026-12-15T22:34:24Z",
-        "updated_at": "2026-12-15T22:34:31Z",
-        "sha": "b4628c4a676e",
-        "duration_seconds": 7,
+        "created_at": "2026-12-15T23:52:13Z",
+        "updated_at": "2026-12-15T23:52:19Z",
+        "sha": "8b9bb5e56c33",
+        "duration_seconds": 6,
         "status": "passed",
         "jobs": [
           {
-            "id": 152971943545,
+            "id": 153019266734,
             "name": "format-title",
             "status": "passed",
-            "check_id": 152971943545,
+            "check_id": 153019266734,
             "duration_seconds": 2,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 1
               },
               {
                 "name": "Inspect current PR state",
@@ -8766,10 +8766,10 @@
             ]
           },
           {
-            "id": 152972007058,
+            "id": 153019318354,
             "name": "update-pr",
             "status": "skipped",
-            "check_id": 152972007058,
+            "check_id": 153019318354,
             "duration_seconds": 0,
             "steps": []
           }
@@ -8777,23 +8777,17 @@
         "jobs_complete": true
       },
       "last_success": {
-        "id": 49664550495,
+        "id": 49677953976,
         "attempt": 1,
         "event": "pull_request_target",
-        "created_at": "2026-12-15T22:34:24Z",
-        "updated_at": "2026-12-15T22:34:31Z",
-        "sha": "b4628c4a676e",
-        "duration_seconds": 7
+        "created_at": "2026-12-15T23:52:13Z",
+        "updated_at": "2026-12-15T23:52:19Z",
+        "sha": "8b9bb5e56c33",
+        "duration_seconds": 6
       },
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "unknown",
-          "count": 0,
-          "partial": true
-        },
         {
           "date": "2026-11-17",
           "status": "unknown",
@@ -8833,7 +8827,7 @@
         {
           "date": "2026-11-23",
           "status": "unknown",
-          "count": 14,
+          "count": 13,
           "partial": true
         },
         {
@@ -8965,7 +8959,13 @@
         {
           "date": "2026-12-15",
           "status": "passed",
-          "count": 31,
+          "count": 32,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -9079,12 +9079,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
         {
           "date": "2026-11-17",
           "status": "no-run",
@@ -9258,6 +9252,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -9356,12 +9356,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
         {
           "date": "2026-11-17",
           "status": "no-run",
@@ -9535,6 +9529,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -9548,21 +9548,21 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 49664545945,
+        "id": 49677951237,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-15T22:34:23Z",
-        "updated_at": "2026-12-15T22:40:54Z",
-        "sha": "b4628c4a676e",
-        "duration_seconds": 391,
+        "created_at": "2026-12-15T23:52:11Z",
+        "updated_at": "2026-12-15T23:58:40Z",
+        "sha": "8b9bb5e56c33",
+        "duration_seconds": 389,
         "status": "passed",
         "jobs": [
           {
-            "id": 152971939719,
-            "name": "Analyze (actions)",
+            "id": 153019264214,
+            "name": "Analyze (csharp)",
             "status": "passed",
-            "check_id": 152971939719,
-            "duration_seconds": 38,
+            "check_id": 153019264214,
+            "duration_seconds": 384,
             "steps": [
               {
                 "name": "Set up job",
@@ -9593,6 +9593,231 @@
                 "number": 5,
                 "status": "passed",
                 "duration_seconds": 1
+              },
+              {
+                "name": "Perform CodeQL Analysis",
+                "number": 6,
+                "status": "passed",
+                "duration_seconds": 363
+              },
+              {
+                "name": "Post Perform CodeQL Analysis",
+                "number": 9,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Post Initialize CodeQL",
+                "number": 10,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Setup proxy for registries",
+                "number": 11,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Post Checkout repository",
+                "number": 12,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Complete job",
+                "number": 13,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 153019264720,
+            "name": "Analyze (python)",
+            "status": "passed",
+            "check_id": 153019264720,
+            "duration_seconds": 38,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Checkout repository",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 4
+              },
+              {
+                "name": "Setup proxy for registries",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Initialize CodeQL",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 8
+              },
+              {
+                "name": "Autobuild",
+                "number": 5,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Perform CodeQL Analysis",
+                "number": 6,
+                "status": "passed",
+                "duration_seconds": 21
+              },
+              {
+                "name": "Post Perform CodeQL Analysis",
+                "number": 9,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Initialize CodeQL",
+                "number": 10,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Post Setup proxy for registries",
+                "number": 11,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Checkout repository",
+                "number": 12,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Complete job",
+                "number": 13,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 153019264738,
+            "name": "Analyze (javascript-typescript)",
+            "status": "passed",
+            "check_id": 153019264738,
+            "duration_seconds": 57,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Checkout repository",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 6
+              },
+              {
+                "name": "Setup proxy for registries",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Initialize CodeQL",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 13
+              },
+              {
+                "name": "Autobuild",
+                "number": 5,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Perform CodeQL Analysis",
+                "number": 6,
+                "status": "passed",
+                "duration_seconds": 30
+              },
+              {
+                "name": "Post Perform CodeQL Analysis",
+                "number": 9,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Post Initialize CodeQL",
+                "number": 10,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Setup proxy for registries",
+                "number": 11,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Post Checkout repository",
+                "number": 12,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Complete job",
+                "number": 13,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 153019264767,
+            "name": "Analyze (actions)",
+            "status": "passed",
+            "check_id": 153019264767,
+            "duration_seconds": 42,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 3
+              },
+              {
+                "name": "Checkout repository",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 7
+              },
+              {
+                "name": "Setup proxy for registries",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Initialize CodeQL",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 12
+              },
+              {
+                "name": "Autobuild",
+                "number": 5,
+                "status": "passed",
+                "duration_seconds": 0
               },
               {
                 "name": "Perform CodeQL Analysis",
@@ -9610,238 +9835,13 @@
                 "name": "Post Initialize CodeQL",
                 "number": 10,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               },
               {
                 "name": "Post Setup proxy for registries",
                 "number": 11,
                 "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Checkout repository",
-                "number": 12,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Complete job",
-                "number": 13,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 152971940333,
-            "name": "Analyze (csharp)",
-            "status": "passed",
-            "check_id": 152971940333,
-            "duration_seconds": 386,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
                 "duration_seconds": 1
-              },
-              {
-                "name": "Checkout repository",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 5
-              },
-              {
-                "name": "Setup proxy for registries",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Initialize CodeQL",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 11
-              },
-              {
-                "name": "Autobuild",
-                "number": 5,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Perform CodeQL Analysis",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 362
-              },
-              {
-                "name": "Post Perform CodeQL Analysis",
-                "number": 9,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Initialize CodeQL",
-                "number": 10,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Setup proxy for registries",
-                "number": 11,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Checkout repository",
-                "number": 12,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Complete job",
-                "number": 13,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 152971940356,
-            "name": "Analyze (javascript-typescript)",
-            "status": "passed",
-            "check_id": 152971940356,
-            "duration_seconds": 58,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Checkout repository",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 5
-              },
-              {
-                "name": "Setup proxy for registries",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Initialize CodeQL",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 11
-              },
-              {
-                "name": "Autobuild",
-                "number": 5,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Perform CodeQL Analysis",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 36
-              },
-              {
-                "name": "Post Perform CodeQL Analysis",
-                "number": 9,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Initialize CodeQL",
-                "number": 10,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Setup proxy for registries",
-                "number": 11,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Checkout repository",
-                "number": 12,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Complete job",
-                "number": 13,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 152971940403,
-            "name": "Analyze (python)",
-            "status": "passed",
-            "check_id": 152971940403,
-            "duration_seconds": 44,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Checkout repository",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 5
-              },
-              {
-                "name": "Setup proxy for registries",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Initialize CodeQL",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 10
-              },
-              {
-                "name": "Autobuild",
-                "number": 5,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Perform CodeQL Analysis",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 23
-              },
-              {
-                "name": "Post Perform CodeQL Analysis",
-                "number": 9,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Initialize CodeQL",
-                "number": 10,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Setup proxy for registries",
-                "number": 11,
-                "status": "passed",
-                "duration_seconds": 0
               },
               {
                 "name": "Post Checkout repository",
@@ -9861,23 +9861,17 @@
         "jobs_complete": true
       },
       "last_success": {
-        "id": 49664545945,
+        "id": 49677951237,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-15T22:34:23Z",
-        "updated_at": "2026-12-15T22:40:54Z",
-        "sha": "b4628c4a676e",
-        "duration_seconds": 391
+        "created_at": "2026-12-15T23:52:11Z",
+        "updated_at": "2026-12-15T23:58:40Z",
+        "sha": "8b9bb5e56c33",
+        "duration_seconds": 389
       },
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-16",
-          "status": "unknown",
-          "count": 0,
-          "partial": true
-        },
         {
           "date": "2026-11-17",
           "status": "unknown",
@@ -9935,7 +9929,7 @@
         {
           "date": "2026-11-26",
           "status": "unknown",
-          "count": 1,
+          "count": 0,
           "partial": true
         },
         {
@@ -10049,7 +10043,13 @@
         {
           "date": "2026-12-15",
           "status": "passed",
-          "count": 27,
+          "count": 28,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -10261,12 +10261,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "passed",
-          "count": 3,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -10436,6 +10430,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -10552,12 +10552,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-16",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-17",
           "status": "no-run",
           "count": 0,
@@ -10727,6 +10721,12 @@
         },
         {
           "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -10972,16 +10972,16 @@
       "stream": "pages",
       "kind": "annotations",
       "first_seen": "2026-12-08T22:39:41+00:00",
-      "occurrences": 161,
-      "last_seen": "2026-12-15T23:41:38+00:00",
+      "occurrences": 162,
+      "last_seen": "2026-12-16T00:49:50+00:00",
       "state": "open",
       "label": "GitHub Pages deployment — warning annotations",
-      "evidence": "49667975658:1",
+      "evidence": "49676481061:1",
       "run": {
-        "id": 49667975658,
+        "id": 49676481061,
         "attempt": 1
       },
-      "run_created_at": "2026-12-15T22:53:22Z",
+      "run_created_at": "2026-12-15T23:43:05Z",
       "count": 1,
       "resolved_at": null,
       "recovery_run": null,
