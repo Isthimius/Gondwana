@@ -106,12 +106,15 @@ internal sealed class MachineTransitionEditor : UserControl
         var rows = Rows(_conditions).ToArray();
         var column = (DataGridViewComboBoxColumn)_conditions.Columns[0];
         var names = parameters.Select(p => p.Name).ToArray();
+        bool namesChanged = !previous.Select(p => p.Name).SequenceEqual(names);
+        bool renamedCondition = false;
         _updatingInputs = true;
 
         try
         {
             // Keep both sides of a rename selectable while existing cells move to the new name.
-            column.DataSource = names.Concat(rows.Select(row => Value(row, 0))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (parameterRenames.Count > 0)
+                column.DataSource = names.Concat(rows.Select(row => Value(row, 0))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
             foreach (var row in rows)
             {
@@ -119,7 +122,10 @@ internal sealed class MachineTransitionEditor : UserControl
                 string name = parameterRenames.GetValueOrDefault(authored, authored);
 
                 if (name != authored)
+                {
                     row.Cells[0].Value = name;
+                    renamedCondition = true;
+                }
 
                 var old = previous.FirstOrDefault(p => StringComparer.OrdinalIgnoreCase.Equals(p.Name, authored));
                 var current = parameters.FirstOrDefault(p => StringComparer.OrdinalIgnoreCase.Equals(p.Name, name));
@@ -128,7 +134,12 @@ internal sealed class MachineTransitionEditor : UserControl
                     ConfigureCondition(row);
             }
 
-            column.DataSource = names.Concat(rows.Select(row => Value(row, 0))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (namesChanged || renamedCondition)
+                column.DataSource = names.Concat(rows.Select(row => Value(row, 0))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+            // The Conditions tab can be hidden and have no handle to process a deferred sort.
+            if (renamedCondition)
+                SortRowsByName(_conditions);
         }
         finally
         {

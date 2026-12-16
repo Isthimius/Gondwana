@@ -154,16 +154,7 @@ internal static class MachineEditorFields
             e.Handled = true;
         };
 
-        void Sort()
-        {
-            var current = grid.CurrentCell;
-            grid.Sort(nameColumn, ListSortDirection.Ascending);
-
-            if (current?.DataGridView == grid && grid.CurrentCell != current)
-                grid.CurrentCell = current;
-        }
-
-        Sort();
+        SortRowsByName(grid);
         bool posted = false;
 
         // A name can be committed while WinForms is still validating or creating its row.
@@ -178,7 +169,7 @@ internal static class MachineEditorFields
                 posted = false;
 
                 if (!grid.IsDisposed && !grid.IsCurrentCellInEditMode)
-                    Sort();
+                    SortRowsByName(grid);
             });
         }
 
@@ -190,6 +181,15 @@ internal static class MachineEditorFields
             if (e.ColumnIndex == nameColumn.Index)
                 QueueSort();
         };
+    }
+
+    internal static void SortRowsByName(DataGridView grid)
+    {
+        var current = grid.CurrentCell;
+        grid.Sort(grid.Columns[0], ListSortDirection.Ascending);
+
+        if (current?.DataGridView == grid && grid.CurrentCell != current)
+            grid.CurrentCell = current;
     }
 
     internal static TableLayoutPanel Fields(params (string Label, Control Editor)[] fields)
