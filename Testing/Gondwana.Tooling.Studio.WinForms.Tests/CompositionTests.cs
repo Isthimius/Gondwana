@@ -245,7 +245,11 @@ public sealed partial class CompositionTests
         }
 
         var messages = new List<Exception>();
-        studio.ReportError = messages.Add;
+        studio.ReportError = error =>
+        {
+            Assert.Same(tab, tab.Pane.ActiveContent);
+            messages.Add(error);
+        };
         studio.SavePath = _ => copy;
         bool Save() => AwaitUi(command == "Save All" ? studio.SaveAllDocuments() : studio.SaveDocument(tab, saveAs: command == "Save As"));
         Assert.False(Save());
@@ -254,6 +258,7 @@ public sealed partial class CompositionTests
         Assert.Contains("'idle' to 'die' is duplicated", error.Message);
         Assert.Contains("Remove one copy", error.Message);
         Assert.Contains("State machines", error.Message);
+        Application.DoEvents();
         Assert.Same(tab, studio.ActiveDocument);
         Assert.True(editor.HasPendingEdits);
         Assert.Equal(original, File.ReadAllBytes(path));

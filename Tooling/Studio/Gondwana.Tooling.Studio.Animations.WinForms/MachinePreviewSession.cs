@@ -288,7 +288,21 @@ internal sealed class MachinePreviewSession : IDisposable
         PlayCycle(key);
     }
 
-    private void PlayCycle(string? key)
+    internal bool TryRefreshDisplayedCycle()
+    {
+        if (DisplayedCycle is not { } key || !Cycles.TryGetValue(key, out var clip) ||
+            !ReferenceEquals(clip.Definition, _preview.DisplayedAnimation))
+            return false;
+
+        if (!_transitionClip && _current is not null &&
+            !Same(Machine?.States.FirstOrDefault(state => Same(state.Name, _current))?.AnimationKey, key))
+            return false;
+
+        PlayCycle(key, preservePlayback: true);
+        return true;
+    }
+
+    private void PlayCycle(string? key, bool preservePlayback = false)
     {
         DisplayedCycle = key;
         _status.Text = _current is not null ? $"{_current} · {key ?? "no cycle"}" :
@@ -312,6 +326,12 @@ internal sealed class MachinePreviewSession : IDisposable
                     _sheets[address] = sheet = TilesheetSource.LoadResource(address.Resource, address.Member, _packages);
 
                 _clipSheets.Add(source.Tilesheet, sheet);
+            }
+
+            if (preservePlayback)
+            {
+                _preview.RefreshCycleFrames();
+                return;
             }
 
             _preview.StartCycle(clip.Definition, frame => AnimationEditorControl.ResolveFrameArtwork(

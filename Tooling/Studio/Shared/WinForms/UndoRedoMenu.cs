@@ -150,7 +150,7 @@ public sealed class UndoRedoMenu : IDisposable
             && (redo || text.CanUndo || pendingEditor?.HasPendingEdits != true))
             return false;
 
-        if (focus is ComboBox { DropDownStyle: not ComboBoxStyle.DropDownList } or UpDownBase)
+        if (focus is ComboBox { DropDownStyle: not ComboBoxStyle.DropDownList } or UpDownBase or TreeView { SelectedNode.IsEditing: true })
             return false;
 
         if (history is null)

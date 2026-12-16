@@ -1144,6 +1144,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     if (machineError is not null)
                     {
                         document.Activate();
+                        animation.ShowPane("State machines");
                         ReportError(SaveValidationError.MachineDraft(model.Caption, machineError));
                     }
 

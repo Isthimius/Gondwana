@@ -535,6 +535,15 @@ public sealed partial class AnimationEditorTests
             Assert.All(commands, command => Assert.True(command.Enabled));
             Assert.False(document.IsDirty);
 
+            var inspector = Field<PropertyGrid>(editor, "_sourceProperties");
+            Assert.IsType<AnimationFramePropertyAdapter>(inspector.SelectedObject).DurationSeconds = 0.75;
+            Application.DoEvents();
+            Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
+            Assert.False(canvas.IsPlaying);
+            Assert.Equal(6, canvas.CurrentFrameIndex);
+            Assert.True(inspector.Visible);
+            Assert.Equal(0.75, Assert.IsType<AnimationFramePropertyAdapter>(inspector.SelectedObject).DurationSeconds);
+
             commands.Single(command => command.Text == "Remove").PerformClick();
             Application.DoEvents();
             Assert.DoesNotContain(idleFrames[6], idle.Frames);

@@ -123,6 +123,12 @@ internal sealed class AnimationPreviewControl : Control
         Invalidate();
     }
 
+    internal void RefreshCycleFrames()
+    {
+        _playback.ClampFrameIndex();
+        Invalidate();
+    }
+
     internal void StartCycle(AnimationDefinition definition, Func<AnimationFrameDefinition, FramePreview?> resolver,
         string? captionPrefix, bool play)
     {

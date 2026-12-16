@@ -218,7 +218,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             () => Document.AddDefinition(),
             () => Document.DuplicateDefinition(),
             () => Document.RemoveDefinition(Document.SelectedDefinition),
-            Document.RenameDefinition,
+            RenameSelectedCycle,
             () =>
             {
                 EndPreviewSession();
@@ -667,7 +667,15 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     /// <summary>Moves focus out of the property editor and validates pending control input without saving the document.</summary>
     /// <returns><see langword="true"/> if control validation succeeds and the property editor releases focus; otherwise, <see langword="false"/>.</returns>
-    public bool CommitEdits() => CommitEdits(out _);
+    public bool CommitEdits()
+    {
+        bool committed = CommitEdits(out var machineError);
+
+        if (machineError is not null)
+            ShowPane("State machines");
+
+        return committed;
+    }
 
     /// <summary>Commits pending edits and returns the inline diagnostic when a machine draft fails validation.</summary>
     public bool CommitEdits(out string? machineError)
@@ -684,7 +692,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             return true;
 
         machineError = _machineEditor!.ValidationMessage;
-        ShowPane("State machines");
         return false;
     }
 
@@ -1005,6 +1012,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         SelectDocumentMember(definition);
         RefreshSelectedDefinition();
+    }
+
+    internal void RenameSelectedCycle(string name)
+    {
+        if (!CommitMachineEdits())
+            throw new InvalidDataException($"{_machineEditor!.ValidationMessage}{Environment.NewLine}Cancel Rename and correct the draft in State machines.");
+
+        Document.RenameDefinition(name);
     }
 
     private void SelectDocumentMember(AnimationDefinition definition)

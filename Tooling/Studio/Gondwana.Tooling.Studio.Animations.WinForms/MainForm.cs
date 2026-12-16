@@ -618,7 +618,10 @@ internal sealed partial class MainForm : Form
             if (!editor.Editor.CommitEdits(out var machineError))
             {
                 if (machineError is not null)
+                {
+                    editor.ShowPane("State machines");
                     ShowError(SaveValidationError.MachineDraft(editor.Text.TrimEnd(' ', '*'), machineError));
+                }
 
                 return false;
             }

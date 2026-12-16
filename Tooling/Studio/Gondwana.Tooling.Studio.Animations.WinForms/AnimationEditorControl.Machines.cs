@@ -466,6 +466,10 @@ public sealed partial class AnimationEditorControl
         if (session is not null)
         {
             session.Cycles = cycles;
+
+            if (refresh && session.TryRefreshDisplayedCycle())
+                return;
+
             session.Start(key, state?.Name);
         }
         else

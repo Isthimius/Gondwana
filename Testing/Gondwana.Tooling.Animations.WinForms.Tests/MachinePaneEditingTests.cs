@@ -753,6 +753,47 @@ public sealed partial class AnimationEditorTests
         });
 
     [Fact]
+    public void DefinitionRenamePreservesMachineDraftsAndTreeLabelUndoStaysLocal() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var cycle = document.Definition;
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle", AnimationKey = cycle.Key }]
+            });
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            var state = ((MachineRootNode)tree.Nodes["movement"]!).States.Nodes["idle"]!;
+            tree.SelectedNode = state;
+            tree.Focus();
+            state.BeginEdit();
+            Assert.True(state.IsEditing);
+            Assert.False(UndoRedoMenu.TryShortcut(editor, Keys.Control | Keys.Z, document.History, editor.CommitEdits));
+            Assert.False(UndoRedoMenu.TryShortcut(editor, Keys.Control | Keys.Y, document.History, editor.CommitEdits));
+            Assert.True(state.IsEditing);
+            state.EndEdit(cancel: true);
+
+            var key = Assert.Single(Descendants<TextBox>(editor), box => box.AccessibleName == "Machine key");
+            key.Text = "";
+            var originalName = cycle.Key;
+            var error = Assert.Throws<InvalidDataException>(() => editor.RenameSelectedCycle("new-cycle"));
+            Assert.Contains("State machines", error.Message);
+            Assert.True(editor.HasPendingEdits);
+            Assert.Equal(originalName, cycle.Key);
+            key.Text = "travel";
+            editor.RenameSelectedCycle("new-cycle");
+            Application.DoEvents();
+            var machine = Assert.Single(document.StateMachines);
+            Assert.Equal("travel", machine.Key);
+            Assert.Equal("new-cycle", Assert.Single(machine.States).AnimationKey);
+            Assert.Equal("new-cycle", cycle.Key);
+            Assert.False(editor.HasPendingEdits);
+        });
+
+    [Fact]
     public void UndoHandlesTheFirstPendingMachineEditAndTheFooterStaysInView() =>
         WithAnimationSources(false, (editor, document) =>
         {
