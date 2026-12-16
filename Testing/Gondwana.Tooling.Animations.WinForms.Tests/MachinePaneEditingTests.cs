@@ -9,7 +9,7 @@ namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 public sealed partial class AnimationEditorTests
 {
     [Fact]
-    public void ParameterTreeCommandsSelectDraftRowsAndProtectConditions() =>
+    public void ContextCommandsEditTypedParameterRowsAndProtectConditions() =>
         WithAnimationSources(false, (editor, document) =>
         {
             var original = document.ApplyMachine(null, new()
@@ -26,38 +26,58 @@ public sealed partial class AnimationEditorTests
             var tree = Field<MachineStateTree>(editor, "_machineTree");
             var root = Assert.IsType<MachineRootNode>(tree.Nodes["movement"]);
             var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
-            var grid = Field<DataGridView>(machine, "_parameters");
-            var remove = Field<ToolStripButton>(editor, "_removeParameter");
-            tree.SelectedNode = root.Parameters;
-            Assert.False(remove.Enabled);
-            tree.SelectedNode = root.Parameters.Nodes["moving"];
+            var bar = Assert.Single(Descendants<ToolStrip>(editor), item => item.Name == "GaniStateMachinesToolbar");
+            var add = (ToolStripButton)bar.Items[0];
+            var remove = (ToolStripButton)bar.Items[1];
+            Assert.Equal(2, bar.Items.Count);
+            Assert.DoesNotContain(Descendants<TabPage>(machine), tab => tab.Text == "Parameters");
+
+            void CheckCommands(TreeNode selection, string noun, bool removable)
+            {
+                tree.SelectedNode = selection;
+                Assert.Equal(noun, add.Text);
+                Assert.Equal(noun, remove.Text);
+                Assert.Equal($"Add {noun.ToLowerInvariant()}", add.ToolTipText);
+                Assert.Equal($"Remove {noun.ToLowerInvariant()}", remove.AccessibleName);
+                Assert.True(add.Enabled);
+                Assert.Equal(removable, remove.Enabled);
+            }
+
+            CheckCommands(root, "Machine", true);
+            CheckCommands(root.States, "State", false);
+            CheckCommands(root.States.Nodes["idle"]!, "State", true);
+            CheckCommands(root.Parameters, "Parameter", false);
+            CheckCommands(root.Parameters.Nodes["moving"]!, "Parameter", true);
             Assert.Equal("parameter", tree.SelectedNode!.ImageKey);
-            Assert.True(tree.ImageList!.Images.ContainsKey("parameter"));
-            Assert.Equal("moving", grid.CurrentRow!.Cells[0].Value);
             remove.PerformClick();
             Assert.Contains("idle → walk", Field<TextBox>(machine, "_error").Text);
             Assert.False(editor.HasPendingEdits);
 
-            Field<ToolStripButton>(editor, "_addParameter").PerformClick();
-            Assert.Equal("Parameter", tree.SelectedNode!.Text);
-            grid.EndEdit();
-            grid.CurrentRow!.Cells[0].Value = "aiming";
+            add.PerformClick();
+            var added = Assert.IsType<MachineParameterNode>(tree.SelectedNode);
+            SetEditedLabel(tree, added, "aiming");
             Application.DoEvents();
+            tree.Refresh();
             Assert.Equal(new[] { "aiming", "moving" }, root.Parameters.Nodes.Cast<TreeNode>().Select(n => n.Text));
-            Assert.Equal("aiming", tree.SelectedNode!.Name);
+            var picker = Assert.Single(tree.Controls.OfType<ComboBox>(), box => box.AccessibleName == "Type for aiming");
+            Assert.Equal(new[] { "Boolean", "Number", "Trigger" }, picker.Items.Cast<string>());
+            Assert.Equal("Boolean", picker.SelectedItem);
+            picker.SelectedIndex = -1;
+            Assert.Equal("Boolean", picker.SelectedItem);
+
+            foreach (string type in new[] { "Boolean", "Number", "Trigger" })
+            {
+                picker.SelectedItem = type;
+                AssertPickerArtwork(picker, tree.ImageList!, type);
+            }
+
             Assert.True(editor.CommitEdits());
             Application.DoEvents();
             machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
             root = Assert.IsType<MachineRootNode>(tree.Nodes["movement"]);
             Assert.Equal("aiming", tree.SelectedNode!.Name);
-            Assert.Equal(AnimationParameterKind.Boolean, document.StateMachines.Single().Parameters[0].Kind);
-
-            grid = Field<DataGridView>(machine, "_parameters");
-            grid.Focus();
-            grid.CurrentCell = grid.Rows[1].Cells[0];
-            Assert.Same(root.Parameters.Nodes["moving"], tree.SelectedNode);
-            var tabs = Field<TabControl>(machine, "_tabs");
-            tabs.SelectedIndex = 1;
+            Assert.Equal(AnimationParameterKind.Trigger, document.StateMachines.Single().Parameters[0].Kind);
+            tree.SelectedNode = root.Parameters.Nodes["moving"];
             var transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));
             var conditions = Field<DataGridView>(transition, "_conditions");
             ((TabControl)conditions.Parent!.Parent!).SelectedTab = (TabPage)conditions.Parent;
@@ -115,7 +135,7 @@ public sealed partial class AnimationEditorTests
             if (sharedClip)
                 typeof(TreeView).GetMethod("OnKeyDown", PrivateInstance)!.Invoke(tree, [new KeyEventArgs(Keys.Delete)]);
             else
-                Field<ToolStripButton>(editor, "_removeState").PerformClick();
+                Field<ToolStripButton>(editor, "_removeMachineItem").PerformClick();
 
             Application.DoEvents();
             var updated = Assert.Single(document.StateMachines);
@@ -185,14 +205,13 @@ public sealed partial class AnimationEditorTests
             Remove("alpha");
             Assert.Equal("alpha", Assert.Single(document.StateMachines[0].States).Name);
             Assert.False(document.History.CanUndo);
-            var validation = Assert.Single(Descendants<TextBox>(editor), box => box.AccessibleName == "State machine validation");
-            Assert.Contains("at least one state", validation.Text);
+            Assert.False(Field<ToolStripButton>(editor, "_removeMachineItem").Enabled);
 
             void Remove(string name)
             {
                 var tree = Field<MachineStateTree>(editor, "_machineTree");
                 tree.SelectedNode = tree.Nodes[0].Nodes["States"]!.Nodes[name];
-                Field<ToolStripButton>(editor, "_removeState").PerformClick();
+                Field<ToolStripButton>(editor, "_removeMachineItem").PerformClick();
                 Application.DoEvents();
             }
         });
@@ -221,12 +240,9 @@ public sealed partial class AnimationEditorTests
             tree.SelectedNode = tree.Nodes["movement"]!;
             var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
             Assert.False(editor.HasPendingEdits);
-            var tabs = Field<TabControl>(machine, "_tabs");
             Field<TextBox>(machine, "_key").Text = "actor.movement";
-            RenameState(tree, tree.Nodes[0].Nodes["States"]!.Nodes["idle"]!, "stand");
-            tabs.SelectedIndex = 0;
-            Field<DataGridView>(machine, "_parameters").Rows[0].Cells[0].Value = "velocity";
-            tabs.SelectedIndex = 1;
+            RenameNode(tree, tree.Nodes[0].Nodes["States"]!.Nodes["idle"]!, "stand");
+            RenameNode(tree, tree.Nodes[0].Nodes["Parameters"]!.Nodes["speed"]!, "velocity");
 
             var commands = Assert.Single(Descendants<ToolStrip>(machine), bar => bar.Name == "GaniTransitionsToolbar");
             var buttons = commands.Items.OfType<ToolStripButton>().ToDictionary(b => b.Text!);
@@ -328,32 +344,30 @@ public sealed partial class AnimationEditorTests
             Application.DoEvents();
             editor.ShowPane("State machines");
             var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
-            var tabs = Field<TabControl>(machine, "_tabs");
             var tree = Field<MachineStateTree>(editor, "_machineTree");
             AssertStateNames("alpha", "Bravo", "Zulu");
             Assert.False(editor.HasPendingEdits);
 
             var editedRow = tree.Nodes[0].Nodes["States"]!.Nodes["Zulu"]!;
-            RenameState(tree, editedRow, "Amber");
+            RenameNode(tree, editedRow, "Amber");
             Application.DoEvents();
             AssertStateNames("alpha", "Amber", "Bravo");
             Assert.Same(editedRow, tree.SelectedNode);
-            Field<ToolStripButton>(editor, "_addState").PerformClick();
+            Field<ToolStripButton>(editor, "_addMachineItem").PerformClick();
             var added = Assert.IsType<MachineStateNode>(tree.SelectedNode);
             added.EndEdit(cancel: true);
-            RenameState(tree, added, "aardvark");
+            RenameNode(tree, added, "aardvark");
             Application.DoEvents();
             AssertStateNames("aardvark", "alpha", "Amber", "Bravo");
 
             void AssertStateNames(params string[] names) =>
                 Assert.Equal(names, tree.Nodes[0].Nodes["States"]!.Nodes.OfType<MachineStateNode>().Select(row => row.Text));
 
-            var parameters = Field<DataGridView>(machine, "_parameters");
-            AssertNames(parameters, "Alpha", "Beta", "speed");
-            parameters.Rows[2].Cells[0].Value = "Agility";
+            var parameters = tree.Nodes[0].Nodes["Parameters"]!.Nodes;
+            Assert.Equal(new[] { "Alpha", "Beta", "speed" }, parameters.Cast<TreeNode>().Select(node => node.Text));
+            RenameNode(tree, parameters["speed"]!, "Agility");
             Application.DoEvents();
-            AssertNames(parameters, "Agility", "Alpha", "Beta");
-            tabs.SelectedIndex = 1;
+            Assert.Equal(new[] { "Agility", "Alpha", "Beta" }, parameters.Cast<TreeNode>().Select(node => node.Text));
             var transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));
             var conditions = Field<DataGridView>(transition, "_conditions");
             ((TabControl)conditions.Parent!.Parent!).SelectedTab = (TabPage)conditions.Parent;
@@ -406,18 +420,19 @@ public sealed partial class AnimationEditorTests
             Assert.Equal(3, tree.Controls.OfType<ComboBox>().Count());
             var idle = Picker("idle");
             var rest = Picker("rest");
-            var headings = Assert.Single(Descendants<SplitContainer>(editor), split => split.AccessibleName == "State column width");
+            Assert.DoesNotContain(Descendants<Label>(editor), label => label.Text is "State" or "Cycle (optional)");
+            var divider = Assert.Single(tree.Controls.OfType<Panel>(), panel => panel.AccessibleName == "Name column width");
             var fields = Assert.Single(Descendants<MachineDefinitionEditor>(editor)).MachineFields;
-            Assert.True(fields.RectangleToScreen(fields.ClientRectangle).Bottom <= headings.PointToScreen(Point.Empty).Y);
+            Assert.True(fields.RectangleToScreen(fields.ClientRectangle).Bottom <= tree.PointToScreen(Point.Empty).Y);
             Assert.Contains(fields.Controls.OfType<TextBox>(), box => box.AccessibleName == "Machine key");
             var defaultState = Assert.Single(fields.Controls.OfType<ComboBox>(), box => box.AccessibleName == "Default state");
             AssertPickerArtwork(defaultState, tree.ImageList!, "state");
             int before = rest.Left;
-            int distance = headings.SplitterDistance;
-            headings.SplitterDistance = Math.Max(headings.Panel1MinSize, distance - 24);
+            int distance = divider.Left;
+            typeof(TreeView).GetMethod("OnKeyDown", PrivateInstance)!.Invoke(tree, [new KeyEventArgs(Keys.Control | Keys.Left)]);
             tree.Refresh();
             Assert.True(rest.Left < before);
-            Assert.Equal(headings.SplitterDistance - distance, rest.Left - before);
+            Assert.Equal(divider.Left - distance, rest.Left - before);
             Assert.False(editor.HasPendingEdits);
             Assert.Equal(idle.Left, rest.Left);
             Assert.Equal("actor.idle", rest.SelectedItem);
@@ -598,7 +613,7 @@ public sealed partial class AnimationEditorTests
         }
     }
 
-    private static void RenameState(TreeView tree, TreeNode node, string name)
+    private static void RenameNode(TreeView tree, TreeNode node, string name)
     {
         tree.SelectedNode = node;
         node.EnsureVisible();

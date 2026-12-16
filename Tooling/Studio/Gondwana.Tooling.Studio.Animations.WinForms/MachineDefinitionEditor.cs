@@ -13,10 +13,7 @@ internal sealed class MachineDefinitionEditor : UserControl
     private readonly ComboBox _default = Selector("Default state");
     internal MachineRootNode Root { get; }
     internal TableLayoutPanel MachineFields { get; }
-    private readonly DataGridView _parameters;
     private readonly ComboBox _edges = Selector("Transitions");
-    private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
-    private readonly TabPage _edgesTab = new("Transitions");
     private readonly Panel _edgeHost = new() { Dock = DockStyle.Fill };
     private readonly TextBox _error = new()
     {
@@ -38,8 +35,6 @@ internal sealed class MachineDefinitionEditor : UserControl
     private MachineTransitionEditor? _edgeEditor;
     private int _edgeIndex = -1;
     private bool _syncing;
-    private bool _parameterSyncPosted;
-    internal bool SyncingParameterNodes { get; private set; }
     private string _baseline;
 
     internal AnimationStateMachineDefinition Machine { get; private set; }
@@ -58,32 +53,23 @@ internal sealed class MachineDefinitionEditor : UserControl
         _cycles = cycles.Select(c => (c.Key, c.CycleType)).ToArray();
         _transitions = JsonConvert.DeserializeObject<List<AnimationTransitionDefinition>>(JsonConvert.SerializeObject(machine.Transitions))!;
         _key.Text = machine.Key;
-        _parameters = Grid("Parameters", MachineEditorFields.Text("Parameter"), Pick("Type", Enum.GetNames<AnimationParameterKind>()));
-
-        foreach (var parameter in machine.Parameters)
-        {
-            AddRow(_parameters, parameter.Name, parameter.Kind.ToString());
-            var row = _parameters.Rows[_parameters.Rows.Count - 2];
-            row.Tag = parameter.Name;
-            row.HeaderCell.Tag = root.Parameters.Nodes[parameter.Name];
-        }
-
         _default.DrawMode = DrawMode.OwnerDrawFixed;
         _default.DrawItem += (_, e) => ToolingAppearance.DrawComboItemWithIcon(_default, e, Root.TreeView?.ImageList, "state");
         Choices(_default, StateNames(), machine.DefaultState);
-        AddGridTab(_tabs, _parameters, "GaniParametersToolbar", removeRow: RemoveParameterRow);
         var commands = new PaneToolStrip("GaniTransitionsToolbar");
         commands.AddCommand("Add transition", ToolbarGlyphs.EditingCommand.Add, (_, _) => TryAction(AddTransition));
         commands.AddCommand("Remove transition", ToolbarGlyphs.EditingCommand.Remove, (_, _) => TryAction(RemoveTransition));
         commands.AddCommand("Move up", ToolbarGlyphs.EditingCommand.Up, (_, _) => TryAction(() => MoveTransition(-1)));
         commands.AddCommand("Move down", ToolbarGlyphs.EditingCommand.Down, (_, _) => TryAction(() => MoveTransition(1)));
-        _edgesTab.Controls.Add(_edgeHost);
-        _edgesTab.Controls.Add(Fields(("Transition", _edges)));
-        _edgesTab.Controls.Add(commands);
+        var tabs = new TabControl { Dock = DockStyle.Fill };
+        var edgesTab = new TabPage("Transitions");
+        edgesTab.Controls.Add(_edgeHost);
+        edgesTab.Controls.Add(Fields(("Transition", _edges)));
+        edgesTab.Controls.Add(commands);
         commands.ShowItemToolTips = true;
-        _tabs.TabPages.Add(_edgesTab);
+        tabs.TabPages.Add(edgesTab);
         var body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, AutoScrollMinSize = new Size(0, Font.Height * 22) };
-        body.Controls.Add(_tabs);
+        body.Controls.Add(tabs);
         MachineFields = Fields(("Machine key", _key), ("Default state", _default));
         Controls.Add(body);
         _apply = Button("Apply", () => TryApply());
@@ -94,20 +80,6 @@ internal sealed class MachineDefinitionEditor : UserControl
         Controls.Add(_error);
         Controls.Add(footer);
 
-        _tabs.Deselecting += (_, e) =>
-        {
-            if (e.TabPage == _edgesTab)
-                e.Cancel = !TryAction(StoreTransition);
-        };
-        _tabs.Selecting += (_, e) =>
-        {
-            if (e.TabPage == _edgesTab)
-                e.Cancel = !TryAction(() =>
-                {
-                    SyncNames();
-                    ShowTransitions(_edgeIndex);
-                });
-        };
         _edges.SelectedIndexChanged += (_, _) =>
         {
             if (_syncing || _edges.SelectedIndex == _edgeIndex)
@@ -126,178 +98,61 @@ internal sealed class MachineDefinitionEditor : UserControl
                 _syncing = false;
             }
         };
-        _default.DropDown += (_, _) => TryAction(() =>
-        {
-            if (_tabs.SelectedTab == _edgesTab)
-                StoreTransition();
-
-            SyncNames();
-
-            if (_tabs.SelectedTab == _edgesTab)
-                ShowTransitions(_edgeIndex);
-        });
         _key.TextChanged += (_, _) => MarkChanged();
         _default.SelectedIndexChanged += (_, _) => MarkChanged();
-        TrackGrid(_parameters, MarkChanged);
-        _parameters.CellValueChanged += (_, _) => QueueParameterSync();
-        _parameters.RowsAdded += (_, _) => QueueParameterSync();
-        _parameters.RowsRemoved += (_, _) => QueueParameterSync();
-        _parameters.UserDeletingRow += (_, e) => e.Cancel = e.Row is not { } row || !TryAction(() => CheckParameterRemoval(row));
-        _parameters.CurrentCellChanged += (_, _) =>
-        {
-            if (_parameters.ContainsFocus)
-                SelectParameterRow(_parameters.CurrentRow);
-        };
-        _parameters.CellClick += (_, e) =>
-        {
-            if (e.RowIndex >= 0)
-                SelectParameterRow(_parameters.Rows[e.RowIndex]);
-        };
+        ShowTransitions(0);
     }
 
-    private void SelectParameterRow(DataGridViewRow? row)
+    internal void DefinitionsChanged()
     {
-        var node = row?.HeaderCell.Tag as MachineParameterNode;
+        MarkChanged();
+        var states = Renames(StateRows());
+        var parameters = Renames(ParameterRows());
 
-        if (node?.TreeView is { } tree && tree.SelectedNode != node)
-            tree.SelectedNode = node;
-    }
-
-    private void QueueParameterSync()
-    {
-        if (_parameterSyncPosted || !IsHandleCreated || Disposing || IsDisposed)
-            return;
-
-        _parameterSyncPosted = true;
-        BeginInvoke(() =>
+        foreach (var edge in _transitions)
         {
-            _parameterSyncPosted = false;
+            edge.From = states.GetValueOrDefault(edge.From, edge.From);
+            edge.To = states.GetValueOrDefault(edge.To, edge.To);
 
-            if (!IsDisposed)
-                SyncParameterNodes();
-        });
-    }
+            foreach (var condition in edge.Conditions)
+                condition.Parameter = parameters.GetValueOrDefault(condition.Parameter, condition.Parameter);
+        }
 
-    private void SyncParameterNodes()
-    {
-        var group = Root.Parameters;
-        var desired = _parameters.Rows.Cast<DataGridViewRow>().Where(row => !row.IsNewRow && Value(row, 0).Length > 0)
-            .OrderBy(row => Value(row, 0), StringComparer.OrdinalIgnoreCase).Select(row =>
-            {
-                var name = Value(row, 0);
-                var kind = Value(row, 1);
-                var node = row.HeaderCell.Tag as MachineParameterNode;
-
-                if (node is null)
-                    row.HeaderCell.Tag = node = new MachineParameterNode(name, kind);
-                else
-                    node.SetParameter(name, kind);
-
-                return node;
-            }).ToArray();
-        var old = group.Nodes.OfType<MachineParameterNode>().ToArray();
-
-        if (old.SequenceEqual(desired))
-            return;
-
-        var tree = Root.TreeView;
-        var selected = tree?.SelectedNode as MachineParameterNode;
-        SyncingParameterNodes = true;
-        tree?.BeginUpdate();
+        string selected = _default.SelectedItem as string ?? "";
+        _syncing = true;
 
         try
         {
-            foreach (var removed in old.Except(desired))
-                removed.Remove();
+            var names = StateNames();
+            Choices(_default, names, states.GetValueOrDefault(selected, selected));
+            _edgeEditor?.UpdateInputs(names, Parameters(), states, parameters);
 
-            for (int i = 0; i < desired.Length; i++)
+            if (states.Count > 0)
             {
-                var node = desired[i];
-
-                if (node.Parent == group && node.Index == i)
-                    continue;
-
-                if (node.Parent is not null)
-                    node.Remove();
-
-                group.Nodes.Insert(i, node);
+                for (int i = 0; i < _transitions.Count; i++)
+                    _edges.Items[i] = TransitionLabel(_transitions[i]);
             }
-
-            if (tree is not null && selected is not null && old.Contains(selected))
-                tree.SelectedNode = selected.Parent == group ? selected : group;
         }
         finally
         {
-            tree?.EndUpdate();
-            SyncingParameterNodes = false;
+            _syncing = false;
         }
     }
 
-    internal void ShowParameter(MachineParameterNode? node)
+    internal void RemoveParameter(MachineParameterNode node) => TryAction(() =>
     {
-        _tabs.SelectedIndex = 0;
-
-        if (node is not null && ParameterRow(node) is { } row && _parameters.CurrentRow != row)
-            _parameters.CurrentCell = row.Cells[0];
-    }
-
-    private DataGridViewRow? ParameterRow(MachineParameterNode node) =>
-        _parameters.Rows.Cast<DataGridViewRow>().FirstOrDefault(row => ReferenceEquals(row.HeaderCell.Tag, node));
-
-    internal void AddParameter() => TryAction(() =>
-    {
-        ShowParameter(null);
-
-        if (_tabs.SelectedIndex != 0)
-            throw new InvalidDataException(_error.Text);
-
-        var names = Rows(_parameters).Select(row => Value(row, 0)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        string name = "Parameter";
-
-        for (int suffix = 2; names.Contains(name); suffix++)
-            name = $"Parameter {suffix}";
-
-        var row = _parameters.Rows[_parameters.Rows.Add(name, nameof(AnimationParameterKind.Boolean))];
-        SyncParameterNodes();
-        var node = (MachineParameterNode)row.HeaderCell.Tag!;
-        Root.Parameters.Expand();
-        Root.TreeView!.SelectedNode = node;
-        node.EnsureVisible();
-        _parameters.CurrentCell = row.Cells[0];
-        _parameters.Focus();
-        _parameters.BeginEdit(selectAll: true);
-    });
-
-    internal void RemoveParameter(MachineParameterNode node)
-    {
-        if (ParameterRow(node) is { } row)
-            RemoveParameterRow(row);
-    }
-
-    private void RemoveParameterRow(DataGridViewRow row) => TryAction(() =>
-    {
-        if (!_parameters.EndEdit())
-            throw new InvalidDataException("Finish editing the parameter before removing it.");
-
-        CheckParameterRemoval(row);
-        _parameters.Rows.Remove(row);
-        SyncParameterNodes();
-    });
-
-    private void CheckParameterRemoval(DataGridViewRow row)
-    {
-        if (_tabs.SelectedTab == _edgesTab)
-            StoreTransition();
-
-        var name = Value(row, 0);
-        string referencedName = row.Tag as string ?? name;
+        StoreTransition();
         var users = _transitions.Where(edge => edge.Conditions.Any(condition =>
-            StringComparer.OrdinalIgnoreCase.Equals(condition.Parameter, referencedName)))
+            StringComparer.OrdinalIgnoreCase.Equals(condition.Parameter, node.LastSyncedName)))
             .Select(edge => $"{edge.From} → {edge.To}").Distinct().ToArray();
 
         if (users.Length > 0)
-            throw new InvalidDataException($"Remove the conditions using '{name}' from these transitions first: {string.Join(", ", users)}.");
-    }
+            throw new InvalidDataException($"Remove the conditions using '{node.Text}' from these transitions first: {string.Join(", ", users)}.");
+
+        Root.TreeView!.SelectedNode = Root.Parameters;
+        node.Remove();
+        DefinitionsChanged();
+    });
 
     protected override void Dispose(bool disposing)
     {
@@ -372,11 +227,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         if (_baseline != JsonConvert.SerializeObject(Machine))
             throw new InvalidOperationException("This machine changed while you were editing. Revert to load the current values.");
 
-        if (_tabs.SelectedTab == _edgesTab)
-            StoreTransition();
-
-        SyncNames();
-        SyncParameterNodes();
+        StoreTransition();
         var stateRows = StateRows().ToArray();
         var result = new AnimationStateMachineDefinition
         {
@@ -417,9 +268,6 @@ internal sealed class MachineDefinitionEditor : UserControl
         _key.Text = Machine.Key;
         _baseline = JsonConvert.SerializeObject(Machine);
         SetPending(false);
-
-        if (_tabs.SelectedTab == _edgesTab)
-            ShowTransitions(_edgeIndex);
     }
 
     private bool TryAction(Action action)
@@ -438,60 +286,33 @@ internal sealed class MachineDefinitionEditor : UserControl
         }
     }
 
-    private AnimationParameterDefinition[] Parameters() => RowsByName(_parameters).Select(row =>
-        new AnimationParameterDefinition
-        {
-            Name = Value(row, 0),
-            Kind = Enum.TryParse<AnimationParameterKind>(Value(row, 1), out var kind)
-                ? kind : throw new InvalidDataException("Choose a type for every parameter.")
-        }).ToArray();
+    private IEnumerable<MachineParameterNode> ParameterRows() =>
+        Root.Parameters.Nodes.OfType<MachineParameterNode>().OrderBy(row => row.Text, StringComparer.OrdinalIgnoreCase);
 
-    private static Dictionary<string, string> Renames<T>(IEnumerable<T> source, Func<T, string> nameOf,
-        Func<T, string?> previousName, Action<T, string> remember)
+    private AnimationParameterDefinition[] Parameters() => ParameterRows().Select(row => new AnimationParameterDefinition
+    {
+        Name = row.Text,
+        Kind = row.Kind
+    }).ToArray();
+
+    private static Dictionary<string, string> Renames(IEnumerable<MachineRowNode> source)
     {
         var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var rows = source.Select(row => (Row: row, Name: nameOf(row))).ToArray();
+        var rows = source.ToArray();
 
-        if (rows.Any(row => row.Name.Length == 0) ||
-            rows.Select(row => row.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Length)
+        if (rows.Any(row => row.Text.Length == 0) ||
+            rows.Select(row => row.Text).Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Length)
             return names;
 
         foreach (var row in rows)
         {
-            if (previousName(row.Row) is { Length: > 0 } old && old != row.Name)
-                names[old] = row.Name;
+            if (row.Text != row.LastSyncedName)
+                names[row.LastSyncedName] = row.Text;
 
-            remember(row.Row, row.Name);
+            row.LastSyncedName = row.Text;
         }
 
         return names;
-    }
-
-    private void SyncNames()
-    {
-        var states = Renames(StateRows(), row => row.Text, row => row.LastSyncedName, (row, name) => row.LastSyncedName = name);
-        var parameters = Renames(Rows(_parameters), row => Value(row, 0), row => row.Tag as string, (row, name) => row.Tag = name);
-
-        foreach (var edge in _transitions)
-        {
-            edge.From = states.GetValueOrDefault(edge.From, edge.From);
-            edge.To = states.GetValueOrDefault(edge.To, edge.To);
-
-            foreach (var condition in edge.Conditions)
-                condition.Parameter = parameters.GetValueOrDefault(condition.Parameter, condition.Parameter);
-        }
-
-        string selected = _default.SelectedItem as string ?? "";
-        _syncing = true;
-
-        try
-        {
-            Choices(_default, StateNames(), states.GetValueOrDefault(selected, selected));
-        }
-        finally
-        {
-            _syncing = false;
-        }
     }
 
     private IEnumerable<MachineStateNode> StateRows() =>
@@ -538,6 +359,8 @@ internal sealed class MachineDefinitionEditor : UserControl
         ShowTransitions(target);
     }
 
+    private static string TransitionLabel(AnimationTransitionDefinition edge) => $"{edge.From} → {edge.To}    Priority {edge.Priority}";
+
     private void ShowTransitions(int index)
     {
         var states = StateNames();
@@ -551,7 +374,7 @@ internal sealed class MachineDefinitionEditor : UserControl
             _edges.Items.Clear();
 
             foreach (var edge in _transitions)
-                _edges.Items.Add($"{edge.From} → {edge.To}    Priority {edge.Priority}");
+                _edges.Items.Add(TransitionLabel(edge));
 
             _edgeIndex = _edges.SelectedIndex = _transitions.Count == 0 ? -1 : Math.Clamp(index, 0, _transitions.Count - 1);
 

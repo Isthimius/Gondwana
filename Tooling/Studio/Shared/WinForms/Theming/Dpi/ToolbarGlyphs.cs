@@ -65,6 +65,27 @@ public static partial class ToolbarGlyphs
 
             switch (kind)
             {
+                case "Boolean":
+                    g.DrawArc(pen, 2, 6, 12, 12, 90, 180);
+                    g.DrawArc(pen, 10, 6, 12, 12, 270, 180);
+                    Line(8, 6, 16, 6);
+                    Line(8, 18, 16, 18);
+
+                    using (var knob = new SolidBrush(palette.Accent))
+                        g.FillEllipse(knob, 12, 8, 8, 8);
+
+                    break;
+                case "Number":
+                    Line(10, 3, 7, 21);
+                    Line(17, 3, 14, 21);
+                    Line(4, 9, 21, 9);
+                    Line(3, 15, 20, 15);
+                    break;
+                case "Trigger":
+                    using (var bolt = new SolidBrush(palette.Accent))
+                        g.FillPolygon(bolt, new Point[] { new(13, 2), new(4, 14), new(11, 14), new(9, 22), new(21, 9), new(14, 9) });
+
+                    break;
                 case "parameter":
                     using (var knob = new SolidBrush(palette.Accent))
                     {

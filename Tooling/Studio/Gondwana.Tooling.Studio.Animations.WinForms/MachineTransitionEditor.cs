@@ -12,10 +12,13 @@ internal sealed class MachineTransitionEditor : UserControl
     private readonly NumericUpDown _priority = new() { AccessibleName = "Priority", Minimum = int.MinValue, Maximum = int.MaxValue };
     private readonly DataGridView _clips;
     private readonly DataGridView _conditions;
+    private AnimationParameterDefinition[] _parameters;
+    private bool _updatingInputs;
 
     internal MachineTransitionEditor(AnimationTransitionDefinition edge, string[] states,
         AnimationParameterDefinition[] parameters, IEnumerable<string> oneShots, Action changed, Func<ImageList?> images)
     {
+        _parameters = parameters;
         Dock = DockStyle.Fill;
         Choices(_from, states, edge.From);
         Choices(_to, states, edge.To);
@@ -32,33 +35,6 @@ internal sealed class MachineTransitionEditor : UserControl
         foreach (var condition in edge.Conditions)
             AddRow(_conditions, condition.Parameter, condition.Comparison.ToString(), condition.Value?.ToString("R", CultureInfo.CurrentCulture));
 
-        void ConfigureCondition(DataGridViewRow row)
-        {
-            var name = Value(row, 0);
-            var parameter = parameters.FirstOrDefault(p => StringComparer.OrdinalIgnoreCase.Equals(p.Name, name));
-
-            if (parameter is null)
-                return;
-
-            var comparisons = parameter.Kind switch
-            {
-                AnimationParameterKind.Boolean => new[] { AnimationComparison.IsTrue, AnimationComparison.IsFalse },
-                AnimationParameterKind.Trigger => [AnimationComparison.Triggered],
-                _ => [AnimationComparison.Equal, AnimationComparison.NotEqual, AnimationComparison.Less, AnimationComparison.LessOrEqual,
-                    AnimationComparison.Greater, AnimationComparison.GreaterOrEqual]
-            };
-            var cell = (DataGridViewComboBoxCell)row.Cells[1];
-            var previous = Value(row, 1);
-            cell.Value = null;
-            cell.Items.Clear();
-            cell.Items.AddRange(comparisons.Select(c => (object)c.ToString()).ToArray());
-            cell.Value = cell.Items.Contains(previous) ? previous : comparisons[0].ToString();
-            row.Cells[2].ReadOnly = parameter.Kind != AnimationParameterKind.Number;
-
-            if (row.Cells[2].ReadOnly)
-                row.Cells[2].Value = null;
-        }
-
         foreach (var row in Rows(_conditions))
             ConfigureCondition(row);
 
@@ -69,7 +45,7 @@ internal sealed class MachineTransitionEditor : UserControl
         };
         _conditions.CellValueChanged += (_, e) =>
         {
-            if (e.ColumnIndex == 0 && e.RowIndex >= 0)
+            if (!_updatingInputs && e.ColumnIndex == 0 && e.RowIndex >= 0)
                 ConfigureCondition(_conditions.Rows[e.RowIndex]);
         };
 
@@ -84,6 +60,86 @@ internal sealed class MachineTransitionEditor : UserControl
         _to.SelectedIndexChanged += (_, _) => changed();
         _timing.SelectedIndexChanged += (_, _) => changed();
         _priority.ValueChanged += (_, _) => changed();
+    }
+
+    private void ConfigureCondition(DataGridViewRow row)
+    {
+        var name = Value(row, 0);
+        var parameter = _parameters.FirstOrDefault(p => StringComparer.OrdinalIgnoreCase.Equals(p.Name, name));
+
+        if (parameter is null)
+            return;
+
+        var comparisons = parameter.Kind switch
+        {
+            AnimationParameterKind.Boolean => new[] { AnimationComparison.IsTrue, AnimationComparison.IsFalse },
+            AnimationParameterKind.Trigger => [AnimationComparison.Triggered],
+            _ => [AnimationComparison.Equal, AnimationComparison.NotEqual, AnimationComparison.Less, AnimationComparison.LessOrEqual,
+                AnimationComparison.Greater, AnimationComparison.GreaterOrEqual]
+        };
+        var cell = (DataGridViewComboBoxCell)row.Cells[1];
+        var previous = Value(row, 1);
+        cell.Value = null;
+        cell.Items.Clear();
+        cell.Items.AddRange(comparisons.Select(c => (object)c.ToString()).ToArray());
+        cell.Value = cell.Items.Contains(previous) ? previous : comparisons[0].ToString();
+        row.Cells[2].ReadOnly = parameter.Kind != AnimationParameterKind.Number;
+
+        if (row.Cells[2].ReadOnly)
+            row.Cells[2].Value = null;
+    }
+
+    internal void UpdateInputs(string[] states, AnimationParameterDefinition[] parameters,
+        Dictionary<string, string> stateRenames, Dictionary<string, string> parameterRenames)
+    {
+        if (stateRenames.Count > 0 || !_from.Items.Cast<string>().SequenceEqual(states))
+        {
+            UpdateState(_from);
+            UpdateState(_to);
+        }
+
+        if (parameterRenames.Count == 0 && _parameters.Select(p => (p.Name, p.Kind)).SequenceEqual(parameters.Select(p => (p.Name, p.Kind))))
+            return;
+
+        var previous = _parameters;
+        _parameters = parameters;
+        var rows = Rows(_conditions).ToArray();
+        var column = (DataGridViewComboBoxColumn)_conditions.Columns[0];
+        var names = parameters.Select(p => p.Name).ToArray();
+        _updatingInputs = true;
+
+        try
+        {
+            // Keep both sides of a rename selectable while existing cells move to the new name.
+            column.DataSource = names.Concat(rows.Select(row => Value(row, 0))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+            foreach (var row in rows)
+            {
+                string authored = Value(row, 0);
+                string name = parameterRenames.GetValueOrDefault(authored, authored);
+
+                if (name != authored)
+                    row.Cells[0].Value = name;
+
+                var old = previous.FirstOrDefault(p => StringComparer.OrdinalIgnoreCase.Equals(p.Name, authored));
+                var current = parameters.FirstOrDefault(p => StringComparer.OrdinalIgnoreCase.Equals(p.Name, name));
+
+                if (old?.Kind != current?.Kind)
+                    ConfigureCondition(row);
+            }
+
+            column.DataSource = names.Concat(rows.Select(row => Value(row, 0))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        finally
+        {
+            _updatingInputs = false;
+        }
+
+        void UpdateState(ComboBox box)
+        {
+            string value = box.SelectedItem as string ?? "";
+            Choices(box, states, stateRenames.GetValueOrDefault(value, value));
+        }
     }
 
     private void ShowParameterIcons(Func<ImageList?> images)

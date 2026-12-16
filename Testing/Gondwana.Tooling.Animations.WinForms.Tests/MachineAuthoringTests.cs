@@ -72,10 +72,8 @@ public sealed partial class AnimationEditorTests
             var tree = Assert.Single(Descendants<TreeView>(editor), t => t.AccessibleName == "State machines");
             var bar = Assert.Single(Descendants<ToolStrip>(editor), b => b.Name == "GaniStateMachinesToolbar");
             var buttons = bar.Items.OfType<ToolStripButton>().ToDictionary(b => b.AccessibleName!);
-            Assert.Equal(new[] { "Machine", "Machine", "|", "State", "State", "|", "Parameter", "Parameter" },
-                bar.Items.Cast<ToolStripItem>().Select(item => item is ToolStripSeparator ? "|" : item.Text));
-            Assert.Equal(new[] { "Add machine", "Remove machine", "Add state", "Remove state", "Add parameter", "Remove parameter" },
-                bar.Items.OfType<ToolStripButton>().Select(button => button.AccessibleName));
+            Assert.Equal(new[] { "Machine", "Machine" }, bar.Items.Cast<ToolStripItem>().Select(item => item.Text));
+            Assert.Equal(new[] { "Add machine", "Remove machine" }, buttons.Keys);
             Assert.All(buttons.Values, button =>
             {
                 Assert.NotNull(button.Image);
@@ -157,17 +155,20 @@ public sealed partial class AnimationEditorTests
             Assert.All(root.Nodes["States"]!.Nodes.OfType<MachineStateNode>(), node => Assert.Equal("state", node.ImageKey));
             var clip = Assert.Single(root.Nodes.Cast<TreeNode>(), node => node.Tag is string);
             Assert.Equal(self.Nodes[0].ImageKey, clip.ImageKey);
+            machines.SelectedNode = clip;
+            Assert.False(Field<ToolStripButton>(editor, "_addMachineItem").Enabled);
+            Assert.False(Field<ToolStripButton>(editor, "_removeMachineItem").Enabled);
             machines.SelectedNode = root;
-            var removeMachine = Field<ToolStripButton>(editor, "_removeMachine");
-            Assert.True(removeMachine.Enabled);
+            var remove = Field<ToolStripButton>(editor, "_removeMachineItem");
+            Assert.True(remove.Enabled);
             machines.SelectedNode = root.Nodes["States"]!.Nodes["rest"];
             Assert.Equal("rest", Field<MachinePreviewSession>(editor, "_previewSession").CurrentState);
             machines.SelectedNode = root.Nodes["States"]!.Nodes["unmapped"];
             Assert.Null(canvas.DisplayedAnimation);
             machines.SelectedNode = root.Nodes["States"]!.Nodes["idle"];
             Application.DoEvents();
-            Assert.False(removeMachine.Enabled);
-            Assert.True(Field<ToolStripButton>(editor, "_removeState").Enabled);
+            Assert.Equal("Remove state", remove.AccessibleName);
+            Assert.True(remove.Enabled);
             Assert.Equal("actor.idle", document.Definition.Key);
             var toolbar = Assert.Single(canvas.Parent!.Controls.OfType<ToolStrip>(), bar => bar.Name == "GaniMachinePreviewToolbar");
             var states = Assert.Single(toolbar.Items.OfType<ToolStripComboBox>());

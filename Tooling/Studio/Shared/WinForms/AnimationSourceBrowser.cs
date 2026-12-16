@@ -119,7 +119,12 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
             images.Images.Add("state", state);
             images.Images.Add("folder", folder);
             images.Images.Add("parameter", parameter);
-            _ = images.Handle;
+            foreach (string type in new[] { "Boolean", "Number", "Trigger" })
+            {
+                using var icon = ToolbarGlyphs.Studio(type, pixels, ToolingAppearance.Palette);
+                images.Images.Add(type, icon);
+                _ = images.Handle;
+            }
         }
 
         _ = images.Handle;

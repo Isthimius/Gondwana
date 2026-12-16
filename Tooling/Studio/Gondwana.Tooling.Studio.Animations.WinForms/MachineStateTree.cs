@@ -26,42 +26,32 @@ internal sealed class MachineRootNode : TreeNode
     }
 }
 
-internal sealed class MachineParameterNode : TreeNode
+internal abstract class MachineRowNode : TreeNode
 {
-    internal string Kind { get; private set; } = "";
-
-    internal MachineParameterNode(string name, string kind)
-    {
-        ImageKey = SelectedImageKey = "parameter";
-        SetParameter(name, kind);
-    }
-
-    internal void SetParameter(string name, string kind)
-    {
-        if (Text == name && Kind == kind)
-            return;
-
-        Name = Text = name;
-        Kind = kind;
-        ToolTipText = $"{name} · {kind}";
-    }
-}
-
-// Text and CycleKey are the draft. Name identifies the applied state while the user edits its name.
-internal sealed class MachineStateNode : TreeNode
-{
-    internal string? CycleKey { get; set; }
     internal string LastSyncedName { get; set; }
+    internal abstract string PickerName { get; }
 
-    internal MachineStateNode(string name, string? cycleKey) : base(name)
+    protected MachineRowNode(string name, string imageKey) : base(name)
     {
         Name = LastSyncedName = name;
-        CycleKey = cycleKey;
-        ImageKey = SelectedImageKey = "state";
+        ImageKey = SelectedImageKey = imageKey;
         UpdateNameHint();
     }
 
     internal void UpdateNameHint() => ToolTipText = $"{Text} · Double-click or press F2 to rename.";
+}
+
+internal sealed class MachineParameterNode(string name, AnimationParameterKind kind) : MachineRowNode(name, "parameter")
+{
+    internal AnimationParameterKind Kind { get; set; } = kind;
+    internal override string PickerName => $"Type for {Text}";
+}
+
+// Name identifies the applied state while Text holds the editable draft.
+internal sealed class MachineStateNode(string name, string? cycleKey) : MachineRowNode(name, "state")
+{
+    internal string? CycleKey { get; set; } = cycleKey;
+    internal override string PickerName => $"Cycle (optional) for {Text}";
 
     internal static MachineStateNode? Find(MachineRootNode root, string? name) =>
         root.States.Nodes.OfType<MachineStateNode>().FirstOrDefault(row => StringComparer.OrdinalIgnoreCase.Equals(row.Name, name));
@@ -71,23 +61,63 @@ internal sealed class MachineStateNode : TreeNode
             .Except(machine.States.Select(state => state.AnimationKey).OfType<string>(), StringComparer.OrdinalIgnoreCase);
 }
 
-/// <summary>Places a native cycle selector alongside each visible state in the navigation tree.</summary>
+/// <summary>Places a cycle or type selector alongside each visible editable row.</summary>
 internal sealed class MachineStateTree : TreeView
 {
-    private readonly Dictionary<MachineStateNode, ComboBox> _pickers = [];
+    private readonly Dictionary<MachineRowNode, ComboBox> _pickers = [];
+    private readonly Panel _divider = new()
+    {
+        AccessibleName = "Name column width",
+        AccessibleDescription = "Drag to resize, or use Ctrl+Left and Ctrl+Right in the tree.",
+        Cursor = Cursors.VSplit
+    };
     private string[] _cycles = [];
-    private int _cycleColumnLeft;
+    private double _nameFraction = 0.5;
+    private int _dragOffset;
     private bool _layingOut;
     private bool _loadingChoices;
-    internal event Action? StateEdited;
+    internal event Action? MappingEdited;
+    internal event Action? DefinitionsEdited;
 
-    internal void SetCycleColumnLeft(int left)
+    internal MachineStateTree()
     {
-        if (_cycleColumnLeft == left)
-            return;
+        _divider.Paint += (_, e) =>
+        {
+            int x = _divider.Width / 2;
+            using var pen = new Pen(ToolingAppearance.Palette.Border);
+            e.Graphics.DrawLine(pen, x, 0, x, _divider.Height);
+        };
+        _divider.MouseDown += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                _dragOffset = e.X;
+                _divider.Capture = true;
+            }
+        };
+        _divider.MouseMove += (_, e) =>
+        {
+            if (_divider.Capture && e.Button == MouseButtons.Left)
+                SetNameWidth(_divider.Left + e.X - _dragOffset);
+        };
+        _divider.MouseUp += (_, _) => _divider.Capture = false;
+        Controls.Add(_divider);
+        Resize += (_, _) => Invalidate();
+    }
 
-        _cycleColumnLeft = left;
-        Invalidate();
+    private void SetNameWidth(int width)
+    {
+        if (ClientSize.Width > 0)
+        {
+            _nameFraction = (double)ClampNameWidth(width) / ClientSize.Width;
+            Invalidate();
+        }
+    }
+
+    private int ClampNameWidth(int width)
+    {
+        int maximum = Math.Max(0, ClientSize.Width - LogicalToDeviceUnits(64));
+        return Math.Clamp(width, Math.Min(LogicalToDeviceUnits(40), maximum), maximum);
     }
 
     internal void SetCycles(IEnumerable<string> keys)
@@ -99,18 +129,28 @@ internal sealed class MachineStateTree : TreeView
 
         _cycles = choices;
 
-        foreach (var (state, picker) in _pickers)
-            LoadChoices(state, picker);
+        foreach (var (row, picker) in _pickers)
+        {
+            if (row is MachineStateNode)
+                LoadChoices(row, picker);
+        }
     }
 
-    private void LoadChoices(MachineStateNode state, ComboBox picker)
+    private void LoadChoices(MachineRowNode row, ComboBox picker)
     {
         _loadingChoices = true;
 
         try
         {
-            string current = state.CycleKey ?? "";
-            MachineEditorFields.Choices(picker, _cycles.Append(current), current);
+            if (row is MachineParameterNode parameter)
+            {
+                MachineEditorFields.Choices(picker, Enum.GetNames<AnimationParameterKind>(), parameter.Kind.ToString());
+            }
+            else if (row is MachineStateNode state)
+            {
+                string current = state.CycleKey ?? "";
+                MachineEditorFields.Choices(picker, _cycles.Append(current), current);
+            }
         }
         finally
         {
@@ -118,18 +158,24 @@ internal sealed class MachineStateTree : TreeView
         }
     }
 
-    private ComboBox CreatePicker(MachineStateNode state)
+    private ComboBox CreatePicker(MachineRowNode row)
     {
-        var picker = MachineEditorFields.Selector($"Cycle (optional) for {state.Text}");
+        var picker = MachineEditorFields.Selector(row.PickerName);
         picker.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
-        picker.DrawItem += (_, e) => ToolingAppearance.DrawComboItemWithIcon(picker, e, ImageList, "animation");
-        LoadChoices(state, picker);
-        picker.Enter += (_, _) => SelectedNode = state;
+        picker.DrawItem += (_, e) =>
+        {
+            string? icon = row is MachineParameterNode
+                ? (e.Index < 0 ? picker.SelectedItem : picker.Items[e.Index]) as string
+                : "animation";
+            ToolingAppearance.DrawComboItemWithIcon(picker, e, ImageList, icon);
+        };
+        LoadChoices(row, picker);
+        picker.Enter += (_, _) => SelectedNode = row;
         picker.DropDown += (_, _) =>
         {
-            SelectedNode = state;
+            SelectedNode = row;
 
-            if (SelectedNode != state)
+            if (SelectedNode != row)
                 picker.DroppedDown = false;
         };
         picker.SelectedIndexChanged += (_, _) =>
@@ -137,16 +183,30 @@ internal sealed class MachineStateTree : TreeView
             if (_loadingChoices)
                 return;
 
-            SelectedNode = state;
+            SelectedNode = row;
 
-            if (SelectedNode != state)
+            if (SelectedNode != row)
             {
-                LoadChoices(state, picker);
+                LoadChoices(row, picker);
                 return;
             }
 
-            state.CycleKey = picker.SelectedItem is string { Length: > 0 } key ? key : null;
-            StateEdited?.Invoke();
+            if (row is MachineParameterNode parameter)
+            {
+                if (!Enum.TryParse<AnimationParameterKind>(picker.SelectedItem as string, out var kind) || !Enum.IsDefined(kind))
+                {
+                    LoadChoices(parameter, picker);
+                    return;
+                }
+
+                parameter.Kind = kind;
+                DefinitionsEdited?.Invoke();
+            }
+            else if (row is MachineStateNode state)
+            {
+                state.CycleKey = picker.SelectedItem is string { Length: > 0 } key ? key : null;
+                MappingEdited?.Invoke();
+            }
         };
         Controls.Add(picker);
         return picker;
@@ -179,8 +239,14 @@ internal sealed class MachineStateTree : TreeView
 
         try
         {
-            var visible = new HashSet<MachineStateNode>();
-            int left = Math.Min(_cycleColumnLeft, Math.Max(0, ClientSize.Width - 1));
+            var visible = new HashSet<MachineRowNode>();
+            var dividerBounds = new Rectangle(ClampNameWidth((int)(ClientSize.Width * _nameFraction)), 0,
+                LogicalToDeviceUnits(6), ClientSize.Height);
+
+            if (_divider.Bounds != dividerBounds)
+                _divider.Bounds = dividerBounds;
+
+            int left = dividerBounds.Right;
             int width = Math.Max(1, ClientSize.Width - left - LogicalToDeviceUnits(3));
 
             var node = TopNode;
@@ -193,7 +259,7 @@ internal sealed class MachineStateTree : TreeView
                 if (bounds.IsEmpty || bounds.Top >= ClientSize.Height)
                     break;
 
-                if (node is not MachineStateNode state)
+                if (node is not MachineRowNode state)
                     continue;
 
                 visible.Add(state);
@@ -212,7 +278,7 @@ internal sealed class MachineStateTree : TreeView
                 if (picker.TabIndex != index)
                     picker.TabIndex = index;
 
-                string accessibleName = $"Cycle (optional) for {state.Text}";
+                string accessibleName = state.PickerName;
 
                 if (picker.AccessibleName != accessibleName)
                     picker.AccessibleName = accessibleName;
@@ -230,20 +296,22 @@ internal sealed class MachineStateTree : TreeView
         }
     }
 
-    internal void AddState(TreeNode root)
+    internal void AddRow(TreeNode group)
     {
-        var names = root.Nodes.OfType<MachineStateNode>().Select(state => state.Text).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        string name = "State";
+        var names = group.Nodes.OfType<MachineRowNode>().Select(node => node.Text).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool parameter = group == MachineRootNode.Of(group)?.Parameters;
+        string prefix = parameter ? "Parameter" : "State";
+        string name = prefix;
 
         for (int suffix = 2; names.Contains(name); suffix++)
-            name = $"State {suffix}";
+            name = $"{prefix} {suffix}";
 
-        var row = new MachineStateNode(name, null);
-        InsertState(root, row);
-        root.Expand();
+        MachineRowNode row = parameter ? new MachineParameterNode(name, AnimationParameterKind.Boolean) : new MachineStateNode(name, null);
+        group.Nodes.Insert(SortedIndex(group, row), row);
+        group.Expand();
         SelectedNode = row;
         row.EnsureVisible();
-        StateEdited?.Invoke();
+        DefinitionsEdited?.Invoke();
         Focus();
         row.BeginEdit();
     }
@@ -252,7 +320,7 @@ internal sealed class MachineStateTree : TreeView
     {
         base.OnNodeMouseDoubleClick(e);
 
-        if (e.Button == MouseButtons.Left && e.Node is MachineStateNode { IsEditing: false } state &&
+        if (e.Button == MouseButtons.Left && e.Node is MachineRowNode { IsEditing: false } state &&
             state.Bounds.Contains(e.Location))
             state.BeginEdit();
     }
@@ -260,7 +328,7 @@ internal sealed class MachineStateTree : TreeView
     protected override void OnBeforeLabelEdit(NodeLabelEditEventArgs e)
     {
         base.OnBeforeLabelEdit(e);
-        e.CancelEdit = e.Node is not MachineStateNode;
+        e.CancelEdit = e.Node is not MachineRowNode;
     }
 
     protected override void OnAfterLabelEdit(NodeLabelEditEventArgs e)
@@ -268,14 +336,18 @@ internal sealed class MachineStateTree : TreeView
         base.OnAfterLabelEdit(e);
         e.CancelEdit = true;
 
-        if (e.Node is not MachineStateNode state || e.Label is null || e.Label.Trim() == state.Text)
+        if (e.Node is not MachineRowNode state || e.Label is null || e.Label.Trim() == state.Text)
             return;
 
         state.Text = e.Label.Trim();
-        state.UpdateNameHint();
-        StateEdited?.Invoke();
 
-        // End the native edit before moving its row. Keep keyboard focus on the same state.
+        if (state is MachineParameterNode)
+            state.Name = state.Text;
+
+        state.UpdateNameHint();
+        DefinitionsEdited?.Invoke();
+
+        // End the native edit before moving its row. Keep keyboard focus on the same row.
         if (!IsHandleCreated || Disposing || IsDisposed)
             return;
 
@@ -300,16 +372,18 @@ internal sealed class MachineStateTree : TreeView
         });
     }
 
-    private static int SortedIndex(TreeNode root, MachineStateNode state) =>
-        root.Nodes.OfType<MachineStateNode>().Count(other => other != state &&
+    private static int SortedIndex(TreeNode root, MachineRowNode state) =>
+        root.Nodes.OfType<MachineRowNode>().Count(other => other != state &&
             StringComparer.OrdinalIgnoreCase.Compare(other.Text, state.Text) < 0);
-
-    private static void InsertState(TreeNode root, MachineStateNode state) =>
-        root.Nodes.Insert(SortedIndex(root, state), state);
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (SelectedNode is MachineStateNode state)
+        if (e.Modifiers == Keys.Control && e.KeyCode is Keys.Left or Keys.Right)
+        {
+            SetNameWidth(_divider.Left + LogicalToDeviceUnits(e.KeyCode == Keys.Left ? -8 : 8));
+            e.SuppressKeyPress = true;
+        }
+        else if (SelectedNode is MachineRowNode state)
         {
             if (e.KeyData == Keys.F2)
             {
