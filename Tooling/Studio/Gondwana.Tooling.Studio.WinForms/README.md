@@ -218,6 +218,8 @@ refreshes until the batch ends, including when a later save is cancelled or
 fails. Archive writes still wait for active archive reads to release their
 handles.
 
+If invalid data blocks a save, Studio brings the affected document forward and shows the validation reason and where to correct it. Save All stops at that document. Correct the issue and choose Save All again to finish the remaining documents.
+
 To rename a saved loose file or archive in place, save and close authoring
 documents, then right-click its physical file in **Working directory** and choose
 **Rename file…**. Enter a new filename with the original extension, choose the

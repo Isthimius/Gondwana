@@ -40,6 +40,7 @@ internal sealed class MachineDefinitionEditor : UserControl
 
     internal AnimationStateMachineDefinition Machine { get; private set; }
     internal bool HasChanges { get; private set; }
+    internal string ValidationMessage => _error.Text;
 
     internal MachineDefinitionEditor(MachineRootNode root, AnimationStateMachineDefinition machine, IReadOnlyList<AnimationDefinition> cycles,
         AnimationDocument document, Action reload, Action pendingChanged)

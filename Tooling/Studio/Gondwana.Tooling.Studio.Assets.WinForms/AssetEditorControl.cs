@@ -330,6 +330,10 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         {
             SaveTo(FilePath);
         }
+        catch (InvalidDataException ex)
+        {
+            ShowError(SaveValidationError.Document(Path.GetFileName(FilePath), ex, archive: true).Message);
+        }
         catch (Exception ex)
         {
             if (SourceSaveFailed?.Invoke(ex) == true)
@@ -406,6 +410,10 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             SaveCopyTo(destination, password, encrypt);
             WorkspaceChanged();
             SetStatus($"Saved copy: {destination}");
+        }
+        catch (InvalidDataException ex)
+        {
+            ShowError(SaveValidationError.Document(Path.GetFileName(destination), ex, archive: true).Message);
         }
         catch (Exception ex)
         {
@@ -1011,11 +1019,13 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         _statusMessage = message;
     }
 
-    private void ShowError(string message, Exception ex)
+    private void ShowError(string message, Exception ex) => ShowError(message + Environment.NewLine + Environment.NewLine + ex.Message);
+
+    private void ShowError(string message)
     {
         ThemedMessageBox.Show(
             this,
-            message + Environment.NewLine + Environment.NewLine + ex.Message,
+            message,
             "AssetFiles Editor",
             MessageBoxButtons.OK,
             MessageBoxIcon.Error);

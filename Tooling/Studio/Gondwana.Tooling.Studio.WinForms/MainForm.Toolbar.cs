@@ -247,11 +247,8 @@ public sealed partial class MainForm
         if (document.IsDisposed)
             return Task.FromResult(true);
 
-        // Commit pending PropertyGrid/text edits before deciding that a document is clean.
-        if (!document.Document.CommitEdits())
-            return Task.FromResult(false);
-
-        return document.Document.Dirty() ? SaveDocument(document) : Task.FromResult(true);
+        // The common save path commits pending fields before deciding whether this document needs writing.
+        return SaveDocument(document, onlyIfDirty: true);
     }
 
     /// <summary>Runs the active editor's existing validation and reveals its diagnostics on failure.</summary>

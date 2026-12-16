@@ -615,8 +615,13 @@ internal sealed partial class MainForm : Form
     {
         try
         {
-            if (!editor.CommitEdits())
+            if (!editor.Editor.CommitEdits(out var machineError))
+            {
+                if (machineError is not null)
+                    ShowError(SaveValidationError.MachineDraft(editor.Text.TrimEnd(' ', '*'), machineError));
+
                 return false;
+            }
 
             string? path = editor.Document.FilePath;
 
@@ -680,6 +685,12 @@ internal sealed partial class MainForm : Form
             editor.Sources?.Saved();
             _statusBar.Report($"Saved: {path}");
             return true;
+        }
+        catch (InvalidDataException ex)
+        {
+            editor.ShowPane("Validation");
+            ShowError(SaveValidationError.Document(editor.Text.TrimEnd(' ', '*'), ex));
+            return false;
         }
         catch (Exception ex) when (
             ex is IOException or

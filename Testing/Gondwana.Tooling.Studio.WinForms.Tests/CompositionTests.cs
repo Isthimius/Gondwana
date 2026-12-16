@@ -212,6 +212,62 @@ public sealed partial class CompositionTests
     });
 
     [Theory]
+    [InlineData("Save")]
+    [InlineData("Save As")]
+    [InlineData("Save All")]
+    public void SavingADuplicateTransitionIdentifiesTheDocumentAndLetsTheUserCorrectIt(string command) => RunSta(directory =>
+    {
+        var path = Path.Combine(directory, "adventurer.gani");
+        var copy = Path.Combine(directory, "copy.gani");
+        AnimationDefinitionSerializer.Instance.SaveDocument(path, new()
+        {
+            StateMachines = [new()
+            {
+                Key = "movement", DefaultState = "idle",
+                States = [new() { Name = "idle" }, new() { Name = "hurt" }, new() { Name = "die" }],
+                Transitions = [new() { From = "idle", To = "hurt" }, new() { From = "idle", To = "die" }]
+            }]
+        });
+        var original = File.ReadAllBytes(path);
+        using var studio = Host(directory);
+        var tab = studio.OpenDocument(path);
+        var editor = Assert.IsType<AnimationEditorControl>(tab.Document.Editor);
+        editor.ShowPane("State machines");
+        Application.DoEvents();
+        var to = Assert.Single(Descendants(editor).OfType<ComboBox>(), box => box.AccessibleName == "To state");
+        to.SelectedItem = "die";
+
+        if (command == "Save All")
+        {
+            var other = Path.Combine(directory, "other.gani");
+            File.Copy(path, other);
+            studio.OpenDocument(other);
+        }
+
+        var messages = new List<Exception>();
+        studio.ReportError = messages.Add;
+        studio.SavePath = _ => copy;
+        bool Save() => AwaitUi(command == "Save All" ? studio.SaveAllDocuments() : studio.SaveDocument(tab, saveAs: command == "Save As"));
+        Assert.False(Save());
+        var error = Assert.IsType<InvalidDataException>(Assert.Single(messages));
+        Assert.Contains("Could not save 'adventurer.gani'", error.Message);
+        Assert.Contains("'idle' to 'die' is duplicated", error.Message);
+        Assert.Contains("Remove one copy", error.Message);
+        Assert.Contains("State machines", error.Message);
+        Assert.Same(tab, studio.ActiveDocument);
+        Assert.True(editor.HasPendingEdits);
+        Assert.Equal(original, File.ReadAllBytes(path));
+        Assert.False(File.Exists(copy));
+
+        var from = Assert.Single(Descendants(editor).OfType<ComboBox>(), box => box.AccessibleName == "From state");
+        from.SelectedItem = "hurt";
+        Assert.True(Save());
+        Assert.Single(messages);
+        var saved = AnimationDefinitionSerializer.Instance.LoadDocument(command == "Save As" ? copy : path);
+        Assert.Contains(Assert.Single(saved.StateMachines).Transitions, edge => edge.From == "hurt" && edge.To == "die");
+    });
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
@@ -238,6 +294,8 @@ public sealed partial class CompositionTests
         Assert.True(editor.HasPendingEdits);
         Assert.False(editor.Document.History.CanUndo);
         Assert.EndsWith(" *", tab.Text);
+        var failures = new List<Exception>();
+        studio.ReportError = failures.Add;
         int prompts = 0;
         var choice = DialogResult.Cancel;
         studio.AskSave = model =>
@@ -264,6 +322,7 @@ public sealed partial class CompositionTests
         choice = DialogResult.Yes;
         Close();
         Assert.Equal(2, prompts);
+        Assert.Contains("adventurer.gani", Assert.Single(failures).Message);
         Assert.False(tab.IsDisposed);
         Assert.True(editor.HasPendingEdits);
         Assert.Equal(saved, File.ReadAllBytes(path));

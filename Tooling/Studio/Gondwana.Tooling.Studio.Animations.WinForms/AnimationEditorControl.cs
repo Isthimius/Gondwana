@@ -667,8 +667,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     /// <summary>Moves focus out of the property editor and validates pending control input without saving the document.</summary>
     /// <returns><see langword="true"/> if control validation succeeds and the property editor releases focus; otherwise, <see langword="false"/>.</returns>
-    public bool CommitEdits()
+    public bool CommitEdits() => CommitEdits(out _);
+
+    /// <summary>Commits pending edits and returns the inline diagnostic when a machine draft fails validation.</summary>
+    public bool CommitEdits(out string? machineError)
     {
+        machineError = null;
         // The Validation pane can be closed while the Animation or Frame property grid has focus.
         if (!_validation.Focus() && (_properties.ContainsFocus || _sourceProperties.ContainsFocus))
             _definitionBar.FocusMemberSelector();
@@ -679,6 +683,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (CommitMachineEdits())
             return true;
 
+        machineError = _machineEditor!.ValidationMessage;
         ShowPane("State machines");
         return false;
     }
