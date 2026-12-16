@@ -205,10 +205,12 @@ public sealed partial class CompositionTests
                 AssertRasterArtwork(image);
             }
 
-            using (var preview = ToolbarGlyphs.Studio("preview", studioPixels, palette))
+            foreach (int logicalSize in new[] { 16, 24, 32 })
             {
-                Assert.Equal(new Size(studioPixels, studioPixels), preview.Size);
-                AssertGlyph(preview, palette.Foreground);
+                int pixels = ToolbarSizing.Pixels(logicalSize, dpi);
+                using var preview = ToolbarGlyphs.Studio("preview", pixels, palette);
+                Assert.Equal(new Size(pixels, pixels), preview.Size);
+                AssertFilledPlayGlyph(preview);
             }
 
             foreach (var command in Enum.GetValues<ToolbarGlyphs.DefinitionCommand>())
@@ -241,24 +243,16 @@ public sealed partial class CompositionTests
         Assert.True(hasTransparentPixels, "The raster artwork has no transparency.");
     }
 
-    private static void AssertGlyph(Bitmap image, Color foreground)
+    private static void AssertFilledPlayGlyph(Bitmap image)
     {
-        bool hasForeground = false;
+        var center = image.GetPixel(image.Width / 2, image.Height / 2);
+        Assert.Equal(byte.MaxValue, center.A);
+        Assert.True(center.G > center.R && center.G > center.B, "Expected a filled green Play triangle.");
 
         for (int y = 0; y < image.Height; y++)
             for (int x = 0; x < image.Width; x++)
-            {
-                var pixel = image.GetPixel(x, y);
-
-                hasForeground |= pixel.A > 200 && Math.Abs(pixel.R - foreground.R) < 3
-                                               && Math.Abs(pixel.G - foreground.G) < 3 &&
-                                               Math.Abs(pixel.B - foreground.B) < 3;
-
                 if (x == 0 || y == 0 || x == image.Width - 1 || y == image.Height - 1)
-                    Assert.True(pixel.A < 250, "A solid glyph stroke reaches the bitmap edge.");
-            }
-
-        Assert.True(hasForeground);
+                    Assert.True(image.GetPixel(x, y).A < 250, "The Play triangle reaches the bitmap edge.");
     }
 
     private sealed class TestDpiToolStrip(int button, int image) : DpiToolStrip(button, image)

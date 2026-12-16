@@ -75,15 +75,16 @@ public sealed partial class SceneEditorControl
             AssetTypes.TilesheetDefinition,
             _packages,
             CaptureSourceDropTarget,
-            ImportSourceDrop,
+            ImportTilesheetSourceDrop,
             SetResourceDropError);
         SourcePaneDrop.Attach(
             _animationBrowser,
             AssetTypes.AnimationDefinition,
             _packages,
             CaptureSourceDropTarget,
-            ImportSourceDrop,
-            SetResourceDropError);
+            ImportAnimationSourceDrop,
+            SetResourceDropError,
+            acceptsWholeFile: true);
     }
 
     private Func<bool> CaptureSourceDropTarget()
@@ -99,7 +100,7 @@ public sealed partial class SceneEditorControl
                      ReferenceEquals(packedLocation, Document.PackedLocation) && sources == SourceSignature();
     }
 
-    private bool ImportSourceDrop(
+    private bool ImportTilesheetSourceDrop(
         ResourceAddress address,
         AuthoringResourceResolver resolver,
         Func<bool> ready)
@@ -107,31 +108,63 @@ public sealed partial class SceneEditorControl
         if (!NeedsSource(address))
             return false;
 
-        bool animation = address.Location.AssetType == AssetTypes.AnimationDefinition;
         var resource = address.Resource;
-
-        if (animation)
-            resolver.LoadAnimation(resource, address.Member);
-        else
-            resolver.LoadValidatedTilesheet(address);
+        resolver.LoadValidatedTilesheet(address);
 
         if (!ready() || !NeedsSource(address))
             return false;
 
-        using var transaction = Document.History.BeginTransaction(
-            animation ? "Add animation source" : "Add tilesheet source");
+        using var transaction = Document.History.BeginTransaction("Add tilesheet source");
 
-        if (animation)
-        {
-            if (resource.EntryName is { } entry)
-                Document.AddPackedAnimationSource(address.Member!, resource.Path, entry);
-            else
-                Document.SetLooseAnimationSource(address.Member!, resource.Path);
-        }
-        else if (resource.EntryName is { } entry)
+        if (resource.EntryName is { } entry)
             Document.AddPackedTilesheetSource(address.Member!, resource.Path, entry);
         else
             Document.SetLooseTilesheetSource(address.Member!, resource.Path);
+
+        transaction.Commit();
+        return true;
+    }
+
+    private bool ImportAnimationSourceDrop(ResourceAddress address, AuthoringResourceResolver resolver, Func<bool> ready)
+    {
+        var resource = address.Resource;
+        IReadOnlyList<string> keys;
+
+        if (address.Member is { } member)
+        {
+            if (!NeedsSource(address))
+                return false;
+
+            keys = [resolver.LoadAnimation(resource, member).Key];
+        }
+        else
+        {
+            var choices = resolver.GetMembers(resource);
+
+            if (choices.Count == 0)
+                throw new InvalidDataException("The dragged GANI contains no saved animation cycles.");
+
+            keys = choices.Count == 1 ? choices : ResourceDragItemPicker.ChooseCycles(this, choices);
+        }
+
+        if (keys.Count == 0 || !ready())
+            return false;
+
+        var additions = keys.Where(key => NeedsSource(address with { Member = key })).ToArray();
+
+        if (additions.Length == 0)
+            return false;
+
+        using var transaction = Document.History.BeginTransaction(
+            additions.Length == 1 ? "Add animation source" : "Add animation sources");
+
+        foreach (string key in additions)
+        {
+            if (resource.EntryName is { } entry)
+                Document.AddPackedAnimationSource(key, resource.Path, entry);
+            else
+                Document.SetLooseAnimationSource(key, resource.Path);
+        }
 
         transaction.Commit();
         return true;

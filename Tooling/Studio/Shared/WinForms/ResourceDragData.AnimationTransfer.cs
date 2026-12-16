@@ -38,7 +38,7 @@ public abstract partial class ResourceDragData
 
     internal bool Matches(ResourceDragData? other) => ReferenceEquals(this, other) ||
         _importedAnimation is { } animation && animation == other?._importedAnimation ||
-        _importedResource is { } resource && resource == other?._importedResource;
+        (_importedResource ?? _outgoingFile) is { } resource && resource == (other?._importedResource ?? other?._outgoingFile);
 
     private static ImportedResource ReadImportedResource(IDataObject data) =>
         new(ReadAnimationTransfer(data) ?? ReadResourceTransfer(data));

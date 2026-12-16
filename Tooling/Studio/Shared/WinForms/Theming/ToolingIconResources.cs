@@ -8,7 +8,8 @@ public enum IconProvider
 {
     Oxygen,
     Icons8,
-    Godot
+    Godot,
+    VisualStudioCode
 }
 
 /// <summary>Loads shared PNG artwork as independently owned, DPI-sized bitmaps.</summary>
@@ -60,6 +61,7 @@ public static class ToolingIconResources
             IconProvider.Oxygen => OpenOxygen(fileName, pixels),
             IconProvider.Icons8 => OpenEmbedded("icons8", fileName, pixels),
             IconProvider.Godot => OpenEmbedded("godot", fileName, pixels),
+            IconProvider.VisualStudioCode => OpenEmbedded("vscode", fileName, pixels),
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         };
 

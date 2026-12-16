@@ -264,8 +264,8 @@ internal sealed partial class MainForm : Form
         _tree.ItemDrag += (_, e) =>
         {
             if (e.Button == MouseButtons.Left && e.Item is TreeNode { Tag: string path } &&
-                string.Equals(Path.GetExtension(path), ".gspr", StringComparison.OrdinalIgnoreCase))
-                _tree.DoDragDrop(CreateSpriteSourceDrag(path), DragDropEffects.Copy);
+                CreateSourceFileDrag(path) is { } data)
+                _tree.DoDragDrop(data, DragDropEffects.Copy);
         };
 
         NavigationSizing.Attach(_tree);

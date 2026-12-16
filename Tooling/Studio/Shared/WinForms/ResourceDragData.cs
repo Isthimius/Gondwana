@@ -100,6 +100,14 @@ public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAut
     internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp)
         : base(typeof(T), address, address, initialStamp) { }
 
+    internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp,
+        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember, Func<ResourceAddress, T> payload)
+        : base(typeof(T), address, address, initialStamp)
+    {
+        _selectMember = selectMember;
+        _select = (owner, resolver) => selectMember(owner, resolver) is { } selected ? payload(selected) : null;
+    }
+
     /// <summary>Creates a drag that completes its selection only when released onto a compatible target.</summary>
     public ResourceDragData(ResourceAddress address, Func<IWin32Window, AuthoringResourceResolver, T?> select)
         : base(typeof(T), address, address) => _select = select;

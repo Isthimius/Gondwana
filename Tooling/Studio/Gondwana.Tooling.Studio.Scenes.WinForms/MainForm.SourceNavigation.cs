@@ -13,19 +13,16 @@ internal sealed partial class MainForm
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<IWin32Window, string, IReadOnlyList<string>, string?> ChooseDragItem { get; set; } = ResourceDragItemPicker.Choose;
 
-    internal ResourceDragData<SpriteTemplateDrag> CreateSpriteSourceDrag(string path)
+    internal ResourceDragData? CreateSourceFileDrag(string path)
     {
-        var address = new ResourceAddress(new AssetLocation(AssetTypes.SpriteDefinition, Path.GetFullPath(path)));
-        return ResourceDragData.CreateSavedTemplateSource(address, (owner, resolver) =>
-        {
-            var members = resolver.GetMembers(address.Resource);
+        var type = AssetImportPlan.InferType(path);
 
-            if (members.Count == 0)
-                throw new InvalidDataException("The dragged GSPR contains no saved templates.");
+        if (type is not (AssetTypes.SpriteDefinition or AssetTypes.AnimationDefinition))
+            return null;
 
-            var selected = members.Count == 1 ? members[0] : ChooseDragItem(owner, "Choose a sprite template", members);
-            return selected is null ? null : address with { Member = selected };
-        });
+        var address = new ResourceAddress(new AssetLocation(type, Path.GetFullPath(path)));
+        return ResourceDragData.CreateSavedFileDrag(address, (owner, resolver) =>
+            ResourceDragItemPicker.ChooseMember(owner, address, resolver, ChooseDragItem));
     }
 
     private void OpenSource(ResourceAddress address) =>

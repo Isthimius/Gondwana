@@ -293,6 +293,7 @@ public sealed partial class CompositionTests
             ],
             Frames = [new() { Tilesheet = "terrain", RegionName = "ground" }]
         };
+        AnimationDefinition[] cycles = [new() { Key = "other" }, cycle, new() { Key = "unused" }];
 
         using (var bitmap = new Bitmap(32, 32))
         {
@@ -306,7 +307,7 @@ public sealed partial class CompositionTests
                 Add(AssetTypes.TilesheetDefinition, sheetEntry, TilesheetDefinitionSerializer.Instance.ToDocumentJson(
                     new() { Definitions = [new() { Name = "other" }, sheet] }));
                 Add(AssetTypes.AnimationDefinition, animationEntry, AnimationDefinitionSerializer.Instance.ToDocumentJson(
-                    new() { Definitions = [new() { Key = "other" }, cycle] }));
+                    new() { Definitions = [.. cycles] }));
                 archive.Save();
 
                 void Add(AssetTypes type, string entry, string json)
@@ -319,7 +320,7 @@ public sealed partial class CompositionTests
             {
                 bitmap.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
                 TilesheetDefinitionSerializer.Instance.SaveAll(gts, [new() { Name = "other" }, sheet]);
-                AnimationDefinitionSerializer.Instance.SaveAll(gani, [new() { Key = "other" }, cycle]);
+                AnimationDefinitionSerializer.Instance.SaveAll(gani, cycles);
             }
         }
 
@@ -440,22 +441,76 @@ public sealed partial class CompositionTests
         Assert.True(scene.ShowPane("Animations"));
         Application.DoEvents();
         var animationTree = (TreeView)typeof(SceneEditorControl).GetProperty("AnimationTree", Private)!.GetValue(scene)!;
+
+        DragDropEffects DropCycles(params string[] keys)
+        {
+            if (external)
+                return Drop(animationTree, ganiAddress);
+
+            bool pickerMatched = false;
+            studio.BeginInvoke(() =>
+            {
+                var dialog = Application.OpenForms.Cast<Form>().LastOrDefault(form => form.Modal);
+
+                if (dialog is null)
+                    return;
+
+                var list = dialog.Controls.OfType<ListView>().SingleOrDefault();
+
+                if (list is not { MultiSelect: true } || list.SmallImageList?.Images.ContainsKey("cycle") != true ||
+                    !list.Items.Cast<ListViewItem>().All(item => item.ImageKey == "cycle"))
+                {
+                    dialog.DialogResult = DialogResult.Cancel;
+                    return;
+                }
+
+                pickerMatched = true;
+
+                foreach (ListViewItem item in list.Items)
+                    item.Selected = keys.Contains(item.Text);
+
+                if (keys.Length > 0)
+                    dialog.AcceptButton!.PerformClick();
+                else
+                    dialog.CancelButton!.PerformClick();
+            });
+            var effect = Drop(animationTree, ganiAddress);
+            Assert.True(pickerMatched);
+            return effect;
+        }
+
         Assert.True(sourceBrowser.SelectFrame(1, 1));
         Assert.Equal(3, Assert.Single(sceneFrames.SelectedIndices.Cast<int>()));
         Assert.Equal(DragDropEffects.None, Drop(animationTree, gtsAddress));
-        Assert.Equal(DragDropEffects.Copy, Drop(animationTree, ganiAddress));
+        if (!external)
+        {
+            Assert.Equal(DragDropEffects.None, DropCycles());
+            Assert.Empty(scene.Definition.AnimationSources);
+        }
+
+        string[] expectedKeys = external ? ["torch.burn"] : ["other", "torch.burn"];
+        Assert.Equal(DragDropEffects.Copy, DropCycles(expectedKeys));
         Assert.Equal(3, Assert.Single(sceneFrames.SelectedIndices.Cast<int>()));
         var brush = Assert.IsType<TilesheetFrameDrag>(typeof(SceneEditorControl)
             .GetMethod("CreateSourceFrameDrag", BindingFlags.Static | BindingFlags.NonPublic)!
             .Invoke(null, [sceneFrames.Items[3]]));
         Assert.Equal(("ground", 1, 1), (brush.RegionName, brush.X, brush.Y));
-        var sceneCycle = Assert.Single(scene.Definition.AnimationSources);
-        Assert.Equal("torch.burn", sceneCycle.AnimationKey);
-        Assert.Equal(packed ? animationEntry : null, sceneCycle.AssetEntryName);
-        Assert.Single(animationTree.Nodes.Cast<TreeNode>());
+        Assert.Equal(expectedKeys, scene.Definition.AnimationSources.Select(source => source.AnimationKey));
+        Assert.All(scene.Definition.AnimationSources, source => Assert.Equal(packed ? animationEntry : null, source.AssetEntryName));
+        var fileNode = Assert.Single(animationTree.Nodes.Cast<TreeNode>());
+        Assert.Equal(expectedKeys, fileNode.Nodes.Cast<TreeNode>().Select(node => node.Text));
         Assert.Empty(scene.Definition.Layers.SelectMany(layer => layer.Tiles));
-        Assert.Equal(DragDropEffects.None, Drop(animationTree, ganiAddress));
-        Assert.Single(scene.Definition.AnimationSources);
+        Assert.Equal(DragDropEffects.None, DropCycles(expectedKeys));
+
+        if (!external)
+        {
+            Assert.Equal(DragDropEffects.Copy, DropCycles("torch.burn", "unused"));
+            Assert.Equal(3, scene.Definition.AnimationSources.Count);
+            scene.Document.History.Undo();
+            Application.DoEvents();
+        }
+
+        Assert.Equal(expectedKeys, scene.Definition.AnimationSources.Select(source => source.AnimationKey));
         scene.Document.History.Undo();
         Application.DoEvents();
         Assert.Empty(scene.Definition.AnimationSources);
@@ -470,7 +525,7 @@ public sealed partial class CompositionTests
         scene.Document.History.Redo();
         Application.DoEvents();
         Assert.Single(scene.Definition.TilesheetSources);
-        Assert.Single(scene.Definition.AnimationSources);
+        Assert.Equal(expectedKeys, scene.Definition.AnimationSources.Select(source => source.AnimationKey));
         Assert.Empty(scene.Definition.Layers.SelectMany(layer => layer.Tiles));
     });
 

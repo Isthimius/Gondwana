@@ -46,10 +46,8 @@ public sealed partial class MainForm
                 PickMember(owner, address, resolver)),
         AssetTypes.AnimationDefinition when address.Member is not null => new ResourceDragData<AnimationDrag>(
             new(address)),
-        AssetTypes.AnimationDefinition => new ResourceDragData<AnimationDrag>(
-            address,
-            (owner, resolver) =>
-                PickMember(owner, address, resolver) is { } selected ? new(selected) : null),
+        AssetTypes.AnimationDefinition => ResourceDragData.CreateSavedFileDrag(address,
+            (owner, resolver) => PickMember(owner, address, resolver)),
         AssetTypes.SpriteDefinition => ResourceDragData.CreateSavedTemplateSource(
             address,
             (owner, resolver) => PickMember(owner, address, resolver)),
@@ -66,19 +64,8 @@ public sealed partial class MainForm
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<IWin32Window, long, long, Point?> ChooseDragCoordinates { get; set; } = ChooseCoordinates;
 
-    private ResourceAddress? PickMember(IWin32Window owner, ResourceAddress address, AuthoringResourceResolver resolver)
-    {
-        if (address.Member is not null)
-            return address;
-
-        var members = resolver.GetMembers(address.Resource);
-
-        if (members.Count == 0)
-            throw new InvalidDataException("The dragged resource contains no saved definitions.");
-
-        var member = members.Count == 1 ? members[0] : ChooseDragItem(owner, "Choose a definition to assign", members);
-        return member is null ? null : address with { Member = member };
-    }
+    private ResourceAddress? PickMember(IWin32Window owner, ResourceAddress address, AuthoringResourceResolver resolver) =>
+        ResourceDragItemPicker.ChooseMember(owner, address, resolver, ChooseDragItem);
 
     private TilesheetFrameDrag? PickFrame(
         IWin32Window owner,

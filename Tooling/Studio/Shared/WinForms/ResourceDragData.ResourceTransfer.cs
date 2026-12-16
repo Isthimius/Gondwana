@@ -16,13 +16,14 @@ public abstract partial class ResourceDragData
         AssetTypes Type,
         string Path,
         string? Entry,
-        string Member,
+        string? Member,
         long Length,
         DateTime Modified,
         TransferFrame? Frame);
 
     private static readonly object SavedTemplateSession = new();
     private ResourceTransfer? _importedResource;
+    private ResourceTransfer? _outgoingFile;
     private bool _savedTemplateSource;
 
     /// <summary>Whether a template drag resolves saved content instead of carrying a live editor session.</summary>
@@ -40,16 +41,41 @@ public abstract partial class ResourceDragData
             address.Member is null && selectMember is null)
             throw new ArgumentException("A saved template drag requires a GSPR member or a member picker.", nameof(address));
 
-        var source = address.Member is not null
-            ? new ResourceDragData<SpriteTemplateDrag>(new SpriteTemplateDrag(address, SavedTemplateSession, 0))
-            : new ResourceDragData<SpriteTemplateDrag>(
-                address,
-                (owner, resolver) => selectMember!(owner, resolver) is { } selected
-                    ? new SpriteTemplateDrag(selected, SavedTemplateSession, 0)
-                    : null,
-                selectMember!);
+        if (address.Member is null)
+            return (ResourceDragData<SpriteTemplateDrag>)CreateSavedFileDrag(address, selectMember!);
+
+        var source = new ResourceDragData<SpriteTemplateDrag>(new SpriteTemplateDrag(address, SavedTemplateSession, 0));
         source._savedTemplateSource = true;
         source.WriteSavedTemplateTransfer(address);
+        return source;
+    }
+
+    // Working-directory rows identify a file. A native OLE wrapper must preserve that identity
+    // and the original file stamp until the destination selects its members on release.
+    internal static ResourceDragData CreateSavedFileDrag(ResourceAddress address,
+        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember) =>
+        CreateSavedFileDrag(address, selectMember, null);
+
+    private static ResourceDragData CreateSavedFileDrag(ResourceAddress address,
+        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember,
+        (long Length, DateTime Modified)? stamp)
+    {
+        if (address.Member is not null)
+            throw new ArgumentException("Expected a whole definition file.", nameof(address));
+
+        ResourceDragData source = address.Location.AssetType switch
+        {
+            AssetTypes.AnimationDefinition =>
+                new ResourceDragData<AnimationDrag>(address, stamp, selectMember, member => new(member)),
+            AssetTypes.SpriteDefinition => new ResourceDragData<SpriteTemplateDrag>(address, stamp, selectMember,
+                member => new(member, SavedTemplateSession, 0))
+            { _savedTemplateSource = true },
+            _ => throw new ArgumentException("Expected a GANI or GSPR file.", nameof(address))
+        };
+
+        if (stamp is null)
+            source.WriteResourceTransfer(address, null, wholeFile: true);
+
         return source;
     }
 
@@ -81,9 +107,9 @@ public abstract partial class ResourceDragData
             WriteResourceTransfer(address, null);
     }
 
-    private void WriteResourceTransfer(ResourceAddress address, TransferFrame? frame)
+    private void WriteResourceTransfer(ResourceAddress address, TransferFrame? frame, bool wholeFile = false)
     {
-        if (string.IsNullOrWhiteSpace(address.Member) || _initialStamp is not { } stamp)
+        if (_initialStamp is not { } stamp || !wholeFile && string.IsNullOrWhiteSpace(address.Member))
             return;
 
         var transfer = new ResourceTransfer(
@@ -95,6 +121,9 @@ public abstract partial class ResourceDragData
             stamp.Length,
             stamp.Modified,
             frame);
+
+        if (address.Member is null)
+            _outgoingFile = transfer;
 
         SetData(ResourceTransferFormat, autoConvert: false, JsonSerializer.Serialize(transfer));
     }
@@ -111,35 +140,30 @@ public abstract partial class ResourceDragData
 
             var transfer = JsonSerializer.Deserialize<ResourceTransfer>(json);
 
-            if (transfer is null || transfer.Id == Guid.Empty || string.IsNullOrWhiteSpace(transfer.Member) ||
-                transfer.Length < 0 || transfer.Modified.Kind != DateTimeKind.Utc ||
-                transfer.Type is not (AssetTypes.TilesheetDefinition or AssetTypes.SpriteDefinition) ||
-                transfer.Frame is { } frame &&
-                (transfer.Type != AssetTypes.TilesheetDefinition || string.IsNullOrWhiteSpace(frame.Region) ||
-                 frame.X < 0 || frame.Y < 0))
+            if (transfer is null || transfer.Id == Guid.Empty || transfer.Length < 0 ||
+                transfer.Modified.Kind != DateTimeKind.Utc ||
+                transfer.Member is { } member && string.IsNullOrWhiteSpace(member))
                 return null;
 
             var location = new AssetLocation(transfer.Type, transfer.Path, transfer.Entry);
             var address = new ResourceAddress(location, transfer.Member);
             var stamp = (transfer.Length, transfer.Modified);
-            ResourceDragData imported;
+            ResourceDragData? imported = (transfer.Type, transfer.Member, transfer.Frame) switch
+            {
+                (AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition, null, null) =>
+                    CreateSavedFileDrag(address, (owner, resolver) =>
+                        ResourceDragItemPicker.ChooseMember(owner, address, resolver, ResourceDragItemPicker.Choose), stamp),
+                (AssetTypes.SpriteDefinition, not null, null) =>
+                    new ResourceDragData<SpriteTemplateDrag>(new SpriteTemplateDrag(address, SavedTemplateSession, 0), stamp),
+                (AssetTypes.TilesheetDefinition, not null, null) => new ResourceDragData<TilesheetFrameDrag>(address, stamp),
+                (AssetTypes.TilesheetDefinition, not null, { X: >= 0, Y: >= 0 } frame) when !string.IsNullOrWhiteSpace(frame.Region) =>
+                    new ResourceDragData<TilesheetFrameDrag>(new TilesheetFrameDrag(address, frame.Region, frame.X, frame.Y), stamp),
+                _ => null
+            };
 
-            if (transfer.Type == AssetTypes.SpriteDefinition)
-            {
-                var template = new SpriteTemplateDrag(address, SavedTemplateSession, 0);
-                imported = new ResourceDragData<SpriteTemplateDrag>(template, stamp);
-            }
-            else if (transfer.Frame is { } selected)
-            {
-                var tilesheet = new TilesheetFrameDrag(address, selected.Region, selected.X, selected.Y);
-                imported = new ResourceDragData<TilesheetFrameDrag>(tilesheet, stamp);
-            }
-            else
-            {
-                imported = new ResourceDragData<TilesheetFrameDrag>(address, stamp);
-            }
+            if (imported is not null)
+                imported._importedResource = transfer;
 
-            imported._importedResource = transfer;
             return imported;
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException or COMException or

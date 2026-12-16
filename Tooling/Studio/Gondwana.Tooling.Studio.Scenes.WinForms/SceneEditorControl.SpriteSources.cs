@@ -146,7 +146,7 @@ public sealed partial class SceneEditorControl
                 : new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit });
 
         SourcePaneDrop.Attach(
-            _spriteSourcesTree,
+            content,
             AssetTypes.SpriteDefinition,
             _packages,
             CaptureSpriteSourceDropTarget,
@@ -371,8 +371,13 @@ public sealed partial class SceneEditorControl
             return false;
 
         bool added = Document.AddSpriteSource(address);
-        _spriteSourcesScanned = false;
-        RefreshSpriteVisuals();
+
+        if (added)
+        {
+            _spriteSourcesScanned = false;
+            RefreshSpriteVisuals();
+        }
+
         SelectSpriteSource(address.Member!);
         return added;
     }

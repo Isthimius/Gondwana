@@ -577,7 +577,7 @@ from GANI's Tilesheets pane, or from the **Drag animation** handle in a saved
 GANI Preview pane. Arrange or float the document tabs so both panes are visible.
 The handle uses the selected GANI definition.
 
-To add sources without painting a tile, drop loose GTS or GANI files (or exact packed entries) from the Working Directory onto the scene editor's **Tilesheets** or **Animations** pane respectively. Choose the logical member when the source document contains more than one definition. The source reference is undoable. Drag the horizontal divider in **Animations** to adjust the space available for the source tree and frame strip.
+To add sources without painting a tile, drop a GTS file onto **Tilesheets** or a GANI file onto **Animations** from the Working Directory. Studio also accepts exact packed entries. For a GTS with several definitions, choose one tilesheet. For a GANI with several cycles, Ctrl-click individual cycles, Shift-click a range, or press Ctrl+A for all, then choose **Add**. Undo removes the cycles added by that drop together. Drag the horizontal divider in **Animations** to adjust the space available for the source tree and frame strip.
 
 Each drop onto **Scene preview** assigns one cell and keeps the current editing tool.
 Dropping onto the separate **Selection preview** pane assigns every selected cell as one
@@ -736,6 +736,8 @@ Capturing a running scene saves each sprite's accepted logical state. Reopening 
 ### Sprites pane
 
 The GSCN editor's **Sprites** pane lists the template members associated with the selected scene definition, with thumbnails, exact loose/GAF identities, and placement counts across all layers. Missing or ambiguous sources remain visible with diagnostics. **Add GSPR…** and **Add from GAF…** select logical members and persist their associations through the normal scene Save and Undo workflow. An unused association is valid. Re-adding the same exact source is a no-op; a different source with the same case-insensitive template key reports a conflict. **Remove** is disabled while any placement uses that key. Removing an instance retains its source association.
+
+You can also drag a GSPR file from the Working Directory onto the list or preview in **Sprites**. A file containing one template adds it immediately. Use **Place** when you want to create an instance on a layer.
 
 Use **Change source…** on a template to select a replacement GSPR or GAF entry
 with the same key. Placements and their overrides stay intact. Undo restores the
