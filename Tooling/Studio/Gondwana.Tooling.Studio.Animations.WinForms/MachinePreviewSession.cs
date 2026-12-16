@@ -13,13 +13,13 @@ internal sealed record MachineCycle(AnimationDefinition Definition, string Direc
 internal sealed class MachinePreviewSession : IDisposable
 {
     private readonly AnimationPreviewControl _preview;
-    private readonly IReadOnlyDictionary<string, MachineCycle> _cycles;
     private readonly AssetPackageCatalog _packages;
     private readonly Func<string, TilesheetSource?> _fallbackSource;
     private readonly Dictionary<ResourceAddress, TilesheetSource> _sheets = [];
     private readonly Dictionary<string, TilesheetSource> _clipSheets = new(StringComparer.Ordinal);
     private readonly Queue<string> _pending = new();
     private readonly Dictionary<string, double> _inputs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly (string Name, AnimationParameterKind Kind)[] _parameters;
     private readonly System.Windows.Forms.Timer _automatic = new() { Interval = 30 };
     private readonly ToolStripComboBox _states = new() { AccessibleName = "Preview state", DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ToolStripLabel _status = new();
@@ -31,6 +31,7 @@ internal sealed class MachinePreviewSession : IDisposable
     private int _generation;
 
     internal AnimationStateMachineDefinition? Machine { get; }
+    internal IReadOnlyDictionary<string, MachineCycle> Cycles { get; set; }
     internal string? CurrentState => _current;
     internal PaneToolStrip Toolbar { get; } = new("GaniMachinePreviewToolbar");
     internal string? DisplayedCycle { get; private set; }
@@ -47,39 +48,51 @@ internal sealed class MachinePreviewSession : IDisposable
     {
         _preview = preview;
         Machine = machine;
-        _cycles = cycles;
+        Cycles = cycles;
+        _parameters = machine?.Parameters.Select(p => (p.Name, p.Kind)).ToArray() ?? [];
         _packages = packages;
         _fallbackSource = fallbackSource;
         Toolbar.Items.Add(new ToolStripLabel("State"));
         Toolbar.Items.Add(_states);
         Toolbar.SetLogicalWidth(_states, 140);
-        Toolbar.Items.Add("Set state", null, (_, _) =>
+        Toolbar.AddCommand("Set state", ToolbarGlyphs.EditingCommand.State, (_, _) =>
         {
             if (_states.SelectedItem is string state)
                 SelectState(state);
-        });
+        }, showText: true);
         var machineIcon = new ToolStripLabel("State machine");
         Toolbar.Items.AddRange([new ToolStripSeparator(), machineIcon, _status]);
         Toolbar.SetCommandGlyph(machineIcon, ToolbarGlyphs.EditingCommand.StateMachine);
 
-        if (machine is not null)
-        {
-            _states.Items.AddRange(machine.States.Select(state => state.Name).Cast<object>().ToArray());
-
-            if (machine.Parameters.Count > 0)
-                AddParameterControls(machine);
-        }
+        if (_parameters.Length > 0)
+            AddParameterControls();
 
         _preview.CycleCompleted += CycleCompleted;
         _preview.VisibleChanged += PreviewVisibleChanged;
         _automatic.Tick += (_, _) => Advance(onlyCompletion: false);
     }
 
+    internal bool MatchesMachine(AnimationStateMachineDefinition machine) =>
+        ReferenceEquals(Machine, machine) &&
+        _parameters.SequenceEqual(machine.Parameters.Select(parameter => (parameter.Name, parameter.Kind)));
+
     internal void Start(string? key, string? stateName = null)
     {
+        // Tree navigation auditions the selected cycle directly, even during a queued transition.
+        _generation++;
+        _pending.Clear();
+        _transitionClip = false;
+        _stateCycleEnded = false;
         SelectedCycle = key;
         SelectedState = stateName;
         _paused = !_preview.Visible;
+
+        if (Machine is not null && !_states.Items.Cast<string>().SequenceEqual(Machine.States.Select(state => state.Name)))
+        {
+            _states.Items.Clear();
+            _states.Items.AddRange(Machine.States.Select(state => state.Name).Cast<object>().ToArray());
+        }
+
         var defaultState = Machine?.States.FirstOrDefault(state => Same(state.Name, Machine?.DefaultState));
         var state = defaultState;
 
@@ -99,7 +112,7 @@ internal sealed class MachinePreviewSession : IDisposable
         UpdateEvaluation();
     }
 
-    private void AddParameterControls(AnimationStateMachineDefinition machine)
+    private void AddParameterControls()
     {
         var parameter = new ToolStripComboBox { AccessibleName = "Preview parameter", DropDownStyle = ComboBoxStyle.DropDownList };
         var numeric = new NumericUpDown { DecimalPlaces = 3, Minimum = -1000000000000000m, Maximum = 1000000000000000m };
@@ -110,10 +123,10 @@ internal sealed class MachinePreviewSession : IDisposable
         Toolbar.Items.AddRange([new ToolStripSeparator(), new ToolStripLabel("Parameter"), parameter, numberHost, boolHost, apply]);
         Toolbar.SetLogicalWidth(parameter, 120);
         Toolbar.SetLogicalWidth(numberHost, 95);
-        parameter.Items.AddRange(machine.Parameters.Select(item => item.Name).Cast<object>().ToArray());
+        parameter.Items.AddRange(_parameters.Select(item => item.Name).Cast<object>().ToArray());
         parameter.SelectedIndexChanged += (_, _) =>
         {
-            var selected = machine.Parameters[parameter.SelectedIndex];
+            var selected = _parameters[parameter.SelectedIndex];
             double value = _inputs.GetValueOrDefault(selected.Name);
             numberHost.Available = selected.Kind == AnimationParameterKind.Number;
             boolHost.Available = selected.Kind == AnimationParameterKind.Boolean;
@@ -124,7 +137,7 @@ internal sealed class MachinePreviewSession : IDisposable
         parameter.SelectedIndex = 0;
         apply.Click += (_, _) =>
         {
-            var selected = machine.Parameters[parameter.SelectedIndex];
+            var selected = _parameters[parameter.SelectedIndex];
             _inputs[selected.Name] = selected.Kind switch
             {
                 AnimationParameterKind.Trigger => 1,
@@ -211,7 +224,7 @@ internal sealed class MachinePreviewSession : IDisposable
         _status.Text = _current is not null ? $"{_current} · {key ?? "no cycle"}" :
             Machine is not null ? $"Transition clip · {key}" : key;
 
-        if (key is null || !_cycles.TryGetValue(key, out var clip) || clip.Definition.Frames.Count == 0)
+        if (key is null || !Cycles.TryGetValue(key, out var clip) || clip.Definition.Frames.Count == 0)
         {
             ShowUnavailable(key is null ? _status.Text : $"Missing, ambiguous or empty cycle '{key}'.");
             return;
@@ -322,6 +335,16 @@ internal sealed class MachinePreviewSession : IDisposable
         EvaluationChanged?.Invoke();
     }
 
+    internal void ClearSheetCache()
+    {
+        _clipSheets.Clear();
+
+        foreach (var sheet in _sheets.Values)
+            sheet.Dispose();
+
+        _sheets.Clear();
+    }
+
     public void Dispose()
     {
         _disposed = true;
@@ -331,9 +354,6 @@ internal sealed class MachinePreviewSession : IDisposable
         _preview.Pause();
         Toolbar.Dispose();
 
-        foreach (var sheet in _sheets.Values)
-            sheet.Dispose();
-
-        _sheets.Clear();
+        ClearSheetCache();
     }
 }

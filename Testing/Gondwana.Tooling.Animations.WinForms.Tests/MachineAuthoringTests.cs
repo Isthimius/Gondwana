@@ -170,7 +170,10 @@ public sealed partial class AnimationEditorTests
             Assert.Equal("actor.idle", document.Definition.Key);
             var toolbar = Assert.Single(canvas.Parent!.Controls.OfType<ToolStrip>(), bar => bar.Name == "GaniMachinePreviewToolbar");
             var states = Assert.Single(toolbar.Items.OfType<ToolStripComboBox>());
-            var setState = toolbar.Items.Cast<ToolStripItem>().Single(item => item.Text == "Set state");
+            var setState = Assert.Single(toolbar.Items.OfType<ToolStripButton>(), button => button.Text == "Set state");
+            Assert.NotNull(setState.Image);
+            Assert.Equal(ToolStripItemDisplayStyle.ImageAndText, setState.DisplayStyle);
+            Assert.Equal(TextImageRelation.ImageBeforeText, setState.TextImageRelation);
             int dividerIndex = toolbar.Items.IndexOf(setState) + 1;
             Assert.IsType<ToolStripSeparator>(toolbar.Items[dividerIndex]);
             var gear = Assert.IsType<ToolStripLabel>(toolbar.Items[dividerIndex + 1]);
@@ -239,6 +242,69 @@ public sealed partial class AnimationEditorTests
             document.History.Redo();
             Application.DoEvents();
             Assert.NotNull(machines.Nodes[0].Nodes["walk"]);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StateTreeReusesTheSessionAndSharedSheetsWhileInterruptingTransitionClips(bool packed) =>
+        WithAnimationSources(packed, (editor, document) =>
+        {
+            var walk = document.Definitions.Single(cycle => cycle.Key == "actor.walk");
+            var jump = document.Definitions.Single(cycle => cycle.Key == "actor.jump");
+            var idle = document.Definitions.Single(cycle => cycle.Key == "actor.idle");
+
+            foreach (var cycle in document.Definitions)
+                cycle.ThrottleTime = 10;
+
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "walk",
+                States = [new() { Name = "walk", AnimationKey = walk.Key }, new() { Name = "jump", AnimationKey = jump.Key },
+                    new() { Name = "idle", AnimationKey = idle.Key }],
+                Transitions = [new() { From = "walk", To = "idle", AnimationKeys = [jump.Key, walk.Key] }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<TreeView>(editor, "_machineTree");
+            var root = tree.Nodes["movement"]!;
+            tree.SelectedNode = root.Nodes["walk"];
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            var canvas = Field<AnimationPreviewControl>(editor, "_preview");
+            var sheets = Field<TreeView>(editor, "_sourceTree");
+            var sharedSource = sheets.Nodes[0];
+            var sharedSheet = Assert.IsType<TilesheetSource>(session.FindFrameSource("test-sheet"));
+            Assert.Single(session.Toolbar.Items.OfType<ToolStripComboBox>()).SelectedItem = "idle";
+            Assert.Single(session.Toolbar.Items.OfType<ToolStripButton>(), button => button.Text == "Set state").PerformClick();
+            Assert.Same(jump, canvas.DisplayedAnimation);
+            Assert.False(canvas.Advance());
+
+            // The previous clip's completion is posted. A direct tree selection must cancel it and its queue.
+            tree.SelectedNode = root.Nodes["jump"];
+            Application.DoEvents();
+            Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
+            Assert.Equal("jump", session.CurrentState);
+            Assert.Same(jump, canvas.DisplayedAnimation);
+            Assert.Same(jump, document.Definition);
+            Assert.Same(sharedSource, sheets.Nodes[0]);
+            Assert.Same(sharedSheet, session.FindFrameSource("test-sheet"));
+
+            // The idle cycle uses the same logical sheet name in a different file or GAF entry.
+            tree.SelectedNode = root.Nodes["idle"];
+            Assert.Same(idle, document.Definition);
+            Assert.Same(idle, canvas.DisplayedAnimation);
+            Assert.NotSame(sharedSource, sheets.Nodes[0]);
+            Assert.NotSame(sharedSheet, session.FindFrameSource("test-sheet"));
+            tree.SelectedNode = root.Nodes["walk"];
+            Assert.Same(sharedSheet, session.FindFrameSource("test-sheet"));
+
+            editor.ReloadSources();
+            Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
+            Assert.NotSame(sharedSheet, session.FindFrameSource("test-sheet"));
+            Assert.Same(walk, canvas.DisplayedAnimation);
+            Assert.False(document.IsDirty);
         });
 
     [Theory]

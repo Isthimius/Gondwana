@@ -377,6 +377,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _animationSourceDirectory = null;
         _packages.Clear();
         _preview.ClearSourceFrame();
+        _previewSession?.ClearSheetCache();
 
         _sourceBrowser.ShowRegion(null);
 
@@ -1022,28 +1023,71 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
             return;
 
-        _sourceBrowser.ShowRegion(null);
+        bool reuseSources = preservePreview && HasSelectedTilesheetSources();
 
-        foreach (var source in _sources)
-            source.Dispose();
+        if (!reuseSources)
+        {
+            _sourceBrowser.ShowRegion(null);
 
-        _sources.Clear();
-        LoadDefinitionTilesheetSources();
+            foreach (var source in _sources)
+                source.Dispose();
+
+            _sources.Clear();
+            LoadDefinitionTilesheetSources();
+        }
+
         _historyDefinition = Definition;
         _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
         _historyFrames = Definition.Frames.ToArray();
-        RefreshView(preservePreview);
+        RefreshView(preservePreview, reuseSources);
         SyncSelectedAnimationNode();
+    }
+
+    private bool HasSelectedTilesheetSources()
+    {
+        if (Definition.TilesheetSources is not { } references || references.Count != _sources.Count || _sourceDiagnostics.Count > 0)
+            return false;
+
+        try
+        {
+            for (int i = 0; i < references.Count; i++)
+            {
+                var reference = references[i];
+                var loaded = _sources[i];
+
+                var requested = new ResourceAddress(AuthoringResourceResolver.TilesheetSource(reference, Document.BaseDirectory), reference.Tilesheet);
+
+                if (loaded.Image is null || requested != new ResourceAddress(loaded.Resource, loaded.Definition.Name))
+                    return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (IsPreviewException(ex))
+        {
+            // Let the normal source loader report an invalid reference in the validation pane.
+            return false;
+        }
     }
 
     private Control[] _cyclePanes = [];
 
-    private void RefreshView(bool preservePreview = false)
+    private void RefreshView(bool preservePreview = false, bool reuseSources = false)
     {
         foreach (var pane in _cyclePanes)
             pane.Enabled = Document.Definitions.Count > 0;
-        RefreshSourceTree();
-        RefreshFrameList();
+
+        if (reuseSources)
+        {
+            _frames.AllowDrop = CanEditListedFrames;
+            UpdatePlaybackControls();
+        }
+        else
+        {
+            RefreshSourceTree();
+            RefreshFrameList();
+        }
+
         _properties.Refresh();
 
         if (!preservePreview)

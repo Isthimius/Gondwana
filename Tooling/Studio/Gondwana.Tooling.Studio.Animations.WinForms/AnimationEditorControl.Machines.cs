@@ -396,24 +396,39 @@ public sealed partial class AnimationEditorControl
             return;
 
         UpdateMachineCommands();
-        RefreshMachineEditor();
+
+        if (refresh || _machineEditor?.Root != (node!.Parent ?? node))
+            RefreshMachineEditor();
+
         var state = node as MachineStateNode;
         var applied = state is null ? null : machine.States.FirstOrDefault(candidate =>
             StringComparer.OrdinalIgnoreCase.Equals(candidate.Name, state.Name));
         string? key = applied?.AnimationKey ?? node!.Tag as string;
 
-        if (!refresh && _previewSession is { } session && ReferenceEquals(session.Machine, machine) &&
+        var session = _previewSession is { } active && active.MatchesMachine(machine) ? active : null;
+
+        if (!refresh && session is not null &&
             session.SelectedCycle == key && session.SelectedState == state?.Name &&
             (state is null || StringComparer.OrdinalIgnoreCase.Equals(session.CurrentState, state.Name)) &&
             (key is null || StringComparer.OrdinalIgnoreCase.Equals(key, session.DisplayedCycle)))
             return;
 
-        var cycles = MachineCycles();
+        var cycles = refresh || session is null ? MachineCycles() : session.Cycles;
 
-        if (!refresh && key is not null && cycles.TryGetValue(key, out var cycle) && Document.Definitions.Contains(cycle.Definition))
-            SelectDefinition(cycle.Definition);
+        if (!refresh && key is not null && cycles.TryGetValue(key, out var cycle) &&
+            Document.Definitions.Contains(cycle.Definition) && !ReferenceEquals(cycle.Definition, Definition))
+        {
+            SelectDocumentMember(cycle.Definition);
+            RefreshSelectedDefinition(preservePreview: true);
+        }
 
-        StartPreviewSession(machine, key, cycles, stateName: state?.Name);
+        if (session is not null)
+        {
+            session.Cycles = cycles;
+            session.Start(key, state?.Name);
+        }
+        else
+            StartPreviewSession(machine, key, cycles, stateName: state?.Name);
     }
 
     private void StartPreviewSession(AnimationStateMachineDefinition? machine, string? key,

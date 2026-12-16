@@ -112,7 +112,7 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
         if (includeMachine)
         {
             using var machine = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.StateMachine, pixels) ?? new Bitmap(pixels, pixels);
-            using var state = ToolingIconResources.CreateBitmap(IconProvider.Godot, "GraphNode.png", pixels);
+            using var state = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.State, pixels) ?? new Bitmap(pixels, pixels);
             images.Images.Add("machine", machine);
             images.Images.Add("state", state);
             _ = images.Handle;
