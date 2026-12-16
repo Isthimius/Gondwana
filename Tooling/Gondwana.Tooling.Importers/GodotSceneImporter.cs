@@ -41,16 +41,20 @@ public sealed class GodotSceneImporter : ExternalAssetImporter
 
         ValidateResources(sections);
         bool godot3 = Get(sections[0].Attributes, "format") == "2";
-        var types = sections.Where(s => s.Kind == "node").Select(s => Get(s.Attributes, "type", "")).ToHashSet();
+        var types = sections.Where(s => s.Kind == "node").Select(GodotActorResourceFile.Type).ToHashSet(StringComparer.Ordinal);
 
-        if (types.Contains("\"AnimationTree\"") && !types.Contains("\"TileMap\"") && !types.Contains("\"TileMapLayer\""))
+        if (!types.Contains("TileMap") && !types.Contains("TileMapLayer"))
         {
+            if (!types.Contains(godot3 ? "Sprite" : "Sprite2D") && !types.Contains("AnimationTree") && !types.Contains("AnimationPlayer"))
+                throw new InvalidDataException(
+                    $"'{Path.GetFileName(source)}' has no importable sprite artwork or tile layers. Select a scene containing a Sprite/Sprite2D or a Godot 4 TileMap/TileMapLayer. Script-only and collision-only scenes have no artwork to convert.");
+
             new GodotActorImporter(plan, source, sections, godot3).Build(token);
             return;
         }
 
         if (godot3)
-            throw new InvalidDataException("Godot 3 scene import requires a sprite actor with an AnimationTree. Godot tile scene import requires Godot 4.");
+            throw new InvalidDataException("Godot tile scene import requires Godot 4. Godot 3 sprite actors can be imported from their own .tscn files.");
 
         string name = ImportNaming.Sanitize(Path.GetFileNameWithoutExtension(source));
         string gts = name + ".gts";

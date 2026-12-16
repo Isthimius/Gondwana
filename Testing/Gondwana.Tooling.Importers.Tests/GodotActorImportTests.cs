@@ -66,6 +66,116 @@ public sealed class GodotActorImportTests : IDisposable
     }
 
     [Theory]
+    [InlineData(3, null, true)]
+    [InlineData(3, "swing", true)]
+    [InlineData(4, null, true)]
+    [InlineData(4, "moves/swing", true)]
+    [InlineData(4, "moves/swing", false)]
+    public void AnimationPlayerImportsCyclesAndKeepsTheAuthoredPose(int version, string? autoplay, bool active)
+    {
+        var request = Request(version);
+        string scene = File.ReadAllText(request.SourcePath);
+        scene = scene[..scene.IndexOf("[node name=\"Tree\"", StringComparison.Ordinal)];
+        scene = scene.Replace("vframes = 2", "vframes = 2\nframe = 5");
+
+        if (autoplay is not null)
+            scene += $"\nautoplay = \"{autoplay}\"\n";
+
+        if (!active)
+            scene += "\nactive = false\n";
+
+        File.WriteAllText(request.SourcePath, scene);
+        var importer = new GodotSceneImporter();
+        var analysis = importer.Analyze(request);
+        Assert.True(analysis.CanImport, string.Join(Environment.NewLine, analysis.Diagnostics));
+        Assert.False(Directory.Exists(request.OutputDirectory));
+        var result = importer.Import(request);
+        Assert.Equal(3, result.WrittenFiles.Count);
+        string prefix = $"actor{version}." + (version == 4 ? "moves-" : "");
+        var gani = AnimationDefinitionSerializer.Instance.LoadDocument(Path.Combine(request.OutputDirectory, $"actor{version}.gani"));
+        Assert.Empty(gani.StateMachines);
+        Assert.Equal(new[] { prefix + "idle", prefix + "swing" }, gani.Definitions.Select(c => c.Key).Order());
+        var sprite = Assert.Single(SpriteDefinitionSerializer.Instance.LoadDocument(Path.Combine(request.OutputDirectory, $"actor{version}.gspr")).Definitions);
+        Assert.Null(sprite.AnimationStateMachineKey);
+        Assert.Equal(autoplay is null ? null : prefix + "swing", sprite.AnimationKey);
+        Assert.Equal(autoplay is not null && active, sprite.StartAnimation);
+        Assert.Equal((1, 1), (sprite.Frame!.XTile, sprite.Frame.YTile));
+        Assert.Equal(gani.Definitions.Select(c => c.Key).Order(), sprite.AnimationSources.Select(s => s.AnimationKey).Order());
+        Assert.All(sprite.AnimationSources, s =>
+        {
+            Assert.False(s.IsStateMachine);
+            Assert.Equal($"actor{version}.gani", s.GaniPath);
+        });
+    }
+
+    [Fact]
+    public void PlayerSkipsEditorResetAndNonvisualClipsButRejectsUnplayableAutoplay()
+    {
+        var request = Request(3);
+        string scene = File.ReadAllText(request.SourcePath);
+        scene = scene[..scene.IndexOf("[node name=\"Tree\"", StringComparison.Ordinal)];
+        scene = scene.Insert(scene.IndexOf("[node ", StringComparison.Ordinal),
+            "[sub_resource type=\"Animation\" id=99]\ntracks/0/type = \"value\"\ntracks/0/path = NodePath(\"Art:visible\")\n\n");
+        scene += "\nanims/RESET = SubResource(1)\nanims/blink = SubResource(99)\n";
+        File.WriteAllText(request.SourcePath, scene);
+        var importer = new GodotSceneImporter();
+        var analysis = importer.Analyze(request);
+        Assert.True(analysis.CanImport, string.Join(Environment.NewLine, analysis.Diagnostics));
+        var gani = Assert.Single(analysis.Artifacts, a => a.Kind == "GANI");
+        Assert.Equal(new[] { "actor3.idle", "actor3.swing" }, gani.LogicalKeys.Order());
+        Assert.Contains(analysis.Diagnostics, d => d.Code == "godot.actor.clip" && d.Message.Contains("blink"));
+
+        File.AppendAllText(request.SourcePath, "autoplay = \"blink\"\n");
+        var result = importer.Import(request);
+        Assert.False(result.Analysis.CanImport);
+        Assert.Contains(result.Analysis.Diagnostics, d => d.Severity == ExternalImportSeverity.Error && d.Message.Contains("blink"));
+        Assert.Empty(result.WrittenFiles);
+    }
+
+    [Fact]
+    public void StaticSpriteUsesItsTextureRegionWithoutGeneratingAnimations()
+    {
+        var request = Request(4);
+        File.WriteAllText(request.SourcePath, """
+            [gd_scene format=3]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="sheet"]
+            [node name="Chest" type="Sprite2D"]
+            texture = ExtResource("sheet")
+            region_enabled = true
+            region_rect = Rect2(4, 8, 17, 13)
+            [node name="Notifier" type="VisibleOnScreenNotifier2D" parent="."]
+            """);
+        var importer = new GodotSceneImporter();
+        var result = importer.Import(request);
+        Assert.True(result.Analysis.CanImport, string.Join(Environment.NewLine, result.Analysis.Diagnostics));
+        Assert.Equal(2, result.WrittenFiles.Count);
+        var sheet = Assert.Single(TilesheetDefinitionSerializer.Instance.LoadAll(Path.Combine(request.OutputDirectory, "actor4.gts")));
+        var region = Assert.Single(sheet.Regions);
+        Assert.Equal(new Rectangle(4, 8, 17, 13), region.Area);
+        Assert.Equal(new Size(17, 13), region.TileSize);
+        var sprite = Assert.Single(SpriteDefinitionSerializer.Instance.LoadDocument(Path.Combine(request.OutputDirectory, "actor4.gspr")).Definitions);
+        Assert.Equal(sheet.Name, sprite.Frame!.Tilesheet);
+        Assert.Empty(sprite.AnimationSources);
+        Assert.False(sprite.StartAnimation);
+        Assert.False(File.Exists(Path.Combine(request.OutputDirectory, "actor4.gani")));
+    }
+
+    [Theory]
+    [InlineData("Area2D")]
+    [InlineData("Node2D")]
+    public void ScenesWithoutArtworkGetOneActionableDiagnostic(string root)
+    {
+        var request = Request(4);
+        File.WriteAllText(request.SourcePath, $"[gd_scene format=3]\n[node name=\"Root\" type=\"{root}\"]\n");
+        var result = new GodotSceneImporter().Import(request);
+        Assert.False(result.Analysis.CanImport);
+        var diagnostic = Assert.Single(result.Analysis.Diagnostics);
+        Assert.Contains("no importable sprite artwork or tile layers", diagnostic.Message);
+        Assert.Empty(result.WrittenFiles);
+        Assert.False(Directory.Exists(request.OutputDirectory));
+    }
+
+    [Theory]
     [InlineData("4.1", false)]
     [InlineData("4.2", true)]
     public void OmittedActiveUsesProjectVersion(string version, bool expected)

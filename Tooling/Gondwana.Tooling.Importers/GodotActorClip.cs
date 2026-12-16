@@ -8,7 +8,7 @@ namespace Gondwana.Tooling.Importers;
 
 internal static class GodotActorClip
 {
-    internal static (string Track, string Node) FrameTrack(GodotResourceSection clip, string playerRoot, ImportPlan plan, string key)
+    internal static (string Track, string Node)? FrameTrack(GodotResourceSection clip, string playerRoot, ImportPlan plan, string key)
     {
         var tracks = new List<(string, string)>();
 
@@ -27,7 +27,10 @@ internal static class GodotActorClip
                 plan.Report(ExternalImportSeverity.Warning, "godot.actor.track", $"Animation '{key}' omits {Name(value)} track '{path}'.");
         }
 
-        if (tracks.Count != 1)
+        if (tracks.Count == 0)
+            return null;
+
+        if (tracks.Count > 1)
             throw new InvalidDataException($"Animation '{key}' needs one enabled Sprite frame track, found {tracks.Count}.");
 
         return tracks[0];

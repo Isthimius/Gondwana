@@ -1,7 +1,6 @@
 using System.Drawing;
 using System.Globalization;
 using Gondwana.Drawing.Animation;
-using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using SkiaSharp;
@@ -10,77 +9,178 @@ using static Gondwana.Tooling.Importers.GodotTilesetImporter;
 
 namespace Gondwana.Tooling.Importers;
 
-/// <summary>Converts one actor's bound AnimationPlayer, sprite sheet and state graph.</summary>
+/// <summary>Converts one sprite actor and its optional animation player and state graph.</summary>
 internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOnlyList<GodotResourceSection> sections, bool godot3)
 {
     private readonly GodotActorResourceFile _scene = new(source, sections, plan);
     private readonly string _name = ImportNaming.Sanitize(Path.GetFileNameWithoutExtension(source));
 
+    private readonly Dictionary<string, GodotResourceSection> _nodes = sections.Where(s => s.Kind == "node")
+        .ToDictionary(NodeAddress, StringComparer.Ordinal);
+
+    private string SpriteType => godot3 ? "Sprite" : "Sprite2D";
+
     internal void Build(CancellationToken token)
     {
-        var nodes = sections.Where(s => s.Kind == "node").ToDictionary(NodeAddress, StringComparer.Ordinal);
-        var trees = nodes.Where(pair => Type(pair.Value) == "AnimationTree").ToArray();
+        token.ThrowIfCancellationRequested();
+        var trees = _nodes.Where(pair => Type(pair.Value) == "AnimationTree").ToArray();
+        SpriteDefinition template;
 
-        if (trees.Length != 1)
-            throw new InvalidDataException("Import a standalone actor scene containing exactly one AnimationTree.");
+        if (trees.Length > 1)
+            throw new InvalidDataException("Import a standalone actor scene containing at most one AnimationTree.");
 
-        var (treePath, tree) = trees[0];
-        string playerPath = JoinNode(treePath, NodePath(Get(tree.Properties, "anim_player")));
+        if (trees.Length == 1)
+        {
+            var (treePath, tree) = trees[0];
+            string playerPath = JoinNode(treePath, NodePath(Get(tree.Properties, "anim_player")));
 
-        if (!nodes.TryGetValue(playerPath, out var player) || Type(player) != "AnimationPlayer")
-            throw new InvalidDataException($"AnimationTree does not reference an AnimationPlayer at '{playerPath}'.");
+            if (!_nodes.TryGetValue(playerPath, out var player) || Type(player) != "AnimationPlayer")
+                throw new InvalidDataException($"AnimationTree does not reference an AnimationPlayer at '{playerPath}'.");
 
+            template = ImportPlayer(playerPath, player, tree, token);
+        }
+        else
+        {
+            var players = _nodes.Where(pair => Type(pair.Value) == "AnimationPlayer").ToArray();
+
+            if (players.Length > 1)
+                throw new InvalidDataException("This actor has multiple AnimationPlayers. Isolate one actor or bind the intended player to an AnimationTree.");
+
+            if (players.Length == 1)
+            {
+                var (path, player) = players[0];
+                template = ImportPlayer(path, player, null, token);
+            }
+            else
+            {
+                var sprites = _nodes.Values.Where(node => Type(node) == SpriteType).ToArray();
+
+                if (sprites.Length != 1)
+                    throw new InvalidDataException($"A static actor needs one {SpriteType}. Isolate the sprite to import.");
+
+                template = CreateSprite(sprites[0]).Template;
+            }
+        }
+
+        plan.Add(_name + ".gspr", template);
+        plan.Report(ExternalImportSeverity.Warning, "godot.actor.scope",
+            trees.Length == 1
+                ? "Imported sprite artwork, state cycles and transitions. Scene transforms, scripts, gameplay nodes and travel routing are omitted. Call SetState for direct state changes."
+                : "Imported the sprite artwork. Scene transforms, scripts, gameplay, and collision nodes are omitted.");
+    }
+
+    private SpriteDefinition ImportPlayer(string playerPath, GodotResourceSection player, GodotResourceSection? tree, CancellationToken token)
+    {
         string root = JoinNode(playerPath, NodePath(Get(player.Properties, "root_node", "NodePath(\"..\")")));
-        var (graphFile, graph) = _scene.Resolve(Get(tree.Properties, "tree_root"), "AnimationNodeStateMachine");
         var animations = PlayerAnimations(player);
-        var machine = new AnimationStateMachineDefinition { Key = _name + ".movement" };
-        var clips = new Dictionary<string, AnimationDefinition>(StringComparer.Ordinal);
+        IEnumerable<string> names = animations.Keys;
+        AnimationStateMachineDefinition? machine = null;
+        string autoplay = Name(Get(player.Properties, "autoplay", "\"\""));
+
+        if (tree is not null)
+            (machine, names) = ReadMachine(tree, token);
+
         var nativeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        SpriteDefinition? template = null;
         string? spritePath = null;
         int columns = 0, frameCount = 0;
+
+        foreach (string name in names.Distinct(StringComparer.Ordinal))
+        {
+            token.ThrowIfCancellationRequested();
+
+            // Godot uses the default library's RESET clip to restore editor property values.
+            if (tree is null && name == "RESET" && autoplay != name)
+                continue;
+
+            if (!animations.TryGetValue(name, out var address))
+                throw new InvalidDataException($"State references animation '{name}' outside the selected player.");
+
+            var (_, clip) = address.File.Resolve(address.Reference, "Animation");
+            var track = GodotActorClip.FrameTrack(clip, root, plan, name);
+
+            if (track is null)
+            {
+                if (tree is not null || name == autoplay)
+                    throw new InvalidDataException($"Animation '{name}' needs an enabled sprite frame track.");
+
+                plan.Report(ExternalImportSeverity.Warning, "godot.actor.clip", $"Skipped animation '{name}' because it has no enabled sprite frame track.");
+                continue;
+            }
+
+            var (frameTrack, node) = track.Value;
+
+            if (!_nodes.TryGetValue(node, out var sprite) || Type(sprite) != SpriteType)
+                throw new InvalidDataException($"Frame track '{node}:frame' does not target a {SpriteType} in the actor scene.");
+
+            if (template is null)
+            {
+                (template, columns, frameCount) = CreateSprite(sprite);
+                spritePath = node;
+            }
+            else if (spritePath != node)
+                throw new InvalidDataException("The animations target multiple sprite nodes. Import one actor per scene.");
+
+            string key = CycleKey(name);
+
+            if (!nativeKeys.Add(key))
+                throw new InvalidDataException($"Animation names collide at generated cycle key '{key}'.");
+
+            var cycle = GodotActorClip.Convert(clip, frameTrack, key, _name, columns, frameCount, token);
+            plan.Add(_name + ".gani", cycle);
+
+            if (tree is null)
+            {
+                template.AnimationSources.Add(SpriteAnimationSourceDefinition.Loose(key, _name + ".gani"));
+
+                if (name == autoplay)
+                {
+                    template.AnimationKey = key;
+                    template.StartAnimation = Get(player.Properties, "active", Get(player.Properties, "playback_active", "true")) == "true";
+                }
+            }
+        }
+
+        if (template is null)
+            throw new InvalidDataException("The actor has no supported sprite frame animations.");
+
+        if (machine is not null)
+        {
+            var sourceRef = SpriteAnimationSourceDefinition.Loose(machine.Key, _name + ".gani");
+            sourceRef.IsStateMachine = true;
+            template.AnimationSources.Add(sourceRef);
+            template.AnimationStateMachineKey = machine.Key;
+            template.StartAnimation = StartsActive(tree!);
+            plan.Add(_name + ".gani", machine);
+        }
+        else if (autoplay.Length > 0 && template.AnimationKey is null)
+            throw new InvalidDataException($"AnimationPlayer autoplay '{autoplay}' does not name an imported cycle.");
+
+        return template;
+    }
+
+    private string CycleKey(string animation) => _name + "." + ImportNaming.Sanitize(animation);
+
+    private (AnimationStateMachineDefinition Machine, List<string> Names) ReadMachine(GodotResourceSection tree, CancellationToken token)
+    {
+        var (graphFile, graph) = _scene.Resolve(Get(tree.Properties, "tree_root"), "AnimationNodeStateMachine");
+        var machine = new AnimationStateMachineDefinition { Key = _name + ".movement" };
+        var names = new List<string>();
 
         foreach (var (field, reference) in graph.Properties.Where(p => p.Key.StartsWith("states/", StringComparison.Ordinal) && p.Key.EndsWith("/node", StringComparison.Ordinal)))
         {
             token.ThrowIfCancellationRequested();
             var (_, leaf) = graphFile.Resolve(reference, "AnimationNodeAnimation");
+
             if (Get(leaf.Properties, "play_mode", "0") != "0" || Get(leaf.Properties, "use_custom_timeline", "false") == "true")
                 throw new InvalidDataException("Reversed or custom animation timelines require baking before import.");
 
             string animation = Name(Get(leaf.Properties, "animation"));
-
-            if (!clips.TryGetValue(animation, out var cycle))
-            {
-                if (!animations.TryGetValue(animation, out var address))
-                    throw new InvalidDataException($"State references animation '{animation}' outside the selected player.");
-
-                var (_, clip) = address.File.Resolve(address.Reference, "Animation");
-                string key = _name + "." + ImportNaming.Sanitize(animation);
-
-                if (!nativeKeys.Add(key))
-                    throw new InvalidDataException($"Animation names collide at generated cycle key '{key}'.");
-
-                var (track, node) = GodotActorClip.FrameTrack(clip, root, plan, animation);
-
-                if (!nodes.TryGetValue(node, out var sprite) || Type(sprite) != (godot3 ? "Sprite" : "Sprite2D"))
-                    throw new InvalidDataException($"Frame track '{node}:frame' does not target a sprite in the actor scene.");
-
-                if (spritePath is null)
-                {
-                    spritePath = node;
-                    (columns, frameCount) = AddSheet(sprite);
-                }
-                else if (spritePath != node)
-                    throw new InvalidDataException("The state machine animates multiple sprite nodes.");
-
-                cycle = GodotActorClip.Convert(clip, track, key, _name, columns, frameCount, token);
-                clips.Add(animation, cycle);
-                plan.Add(_name + ".gani", cycle);
-            }
-
-            machine.States.Add(new() { Name = field[7..^5], AnimationKey = cycle.Key });
+            names.Add(animation);
+            machine.States.Add(new() { Name = field[7..^5], AnimationKey = CycleKey(animation) });
         }
 
-        if (spritePath is null)
+        if (names.Count == 0)
             throw new InvalidDataException("The actor has no supported named animation states.");
 
         AddTransitions(machine, graphFile, graph);
@@ -92,28 +192,7 @@ internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOn
             if (Get(tree.Properties, "parameters/conditions/" + parameter.Name, "false") == "true")
                 plan.Report(ExternalImportSeverity.Warning, "godot.actor.input", $"Initialize Boolean input '{parameter.Name}' to true on each sprite to match this scene.");
 
-        plan.Add(_name + ".gani", machine);
-        var sourceRef = SpriteAnimationSourceDefinition.Loose(machine.Key, _name + ".gani");
-        sourceRef.IsStateMachine = true;
-        var spriteProps = nodes[spritePath].Properties;
-        int frame = Integer(Get(spriteProps, "frame", "0"));
-
-        if (frame < 0 || frame >= frameCount)
-            throw new InvalidDataException("The initial sprite frame lies outside the sheet.");
-
-        plan.Add(_name + ".gspr", new SpriteDefinition
-        {
-            Key = _name,
-            Frame = new() { Tilesheet = _name, RegionName = "default", XTile = frame % columns, YTile = frame / columns },
-            TilesheetSources = [SpriteTilesheetSourceDefinition.Loose(_name, _name + ".gts")],
-            AnimationStateMachineKey = machine.Key,
-            AnimationSources = [sourceRef],
-            StartAnimation = StartsActive(tree),
-            Visible = Get(spriteProps, "visible", "true") == "true"
-        });
-
-        plan.Report(ExternalImportSeverity.Warning, "godot.actor.scope",
-            "Imported sprite artwork, state cycles and transitions. Scene transforms, scripts, gameplay nodes and travel routing are omitted. Call SetState for direct state changes.");
+        return (machine, names);
     }
 
     private bool StartsActive(GodotResourceSection tree)
@@ -178,30 +257,43 @@ internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOn
         return result;
     }
 
-    private (int Columns, int Count) AddSheet(GodotResourceSection sprite)
+    private (SpriteDefinition Template, int Columns, int Count) CreateSprite(GodotResourceSection sprite)
     {
         var fields = sprite.Properties;
-
-        if (Get(fields, "region_enabled", "false") == "true")
-            throw new InvalidDataException("Region-enabled sprite sheets require baking before import.");
-
         int columns = Integer(Get(fields, "hframes", "1"));
         int rows = Integer(Get(fields, "vframes", "1"));
         string path = _scene.ExternalPath(Get(fields, "texture"), "Texture", "Texture2D", "CompressedTexture2D", "StreamTexture");
         using var input = File.OpenRead(path);
         using var codec = SKCodec.Create(input) ?? throw new InvalidDataException($"Cannot decode sprite sheet '{path}'.");
-        var image = codec.Info;
+        var size = new Size(codec.Info.Width, codec.Info.Height);
+        var area = Get(fields, "region_enabled", "false") == "true"
+            ? TextureRegion(Get(fields, "region_rect"), size, "Sprite")
+            : new Rectangle(Point.Empty, size);
 
-        if (columns <= 0 || rows <= 0 || image.Width % columns != 0 || image.Height % rows != 0)
-            throw new InvalidDataException($"Image {image.Width}×{image.Height} cannot be divided into {columns}×{rows} whole cells.");
+        if (columns <= 0 || rows <= 0 || area.Width % columns != 0 || area.Height % rows != 0)
+            throw new InvalidDataException($"Sprite area {area.Width}×{area.Height} cannot be divided into {columns}×{rows} whole cells.");
+
+        int count = checked(columns * rows);
+        int frame = Integer(Get(fields, "frame", "0"));
+
+        if (frame < 0 || frame >= count)
+            throw new InvalidDataException("The initial sprite frame lies outside the sheet.");
 
         plan.Add(_name + ".gts", new TilesheetDefinition
         {
             Name = _name,
             Image = new() { FilePath = ImportNaming.RelativePath(plan.Request.OutputDirectory, path) },
-            Regions = [new() { Name = "default", Area = new Rectangle(0, 0, image.Width, image.Height), TileSize = new Size(image.Width / columns, image.Height / rows) }]
+            Regions = [new() { Name = "default", Area = area, TileSize = new Size(area.Width / columns, area.Height / rows) }]
         });
-        return (columns, checked(columns * rows));
+
+        var template = new SpriteDefinition
+        {
+            Key = _name,
+            Frame = new() { Tilesheet = _name, RegionName = "default", XTile = frame % columns, YTile = frame / columns },
+            TilesheetSources = [SpriteTilesheetSourceDefinition.Loose(_name, _name + ".gts")],
+            Visible = Get(fields, "visible", "true") == "true"
+        };
+        return (template, columns, count);
     }
 
     private void AddTransitions(AnimationStateMachineDefinition machine, GodotActorResourceFile file, GodotResourceSection graph)

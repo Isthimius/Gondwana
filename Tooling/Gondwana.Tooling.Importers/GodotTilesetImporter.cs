@@ -453,18 +453,7 @@ public sealed class GodotTilesetImporter : ExternalAssetImporter
                 imageDimensions.Add(path, imageSize);
             }
 
-            var rect = Geometry(Get(p, "region"), "Rect2", 4);
-
-            var area = new Rectangle(
-                rect[0],
-                rect[1],
-                rect[2],
-                rect[3]);
-
-            if (area.X < 0 || area.Y < 0 || area.Width <= 0 || area.Height <= 0 ||
-                (long)area.X + area.Width > imageSize.Width || (long)area.Y + area.Height > imageSize.Height)
-                throw new InvalidDataException(
-                    $"Godot tile {id} region must have positive dimensions and lie within the source texture.");
+            var area = TextureRegion(Get(p, "region"), imageSize, $"Godot tile {id}");
 
             var size = mode == 0 ? new Point(area.Width, area.Height) : Godot3Vector(Get(p, "autotile/tile_size"));
             int spacing = mode == 0 ? 0 : Pixel(Get(p, "autotile/spacing", "0"));
@@ -593,6 +582,18 @@ public sealed class GodotTilesetImporter : ExternalAssetImporter
     {
         var parts = Geometry(value, "Vector2", 2);
         return new(parts[0], parts[1]);
+    }
+
+    internal static Rectangle TextureRegion(string value, Size imageSize, string label)
+    {
+        var rect = Geometry(value, "Rect2", 4);
+        var area = new Rectangle(rect[0], rect[1], rect[2], rect[3]);
+
+        if (area.X < 0 || area.Y < 0 || area.Width <= 0 || area.Height <= 0 ||
+            (long)area.X + area.Width > imageSize.Width || (long)area.Y + area.Height > imageSize.Height)
+            throw new InvalidDataException($"{label} region must have positive dimensions and lie within the source texture.");
+
+        return area;
     }
 
     internal static string ResourceId(string value)

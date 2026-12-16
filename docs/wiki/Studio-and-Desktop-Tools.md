@@ -181,7 +181,7 @@ Studio supports optional plugins without moving core editing functionality out o
 Current repository plugins include:
 
 - **Project Diagnostics** — read-only inspection of native authoring files and their explicit references in the active working directory.
-- **External Asset Importer** — converts supported Godot 3.x/4.x TileSets, Tiled TSX/TMX content, and Aseprite sprites into native Gondwana definitions and generated PNG assets.
+- **External Asset Importer** — converts Godot 3.x/4.x TileSets and sprite actors, Godot 4 tile scenes, Tiled TSX/TMX content, and Aseprite sprites into native Gondwana definitions and generated PNG assets.
 
 The import pipeline is headless beneath the Studio plugin, so foreign-format knowledge stays outside the native editors and runtime serializers.
 
