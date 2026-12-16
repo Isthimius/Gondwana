@@ -89,12 +89,14 @@ public sealed partial class AnimationEditorControl
     private ToolStripButton _removeMachine = null!;
     private ToolStripButton _addState = null!;
     private ToolStripButton _removeState = null!;
+    private ToolStripButton _addParameter = null!;
+    private ToolStripButton _removeParameter = null!;
     private MachinePreviewSession? _previewSession;
     private AnimationSourceEntry? _externalPreview;
     private bool _rebuildingMachineTree;
 
     private static AnimationStateMachineDefinition? MachineAt(TreeNode? node) =>
-        (node?.Parent ?? node)?.Tag as AnimationStateMachineDefinition;
+        MachineRootNode.Of(node)?.Tag as AnimationStateMachineDefinition;
 
     private ToolStrip BuildMachineToolbar()
     {
@@ -116,9 +118,12 @@ public sealed partial class AnimationEditorControl
         _addState = Command("State", "Add state", ToolbarGlyphs.EditingCommand.Add, () =>
         {
             if (_machineEditor is { } editor)
-                _machineTree.AddState(editor.Root);
+                _machineTree.AddState(editor.Root.States);
         });
         _removeState = Command("State", "Remove state", ToolbarGlyphs.EditingCommand.Remove, RemoveSelectedState);
+        bar.Items.Add(new ToolStripSeparator());
+        _addParameter = Command("Parameter", "Add parameter", ToolbarGlyphs.EditingCommand.Add, () => _machineEditor?.AddParameter());
+        _removeParameter = Command("Parameter", "Remove parameter", ToolbarGlyphs.EditingCommand.Remove, RemoveSelectedParameter);
         _machineTree.StateEdited += () => _machineEditor?.MarkChanged();
         _machineTree.KeyDown += (_, e) =>
         {
@@ -126,6 +131,11 @@ public sealed partial class AnimationEditorControl
             {
                 e.SuppressKeyPress = true;
                 RemoveSelectedState();
+            }
+            else if (e.KeyData == Keys.Delete && _machineTree.SelectedNode is MachineParameterNode)
+            {
+                e.SuppressKeyPress = true;
+                RemoveSelectedParameter();
             }
         };
         _machineTree.BeforeSelect += (_, e) =>
@@ -200,12 +210,21 @@ public sealed partial class AnimationEditorControl
             RefreshMachineTree();
     }
 
-    private static TreeNode BuildMachineRoot(AnimationStateMachineDefinition machine)
+    private void RemoveSelectedParameter()
     {
-        var root = new TreeNode(machine.Key) { Name = machine.Key, Tag = machine, ImageKey = "machine", SelectedImageKey = "machine" };
+        if (_machineTree.SelectedNode is MachineParameterNode parameter)
+            _machineEditor?.RemoveParameter(parameter);
+    }
+
+    private static MachineRootNode BuildMachineRoot(AnimationStateMachineDefinition machine)
+    {
+        var root = new MachineRootNode(machine);
 
         foreach (var state in machine.States.OrderBy(state => state.Name, StringComparer.OrdinalIgnoreCase))
-            root.Nodes.Add(new MachineStateNode(state.Name, state.AnimationKey));
+            root.States.Nodes.Add(new MachineStateNode(state.Name, state.AnimationKey));
+
+        foreach (var parameter in machine.Parameters.OrderBy(parameter => parameter.Name, StringComparer.OrdinalIgnoreCase))
+            root.Parameters.Nodes.Add(new MachineParameterNode(parameter.Name, parameter.Kind.ToString()));
 
         foreach (string clip in MachineStateNode.TransitionOnlyClips(machine))
         {
@@ -221,19 +240,22 @@ public sealed partial class AnimationEditorControl
         return root;
     }
 
-    private static bool MatchesMachineRows(TreeNode root, AnimationStateMachineDefinition machine) =>
+    private static bool MatchesMachineRows(MachineRootNode root, AnimationStateMachineDefinition machine) =>
         root.Text == machine.Key &&
-        root.Nodes.OfType<MachineStateNode>().Select(row => (row.Text, row.CycleKey))
+        root.States.Nodes.OfType<MachineStateNode>().Select(row => (row.Text, row.CycleKey))
             .SequenceEqual(machine.States.OrderBy(state => state.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(state => (state.Name, state.AnimationKey))) &&
+        root.Parameters.Nodes.OfType<MachineParameterNode>().Select(row => (row.Text, row.Kind))
+            .SequenceEqual(machine.Parameters.OrderBy(parameter => parameter.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(parameter => (parameter.Name, parameter.Kind.ToString()))) &&
         root.Nodes.Cast<TreeNode>().Select(node => node.Tag).OfType<string>()
             .SequenceEqual(MachineStateNode.TransitionOnlyClips(machine));
 
     private void RefreshMachineTree(AnimationStateMachineDefinition? preferred = null, bool reloadEditor = false)
     {
-        var roots = _machineTree.Nodes.Cast<TreeNode>().ToArray();
+        var roots = _machineTree.Nodes.Cast<MachineRootNode>().ToArray();
         var previous = _machineTree.SelectedNode;
-        var previousRoot = previous?.Parent ?? previous;
+        var previousRoot = MachineRootNode.Of(previous);
         var updatedRoots = Document.StateMachines.Select(machine =>
         {
             var root = roots.FirstOrDefault(node => ReferenceEquals(node.Tag, machine));
@@ -248,6 +270,8 @@ public sealed partial class AnimationEditorControl
         if (!roots.SequenceEqual(updatedRoots))
         {
             var collapsed = roots.Where(root => !root.IsExpanded).Select(root => root.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var closedGroups = roots.SelectMany(root => new[] { root.States, root.Parameters }
+                .Where(group => group.Nodes.Count > 0 && !group.IsExpanded).Select(group => (root.Name, group.Name))).ToHashSet();
             var previousMachine = MachineAt(previous);
             _rebuildingMachineTree = true;
             _machineTree.BeginUpdate();
@@ -259,6 +283,12 @@ public sealed partial class AnimationEditorControl
 
                 foreach (var root in updatedRoots)
                 {
+                    foreach (var group in new[] { root.States, root.Parameters })
+                    {
+                        if (!closedGroups.Contains((root.Name, group.Name)))
+                            group.Expand();
+                    }
+
                     if (!collapsed.Contains(root.Name))
                         root.Expand();
                 }
@@ -266,7 +296,7 @@ public sealed partial class AnimationEditorControl
                 if (updatedRoots.Length > 0)
                 {
                     var root = updatedRoots.FirstOrDefault(node => ReferenceEquals(node.Tag, preferred ?? previousMachine))
-                        ?? _machineTree.Nodes[previousRoot?.Name ?? ""]
+                        ?? _machineTree.Nodes[previousRoot?.Name ?? ""] as MachineRootNode
                         ?? updatedRoots[Math.Clamp(Array.IndexOf(roots, previousRoot), 0, updatedRoots.Length - 1)];
                     var updated = (AnimationStateMachineDefinition)root.Tag!;
                     TreeNode? child = null;
@@ -283,6 +313,12 @@ public sealed partial class AnimationEditorControl
                                 ?? MachineStateNode.Find(root, updated.DefaultState);
                         else if (previous?.Tag is string clip)
                             child = FindCycleNode(root, clip, null);
+                        else if (previous is MachineParameterNode)
+                            child = root.Parameters.Nodes[previous.Name] ?? root.Parameters;
+                        else if (previous == previousRoot?.Parameters)
+                            child = root.Parameters;
+                        else if (previous == previousRoot?.States)
+                            child = root.States;
                     }
 
                     _machineTree.SelectedNode = child ?? root;
@@ -299,7 +335,7 @@ public sealed partial class AnimationEditorControl
         RefreshMachineEditor(force: reloadEditor);
     }
 
-    private static TreeNode? FindCycleNode(TreeNode root, string key, string? state)
+    private static TreeNode? FindCycleNode(MachineRootNode root, string key, string? state)
     {
         var active = MachineStateNode.Find(root, state);
 
@@ -307,7 +343,7 @@ public sealed partial class AnimationEditorControl
             return active;
 
         return root.Nodes.Cast<TreeNode>().FirstOrDefault(node => node.Tag is string clip && StringComparer.OrdinalIgnoreCase.Equals(clip, key))
-            ?? root.Nodes.OfType<MachineStateNode>().FirstOrDefault(row => StringComparer.OrdinalIgnoreCase.Equals(row.CycleKey, key));
+            ?? root.States.Nodes.OfType<MachineStateNode>().FirstOrDefault(row => StringComparer.OrdinalIgnoreCase.Equals(row.CycleKey, key));
     }
 
     private void UpdateMachineCommands()
@@ -315,6 +351,8 @@ public sealed partial class AnimationEditorControl
         var selected = _machineTree.SelectedNode;
         _addState.Enabled = MachineAt(selected) is not null;
         _removeState.Enabled = selected is MachineStateNode;
+        _addParameter.Enabled = _addState.Enabled;
+        _removeParameter.Enabled = selected is MachineParameterNode;
         _removeMachine.Enabled = selected?.Tag is AnimationStateMachineDefinition &&
             (Document.Definitions.Count > 0 || Document.StateMachines.Count > 1);
     }
@@ -330,7 +368,7 @@ public sealed partial class AnimationEditorControl
     private void RefreshMachineEditor(bool force = false)
     {
         var selected = _machineTree.SelectedNode;
-        var root = selected?.Parent ?? selected;
+        var root = MachineRootNode.Of(selected);
         var machine = root?.Tag as AnimationStateMachineDefinition;
 
         if (machine is null && _machineEditor is null)
@@ -354,13 +392,16 @@ public sealed partial class AnimationEditorControl
         _machineEditor = null;
         _machineSplit.Panel2Collapsed = machine is null;
 
-        if (machine is not null)
+        if (root is not null && machine is not null)
         {
-            _machineEditor = new MachineDefinitionEditor(root!, machine, cycles, Document,
+            _machineEditor = new MachineDefinitionEditor(root, machine, cycles, Document,
                 () => RefreshMachineTree(reloadEditor: true), () => PendingEditsChanged?.Invoke(this, EventArgs.Empty));
             _machinePane.Controls.Add(_machineEditor.MachineFields);
             _machineSplit.Panel2.Controls.Add(_machineEditor);
             ToolingAppearance.Apply(_machineEditor);
+
+            if (selected == root.Parameters || selected?.Parent == root.Parameters)
+                _machineEditor.ShowParameter(selected as MachineParameterNode);
         }
 
         if (hadPending)
@@ -397,8 +438,25 @@ public sealed partial class AnimationEditorControl
 
         UpdateMachineCommands();
 
-        if (refresh || _machineEditor?.Root != (node!.Parent ?? node))
+        if (_machineEditor?.SyncingParameterNodes == true)
+            return;
+
+        var root = MachineRootNode.Of(node)!;
+
+        if (refresh || _machineEditor?.Root != root)
             RefreshMachineEditor();
+
+        if (node == root.Parameters || node?.Parent == root.Parameters)
+        {
+            if (!refresh)
+                _machineEditor?.ShowParameter(node as MachineParameterNode);
+
+            if (!refresh && ReferenceEquals(_previewSession?.Machine, machine))
+                return;
+        }
+
+        if (!refresh && node == root.States && ReferenceEquals(_previewSession?.Machine, machine))
+            return;
 
         var state = node as MachineStateNode;
         var applied = state is null ? null : machine.States.FirstOrDefault(candidate =>
@@ -466,7 +524,8 @@ public sealed partial class AnimationEditorControl
             SyncPlayingFrame();
         }
 
-        if (_machineTree.SelectedNode?.Parent is { } root && FindCycleNode(root, cycle.Key, _previewSession?.CurrentState) is { } child &&
+        if (_machineTree.SelectedNode is { } selected && (selected is MachineStateNode || selected.Tag is string) &&
+            MachineRootNode.Of(selected) is { } root && FindCycleNode(root, cycle.Key, _previewSession?.CurrentState) is { } child &&
             child != _machineTree.SelectedNode)
         {
             _rebuildingMachineTree = true;

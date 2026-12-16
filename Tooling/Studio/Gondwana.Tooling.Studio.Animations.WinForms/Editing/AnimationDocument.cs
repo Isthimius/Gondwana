@@ -510,20 +510,58 @@ public sealed partial class AnimationDocument
     /// <exception cref="ArgumentNullException"><paramref name="identity"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="identity"/> is empty or whitespace.</exception>
     /// <exception cref="InvalidDataException">Another member already uses the identity.</exception>
-    public void RenameDefinition(string identity)
+    public void RenameDefinition(string identity) => RenameDefinition(Definition, identity);
+
+    internal void RenameDefinition(AnimationDefinition member, string identity)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identity);
 
-        if (_definitions.Any(member => !ReferenceEquals(member, Definition) && member.Key == identity))
+        if (!_definitions.Contains(member))
+            throw new InvalidDataException("The animation is no longer in this document.");
+
+        string previous = member.Key;
+
+        if (identity == previous)
+            return;
+
+        var comparer = StringComparer.OrdinalIgnoreCase;
+
+        if (_definitions.Any(other => other != member && other.Key == identity))
             throw new InvalidDataException($"Duplicate definition identity '{identity}'.");
 
-        var member = Definition;
+        // Only move references that uniquely identified this local cycle before the rename.
+        bool unique = !_definitions.Any(other => other != member && comparer.Equals(other.Key, previous)) &&
+            !_animationSources.Any(source => comparer.Equals(source.AnimationKey, previous));
 
-        History.Set(
-            "Rename animation definition",
-            () => member.Key,
-            value => member.Key = value,
-            identity);
+        if (unique && _stateMachines.Any(machine => machine.ReferencedCycleKeys().Contains(previous, comparer)) &&
+            (_definitions.Any(other => other != member && comparer.Equals(other.Key, identity)) ||
+             _animationSources.Any(source => comparer.Equals(source.AnimationKey, identity))))
+            throw new InvalidDataException("A machine uses this animation. Choose a key that uniquely identifies it in this GANI.");
+
+        using var edit = History.BeginTransaction("Rename animation definition");
+        History.Set("Rename animation definition", () => member.Key, value => member.Key = value, identity);
+
+        if (unique)
+        {
+            foreach (var machine in _stateMachines)
+            {
+                foreach (var state in machine.States.Where(state => comparer.Equals(state.AnimationKey, previous)))
+                    History.Set("Rename state cycle", () => state.AnimationKey, value => state.AnimationKey = value, identity);
+
+                foreach (var edge in machine.Transitions)
+                {
+                    for (int i = 0; i < edge.AnimationKeys.Count; i++)
+                    {
+                        int index = i;
+
+                        if (comparer.Equals(edge.AnimationKeys[index], previous))
+                            History.Set("Rename transition clip", () => edge.AnimationKeys[index], value => edge.AnimationKeys[index] = value, identity);
+                    }
+                }
+            }
+        }
+
+        edit.Commit();
     }
 
     /// <summary>Imports selected GANI members as independent copies, rebasing dependencies without copying resources.</summary>

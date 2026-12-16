@@ -456,12 +456,12 @@ A standalone Simple cycle finishes on its last frame. Repeating and PingPong cyc
 
 ## Optional sprite state machines
 
-In Studio or the standalone GANI tool, open **State machines** alongside **Animations**. Select a machine or choose **+ Machine**. Its **Machine key** and **Default state** appear directly under the toolbar. Drag the divider between the **State** and **Cycle (optional)** headers to change the column widths. The horizontal divider below the tree controls the height of the lower editor. Each state appears under its machine with a **Cycle (optional)** dropdown on the same row. Selecting a state previews that specific state, including when another state shares its cycle.
+In Studio or the standalone GANI tool, open **State machines** alongside **Animations**. Select a machine or choose **+ Machine**. Its **Machine key** and **Default state** appear directly under the toolbar. Drag the divider between the **State** and **Cycle (optional)** headers to change the column widths. The horizontal divider below the tree controls the height of the lower editor. Expand the machine’s **States** group to see its states with a **Cycle (optional)** dropdown on each row. Selecting a state previews that specific state, including when another state shares its cycle.
 
 - The state tree, **Parameters**, and **Conditions** list names alphabetically, ignoring case. Conditions use the parameter name.
 - Use **+ State** to create a state. Double-click its name or press **F2** to edit it inline. Press **F4** to open its cycle dropdown. The outlined node marks a state, and the play icon identifies an animation cycle. Choose the blank entry to clear the assignment. With a state selected, **− State** or **Delete** removes it and its incoming and outgoing transitions in one undoable edit. Its cycle and frames stay available in **Animations**.
 - Set the **Default state** at the top. Removing the state currently playing switches the machine preview to its default. Removing the default makes the first remaining state alphabetically the new default. Every machine needs at least one state.
-- On **Parameters**, declare Boolean, Number, or Trigger inputs.
+- Expand the sibling **Parameters** group and select a sliders icon to edit that input’s name and type. **+ Parameter** adds a Boolean input. Choose Number or Trigger in its type cell if needed. **− Parameter** lists any transitions whose conditions still use the input. Remove those conditions to enable the removal. The same sliders icon marks the parameter choices under **Transitions → Conditions**.
 - On **Transitions**, select an edge or add one. Set its **From**, **To**, **Timing**, and **Priority** inline. Use the up and down arrows to break ties between eligible transitions of equal priority. Under **Transition clips**, the arrows set the playback order of the Simple cycles. **Conditions** pairs each input with a comparison and, for numeric inputs, a value.
 
 To remove an entire machine, select its gear row in the tree and click **− Machine** on the pane toolbar. The GANI must retain at least one local animation or state machine.
@@ -600,7 +600,7 @@ The editor can validate and save the definition without needing to serialize a l
 
 The **Animation** pane edits the selected cycle’s timing and playback properties.
 In the **Animations** tab beside **Tilesheets**, single-click a member under
-`filename.gani (self)` to select its definition, or double-click an external GANI
+`filename.gani (self)` to select its definition. Double-click a local animation or press **F2** to rename it. References to that local cycle in the same GANI follow the rename in one undoable edit. Double-click an external GANI
 member to open its source. Add loose GANI files or typed GANI members from a GAF.
 The physical GANI document owns a single top-level `AnimationSources` collection
 shared by **all** definitions in that file; selecting, adding or deleting a cycle does

@@ -72,9 +72,9 @@ public sealed partial class AnimationEditorTests
             var tree = Assert.Single(Descendants<TreeView>(editor), t => t.AccessibleName == "State machines");
             var bar = Assert.Single(Descendants<ToolStrip>(editor), b => b.Name == "GaniStateMachinesToolbar");
             var buttons = bar.Items.OfType<ToolStripButton>().ToDictionary(b => b.AccessibleName!);
-            Assert.Equal(new[] { "Machine", "Machine", "|", "State", "State" },
+            Assert.Equal(new[] { "Machine", "Machine", "|", "State", "State", "|", "Parameter", "Parameter" },
                 bar.Items.Cast<ToolStripItem>().Select(item => item is ToolStripSeparator ? "|" : item.Text));
-            Assert.Equal(new[] { "Add machine", "Remove machine", "Add state", "Remove state" },
+            Assert.Equal(new[] { "Add machine", "Remove machine", "Add state", "Remove state", "Add parameter", "Remove parameter" },
                 bar.Items.OfType<ToolStripButton>().Select(button => button.AccessibleName));
             Assert.All(buttons.Values, button =>
             {
@@ -151,19 +151,20 @@ public sealed partial class AnimationEditorTests
             var root = Assert.Single(machines.Nodes.Cast<TreeNode>());
             Assert.Equal("machine", root.ImageKey);
             Assert.True(machines.ImageList!.Images.ContainsKey(root.ImageKey));
-            Assert.Equal(new[] { "idle", "rest", "unmapped", "actor.jump" }, root.Nodes.Cast<TreeNode>().Select(node => node.Text));
+            Assert.Equal(new[] { "States", "Parameters", "actor.jump" }, root.Nodes.Cast<TreeNode>().Select(node => node.Text));
             Assert.True(machines.ImageList.Images.ContainsKey("state"));
-            Assert.All(root.Nodes.OfType<MachineStateNode>(), node => Assert.Equal("state", node.ImageKey));
+            Assert.Equal(new[] { "idle", "rest", "unmapped" }, root.Nodes["States"]!.Nodes.Cast<TreeNode>().Select(node => node.Text));
+            Assert.All(root.Nodes["States"]!.Nodes.OfType<MachineStateNode>(), node => Assert.Equal("state", node.ImageKey));
             var clip = Assert.Single(root.Nodes.Cast<TreeNode>(), node => node.Tag is string);
             Assert.Equal(self.Nodes[0].ImageKey, clip.ImageKey);
             machines.SelectedNode = root;
             var removeMachine = Field<ToolStripButton>(editor, "_removeMachine");
             Assert.True(removeMachine.Enabled);
-            machines.SelectedNode = root.Nodes["rest"];
+            machines.SelectedNode = root.Nodes["States"]!.Nodes["rest"];
             Assert.Equal("rest", Field<MachinePreviewSession>(editor, "_previewSession").CurrentState);
-            machines.SelectedNode = root.Nodes["unmapped"];
+            machines.SelectedNode = root.Nodes["States"]!.Nodes["unmapped"];
             Assert.Null(canvas.DisplayedAnimation);
-            machines.SelectedNode = root.Nodes["idle"];
+            machines.SelectedNode = root.Nodes["States"]!.Nodes["idle"];
             Application.DoEvents();
             Assert.False(removeMachine.Enabled);
             Assert.True(Field<ToolStripButton>(editor, "_removeState").Enabled);
@@ -238,10 +239,10 @@ public sealed partial class AnimationEditorTests
             document.History.Undo();
             Application.DoEvents();
             Assert.False(document.IsDirty);
-            Assert.Null(machines.Nodes[0].Nodes["walk"]);
+            Assert.Null(machines.Nodes[0].Nodes["States"]!.Nodes["walk"]);
             document.History.Redo();
             Application.DoEvents();
-            Assert.NotNull(machines.Nodes[0].Nodes["walk"]);
+            Assert.NotNull(machines.Nodes[0].Nodes["States"]!.Nodes["walk"]);
         });
 
     [Theory]
@@ -270,7 +271,7 @@ public sealed partial class AnimationEditorTests
             editor.ShowPane("State machines");
             var tree = Field<TreeView>(editor, "_machineTree");
             var root = tree.Nodes["movement"]!;
-            tree.SelectedNode = root.Nodes["walk"];
+            tree.SelectedNode = root.Nodes["States"]!.Nodes["walk"];
             var session = Field<MachinePreviewSession>(editor, "_previewSession");
             var canvas = Field<AnimationPreviewControl>(editor, "_preview");
             var sheets = Field<TreeView>(editor, "_sourceTree");
@@ -282,7 +283,7 @@ public sealed partial class AnimationEditorTests
             Assert.False(canvas.Advance());
 
             // The previous clip's completion is posted. A direct tree selection must cancel it and its queue.
-            tree.SelectedNode = root.Nodes["jump"];
+            tree.SelectedNode = root.Nodes["States"]!.Nodes["jump"];
             Application.DoEvents();
             Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
             Assert.Equal("jump", session.CurrentState);
@@ -292,12 +293,12 @@ public sealed partial class AnimationEditorTests
             Assert.Same(sharedSheet, session.FindFrameSource("test-sheet"));
 
             // The idle cycle uses the same logical sheet name in a different file or GAF entry.
-            tree.SelectedNode = root.Nodes["idle"];
+            tree.SelectedNode = root.Nodes["States"]!.Nodes["idle"];
             Assert.Same(idle, document.Definition);
             Assert.Same(idle, canvas.DisplayedAnimation);
             Assert.NotSame(sharedSource, sheets.Nodes[0]);
             Assert.NotSame(sharedSheet, session.FindFrameSource("test-sheet"));
-            tree.SelectedNode = root.Nodes["walk"];
+            tree.SelectedNode = root.Nodes["States"]!.Nodes["walk"];
             Assert.Same(sharedSheet, session.FindFrameSource("test-sheet"));
 
             editor.ReloadSources();
@@ -333,7 +334,7 @@ public sealed partial class AnimationEditorTests
             var machines = Field<TreeView>(editor, "_machineTree");
             var canvas = Field<AnimationPreviewControl>(editor, "_preview");
             editor.ShowPane("State machines");
-            machines.SelectedNode = machines.Nodes["movement"]!.Nodes["idle"];
+            machines.SelectedNode = machines.Nodes["movement"]!.Nodes["States"]!.Nodes["idle"];
             AssertTraversal();
             Assert.True(canvas.Parent!.Controls.ContainsKey("GaniMachinePreviewToolbar"));
 
@@ -439,7 +440,7 @@ public sealed partial class AnimationEditorTests
             Application.DoEvents();
             editor.ShowPane("State machines");
             var machines = Field<TreeView>(editor, "_machineTree");
-            machines.SelectedNode = machines.Nodes["adventurer.movement"]!.Nodes["attack1"];
+            machines.SelectedNode = machines.Nodes["adventurer.movement"]!.Nodes["States"]!.Nodes["attack1"];
             var session = Field<MachinePreviewSession>(editor, "_previewSession");
             var canvas = Field<AnimationPreviewControl>(editor, "_preview");
             Assert.Same(attack, canvas.DisplayedAnimation);

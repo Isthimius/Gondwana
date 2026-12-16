@@ -102,7 +102,8 @@ internal static class MachineEditorFields
 
     internal static Label Label(string text) => new() { Text = text, AutoSize = true, Margin = new Padding(5, 8, 3, 3) };
 
-    internal static void AddGridTab(TabControl tabs, DataGridView grid, string toolbarName, bool allowReorder = false)
+    internal static void AddGridTab(TabControl tabs, DataGridView grid, string toolbarName, bool allowReorder = false,
+        Action<DataGridViewRow>? removeRow = null)
     {
         var tab = new TabPage(grid.AccessibleName);
         var actions = new PaneToolStrip(toolbarName) { ShowItemToolTips = true };
@@ -119,8 +120,13 @@ internal static class MachineEditorFields
 
         actions.AddCommand("Remove", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
         {
-            if (grid.CurrentRow is { IsNewRow: false } row)
+            if (grid.CurrentRow is not { IsNewRow: false } row)
+                return;
+
+            if (removeRow is null)
                 grid.Rows.Remove(row);
+            else
+                removeRow(row);
         }, showText: true);
         tab.Controls.Add(grid);
         tab.Controls.Add(actions);

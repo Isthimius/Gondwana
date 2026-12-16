@@ -113,8 +113,12 @@ internal sealed class AnimationSourceBrowser<TSource> : UserControl where TSourc
         {
             using var machine = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.StateMachine, pixels) ?? new Bitmap(pixels, pixels);
             using var state = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.State, pixels) ?? new Bitmap(pixels, pixels);
+            using var folder = ToolbarGlyphs.Studio("folder", pixels, ToolingAppearance.Palette);
+            using var parameter = ToolbarGlyphs.Studio("parameter", pixels, ToolingAppearance.Palette);
             images.Images.Add("machine", machine);
             images.Images.Add("state", state);
+            images.Images.Add("folder", folder);
+            images.Images.Add("parameter", parameter);
             _ = images.Handle;
         }
 

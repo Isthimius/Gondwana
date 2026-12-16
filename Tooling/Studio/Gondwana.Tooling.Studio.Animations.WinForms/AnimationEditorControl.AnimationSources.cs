@@ -30,6 +30,7 @@ public sealed partial class AnimationEditorControl
     {
         Dock = DockStyle.Fill,
         HideSelection = false,
+        LabelEdit = true,
         ShowNodeToolTips = true,
         AccessibleName = "Animation sources and keys"
     };
@@ -46,6 +47,37 @@ public sealed partial class AnimationEditorControl
     private void ConfigureAnimationSourceTree()
     {
         SourceNavigationNode.Attach(_animationSourceTree, address => OpenSourceRequested?.Invoke(address));
+        _animationSourceTree.BeforeLabelEdit += (_, e) => e.CancelEdit = e.Node?.Tag is not AnimationDefinition;
+        _animationSourceTree.AfterLabelEdit += (_, e) =>
+        {
+            e.CancelEdit = true;
+
+            if (e.Node?.Tag is not AnimationDefinition local || e.Label is null || e.Label.Trim() == local.Key)
+                return;
+
+            try
+            {
+                if (CommitMachineEdits())
+                    Document.RenameDefinition(local, e.Label.Trim());
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidDataException)
+            {
+                ShowError(ex);
+            }
+        };
+        _animationSourceTree.NodeMouseDoubleClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && e.Node.Tag is AnimationDefinition && !e.Node.IsEditing && e.Node.Bounds.Contains(e.Location))
+                e.Node.BeginEdit();
+        };
+        _animationSourceTree.KeyDown += (_, e) =>
+        {
+            if (e.KeyData == Keys.F2 && _animationSourceTree.SelectedNode is { Tag: AnimationDefinition } node)
+            {
+                node.BeginEdit();
+                e.SuppressKeyPress = true;
+            }
+        };
         _animationSourceTree.AfterSelect += (_, e) => SelectAnimationNode(e.Node);
         _animationSourceTree.NodeMouseClick += (_, e) =>
         {
@@ -268,7 +300,7 @@ public sealed partial class AnimationEditorControl
                     ImageKey = "animation",
                     SelectedImageKey = "animation",
                     Tag = definition,
-                    ToolTipText = "Animation in the current GANI document; single-click to select."
+                    ToolTipText = $"{definition.Key} · Click to preview. Double-click or press F2 to rename."
                 });
             }
 

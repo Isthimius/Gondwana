@@ -65,6 +65,17 @@ public static partial class ToolbarGlyphs
 
             switch (kind)
             {
+                case "parameter":
+                    using (var knob = new SolidBrush(palette.Foreground))
+                    {
+                        foreach (var (x, y) in new[] { (8, 5), (16, 12), (10, 19) })
+                        {
+                            Line(3, y, 21, y);
+                            g.FillEllipse(knob, x - 3, y - 3, 6, 6);
+                        }
+                    }
+
+                    break;
                 case "back":
                     Lines(new(11, 5), new(4, 12), new(11, 19));
                     Line(4, 12, 20, 12);

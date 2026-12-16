@@ -8,6 +8,73 @@ namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 
 public sealed partial class AnimationEditorTests
 {
+    [Fact]
+    public void ParameterTreeCommandsSelectDraftRowsAndProtectConditions() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var original = document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle" }, new() { Name = "walk" }],
+                Parameters = [new() { Name = "moving", Kind = AnimationParameterKind.Boolean }],
+                Transitions = [new() { From = "idle", To = "walk", Conditions = [new() { Parameter = "moving", Comparison = AnimationComparison.IsTrue }] }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            var root = Assert.IsType<MachineRootNode>(tree.Nodes["movement"]);
+            var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            var grid = Field<DataGridView>(machine, "_parameters");
+            var remove = Field<ToolStripButton>(editor, "_removeParameter");
+            tree.SelectedNode = root.Parameters;
+            Assert.False(remove.Enabled);
+            tree.SelectedNode = root.Parameters.Nodes["moving"];
+            Assert.Equal("parameter", tree.SelectedNode!.ImageKey);
+            Assert.True(tree.ImageList!.Images.ContainsKey("parameter"));
+            Assert.Equal("moving", grid.CurrentRow!.Cells[0].Value);
+            remove.PerformClick();
+            Assert.Contains("idle → walk", Field<TextBox>(machine, "_error").Text);
+            Assert.False(editor.HasPendingEdits);
+
+            Field<ToolStripButton>(editor, "_addParameter").PerformClick();
+            Assert.Equal("Parameter", tree.SelectedNode!.Text);
+            grid.EndEdit();
+            grid.CurrentRow!.Cells[0].Value = "aiming";
+            Application.DoEvents();
+            Assert.Equal(new[] { "aiming", "moving" }, root.Parameters.Nodes.Cast<TreeNode>().Select(n => n.Text));
+            Assert.Equal("aiming", tree.SelectedNode!.Name);
+            Assert.True(editor.CommitEdits());
+            Application.DoEvents();
+            machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            root = Assert.IsType<MachineRootNode>(tree.Nodes["movement"]);
+            Assert.Equal("aiming", tree.SelectedNode!.Name);
+            Assert.Equal(AnimationParameterKind.Boolean, document.StateMachines.Single().Parameters[0].Kind);
+
+            tree.SelectedNode = root.Parameters.Nodes["moving"];
+            var tabs = Field<TabControl>(machine, "_tabs");
+            tabs.SelectedIndex = 1;
+            var transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));
+            var conditions = Field<DataGridView>(transition, "_conditions");
+            ((TabControl)conditions.Parent!.Parent!).SelectedTab = (TabPage)conditions.Parent;
+            conditions.CurrentCell = conditions.Rows[0].Cells[0];
+            Assert.True(conditions.BeginEdit(true));
+            AssertPickerArtwork(Assert.IsAssignableFrom<ComboBox>(conditions.EditingControl), tree.ImageList!, "parameter");
+            conditions.EndEdit();
+            conditions.Rows.RemoveAt(0);
+            remove.PerformClick();
+            Assert.True(editor.CommitEdits());
+            Application.DoEvents();
+            Assert.Equal("aiming", Assert.Single(document.StateMachines[0].Parameters).Name);
+            Assert.Empty(document.StateMachines[0].Transitions[0].Conditions);
+            document.History.Undo();
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Same(original, Assert.Single(document.StateMachines));
+            Assert.False(document.IsDirty);
+        });
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -35,7 +102,7 @@ public sealed partial class AnimationEditorTests
             Application.DoEvents();
             editor.ShowPane("State machines");
             var tree = Field<TreeView>(editor, "_machineTree");
-            tree.SelectedNode = tree.Nodes[machine.Key]!.Nodes["run"];
+            tree.SelectedNode = tree.Nodes[machine.Key]!.Nodes["States"]!.Nodes["run"];
             Application.DoEvents();
             var preview = Field<AnimationPreviewControl>(editor, "_preview");
             var frames = Field<ListView>(editor, "_frames");
@@ -52,8 +119,8 @@ public sealed partial class AnimationEditorTests
             Assert.Equal(new[] { "idle", "sleep" }, updated.States.Select(state => state.Name));
             var edge = Assert.Single(updated.Transitions);
             Assert.Equal(("sleep", "idle"), (edge.From, edge.To));
-            Assert.False(tree.Nodes[0].Nodes.ContainsKey("run"));
-            Assert.Equal(sharedState ? run.Key : null, MachineStateNode.Find(tree.Nodes[0], "sleep")!.CycleKey);
+            Assert.False(tree.Nodes[0].Nodes["States"]!.Nodes.ContainsKey("run"));
+            Assert.Equal(sharedState ? run.Key : null, MachineStateNode.Find((MachineRootNode)tree.Nodes[0], "sleep")!.CycleKey);
             Assert.Equal(sharedClip && !sharedState, tree.Nodes[0].Nodes.Cast<TreeNode>().Any(node => Equals(node.Tag, run.Key)));
             Assert.DoesNotContain(tree.Nodes[0].Nodes.Cast<TreeNode>(), node => Equals(node.Tag, "actor.jump"));
             Assert.Equal("idle", tree.SelectedNode!.Name);
@@ -72,7 +139,7 @@ public sealed partial class AnimationEditorTests
             Application.DoEvents();
             Assert.Same(machine, Assert.Single(document.StateMachines));
             Assert.Equal(3, machine.Transitions.Count);
-            Assert.True(tree.Nodes[0].Nodes.ContainsKey("run"));
+            Assert.True(tree.Nodes[0].Nodes["States"]!.Nodes.ContainsKey("run"));
             Assert.Contains(tree.Nodes[0].Nodes.Cast<TreeNode>(), node => Equals(node.Tag, "actor.jump"));
             Assert.False(document.History.CanUndo);
             document.History.Redo();
@@ -121,7 +188,7 @@ public sealed partial class AnimationEditorTests
             void Remove(string name)
             {
                 var tree = Field<MachineStateTree>(editor, "_machineTree");
-                tree.SelectedNode = tree.Nodes[0].Nodes[name];
+                tree.SelectedNode = tree.Nodes[0].Nodes["States"]!.Nodes[name];
                 Field<ToolStripButton>(editor, "_removeState").PerformClick();
                 Application.DoEvents();
             }
@@ -153,7 +220,7 @@ public sealed partial class AnimationEditorTests
             Assert.False(editor.HasPendingEdits);
             var tabs = Field<TabControl>(machine, "_tabs");
             Field<TextBox>(machine, "_key").Text = "actor.movement";
-            RenameState(tree, tree.Nodes[0].Nodes["idle"]!, "stand");
+            RenameState(tree, tree.Nodes[0].Nodes["States"]!.Nodes["idle"]!, "stand");
             tabs.SelectedIndex = 0;
             Field<DataGridView>(machine, "_parameters").Rows[0].Cells[0].Value = "velocity";
             tabs.SelectedIndex = 1;
@@ -204,7 +271,7 @@ public sealed partial class AnimationEditorTests
             Application.DoEvents();
             Assert.False(editor.HasPendingEdits);
             var edited = Assert.Single(document.StateMachines);
-            Assert.Equal(edited.Key, (tree.SelectedNode!.Parent ?? tree.SelectedNode).Name);
+            Assert.Equal(edited.Key, MachineRootNode.Of(tree.SelectedNode)!.Name);
             AssertMachine(edited);
             string path = Path.Combine(document.BaseDirectory, "edited.gani");
             document.Save(path);
@@ -263,7 +330,7 @@ public sealed partial class AnimationEditorTests
             AssertStateNames("alpha", "Bravo", "Zulu");
             Assert.False(editor.HasPendingEdits);
 
-            var editedRow = tree.Nodes[0].Nodes["Zulu"]!;
+            var editedRow = tree.Nodes[0].Nodes["States"]!.Nodes["Zulu"]!;
             RenameState(tree, editedRow, "Amber");
             Application.DoEvents();
             AssertStateNames("alpha", "Amber", "Bravo");
@@ -276,7 +343,7 @@ public sealed partial class AnimationEditorTests
             AssertStateNames("aardvark", "alpha", "Amber", "Bravo");
 
             void AssertStateNames(params string[] names) =>
-                Assert.Equal(names, tree.Nodes[0].Nodes.OfType<MachineStateNode>().Select(row => row.Text));
+                Assert.Equal(names, tree.Nodes[0].Nodes["States"]!.Nodes.OfType<MachineStateNode>().Select(row => row.Text));
 
             var parameters = Field<DataGridView>(machine, "_parameters");
             AssertNames(parameters, "Alpha", "Beta", "speed");
@@ -340,7 +407,8 @@ public sealed partial class AnimationEditorTests
             var fields = Assert.Single(Descendants<MachineDefinitionEditor>(editor)).MachineFields;
             Assert.True(fields.RectangleToScreen(fields.ClientRectangle).Bottom <= headings.PointToScreen(Point.Empty).Y);
             Assert.Contains(fields.Controls.OfType<TextBox>(), box => box.AccessibleName == "Machine key");
-            Assert.Contains(fields.Controls.OfType<ComboBox>(), box => box.AccessibleName == "Default state");
+            var defaultState = Assert.Single(fields.Controls.OfType<ComboBox>(), box => box.AccessibleName == "Default state");
+            AssertPickerArtwork(defaultState, tree.ImageList!, "state");
             int before = rest.Left;
             int distance = headings.SplitterDistance;
             headings.SplitterDistance = Math.Max(headings.Panel1MinSize, distance - 24);
@@ -352,7 +420,7 @@ public sealed partial class AnimationEditorTests
             Assert.Equal("actor.idle", rest.SelectedItem);
             AssertPickerArtwork(rest, tree.ImageList!);
             Assert.Equal("", Picker("wait").SelectedItem);
-            var row = root.Nodes["rest"]!;
+            var row = root.Nodes["States"]!.Nodes["rest"]!;
             Assert.InRange(rest.Top + rest.Height / 2, row.Bounds.Top, row.Bounds.Bottom);
             tree.SelectedNode = row;
             Assert.Equal("rest", Field<MachinePreviewSession>(editor, "_previewSession").CurrentState);
@@ -396,7 +464,7 @@ public sealed partial class AnimationEditorTests
             tree.TopNode = root;
             tree.Refresh();
             var first = Assert.Single(tree.Controls.OfType<ComboBox>(), box => box.AccessibleName == "Cycle (optional) for state00");
-            var last = root.Nodes["state39"]!;
+            var last = root.Nodes["States"]!.Nodes["state39"]!;
             last.EnsureVisible();
             tree.Refresh();
             Assert.True(first.IsDisposed);
@@ -485,7 +553,7 @@ public sealed partial class AnimationEditorTests
             Assert.True(document.History.CanUndo);
         });
 
-    private static void AssertPickerArtwork(ComboBox picker, ImageList images)
+    private static void AssertPickerArtwork(ComboBox picker, ImageList images, string icon = "animation")
     {
         int height = picker.ItemHeight;
         var bounds = new Rectangle(0, 0, 160, height);
@@ -499,18 +567,18 @@ public sealed partial class AnimationEditorTests
             return image;
         }
 
-        using var blank = DrawChoice(picker.Items.IndexOf(""), DrawItemState.None);
+        using var blank = picker.Items.Contains("") ? DrawChoice(picker.Items.IndexOf(""), DrawItemState.None) : null;
         using var listItem = DrawChoice(picker.SelectedIndex, DrawItemState.None);
         using var closed = DrawChoice(-1, DrawItemState.ComboBoxEdit);
         int gap = Math.Max(1, height / 10);
         int size = Math.Min(images.ImageSize.Height, Math.Max(1, height - 2 * gap));
         using var expected = new Bitmap(size, size);
-        var background = blank.GetPixel(0, 0);
+        var background = listItem.GetPixel(0, 0);
 
         using (var graphics = Graphics.FromImage(expected))
         {
             graphics.Clear(background);
-            images.Draw(graphics, 0, 0, size, size, images.Images.IndexOfKey("animation"));
+            images.Draw(graphics, 0, 0, size, size, images.Images.IndexOfKey(icon));
         }
 
         for (int y = 0; y < size; y++)
@@ -518,7 +586,9 @@ public sealed partial class AnimationEditorTests
             for (int x = 0; x < size; x++)
             {
                 int row = (height - size) / 2 + y;
-                Assert.Equal(background, blank.GetPixel(gap + x, row));
+                if (blank is not null)
+                    Assert.Equal(background, blank.GetPixel(gap + x, row));
+
                 Assert.Equal(expected.GetPixel(x, y), listItem.GetPixel(gap + x, row));
                 Assert.Equal(expected.GetPixel(x, y), closed.GetPixel(gap + x, row));
             }
@@ -533,13 +603,18 @@ public sealed partial class AnimationEditorTests
         var bounds = node.Bounds;
         typeof(TreeView).GetMethod("OnNodeMouseDoubleClick", PrivateInstance)!.Invoke(tree,
             [new TreeNodeMouseClickEventArgs(node, MouseButtons.Left, 2, bounds.Left + 1, bounds.Top + bounds.Height / 2)]);
+        SetEditedLabel(tree, node, name);
+        Assert.Equal(name, node.Text);
+    }
+
+    private static void SetEditedLabel(TreeView tree, TreeNode node, string name)
+    {
         Assert.True(node.IsEditing);
         const int TVM_GETEDITCONTROL = 0x110F;
         nint edit = SendTreeMessage(tree.Handle, TVM_GETEDITCONTROL, 0, 0);
         Assert.NotEqual(IntPtr.Zero, edit);
         Assert.True(SetLabelText(edit, name));
         node.EndEdit(cancel: false);
-        Assert.Equal(name, node.Text);
     }
 
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
@@ -568,10 +643,10 @@ public sealed partial class AnimationEditorTests
             tree.SelectedNode = tree.Nodes[first.Key]!;
             var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
             Field<TextBox>(machine, "_key").Text = second.Key;
-            tree.SelectedNode = tree.Nodes[first.Key]!.Nodes["idle"];
+            tree.SelectedNode = tree.Nodes[first.Key]!.Nodes["States"]!.Nodes["idle"];
             Assert.Same(machine, Assert.Single(Descendants<MachineDefinitionEditor>(editor)));
             tree.SelectedNode = tree.Nodes[second.Key]!;
-            Assert.Equal(first.Key, tree.SelectedNode!.Parent!.Name);
+            Assert.Equal(first.Key, MachineRootNode.Of(tree.SelectedNode)!.Name);
             Assert.True(editor.HasPendingEdits);
             Assert.False(editor.CommitEdits());
             Assert.Contains("already exists", Field<TextBox>(machine, "_error").Text);

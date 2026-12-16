@@ -14,7 +14,7 @@ internal sealed class MachineTransitionEditor : UserControl
     private readonly DataGridView _conditions;
 
     internal MachineTransitionEditor(AnimationTransitionDefinition edge, string[] states,
-        AnimationParameterDefinition[] parameters, IEnumerable<string> oneShots, Action changed)
+        AnimationParameterDefinition[] parameters, IEnumerable<string> oneShots, Action changed, Func<ImageList?> images)
     {
         Dock = DockStyle.Fill;
         Choices(_from, states, edge.From);
@@ -24,6 +24,7 @@ internal sealed class MachineTransitionEditor : UserControl
         _clips = Grid("Transition clips", Pick("One-shot cycle", oneShots));
         _conditions = Grid("Conditions", Pick("Parameter", parameters.Select(p => p.Name)),
             Pick("Comparison", Enum.GetNames<AnimationComparison>()), MachineEditorFields.Text("Numeric value"));
+        ShowParameterIcons(images);
 
         foreach (var key in edge.AnimationKeys)
             AddRow(_clips, key);
@@ -83,6 +84,46 @@ internal sealed class MachineTransitionEditor : UserControl
         _to.SelectedIndexChanged += (_, _) => changed();
         _timing.SelectedIndexChanged += (_, _) => changed();
         _priority.ValueChanged += (_, _) => changed();
+    }
+
+    private void ShowParameterIcons(Func<ImageList?> images)
+    {
+        var column = _conditions.Columns[0];
+        void SizeIcon() => column.DefaultCellStyle.Padding = new Padding(_conditions.LogicalToDeviceUnits(20), 0, 0, 0);
+        SizeIcon();
+        _conditions.DpiChangedAfterParent += (_, _) => SizeIcon();
+        _conditions.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != column.Index || e.Value is not string { Length: > 0 } ||
+                images() is not { } list || e.Graphics is null)
+                return;
+
+            int index = list.Images.IndexOfKey("parameter");
+
+            if (index < 0)
+                return;
+
+            e.Paint(e.ClipBounds, e.PaintParts);
+            int size = Math.Min(column.DefaultCellStyle.Padding.Left - 4, e.CellBounds.Height - 4);
+
+            if (size > 0)
+                list.Draw(e.Graphics, e.CellBounds.Left + 2, e.CellBounds.Top + (e.CellBounds.Height - size) / 2, size, size, index);
+
+            e.Handled = true;
+        };
+        _conditions.EditingControlShowing += (_, e) =>
+        {
+            if (e.Control is not ComboBox box)
+                return;
+
+            // WinForms can reuse the same editor for the Parameter and Comparison columns.
+            box.DrawMode = DrawMode.OwnerDrawFixed;
+            box.DrawItem -= DrawItem;
+            box.DrawItem += DrawItem;
+        };
+
+        void DrawItem(object? sender, DrawItemEventArgs e) => ToolingAppearance.DrawComboItemWithIcon(
+            (ComboBox)sender!, e, images(), _conditions.CurrentCell?.ColumnIndex == column.Index ? "parameter" : null);
     }
 
     internal void UpdateOneShots(IEnumerable<string> keys) => UpdateCycleChoices(_clips, 0, keys);

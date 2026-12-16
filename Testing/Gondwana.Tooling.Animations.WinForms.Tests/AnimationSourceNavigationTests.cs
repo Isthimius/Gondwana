@@ -11,6 +11,48 @@ namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 
 public sealed partial class AnimationEditorTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RenamingALocalAnimationFromItsTreeUpdatesMachineReferencesInOneUndo(bool useKeyboard) =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var machine = document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle", AnimationKey = "actor.idle" }, new() { Name = "rest" }],
+                Transitions = [new() { From = "rest", To = "idle", AnimationKeys = ["actor.idle", "actor.idle"] }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("Animations");
+            var tree = Field<TreeView>(editor, "_animationSourceTree");
+            var node = tree.Nodes["self"]!.Nodes["actor.idle"]!;
+            tree.SelectedNode = node;
+            node.EnsureVisible();
+            tree.Focus();
+            Assert.Contains("F2", node.ToolTipText);
+
+            if (useKeyboard)
+                typeof(TreeView).GetMethod("OnKeyDown", PrivateInstance)!.Invoke(tree, [new KeyEventArgs(Keys.F2)]);
+            else
+                typeof(TreeView).GetMethod("OnNodeMouseDoubleClick", PrivateInstance)!.Invoke(tree,
+                    [new TreeNodeMouseClickEventArgs(node, MouseButtons.Left, 2, node.Bounds.Left + 1, node.Bounds.Top + 1)]);
+
+            SetEditedLabel(tree, node, "actor.stand");
+            Application.DoEvents();
+            Assert.Equal("actor.stand", tree.SelectedNode!.Name);
+            Assert.Equal("actor.stand", machine.States[0].AnimationKey);
+            Assert.Equal(new[] { "actor.stand", "actor.stand" }, machine.Transitions[0].AnimationKeys);
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Equal("actor.idle", tree.SelectedNode!.Name);
+            Assert.Equal("actor.idle", machine.States[0].AnimationKey);
+            Assert.Equal(new[] { "actor.idle", "actor.idle" }, machine.Transitions[0].AnimationKeys);
+            Assert.False(document.IsDirty);
+        });
+
     [Fact]
     public void LocalCycleSelectionSurvivesLateNavigationBindingDisposal() =>
         WithAnimationSources(false, (editor, document) =>

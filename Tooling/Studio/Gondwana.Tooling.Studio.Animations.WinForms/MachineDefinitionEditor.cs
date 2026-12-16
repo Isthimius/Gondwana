@@ -11,7 +11,7 @@ internal sealed class MachineDefinitionEditor : UserControl
 {
     private readonly TextBox _key = new() { AccessibleName = "Machine key" };
     private readonly ComboBox _default = Selector("Default state");
-    internal TreeNode Root { get; }
+    internal MachineRootNode Root { get; }
     internal TableLayoutPanel MachineFields { get; }
     private readonly DataGridView _parameters;
     private readonly ComboBox _edges = Selector("Transitions");
@@ -38,12 +38,14 @@ internal sealed class MachineDefinitionEditor : UserControl
     private MachineTransitionEditor? _edgeEditor;
     private int _edgeIndex = -1;
     private bool _syncing;
+    private bool _parameterSyncPosted;
+    internal bool SyncingParameterNodes { get; private set; }
     private string _baseline;
 
     internal AnimationStateMachineDefinition Machine { get; private set; }
     internal bool HasChanges { get; private set; }
 
-    internal MachineDefinitionEditor(TreeNode root, AnimationStateMachineDefinition machine, IReadOnlyList<AnimationDefinition> cycles,
+    internal MachineDefinitionEditor(MachineRootNode root, AnimationStateMachineDefinition machine, IReadOnlyList<AnimationDefinition> cycles,
         AnimationDocument document, Action reload, Action pendingChanged)
     {
         Dock = DockStyle.Fill;
@@ -61,11 +63,15 @@ internal sealed class MachineDefinitionEditor : UserControl
         foreach (var parameter in machine.Parameters)
         {
             AddRow(_parameters, parameter.Name, parameter.Kind.ToString());
-            _parameters.Rows[_parameters.Rows.Count - 2].Tag = parameter.Name;
+            var row = _parameters.Rows[_parameters.Rows.Count - 2];
+            row.Tag = parameter.Name;
+            row.HeaderCell.Tag = root.Parameters.Nodes[parameter.Name];
         }
 
+        _default.DrawMode = DrawMode.OwnerDrawFixed;
+        _default.DrawItem += (_, e) => ToolingAppearance.DrawComboItemWithIcon(_default, e, Root.TreeView?.ImageList, "state");
         Choices(_default, StateNames(), machine.DefaultState);
-        AddGridTab(_tabs, _parameters, "GaniParametersToolbar");
+        AddGridTab(_tabs, _parameters, "GaniParametersToolbar", removeRow: RemoveParameterRow);
         var commands = new PaneToolStrip("GaniTransitionsToolbar");
         commands.AddCommand("Add transition", ToolbarGlyphs.EditingCommand.Add, (_, _) => TryAction(AddTransition));
         commands.AddCommand("Remove transition", ToolbarGlyphs.EditingCommand.Remove, (_, _) => TryAction(RemoveTransition));
@@ -133,6 +139,146 @@ internal sealed class MachineDefinitionEditor : UserControl
         _key.TextChanged += (_, _) => MarkChanged();
         _default.SelectedIndexChanged += (_, _) => MarkChanged();
         TrackGrid(_parameters, MarkChanged);
+        _parameters.CellValueChanged += (_, _) => QueueParameterSync();
+        _parameters.RowsAdded += (_, _) => QueueParameterSync();
+        _parameters.RowsRemoved += (_, _) => QueueParameterSync();
+        _parameters.UserDeletingRow += (_, e) => e.Cancel = e.Row is not { } row || !TryAction(() => CheckParameterRemoval(row));
+    }
+
+    private void QueueParameterSync()
+    {
+        if (_parameterSyncPosted || !IsHandleCreated || Disposing || IsDisposed)
+            return;
+
+        _parameterSyncPosted = true;
+        BeginInvoke(() =>
+        {
+            _parameterSyncPosted = false;
+
+            if (!IsDisposed)
+                SyncParameterNodes();
+        });
+    }
+
+    private void SyncParameterNodes()
+    {
+        var group = Root.Parameters;
+        var desired = _parameters.Rows.Cast<DataGridViewRow>().Where(row => !row.IsNewRow && Value(row, 0).Length > 0)
+            .OrderBy(row => Value(row, 0), StringComparer.OrdinalIgnoreCase).Select(row =>
+            {
+                var name = Value(row, 0);
+                var kind = Value(row, 1);
+                var node = row.HeaderCell.Tag as MachineParameterNode;
+
+                if (node is null)
+                    row.HeaderCell.Tag = node = new MachineParameterNode(name, kind);
+                else
+                    node.SetParameter(name, kind);
+
+                return node;
+            }).ToArray();
+        var old = group.Nodes.OfType<MachineParameterNode>().ToArray();
+
+        if (old.SequenceEqual(desired))
+            return;
+
+        var tree = Root.TreeView;
+        var selected = tree?.SelectedNode as MachineParameterNode;
+        SyncingParameterNodes = true;
+        tree?.BeginUpdate();
+
+        try
+        {
+            foreach (var removed in old.Except(desired))
+                removed.Remove();
+
+            for (int i = 0; i < desired.Length; i++)
+            {
+                var node = desired[i];
+
+                if (node.Parent == group && node.Index == i)
+                    continue;
+
+                if (node.Parent is not null)
+                    node.Remove();
+
+                group.Nodes.Insert(i, node);
+            }
+
+            if (tree is not null && selected is not null && old.Contains(selected))
+                tree.SelectedNode = selected.Parent == group ? selected : group;
+        }
+        finally
+        {
+            tree?.EndUpdate();
+            SyncingParameterNodes = false;
+        }
+    }
+
+    internal void ShowParameter(MachineParameterNode? node)
+    {
+        _tabs.SelectedIndex = 0;
+
+        if (node is not null && ParameterRow(node) is { } row && _parameters.CurrentRow != row)
+            _parameters.CurrentCell = row.Cells[0];
+    }
+
+    private DataGridViewRow? ParameterRow(MachineParameterNode node) =>
+        _parameters.Rows.Cast<DataGridViewRow>().FirstOrDefault(row => ReferenceEquals(row.HeaderCell.Tag, node));
+
+    internal void AddParameter() => TryAction(() =>
+    {
+        ShowParameter(null);
+
+        if (_tabs.SelectedIndex != 0)
+            return;
+
+        var names = Rows(_parameters).Select(row => Value(row, 0)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string name = "Parameter";
+
+        for (int suffix = 2; names.Contains(name); suffix++)
+            name = $"Parameter {suffix}";
+
+        var row = _parameters.Rows[_parameters.Rows.Add(name, nameof(AnimationParameterKind.Boolean))];
+        SyncParameterNodes();
+        var node = (MachineParameterNode)row.HeaderCell.Tag!;
+        Root.Parameters.Expand();
+        Root.TreeView!.SelectedNode = node;
+        node.EnsureVisible();
+        _parameters.CurrentCell = row.Cells[0];
+        _parameters.Focus();
+        _parameters.BeginEdit(selectAll: true);
+    });
+
+    internal void RemoveParameter(MachineParameterNode node)
+    {
+        if (ParameterRow(node) is { } row)
+            RemoveParameterRow(row);
+    }
+
+    private void RemoveParameterRow(DataGridViewRow row) => TryAction(() =>
+    {
+        if (!_parameters.EndEdit())
+            throw new InvalidDataException("Finish editing the parameter before removing it.");
+
+        CheckParameterRemoval(row);
+        _parameters.Rows.Remove(row);
+        SyncParameterNodes();
+    });
+
+    private void CheckParameterRemoval(DataGridViewRow row)
+    {
+        if (_tabs.SelectedTab == _edgesTab)
+            StoreTransition();
+
+        var name = Value(row, 0);
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        var users = _transitions.Where(edge => edge.Conditions.Any(condition =>
+            comparer.Equals(condition.Parameter, name) || comparer.Equals(condition.Parameter, row.Tag as string)))
+            .Select(edge => $"{edge.From} → {edge.To}").Distinct().ToArray();
+
+        if (users.Length > 0)
+            throw new InvalidDataException($"Remove the conditions using '{name}' from these transitions first: {string.Join(", ", users)}.");
     }
 
     protected override void Dispose(bool disposing)
@@ -330,7 +476,7 @@ internal sealed class MachineDefinitionEditor : UserControl
     }
 
     private IEnumerable<MachineStateNode> StateRows() =>
-        Root.Nodes.OfType<MachineStateNode>().OrderBy(row => row.Text, StringComparer.OrdinalIgnoreCase);
+        Root.States.Nodes.OfType<MachineStateNode>().OrderBy(row => row.Text, StringComparer.OrdinalIgnoreCase);
 
     private string[] StateNames() => StateRows().Select(row => row.Text).Where(name => name.Length > 0).ToArray();
 
@@ -392,7 +538,7 @@ internal sealed class MachineDefinitionEditor : UserControl
 
             if (_edgeIndex >= 0)
             {
-                _edgeEditor = new MachineTransitionEditor(_transitions[_edgeIndex], states, parameters, OneShots(), MarkChanged);
+                _edgeEditor = new MachineTransitionEditor(_transitions[_edgeIndex], states, parameters, OneShots(), MarkChanged, () => Root.TreeView?.ImageList);
                 _edgeHost.Controls.Add(_edgeEditor);
                 ToolingAppearance.Apply(_edgeEditor);
             }

@@ -2,6 +2,51 @@ using Gondwana.Drawing.Animation;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
+internal sealed class MachineRootNode : TreeNode
+{
+    internal TreeNode States { get; } = Group("States");
+    internal TreeNode Parameters { get; } = Group("Parameters");
+
+    internal MachineRootNode(AnimationStateMachineDefinition machine) : base(machine.Key)
+    {
+        Name = machine.Key;
+        Tag = machine;
+        ImageKey = SelectedImageKey = "machine";
+        Nodes.AddRange([States, Parameters]);
+    }
+
+    private static TreeNode Group(string name) => new(name) { Name = name, ImageKey = "folder", SelectedImageKey = "folder" };
+
+    internal static MachineRootNode? Of(TreeNode? node)
+    {
+        while (node?.Parent is { } parent)
+            node = parent;
+
+        return node as MachineRootNode;
+    }
+}
+
+internal sealed class MachineParameterNode : TreeNode
+{
+    internal string Kind { get; private set; } = "";
+
+    internal MachineParameterNode(string name, string kind)
+    {
+        ImageKey = SelectedImageKey = "parameter";
+        SetParameter(name, kind);
+    }
+
+    internal void SetParameter(string name, string kind)
+    {
+        if (Text == name && Kind == kind)
+            return;
+
+        Name = Text = name;
+        Kind = kind;
+        ToolTipText = $"{name} · {kind}";
+    }
+}
+
 // Text and CycleKey are the draft. Name identifies the applied state while the user edits its name.
 internal sealed class MachineStateNode : TreeNode
 {
@@ -18,8 +63,8 @@ internal sealed class MachineStateNode : TreeNode
 
     internal void UpdateNameHint() => ToolTipText = $"{Text} · Double-click or press F2 to rename.";
 
-    internal static MachineStateNode? Find(TreeNode root, string? name) =>
-        root.Nodes.OfType<MachineStateNode>().FirstOrDefault(row => StringComparer.OrdinalIgnoreCase.Equals(row.Name, name));
+    internal static MachineStateNode? Find(MachineRootNode root, string? name) =>
+        root.States.Nodes.OfType<MachineStateNode>().FirstOrDefault(row => StringComparer.OrdinalIgnoreCase.Equals(row.Name, name));
 
     internal static IEnumerable<string> TransitionOnlyClips(AnimationStateMachineDefinition machine) =>
         machine.Transitions.SelectMany(edge => edge.AnimationKeys)
