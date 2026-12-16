@@ -553,6 +553,10 @@ public sealed partial class AnimationEditorTests
             document.History.Undo();
             Application.DoEvents();
             Assert.Equal(idleFrames, idle.Frames);
+            Assert.Equal(0.75, idleFrames[6].DurationSeconds);
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Null(idleFrames[6].DurationSeconds);
             Assert.False(document.IsDirty);
         });
 
