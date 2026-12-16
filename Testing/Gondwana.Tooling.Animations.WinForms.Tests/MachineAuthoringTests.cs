@@ -430,7 +430,7 @@ public sealed partial class AnimationEditorTests
             {
                 Key = "movement",
                 DefaultState = "idle",
-                States = [new() { Name = "idle" }, new() { Name = "hurt", AnimationKey = hurt.Key },
+                States = [new() { Name = "idle", AnimationKey = "actor.idle" }, new() { Name = "hurt", AnimationKey = hurt.Key },
                     new() { Name = "die", AnimationKey = die.Key }],
                 Transitions = [new() { From = "idle", To = "hurt" },
                     new() { From = "hurt", To = "die", Timing = AnimationTransitionTiming.OnCycleEnd, Priority = -1 },
@@ -439,9 +439,10 @@ public sealed partial class AnimationEditorTests
             Application.DoEvents();
             editor.ShowPane("State machines");
             var tree = Field<MachineStateTree>(editor, "_machineTree");
-            tree.SelectedNode = tree.Nodes["movement"];
+            tree.SelectedNode = ((MachineRootNode)tree.Nodes["movement"]!).States.Nodes["idle"];
             var session = Field<MachinePreviewSession>(editor, "_previewSession");
             var canvas = Field<AnimationPreviewControl>(editor, "_preview");
+            Assert.Equal("idle", session.CurrentState);
             var states = Assert.Single(session.Toolbar.Items.OfType<ToolStripComboBox>(), box => box.AccessibleName == "Preview state");
             states.SelectedItem = "hurt";
             Assert.Single(session.Toolbar.Items.OfType<ToolStripButton>(), button => button.Text == "Set state").PerformClick();
