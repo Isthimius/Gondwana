@@ -74,10 +74,11 @@ public sealed partial class AnimationEditorControl
             return null;
 
         var node = _machineTree.GetNodeAt(_machineTree.PointToClient(new Point(e.X, e.Y)));
-        var machine = MachineAt(node);
+        var root = MachineRootNode.Of(node);
         string key = payload[_machineDragPrefix.Length..];
 
-        if (machine is null || machine.ReferencedCycleKeys().Contains(key, StringComparer.OrdinalIgnoreCase))
+        if (root?.Tag is not AnimationStateMachineDefinition machine || node == root.Parameters || node is MachineParameterNode ||
+            machine.ReferencedCycleKeys().Contains(key, StringComparer.OrdinalIgnoreCase))
             return null;
 
         return (machine, key);

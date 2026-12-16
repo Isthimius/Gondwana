@@ -143,6 +143,24 @@ internal sealed class MachineDefinitionEditor : UserControl
         _parameters.RowsAdded += (_, _) => QueueParameterSync();
         _parameters.RowsRemoved += (_, _) => QueueParameterSync();
         _parameters.UserDeletingRow += (_, e) => e.Cancel = e.Row is not { } row || !TryAction(() => CheckParameterRemoval(row));
+        _parameters.CurrentCellChanged += (_, _) =>
+        {
+            if (_parameters.ContainsFocus)
+                SelectParameterRow(_parameters.CurrentRow);
+        };
+        _parameters.CellClick += (_, e) =>
+        {
+            if (e.RowIndex >= 0)
+                SelectParameterRow(_parameters.Rows[e.RowIndex]);
+        };
+    }
+
+    private void SelectParameterRow(DataGridViewRow? row)
+    {
+        var node = row?.HeaderCell.Tag as MachineParameterNode;
+
+        if (node?.TreeView is { } tree && tree.SelectedNode != node)
+            tree.SelectedNode = node;
     }
 
     private void QueueParameterSync()
@@ -231,7 +249,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         ShowParameter(null);
 
         if (_tabs.SelectedIndex != 0)
-            return;
+            throw new InvalidDataException(_error.Text);
 
         var names = Rows(_parameters).Select(row => Value(row, 0)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         string name = "Parameter";
@@ -272,9 +290,9 @@ internal sealed class MachineDefinitionEditor : UserControl
             StoreTransition();
 
         var name = Value(row, 0);
-        var comparer = StringComparer.OrdinalIgnoreCase;
+        string referencedName = row.Tag as string ?? name;
         var users = _transitions.Where(edge => edge.Conditions.Any(condition =>
-            comparer.Equals(condition.Parameter, name) || comparer.Equals(condition.Parameter, row.Tag as string)))
+            StringComparer.OrdinalIgnoreCase.Equals(condition.Parameter, referencedName)))
             .Select(edge => $"{edge.From} → {edge.To}").Distinct().ToArray();
 
         if (users.Length > 0)
@@ -358,6 +376,7 @@ internal sealed class MachineDefinitionEditor : UserControl
             StoreTransition();
 
         SyncNames();
+        SyncParameterNodes();
         var stateRows = StateRows().ToArray();
         var result = new AnimationStateMachineDefinition
         {

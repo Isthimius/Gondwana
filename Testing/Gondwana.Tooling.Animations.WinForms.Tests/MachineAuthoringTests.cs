@@ -223,6 +223,12 @@ public sealed partial class AnimationEditorTests
             var data = Assert.IsType<DataObject>(editor.CreateMachineCycleDrag(animations.SelectedNode!));
 
             editor.ShowPane("State machines");
+            var parameters = root.Nodes["Parameters"]!;
+            parameters.EnsureVisible();
+            var paramPoint = machines.PointToScreen(new Point(parameters.Bounds.Left + 2, parameters.Bounds.Top + 2));
+            var parameterDrop = new DragEventArgs(data, 0, paramPoint.X, paramPoint.Y, DragDropEffects.Copy, DragDropEffects.None);
+            RaiseDrag(machines, "Over", parameterDrop);
+            Assert.Equal(DragDropEffects.None, parameterDrop.Effect);
             root.EnsureVisible();
             Application.DoEvents();
             var point = machines.PointToScreen(new Point(root.Bounds.Left + 2, root.Bounds.Top + 2));

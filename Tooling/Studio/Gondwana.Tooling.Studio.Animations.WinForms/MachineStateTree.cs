@@ -242,6 +242,7 @@ internal sealed class MachineStateTree : TreeView
         InsertState(root, row);
         root.Expand();
         SelectedNode = row;
+        row.EnsureVisible();
         StateEdited?.Invoke();
         Focus();
         row.BeginEdit();

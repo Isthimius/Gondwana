@@ -52,7 +52,10 @@ public sealed partial class AnimationEditorTests
             Assert.Equal("aiming", tree.SelectedNode!.Name);
             Assert.Equal(AnimationParameterKind.Boolean, document.StateMachines.Single().Parameters[0].Kind);
 
-            tree.SelectedNode = root.Parameters.Nodes["moving"];
+            grid = Field<DataGridView>(machine, "_parameters");
+            grid.Focus();
+            grid.CurrentCell = grid.Rows[1].Cells[0];
+            Assert.Same(root.Parameters.Nodes["moving"], tree.SelectedNode);
             var tabs = Field<TabControl>(machine, "_tabs");
             tabs.SelectedIndex = 1;
             var transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));

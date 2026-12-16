@@ -95,6 +95,7 @@ internal sealed class MachineTransitionEditor : UserControl
         _conditions.CellPainting += (_, e) =>
         {
             if (e.RowIndex < 0 || e.ColumnIndex != column.Index || e.Value is not string { Length: > 0 } ||
+                (_conditions.IsCurrentCellInEditMode && _conditions.CurrentCellAddress == new Point(e.ColumnIndex, e.RowIndex)) ||
                 images() is not { } list || e.Graphics is null)
                 return;
 

@@ -66,7 +66,7 @@ public static partial class ToolbarGlyphs
             switch (kind)
             {
                 case "parameter":
-                    using (var knob = new SolidBrush(palette.Foreground))
+                    using (var knob = new SolidBrush(palette.Accent))
                     {
                         foreach (var (x, y) in new[] { (8, 5), (16, 12), (10, 19) })
                         {
