@@ -1,5 +1,11 @@
 var NAVTREEINDEX25 =
 {
+"classGondwana_1_1Widgets_1_1WidgetBase.html":[1,0,0,17,10],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a0e399de16422cd79a00116b964ff5841":[0,0,0,20,10,21],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a0e399de16422cd79a00116b964ff5841":[1,0,0,17,10,21],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a17f395dd4f85a18ac7bfcd36de1eec8f":[0,0,0,20,10,33],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a17f395dd4f85a18ac7bfcd36de1eec8f":[1,0,0,17,10,33],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a25138e9b94f846e280f28513b18fb842":[0,0,0,20,10,12],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a25138e9b94f846e280f28513b18fb842":[1,0,0,17,10,12],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a2b1ee0b925e8e8c66513110c306426d2":[0,0,0,20,10,34],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a2b1ee0b925e8e8c66513110c306426d2":[1,0,0,17,10,34],
@@ -243,11 +249,5 @@ var NAVTREEINDEX25 =
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a146f581f289ea39a6b0cbfc20d8c1bb2":[1,0,0,18,1,0,0,0,2],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a6657acaacc48da5a696a4b105c375e17":[0,0,0,21,1,0,0,0,6],
 "classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a6657acaacc48da5a696a4b105c375e17":[1,0,0,18,1,0,0,0,6],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a665beec20834cdc0c4db68619e214e7b":[0,0,0,21,1,0,0,0,0],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a665beec20834cdc0c4db68619e214e7b":[1,0,0,18,1,0,0,0,0],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a85a8a5c1a5b536bb013ad3f5d7f2c4a2":[0,0,0,21,1,0,0,0,3],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a85a8a5c1a5b536bb013ad3f5d7f2c4a2":[1,0,0,18,1,0,0,0,3],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a883ee21427fc42c7211aed47a126892e":[0,0,0,21,1,0,0,0,5],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a883ee21427fc42c7211aed47a126892e":[1,0,0,18,1,0,0,0,5],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a94ba9673deddfc54f6e1ee05d4f63ab1":[0,0,0,21,1,0,0,0,4]
+"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a665beec20834cdc0c4db68619e214e7b":[0,0,0,21,1,0,0,0,0]
 };

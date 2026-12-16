@@ -175,6 +175,7 @@ var annotated_dup =
           [ "Sprite", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite" ],
           [ "SpriteManager", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager" ],
           [ "SpriteMovedEventArgs", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteMovedEventArgs.html", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteMovedEventArgs" ],
+          [ "SpriteStateChangedEventArgs", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteStateChangedEventArgs.html", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteStateChangedEventArgs" ],
           [ "SpriteTemplate", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate" ]
         ] ],
         [ "Tilesheets", "namespaceGondwana_1_1Drawing_1_1Tilesheets.html", [

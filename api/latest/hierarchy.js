@@ -70,6 +70,7 @@ var hierarchy =
       [ "Gondwana.CyclesPerSecondCalculatedEventArgs", "classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html", null ],
       [ "Gondwana.Drawing.Animation.AnimatorEventArgs", "classGondwana_1_1Drawing_1_1Animation_1_1AnimatorEventArgs.html", null ],
       [ "Gondwana.Drawing.Sprites.SpriteMovedEventArgs", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteMovedEventArgs.html", null ],
+      [ "Gondwana.Drawing.Sprites.SpriteStateChangedEventArgs", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteStateChangedEventArgs.html", null ],
       [ "Gondwana.Input.Gamepad.GamepadButtonDownEventArgs", "classGondwana_1_1Input_1_1Gamepad_1_1GamepadButtonDownEventArgs.html", null ],
       [ "Gondwana.Input.Keyboard.KeyDownEventArgs", "classGondwana_1_1Input_1_1Keyboard_1_1KeyDownEventArgs.html", null ],
       [ "Gondwana.Input.Mouse.MouseEventArgs", "classGondwana_1_1Input_1_1Mouse_1_1MouseEventArgs.html", null ],

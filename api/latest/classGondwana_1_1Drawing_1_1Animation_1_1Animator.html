@@ -117,7 +117,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:acdf1a768ce240f068451a09e85131af2" id="r_acdf1a768ce240f068451a09e85131af2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acdf1a768ce240f068451a09e85131af2">StartAnimation</a> (string cycleKey)</td></tr>
 <tr class="memdesc:acdf1a768ce240f068451a09e85131af2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the current animation cycle and starts playing it.  <br /></td></tr>
 <tr class="memitem:aa76e54b08f07d88a0887eaa9c428dc96" id="r_aa76e54b08f07d88a0887eaa9c428dc96"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa76e54b08f07d88a0887eaa9c428dc96">StopAnimation</a> ()</td></tr>
-<tr class="memdesc:aa76e54b08f07d88a0887eaa9c428dc96"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stops the current animation cycle. Raises the <a class="el" href="#a47bd062544a3205996b73987c43ca4aa" title="Occurs when a cycle finishes, is stopped, or is interrupted by state-driven playback....">Stopped</a> event and advances to the next cycle if one is configured. If there is no next cycle and the stopped cycle requests it, the parent tile is hidden.  <br /></td></tr>
+<tr class="memdesc:aa76e54b08f07d88a0887eaa9c428dc96"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stops the current animation cycle. Raises the <a class="el" href="#a47bd062544a3205996b73987c43ca4aa" title="Occurs when a cycle finishes, is stopped, or is interrupted by state-driven playback....">Stopped</a> event with <a class="el" href="namespaceGondwana_1_1Drawing_1_1Animation.html#afc289ca7ced6e20800ea911f52e12d37ac23e2b09ebe6bf4cb5e2a9abe85c0be2" title="Playback stopped explicitly or the cycle could no longer advance.">AnimationStopReason.Stopped</a>.  <br /></td></tr>
 <tr class="memitem:ab97a014e19cf65dc8df3b6b818bd62b9" id="r_ab97a014e19cf65dc8df3b6b818bd62b9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab97a014e19cf65dc8df3b6b818bd62b9">Dispose</a> ()</td></tr>
 <tr class="memdesc:ab97a014e19cf65dc8df3b6b818bd62b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases all event handlers and suppresses finalization. *** DO NOT CALL DIRECTLY! ***.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -161,7 +161,7 @@ Events</h2></td></tr>
 
 <p>Releases all event handlers and suppresses finalization. *** DO NOT CALL DIRECTLY! ***. </p>
 
-<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00384">384</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00418">418</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
 
 </div>
 </div>
@@ -189,7 +189,7 @@ Events</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The cycle that was set as the current cycle.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00122">122</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00119">119</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
 
 </div>
 </div>
@@ -210,7 +210,7 @@ Events</h2></td></tr>
 
 <p>Starts playing the current animation cycle. If no cycle is set, this method has no effect. Raises the <a class="el" href="#a314a6221d984ac059ae6b4af5788f9f6" title="Occurs when an animation starts playing.">Started</a> event when the animation begins. </p>
 
-<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00133">133</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00130">130</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
 
 </div>
 </div>
@@ -237,7 +237,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00215">215</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00254">254</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
 
 </div>
 </div>
@@ -256,7 +256,7 @@ Events</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Stops the current animation cycle. Raises the <a class="el" href="#a47bd062544a3205996b73987c43ca4aa" title="Occurs when a cycle finishes, is stopped, or is interrupted by state-driven playback....">Stopped</a> event and advances to the next cycle if one is configured. If there is no next cycle and the stopped cycle requests it, the parent tile is hidden. </p>
+<p>Stops the current animation cycle. Raises the <a class="el" href="#a47bd062544a3205996b73987c43ca4aa" title="Occurs when a cycle finishes, is stopped, or is interrupted by state-driven playback....">Stopped</a> event with <a class="el" href="namespaceGondwana_1_1Drawing_1_1Animation.html#afc289ca7ced6e20800ea911f52e12d37ac23e2b09ebe6bf4cb5e2a9abe85c0be2" title="Playback stopped explicitly or the cycle could no longer advance.">AnimationStopReason.Stopped</a>. </p>
 
 </div>
 </div>
@@ -309,7 +309,7 @@ Events</h2></td></tr>
 
 <p>Gets or sets a value indicating whether the animation is currently cycling. Setting this property to <code>true</code> starts the animation; setting it to <code>false</code> stops it. </p>
 
-<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00098">98</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Animator_8cs_source.html#l00095">95</a> of file <a class="el" href="Animator_8cs_source.html">Animator.cs</a>.</p>
 
 </div>
 </div>

@@ -47,5 +47,6 @@ var classGondwana_1_1Drawing_1_1Sprites_1_1Sprite =
     [ "Disposing", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a2518d4feddc38b4ee9cd509f7ccc5b2b", null ],
     [ "ResizeComplete", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#af86cda257f1816701516db876fc64453", null ],
     [ "SpriteMoved", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a4d4ae3cd00aac852e64f8e3d49a41170", null ],
+    [ "StateChanged", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aeefc8c586c7c04785832030c137172ca", null ],
     [ "VisualBoundsChanged", "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#a4fe3804bcdf0fb2de920bb52b521e67f", null ]
 ];

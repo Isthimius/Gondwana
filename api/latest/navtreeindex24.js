@@ -1,5 +1,11 @@
 var NAVTREEINDEX24 =
 {
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a91e1c64bd2a1cb7c19158a632d6199f1":[1,0,0,17,4,4,5],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#abce6bb9f177fd48060e7c24fc6d975f2":[0,0,0,20,4,4,1],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#abce6bb9f177fd48060e7c24fc6d975f2":[1,0,0,17,4,4,1],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#ad438592f10119302b80b417ffbf5fba3":[0,0,0,20,4,4,0],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#ad438592f10119302b80b417ffbf5fba3":[1,0,0,17,4,4,0],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#aed198632b256917b048aac3d796d72cf":[0,0,0,20,4,4,4],
 "classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#aed198632b256917b048aac3d796d72cf":[1,0,0,17,4,4,4],
 "classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#af76e08898f36d4ffff48698f81e1ccb5":[0,0,0,20,4,4,2],
 "classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#af76e08898f36d4ffff48698f81e1ccb5":[1,0,0,17,4,4,2],
@@ -243,11 +249,5 @@ var NAVTREEINDEX24 =
 "classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a853b29ccd669cf639794b7171be947d8":[1,0,0,17,9,3],
 "classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#aaf2a152b07c07cfae949721de0dc785e":[0,0,0,20,9,2],
 "classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#aaf2a152b07c07cfae949721de0dc785e":[1,0,0,17,9,2],
-"classGondwana_1_1Widgets_1_1WidgetBase.html":[0,0,0,20,10],
-"classGondwana_1_1Widgets_1_1WidgetBase.html":[1,0,0,17,10],
-"classGondwana_1_1Widgets_1_1WidgetBase.html#a0e399de16422cd79a00116b964ff5841":[0,0,0,20,10,21],
-"classGondwana_1_1Widgets_1_1WidgetBase.html#a0e399de16422cd79a00116b964ff5841":[1,0,0,17,10,21],
-"classGondwana_1_1Widgets_1_1WidgetBase.html#a17f395dd4f85a18ac7bfcd36de1eec8f":[0,0,0,20,10,33],
-"classGondwana_1_1Widgets_1_1WidgetBase.html#a17f395dd4f85a18ac7bfcd36de1eec8f":[1,0,0,17,10,33],
-"classGondwana_1_1Widgets_1_1WidgetBase.html#a25138e9b94f846e280f28513b18fb842":[0,0,0,20,10,12]
+"classGondwana_1_1Widgets_1_1WidgetBase.html":[0,0,0,20,10]
 };
