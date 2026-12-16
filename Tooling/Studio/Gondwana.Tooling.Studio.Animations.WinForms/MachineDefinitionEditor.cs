@@ -14,6 +14,7 @@ internal sealed class MachineDefinitionEditor : UserControl
     internal MachineRootNode Root { get; }
     internal TableLayoutPanel MachineFields { get; }
     private readonly ComboBox _edges = Selector("Transitions");
+    private readonly ToolStripButton _addTransition;
     private readonly Panel _edgeHost = new() { Dock = DockStyle.Fill };
     private readonly TextBox _error = new()
     {
@@ -57,7 +58,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         _default.DrawItem += (_, e) => ToolingAppearance.DrawComboItemWithIcon(_default, e, Root.TreeView?.ImageList, "state");
         Choices(_default, StateNames(), machine.DefaultState);
         var commands = new PaneToolStrip("GaniTransitionsToolbar");
-        commands.AddCommand("Add transition", ToolbarGlyphs.EditingCommand.Add, (_, _) => TryAction(AddTransition));
+        _addTransition = commands.AddCommand("Add transition", ToolbarGlyphs.EditingCommand.Add, (_, _) => TryAction(AddTransition));
         commands.AddCommand("Remove transition", ToolbarGlyphs.EditingCommand.Remove, (_, _) => TryAction(RemoveTransition));
         commands.AddCommand("Move up", ToolbarGlyphs.EditingCommand.Up, (_, _) => TryAction(() => MoveTransition(-1)));
         commands.AddCommand("Move down", ToolbarGlyphs.EditingCommand.Down, (_, _) => TryAction(() => MoveTransition(1)));
@@ -126,6 +127,7 @@ internal sealed class MachineDefinitionEditor : UserControl
             var names = StateNames();
             Choices(_default, names, states.GetValueOrDefault(selected, selected));
             _edgeEditor?.UpdateInputs(names, Parameters(), states, parameters);
+            UpdateAddTransition();
 
             if (states.Count > 0)
             {
@@ -326,12 +328,51 @@ internal sealed class MachineDefinitionEditor : UserControl
             _transitions[_edgeIndex] = _edgeEditor.Read();
     }
 
+    private (string From, string To)? FindAvailableTransition()
+    {
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        var states = StateNames();
+        var defaultState = _default.SelectedItem as string;
+        var destinations = _transitions.ToLookup(edge => edge.From, edge => edge.To, comparer);
+
+        foreach (var from in states.OrderByDescending(name => comparer.Equals(name, defaultState)))
+        {
+            var used = destinations[from].ToHashSet(comparer);
+            var to = Array.Find(states, name => !comparer.Equals(from, name) && !used.Contains(name));
+
+            if (to is not null)
+                return (from, to);
+        }
+
+        return null;
+    }
+
+    private void UpdateAddTransition()
+    {
+        _addTransition.Enabled = FindAvailableTransition().HasValue;
+        _addTransition.ToolTipText = _addTransition.Enabled ? "Add transition" : "No unused transitions between different states.";
+    }
+
+    private void TransitionEndpointsChanged(string from, string to)
+    {
+        if (_syncing)
+            return;
+
+        var edge = _transitions[_edgeIndex];
+        edge.From = from;
+        edge.To = to;
+        UpdateAddTransition();
+        MarkChanged();
+    }
+
     private void AddTransition()
     {
         StoreTransition();
-        var states = StateNames();
-        string from = _default.SelectedItem as string ?? states.FirstOrDefault() ?? "";
-        _transitions.Add(new() { From = from, To = states.FirstOrDefault(s => s != from) ?? from });
+
+        if (FindAvailableTransition() is not { } next)
+            return;
+
+        _transitions.Add(new() { From = next.From, To = next.To });
         MarkChanged();
         ShowTransitions(_transitions.Count - 1);
     }
@@ -380,10 +421,13 @@ internal sealed class MachineDefinitionEditor : UserControl
 
             if (_edgeIndex >= 0)
             {
-                _edgeEditor = new MachineTransitionEditor(_transitions[_edgeIndex], states, parameters, OneShots(), MarkChanged, () => Root.TreeView?.ImageList);
+                _edgeEditor = new MachineTransitionEditor(_transitions[_edgeIndex], states, parameters, OneShots(),
+                    MarkChanged, TransitionEndpointsChanged, () => Root.TreeView?.ImageList);
                 _edgeHost.Controls.Add(_edgeEditor);
                 ToolingAppearance.Apply(_edgeEditor);
             }
+
+            UpdateAddTransition();
         }
         finally
         {

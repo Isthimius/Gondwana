@@ -16,7 +16,8 @@ internal sealed class MachineTransitionEditor : UserControl
     private bool _updatingInputs;
 
     internal MachineTransitionEditor(AnimationTransitionDefinition edge, string[] states,
-        AnimationParameterDefinition[] parameters, IEnumerable<string> oneShots, Action changed, Func<ImageList?> images)
+        AnimationParameterDefinition[] parameters, IEnumerable<string> oneShots, Action changed,
+        Action<string, string> endpointsChanged, Func<ImageList?> images)
     {
         _parameters = parameters;
         Dock = DockStyle.Fill;
@@ -56,10 +57,16 @@ internal sealed class MachineTransitionEditor : UserControl
         Controls.Add(Fields(("From", _from), ("To", _to), ("Timing", _timing), ("Priority", _priority)));
         TrackGrid(_clips, changed);
         TrackGrid(_conditions, changed);
-        _from.SelectedIndexChanged += (_, _) => changed();
-        _to.SelectedIndexChanged += (_, _) => changed();
+        _from.SelectedIndexChanged += ChangeEndpoints;
+        _to.SelectedIndexChanged += ChangeEndpoints;
         _timing.SelectedIndexChanged += (_, _) => changed();
         _priority.ValueChanged += (_, _) => changed();
+
+        void ChangeEndpoints(object? sender, EventArgs e)
+        {
+            if (_from.SelectedItem is string from && _to.SelectedItem is string to)
+                endpointsChanged(from, to);
+        }
     }
 
     private void ConfigureCondition(DataGridViewRow row)

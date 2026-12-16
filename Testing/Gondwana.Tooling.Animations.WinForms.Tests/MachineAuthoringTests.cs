@@ -421,6 +421,65 @@ public sealed partial class AnimationEditorTests
         });
 
     [Fact]
+    public void SettingHurtInPreviewPlaysItsFourFramesOnceBeforeTheSevenDeathFrames() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var hurt = OneShot("actor.walk", 4);
+            var die = OneShot("actor.jump", 7);
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "idle" }, new() { Name = "hurt", AnimationKey = hurt.Key },
+                    new() { Name = "die", AnimationKey = die.Key }],
+                Transitions = [new() { From = "idle", To = "hurt" },
+                    new() { From = "hurt", To = "die", Timing = AnimationTransitionTiming.OnCycleEnd, Priority = -1 },
+                    new() { From = "hurt", To = "idle", Timing = AnimationTransitionTiming.OnCycleEnd, Priority = -1 }]
+            });
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            tree.SelectedNode = tree.Nodes["movement"];
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            var canvas = Field<AnimationPreviewControl>(editor, "_preview");
+            var states = Assert.Single(session.Toolbar.Items.OfType<ToolStripComboBox>(), box => box.AccessibleName == "Preview state");
+            states.SelectedItem = "hurt";
+            Assert.Single(session.Toolbar.Items.OfType<ToolStripButton>(), button => button.Text == "Set state").PerformClick();
+            PlayOnce("hurt", hurt);
+            PlayOnce("die", die);
+            Assert.False(canvas.IsPlaying);
+            Assert.Same(die, canvas.DisplayedAnimation);
+            Assert.Equal(6, canvas.CurrentFrameIndex);
+
+            AnimationDefinition OneShot(string key, int count)
+            {
+                var cycle = document.Definitions.Single(definition => definition.Key == key);
+                cycle.CycleType = CycleType.Simple;
+                cycle.ThrottleTime = 60;
+
+                while (cycle.Frames.Count < count)
+                    cycle.Frames.Add(new() { Tilesheet = "test-sheet", RegionName = "walk", XTile = cycle.Frames.Count % 2 });
+
+                return cycle;
+            }
+
+            void PlayOnce(string state, AnimationDefinition cycle)
+            {
+                Assert.Equal(state, session.CurrentState);
+                Assert.True(canvas.IsPlaying);
+
+                for (int frame = 0; frame < cycle.Frames.Count; frame++)
+                {
+                    Assert.Same(cycle, canvas.DisplayedAnimation);
+                    Assert.Equal(frame, canvas.CurrentFrameIndex);
+                    Assert.Equal(frame < cycle.Frames.Count - 1, canvas.Advance());
+                }
+
+                Application.DoEvents();
+            }
+        });
+
+    [Fact]
     public void PausingAfterAttackReturnsToIdleEditsTheHighlightedIdleFrame() =>
         WithAnimationSources(false, (editor, document) =>
         {

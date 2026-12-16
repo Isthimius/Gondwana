@@ -452,13 +452,12 @@ public sealed partial class AnimationEditorTests
 
             buttons["Add transition"].PerformClick();
             transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));
-            Field<ComboBox>(transition, "_from").SelectedItem = "walk";
-            Field<ComboBox>(transition, "_to").SelectedItem = "stand";
+            Assert.Equal("walk", Field<ComboBox>(transition, "_from").SelectedItem);
+            Assert.Equal("stand", Field<ComboBox>(transition, "_to").SelectedItem);
             Field<ComboBox>(transition, "_timing").SelectedItem = nameof(AnimationTransitionTiming.OnCycleEnd);
             Field<NumericUpDown>(transition, "_priority").Value = 7;
             buttons["Move up"].PerformClick();
-            buttons["Add transition"].PerformClick();
-            buttons["Remove transition"].PerformClick();
+            Assert.False(buttons["Add transition"].Enabled);
             Assert.True(editor.HasPendingEdits);
             Assert.Same(original, Assert.Single(document.StateMachines));
             Assert.Equal(0.5, original.Transitions[0].Conditions[0].Value);
@@ -497,6 +496,59 @@ public sealed partial class AnimationEditorTests
                     Assert.Equal("velocity", condition.Parameter);
                     Assert.Equal(2d, condition.Value);
                 });
+            }
+        });
+
+    [Fact]
+    public void AddTransitionUsesUnusedDirectedPairsIncludingPendingEdits() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "idle",
+                States = [new() { Name = "attack1" }, new() { Name = "die" }, new() { Name = "idle" }],
+                Transitions = [new() { From = "attack1", To = "idle" }, new() { From = "IDLE", To = "ATTACK1" }]
+            });
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            var commands = Assert.Single(Descendants<ToolStrip>(machine), bar => bar.Name == "GaniTransitionsToolbar");
+            var add = Assert.Single(commands.Items.OfType<ToolStripButton>(), button => button.Text == "Add transition");
+            var remove = Assert.Single(commands.Items.OfType<ToolStripButton>(), button => button.Text == "Remove transition");
+
+            var edge = AddPair("idle", "die");
+            Field<ComboBox>(edge, "_from").SelectedItem = "die";
+            Field<ComboBox>(edge, "_to").SelectedItem = "idle";
+            AddPair("idle", "die");
+            AddPair("attack1", "die");
+            var last = AddPair("die", "attack1");
+            var toState = Field<ComboBox>(last, "_to");
+            Assert.False(add.Enabled);
+            toState.SelectedItem = "idle";
+            Assert.True(add.Enabled);
+            toState.SelectedItem = "attack1";
+            Assert.False(add.Enabled);
+            add.PerformClick();
+            Assert.Equal(6, Field<ComboBox>(machine, "_edges").Items.Count);
+            remove.PerformClick();
+            AddPair("die", "attack1");
+            Assert.True(editor.CommitEdits());
+            string path = Path.Combine(document.BaseDirectory, "transitions.gani");
+            document.Save(path);
+            using var reopened = AnimationDocument.Open(path);
+            var transitions = Assert.Single(reopened.StateMachines).Transitions;
+            Assert.Equal(6, transitions.Count);
+            Assert.Equal(6, transitions.Select(t => (t.From.ToUpperInvariant(), t.To.ToUpperInvariant())).Distinct().Count());
+
+            MachineTransitionEditor AddPair(string from, string to)
+            {
+                Assert.True(add.Enabled);
+                add.PerformClick();
+                var added = Assert.Single(Descendants<MachineTransitionEditor>(machine));
+                Assert.Equal(from, Field<ComboBox>(added, "_from").SelectedItem);
+                Assert.Equal(to, Field<ComboBox>(added, "_to").SelectedItem);
+                return added;
             }
         });
 
