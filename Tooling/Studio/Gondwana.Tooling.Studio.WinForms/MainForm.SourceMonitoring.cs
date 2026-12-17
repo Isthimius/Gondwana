@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 
@@ -463,28 +464,17 @@ public sealed partial class MainForm
         };
     }
 
-    private bool HandleSourceSaveFailure(StudioDockDocument tab)
+    private bool HandleSourceSaveFailure(StudioDockDocument tab, Exception error)
     {
         var model = tab.Document;
 
-        if (model.Location is not { } location || model.AcceptedSource is not { } accepted)
+        var change = DefinitionSave.Conflict(error, model.Location, model.AcceptedSource, model.ArchivePassword);
+
+        if (change is null)
             return false;
 
-        var current = DocumentSourceVersion.Read(location, model.ArchivePassword);
-
-        if (current == accepted)
-            return false;
-
-        ApplySourceChange(
-            tab,
-            new(
-                location,
-                DocumentSourceRole.Primary,
-                current.Status == DocumentSourceStatus.Inaccessible ? DocumentSourceChangeKind.Inaccessible :
-                current.Status == DocumentSourceStatus.Missing ? DocumentSourceChangeKind.Deleted :
-                DocumentSourceChangeKind.ContentChanged,
-                accepted,
-                current));
+        ApplySourceChange(tab, change);
+        var current = change.Current;
 
         if (model.PromptedConflict != current)
         {

@@ -1,4 +1,5 @@
 using Gondwana.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.WinForms.Documents;
 
@@ -23,16 +24,18 @@ internal sealed record PackedSave(byte[] Bytes, long Checkpoint)
     }
 }
 
-internal sealed record StudioSaveRequest(AssetLocation Target, bool AllowInvalid, PackedSave? Entry)
+internal sealed record StudioSaveRequest(AssetLocation Target, DefinitionSave Plan, PackedSave? Entry)
 {
     internal string Destination => Target.Path;
 
     internal void WriteLoose(StudioDocument model)
     {
-        model.Save(Destination, AllowInvalid);
-        model.ArchiveHash = null;
-        model.OriginalEntry = null;
-        model.ArchivePassword = null;
+        Plan.Write(model.Save, () =>
+        {
+            model.ArchiveHash = null;
+            model.OriginalEntry = null;
+            model.ArchivePassword = null;
+        });
     }
 }
 
@@ -69,44 +72,20 @@ internal sealed class StudioSaveCoordinator(StudioDocument model)
         Func<StudioDocument, string?> choosePath, Func<IReadOnlyList<string>, bool> allowInvalid,
         Action<AssetLocation> checkOwner, Action<Exception, string?> commitFailure, out bool alreadySaved)
     {
-        alreadySaved = false;
-        var (committed, error, pane) = model.CommitForSave?.Invoke(model.Caption) ?? (model.CommitEdits(), null, null);
+        var input = model.CommitForSave?.Invoke(model.Caption) ?? (model.CommitEdits(), null, null);
 
-        if (!committed)
-        {
-            if (error is not null)
-                commitFailure(error, pane);
-
-            return null;
-        }
-
-        if (onlyIfDirty && !model.Dirty())
-        {
-            alreadySaved = true;
-            return null;
-        }
-
-        if (!model.CanSave())
+        if (!DefinitionSave.Commit(input, commitFailure, onlyIfDirty ? model.Dirty : null, out alreadySaved) ||
+            !model.CanSave())
             return null;
 
         var packed = !saveAs && destination is null ? model.PackedLocation() : null;
         destination ??= packed?.Path ?? (saveAs || model.Path() is null ? choosePath(model) : model.Path());
 
-        if (destination is null)
-            return null;
+        AssetLocation Target(string path) => packed ?? new AssetLocation(StudioDocument.TypeFor(model.Extension), path);
 
-        destination = Path.GetFullPath(destination);
+        var plan = DefinitionSave.Prepare(destination, path => packed is not null || model.AcceptsDestination(path),
+            path => checkOwner(Target(path)), model.Validate, allowInvalid);
 
-        if (packed is null && !model.AcceptsDestination(destination))
-            throw new InvalidOperationException("Choose a filename with the document's format extension.");
-
-        var target = packed ?? new AssetLocation(StudioDocument.TypeFor(model.Extension), destination);
-        checkOwner(target);
-        var errors = model.Validate();
-
-        if (errors.Count > 0 && !allowInvalid(errors))
-            return null;
-
-        return new(target, errors.Count > 0, packed is null ? null : PackedSave.Capture(model));
+        return plan is null ? null : new(Target(plan.Destination), plan, packed is null ? null : PackedSave.Capture(model));
     }
 }

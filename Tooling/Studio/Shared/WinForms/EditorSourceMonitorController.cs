@@ -402,28 +402,16 @@ public sealed class EditorSourceMonitorController : IDisposable
         /// <summary>Shows conflict actions once per external version after an explicit failed save, never from a watcher.</summary>
         public bool SaveFailed(Exception exception)
         {
-            if (exception is not IOException || _adapter.Location() is not { } location ||
-                _adapter.Accepted() is not { } accepted)
+            if (_adapter.Location() is not { } location || _adapter.Accepted() is not { } accepted)
                 return false;
 
-            if (exception is DocumentSourceConflictException conflict &&
-                !DocumentSourceDependencies.Comparer.Equals(conflict.Location, location))
+            var change = DefinitionSave.Conflict(exception, location, accepted, Password(location.Path));
+
+            if (change is null)
                 return false;
 
-            var current = DocumentSourceVersion.Read(location, Password(location.Path));
-
-            if (current == accepted)
-                return false;
-
-            Observe(
-                new(
-                    location,
-                    DocumentSourceRole.Primary,
-                    current.Status == DocumentSourceStatus.Available ? DocumentSourceChangeKind.ContentChanged :
-                    current.Status == DocumentSourceStatus.Missing ? DocumentSourceChangeKind.Deleted :
-                    DocumentSourceChangeKind.Inaccessible,
-                    accepted,
-                    current));
+            Observe(change);
+            var current = change.Current;
 
             if (_prompted == current)
                 return true;

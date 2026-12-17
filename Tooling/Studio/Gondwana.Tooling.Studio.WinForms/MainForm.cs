@@ -1239,7 +1239,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         {
             await RunSaveUiAsync(() =>
             {
-                if (ex is not IOException || !HandleSourceSaveFailure(document))
+                if (ex is not IOException || !HandleSourceSaveFailure(document, ex))
                     ReportError(ex);
             });
 

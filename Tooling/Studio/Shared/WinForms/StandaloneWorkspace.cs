@@ -98,74 +98,71 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
 
     internal bool SaveDefinition<TMember>(T tab, IDefinitionDocument<TMember> model, IDefinitionEditor<TMember> editor,
         bool saveAs, DefinitionSaveDialog dialog, Action refreshDirectory, Action<string> report,
-        Action<Exception> showError, Action? refreshView = null) where TMember : class
+        Action<Exception> showError, Action? refreshView = null, string? destination = null) where TMember : class
     {
         string caption = tab.Text.TrimEnd(' ', '*');
 
         try
         {
-            var (committed, error, pane) = editor.CommitForSave(caption);
-
-            if (!committed)
+            void CommitFailed(Exception error, string? pane)
             {
                 if (pane is not null)
                     editor.ShowPane(pane);
 
-                if (error is not null)
-                    showError(error);
-
-                return false;
+                showError(error);
             }
 
-            refreshView?.Invoke();
-            string? path = model.FilePath;
+            if (!DefinitionSave.Commit(editor.CommitForSave(caption), CommitFailed, null, out _))
+                return false;
 
-            if (saveAs || path is null)
+            refreshView?.Invoke();
+            string defaultName = dialog.DefaultName();
+            string extension = Path.GetExtension(defaultName).TrimStart('.');
+
+            if (destination is null && (saveAs || model.FilePath is null))
             {
-                string name = path is null ? dialog.DefaultName() : Path.GetFileName(path);
                 using var picker = new SaveFileDialog
                 {
                     Filter = dialog.Filter,
-                    DefaultExt = Path.GetExtension(name).TrimStart('.'),
+                    DefaultExt = extension,
                     AddExtension = true,
                     InitialDirectory = model.BaseDirectory,
-                    FileName = name
+                    FileName = model.FilePath is null ? defaultName : Path.GetFileName(model.FilePath)
                 };
 
                 if (picker.ShowDialog(_owner) != DialogResult.OK)
                     return false;
 
-                path = picker.FileName;
+                destination = picker.FileName;
             }
 
-            string destination = Path.GetFullPath(path);
-
-            if (_documents.Any(other => other != tab &&
-                string.Equals(other.SessionPath, destination, StringComparison.OrdinalIgnoreCase)))
+            void CheckOwner(string path)
             {
-                throw new InvalidOperationException(
-                    "That destination is already open in another document. Close it before overwriting it.");
+                if (Find(path) is { } other && other != tab)
+                    throw new InvalidOperationException(
+                        "That destination is already open in another document. Close it before overwriting it.");
             }
 
-            bool allowInvalid = editor.UpdateValidation().Count > 0;
+            bool AllowInvalid(IReadOnlyList<string> errors) => ThemedMessageBox.Show(
+                _owner,
+                $"This definition has validation errors. See the {dialog.ValidationPanel}. Save this invalid definition anyway?",
+                "Validation failed",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
-            if (allowInvalid && ThemedMessageBox.Show(
-                    _owner,
-                    $"This definition has validation errors. See the {dialog.ValidationPanel}. Save this invalid definition anyway?",
-                    "Validation failed",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-            {
+            var plan = DefinitionSave.Prepare(destination ?? model.FilePath,
+                path => DefinitionSave.HasExtension(path, extension), CheckOwner, editor.UpdateValidation, AllowInvalid);
+
+            if (plan is null)
                 return false;
-            }
 
-            editor.Save(path, allowInvalid);
+            CheckOwner(plan.Destination);
+            plan.Write(editor.Save, () => tab.Sources?.Saved());
             refreshView?.Invoke();
             refreshDirectory();
-            tab.Sources?.Saved();
-            report($"Saved: {path}");
-            return true;
+            report($"Saved: {plan.Destination}");
+            return !model.IsDirty && !editor.HasPendingEdits;
         }
         catch (InvalidDataException ex)
         {

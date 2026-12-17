@@ -68,7 +68,7 @@ public sealed class StudioDocument : IDisposable
 
     internal bool AcceptsDestination(string destination) => Kind == "asset"
         ? AssetArchiveFormat.IsArchive(destination)
-        : string.Equals(System.IO.Path.GetExtension(destination), "." + Extension, StringComparison.OrdinalIgnoreCase);
+        : DefinitionSave.HasExtension(destination, Extension);
 
     internal string Caption => PackedLocation() is { } packed
         ? $"{packed.AssetEntryName} ({System.IO.Path.GetFileName(packed.Path)})"
