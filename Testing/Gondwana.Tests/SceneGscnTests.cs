@@ -41,7 +41,10 @@ public sealed class SceneGscnTests
             Assert.Equal(id, layer.GetDefaultTileId(2, 3));
             document.History.Redo();
             Assert.Equal(id, document.GetOrCreateTile(layer, 2, 3).Id);
-            Assert.Equal(layer.GetDefaultTileId(4, 1), document.GetOrCreateTile(layer, 4, 1).Id);
+            var painting = document.GetOrCreateTile(layer, 4, 1);
+            Assert.Equal(layer.GetDefaultTileId(4, 1), painting.Id);
+            document.EditTile(layer, 4, 1, "Move tile", tile => tile.Y = 2);
+            Assert.Equal(layer.GetDefaultTileId(4, 2), painting.Id);
 
             document.Save(path);
             using var reopened = SceneDocument.Open(path);

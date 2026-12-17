@@ -5,7 +5,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
 /// <summary>Selects saved resource members after a deferred drag reaches its target.</summary>
-internal static class ResourceDragItemPicker
+internal static partial class ResourceDragItemPicker
 {
     internal static ResourceAddress? ChooseMember(IWin32Window owner, ResourceAddress address,
         AuthoringResourceResolver resolver, Func<IWin32Window, string, IReadOnlyList<string>, string?> choose)

@@ -70,7 +70,9 @@ public abstract partial class ResourceDragData
             AssetTypes.SpriteDefinition => new ResourceDragData<SpriteTemplateDrag>(address, stamp, selectMember,
                 member => new(member, SavedTemplateSession, 0))
             { _savedTemplateSource = true },
-            AssetTypes.TilesheetDefinition => new ResourceDragData<TilesheetFrameDrag>(address, stamp, selectMember),
+            AssetTypes.TilesheetDefinition => new ResourceDragData<TilesheetFrameDrag>(address, stamp, selectMember,
+                (owner, resolver) => ResourceDragItemPicker.ChooseFrame(owner, selectMember(owner, resolver), resolver,
+                    ResourceDragItemPicker.Choose, ResourceDragItemPicker.ChooseCoordinates)),
             _ => throw new ArgumentException("Expected a GANI, GSPR or GTS file.", nameof(address))
         };
 

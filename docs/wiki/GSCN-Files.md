@@ -525,7 +525,7 @@ preview grid-line visibility without hiding the selected-tile outline.
 The white scene status overlay remains at the bottom center of the viewport while
 scrolling and allows pointer input through to the canvas.
 
-Every grid cell has a persistent GUID from the moment you create its layer. Unpainted cells derive their IDs from a saved layer seed and their coordinates. Painting a cell preserves the ID shown in Tile properties.
+Every grid cell has a persistent GUID from the moment you create its layer. Unpainted cells derive their IDs from a saved layer seed and their coordinates. Painting a cell preserves the ID shown in Tile properties. If you move an entry in the Tiles collection, its grid-derived ID follows the destination cell. An explicitly assigned custom ID moves with the entry.
 
 Selecting a grid cell does not create a
 tile entry; editing a property or assigning GTS/GANI content does. **Erase selection**

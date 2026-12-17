@@ -37,6 +37,18 @@ public sealed partial class SceneDocument : IDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    internal static void ApplyTileEdit(SceneLayerDefinition layer, SceneLayerTileDefinition tile,
+        Action<SceneLayerTileDefinition> change)
+    {
+        int x = tile.X;
+        int y = tile.Y;
+        change(tile);
+
+        // A grid-derived ID belongs to its cell. An explicitly assigned ID travels with the record.
+        if ((x != tile.X || y != tile.Y) && tile.Id == layer.GetDefaultTileId(x, y))
+            tile.Id = layer.GetDefaultTileId(tile.X, tile.Y);
+    }
+
     /// <summary>Edits the properties of one owned model object; child objects and collections must use their own operations.</summary>
     public bool Edit(object target, string description, Action change)
     {
@@ -123,7 +135,7 @@ public sealed partial class SceneDocument : IDisposable
             () =>
             {
                 var previousFrame = tile.Frame;
-                change(tile);
+                ApplyTileEdit(layer, tile, change);
 
                 if (tile.Frame is { } frame && FramesMatch(previousFrame, frame))
                     tile.Frame = previousFrame;

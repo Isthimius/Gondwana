@@ -12,6 +12,7 @@ using Gondwana.Tooling.Studio.Scenes.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Sprites.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Panels;
+using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
@@ -557,13 +558,71 @@ public sealed partial class CompositionTests
         }
     });
 
+    [Fact]
+    public void NativeWholeTilesheetDragResolvesAnExactFrameAndKeepsItsOriginalFileStamp() => RunSta(root =>
+    {
+        string path = Path.Combine(root, "atlas.gts");
+        using (var bitmap = new Bitmap(32, 32))
+            bitmap.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
+
+        var sheet = new TilesheetDefinition
+        {
+            Name = "terrain",
+            Image = new() { FilePath = "atlas.png" },
+            Regions =
+            [
+                new() { Name = "ground", Area = new(0, 0, 32, 32), TileSize = new(16, 16) },
+                new() { Name = "grass", Area = new(0, 0, 32, 32), TileSize = new(16, 16) }
+            ]
+        };
+        TilesheetDefinitionSerializer.Instance.SaveAll(path, [new() { Name = "other" }, sheet]);
+        using var studio = Host(root);
+        using var packages = new AssetPackageCatalog();
+        var address = new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, path));
+        var native = Assert.IsType<ResourceDragData<TilesheetFrameDrag>>(studio.CreateResourceDrag(address));
+        Assert.True(native.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var json));
+        var wrapped = Assert.IsType<ResourceDragData<TilesheetFrameDrag>>(
+            ResourceDragData.Read(new DataObject(ResourceDragData.ResourceTransferFormat, json)));
+        Assert.True(wrapped.CanResolvePayload);
+        var reads = wrapped.BeginRead();
+        using var timer = new System.Windows.Forms.Timer { Interval = 10 };
+        int prompts = 0;
+        timer.Tick += (_, _) =>
+        {
+            var dialog = Application.OpenForms.Cast<Form>().LastOrDefault(form => form.Modal);
+            if (dialog is null)
+                return;
+
+            if (dialog.Controls.OfType<ListBox>().SingleOrDefault() is { } list)
+                list.SelectedItem = prompts == 0 ? "terrain" : "grass";
+            else if (Descendants(dialog).OfType<NumericUpDown>().FirstOrDefault(control => control.Name == "FrameColumn") is { } column)
+                column.Value = 1;
+            else
+            {
+                dialog.DialogResult = DialogResult.Cancel;
+                return;
+            }
+
+            prompts++;
+            dialog.AcceptButton!.PerformClick();
+        };
+        timer.Start();
+        var frame = Assert.IsType<TilesheetFrameDrag>(wrapped.Resolve(studio, new AuthoringResourceResolver(packages, reads.Observe)));
+        timer.Stop();
+        Assert.Equal(3, prompts);
+        Assert.Equal((address with { Member = "terrain" }, "grass", 1, 0), (frame.Address, frame.RegionName, frame.X, frame.Y));
+        reads.Verify();
+        File.AppendAllText(path, " ");
+        Assert.Throws<InvalidDataException>(() => wrapped.BeginRead());
+    });
+
     [Theory]
     [InlineData(96)]
     [InlineData(144)]
     [InlineData(192)]
     public void FrameCoordinatePickerLayoutScalesWithoutClipping(int dpi) => RunSta(_ =>
     {
-        using var dialog = MainForm.CreateCoordinatePicker(dpi, 12, 8, out var column, out var row);
+        using var dialog = ResourceDragItemPicker.CreateCoordinatePicker(dpi, 12, 8, out var column, out var row);
         dialog.PerformLayout();
 
         var layout = Assert.Single(dialog.Controls.OfType<TableLayoutPanel>());

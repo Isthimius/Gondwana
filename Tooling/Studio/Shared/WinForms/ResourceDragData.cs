@@ -101,8 +101,13 @@ public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAut
         : base(typeof(T), address, address, initialStamp) { }
 
     internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp,
-        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember)
-        : this(address, initialStamp) => _selectMember = selectMember;
+        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember,
+        Func<IWin32Window, AuthoringResourceResolver, T?> selectPayload)
+        : this(address, initialStamp)
+    {
+        _selectMember = selectMember;
+        _select = selectPayload;
+    }
 
     internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp,
         Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember, Func<ResourceAddress, T> payload)
