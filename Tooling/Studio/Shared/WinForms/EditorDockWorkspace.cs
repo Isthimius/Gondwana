@@ -12,6 +12,7 @@ public sealed class EditorDockWorkspace : UserControl
     private readonly string _profile;
     private readonly ThemeBase _theme = ToolingAppearance.CreateEditorWorkspaceTheme();
     private readonly List<DockContent> _contents = [];
+    private bool _released;
 
     private readonly Dictionary<string, DockContent> _contentsByTitle =
         new(StringComparer.OrdinalIgnoreCase);
@@ -104,8 +105,11 @@ public sealed class EditorDockWorkspace : UserControl
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        bool release = disposing && !_released;
+
+        if (release)
         {
+            _released = true;
             _layout.Dispose();
 
             // Hidden contents need explicit ownership too; do not rely on the
@@ -119,7 +123,7 @@ public sealed class EditorDockWorkspace : UserControl
 
         base.Dispose(disposing);
 
-        if (disposing)
+        if (release)
             _theme.Dispose();
     }
 }

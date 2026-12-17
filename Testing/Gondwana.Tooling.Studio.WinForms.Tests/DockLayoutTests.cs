@@ -348,8 +348,21 @@ public sealed class DockLayoutTests
             Assert.False(working.IsHidden);
             var document = studio.NewDocument("gscn");
 
-            view.DropDownItems.OfType<ToolStripMenuItem>().Single(i => i.Text == "Reset application layout")
-                .PerformClick();
+            var other = studio.NewDocument("gani");
+            var reset = view.DropDownItems.OfType<ToolStripMenuItem>().Single(i => i.Text == "Reset application layout");
+
+            for (int i = 0; i < 3; i++)
+            {
+                document.Activate();
+                Application.DoEvents();
+                Assert.Same(document, studio.Workspace.ActiveDocument);
+                working.Hide();
+                reset.PerformClick();
+                Application.DoEvents();
+                Assert.Same(document, studio.Workspace.ActiveDocument);
+                Assert.False(other.IsDisposed);
+                Assert.Equal(2, studio.Documents.Count);
+            }
 
             Assert.False(document.IsDisposed);
             Assert.True(document.Document.Dirty());
