@@ -164,6 +164,48 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void FailedSaveAsNotificationRetainsTheAdoptedArchiveAndRetryReceipt() => RunSta(root =>
+    {
+        string original = Path.Combine(root, "original.gaf");
+        string destination = Path.Combine(root, "copy.gaf");
+
+        using (var archive = AssetsFile.LoadOrCreate(original, null, false, register: false))
+            archive.Save();
+
+        using var studio = Host(root);
+        var tab = studio.OpenDocument(original);
+        var editor = Assert.IsType<AssetEditorControl>(tab.Document.Editor);
+        editor.ApplyImport(HistoryImport(editor, root));
+        var errors = new List<Exception>();
+        studio.ReportError = errors.Add;
+        int installs = 0;
+        studio.BeforeArchiveInstall = () => installs++;
+        editor.Changed += FailNotification;
+        Assert.False(AwaitUi(studio.SaveDocument(tab, saveAs: true, destination: destination)));
+        Assert.Contains("injected notification failure", Assert.Single(errors).Message);
+        Assert.Equal(destination, editor.FilePath);
+        Assert.Same(tab, studio.OpenDocument(destination));
+        var entry = new AssetLocation(AssetTypes.Misc, destination, "nested/new.bin");
+        Assert.Equal(new byte[] { 1, 2, 3 }, StudioArchiveSnapshot.Entry(editor.AssetsFile, entry));
+        var installed = File.ReadAllBytes(destination);
+        Assert.True(AwaitUi(studio.SaveDocument(tab)));
+        Assert.Equal(1, installs);
+        Assert.Equal(installed, File.ReadAllBytes(destination));
+        using var reopened = StudioArchiveSnapshot.Open(destination, null);
+        Assert.Equal(reopened.Hash, tab.Document.ArchiveHash);
+        Assert.Equal(new byte[] { 1, 2, 3 }, StudioArchiveSnapshot.Entry(reopened.Archive, entry));
+        editor.History.Undo();
+        Assert.True(editor.IsDirty);
+        Assert.Empty(editor.AssetsFile.GetAllEntries());
+
+        void FailNotification(object? sender, EventArgs e)
+        {
+            editor.Changed -= FailNotification;
+            throw new InvalidOperationException("injected notification failure");
+        }
+    });
+
+    [Fact]
     public void InvalidDefinitionDuringArchiveCopyExplainsWhichContentNeedsRepair() => RunSta(root =>
     {
         // This fixture intentionally includes draft tilesheets without source images.

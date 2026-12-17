@@ -115,8 +115,12 @@ internal sealed class StudioArchiveSave(StudioDocument model)
             {
                 request.Plan.CheckOwner(request.Destination);
                 var affected = StudioSaveResult.Affected(model, request.Destination, documents());
-                Reconcile(receipt, snapshot, affected);
+                var notificationError = Reconcile(receipt, snapshot, affected);
                 request.Adopt(write.Target);
+
+                if (notificationError is not null)
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(notificationError);
+
                 _installed = null;
                 result = new(affected, receipt.Checkpoint != write.Checkpoint);
             });
@@ -146,8 +150,9 @@ internal sealed class StudioArchiveSave(StudioDocument model)
         }
     }
 
-    private void Reconcile(Receipt receipt, StudioArchiveSnapshot saved, StudioDocument[] affected)
+    private Exception? Reconcile(Receipt receipt, StudioArchiveSnapshot saved, StudioDocument[] affected)
     {
+        Exception? notificationError = null;
         var destination = receipt.Target.Path;
         var password = saved.Archive.Password;
         var parent = affected.FirstOrDefault(item => item.Kind == "asset" &&
@@ -191,7 +196,21 @@ internal sealed class StudioArchiveSave(StudioDocument model)
                 if (parent == model && editor.History.CaptureCheckpoint() != receipt.Checkpoint)
                     throw new InvalidOperationException("A newer edit prevents adopting this copy. Choose a new Save As destination.");
 
-                editor.AcceptSavedArchive(saved.Archive, externalRefresh: parent != model);
+                try
+                {
+                    editor.AcceptSavedArchive(saved.Archive, externalRefresh: parent != model);
+                }
+                catch (Exception error)
+                {
+                    // Inspect ownership after the editor's finally block has run.
+                    if (!ReferenceEquals(editor.AssetsFile, saved.Archive))
+                        throw;
+
+                    // A notification failed after the editor took ownership. Finish binding
+                    // the verified file and its path, but keep the receipt for a safe retry.
+                    notificationError = error;
+                }
+
                 saved.Detach();
             }
 
@@ -214,6 +233,8 @@ internal sealed class StudioArchiveSave(StudioDocument model)
             Adopt(model);
             packed.Accept(model);
         }
+
+        return notificationError;
 
         void Adopt(StudioDocument item)
         {

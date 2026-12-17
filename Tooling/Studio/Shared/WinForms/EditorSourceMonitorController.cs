@@ -68,11 +68,8 @@ public sealed class EditorSourceMonitorController : IDisposable
             if (original.Pane is { } pane)
                 replacement.Show(pane, original);
 
-            if (original is IStandaloneDocument tab && !tab.CloseReview.CanReplace)
-                throw new OperationCanceledException("The original changed while reloading. Its edits have been retained.");
-
-            approveClose();
-            original.Close();
+            if (!TryCloseForReload(original, (original as IStandaloneDocument)?.CloseReview, approveClose))
+                throw new OperationCanceledException("Reload was cancelled. The original document has been retained.");
 
             if (active is not null && active != original && !active.IsDisposed)
                 active.Activate();
@@ -95,8 +92,38 @@ public sealed class EditorSourceMonitorController : IDisposable
         }
         catch
         {
+            if (!original.IsDisposed && original is IStandaloneDocument tab)
+                tab.CloseApproved = false;
+
             replacement?.Dispose();
             throw;
+        }
+    }
+
+    internal static bool TryCloseForReload(DockContent original, DocumentClose? review, Action approveClose)
+    {
+        if (review is not null && !review.CanReplace)
+            return false;
+
+        // An existing FormClosing handler may edit the original or veto the close.
+        // The replacement is provisional until the original actually releases ownership.
+        original.FormClosing += Recheck;
+
+        try
+        {
+            approveClose();
+            original.Close();
+            return original.IsDisposed;
+        }
+        finally
+        {
+            original.FormClosing -= Recheck;
+        }
+
+        void Recheck(object? sender, FormClosingEventArgs args)
+        {
+            if (review is not null && !review.CanReplace)
+                args.Cancel = true;
         }
     }
 
@@ -323,6 +350,10 @@ public sealed class EditorSourceMonitorController : IDisposable
                     _adapter.Reload();
                     return true;
                 });
+            }
+            catch (OperationCanceledException)
+            {
+                // The original tab and its edits remain available.
             }
             catch (Exception ex)
             {

@@ -169,11 +169,8 @@ public sealed partial class MainForm
             if (opened.Document.Editor is IArchiveEntrySelection archive)
                 archive.SelectEntry(entry);
 
-            if (!document.CloseReview.CanReplace)
+            if (!EditorSourceMonitorController.TryCloseForReload(document, document.CloseReview, () => document.CloseApproved = true))
                 return false;
-
-            document.CloseApproved = true;
-            document.Close();
 
             if (active is not null && active != document && !active.IsDisposed)
                 active.Activate();

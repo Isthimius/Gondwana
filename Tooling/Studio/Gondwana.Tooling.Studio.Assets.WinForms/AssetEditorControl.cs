@@ -498,11 +498,27 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         }
         else
         {
+            var original = _assetsFile;
             var previous = _ownedSavedCopy;
             _ownedSavedCopy = replacement;
             _assetsFile = replacement;
-            _edits.AcceptSavedArchive(replacement, externalRefresh);
-            previous?.Dispose();
+
+            try
+            {
+                _edits.AcceptSavedArchive(replacement, externalRefresh);
+            }
+            finally
+            {
+                // Session preparation can fail before adoption, or a history subscriber
+                // can throw after adoption. Keep the editor on the session's actual buffer.
+                if (IsDisposed || ReferenceEquals(_edits.Archive, replacement))
+                    previous?.Dispose();
+                else
+                {
+                    _ownedSavedCopy = previous;
+                    _assetsFile = original;
+                }
+            }
         }
 
         SetStatus($"Saved: {FilePath}");

@@ -236,6 +236,48 @@ public sealed partial class CompositionTests
     });
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ReloadHonorsTheLastCloseVetoOrEdit(bool standalone, bool edit) => RunSta(root =>
+    {
+        string path = Path.Combine(root, "reload.gts");
+        WriteMonitored(path, "gts", "original");
+        using var host = standalone ? StandaloneHost(path, "gts") : Host(root);
+        var studio = host as MainForm;
+        var original = studio?.OpenDocument(path);
+        var editor = Assert.IsType<TilesheetEditorControl>(original?.Document.Editor ?? StandaloneEditor(host, "gts"));
+        var tab = StandaloneTab(editor);
+        tab.FormClosing += (_, e) =>
+        {
+            if (edit)
+                editor.Document.RenameDefinition("late");
+            else
+                e.Cancel = true;
+        };
+
+        if (studio is null)
+        {
+            StandaloneMonitor(host).ReportError = error => throw new InvalidOperationException("Unexpected reload error", error);
+            StandaloneSources(tab).Reload();
+            Assert.False(Assert.IsAssignableFrom<IStandaloneDocument>(tab).CloseApproved);
+            Assert.Same(editor, StandaloneEditor(host, "gts"));
+        }
+        else
+        {
+            Assert.False(studio.ReloadDocument(original!));
+            Assert.False(original!.CloseApproved);
+            Assert.Same(original, Assert.Single(studio.Documents));
+            Assert.Same(original, studio.OpenDocument(path));
+        }
+
+        Assert.False(tab.IsDisposed);
+        Assert.Equal(edit ? "late" : "original", editor.Document.Definition.Name);
+        Assert.Equal(edit, editor.Document.IsDirty);
+    });
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ReloadCannotReplaceEditsMadeDuringDiscard(bool standalone) => RunSta(root =>
