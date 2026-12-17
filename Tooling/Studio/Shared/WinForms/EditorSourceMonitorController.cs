@@ -153,18 +153,19 @@ public sealed class EditorSourceMonitorController : IDisposable
         internal readonly Dictionary<AssetLocation, DocumentSourceMonitor.Registration> _sources = new(
             DocumentSourceDependencies.Comparer);
 
-        private readonly Dictionary<AssetLocation, DocumentSourceVersion> _dependencies =
+        private Dictionary<AssetLocation, DocumentSourceVersion> _dependencies =
             new(DocumentSourceDependencies.Comparer);
 
         private readonly Dictionary<string, string> _passwords = new(StringComparer.OrdinalIgnoreCase);
         private readonly ContextMenuStrip _menu = new();
         private long _generation;
         private bool _disposed, _queued, _caption;
-        private DocumentSourceVersion? _prompted;
+        private readonly PrimarySourceConflict _conflict = new();
+        private string? _monitorProblem;
         private string? _registeredSourceSignature;
-        public bool ContentStale { get; private set; }
+        public bool ContentStale => _conflict.IsStale;
         public bool PreviewStale { get; private set; }
-        public string? Problem { get; private set; }
+        public string? Problem => _conflict.Problem ?? _monitorProblem;
 
         private string? Password(string path)
         {
@@ -212,10 +213,8 @@ public sealed class EditorSourceMonitorController : IDisposable
 
                     if (!_disposed)
                     {
-                        var signature = _adapter.SourceReferenceSignature?.Invoke();
-
-                        if (signature is not null && signature == _registeredSourceSignature &&
-                            !ContentStale && !PreviewStale)
+                        if (SourceInventory.IsCurrent(_registeredSourceSignature, _adapter.SourceReferenceSignature,
+                                ContentStale, PreviewStale))
                             return;
 
                         Reconcile();
@@ -226,9 +225,7 @@ public sealed class EditorSourceMonitorController : IDisposable
 
         public void Saved()
         {
-            ContentStale = false;
-            Problem = null;
-            _prompted = null;
+            _conflict.Clear();
             Reconcile(); // The adapter supplies the serializer's exact installed version, never a fresh disk read.
             UpdateCaption();
         }
@@ -278,37 +275,10 @@ public sealed class EditorSourceMonitorController : IDisposable
                 return;
 
             _registeredSourceSignature = null;
-            bool complete = true;
-            var found = new HashSet<AssetLocation>(DocumentSourceDependencies.Comparer);
-            var versions = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentSourceDependencies.Comparer);
-
-            try
-            {
-                _ = DocumentSourceDependencies.Discover(
-                    _adapter.ReferenceOwner(),
-                    _adapter.Roots(),
-                    _adapter.Archive,
-                    Password,
-                    versions,
-                    found).ToArray();
-            }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
-                                           or InvalidOperationException or
-                                           NullReferenceException or Newtonsoft.Json.JsonException)
-            {
-                complete = false;
-                found.UnionWith(_dependencies.Keys);
-            }
-
-            foreach (var obsolete in _dependencies.Keys.Except(found, DocumentSourceDependencies.Comparer).ToArray())
-                _dependencies.Remove(obsolete);
-
-            foreach (var source in found)
-                if (!_dependencies.ContainsKey(source))
-                    _dependencies.Add(
-                        source,
-                        versions.GetValueOrDefault(source) ??
-                        DocumentSourceVersion.Read(source, Password(source.Path)));
+            _monitorProblem = null;
+            var inventory = SourceInventory.Read(_adapter.ReferenceOwner, _adapter.Roots, _adapter.Archive,
+                Password, _dependencies, _dependencies.Keys);
+            _dependencies = inventory.Versions;
 
             var generation = ++_generation;
 
@@ -320,23 +290,13 @@ public sealed class EditorSourceMonitorController : IDisposable
             if (!_owner.Enabled)
                 return;
 
-            if (_adapter.Location() is { } primary && _adapter.Accepted() is { } accepted)
-                Register(primary, accepted, DocumentSourceRole.Primary);
-
-            foreach (var (location, version) in _dependencies)
-                if (!_sources.ContainsKey(location))
-                    Register(location, version, DocumentSourceRole.Dependency);
-
-            if (complete && _dependencies.Keys.All(_sources.ContainsKey) &&
-                (_adapter.Location() is not { } owner || _sources.ContainsKey(owner)))
+            if (inventory.Register(_adapter.Location(), _adapter.Accepted(), _sources, Register))
                 _registeredSourceSignature = _adapter.SourceReferenceSignature?.Invoke();
 
             if (ContentStale && _adapter.Location() is { } currentLocation && _adapter.Accepted() is { } baseline &&
                 DocumentSourceVersion.Read(currentLocation, Password(currentLocation.Path)) == baseline)
             {
-                ContentStale = false;
-                Problem = null;
-                _prompted = null;
+                _conflict.Clear();
                 UpdateCaption();
             }
 
@@ -365,7 +325,7 @@ public sealed class EditorSourceMonitorController : IDisposable
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
                 {
-                    Problem = "Automatic monitoring unavailable: " + ex.Message;
+                    _monitorProblem = "Automatic monitoring unavailable: " + ex.Message;
                     UpdateCaption();
                 }
             }
@@ -374,25 +334,8 @@ public sealed class EditorSourceMonitorController : IDisposable
         private void Observe(DocumentSourceChange change)
         {
             if (change.Role == DocumentSourceRole.Primary)
-            {
-                ContentStale = change.Current != _adapter.Accepted();
-
-                Problem = ContentStale
-                    ? change.Kind switch
-                    {
-                        DocumentSourceChangeKind.Deleted => "Source is missing. Reload when restored, or Save As.",
-                        DocumentSourceChangeKind.Renamed =>
-                            "Source was renamed; the editor still targets the original path.",
-                        DocumentSourceChangeKind.Inaccessible =>
-                            "Source is temporarily inaccessible. Edits are retained.",
-                        _ => "Source changed externally. Keep edits, Reload from Disk, or Save As."
-                    }
-                    : null;
-
-                if (!ContentStale)
-                    _prompted = null;
-            }
-            else if (change.Kind != DocumentSourceChangeKind.ContainerChanged && change.Current != change.Accepted)
+                _conflict.Observe(change, _adapter.Accepted());
+            else if (SourceInventory.ChangesPreview(change))
                 PreviewStale = true;
 
             _adapter.Invalidate(change.Location.Path);
@@ -402,38 +345,23 @@ public sealed class EditorSourceMonitorController : IDisposable
         /// <summary>Shows conflict actions once per external version after an explicit failed save, never from a watcher.</summary>
         public bool SaveFailed(Exception exception)
         {
-            if (exception is not IOException || _adapter.Location() is not { } location ||
-                _adapter.Accepted() is not { } accepted)
+            if (_adapter.Location() is not { } location || _adapter.Accepted() is not { } accepted)
                 return false;
 
-            if (exception is DocumentSourceConflictException conflict &&
-                !DocumentSourceDependencies.Comparer.Equals(conflict.Location, location))
+            var change = DefinitionSave.Conflict(exception, location, accepted, Password(location.Path));
+
+            if (change is null)
                 return false;
 
-            var current = DocumentSourceVersion.Read(location, Password(location.Path));
+            Observe(change);
 
-            if (current == accepted)
-                return false;
-
-            Observe(
-                new(
-                    location,
-                    DocumentSourceRole.Primary,
-                    current.Status == DocumentSourceStatus.Available ? DocumentSourceChangeKind.ContentChanged :
-                    current.Status == DocumentSourceStatus.Missing ? DocumentSourceChangeKind.Deleted :
-                    DocumentSourceChangeKind.Inaccessible,
-                    accepted,
-                    current));
-
-            if (_prompted == current)
+            if (!_conflict.RequestPrompt(change))
                 return true;
-
-            _prompted = current;
 
             _owner._ui.Post(
                 _ =>
                 {
-                    if (_disposed || !ContentStale ||
+                    if (_disposed || !_conflict.IsCurrentPrompt(change) ||
                         !DocumentSourceDependencies.Comparer.Equals(location, _adapter.Location()) ||
                         _adapter.Accepted() != accepted)
                         return;
@@ -472,26 +400,21 @@ public sealed class EditorSourceMonitorController : IDisposable
 
             Reconcile();
 
-            var versions = _dependencies.Keys.ToDictionary(
-                p => p,
-                p => DocumentSourceVersion.Read(p, Password(p.Path)),
-                DocumentSourceDependencies.Comparer);
+            var generation = _generation;
 
             try
             {
-                foreach (var path in versions.Keys)
-                    _adapter.Invalidate(path.Path);
+                var versions = DependencyPreviewReload.TryReload(_dependencies, Password,
+                    _adapter.Invalidate, _adapter.RefreshPreviews);
 
-                bool loaded = _adapter.RefreshPreviews();
+                if (_disposed || generation != _generation)
+                    return;
 
-                var newlyUnavailable = versions.Any(p =>
-                    p.Value.Status != DocumentSourceStatus.Available && p.Value != _dependencies[p.Key]);
+                PreviewStale = versions is null;
 
-                PreviewStale = !loaded || newlyUnavailable;
-
-                if (!PreviewStale)
+                if (versions is not null)
                 {
-                    foreach (var pair in versions.Where(p => p.Value.Status == DocumentSourceStatus.Available))
+                    foreach (var pair in versions)
                         _dependencies[pair.Key] = pair.Value;
 
                     Reconcile();

@@ -37,8 +37,9 @@ public static class ModelEdits
         // Retain only modified properties. In particular, replay must not restore old save provenance.
         var edits = changed.Select(i => (Property: properties[i], Before: before[i], After: after[i])).ToArray();
 
-        history.Execute(
+        history.ExecuteModelEdit(
             description,
+            new ModelChange(target, edits.Length == 1 ? edits[0].Property.Name : null),
             () =>
             {
                 foreach (var edit in edits)
@@ -63,8 +64,9 @@ public static class ModelEdits
     {
         bool inserted = false;
 
-        history.Execute(
+        history.ExecuteModelEdit(
             description,
+            new ModelChange(item),
             () =>
             {
                 if (!inserted)
@@ -97,8 +99,9 @@ public static class ModelEdits
 
         bool removed = false;
 
-        history.Execute(
+        history.ExecuteModelEdit(
             description,
+            new ModelChange(item),
             () =>
             {
                 if (!removed)

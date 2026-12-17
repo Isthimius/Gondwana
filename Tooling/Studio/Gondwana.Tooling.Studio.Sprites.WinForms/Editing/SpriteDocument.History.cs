@@ -3,7 +3,7 @@ using Gondwana.Tooling.Editing;
 
 namespace Gondwana.Tooling.Sprites.Editing;
 
-public sealed partial class SpriteDocument : IDisposable
+public sealed partial class SpriteDocument : IDefinitionDocument<SpriteDefinition>
 {
     private readonly ReferenceOrigins _origins = new();
 

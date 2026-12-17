@@ -20,10 +20,13 @@ public static class AuthoringPreviewImage
         TilesheetDefinition definition,
         string baseDirectory,
         AssetPackageCatalog packages,
-        string? containingArchive = null)
+        string? containingArchive = null) => Load(definition, baseDirectory, packages, containingArchive, null);
+
+    internal static Bitmap Load(TilesheetDefinition definition, string baseDirectory, AssetPackageCatalog packages,
+        string? containingArchive, Action<string>? beforeRead)
     {
         using var decoded =
-            new AuthoringResourceResolver(packages).DecodeImage(definition, baseDirectory, containingArchive);
+            new AuthoringResourceResolver(packages, beforeRead).DecodeImage(definition, baseDirectory, containingArchive);
 
         return Convert(decoded, definition);
     }

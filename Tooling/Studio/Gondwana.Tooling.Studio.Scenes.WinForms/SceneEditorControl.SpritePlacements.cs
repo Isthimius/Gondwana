@@ -173,48 +173,48 @@ public sealed partial class SceneEditorControl
         if (CurrentSpritePlacement(selected) is not { } placement)
             return;
 
-        SpriteCandidate? source = null;
-
-        try
-        {
-            source = FindTemplate(placement.Placement.TemplateKey!, Candidates(LiveOwners()).ToArray());
-        }
-        catch (Exception ex) when (IsAuthoringException(ex))
-        {
-            UpdateSpriteStatus(ex.Message);
-        }
+        var source = ContentTemplate(placement.Placement.TemplateKey);
 
         if (_selectionProperties.SelectedObject is SpritePlacementProperties existing &&
             existing.IsFor(placement.Placement) &&
             ReferenceEquals(existing.LayerDefinition, placement.Layer))
         {
-            existing.RefreshTemplate(source?.Member, source?.Address);
+            existing.RefreshTemplate(source.Template, source.Address);
             _selectionProperties.Refresh();
         }
         else
         {
             _selectionProperties.SelectedObject = new SpritePlacementProperties(
-                Document, placement.Layer, placement.Placement, source?.Member,
-                templateAddress: source?.Address)
+                Document, placement.Layer, placement.Placement, source.Template,
+                templateAddress: source.Address)
             {
                 Visuals = this
             };
         }
     }
 
+    private readonly Dictionary<SpritePlacementDefinition, TreeNode> _structurePlacements = [];
+    private readonly Dictionary<SpritePlacementDefinition, TreeNode> _sourcePlacements = [];
+
     private void AddSpriteStructureNodes(TreeNode parent, SceneLayerDefinition layer)
     {
         foreach (var placement in layer.Sprites)
-            parent.Nodes.Add(CreateSpritePlacementNode(new(layer, placement)));
+        {
+            var node = CreateSpritePlacementNode(new(layer, placement));
+            _structurePlacements[placement] = node;
+            parent.Nodes.Add(node);
+        }
     }
+
+    private static string PlacementLabel(SpritePlacementDefinition placement) =>
+        string.IsNullOrWhiteSpace(placement.Nickname)
+            ? $"{placement.TemplateKey}  ({placement.Position.X:0.###}, {placement.Position.Y:0.###})"
+            : $"{placement.Nickname} — {placement.TemplateKey}";
 
     private static TreeNode CreateSpritePlacementNode(SpritePlacementNode sprite)
     {
         var placement = sprite.Placement;
-        string label = string.IsNullOrWhiteSpace(placement.Nickname)
-            ? $"{placement.TemplateKey}  ({placement.Position.X:0.###}, {placement.Position.Y:0.###})"
-            : $"{placement.Nickname} — {placement.TemplateKey}";
-
+        string label = PlacementLabel(placement);
         return new TreeNode(label)
         {
             Tag = sprite,
@@ -240,12 +240,8 @@ public sealed partial class SceneEditorControl
         return null;
     }
 
-    private TreeNode? FindSpriteStructureNode(SpritePlacementNode placement) => _structure.Nodes.Count == 0
-        ? null
-        : _structure.Nodes[0].Nodes.Cast<TreeNode>().SelectMany(layer => layer.Nodes.Cast<TreeNode>())
-            .FirstOrDefault(node => node.Tag is SpritePlacementNode current &&
-                                    ReferenceEquals(current.Layer, placement.Layer) &&
-                                    ReferenceEquals(current.Placement, placement.Placement));
+    private TreeNode? FindSpriteStructureNode(SpritePlacementNode placement) =>
+        _structurePlacements.GetValueOrDefault(placement.Placement);
 
     private void SelectSpriteStructureNode(SpritePlacementNode placement)
     {
@@ -278,8 +274,9 @@ public sealed partial class SceneEditorControl
         if (!ReferenceEquals(_selectedLayer, placement.Layer))
             SetSelectedTile(placement.Layer, 0, 0);
 
-        _selectedSprite = _spriteSelection = _spriteVisuals.FirstOrDefault(visual =>
-            ReferenceEquals(visual.Placement, placement.Placement));
+        _selectedSprite = _visualIndexes.TryGetValue(placement.Placement, out int index)
+            ? _spriteVisuals[index]
+            : null;
         _preview.SelectSprite(_selectedSprite);
         ShowPlacementProperties(placement);
         SelectSpriteStructureNode(placement);
@@ -344,6 +341,8 @@ public sealed partial class SceneEditorControl
 
         try
         {
+            _structurePlacements.Clear();
+
             foreach (TreeNode node in _structure.Nodes[0].Nodes)
             {
                 if (node.Tag is not SceneLayerDefinition layer)
@@ -406,7 +405,7 @@ public sealed partial class SceneEditorControl
         {
             var position = placement.Placement.Position;
             var duplicate = Document.DuplicatePlacement(placement.Layer, placement.Placement, new(position.X + 1, position.Y + 1));
-            _selectedSprite = _spriteSelection = null;
+            _selectedSprite = null;
             _structureSpriteSelection = new(placement.Layer, duplicate);
             RefreshSpriteVisuals();
             SelectStructureSprite(_structureSpriteSelection!);

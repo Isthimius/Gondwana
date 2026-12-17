@@ -13,7 +13,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Audio.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GSND document.</summary>
-public sealed partial class AudioEditorControl : UserControl, IEditorStatusSource
+public sealed partial class AudioEditorControl : UserControl, IEditorStatusSource, IDefinitionEditor<AudioDefinition>
 {
     string IEditorStatusSource.StatusContext =>
         $"{Definition.Resources.Count} sound(s)" +
@@ -22,6 +22,18 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
             : string.Empty);
 
     internal AssetPackageCatalog SourcePackages => _packages;
+    AssetPackageCatalog IDefinitionEditor<AudioDefinition>.Packages => SourcePackages;
+
+    void IDefinitionEditor<AudioDefinition>.Save(string destination, bool allowInvalid) =>
+        Document.Save(destination, allowInvalid);
+
+    bool IDefinitionEditor<AudioDefinition>.ReloadPreviews()
+    {
+        // The audition owns a separate lazy catalog and may still have a paused
+        // decoder. Retire both without opening a device or changing the inspector.
+        bool prepared = PreviewSelectedResource(SelectedResource);
+        return UpdateValidation().Count == 0 && prepared;
+    }
 
     private readonly AssetPackageCatalog _packages;
     private readonly bool _ownsPackages;
@@ -48,6 +60,7 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
 
     private EditorDockWorkspace _workspace = null!;
 
+    private readonly DefinitionSelectionBar<AudioDefinition> _definitionBar;
     private readonly ValidationTextBox _validation = new();
 
     /// <summary>Gets the mutable authoring document displayed by this editor.</summary>
@@ -103,7 +116,7 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
         _workspace.Place(preview, () => preview.Show(resources.Pane, DockAlignment.Bottom, .30));
         _workspace.InitializeLayout();
 
-        var definitionBar = new DefinitionSelectionBar<AudioDefinition>(
+        _definitionBar = new DefinitionSelectionBar<AudioDefinition>(
             () => Document.Definitions,
             () => Document.SelectedDefinition,
             definition => definition.Key,
@@ -116,10 +129,10 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
             "gsnd",
             (path, select) => Document.ImportDefinitions(path, select));
 
-        definitionBar.UseModalRenameAfterSelector();
-        Controls.Add(definitionBar);
-        Document.Changed += definitionBar.RefreshMembers;
-        definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
+        _definitionBar.UseModalRenameAfterSelector();
+        Controls.Add(_definitionBar);
+        Document.Changed += _definitionBar.RefreshMembers;
+        _definitionBar.Disposed += (_, _) => Document.Changed -= _definitionBar.RefreshMembers;
         ToolingAppearance.Apply(this);
         Document.Changed += DocumentChanged;
         _ = new PreviewDocumentActivity(this, active =>
@@ -194,8 +207,7 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
     /// <returns><see langword="true"/> if control validation succeeds and the property editor releases focus; otherwise, <see langword="false"/>.</returns>
     public bool CommitEdits()
     {
-        _validation.Focus();
-        return !_properties.ContainsFocus && ValidateChildren();
+        return _definitionBar.CommitProperties(this, _validation, _properties);
     }
 
     private ToolStrip BuildResourceToolbar()
@@ -363,16 +375,15 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
             SelectResource(selected);
     }
 
+    private AudioResourceDefinition? SelectedResource => _resources.SelectedItems.Count == 1
+        ? _resources.SelectedItems[0].Tag as AudioResourceDefinition
+        : null;
+
     private void BindSelectedResource()
     {
-        _properties.SelectedObject =
-            _resources.SelectedItems.Count == 1
-                ? new AudioResourceProperties(Document, (AudioResourceDefinition)_resources.SelectedItems[0].Tag!)
-                : null;
-
-        PreviewSelectedResource(_resources.SelectedItems.Count == 1
-            ? _resources.SelectedItems[0].Tag as AudioResourceDefinition
-            : null);
+        var selected = SelectedResource;
+        _properties.SelectedObject = selected is null ? null : new AudioResourceProperties(Document, selected);
+        PreviewSelectedResource(selected);
     }
 
     private void SelectResource(AudioResourceDefinition resource)

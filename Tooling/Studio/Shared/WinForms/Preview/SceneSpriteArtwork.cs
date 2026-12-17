@@ -28,6 +28,9 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
 {
     private readonly Dictionary<ResourceAddress, SceneTilesheetSource> _sheets = [];
     private readonly Dictionary<ResourceAddress, AnimationDefinition> _animations = [];
+    private bool _disposed;
+
+    internal bool ImageLoadFailed => _sheets.Values.Any(sheet => sheet.ImageLoadFailed);
 
     internal SceneSpriteFrame? Find(
         AssetLocation? location,
@@ -83,6 +86,10 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
                 if (!_animations.TryGetValue(animation, out var definition))
                 {
                     definition = new AuthoringResourceResolver(packages).LoadAnimation(animation.Resource, key);
+
+                    if (_disposed)
+                        return null;
+
                     _animations.Add(animation, definition);
                 }
 
@@ -139,6 +146,14 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
         if (!_sheets.TryGetValue(address, out var source))
         {
             source = SceneTilesheetSource.LoadResource(address.Resource, address.Member, packages);
+
+            // An archive password prompt can pump a close before the load returns.
+            if (_disposed)
+            {
+                source.Dispose();
+                return null;
+            }
+
             _sheets.Add(address, source);
         }
 
@@ -187,6 +202,8 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
+
         foreach (var sheet in _sheets.Values)
             sheet.Dispose();
 

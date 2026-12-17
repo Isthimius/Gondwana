@@ -26,6 +26,26 @@ public sealed partial class CompositionTests
         }
     }
 
+    [Fact]
+    public void ChangingTheDisplayedCycleKeepsMonitorRegistrationsUntilAnEdit() => RunSta(root =>
+    {
+        var path = Path.Combine(root, "cycles.gani");
+        AnimationDefinitionSerializer.Instance.SaveAll(path, [new() { Key = "first" }, new() { Key = "second" }]);
+        using var studio = Host(root);
+        var model = studio.OpenDocument(path).Document;
+        Application.DoEvents();
+        var generation = model.SourceGeneration;
+        var registration = Assert.Single(model.Sources).Value;
+        Assert.True(model.SelectMember("second"));
+        Application.DoEvents();
+        Assert.Equal(generation, model.SourceGeneration);
+        Assert.Same(registration, Assert.Single(model.Sources).Value);
+        var editor = Assert.IsType<Gondwana.Tooling.Studio.Animations.WinForms.AnimationEditorControl>(model.Editor);
+        editor.Document.RenameDefinition("edited");
+        Application.DoEvents();
+        Assert.True(model.SourceGeneration > generation);
+    });
+
     private static void VerifySources(MainForm studio)
     {
         Application.DoEvents(); // Apply queued reference edits before verifying their inventory.
@@ -101,6 +121,17 @@ public sealed partial class CompositionTests
         Assert.True(history.CanUndo);
         Assert.True(tab.Document.Dirty());
         Assert.Equal("external", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);
+
+        // A return to the accepted bytes ends the conflict, even if the same replacement follows.
+        WriteMonitored(path, "gts", "before");
+        VerifySources(studio);
+        Assert.False(tab.Document.ContentStale);
+        WriteMonitored(path, "gts", "external");
+        VerifySources(studio);
+        Assert.False(AwaitUi(studio.SaveDocument(tab)));
+        Application.DoEvents();
+        Assert.Equal(2, prompts);
+        Assert.True(tab.Document.Dirty());
         var copy = Path.Combine(root, "copy.gts");
         Assert.True(AwaitUi(studio.SaveDocument(tab, saveAs: true, destination: copy)));
         Assert.Equal("external", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);

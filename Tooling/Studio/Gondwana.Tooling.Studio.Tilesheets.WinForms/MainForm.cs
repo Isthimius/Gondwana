@@ -7,6 +7,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
 using WeifenLuo.WinFormsUI.Docking;
+using static Gondwana.Tooling.Studio.Shared.WinForms.StandaloneCommands;
 
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 
@@ -19,6 +20,7 @@ internal sealed partial class MainForm : Form
     private readonly ApplicationStatusBar _statusBar;
     private readonly DockLayoutPersistence _layout;
     private readonly WorkspaceSessionController _session = new();
+    private readonly StandaloneWorkspace<EditorDocument> _tabs;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Action<string> ReportSessionError { get; set; }
@@ -215,74 +217,15 @@ internal sealed partial class MainForm : Form
         ToolingAppearance.Apply(this);
         ToolingAppearance.Apply(_workspace);
 
+        _tabs = new(this, _dock, _session, _documents, () => _workspaceControl.WorkingDirectory, () => ActiveEditor);
+
         Shown += (_, _) =>
         {
             _workspace.Show(_dock, DockState.DockLeft);
             _layout.Start();
             _workspaceControl.RefreshDirectory();
-            RestoreSession();
+            _tabs.Restore("gts", path => _workspaceControl.SetWorkingDirectory(path), OpenDocument, message => ReportSessionError(message));
         };
-
-        FormClosing += (_, e) =>
-        {
-            if (e.Cancel)
-                return;
-
-            foreach (var document in _documents.ToArray())
-            {
-                if (!document.ConfirmClose())
-                {
-                    e.Cancel = true;
-                    return;
-                }
-            }
-
-            SaveSession();
-
-            foreach (var document in _documents)
-                document.CloseApproved = true;
-        };
-    }
-
-    private void RestoreSession()
-    {
-        var messages = new List<string>();
-
-        _session.Restore(
-            ["gts"],
-            path => _workspaceControl.SetWorkingDirectory(path),
-            document => OpenDocument(document.Path),
-            path => _documents.FirstOrDefault(document => string.Equals(
-                document.Document.FilePath,
-                path,
-                StringComparison.OrdinalIgnoreCase))?.Activate(),
-            messages.Add,
-            message => ReportSessionError(message));
-
-        WorkspaceSessionController.ShowStatus(this, messages);
-    }
-
-    private void SaveSession() => _session.Save(
-        _workspaceControl.WorkingDirectory,
-        WorkspaceSessionController.DocumentOrder(_dock, _documents).Select(document => document.Document.FilePath),
-        ActiveEditor?.Document.FilePath);
-
-    private static ToolStripMenuItem Add(
-        ToolStripMenuItem menu,
-        string label,
-        Keys shortcut,
-        Action action)
-    {
-        var item = new ToolStripMenuItem(label)
-        {
-            ShortcutKeys = shortcut,
-            ForeColor = ToolingAppearance.Palette.Foreground
-        };
-
-        item.Click += (_, _) => action();
-        menu.DropDownItems.Add(item);
-
-        return item;
     }
 
     private void OpenFiles()
@@ -301,39 +244,8 @@ internal sealed partial class MainForm : Form
             OpenDocument(path);
     }
 
-    private void OpenDocument(string path)
-    {
-        try
-        {
-            path = Path.GetFullPath(path);
-
-            var existing = _documents.FirstOrDefault(document => string.Equals(
-                document.Document.FilePath,
-                path,
-                StringComparison.OrdinalIgnoreCase));
-
-            if (existing is not null)
-            {
-                existing.Activate();
-                return;
-            }
-
-            ShowDocument(TilesheetDocument.Open(path));
-        }
-        catch (Exception ex) when (
-            ex is IOException or
-                InvalidDataException or
-                ArgumentException or
-                UnauthorizedAccessException or
-                InvalidOperationException or
-                NotSupportedException)
-        {
-            if (_session.IsRestoring)
-                throw;
-
-            ShowError(ex);
-        }
-    }
+    private void OpenDocument(string path) =>
+        _tabs.OpenDefinition(path, file => ShowDocument(TilesheetDocument.Open(file)), ShowError);
 
     private void NewDocument(string? imagePath = null)
     {
@@ -377,104 +289,15 @@ internal sealed partial class MainForm : Form
                     _assetPackages,
                     _workspaceControl.WorkingDirectory));
 
-        _documents.Add(editor);
-        editor.Disposed += (_, _) => _documents.Remove(editor);
-        editor.Show(_dock, DockState.Document);
-        _statusBar.RefreshStatus();
-        MonitorDocument(editor);
-
-        return editor;
+        return _tabs.Show(editor, _statusBar.RefreshStatus, MonitorDocument);
     }
 
     private bool SaveDocument(
         EditorDocument editor,
-        bool saveAs)
-    {
-        try
-        {
-            if (!editor.CommitEdits())
-                return false;
-
-            editor.RefreshView();
-
-            string? path = editor.Document.FilePath;
-
-            if (saveAs || path is null)
-            {
-                using var dialog = new SaveFileDialog
-                {
-                    Filter = "Gondwana tilesheets|*.gts",
-                    DefaultExt = "gts",
-                    AddExtension = true,
-                    InitialDirectory = editor.Document.BaseDirectory,
-                    FileName = path is null
-                        ? "Untitled.gts"
-                        : Path.GetFileName(path)
-                };
-
-                if (dialog.ShowDialog(this) != DialogResult.OK)
-                    return false;
-
-                path = dialog.FileName;
-            }
-
-            if (_documents.Any(document =>
-                    document != editor &&
-                    string.Equals(
-                        document.Document.FilePath,
-                        Path.GetFullPath(path),
-                        StringComparison.OrdinalIgnoreCase)))
-            {
-                throw new InvalidOperationException(
-                    "That destination is already open in another document. Close it before overwriting it.");
-            }
-
-            var errors = editor.UpdateValidation();
-            bool allowInvalid = errors.Count > 0;
-
-            if (allowInvalid &&
-                ThemedMessageBox.Show(
-                    this,
-                    "This definition has validation errors. See the validation panel. Save this invalid definition anyway?",
-                    "Validation failed",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button2) !=
-                DialogResult.Yes)
-            {
-                return false;
-            }
-
-            editor.Document.Save(
-                path,
-                editor.ImageSize,
-                allowInvalid);
-
-            editor.RefreshView();
-            _workspaceControl.RefreshDirectory();
-            editor.Sources?.Saved();
-            _statusBar.Report($"Saved: {path}");
-            return true;
-        }
-        catch (InvalidDataException ex)
-        {
-            editor.ShowPane("Validation");
-            ShowError(SaveValidationError.Document(editor.Text.TrimEnd(' ', '*'), ex));
-            return false;
-        }
-        catch (Exception ex) when (
-            ex is IOException or
-                ArgumentException or
-                UnauthorizedAccessException or
-                InvalidOperationException or
-                NotSupportedException)
-        {
-            if (editor.Sources?.SaveFailed(ex) != true)
-                ShowError(ex);
-
-            return false;
-        }
-    }
+        bool saveAs) =>
+        _tabs.SaveDefinition(editor, editor.Document, editor.Editor, saveAs,
+            new("Gondwana tilesheets|*.gts", () => "Untitled.gts"),
+            _workspaceControl.RefreshDirectory, _statusBar.Report, ShowError, editor.RefreshView);
 
     private void ShowError(Exception ex)
     {

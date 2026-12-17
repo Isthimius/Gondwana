@@ -27,12 +27,12 @@ public sealed partial class AudioEditorControl
             _ = Task.Run(previous.Dispose);
     }
 
-    private void PreviewSelectedResource(AudioResourceDefinition? resource)
+    private bool PreviewSelectedResource(AudioResourceDefinition? resource)
     {
         ClearAudioPreview();
 
         if (resource is null)
-            return;
+            return true;
 
         _audioCancellation = new();
         var cancellation = _audioCancellation.Token;
@@ -49,10 +49,13 @@ public sealed partial class AudioEditorControl
         {
             // Only source identities/settings are prepared here. Bytes and devices are deferred until Play.
             _audioPreview.Configure(_audioSession.Load(Document.Definition, resource).Audio);
+            return true;
         }
         catch (Exception ex)
         {
+            ClearAudioPreview();
             _audioPreview.ShowError(ex.Message);
+            return false;
         }
     }
 }

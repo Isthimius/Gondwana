@@ -332,7 +332,8 @@ internal sealed class TilesheetSourceBrowser : UserControl
     internal static int AddFrameThumbnail(
         ImageList imageList,
         Bitmap image,
-        Rectangle sourceBounds)
+        Rectangle sourceBounds,
+        int replaceIndex = -1)
     {
         if (sourceBounds.Width <= 0 ||
             sourceBounds.Height <= 0 ||
@@ -345,7 +346,7 @@ internal sealed class TilesheetSourceBrowser : UserControl
         }
 
         int thumbnailSize = imageList.ImageSize.Width;
-        var thumbnail = new Bitmap(thumbnailSize, thumbnailSize);
+        using var thumbnail = new Bitmap(thumbnailSize, thumbnailSize);
 
         using (var graphics = Graphics.FromImage(thumbnail))
         {
@@ -380,8 +381,14 @@ internal sealed class TilesheetSourceBrowser : UserControl
         }
 
         _ = imageList.Handle;
+
+        if (replaceIndex >= 0)
+        {
+            imageList.Images[replaceIndex] = thumbnail;
+            return replaceIndex;
+        }
+
         imageList.Images.Add(thumbnail);
-        thumbnail.Dispose();
         return imageList.Images.Count - 1;
     }
 

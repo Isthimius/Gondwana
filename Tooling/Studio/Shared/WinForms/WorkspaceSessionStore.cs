@@ -182,11 +182,15 @@ public static class WorkspaceSessionRestore
                 if (!Path.IsPathFullyQualified(document.Path))
                     throw new InvalidDataException("Expected an absolute document path.");
 
-                var identity = document.EntryName is null
-                    ? WorkspaceSessionDocument.FromPath(document.Path)
-                    : document with { Path = Path.GetFullPath(document.Path) };
+                var identity = document with { Path = Path.GetFullPath(document.Path) };
 
-                if (identity is null || identity.Format != document.Format ||
+                if (document.EntryName is null)
+                {
+                    string extension = Path.GetExtension(document.Path).TrimStart('.').ToLowerInvariant();
+                    identity = identity with { Format = extension == "zip" ? "gaf" : extension };
+                }
+
+                if (identity.Format != document.Format ||
                     !supportedFormats.Contains(identity.Format))
                     throw new NotSupportedException($"Editor unavailable for {document.Path}.");
 

@@ -6,6 +6,25 @@ namespace Gondwana.Tooling.Audio.WinForms.Tests;
 public sealed partial class AudioEditorTests
 {
     [Fact]
+    public void EditsBeforeHostingAppearOnFirstDisplay() => RunSta(() =>
+    {
+        using var document = AudioDocument.Create(Path.GetTempPath());
+        using var editor = new AudioEditorControl(document);
+        var first = document.AddLooseFile(Path.Combine(document.BaseDirectory, "first.wav"));
+        document.AddLooseFile(Path.Combine(document.BaseDirectory, "second.wav"));
+        document.History.Undo();
+        using var host = new Form { Opacity = 0, ShowInTaskbar = false, Size = new Size(1100, 800) };
+        host.Controls.Add(editor);
+        host.Show();
+        Application.DoEvents();
+        var list = Assert.Single(Descendants(editor).OfType<ListView>());
+        Assert.Same(first, Assert.Single(list.Items.Cast<ListViewItem>()).Tag);
+        document.History.Redo();
+        Application.DoEvents();
+        Assert.Equal(2, list.Items.Count);
+    });
+
+    [Fact]
     public void GroupedResourceReplayRefreshesListLocationsAndPropertyBindings() => RunSta(() =>
     {
         using var document = AudioDocument.Create(Path.GetTempPath());

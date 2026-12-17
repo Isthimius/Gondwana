@@ -8,7 +8,7 @@ namespace Gondwana.Tooling.Studio.WinForms;
 
 public sealed partial class MainForm
 {
-    private sealed class StudioSpriteOwner(MainForm studio, StudioDockDocument tab, SpriteEditorControl editor)
+    private sealed class StudioSpriteOwner(StudioDockDocument tab, SpriteEditorControl editor)
         : ISceneSpriteOwner
     {
         public AssetLocation? Location => editor.Document.Location;
@@ -18,13 +18,13 @@ public sealed partial class MainForm
 
         public bool CanPlace => !tab.IsDisposed && tab.Enabled && !editor.IsDisposed && !tab.Document.ContentStale &&
                                 !editor.Document.History.InTransaction && !editor.Document.History.IsExecuting &&
-                                (!studio._saves.TryGetValue(tab, out var save) || save.IsCompleted);
+                                !tab.Saves.Busy;
 
     }
 
     private IReadOnlyList<ISceneSpriteOwner> GetSpriteOwners() => _documents
         .Where(tab => !tab.IsDisposed && tab.Document.Editor is SpriteEditorControl { IsDisposed: false })
-        .Select(tab => (ISceneSpriteOwner)new StudioSpriteOwner(this, tab, (SpriteEditorControl)tab.Document.Editor))
+        .Select(tab => (ISceneSpriteOwner)new StudioSpriteOwner(tab, (SpriteEditorControl)tab.Document.Editor))
         .ToArray();
 
     private IEnumerable<SceneEditorControl> SceneEditors() => _documents

@@ -20,6 +20,33 @@ public sealed class StudioPluginHost : CoreHost
     {
     }
 
+    internal void RegisterEditors(Documents.StudioEditorRegistry registry)
+    {
+        foreach (var plugin in GetPluginsAs<IStudioDocumentPlugin>())
+        {
+            try
+            {
+                // A deferred contribution can throw after yielding its first item.
+                // Materialize it before reserving any extensions for this plugin.
+                foreach (var editor in plugin.GetEditors().ToArray())
+                {
+                    try
+                    {
+                        registry.Register(editor, () => GetPluginsAs<IStudioDocumentPlugin>().Any(p => ReferenceEquals(p, plugin)));
+                    }
+                    catch (ArgumentException error)
+                    {
+                        Log($"[Plugin] Editor registration rejected for '{plugin.GetType().Name}': {error.Message}");
+                    }
+                }
+            }
+            catch (Exception error)
+            {
+                Log($"[Plugin] GetEditors threw for '{plugin.GetType().Name}': {error.Message}");
+            }
+        }
+    }
+
     /// <summary>Calls each enabled WinForms plugin to obtain its panel, logging and skipping failed or null contributions.</summary>
     /// <returns>The contributed controls paired with their plugin display names, for the caller to host and dispose.</returns>
     /// <remarks>Call on the UI thread. Contributions are requested on each call; a contribution failure does not disable the plugin.</remarks>

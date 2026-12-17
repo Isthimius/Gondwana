@@ -25,14 +25,17 @@ public sealed record DocumentSourceVersion(DocumentSourceStatus Status, string? 
 
         private readonly Dictionary<(string Path, string? Password), ArchiveSnapshot> _archives = [];
 
-        internal DocumentSourceVersion Read(AssetLocation location, string? password = null)
+        // An explicit reload can inspect the exact payload being fingerprinted before
+        // the stream closes. Ordinary monitor reads remain hash-only.
+        internal DocumentSourceVersion Read(AssetLocation location, string? password = null,
+            Action<string, Stream>? inspect = null)
         {
             if (location.AssetEntryName is null)
             {
-                if (!_loose.TryGetValue(location.Path, out var version))
+                if (inspect is not null || !_loose.TryGetValue(location.Path, out var version))
                 {
-                    version = ReadLoose(location.Path);
-                    _loose.Add(location.Path, version);
+                    version = ReadLoose(location.Path, inspect);
+                    _loose[location.Path] = version;
                 }
 
                 return version;
@@ -46,7 +49,7 @@ public sealed record DocumentSourceVersion(DocumentSourceStatus Status, string? 
                 _archives.Add(key, snapshot);
             }
 
-            return snapshot.Read(location.AssetType, location.AssetEntryName);
+            return snapshot.Read(location.AssetType, location.AssetEntryName, inspect);
         }
 
         public void Dispose()
@@ -58,7 +61,20 @@ public sealed record DocumentSourceVersion(DocumentSourceStatus Status, string? 
         }
     }
 
-    private static DocumentSourceVersion ReadLoose(string path)
+    private static DocumentSourceVersion ReadContent(Stream stream, string? physicalHash, Action<string, Stream>? inspect)
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(stream));
+
+        if (inspect is not null)
+        {
+            stream.Position = 0;
+            inspect(hash, stream);
+        }
+
+        return new(DocumentSourceStatus.Available, physicalHash ?? hash, hash);
+    }
+
+    private static DocumentSourceVersion ReadLoose(string path, Action<string, Stream>? inspect)
     {
         try
         {
@@ -69,8 +85,7 @@ public sealed record DocumentSourceVersion(DocumentSourceStatus Status, string? 
                 FileAccess.Read,
                 FileShare.Read | FileShare.Delete);
 
-            var hash = Convert.ToHexString(SHA256.HashData(file));
-            return new(DocumentSourceStatus.Available, hash, hash);
+            return ReadContent(file, null, inspect);
         }
         catch (FileNotFoundException)
         {
@@ -141,14 +156,14 @@ public sealed record DocumentSourceVersion(DocumentSourceStatus Status, string? 
             }
         }
 
-        internal DocumentSourceVersion Read(AssetTypes type, string name)
+        internal DocumentSourceVersion Read(AssetTypes type, string name, Action<string, Stream>? inspect)
         {
             if (_status != DocumentSourceStatus.Available)
                 return new(_status, null, null);
 
             var key = new AssetsFileEntry { AssetType = type, AssetName = name };
 
-            if (_versions.TryGetValue(key, out var version))
+            if (_versions.TryGetValue(key, out var version) && inspect is null)
                 return version;
 
             // Get() allows basename fallback for regular consumers; source verification must not.
@@ -160,10 +175,10 @@ public sealed record DocumentSourceVersion(DocumentSourceStatus Status, string? 
 
                 version = entry is null
                     ? new(DocumentSourceStatus.Missing, _physicalHash, null)
-                    : new(DocumentSourceStatus.Available, _physicalHash, Convert.ToHexString(SHA256.HashData(entry)));
+                    : ReadContent(entry, _physicalHash, inspect);
             }
 
-            _versions.Add(key, version);
+            _versions[key] = version;
             return version;
         }
 

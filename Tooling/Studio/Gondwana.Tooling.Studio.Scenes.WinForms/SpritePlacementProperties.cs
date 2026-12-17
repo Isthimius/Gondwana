@@ -63,6 +63,7 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
 
     internal void RefreshTemplate(SpriteDefinition? template, ResourceAddress? address)
     {
+        _effective = null;
         _template = template;
         _templateAddress = address;
     }
@@ -99,9 +100,23 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             o.StartAnimation = false;
     });
 
-    internal SpriteConfigurationDefinition Effective =>
-        _placement.Overrides?.Apply(_template ?? new SpriteConfigurationDefinition())
-        ?? _template ?? new SpriteConfigurationDefinition();
+    private SpriteConfigurationDefinition? _effective;
+    private SpriteOverrideDefinition? _effectiveOverrides;
+
+    internal SpriteConfigurationDefinition Effective
+    {
+        get
+        {
+            if (_effective is null || !ReferenceEquals(_placement.Overrides, _effectiveOverrides))
+            {
+                _effectiveOverrides = _placement.Overrides;
+                _effective = _effectiveOverrides?.Apply(_template ?? new SpriteConfigurationDefinition())
+                    ?? _template ?? new SpriteConfigurationDefinition();
+            }
+
+            return _effective;
+        }
+    }
 
     [Category("Identity")]
     [ReadOnly(true)]
@@ -150,7 +165,12 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             if (!float.IsFinite(value.X) || !float.IsFinite(value.Y))
                 throw new ArgumentOutOfRangeException(nameof(value), "Sprite position must be finite.");
 
-            Mutate(next => next.Position = value);
+            Mutate(next =>
+            {
+                next.Position = value;
+                // Preserve the override instance so history reports a position-only move, just like a drag.
+                next.Overrides = _placement.Overrides;
+            });
         }
     }
 

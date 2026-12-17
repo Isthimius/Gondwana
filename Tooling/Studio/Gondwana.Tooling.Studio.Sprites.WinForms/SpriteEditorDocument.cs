@@ -1,13 +1,17 @@
 using System.ComponentModel;
 using Gondwana.Tooling.Sprites.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
-internal sealed class SpriteEditorDocument : DockContent
+internal sealed class SpriteEditorDocument : DockContent, IStandaloneDocument
 {
-    internal Gondwana.Tooling.Studio.Shared.WinForms.EditorSourceMonitorController.Document? Sources;
+    string? IStandaloneDocument.SessionPath => Document.FilePath;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public EditorSourceMonitorController.Document? Sources { get; set; }
 
     private readonly Func<SpriteEditorDocument, bool, bool> _save;
 
@@ -105,19 +109,7 @@ internal sealed class SpriteEditorDocument : DockContent
         if (!CommitEdits())
             return false;
 
-        if (!Document.IsDirty)
-            return true;
-
-        var result = ThemedMessageBox.Show(
-            this,
-            $"Save changes to {Text.TrimEnd(' ', '*')}?",
-            "Unsaved sprite definition",
-            MessageBoxButtons.YesNoCancel,
-            MessageBoxIcon.Warning);
-
-        return result == DialogResult.No ||
-               result == DialogResult.Yes &&
-               _save(this, false);
+        return !Document.IsDirty || StandaloneCommands.ConfirmSave(this, "Unsaved sprite definition", _save);
     }
 
     private void DocumentChanged(object? sender, EventArgs e) =>

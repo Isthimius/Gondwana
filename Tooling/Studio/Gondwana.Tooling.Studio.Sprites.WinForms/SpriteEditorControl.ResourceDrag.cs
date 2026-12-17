@@ -152,12 +152,12 @@ public sealed partial class SpriteEditorControl
         var definition = Document.Definition;
         var filePath = Document.FilePath;
         var packedLocation = Document.PackedLocation;
-        string sources = DropSourceSignature();
+        var sources = CurrentSources();
 
         return () => !IsDisposed && !Disposing && Enabled &&
                      !Document.History.InTransaction && !Document.History.IsExecuting &&
                      ReferenceEquals(definition, Document.Definition) && filePath == Document.FilePath &&
-                     ReferenceEquals(packedLocation, Document.PackedLocation) && sources == DropSourceSignature();
+                     ReferenceEquals(packedLocation, Document.PackedLocation) && sources.SequenceEqual(CurrentSources());
     }
 
     private bool ImportTilesheetDrop(
@@ -312,7 +312,6 @@ public sealed partial class SpriteEditorControl
             return;
 
         var sourcesBefore = CurrentSources();
-        string sourceSignature = DropSourceSignature();
 
         bool previewsCurrent = ReferenceEquals(_historyDefinition, Document.Definition) &&
                                _historySources.SequenceEqual(sourcesBefore);
@@ -455,15 +454,7 @@ public sealed partial class SpriteEditorControl
         }
 
         bool SameTarget() => ReferenceEquals(DropTarget(hover, sender, e), sprite) &&
-                             CurrentSources().SequenceEqual(sourcesBefore) && DropSourceSignature() == sourceSignature;
-    }
-
-    private string DropSourceSignature()
-    {
-        var definition = Document.Definition;
-
-        return Newtonsoft.Json.JsonConvert.SerializeObject(
-            new { definition.TilesheetSources, definition.AnimationSources });
+                             CurrentSources().SequenceEqual(sourcesBefore);
     }
 
     private bool NeedsDropSource(ResourceAddress address)
@@ -558,11 +549,11 @@ public sealed partial class SpriteEditorControl
                AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [animation] });
     }
 
-    private static bool MatchesPreview(
+    private bool MatchesPreview(
         SpriteTilesheetSource cached,
         ResourceAddress address,
         TilesheetDefinition sheet) =>
-        cached.Image is not null && new ResourceAddress(cached.Resource, cached.Definition.Name) ==
+        cached.IsCurrent(_packages) && new ResourceAddress(cached.Resource, cached.Definition.Name) ==
         address with { FieldPath = null } &&
         TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached.Definition] }) ==
         TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [sheet] });
@@ -571,9 +562,6 @@ public sealed partial class SpriteEditorControl
     {
         ClearLoadWarning(
             Document.Definition.TilesheetSources.FirstOrDefault(item => item.Tilesheet == sheet.Definition.Name));
-
-        if (sheet.Resource.EntryName is null)
-            _loadedTilesheetPaths.Add(sheet.FilePath + " :: " + sheet.Definition.Name);
 
         var previous = _sources.Where(source => source.Definition.Name == sheet.Definition.Name).ToArray();
 
@@ -594,6 +582,8 @@ public sealed partial class SpriteEditorControl
 
         try
         {
+            ClearTemplatePreviewPlayback();
+            _animationBrowser.RefreshSources([]);
             ClearTilesheetBrowser();
 
             foreach (var source in previous)
@@ -637,8 +627,13 @@ public sealed partial class SpriteEditorControl
         }
 
         if (_animationTilesheets.Remove(animation.Key, out var previous))
+        {
+            ClearTemplatePreviewPlayback();
+            _animationBrowser.RefreshSources([]);
+
             foreach (var sheet in previous)
                 sheet.Dispose();
+        }
 
         _animationDefinitions.Add(animation);
         _animationResources[animation.Key] = resource;

@@ -80,7 +80,7 @@ public sealed class PluginHostTests
 /// <summary>
 /// Represents contract fixture plugin.
 /// </summary>
-public sealed class ContractFixturePlugin : WinPlugin
+public sealed partial class ContractFixturePlugin : WinPlugin
 {
     /// <summary>
     /// Gets the name.

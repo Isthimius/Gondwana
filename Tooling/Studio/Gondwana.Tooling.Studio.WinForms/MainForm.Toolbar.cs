@@ -9,6 +9,7 @@ namespace Gondwana.Tooling.Studio.WinForms;
 public sealed partial class MainForm
 {
     private ToolStripMenuItem _saveAllMenuItem = null!;
+    private ToolStripDropDownButton _newToolbarButton = null!;
     private ToolStripButton _saveButton = null!;
     private ToolStripButton _saveAsButton = null!;
     private ToolStripButton _saveAllButton = null!;
@@ -50,7 +51,7 @@ public sealed partial class MainForm
 
         bar.Items.Add(new ToolStripSeparator());
 
-        var create = new ToolStripDropDownButton
+        _newToolbarButton = new ToolStripDropDownButton
         {
             Name = "New",
             AutoToolTip = false,
@@ -60,14 +61,8 @@ public sealed partial class MainForm
             AccessibleName = "New document"
         };
 
-        foreach (var (format, label) in NewFileFormats)
-        {
-            var selectedFormat = format;
-            create.DropDownItems.Add(label, null, (_, _) => TryNew(selectedFormat));
-        }
-
-        bar.Items.Add(create);
-        bar.SetGlyph(create, pixels => ToolbarGlyphs.Studio("new", pixels, ToolingAppearance.Palette));
+        bar.Items.Add(_newToolbarButton);
+        bar.SetGlyph(_newToolbarButton, pixels => ToolbarGlyphs.Studio("new", pixels, ToolingAppearance.Palette));
 
         AddButton(
             bar,
@@ -218,7 +213,9 @@ public sealed partial class MainForm
                         return false;
                 }
 
-                return true;
+                // The last archive wait may have allowed a new edit in an earlier tab.
+                bool AllSaved() => _documents.ToArray().All(IsCleanAfterCommit);
+                return InvokeRequired ? await InvokeAsync(AllSaved) : AllSaved();
             }
             finally
             {
@@ -248,7 +245,7 @@ public sealed partial class MainForm
             return Task.FromResult(true);
 
         // The common save path commits pending fields before deciding whether this document needs writing.
-        return SaveDocument(document, onlyIfDirty: true);
+        return SavedAndClean(document, SaveDocument(document, onlyIfDirty: true));
     }
 
     /// <summary>Runs the active editor's existing validation and reveals its diagnostics on failure.</summary>

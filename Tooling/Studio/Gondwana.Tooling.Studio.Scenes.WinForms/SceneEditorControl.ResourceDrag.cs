@@ -93,12 +93,12 @@ public sealed partial class SceneEditorControl
         var definition = Definition;
         var filePath = Document.FilePath;
         var packedLocation = Document.PackedLocation;
-        string sources = SourceSignature();
+        long sources = Document.PreviewRevision;
 
         return () => !IsDisposed && !Disposing && Enabled && !_preview.HasGesture &&
                      !_preview.HasSpriteGesture && !Document.History.InTransaction && !Document.History.IsExecuting &&
                      ReferenceEquals(definition, Definition) && filePath == Document.FilePath &&
-                     ReferenceEquals(packedLocation, Document.PackedLocation) && sources == SourceSignature();
+                     ReferenceEquals(packedLocation, Document.PackedLocation) && sources == Document.PreviewRevision;
     }
 
     private bool ImportTilesheetSourceDrop(
@@ -338,7 +338,7 @@ public sealed partial class SceneEditorControl
         if (!valid || hover is null)
             return;
 
-        string beforeSources = SourceSignature();
+        long beforeSources = Document.PreviewRevision;
         bool previewsCurrent = ReferenceEquals(_displayedDefinition, Definition) && _displayedSources == beforeSources;
         IDisposable? newPreview = null;
         bool committed = false;
@@ -350,7 +350,7 @@ public sealed partial class SceneEditorControl
 
             if (hover.Data.Resolve(this, resolver) is not { } payload ||
                 !TryGetDropCell(hover, e, out var selectedCell) || selectedCell != cell ||
-                SourceSignature() != beforeSources)
+                Document.PreviewRevision != beforeSources)
                 return;
 
             var address = payload.Address;
@@ -358,7 +358,7 @@ public sealed partial class SceneEditorControl
             bool needsSource = NeedsSource(address);
 
             if (!TryGetDropCell(hover, e, out var currentCell) || currentCell != cell ||
-                SourceSignature() != beforeSources)
+                Document.PreviewRevision != beforeSources)
                 return;
 
             var cells = hover.Selection ?? new Rectangle(cell, new Size(1, 1));
@@ -376,7 +376,7 @@ public sealed partial class SceneEditorControl
             // Recheck every dependency used by validation, along with the drop target.
             reads.Verify();
 
-            if (!TryGetDropCell(hover, e, out currentCell) || currentCell != cell || SourceSignature() != beforeSources)
+            if (!TryGetDropCell(hover, e, out currentCell) || currentCell != cell || Document.PreviewRevision != beforeSources)
                 return;
 
             Action<SceneLayerTileDefinition> apply = assignment.Animation is { } animation
@@ -411,7 +411,7 @@ public sealed partial class SceneEditorControl
                 var prepared = newPreview;
                 newPreview = null;
                 InstallDropPreview(prepared);
-                _displayedSources = SourceSignature();
+                _displayedSources = Document.PreviewRevision;
             }
 
             SetResourceDropError(null);
@@ -424,8 +424,6 @@ public sealed partial class SceneEditorControl
             else
                 RefreshSelectionProperties();
 
-            RefreshPreview();
-            UpdateValidation();
             (hover.Selection is null ? (Control)_preview : _selectionPreview).Focus();
         }
         catch (OperationCanceledException) when (!committed)
@@ -578,7 +576,7 @@ public sealed partial class SceneEditorControl
         {
             var cached = FindAnimation(animation.Key);
 
-            if (cached is null || cached.Diagnostics.Count != 0 ||
+            if (cached is null || cached.Diagnostics.Count != 0 || cached.Tilesheets.Any(sheet => !sheet.IsCurrent(_packages)) ||
                 AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached.Definition] }) !=
                 AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [animation] }))
                 return new SceneAnimationSource(resource, animation, _packages);
@@ -588,7 +586,7 @@ public sealed partial class SceneEditorControl
         {
             var cached = FindTilesheet(sheet.Name);
 
-            if (cached?.Image is null ||
+            if (cached is null || !cached.IsCurrent(_packages) ||
                 TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached.Definition] }) !=
                 TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [sheet] }))
                 return new SceneTilesheetSource(resource, sheet, _packages);
@@ -599,10 +597,15 @@ public sealed partial class SceneEditorControl
 
     private void InstallDropPreview(IDisposable? preview)
     {
+        if (preview is null)
+            return;
+
         _restoringSourceSelection = true;
 
         try
         {
+            DetachSceneArtwork();
+
             if (preview is SceneTilesheetSource sheet)
             {
                 var cached = FindTilesheet(sheet.Definition.Name);
@@ -614,6 +617,9 @@ public sealed partial class SceneEditorControl
 
                 if (cached is not null)
                 {
+                    if (_sourceTree.SelectedNode?.Tag is RegionTag region && ReferenceEquals(region.Source, cached))
+                        _sourceBrowser.ShowRegion(null);
+
                     _tilesheetSources.Remove(cached);
 
                     var oldNode = _sourceTree.Nodes.Cast<TreeNode>()
@@ -672,6 +678,10 @@ public sealed partial class SceneEditorControl
         {
             _restoringSourceSelection = false;
             UpdatePaintSourceLabel();
+
+            // Even a tile-only transaction can install different pixels at the same address.
+            // Merge the physical replacement into the same completion as history replay.
+            QueueEditCompletion(EventArgs.Empty);
         }
     }
 

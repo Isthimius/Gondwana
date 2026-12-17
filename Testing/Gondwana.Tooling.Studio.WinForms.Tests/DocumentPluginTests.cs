@@ -1,0 +1,339 @@
+using Gondwana.Assets;
+using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Editing;
+using Gondwana.Tooling.Studio.Animations.WinForms;
+using Gondwana.Tooling.Studio.Core.Extensibility;
+using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.WinForms.Documents;
+using Gondwana.Tooling.Studio.WinForms.Extensibility;
+using WeifenLuo.WinFormsUI.Docking;
+
+namespace Gondwana.Tooling.Studio.WinForms.Tests;
+
+// Loaded by the real plugin discovery path. The test-only format contains one editable text value.
+public sealed partial class ContractFixturePlugin : IStudioDocumentPlugin, IStudioPluginHostServicesAware
+{
+    private bool _attached;
+    public Func<string, string?, StudioDocument> VideoFactory { get; set; } = OpenVideo;
+
+    public void AttachHostServices(IStudioPluginHostServices services) => _attached = true;
+
+    public IEnumerable<StudioEditorRegistration> GetEditors()
+    {
+        if (!_attached)
+            throw new InvalidOperationException("Editor requires host services.");
+
+        yield return new("gani", "Must not replace a built-in", OpenVideo);
+        yield return new("gvid", "Video / GVID", (directory, path) => VideoFactory(directory, path));
+    }
+
+    private static StudioDocument OpenVideo(string directory, string? path) => CreateVideo(path);
+
+    internal static StudioDocument CreateVideo(string? path, Action<string>? beforeInstall = null)
+    {
+        var location = path is null ? null : new AssetLocation(AssetTypes.Misc, path);
+        var accepted = location is null ? null : DocumentSourceVersion.Read(location);
+        string title = path is null ? "" : File.ReadAllText(path);
+
+        if (location is not null)
+            DocumentSourceSave.Verify(location, accepted!);
+
+        var workspace = new EditorDockWorkspace("test.gvid");
+        var value = new TextBox { Dock = DockStyle.Fill, Text = title };
+        var pane = workspace.AddPane("video", "Video", value);
+        workspace.Place(pane, () => pane.Show(workspace.DockPanel, DockState.Document));
+        workspace.InitializeLayout();
+        var history = new EditHistory(initiallySaved: path is not null);
+
+        var document = new StudioDocument
+        {
+            Editor = workspace,
+            Path = () => path,
+            SourceVersion = () => accepted,
+            History = history,
+            Release = history.Dispose,
+            Dirty = () => history.IsDirty,
+            CommitEdits = () => true,
+            Validate = () => [],
+            Save = (destination, _) =>
+            {
+                var target = new AssetLocation(AssetTypes.Misc, destination);
+                var expected = string.Equals(destination, path, StringComparison.OrdinalIgnoreCase)
+                    ? accepted!
+                    : DocumentSourceVersion.Read(target);
+
+                accepted = DocumentSourceSave.Save(target, expected, check =>
+                {
+                    string staged = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+
+                    try
+                    {
+                        File.WriteAllText(staged, title);
+                        beforeInstall?.Invoke(destination);
+                        check(staged);
+
+                        if (expected.Status == DocumentSourceStatus.Available)
+                            File.Replace(staged, destination, null);
+                        else
+                            File.Move(staged, destination);
+                    }
+                    finally
+                    {
+                        File.Delete(staged);
+                    }
+                });
+
+                path = destination;
+                history.MarkSaved();
+            },
+            PaneNames = workspace.PaneTitles,
+            ShowPane = workspace.ShowPane,
+            IsPaneVisible = workspace.IsPaneVisible,
+            ShowAllPanes = workspace.ShowAllPanes,
+            ResetLayout = workspace.ResetLayout
+        };
+
+        value.TextChanged += (_, _) => history.Set("Edit title", () => title, text => title = text, value.Text);
+        history.Changed += (_, _) =>
+        {
+            if (value.Text != title)
+                value.Text = title;
+
+            document.NotifyChanged();
+        };
+
+        return document;
+    }
+}
+
+public sealed partial class CompositionTests
+{
+    private static string CopyDocumentPlugin()
+    {
+        var pluginDirectory = Path.Combine(AppContext.BaseDirectory, "plugin-fixtures", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(pluginDirectory);
+        string assembly = typeof(ContractFixturePlugin).Assembly.Location;
+        File.Copy(assembly, Path.Combine(pluginDirectory, Path.GetFileName(assembly)));
+        return pluginDirectory;
+    }
+
+    private static MainForm OpenPluginStudio(string directory, string pluginDirectory)
+    {
+        var host = new MainForm(loadPlugins: true, pluginDirectory: pluginDirectory)
+        {
+            Opacity = 0,
+            ShowInTaskbar = false,
+            AskSave = _ => DialogResult.No,
+            AskSourceConflict = _ => MainForm.SourceConflictChoice.KeepEdits,
+            ReportError = error => throw new InvalidOperationException("Unexpected plugin error", error)
+        };
+
+        host.SetWorkingDirectory(directory);
+        host.Show();
+        Assert.True(AwaitUi(host.StartupTask));
+        return host;
+    }
+
+    [Fact]
+    public void DocumentPluginUsesTheNormalTabSavePaneAndSessionLifecycle() => RunSta(directory =>
+    {
+        var pluginDirectory = CopyDocumentPlugin();
+        var path = Path.Combine(directory, "sample.gvid");
+
+        Control original;
+        EditHistory history;
+
+        using (var studio = OpenPluginStudio(directory, pluginDirectory))
+        {
+            var builtIn = studio.NewDocument("gani");
+            Assert.IsType<AnimationEditorControl>(builtIn.Document.Editor);
+            builtIn.Close();
+            Assert.Equal("gvid", studio.Browser.ResolveFormat(path));
+            var tab = studio.NewDocument("gvid");
+            original = tab.Document.Editor;
+            history = Assert.IsType<EditHistory>(tab.Document.History);
+            var workspace = Assert.IsType<EditorDockWorkspace>(original);
+            var pane = Assert.Single(workspace.DockPanel.Contents.OfType<DockContent>());
+            var field = Assert.Single(pane.Controls.OfType<TextBox>());
+            field.Text = "clip";
+            Assert.True(tab.Document.Dirty());
+            Assert.True(AwaitUi(studio.SaveDocument(tab, destination: path)));
+            Assert.Same(tab, studio.OpenDocument(path));
+            pane.Hide();
+            Assert.True(tab.Document.ShowPane("Video"));
+            Assert.True(tab.Document.IsPaneVisible("Video"));
+            pane.Hide();
+            studio.RebuildViewMenu();
+            var view = (ToolStripMenuItem)studio.MainMenuStrip!.Items[1];
+            view.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == "Video").PerformClick();
+            Assert.True(tab.Document.IsPaneVisible("Video"));
+            field.Text = "edited";
+            Assert.EndsWith(" *", tab.Text);
+            history.Undo();
+            Assert.Equal("clip", field.Text);
+            Assert.False(tab.Document.Dirty());
+            history.Redo();
+            Assert.Equal("edited", field.Text);
+            Assert.True(tab.Document.Dirty());
+            var edit = studio.MainMenuStrip.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "&Edit");
+            edit.DropDownItems[0].PerformClick();
+            Assert.Equal("clip", field.Text);
+            edit.DropDownItems[1].PerformClick();
+            Assert.Equal("edited", field.Text);
+            Assert.True(AwaitUi(studio.SaveAllDocuments()));
+            Assert.Equal("edited", File.ReadAllText(path));
+            Assert.False(tab.Document.Dirty());
+            studio.Close();
+        }
+
+        Assert.True(original.IsDisposed);
+        Assert.False(history.CanUndo);
+        using var reopened = OpenPluginStudio(directory, pluginDirectory);
+        var restored = Assert.Single(reopened.Documents);
+        Assert.Same(restored, reopened.OpenDocument(path));
+        Assert.NotSame(original, restored.Document.Editor);
+        Assert.True(restored.Document.ShowPane("Video"));
+        Assert.False(restored.Document.Dirty());
+        var restoredWorkspace = Assert.IsType<EditorDockWorkspace>(restored.Document.Editor);
+        var restoredPane = Assert.Single(restoredWorkspace.DockPanel.Contents.OfType<DockContent>());
+        Assert.Equal("edited", Assert.Single(restoredPane.Controls.OfType<TextBox>()).Text);
+        restored.Close();
+        Assert.True(restored.Document.Editor.IsDisposed);
+        reopened.Close();
+    });
+
+    [Fact]
+    public void DocumentPluginRejectsAnExternalOverwriteAndAdoptsTheSavedCopy() => RunSta(directory =>
+    {
+        var path = Path.Combine(directory, "sample.gvid");
+        var copy = Path.Combine(directory, "copy.gvid");
+        File.WriteAllText(path, "original");
+        using var studio = OpenPluginStudio(directory, CopyDocumentPlugin());
+        var tab = studio.OpenDocument(path);
+        var accepted = tab.Document.AcceptedSource;
+        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.Misc, path)), accepted);
+        var workspace = Assert.IsType<EditorDockWorkspace>(tab.Document.Editor);
+        var pane = Assert.Single(workspace.DockPanel.Contents.OfType<DockContent>());
+        int prompts = 0;
+
+        studio.AskSourceConflict = _ =>
+        {
+            prompts++;
+            return MainForm.SourceConflictChoice.KeepEdits;
+        };
+
+        Assert.Single(pane.Controls.OfType<TextBox>()).Text = "local";
+        File.WriteAllText(path, "external");
+        VerifySources(studio);
+        Assert.Contains("[conflict]", tab.Text);
+        Assert.False(AwaitUi(studio.SaveDocument(tab)));
+        Application.DoEvents();
+        Assert.False(AwaitUi(studio.SaveAllDocuments()));
+        Application.DoEvents();
+        Assert.Equal(1, prompts);
+        Assert.True(tab.Document.Dirty());
+        Assert.Equal(accepted, tab.Document.AcceptedSource);
+        Assert.Equal("external", File.ReadAllText(path));
+        Assert.True(AwaitUi(studio.SaveDocument(tab, saveAs: true, destination: copy)));
+        Assert.Equal("external", File.ReadAllText(path));
+        Assert.Equal("local", File.ReadAllText(copy));
+        Assert.False(tab.Document.Dirty());
+        Assert.Equal(copy, tab.Document.Path());
+        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.Misc, copy)), tab.Document.AcceptedSource);
+        VerifySources(studio);
+        Assert.False(tab.Document.ContentStale);
+    });
+
+    [Fact]
+    public void PluginSaveAsRejectsACompetingWriteDuringStaging() => RunSta(directory =>
+    {
+        string copy = Path.Combine(directory, "competing.gvid");
+        using var model = ContractFixturePlugin.CreateVideo(null, target => File.WriteAllText(target, "competing"));
+        Assert.Throws<DocumentSourceConflictException>(() => model.Save(copy, false));
+        Assert.Equal("competing", File.ReadAllText(copy));
+        Assert.Empty(Directory.GetFiles(directory, "*.tmp"));
+        Assert.Null(model.Path());
+        Assert.Null(model.SourceVersion!());
+        Assert.True(model.Dirty());
+    });
+
+    [Fact]
+    public void FailedPluginTabsReleaseOnceAndDoNotPreventOtherTabsFromClosing() => RunSta(directory =>
+    {
+        using var studio = OpenPluginStudio(directory, CopyDocumentPlugin());
+        var calls = new List<string>();
+
+        StudioDocument Create(string root, string? path)
+        {
+            string name = Path.GetFileNameWithoutExtension(path)!;
+
+            if (name == "factory")
+                throw new InvalidOperationException("Factory failed");
+
+            var editor = new UserControl();
+
+            editor.Disposed += (_, _) =>
+            {
+                calls.Add("editor " + name);
+
+                if (name == "editor")
+                    throw new InvalidOperationException("Editor disposal failed");
+            };
+
+            return new StudioDocument
+            {
+                Editor = editor,
+                Path = () => path,
+                Dirty = () => name == "caption" ? throw new InvalidOperationException("Caption failed") : false,
+                CommitEdits = () => true,
+                Validate = () => [],
+                Save = (_, _) => throw new NotSupportedException(),
+                PaneNames = [],
+                ShowPane = _ => false,
+                IsPaneVisible = _ => false,
+                ShowAllPanes = () => { },
+                ResetLayout = () => { },
+                Release = () =>
+                {
+                    calls.Add("release " + name);
+
+                    if (name is "release" or "caption")
+                        throw new InvalidOperationException("Release failed");
+                }
+            };
+        }
+
+        // Discovery creates the fixture in its own load context. Only the host contracts are shared.
+        var plugin = Assert.Single(studio.PluginHost.Plugins, plugin => plugin.Name == "Contract fixture");
+        Func<string, string?, StudioDocument> factory = Create;
+        plugin.GetType().GetProperty(nameof(ContractFixturePlugin.VideoFactory))!.SetValue(plugin, factory);
+
+        StudioDockDocument Open(string name)
+        {
+            string path = Path.Combine(directory, name + ".gvid");
+            File.WriteAllText(path, "");
+            return studio.OpenDocument(path);
+        }
+
+        Assert.Equal("Factory failed", Assert.Throws<InvalidOperationException>(() => Open("factory")).Message);
+        Assert.Equal("Caption failed", Assert.Throws<InvalidOperationException>(() => Open("caption")).Message);
+        Assert.Empty(studio.Documents);
+        Assert.Equal(["editor caption", "release caption"], calls);
+        var broken = Open("editor");
+        broken.Close();
+        broken.Dispose();
+        Assert.True(broken.IsDisposed);
+        Assert.Empty(studio.Documents);
+        Assert.Equal(["editor caption", "release caption", "editor editor", "release editor"], calls);
+        calls.Clear();
+        var release = Open("release");
+        var reopened = Open("editor");
+        Assert.NotSame(broken, reopened);
+        var healthy = Open("healthy");
+        studio.Dispose();
+        Assert.True(release.IsDisposed);
+        Assert.True(reopened.IsDisposed);
+        Assert.True(healthy.IsDisposed);
+        Assert.Equal(["editor release", "release release", "editor editor", "release editor", "editor healthy", "release healthy"], calls);
+    });
+}

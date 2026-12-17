@@ -360,8 +360,8 @@ public sealed partial class SceneEditorControl
     private Func<bool> CaptureSpriteSourceDropTarget()
     {
         var current = CaptureSourceDropTarget();
-        string sources = Newtonsoft.Json.JsonConvert.SerializeObject(Definition.SpriteSources);
-        return () => current() && sources == Newtonsoft.Json.JsonConvert.SerializeObject(Definition.SpriteSources);
+        long sources = Document.SpriteRevision;
+        return () => current() && sources == Document.SpriteRevision;
     }
 
     private bool ImportSpriteSourceDrop(ResourceAddress address, AuthoringResourceResolver resolver, Func<bool> current)
@@ -472,6 +472,7 @@ public sealed partial class SceneEditorControl
 
         try
         {
+            _sourcePlacements.Clear();
             _spriteSourcesTree.Nodes.Clear();
             var previousImages = _spriteSourceImages;
             int pixels = Math.Clamp(ToolbarSizing.Pixels(28, _spriteSourcesTree.DeviceDpi), 16, 128);
@@ -522,6 +523,7 @@ public sealed partial class SceneEditorControl
                 foreach (var instance in row.Placements)
                 {
                     var child = CreateSpritePlacementNode(instance);
+                    _sourcePlacements[instance.Placement] = child;
                     node.Nodes.Add(child);
 
                     if (ReferenceEquals(instance.Placement, selectedInstance))

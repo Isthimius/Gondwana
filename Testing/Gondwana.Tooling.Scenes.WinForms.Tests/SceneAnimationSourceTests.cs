@@ -7,6 +7,37 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 /// <summary>Regression tests for GANI-dependent GTS frame previews in the GSCN editor.</summary>
 public sealed class SceneAnimationSourceTests
 {
+    [Fact]
+    public void SourceRevisionsFollowReplayDirectChangesAndSaveAs() =>
+        WithDirectory(root =>
+        {
+            using var document = SceneDocument.Create(root);
+            var preview = document.PreviewRevision;
+            var sprites = document.SpriteRevision;
+            var package = Path.Combine(root, "content.gaf");
+            document.AddPackedTilesheetSource("terrain", package, "sheet.gts");
+            Assert.Equal(preview + 1, document.PreviewRevision);
+            document.History.Undo();
+            Assert.Equal(preview + 2, document.PreviewRevision);
+            document.History.Redo();
+            Assert.Equal(preview + 3, document.PreviewRevision);
+            Assert.Equal(sprites, document.SpriteRevision);
+
+            var sheet = Assert.Single(document.Definition.TilesheetSources);
+            sheet.AssetEntryName = "updated.gts";
+            document.MarkChanged();
+            Assert.Equal(preview + 4, document.PreviewRevision);
+            document.MarkChanged();
+            Assert.Equal(preview + 4, document.PreviewRevision);
+            var destination = Path.Combine(root, "saved", "map.gscn");
+            document.Save(destination, allowInvalid: true);
+            Assert.Equal(preview + 5, document.PreviewRevision);
+            Assert.Equal(sprites + 1, document.SpriteRevision);
+            Assert.Equal(package, Path.GetFullPath(sheet.AssetsFilePath!, document.BaseDirectory));
+            document.Save(destination, allowInvalid: true);
+            Assert.Equal(preview + 5, document.PreviewRevision);
+        });
+
     /// <summary>Referenced GTS members resolve by logical tilesheet identity, even when not first in the file.</summary>
     [Theory]
     [InlineData(false)]

@@ -51,7 +51,7 @@ public sealed partial class MainForm
             return _workingDirectoryRefresh;
 
         if (_disposed || _startupPending || _shutdownPending || !Enabled || _savingAll || _cliMutation ||
-            _saves.Values.Any(task => !task.IsCompleted))
+            _documents.Any(document => document.Saves.Busy))
             return Task.FromResult(false);
 
         var cancellation = _workingDirectoryRefreshCancellation = new CancellationTokenSource();

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Assets.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 
@@ -83,7 +84,7 @@ public sealed partial class MainForm
             throw new FileNotFoundException("Authoring file does not exist.", location.Path);
 
         string format = (location.AssetEntryName is null
-                            ? StudioDocument.FormatFor(location.Path)
+                            ? _editors.Resolve(location.Path)
                             : StudioDocument.FormatFor(location.AssetType))
                         ?? throw new NotSupportedException($"Unsupported document: {location}");
 
@@ -102,7 +103,7 @@ public sealed partial class MainForm
                     ? null
                     : StudioArchiveSnapshot.Entry(snapshot.Archive, location);
 
-                model = StudioDocument.Create(
+                model = _editors.Create(
                     format,
                     Path.GetDirectoryName(location.Path)!,
                     location.Path,
@@ -119,7 +120,7 @@ public sealed partial class MainForm
                 _archivePasswords[location.Path] = snapshot.Archive.Password;
             }
             else
-                model = StudioDocument.Create(
+                model = _editors.Create(
                     format,
                     Browser.WorkingDirectory,
                     location.Path,
@@ -134,12 +135,12 @@ public sealed partial class MainForm
         }
     }
 
-    private void SaveArchive(StudioDockDocument document, string destination, byte[]? entryBytes)
+    private void SaveArchive(StudioDockDocument document, string destination, PackedSave? entry)
     {
         var model = document.Document;
         byte[] hash;
 
-        if (entryBytes is not null)
+        if (entry is not null)
         {
             var location = model.PackedLocation()!;
 
@@ -159,7 +160,7 @@ public sealed partial class MainForm
                 throw new IOException(
                     $"The entry changed since it was opened: {location}. Reload document, or Save As to retain your edits separately.");
 
-            using var bytes = new MemoryStream(entryBytes, writable: false);
+            using var bytes = new MemoryStream(entry.Bytes, writable: false);
             current.Archive.Add(location.AssetType, location.AssetEntryName!, bytes);
 
             hash = StudioArchiveSnapshot.Commit(
@@ -169,19 +170,28 @@ public sealed partial class MainForm
                 BeforeArchiveInstall);
 
             model.ArchiveHash = hash;
-            model.OriginalEntry = entryBytes;
-            model.AcceptPackedSave!();
+            entry.Accept(model);
         }
         else
         {
             var editor = (AssetEditorControl)model.Editor;
 
             if (string.Equals(editor.FilePath, destination, StringComparison.OrdinalIgnoreCase))
+            {
+                // Adopting a GAF replaces the live buffer. Never install an older buffer over an edit.
+                long checkpoint = editor.History.CaptureCheckpoint();
                 hash = StudioArchiveSnapshot.Commit(
                     editor.AssetsFile,
                     destination,
                     model.ArchiveHash,
-                    BeforeArchiveInstall);
+                    () =>
+                    {
+                        BeforeArchiveInstall?.Invoke();
+
+                        if (editor.History.CaptureCheckpoint() != checkpoint)
+                            throw new InvalidOperationException("The archive changed while saving. Retry the save.");
+                    });
+            }
             else
             {
                 // Existing Save As semantics: copy/rebase into a new archive, then adopt it.
@@ -262,19 +272,21 @@ public sealed partial class MainForm
                             DocumentSourceVersion.Read(location, model.ArchivePassword));
 
                     parent.AcceptSavedArchive(saved.Detach(), externalRefresh: true);
-                    candidate.ContentStale = false;
-                    candidate.SourceProblem = null;
+                    candidate.Conflict.Clear();
                 }
                 else if (other != document && candidate.PackedLocation() is { } packed)
                 {
                     try
                     {
-                        candidate.ContentStale = !StudioArchiveSnapshot.Entry(persisted.Archive, packed).AsSpan()
-                            .SequenceEqual(candidate.OriginalEntry);
+                        if (StudioArchiveSnapshot.Entry(persisted.Archive, packed).AsSpan()
+                            .SequenceEqual(candidate.OriginalEntry))
+                            candidate.Conflict.Clear();
+                        else
+                            candidate.Conflict.InvalidateEntry();
                     }
                     catch (FileNotFoundException)
                     {
-                        candidate.ContentStale = true;
+                        candidate.Conflict.InvalidateEntry();
                     }
                 }
             }
@@ -309,7 +321,7 @@ public sealed partial class MainForm
         if (_cliMutation)
             return false;
 
-        if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
+        if (document.Saves.Pending is { IsCompleted: false } pending)
             return false;
 
         if (document.Document.Location is not { } location)
@@ -327,12 +339,7 @@ public sealed partial class MainForm
         var selected = document.Document.SelectedMember;
         var focused = FocusedControlPath(document.Document.Editor);
 
-        float? zoom = document.Document.Editor switch
-        {
-            Gondwana.Tooling.Studio.Tilesheets.WinForms.TilesheetEditorControl e => e.PreviewZoom,
-            Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl e => e.PreviewZoom,
-            _ => null
-        };
+        float? zoom = document.Document.ReadZoom?.Invoke();
 
         try
         {
@@ -348,11 +355,7 @@ public sealed partial class MainForm
             opened = ShowDocument(replacement, document);
             replacement = null; // The new dock owns it now.
 
-            if (opened.Document.Editor is Gondwana.Tooling.Studio.Tilesheets.WinForms.TilesheetEditorControl sheet)
-                sheet.PreviewZoom = zoom;
-
-            if (opened.Document.Editor is Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl scene)
-                scene.PreviewZoom = zoom;
+            opened.Document.RestoreZoom?.Invoke(zoom);
 
             document.CloseApproved = true;
             document.Close();
@@ -427,53 +430,24 @@ public sealed partial class MainForm
 
         RefreshSourceRegistrations(document);
 
-        var versions = document.Document.Sources.Where(p => p.Value.Role == DocumentSourceRole.Dependency)
-            .ToDictionary(
-                p => p.Key,
-                p => DocumentSourceVersion.Read(p.Key, _archivePasswords.GetValueOrDefault(p.Key.Path)),
-                DocumentLocationComparer.Instance);
-
-        foreach (var source in versions.Keys)
-            _packages.Invalidate(source.Path);
+        var generation = document.Document.SourceGeneration;
+        var accepted = document.Document.Sources.Where(p => p.Value.Role == DocumentSourceRole.Dependency)
+            .ToDictionary(p => p.Key, p => p.Value.Accepted, DocumentLocationComparer.Instance);
 
         _loadingDependencies = document.Document.DependencyArchives;
 
         try
         {
-            // Editor reload methods can report failures as diagnostics instead of throwing.
-            // Never adopt source versions when an editor failed to load its previews.
-            bool loaded = document.Document.Editor switch
-            {
-                Gondwana.Tooling.Studio.Tilesheets.WinForms.TilesheetEditorControl editor => ReloadImage(editor),
-                Gondwana.Tooling.Studio.Animations.WinForms.AnimationEditorControl editor => ReloadAnimation(editor),
-                Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl editor => ReloadScene(editor),
-                Gondwana.Tooling.Studio.Sprites.WinForms.SpriteEditorControl editor => ReloadSprite(editor),
-                Gondwana.Tooling.Audio.WinForms.AudioEditorControl editor => editor.UpdateValidation().Count == 0,
-                _ => true
-            };
+            var versions = DependencyPreviewReload.TryReload(accepted,
+                path => _archivePasswords.GetValueOrDefault(path), _packages.Invalidate, document.Document.ReloadPreviews);
 
-            var newlyUnavailable = versions.Any(pair =>
-                pair.Value.Status != DocumentSourceStatus.Available &&
-                pair.Value != document.Document.Sources[pair.Key].Accepted);
+            if (document.IsDisposed || generation != document.Document.SourceGeneration)
+                return;
 
-            if (loaded && !newlyUnavailable)
-            {
-                // Unavailable sources already in the accepted inventory are not new preview
-                // changes; retain their baseline while adopting successfully refreshed sources.
-                var acceptedVersions = versions.ToDictionary(
-                    pair => pair.Key,
-                    pair =>
-                        pair.Value.Status == DocumentSourceStatus.Available
-                            ? pair.Value
-                            : document.Document.Sources[pair.Key].Accepted,
-                    DocumentLocationComparer.Instance);
+            if (versions is not null)
+                RefreshSourceRegistrations(document, versions);
 
-                RefreshSourceRegistrations(document, acceptedVersions);
-                document.Document.PreviewStale = false;
-            }
-            else
-                document.Document.PreviewStale = true;
-
+            document.Document.PreviewStale = versions is null;
             document.UpdateCaption();
         }
         catch (Exception ex)
@@ -485,30 +459,6 @@ public sealed partial class MainForm
         finally
         {
             _loadingDependencies = null;
-        }
-
-        static bool ReloadImage(Gondwana.Tooling.Studio.Tilesheets.WinForms.TilesheetEditorControl editor)
-        {
-            editor.ReloadImage();
-            return editor.PreviewLoadSucceeded;
-        }
-
-        static bool ReloadAnimation(Gondwana.Tooling.Studio.Animations.WinForms.AnimationEditorControl editor)
-        {
-            editor.ReloadSources();
-            return editor.SourcesLoadedSuccessfully;
-        }
-
-        static bool ReloadScene(Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl editor)
-        {
-            editor.ReloadSources();
-            return editor.SourcesLoadedSuccessfully;
-        }
-
-        static bool ReloadSprite(Gondwana.Tooling.Studio.Sprites.WinForms.SpriteEditorControl editor)
-        {
-            editor.ReloadSources();
-            return editor.SourcesLoadedSuccessfully;
         }
     }
 }

@@ -24,10 +24,14 @@ internal sealed class TilesheetSource : IDisposable
     public TilesheetDefinition Definition { get; }
 
     /// <summary>Gets the source-owned masked preview bitmap, or null if image loading failed or the source was disposed.</summary>
-    public Bitmap? Image { get; private set; }
+    public Bitmap? Image => _preview.Image;
 
     /// <summary>Gets image-load failure details, or null when no preview problem was recorded.</summary>
-    public string? PreviewWarning { get; private set; }
+    public string? PreviewWarning => _preview.Warning;
+
+    private readonly TilesheetPreview _preview;
+    internal bool IsCurrent(AssetPackageCatalog packages) => _preview.IsCurrent(packages);
+    internal bool ImageLoadFailed => _preview.ImageLoadFailed;
 
     private TilesheetSource(
         AuthoringResource resource,
@@ -38,7 +42,7 @@ internal sealed class TilesheetSource : IDisposable
         BaseDirectory = resource.BaseDirectory;
         Definition = definition;
         using var owned = packages is null ? new AssetPackageCatalog() : null;
-        LoadPreviewImage(packages ?? owned!, resource.ArchivePath);
+        _preview = new(resource, definition, packages ?? owned!);
     }
 
     /// <summary>Loads a logical member from a loose GTS file and prepares its authoring preview dependencies.</summary>
@@ -157,43 +161,8 @@ internal sealed class TilesheetSource : IDisposable
             region.TileSize.Width,
             region.TileSize.Height);
 
-    private void LoadPreviewImage(AssetPackageCatalog packages, string? archivePath)
-    {
-        var image = Definition.Image;
-
-        if (image is null)
-        {
-            PreviewWarning = "GTS does not define an image source.";
-            return;
-        }
-
-        try
-        {
-            Image = AuthoringPreviewImage.Load(
-                Definition,
-                BaseDirectory,
-                packages,
-                archivePath);
-        }
-        catch (Exception ex) when (
-            ex is IOException or
-                InvalidDataException or
-                ArgumentException or
-                InvalidOperationException or
-                NotSupportedException or
-                UnauthorizedAccessException or
-                System.Runtime.InteropServices.ExternalException)
-        {
-            PreviewWarning = "Image cannot be previewed: " + ex.Message;
-        }
-    }
-
     /// <summary>Disposes and clears the owned preview bitmap; borrowed package catalogs are unaffected.</summary>
-    public void Dispose()
-    {
-        Image?.Dispose();
-        Image = null;
-    }
+    public void Dispose() => _preview.Dispose();
 
     /// <summary>Loads a singleton loose GTS document with its preview resources.</summary>
     /// <param name="path">Loose document path.</param>

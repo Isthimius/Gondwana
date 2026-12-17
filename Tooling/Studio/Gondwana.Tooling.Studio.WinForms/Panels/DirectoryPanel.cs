@@ -50,6 +50,9 @@ public sealed partial class DirectoryPanel : UserControl
     internal Action<string> OpenExternal { get; set; }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Func<string, string?> ResolveFormat { get; init; } = StudioDocument.FormatFor;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Action<string>? ArchiveOpened { get; set; }
 
     // Called only on the UI thread; must return session credentials without prompting.
@@ -690,7 +693,7 @@ public sealed partial class DirectoryPanel : UserControl
 
         _menuPath = path;
         _renameFileItem.Visible = File.Exists(path);
-        _fileMenu.Items[0].Visible = StudioDocument.FormatFor(path) is not null;
+        _fileMenu.Items[0].Visible = ResolveFormat(path) is not null;
         _fileMenu.Items[1].Visible = !Path.GetExtension(path).Equals(".gaf", StringComparison.OrdinalIgnoreCase);
 
         return true;
@@ -700,7 +703,7 @@ public sealed partial class DirectoryPanel : UserControl
     {
         if (node.Tag is PackedAssetNodeIdentity packed && StudioDocument.FormatFor(packed.AssetType) is not null)
             PackedFileActivated?.Invoke(packed);
-        else if (node.Tag is string path && StudioDocument.FormatFor(path) is not null)
+        else if (node.Tag is string path && ResolveFormat(path) is not null)
             FileActivated?.Invoke(path);
     }
 

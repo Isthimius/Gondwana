@@ -39,17 +39,15 @@ public sealed partial class MainForm : IResourceNavigator
 
         try
         {
-            var format = StudioDocument.FormatFor(address.Location.AssetType) ??
-                         (address.Location.AssetType == Gondwana.Assets.AssetTypes.Misc &&
-                          address.Location.AssetEntryName is null &&
-                          AssetArchiveFormat.IsArchive(address.Location.Path)
-                             ? "gaf"
-                             : null);
+            var format = address.Location.AssetType == Gondwana.Assets.AssetTypes.Misc &&
+                         address.Location.AssetEntryName is null
+                ? _editors.Resolve(address.Location.Path)
+                : StudioDocument.FormatFor(address.Location.AssetType);
 
-            if (format is null)
+            if (format is null || StudioDocument.TypeFor(format) != address.Location.AssetType)
                 return new(false, false, $"No Studio definition editor supports {address.Location}.");
 
-            if (address.Location.AssetEntryName is null && StudioDocument.FormatFor(address.Location.Path) != format)
+            if (address.Location.AssetEntryName is null && _editors.Resolve(address.Location.Path) != format)
                 return new(false, false, $"Expected {format} document: {address.Location}.");
 
             var document = OpenDocument(address.Location);

@@ -3,7 +3,7 @@ using Gondwana.Tooling.Editing;
 
 namespace Gondwana.Tooling.Audio.Editing;
 
-public sealed partial class AudioDocument : IDisposable
+public sealed partial class AudioDocument : IDefinitionDocument<AudioDefinition>
 {
     private readonly ReferenceOrigins _origins = new();
 

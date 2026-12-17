@@ -6,6 +6,103 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 
 public sealed partial class SceneEditorTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(100)]
+    [InlineData(1000)]
+    public void PaintMoveAndReplayKeepPlacementNodesAndUnchangedVisuals(int count) =>
+        WithResourceDropEditor((editor, preview, root) =>
+        {
+            var document = editor.Document;
+            var layer = document.Definition.Layers[0];
+            PreparePlacementSource(editor, root);
+
+            for (int i = 0; i < count; i++)
+            {
+                layer.Sprites.Add(new()
+                {
+                    Id = Guid.NewGuid(),
+                    TemplateKey = "guard",
+                    Position = new(2, 2)
+                });
+            }
+
+            document.History.ResetSaved();
+            Application.DoEvents();
+            var placement = layer.Sprites[^1];
+            var tree = SpriteStructureTree(editor);
+            var selected = SpriteStructureNode(editor, placement);
+            tree.SelectedNode = selected;
+            preview.SetZoom(3);
+            preview.AutoScrollPosition = new Point(30, 30);
+            Application.DoEvents();
+            var offset = preview.AutoScrollPosition;
+            var field = typeof(ScenePreviewControl).GetField("_sprites", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            IReadOnlyList<SceneSpriteVisual> Visuals() => Assert.IsAssignableFrom<IReadOnlyList<SceneSpriteVisual>>(field.GetValue(preview));
+            var visuals = Visuals().ToArray();
+            Assert.Equal(count, visuals.Length);
+            var sources = Descendants(editor).OfType<TreeView>().Single(t => t.Name == "SpriteSources");
+            var source = sources.Nodes[0];
+            var revision = document.SourceReferenceSignature();
+
+            void Check(int unchanged)
+            {
+                Application.DoEvents();
+                Assert.Same(selected, tree.SelectedNode);
+                Assert.Same(source, sources.Nodes[0]);
+                Assert.Equal(offset, preview.AutoScrollPosition);
+                Assert.Equal(revision, document.SourceReferenceSignature());
+                var current = Visuals();
+
+                for (int i = 0; i < unchanged; i++)
+                    Assert.Same(visuals[i], current[i]);
+            }
+
+            tree.SelectedNode = selected.Parent;
+            Application.DoEvents();
+            Assert.Same(tree, selected.TreeView);
+            tree.SelectedNode = selected;
+            Check(count);
+            document.EditTile(layer, 0, 0, "Change tile", tile => tile.Visible = !tile.Visible);
+            Check(count);
+            document.History.Undo();
+            Check(count);
+            document.History.Redo();
+            Check(count);
+            document.Edit(placement, "Move", () => placement.Position = new(3, 4));
+            Check(count);
+            Assert.Contains("(3, 4)", selected.Text);
+            document.History.Undo();
+            Check(count);
+            Assert.Contains("(2, 2)", selected.Text);
+            document.History.Redo();
+            Check(count);
+            var grid = Descendants(editor).OfType<PropertyGrid>().Single(g => g.SelectedObject is SpritePlacementProperties);
+            var properties = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+            properties.NudgeX = 7;
+            Check(count - 1);
+            Assert.Equal(7, Visuals()[^1].Sprite.NudgeX);
+            document.History.Undo();
+            Check(count - 1);
+            Assert.NotEqual(7, Visuals()[^1].Sprite.NudgeX);
+            document.History.Redo();
+            Check(count - 1);
+            Assert.Equal(7, Visuals()[^1].Sprite.NudgeX);
+
+            // A property-grid move should retain the visual even when overrides already exist.
+            visuals = Visuals().ToArray();
+            properties.Position = new(5, 6);
+            Check(count);
+            Assert.Contains("(5, 6)", selected.Text);
+            document.History.Undo();
+            Check(count);
+            Assert.Contains("(3, 4)", selected.Text);
+            document.History.Redo();
+            Check(count);
+            Assert.Equal(new PointF(5, 6), properties.Position);
+            Assert.Equal(7, properties.NudgeX);
+        });
+
     [Fact]
     public void SelectionDropMatchingRequiresEveryCellAndUsesFirstAuthoredEntry()
     {

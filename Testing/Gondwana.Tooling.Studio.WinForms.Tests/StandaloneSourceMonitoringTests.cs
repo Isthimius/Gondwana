@@ -58,9 +58,7 @@ public sealed partial class CompositionTests
     }
 
     private static EditorSourceMonitorController.Document StandaloneSources(DockContent tab) =>
-        (EditorSourceMonitorController.Document)tab.GetType().GetField(
-            "Sources",
-            BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tab)!;
+        Assert.IsType<EditorSourceMonitorController.Document>(Assert.IsAssignableFrom<IStandaloneDocument>(tab).Sources);
 
     private static void ReplaceMonitoredFile(string path, string contents)
     {
@@ -159,6 +157,20 @@ public sealed partial class CompositionTests
         Assert.Equal(1, prompts);
         Assert.Equal(accepted, (DocumentSourceVersion)model.SourceVersion);
         Assert.True(history.CanUndo);
+
+        ReplaceMonitoredFile(path, NativeJson(format).Replace(original, "external"));
+        VerifyStandalone(monitor);
+        Assert.False(sources.ContentStale);
+        ReplaceMonitoredFile(path, NativeJson(format).Replace(original, "another"));
+        VerifyStandalone(monitor);
+        var repeated = Assert.Throws<DocumentSourceConflictException>(() =>
+        {
+            SaveStandaloneModel(model, path, format);
+        });
+        Assert.True(sources.SaveFailed(repeated));
+        Application.DoEvents();
+        Assert.Equal(2, prompts);
+        Assert.True((bool)model.IsDirty);
         monitor.ConfirmDiscard = () => false;
         sources.Reload();
         Assert.False(tab.IsDisposed);

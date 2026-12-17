@@ -83,6 +83,53 @@ public class EditHistoryTests
     }
 
     [Fact]
+    public void GroupedModelChangesArePublishedOnceInReplayOrder()
+    {
+        using var history = new EditHistory();
+        var item = new MutableValue();
+        var list = new List<MutableValue>();
+        var notifications = new List<ModelChange[]>();
+        history.Changed += (_, args) => notifications.Add(Assert.IsType<ModelChangesEventArgs>(args).Changes.ToArray());
+
+        using (var group = history.BeginTransaction("Group"))
+        {
+            history.Insert("Add", list, 0, item);
+
+            using (var inner = history.BeginTransaction("Inner"))
+            {
+                Assert.False(history.Edit("Unchanged", item, () => item.Value = 0));
+                history.Edit("Set", item, () => item.Value = 1);
+                inner.Commit();
+            }
+
+            Assert.Empty(notifications);
+            group.Commit();
+        }
+
+        var insert = new ModelChange(item);
+        var edit = new ModelChange(item, nameof(MutableValue.Value));
+        Assert.Equal([insert, edit], Assert.Single(notifications));
+        history.Undo();
+        Assert.Empty(list);
+        Assert.Equal([edit, insert], notifications[1]);
+        history.Redo();
+        Assert.Same(item, Assert.Single(list));
+        Assert.Equal([insert, edit], notifications[2]);
+
+        using (history.BeginTransaction("Cancel"))
+        {
+            history.Edit("Set", item, () => item.Value = 2);
+            history.Remove("Remove", list, item);
+        }
+
+        Assert.Equal(1, Assert.Single(list).Value);
+        Assert.Equal([insert, edit], notifications[3]);
+        history.Execute("Unknown", () => item.Value++, () => item.Value--);
+        Assert.Null(Assert.Single(notifications[4]).Target);
+        Assert.Equal(5, notifications.Count);
+    }
+
+    [Fact]
     public void CheckpointsSurviveUndoRedoAndDivergence()
     {
         using var h = new EditHistory();
@@ -262,6 +309,41 @@ public class EditHistoryTests
         Assert.False(h.InTransaction);
         Assert.False(h.IsDirty);
         Assert.False(h.CanUndo);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FailedCancellationReleasesAllScopesAndPublishesDirtyRecovery(bool nested)
+    {
+        using var history = new EditHistory();
+        int value = 0;
+        history.Set("Previous", () => value, v => value = v, 1);
+        history.MarkSaved();
+        int notifications = 0;
+        history.Changed += (_, _) => notifications++;
+        using var outer = history.BeginTransaction("Outer");
+        history.Set("Edit", () => value, v => value = v, 2);
+        var failing = nested ? history.BeginTransaction("Inner") : outer;
+        history.Execute("Broken undo", () => value = 3, () => throw new InvalidOperationException("Rejected undo"));
+
+        Assert.Throws<InvalidOperationException>(failing.Dispose);
+        Assert.Equal(3, value);
+        Assert.Equal(1, notifications);
+        Assert.False(history.InTransaction);
+        Assert.True(history.IsDirty);
+        Assert.False(history.CanUndo);
+        Assert.False(history.CanRedo);
+        outer.Dispose();
+        Assert.Equal(1, notifications);
+
+        history.Set("Later", () => value, v => value = v, 4);
+        Assert.True(history.CanUndo);
+        history.Undo();
+        Assert.Equal(3, value);
+        Assert.True(history.IsDirty);
+        history.MarkSaved();
+        Assert.False(history.IsDirty);
     }
 
     [Fact]
