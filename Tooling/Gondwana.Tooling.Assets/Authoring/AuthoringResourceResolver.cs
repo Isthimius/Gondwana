@@ -221,18 +221,29 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
         if (string.IsNullOrWhiteSpace(address.Member))
             throw new InvalidDataException("Select a specific tilesheet definition before dragging a frame.");
 
-        var resource = address.Resource;
+        ValidateTilesheetPath(address.Resource);
+        return LoadTilesheet(address.Resource, address.Member);
+    }
 
+    /// <summary>Loads the definitions in a dragged tilesheet file once for selection.</summary>
+    public IReadOnlyList<TilesheetDefinition> LoadTilesheets(AuthoringResource resource)
+    {
+        ValidateTilesheetPath(resource);
+        using var stream = Open(resource, AssetTypes.TilesheetDefinition);
+        return TilesheetDefinitionSerializer.Instance.LoadAll(stream);
+    }
+
+    private static void ValidateTilesheetPath(AuthoringResource resource)
+    {
         if (resource.EntryName is null && !string.Equals(
                 Path.GetExtension(resource.Path),
                 ".gts",
                 StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("A loose tilesheet source must be a .gts file.");
-
-        return LoadTilesheet(resource, address.Member);
     }
 
-    private void ValidateTilesheetImage(AuthoringResource resource, TilesheetDefinition definition)
+    /// <summary>Checks a selected tilesheet against its referenced image before import.</summary>
+    public void ValidateTilesheetImage(AuthoringResource resource, TilesheetDefinition definition)
     {
         using var image = DecodeImage(definition, resource.BaseDirectory, resource.ArchivePath);
         var errors = TilesheetDefinitionValidator.Validate(definition, image.Width, image.Height);

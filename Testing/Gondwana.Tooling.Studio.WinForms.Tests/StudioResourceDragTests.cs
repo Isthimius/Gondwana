@@ -12,6 +12,7 @@ using Gondwana.Tooling.Studio.Scenes.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Sprites.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Panels;
+using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
@@ -281,6 +282,7 @@ public sealed partial class CompositionTests
             ]
         };
 
+        var otherSheet = new TilesheetDefinition { Name = "other", Image = sheet.Image, Regions = sheet.Regions };
         var cycle = new AnimationDefinition
         {
             Key = "torch.burn",
@@ -305,7 +307,7 @@ public sealed partial class CompositionTests
                 png.Position = 0;
                 archive.Add(AssetTypes.Image, imageEntry, png);
                 Add(AssetTypes.TilesheetDefinition, sheetEntry, TilesheetDefinitionSerializer.Instance.ToDocumentJson(
-                    new() { Definitions = [new() { Name = "other" }, sheet] }));
+                    new() { Definitions = [otherSheet, sheet] }));
                 Add(AssetTypes.AnimationDefinition, animationEntry, AnimationDefinitionSerializer.Instance.ToDocumentJson(
                     new() { Definitions = [.. cycles] }));
                 archive.Save();
@@ -319,7 +321,7 @@ public sealed partial class CompositionTests
             else
             {
                 bitmap.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
-                TilesheetDefinitionSerializer.Instance.SaveAll(gts, [new() { Name = "other" }, sheet]);
+                TilesheetDefinitionSerializer.Instance.SaveAll(gts, [otherSheet, sheet]);
                 AnimationDefinitionSerializer.Instance.SaveAll(gani, cycles);
             }
         }
@@ -432,7 +434,16 @@ public sealed partial class CompositionTests
         var sourceBrowser = Assert.IsType<TilesheetSourceBrowser>(sceneTree.Parent);
         // The lower frame list may be clipped in the Studio host's default test-window layout.
         // Use the visible source tree for the initial import.
-        Assert.Equal(DragDropEffects.Copy, Drop(sceneTree, gtsAddress));
+        if (!external)
+        {
+            Assert.Equal(DragDropEffects.None, DropMembers(sceneTree, gtsAddress, "tilesheet"));
+            Assert.Equal(DragDropEffects.Copy, DropMembers(sceneTree, gtsAddress, "tilesheet", "other", "terrain"));
+            Assert.Equal(["other", "terrain"], scene.Definition.TilesheetSources.Select(source => source.Tilesheet));
+            scene.Document.History.Undo();
+            Assert.Empty(scene.Definition.TilesheetSources);
+        }
+
+        Assert.Equal(DragDropEffects.Copy, DropMembers(sceneTree, gtsAddress, "tilesheet", "terrain"));
         var sceneSheet = Assert.Single(scene.Definition.TilesheetSources);
         Assert.Equal("terrain", sceneSheet.Tilesheet);
         Assert.Equal(packed ? sheetEntry : null, sceneSheet.AssetEntryName);
@@ -442,10 +453,12 @@ public sealed partial class CompositionTests
         Application.DoEvents();
         var animationTree = (TreeView)typeof(SceneEditorControl).GetProperty("AnimationTree", Private)!.GetValue(scene)!;
 
-        DragDropEffects DropCycles(params string[] keys)
+        DragDropEffects DropCycles(params string[] keys) => DropMembers(animationTree, ganiAddress, "cycle", keys);
+
+        DragDropEffects DropMembers(Control target, ResourceAddress address, string icon, params string[] keys)
         {
             if (external)
-                return Drop(animationTree, ganiAddress);
+                return Drop(target, address);
 
             bool pickerMatched = false;
             studio.BeginInvoke(() =>
@@ -457,8 +470,8 @@ public sealed partial class CompositionTests
 
                 var list = dialog.Controls.OfType<ListView>().SingleOrDefault();
 
-                if (list is not { MultiSelect: true } || list.SmallImageList?.Images.ContainsKey("cycle") != true ||
-                    !list.Items.Cast<ListViewItem>().All(item => item.ImageKey == "cycle"))
+                if (list is not { MultiSelect: true } || list.SmallImageList?.Images.ContainsKey(icon) != true ||
+                    !list.Items.Cast<ListViewItem>().All(item => item.ImageKey == icon))
                 {
                     dialog.DialogResult = DialogResult.Cancel;
                     return;
@@ -474,7 +487,7 @@ public sealed partial class CompositionTests
                 else
                     dialog.CancelButton!.PerformClick();
             });
-            var effect = Drop(animationTree, ganiAddress);
+            var effect = Drop(target, address);
             Assert.True(pickerMatched);
             return effect;
         }
@@ -527,6 +540,80 @@ public sealed partial class CompositionTests
         Assert.Single(scene.Definition.TilesheetSources);
         Assert.Equal(expectedKeys, scene.Definition.AnimationSources.Select(source => source.AnimationKey));
         Assert.Empty(scene.Definition.Layers.SelectMany(layer => layer.Tiles));
+
+        if (!external)
+        {
+            var spriteAddress = new ResourceAddress(SpriteSourceHostFixture(root, packed));
+            Assert.True(scene.ShowPane("Sprites"));
+            Application.DoEvents();
+            var spriteTree = Descendants(scene).OfType<TreeView>().Single(tree => tree.Name == "SpriteSources");
+            Assert.Equal(DragDropEffects.None, DropMembers(spriteTree, spriteAddress, "sprite"));
+            Assert.Equal(DragDropEffects.Copy, DropMembers(spriteTree, spriteAddress, "sprite", "first", "guard.two"));
+            Assert.Equal(["first", "guard.two"], scene.Definition.SpriteSources.Select(source => source.TemplateKey));
+            scene.Document.History.Undo();
+            Assert.Empty(scene.Definition.SpriteSources);
+            scene.Document.History.Redo();
+            Assert.Equal(2, scene.Definition.SpriteSources.Count);
+            Assert.Empty(scene.Definition.Layers.SelectMany(layer => layer.Sprites));
+        }
+    });
+
+    [Fact]
+    public void NativeWholeTilesheetDragResolvesAnExactFrameAndKeepsItsOriginalFileStamp() => RunSta(root =>
+    {
+        string path = Path.Combine(root, "atlas.gts");
+        using (var bitmap = new Bitmap(32, 32))
+            bitmap.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
+
+        var sheet = new TilesheetDefinition
+        {
+            Name = "terrain",
+            Image = new() { FilePath = "atlas.png" },
+            Regions =
+            [
+                new() { Name = "ground", Area = new(0, 0, 32, 32), TileSize = new(16, 16) },
+                new() { Name = "grass", Area = new(0, 0, 32, 32), TileSize = new(16, 16) }
+            ]
+        };
+        TilesheetDefinitionSerializer.Instance.SaveAll(path, [new() { Name = "other" }, sheet]);
+        using var studio = Host(root);
+        using var packages = new AssetPackageCatalog();
+        var address = new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, path));
+        var native = Assert.IsType<ResourceDragData<TilesheetFrameDrag>>(studio.CreateResourceDrag(address));
+        Assert.True(native.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var json));
+        var wrapped = Assert.IsType<ResourceDragData<TilesheetFrameDrag>>(
+            ResourceDragData.Read(new DataObject(ResourceDragData.ResourceTransferFormat, json)));
+        Assert.True(wrapped.CanResolvePayload);
+        var reads = wrapped.BeginRead();
+        using var timer = new System.Windows.Forms.Timer { Interval = 10 };
+        int prompts = 0;
+        timer.Tick += (_, _) =>
+        {
+            var dialog = Application.OpenForms.Cast<Form>().LastOrDefault(form => form.Modal);
+            if (dialog is null)
+                return;
+
+            if (dialog.Controls.OfType<ListBox>().SingleOrDefault() is { } list)
+                list.SelectedItem = prompts == 0 ? "terrain" : "grass";
+            else if (Descendants(dialog).OfType<NumericUpDown>().FirstOrDefault(control => control.Name == "FrameColumn") is { } column)
+                column.Value = 1;
+            else
+            {
+                dialog.DialogResult = DialogResult.Cancel;
+                return;
+            }
+
+            prompts++;
+            dialog.AcceptButton!.PerformClick();
+        };
+        timer.Start();
+        var frame = Assert.IsType<TilesheetFrameDrag>(wrapped.Resolve(studio, new AuthoringResourceResolver(packages, reads.Observe)));
+        timer.Stop();
+        Assert.Equal(3, prompts);
+        Assert.Equal((address with { Member = "terrain" }, "grass", 1, 0), (frame.Address, frame.RegionName, frame.X, frame.Y));
+        reads.Verify();
+        File.AppendAllText(path, " ");
+        Assert.Throws<InvalidDataException>(() => wrapped.BeginRead());
     });
 
     [Theory]
@@ -535,7 +622,7 @@ public sealed partial class CompositionTests
     [InlineData(192)]
     public void FrameCoordinatePickerLayoutScalesWithoutClipping(int dpi) => RunSta(_ =>
     {
-        using var dialog = MainForm.CreateCoordinatePicker(dpi, 12, 8, out var column, out var row);
+        using var dialog = ResourceDragItemPicker.CreateCoordinatePicker(dpi, 12, 8, out var column, out var row);
         dialog.PerformLayout();
 
         var layout = Assert.Single(dialog.Controls.OfType<TableLayoutPanel>());

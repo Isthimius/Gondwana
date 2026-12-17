@@ -208,6 +208,7 @@ public sealed partial class SceneDocument
 
         var tile = new SceneLayerTileDefinition
         {
+            Id = layer.GetDefaultTileId(x, y),
             X = x,
             Y = y
         };
@@ -671,6 +672,14 @@ public sealed partial class SceneDocument
     private static SceneDefinition CopyForInsertion(SceneDefinition source)
     {
         var definition = SceneDefinitionSerializer.Instance.FromJson(SceneDefinitionSerializer.Instance.ToJson(source));
+
+        foreach (var layer in definition.Layers)
+        {
+            layer.TileIdSeed = Guid.NewGuid();
+
+            foreach (var tile in layer.Tiles)
+                tile.Id = layer.GetDefaultTileId(tile.X, tile.Y);
+        }
 
         foreach (var placement in definition.Layers.SelectMany(layer => layer.Sprites))
         {

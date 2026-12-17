@@ -23,11 +23,15 @@ public sealed class SceneLayerTileDefinition
     public int Y { get; set; }
 
     /// <summary>
-    /// Gets or sets the persistent tile identifier. Guid.Empty leaves the generated runtime ID unchanged.
+    /// Gets or sets the persistent tile identifier. New tiles receive an ID when created.
     /// </summary>
     [Category("Identity")]
-    [Description("Persistent tile ID. An empty ID lets the runtime generate one.")]
-    public Guid Id { get; set; }
+    [Description("Persistent ID of this tile placement.")]
+    public Guid Id
+    {
+        get => field;
+        set => field = value == Guid.Empty ? Guid.NewGuid() : value;
+    } = Guid.NewGuid();
 
     /// <summary>
     /// Gets or sets an optional logical nickname.

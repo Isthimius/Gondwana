@@ -59,6 +59,10 @@ public sealed class GodotSceneImportTests : IDisposable
         string scenePath = Path.Combine(request.OutputDirectory, name + ".gscn");
         var scene = SceneDefinitionSerializer.Instance.Load(scenePath);
         Assert.Empty(SceneDefinitionValidator.Validate(scene));
+        var tileIds = scene.Layers.SelectMany(layer => layer.Tiles).Select(tile => tile.Id).ToArray();
+        Assert.NotEmpty(tileIds);
+        Assert.All(tileIds, id => Assert.NotEqual(Guid.Empty, id));
+        Assert.Equal(tileIds.Length, tileIds.Distinct().Count());
         Assert.Equal(2, scene.Layers.Count);
         Assert.False(scene.Layers[0].Visible);
         Assert.True(scene.Layers[1].Visible);
@@ -117,6 +121,7 @@ public sealed class GodotSceneImportTests : IDisposable
             var layer = runtime.SceneLayers[1];
             Assert.Equal(ground.OriginPx, layer.OriginPx);
             Assert.Equal(animated.Frame.Tilesheet, layer[0, 0]!.CurrentFrame.Tilesheet.Name);
+            Assert.Equal(animated.Id, layer[0, 0]!.Id);
 
             Assert.Equal(
                 new Rectangle(
@@ -131,6 +136,12 @@ public sealed class GodotSceneImportTests : IDisposable
             var roundTrip = SceneDefinitionSerializer.Instance.FromScene(runtime);
             Assert.Equal(ground.OriginPx, roundTrip.Layers[1].OriginPx);
             Assert.Equal(ground.Tiles.Count, roundTrip.Layers[1].Tiles.Count(t => t.Frame is not null));
+
+            foreach (var tile in roundTrip.Layers[1].Tiles.Where(tile => tile.Frame is not null))
+            {
+                var original = Assert.Single(ground.Tiles, source => source.X == tile.X && source.Y == tile.Y);
+                Assert.Equal(original.Id, tile.Id);
+            }
         }
         finally
         {
@@ -146,8 +157,19 @@ public sealed class GodotSceneImportTests : IDisposable
         var overwritten = importer.Import(request with { Overwrite = true });
         Assert.True(overwritten.Analysis.CanImport);
 
+        var overwrittenScene = SceneDefinitionSerializer.Instance.Load(scenePath);
+        var overwrittenIds = overwrittenScene.Layers.SelectMany(layer => layer.Tiles)
+            .Select(tile => tile.Id).ToArray();
+
+        Assert.Equal(tileIds.Length, overwrittenIds.Length);
+        Assert.All(overwrittenIds, id => Assert.NotEqual(Guid.Empty, id));
+        Assert.Equal(overwrittenIds.Length, overwrittenIds.Distinct().Count());
+        Assert.Empty(tileIds.Intersect(overwrittenIds));
+
+        // Reimporting replaces tile identities, but GTS and GANI outputs remain deterministic.
         foreach (var (path, bytes) in before)
-            Assert.Equal(bytes, File.ReadAllBytes(path));
+            if (!path.EndsWith(".gscn", StringComparison.OrdinalIgnoreCase))
+                Assert.Equal(bytes, File.ReadAllBytes(path));
     }
 
     [Theory]
@@ -307,9 +329,16 @@ public sealed class GodotSceneImportTests : IDisposable
         Assert.Single(scene.Layers[0].Tiles);
         Assert.Equal(2, scene.Layers[1].Tiles.Count);
         Assert.Empty(scene.Layers[2].Tiles);
-        byte[] original = File.ReadAllBytes(output);
+        var originalIds = scene.Layers.SelectMany(layer => layer.Tiles).Select(tile => tile.Id).ToArray();
         Assert.True(importer.Import(request with { Overwrite = true }).Analysis.CanImport);
-        Assert.Equal(original, File.ReadAllBytes(output));
+        var reimported = SceneDefinitionSerializer.Instance.Load(output);
+        Assert.Equal(scene.Layers.Select(layer => layer.ID), reimported.Layers.Select(layer => layer.ID));
+        Assert.Equal(scene.Layers.Select(layer => layer.Tiles.Count), reimported.Layers.Select(layer => layer.Tiles.Count));
+
+        var reimportedIds = reimported.Layers.SelectMany(layer => layer.Tiles).Select(tile => tile.Id).ToArray();
+        Assert.All(reimportedIds, id => Assert.NotEqual(Guid.Empty, id));
+        Assert.Equal(reimportedIds.Length, reimportedIds.Distinct().Count());
+        Assert.Empty(originalIds.Intersect(reimportedIds));
     }
 
     /// <summary>

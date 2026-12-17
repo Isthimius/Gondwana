@@ -101,6 +101,15 @@ public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAut
         : base(typeof(T), address, address, initialStamp) { }
 
     internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp,
+        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember,
+        Func<IWin32Window, AuthoringResourceResolver, T?> selectPayload)
+        : this(address, initialStamp)
+    {
+        _selectMember = selectMember;
+        _select = selectPayload;
+    }
+
+    internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp,
         Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember, Func<ResourceAddress, T> payload)
         : base(typeof(T), address, address, initialStamp)
     {
@@ -121,6 +130,9 @@ public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAut
     {
         ArgumentNullException.ThrowIfNull(selectMember);
         _selectMember = selectMember;
+
+        if (typeof(T) == typeof(TilesheetFrameDrag) && address.Member is null)
+            WriteTilesheetTransfer(address, null);
     }
 
     /// <summary>Resolves just the logical definition member, without requesting a frame or other subresource.</summary>

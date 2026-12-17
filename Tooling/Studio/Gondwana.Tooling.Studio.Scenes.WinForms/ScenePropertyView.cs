@@ -62,10 +62,18 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
             if (tileLayer is not null && Name == nameof(SceneLayerTileDefinition.CollisionProfileName) && value is "")
                 value = null;
 
+            void Apply()
+            {
+                if (model is SceneLayerTileDefinition tile && tileLayer is not null)
+                    SceneDocument.ApplyTileEdit(tileLayer, tile, target => inner.SetValue(target, value));
+                else
+                    inner.SetValue(model, value);
+            }
+
             if (staged)
-                inner.SetValue(model, value);
+                Apply();
             else
-                document.Edit(model, "Change " + DisplayName, () => inner.SetValue(model, value));
+                document.Edit(model, "Change " + DisplayName, Apply);
         }
 
         public override bool CanResetValue(object component) => false;
