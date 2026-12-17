@@ -362,6 +362,7 @@ public sealed class GodotSceneImporter : ExternalAssetImporter
                     layer.Tiles.Add(
                         new()
                         {
+                            Id = Guid.NewGuid(),
                             X = cell.Position.X - minX,
                             Y = cell.Position.Y - minY,
                             Frame = tile.Frame,

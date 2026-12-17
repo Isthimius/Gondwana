@@ -284,6 +284,7 @@ public sealed class TiledMapImporter : ExternalAssetImporter
 
                     var tile = new SceneLayerTileDefinition
                     {
+                        Id = Guid.NewGuid(),
                         Transform = transform,
                         X = tileX,
                         Y = tileY,
