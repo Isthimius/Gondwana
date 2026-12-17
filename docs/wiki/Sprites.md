@@ -1,6 +1,6 @@
 A `Sprite` is Gondwana's engine-managed, movable visual actor.
 
-Sprites are attached to a single `SceneLayer`, positioned in that layer's grid coordinate space, rendered from a `Frame`, and automatically integrated with Gondwana's animation, movement, collision, depth-sorting, dirty-region, and serialization systems.
+Sprites are attached to a single `SceneLayer`, positioned in that layer's grid coordinate space, rendered from a `Frame`, and automatically integrated with Gondwana's animation, movement, collision, depth-sorting, and dirty-region systems. To save a sprite with its scene, [create it from a registered template](#saving-sprites-with-native-definitions).
 
 Use a sprite for things such as:
 
@@ -41,7 +41,7 @@ Sprites are not an ECS entity type, and they are not generic screen-space images
 
 ## The short version
 
-The usual sprite setup is:
+For a runtime-only sprite, create it directly from a frame.
 
 1. Load or obtain a `Tilesheet`.
 2. Select a `Frame` from it.
@@ -896,14 +896,31 @@ SpriteManager.Instance.Clear();
 
 ## Saving sprites with native definitions
 
-Save reusable defaults to GSPR and capture the scene to persist live placements.
+Every sprite placement in [[GSCN Files]] requires a `TemplateKey`. GSCN stores the sprite’s ID, nickname, position, and any overrides needed to reproduce its values relative to the template’s current defaults. It never stores a sprite configuration inline.
+
+Use this example **instead of** the direct creation example above. It assumes `actorLayer` belongs to `scene` and `standingFrame` is already loaded.
 
 ```csharp
+using System.Numerics;
+using Gondwana.Drawing.Sprites;
+using Gondwana.Drawing.Sprites.GSPR;
+using Gondwana.Scenes.GSCN;
+
+var manager = SpriteManager.Instance;
+var template = manager.CreateTemplate("Player");
+template.Frame = standingFrame;
+template.Visible = true;
 SpriteDefinitionSerializer.Instance.Save("content/player.gspr", template);
+
+var player = manager.CreateSprite(template, actorLayer, new Vector2(5, 3), "player");
+player.ZOrder = 10; // Override the drawing order for this placement.
+
 SceneDefinitionSerializer.Instance.Save("content/level.gscn", scene);
 ```
 
-Scene capture records each attached sprite's ID, nickname, position and representable configuration. A sprite with its original template still registered uses a template key plus the overrides needed to reproduce its values. Directly created sprites and sprites whose template was removed or replaced are captured inline.
+`CreateTemplate` registers the template immediately. Saving it to [[GSPR Files]] makes the defaults available for a later session. In that session, load the required artwork and animations, then register the template with `SpriteDefinitionSerializer.Instance.LoadTemplate("content/player.gspr", "Player")` before loading the scene.
+
+**Capture requires the original template object.** Both `FromScene(scene)` and `Save(path, scene)` throw `InvalidDataException` if any sprite being captured was created directly from a frame or if its template was removed or replaced. Registering another template with the same key does not reconnect existing sprites. The exception identifies the sprite and layer.
 
 Active movement, callbacks, elapsed animation time, and runtime metadata are transient.
 The application recreates gameplay behavior from its own rules and save model. See
