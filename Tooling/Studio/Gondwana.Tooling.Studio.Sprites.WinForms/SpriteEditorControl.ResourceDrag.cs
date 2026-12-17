@@ -549,11 +549,11 @@ public sealed partial class SpriteEditorControl
                AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [animation] });
     }
 
-    private static bool MatchesPreview(
+    private bool MatchesPreview(
         SpriteTilesheetSource cached,
         ResourceAddress address,
         TilesheetDefinition sheet) =>
-        cached.Image is not null && new ResourceAddress(cached.Resource, cached.Definition.Name) ==
+        cached.IsCurrent(_packages) && new ResourceAddress(cached.Resource, cached.Definition.Name) ==
         address with { FieldPath = null } &&
         TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached.Definition] }) ==
         TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [sheet] });
@@ -582,6 +582,8 @@ public sealed partial class SpriteEditorControl
 
         try
         {
+            ClearTemplatePreviewPlayback();
+            _animationBrowser.RefreshSources([]);
             ClearTilesheetBrowser();
 
             foreach (var source in previous)
@@ -625,8 +627,13 @@ public sealed partial class SpriteEditorControl
         }
 
         if (_animationTilesheets.Remove(animation.Key, out var previous))
+        {
+            ClearTemplatePreviewPlayback();
+            _animationBrowser.RefreshSources([]);
+
             foreach (var sheet in previous)
                 sheet.Dispose();
+        }
 
         _animationDefinitions.Add(animation);
         _animationResources[animation.Key] = resource;

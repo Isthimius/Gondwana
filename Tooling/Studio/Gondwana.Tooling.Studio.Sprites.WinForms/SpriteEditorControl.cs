@@ -69,8 +69,11 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     private readonly List<string> _animationFrameWarnings = [];
 
     /// <summary>Whether all declared authoring sources loaded without warnings or errors.</summary>
-    public bool SourcesLoadedSuccessfully => _sourceLoadWarnings.Count == 0 && _sourceWarnings.Count == 0 &&
-                                             _animationFrameWarnings.Count == 0;
+    public bool SourcesLoadedSuccessfully =>
+        _sourceLoadWarnings.Count == 0 && _sourceWarnings.Count == 0 && _animationFrameWarnings.Count == 0 &&
+        !_sources.Any(sheet => sheet.ImageLoadFailed) &&
+        !_animationTilesheets.Values.Any(sheets => sheets.Any(sheet => sheet.ImageLoadFailed)) &&
+        !_machineSheets.Values.Any(sheets => sheets.Any(sheet => sheet.ImageLoadFailed));
 
     private readonly HashSet<string> _loadedAnimationPaths = new(StringComparer.OrdinalIgnoreCase);
 
@@ -145,12 +148,10 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     }
 
     /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
-    /// <remarks>The host owns invalidation of a supplied catalog. Does not save or change the authoring document.</remarks>
+    /// <remarks>Also clears a supplied package cache to retry failed reads and same-stamp replacements.</remarks>
     public void ReloadSources()
     {
-        if (_ownsPackages)
-            _packages.Clear();
-
+        _packages.Clear();
         RefreshSelectedDefinition(reload: true);
     }
 
