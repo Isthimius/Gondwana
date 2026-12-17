@@ -56,7 +56,7 @@ internal static class BuiltInEditors
             PackedLocation = () => model.PackedLocation,
             SerializePacked = model.SerializePacked,
             AcceptPackedSave = model.AcceptPackedSave,
-            Dirty = () => model.IsDirty || editor.HasPendingEdits,
+            Dirty = () => DefinitionSave.IsDirty(model, editor),
             CommitEdits = editor.CommitEdits,
             Validate = editor.UpdateValidation,
             CommitForSave = editor.CommitForSave,

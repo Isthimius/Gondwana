@@ -153,7 +153,7 @@ public sealed class EditorSourceMonitorController : IDisposable
         internal readonly Dictionary<AssetLocation, DocumentSourceMonitor.Registration> _sources = new(
             DocumentSourceDependencies.Comparer);
 
-        private readonly Dictionary<AssetLocation, DocumentSourceVersion> _dependencies =
+        private Dictionary<AssetLocation, DocumentSourceVersion> _dependencies =
             new(DocumentSourceDependencies.Comparer);
 
         private readonly Dictionary<string, string> _passwords = new(StringComparer.OrdinalIgnoreCase);
@@ -213,10 +213,8 @@ public sealed class EditorSourceMonitorController : IDisposable
 
                     if (!_disposed)
                     {
-                        var signature = _adapter.SourceReferenceSignature?.Invoke();
-
-                        if (signature is not null && signature == _registeredSourceSignature &&
-                            !ContentStale && !PreviewStale)
+                        if (SourceInventory.IsCurrent(_registeredSourceSignature, _adapter.SourceReferenceSignature,
+                                ContentStale, PreviewStale))
                             return;
 
                         Reconcile();
@@ -278,37 +276,9 @@ public sealed class EditorSourceMonitorController : IDisposable
 
             _registeredSourceSignature = null;
             _monitorProblem = null;
-            bool complete = true;
-            var found = new HashSet<AssetLocation>(DocumentSourceDependencies.Comparer);
-            var versions = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentSourceDependencies.Comparer);
-
-            try
-            {
-                _ = DocumentSourceDependencies.Discover(
-                    _adapter.ReferenceOwner(),
-                    _adapter.Roots(),
-                    _adapter.Archive,
-                    Password,
-                    versions,
-                    found).ToArray();
-            }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
-                                           or InvalidOperationException or
-                                           NullReferenceException or Newtonsoft.Json.JsonException)
-            {
-                complete = false;
-                found.UnionWith(_dependencies.Keys);
-            }
-
-            foreach (var obsolete in _dependencies.Keys.Except(found, DocumentSourceDependencies.Comparer).ToArray())
-                _dependencies.Remove(obsolete);
-
-            foreach (var source in found)
-                if (!_dependencies.ContainsKey(source))
-                    _dependencies.Add(
-                        source,
-                        versions.GetValueOrDefault(source) ??
-                        DocumentSourceVersion.Read(source, Password(source.Path)));
+            var inventory = SourceInventory.Read(_adapter.ReferenceOwner, _adapter.Roots, _adapter.Archive,
+                Password, _dependencies, _dependencies.Keys);
+            _dependencies = inventory.Versions;
 
             var generation = ++_generation;
 
@@ -320,15 +290,7 @@ public sealed class EditorSourceMonitorController : IDisposable
             if (!_owner.Enabled)
                 return;
 
-            if (_adapter.Location() is { } primary && _adapter.Accepted() is { } accepted)
-                Register(primary, accepted, DocumentSourceRole.Primary);
-
-            foreach (var (location, version) in _dependencies)
-                if (!_sources.ContainsKey(location))
-                    Register(location, version, DocumentSourceRole.Dependency);
-
-            if (complete && _dependencies.Keys.All(_sources.ContainsKey) &&
-                (_adapter.Location() is not { } owner || _sources.ContainsKey(owner)))
+            if (inventory.Register(_adapter.Location(), _adapter.Accepted(), _sources, Register))
                 _registeredSourceSignature = _adapter.SourceReferenceSignature?.Invoke();
 
             if (ContentStale && _adapter.Location() is { } currentLocation && _adapter.Accepted() is { } baseline &&
@@ -373,7 +335,7 @@ public sealed class EditorSourceMonitorController : IDisposable
         {
             if (change.Role == DocumentSourceRole.Primary)
                 _conflict.Observe(change, _adapter.Accepted());
-            else if (change.Kind != DocumentSourceChangeKind.ContainerChanged && change.Current != change.Accepted)
+            else if (SourceInventory.ChangesPreview(change))
                 PreviewStale = true;
 
             _adapter.Invalidate(change.Location.Path);

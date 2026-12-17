@@ -161,7 +161,7 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
             refreshView?.Invoke();
             refreshDirectory();
             report($"Saved: {plan.Destination}");
-            return !model.IsDirty && !editor.HasPendingEdits;
+            return !DefinitionSave.IsDirty(model, editor);
         }
         catch (InvalidDataException ex)
         {

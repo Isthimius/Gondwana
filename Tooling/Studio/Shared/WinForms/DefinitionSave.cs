@@ -1,11 +1,15 @@
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Editing;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
 /// <summary>Rules shared by definition hosts. Dialogs, archive locking and tab ownership stay with the host.</summary>
 internal sealed record DefinitionSave(string Destination, bool AllowInvalid, Action<string> CheckOwner)
 {
+    internal static bool IsDirty<T>(IDefinitionDocument<T> model, IDefinitionEditor<T> editor) where T : class =>
+        model.IsDirty || editor.HasPendingEdits;
+
     internal static bool Commit(
         (bool Committed, Exception? Error, string? Pane) result,
         Action<Exception, string?> report,

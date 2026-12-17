@@ -37,17 +37,15 @@ public sealed partial class MainForm
         Dictionary<string, string?> Credentials);
 
     private sealed record PreparedSourceRegistrations(
-        bool Complete,
-        AssetLocation[] Dependencies,
-        Dictionary<AssetLocation, DocumentSourceVersion> Versions,
+        SourceInventory Inventory,
         HashSet<AssetLocation> Watchable,
         bool PrimaryReverted);
 
     internal int SourceRegistrationCount => _documents.Sum(d => d.Document.Sources.Count) + _dependencySources.Count;
 
     private static bool SourcesAreCurrent(StudioDocument model) =>
-        !model.ContentStale && !model.PreviewStale && model.RegisteredSourceSignature is { } registered &&
-        model.SourceSignature?.Invoke() == registered;
+        SourceInventory.IsCurrent(model.RegisteredSourceSignature, model.SourceSignature,
+            model.ContentStale, model.PreviewStale);
 
     private void SourcesChanged(object? sender, EventArgs e)
     {
@@ -106,7 +104,7 @@ public sealed partial class MainForm
 
             signature = model.SourceSignature?.Invoke();
         }
-        catch (Exception ex) when (IsSourceDiscoveryError(ex))
+        catch (Exception ex) when (SourceInventory.IsDiscoveryError(ex))
         {
             complete = false;
         }
@@ -135,50 +133,14 @@ public sealed partial class MainForm
         SourceRegistrationCapture captured,
         CancellationToken token)
     {
-        token.ThrowIfCancellationRequested();
-        bool complete = captured.Complete;
-        var discovered = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentLocationComparer.Instance);
-        var observed = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
-
-        try
-        {
-            if (complete)
-            {
-                foreach (var dependency in DocumentSourceDependencies.Discover(
-                             captured.Owner,
-                             captured.Roots,
-                             captured.ArchiveOwner,
-                             path => captured.Credentials.GetValueOrDefault(path),
-                             discovered,
-                             observed))
-                {
-                    token.ThrowIfCancellationRequested();
-                }
-            }
-        }
-        catch (Exception ex) when (IsSourceDiscoveryError(ex))
-        {
-            complete = false;
-        }
-
-        if (!complete)
-        {
-            // Keep prior transitive subscriptions and references yielded before a malformed
-            // member or unavailable archive interrupted discovery, including on first open.
-            observed.UnionWith(captured.PreviousDependencies);
-        }
-
-        var dependencies = observed.ToArray();
-        var versions = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentLocationComparer.Instance);
+        var inventory = SourceInventory.Read(() => captured.Owner, () => captured.Roots, captured.ArchiveOwner,
+            path => captured.Credentials.GetValueOrDefault(path), captured.Previous, captured.PreviousDependencies,
+            captured.RefreshedPreviews, captured.Complete, token);
         var watchable = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
 
-        foreach (var dependency in dependencies)
+        foreach (var dependency in inventory.Versions.Keys)
         {
             token.ThrowIfCancellationRequested();
-            versions[dependency] = captured.RefreshedPreviews?.GetValueOrDefault(dependency)
-                ?? captured.Previous.GetValueOrDefault(dependency)
-                ?? discovered.GetValueOrDefault(dependency)
-                ?? DocumentSourceVersion.Read(dependency, captured.Credentials.GetValueOrDefault(dependency.Path));
 
             if (Directory.Exists(Path.GetDirectoryName(dependency.Path)))
                 watchable.Add(dependency);
@@ -198,11 +160,8 @@ public sealed partial class MainForm
         }
 
         token.ThrowIfCancellationRequested();
-        return new(complete, dependencies, versions, watchable, primaryReverted);
+        return new(inventory, watchable, primaryReverted);
     }
-
-    private static bool IsSourceDiscoveryError(Exception ex) => ex is IOException or InvalidDataException
-        or ArgumentException or InvalidOperationException or NullReferenceException or Newtonsoft.Json.JsonException;
 
     private void RefreshSourceRegistrations(
         StudioDockDocument tab,
@@ -283,26 +242,9 @@ public sealed partial class MainForm
             registration.Dispose();
 
         model.Sources.Clear();
-        var primary = captured.Primary;
-
-        if (primary is not null && captured.AcceptedSource is { } accepted)
-            Register(primary, accepted, DocumentSourceRole.Primary);
-
         model.DependencyArchives.Clear();
 
-        foreach (var dependency in prepared.Dependencies)
-        {
-            if (model.Sources.ContainsKey(dependency))
-                continue;
-
-            if (dependency.AssetEntryName is not null)
-                model.DependencyArchives.Add(dependency.Path);
-
-            Register(dependency, prepared.Versions[dependency], DocumentSourceRole.Dependency);
-        }
-
-        if (prepared.Complete && prepared.Dependencies.All(model.Sources.ContainsKey) &&
-            (primary is null || model.Sources.ContainsKey(primary)))
+        if (prepared.Inventory.Register(captured.Primary, captured.AcceptedSource, model.Sources, Register))
             model.RegisteredSourceSignature = captured.SourceSignature;
 
         // A recreated registration starts at the accepted bytes, so it will not emit
@@ -315,6 +257,9 @@ public sealed partial class MainForm
 
         void Register(AssetLocation location, DocumentSourceVersion version, DocumentSourceRole role)
         {
+            if (role == DocumentSourceRole.Dependency && location.AssetEntryName is not null)
+                model.DependencyArchives.Add(location.Path);
+
             // Missing parent directories cannot be watched. A later edit/Refresh retries them.
             if (!prepared.Watchable.Contains(location))
                 return;
@@ -368,7 +313,7 @@ public sealed partial class MainForm
             else
                 model.Conflict.Observe(change, accepted);
         }
-        else if (change.Kind != DocumentSourceChangeKind.ContainerChanged && change.Current != change.Accepted)
+        else if (SourceInventory.ChangesPreview(change))
             model.PreviewStale = true;
 
         _packages.Invalidate(change.Location.Path);

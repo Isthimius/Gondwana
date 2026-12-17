@@ -23,7 +23,7 @@ internal static class DefinitionMonitoring
             ReferenceOwner = Owner,
             SourceReferenceSignature = model.SourceReferenceSignature,
             Accepted = () => model.SourceVersion,
-            Dirty = () => model.IsDirty || editor.HasPendingEdits,
+            Dirty = () => DefinitionSave.IsDirty(model, editor),
             Commit = editor.CommitEdits,
             Password = editor.Packages.CachedPassword,
             Invalidate = editor.Packages.Invalidate,
