@@ -263,10 +263,17 @@ public sealed partial class CompositionTests
         editor.WorkspaceChanged();
         Assert.Equal(accepted, tab.Document.ArchiveHash);
         editor.ApplyImport(HistoryImport(editor, root));
-        var errors = new List<Exception>();
-        studio.ReportError = errors.Add;
+        int prompts = 0;
+        studio.AskSourceConflict = _ =>
+        {
+            prompts++;
+            return MainForm.SourceConflictChoice.KeepEdits;
+        };
+
         Assert.False(AwaitUi(studio.SaveDocument(tab)));
-        Assert.Single(errors);
+        Application.DoEvents();
+        Assert.Equal(1, prompts);
+        Assert.True(tab.Document.ContentStale);
         Assert.True(tab.Document.Dirty());
         Assert.Equal(external, File.ReadAllBytes(path));
     });
