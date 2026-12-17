@@ -1,5 +1,13 @@
 var NAVTREEINDEX25 =
 {
+"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a5e0c02ee93ea639e43a927451d6120f3":[1,0,0,17,9,0],
+"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a80711996dbba51e763fff814d81d4759":[0,0,0,20,9,1],
+"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a80711996dbba51e763fff814d81d4759":[1,0,0,17,9,1],
+"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a853b29ccd669cf639794b7171be947d8":[0,0,0,20,9,3],
+"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a853b29ccd669cf639794b7171be947d8":[1,0,0,17,9,3],
+"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#aaf2a152b07c07cfae949721de0dc785e":[0,0,0,20,9,2],
+"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#aaf2a152b07c07cfae949721de0dc785e":[1,0,0,17,9,2],
+"classGondwana_1_1Widgets_1_1WidgetBase.html":[0,0,0,20,10],
 "classGondwana_1_1Widgets_1_1WidgetBase.html":[1,0,0,17,10],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a0e399de16422cd79a00116b964ff5841":[0,0,0,20,10,21],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a0e399de16422cd79a00116b964ff5841":[1,0,0,17,10,21],
@@ -241,13 +249,5 @@ var NAVTREEINDEX25 =
 "classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a096e836807fa848e6cc7727fd96dc15b":[1,0,0,18,0,2,2],
 "classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a2e530bb0d0ae1e78b57434fdf9d49506":[0,0,0,21,0,2,0],
 "classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a2e530bb0d0ae1e78b57434fdf9d49506":[1,0,0,18,0,2,0],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a4fc985c76ece2a9ec3a6e3eb3bdccbe8":[0,0,0,21,0,2,1],
-"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a4fc985c76ece2a9ec3a6e3eb3bdccbe8":[1,0,0,18,0,2,1],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html":[0,0,0,21,1,0,0,0],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html":[1,0,0,18,1,0,0,0],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a146f581f289ea39a6b0cbfc20d8c1bb2":[0,0,0,21,1,0,0,0,2],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a146f581f289ea39a6b0cbfc20d8c1bb2":[1,0,0,18,1,0,0,0,2],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a6657acaacc48da5a696a4b105c375e17":[0,0,0,21,1,0,0,0,6],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a6657acaacc48da5a696a4b105c375e17":[1,0,0,18,1,0,0,0,6],
-"classGondwana_1_1WinForms_1_1Input_1_1Gamepad_1_1XInput_1_1XInputGamepadAdapter.html#a665beec20834cdc0c4db68619e214e7b":[0,0,0,21,1,0,0,0,0]
+"classGondwana_1_1WinForms_1_1Hosting_1_1WinFormsGpuGameHost.html#a4fc985c76ece2a9ec3a6e3eb3bdccbe8":[0,0,0,21,0,2,1]
 };

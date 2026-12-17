@@ -1,5 +1,13 @@
 var NAVTREEINDEX24 =
 {
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a33876c459adcca0030fcc94723ebc193":[1,0,0,17,4,4,11],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a540293131a1df1101d0b77c09fddb31b":[0,0,0,20,4,4,3],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a540293131a1df1101d0b77c09fddb31b":[1,0,0,17,4,4,3],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a54babfe00165c95be7560406cd292f23":[0,0,0,20,4,4,10],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a54babfe00165c95be7560406cd292f23":[1,0,0,17,4,4,10],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a5de451c14449b288cb361359d054506b":[0,0,0,20,4,4,9],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a5de451c14449b288cb361359d054506b":[1,0,0,17,4,4,9],
+"classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a91e1c64bd2a1cb7c19158a632d6199f1":[0,0,0,20,4,4,5],
 "classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#a91e1c64bd2a1cb7c19158a632d6199f1":[1,0,0,17,4,4,5],
 "classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#abce6bb9f177fd48060e7c24fc6d975f2":[0,0,0,20,4,4,1],
 "classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html#abce6bb9f177fd48060e7c24fc6d975f2":[1,0,0,17,4,4,1],
@@ -241,13 +249,5 @@ var NAVTREEINDEX24 =
 "classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html":[1,0,0,17,9],
 "classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a48727626be5e54bb54a69a901ad82786":[0,0,0,20,9,4],
 "classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a48727626be5e54bb54a69a901ad82786":[1,0,0,17,9,4],
-"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a5e0c02ee93ea639e43a927451d6120f3":[0,0,0,20,9,0],
-"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a5e0c02ee93ea639e43a927451d6120f3":[1,0,0,17,9,0],
-"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a80711996dbba51e763fff814d81d4759":[0,0,0,20,9,1],
-"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a80711996dbba51e763fff814d81d4759":[1,0,0,17,9,1],
-"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a853b29ccd669cf639794b7171be947d8":[0,0,0,20,9,3],
-"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a853b29ccd669cf639794b7171be947d8":[1,0,0,17,9,3],
-"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#aaf2a152b07c07cfae949721de0dc785e":[0,0,0,20,9,2],
-"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#aaf2a152b07c07cfae949721de0dc785e":[1,0,0,17,9,2],
-"classGondwana_1_1Widgets_1_1WidgetBase.html":[0,0,0,20,10]
+"classGondwana_1_1Widgets_1_1PrimaryPointerActionEventArgs.html#a5e0c02ee93ea639e43a927451d6120f3":[0,0,0,20,9,0]
 };

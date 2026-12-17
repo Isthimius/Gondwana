@@ -108,8 +108,8 @@ Properties</h2></td></tr>
 <tr class="memdesc:ab4902f66ddbdb163b165d6bf326a027e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the zero-based tile column.  <br /></td></tr>
 <tr class="memitem:a4027825d7b447fd069bf8c7dec84211b" id="r_a4027825d7b447fd069bf8c7dec84211b"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4027825d7b447fd069bf8c7dec84211b">Y</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a4027825d7b447fd069bf8c7dec84211b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the zero-based tile row.  <br /></td></tr>
-<tr class="memitem:a0285a841c205bc0e66e54aa1af828e0d" id="r_a0285a841c205bc0e66e54aa1af828e0d"><td class="memItemLeft" align="right" valign="top">Guid&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0285a841c205bc0e66e54aa1af828e0d">Id</a><code> [get, set]</code></td></tr>
-<tr class="memdesc:a0285a841c205bc0e66e54aa1af828e0d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the persistent tile identifier. Guid.Empty leaves the generated runtime ID unchanged.  <br /></td></tr>
+<tr class="memitem:a0285a841c205bc0e66e54aa1af828e0d" id="r_a0285a841c205bc0e66e54aa1af828e0d"><td class="memItemLeft" align="right" valign="top">Guid&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0285a841c205bc0e66e54aa1af828e0d">Id</a> = Guid.NewGuid()<code> [get, set]</code></td></tr>
+<tr class="memdesc:a0285a841c205bc0e66e54aa1af828e0d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the persistent tile identifier. New tiles receive an ID when created.  <br /></td></tr>
 <tr class="memitem:a6515d7a81e146b837239874bd85e9ce1" id="r_a6515d7a81e146b837239874bd85e9ce1"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6515d7a81e146b837239874bd85e9ce1">Nickname</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a6515d7a81e146b837239874bd85e9ce1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets an optional logical nickname.  <br /></td></tr>
 <tr class="memitem:a971ad9ea6e925ec72023a7688d6856b7" id="r_a971ad9ea6e925ec72023a7688d6856b7"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a971ad9ea6e925ec72023a7688d6856b7">Visible</a> = true<code> [get, set]</code></td></tr>
@@ -164,7 +164,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the tile collision adjustment. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00099">99</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00103">103</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -190,7 +190,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether frame changes update collision adjustment. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00092">92</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00096">96</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -216,7 +216,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the logical GANI/cycle key assigned to this tile, or null when no animation is assigned. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00071">71</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00075">75</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -242,7 +242,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the named scene collision profile assigned to the tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00120">120</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00124">124</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -268,7 +268,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the tile collision behavior. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00106">106</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00110">110</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -294,7 +294,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether frame changes update collision type. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00113">113</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00117">117</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -320,7 +320,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether an animator should exist for this tile even when no animation is assigned. An <a class="el" href="#a829b7e9db1cf07e53cc247406df54308" title="Gets or sets the logical GANI/cycle key assigned to this tile, or null when no animation is assigned.">AnimationKey</a> also causes an animator to be materialized. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00064">64</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00068">68</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -346,7 +346,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether fog affects the tile. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00085">85</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00089">89</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -372,7 +372,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the lightweight tilesheet frame reference, or null for an unassigned frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00056">56</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00060">60</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -386,7 +386,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">Guid Gondwana.Scenes.GSCN.SceneLayerTileDefinition.Id</td>
+          <td class="memname">Guid Gondwana.Scenes.GSCN.SceneLayerTileDefinition.Id = Guid.NewGuid()</td>
         </tr>
       </table>
   </td>
@@ -396,7 +396,7 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets or sets the persistent tile identifier. Guid.Empty leaves the generated runtime ID unchanged. </p>
+<p>Gets or sets the persistent tile identifier. New tiles receive an ID when created. </p>
 
 <p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00030">30</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
@@ -424,7 +424,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets an optional logical nickname. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00037">37</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00041">41</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -450,7 +450,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether the assigned animation should begin playing when the scene is materialized. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00078">78</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00082">82</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -476,7 +476,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the placement orientation; omitted values preserve original artwork. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00049">49</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00053">53</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -502,7 +502,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether the tile is visible. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00044">44</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerTileDefinition_8cs_source.html#l00048">48</a> of file <a class="el" href="SceneLayerTileDefinition_8cs_source.html">SceneLayerTileDefinition.cs</a>.</p>
 
 </div>
 </div>

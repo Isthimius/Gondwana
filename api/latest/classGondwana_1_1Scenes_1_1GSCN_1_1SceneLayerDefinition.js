@@ -1,5 +1,6 @@
 var classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition =
 [
+    [ "GetDefaultTileId", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a0365752f0a18779532066dc7933c8bf0", null ],
     [ "Columns", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ac96d2e955671acfc5e098ba2dce6f289", null ],
     [ "CoordinateSystemType", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#adf9ff067b5d01b47921e968500712991", null ],
     [ "DefaultTileCollisionProfile", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a86499298c2416fa0377452ee37218f09", null ],
@@ -11,6 +12,7 @@ var classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition =
     [ "ShowGridLines", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a3acbeb0b8d5f4e88bf3ee7a9d6deb767", null ],
     [ "Sprites", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a90ca1ffc136bb874c3e4be177c2eaf08", null ],
     [ "TileHeight", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ab1e6e79dc0a65a61a220873e7f00574a", null ],
+    [ "TileIdSeed", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ab10a308552020d45c986e8438509a08f", null ],
     [ "Tiles", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ab6c27a157d8acd65be6b8a5c88439bbf", null ],
     [ "TileWidth", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a178996ea58e0138bc54759f0e675bd1b", null ],
     [ "Visible", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#ac49cf5e4e22ccd3e6cfcf1efaeeb818f", null ],

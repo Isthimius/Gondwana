@@ -102,10 +102,17 @@ $(function(){initNavTree('classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinitio
 <p>Defines one layer in a <a class="el" href="namespaceGondwana_1_1Scenes_1_1GSCN.html">GSCN</a> scene.  
  <a href="#details">More...</a></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Member Functions</h2></td></tr>
+<tr class="memitem:a0365752f0a18779532066dc7933c8bf0" id="r_a0365752f0a18779532066dc7933c8bf0"><td class="memItemLeft" align="right" valign="top">Guid&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0365752f0a18779532066dc7933c8bf0">GetDefaultTileId</a> (int x, int y)</td></tr>
+<tr class="memdesc:a0365752f0a18779532066dc7933c8bf0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the stable ID of an implicit cell, independent of the layer name and dimensions.  <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:a7885d03f4df641773d2f65d91cdba48b" id="r_a7885d03f4df641773d2f65d91cdba48b"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7885d03f4df641773d2f65d91cdba48b">ID</a> = string.Empty<code> [get, set]</code></td></tr>
 <tr class="memdesc:a7885d03f4df641773d2f65d91cdba48b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the stable layer identifier. An empty value generates a new ID when materialized.  <br /></td></tr>
+<tr class="memitem:ab10a308552020d45c986e8438509a08f" id="r_ab10a308552020d45c986e8438509a08f"><td class="memItemLeft" align="right" valign="top">Guid&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab10a308552020d45c986e8438509a08f">TileIdSeed</a> = Guid.NewGuid()<code> [get, set]</code></td></tr>
+<tr class="memdesc:ab10a308552020d45c986e8438509a08f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Persistent namespace for the identities of cells without explicit tile records.  <br /></td></tr>
 <tr class="memitem:adf9ff067b5d01b47921e968500712991" id="r_adf9ff067b5d01b47921e968500712991"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#ab877f6c99482c3923c816533c12f9ab3">CoordinateSystemTypes</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adf9ff067b5d01b47921e968500712991">CoordinateSystemType</a> = CoordinateSystemTypes.Orthogonal<code> [get, set]</code></td></tr>
 <tr class="memdesc:adf9ff067b5d01b47921e968500712991"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the coordinate system used by the layer.  <br /></td></tr>
 <tr class="memitem:ac96d2e955671acfc5e098ba2dce6f289" id="r_ac96d2e955671acfc5e098ba2dce6f289"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac96d2e955671acfc5e098ba2dce6f289">Columns</a><code> [get, set]</code></td></tr>
@@ -142,8 +149,32 @@ Properties</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Defines one layer in a <a class="el" href="namespaceGondwana_1_1Scenes_1_1GSCN.html">GSCN</a> scene. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00011">11</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
-</div><a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00012">12</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a0365752f0a18779532066dc7933c8bf0" name="a0365752f0a18779532066dc7933c8bf0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0365752f0a18779532066dc7933c8bf0">&#9670;&#160;</a></span>GetDefaultTileId()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">Guid Gondwana.Scenes.GSCN.SceneLayerDefinition.GetDefaultTileId </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>y</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Gets the stable ID of an implicit cell, independent of the layer name and dimensions. </p>
+
+</div>
+</div>
+<a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
 <a id="ac96d2e955671acfc5e098ba2dce6f289" name="ac96d2e955671acfc5e098ba2dce6f289"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac96d2e955671acfc5e098ba2dce6f289">&#9670;&#160;</a></span>Columns</h2>
 
@@ -166,7 +197,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the number of tile columns. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00033">33</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00055">55</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -192,7 +223,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the coordinate system used by the layer. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00026">26</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00048">48</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -218,7 +249,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the collision profile assigned to fixed tiles by default. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00121">121</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00143">143</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -244,7 +275,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the stable layer identifier. An empty value generates a new ID when materialized. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00018">18</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00019">19</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -270,7 +301,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the world-space origin of tile (0,0). </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00114">114</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00136">136</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -296,7 +327,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the parallax factor. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00069">69</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00091">91</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -322,7 +353,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the number of tile rows. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00040">40</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00062">62</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -348,7 +379,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether collision boxes are shown. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00106">106</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00128">128</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -374,7 +405,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether grid lines are shown. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00098">98</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00120">120</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -400,7 +431,7 @@ Properties</h2></td></tr>
 
 <p>Initial sprite placements in authored creation order. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00132">132</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00154">154</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -426,7 +457,33 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the rendered tile height in pixels. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00054">54</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00076">76</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="ab10a308552020d45c986e8438509a08f" name="ab10a308552020d45c986e8438509a08f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab10a308552020d45c986e8438509a08f">&#9670;&#160;</a></span>TileIdSeed</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Guid Gondwana.Scenes.GSCN.SceneLayerDefinition.TileIdSeed = Guid.NewGuid()</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Persistent namespace for the identities of cells without explicit tile records. </p>
+
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00023">23</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -452,7 +509,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets tile entries. <a class="el" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html">Coordinates</a> identify the target cell; omitted cells remain default tiles. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00128">128</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00150">150</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -478,7 +535,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the rendered tile width in pixels. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00047">47</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00069">69</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -504,7 +561,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether the layer is visible. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00077">77</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00099">99</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -530,7 +587,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether the layer wraps horizontally. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00084">84</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00106">106</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -556,7 +613,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether the layer wraps vertically. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00091">91</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00113">113</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -582,7 +639,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the layer render order. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00061">61</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneLayerDefinition_8cs_source.html#l00083">83</a> of file <a class="el" href="SceneLayerDefinition_8cs_source.html">SceneLayerDefinition.cs</a>.</p>
 
 </div>
 </div>
