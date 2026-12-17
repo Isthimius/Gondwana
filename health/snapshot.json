@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-16T23:40:12+00:00",
+  "collected_at": "2026-12-17T00:47:37+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -881,12 +881,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "passed",
           "count": 1,
@@ -1058,6 +1052,12 @@
           "date": "2026-12-16",
           "status": "passed",
           "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -1250,12 +1250,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "passed",
           "count": 1,
@@ -1427,6 +1421,12 @@
           "date": "2026-12-16",
           "status": "passed",
           "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -1776,12 +1776,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -1951,6 +1945,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -2091,12 +2091,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -2266,6 +2260,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -2382,12 +2382,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -2557,6 +2551,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -3272,12 +3272,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -3450,6 +3444,12 @@
           "status": "passed",
           "count": 1,
           "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": [
@@ -3478,12 +3478,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -3653,6 +3647,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -3674,12 +3674,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -3849,6 +3843,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -3870,12 +3870,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -4045,6 +4039,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -4066,12 +4066,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -4241,6 +4235,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -4262,12 +4262,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -4437,6 +4431,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -4778,12 +4778,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -4956,6 +4950,12 @@
           "status": "passed",
           "count": 1,
           "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -5122,12 +5122,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
         {
           "date": "2026-11-18",
           "status": "no-run",
@@ -5301,6 +5295,12 @@
           "status": "passed",
           "count": 1,
           "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -5413,12 +5413,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
         {
           "date": "2026-11-18",
           "status": "no-run",
@@ -5592,6 +5586,12 @@
           "status": "passed",
           "count": 1,
           "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -5735,12 +5735,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -5910,6 +5904,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -6052,12 +6052,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -6230,6 +6224,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -6243,33 +6243,33 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 49923392009,
+        "id": 49934042155,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-16T22:41:07Z",
-        "updated_at": "2026-12-16T22:41:54Z",
-        "sha": "4e863a3f34b5",
-        "duration_seconds": 47,
+        "created_at": "2026-12-16T23:41:32Z",
+        "updated_at": "2026-12-16T23:42:23Z",
+        "sha": "93ff0eb2e059",
+        "duration_seconds": 51,
         "status": "passed",
         "jobs": [
           {
-            "id": 153867738705,
+            "id": 153904805758,
             "name": "build",
             "status": "passed",
-            "check_id": 153867738705,
-            "duration_seconds": 18,
+            "check_id": 153904805758,
+            "duration_seconds": 24,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 2
               },
               {
                 "name": "Checkout",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 7
+                "duration_seconds": 9
               },
               {
                 "name": "Upload artifact",
@@ -6292,11 +6292,11 @@
             ]
           },
           {
-            "id": 153867980344,
+            "id": 153905073500,
             "name": "deploy",
             "status": "passed",
-            "check_id": 153867980344,
-            "duration_seconds": 17,
+            "check_id": 153905073500,
+            "duration_seconds": 16,
             "steps": [
               {
                 "name": "Set up job",
@@ -6308,7 +6308,7 @@
                 "name": "Deploy to GitHub Pages",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 15
+                "duration_seconds": 13
               },
               {
                 "name": "Complete job",
@@ -6319,11 +6319,11 @@
             ]
           },
           {
-            "id": 153867980551,
+            "id": 153905073604,
             "name": "report-build-status",
             "status": "passed",
-            "check_id": 153867980551,
-            "duration_seconds": 8,
+            "check_id": 153905073604,
+            "duration_seconds": 4,
             "steps": [
               {
                 "name": "Set up job",
@@ -6335,7 +6335,7 @@
                 "name": "Report Build Status",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 4
+                "duration_seconds": 0
               },
               {
                 "name": "Complete job",
@@ -6350,7 +6350,7 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 153867738705,
+              "id": 153904805758,
               "annotations_complete": true,
               "warning_annotations": 1,
               "failure_annotations": 0,
@@ -6375,7 +6375,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 153867980344,
+              "id": 153905073500,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6387,7 +6387,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 153867980551,
+              "id": 153905073604,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6416,23 +6416,17 @@
         }
       },
       "last_success": {
-        "id": 49923392009,
+        "id": 49934042155,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-16T22:41:07Z",
-        "updated_at": "2026-12-16T22:41:54Z",
-        "sha": "4e863a3f34b5",
-        "duration_seconds": 47
+        "created_at": "2026-12-16T23:41:32Z",
+        "updated_at": "2026-12-16T23:42:23Z",
+        "sha": "93ff0eb2e059",
+        "duration_seconds": 51
       },
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-17",
-          "status": "unknown",
-          "count": 0,
-          "partial": true
-        },
         {
           "date": "2026-11-18",
           "status": "unknown",
@@ -6532,7 +6526,7 @@
         {
           "date": "2026-12-04",
           "status": "warning",
-          "count": 10,
+          "count": 8,
           "partial": true
         },
         {
@@ -6604,11 +6598,26 @@
         {
           "date": "2026-12-16",
           "status": "warning",
-          "count": 62,
+          "count": 64,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
       "recent_failures": [
+        {
+          "id": 49934041337,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-16T23:41:32Z",
+          "updated_at": "2026-12-16T23:41:34Z",
+          "sha": "93ff0eb2e059",
+          "duration_seconds": 2
+        },
         {
           "id": 49923391598,
           "attempt": 1,
@@ -6626,15 +6635,6 @@
           "updated_at": "2026-12-16T21:41:24Z",
           "sha": "c910efda036a",
           "duration_seconds": 3
-        },
-        {
-          "id": 49899897895,
-          "attempt": 1,
-          "event": "dynamic",
-          "created_at": "2026-12-16T20:41:25Z",
-          "updated_at": "2026-12-16T20:41:27Z",
-          "sha": "5896b8d59d95",
-          "duration_seconds": 2
         }
       ]
     },
@@ -6740,12 +6740,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
         {
           "date": "2026-11-18",
           "status": "no-run",
@@ -6918,6 +6912,12 @@
           "date": "2026-12-16",
           "status": "passed",
           "count": 1,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -7026,12 +7026,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -7203,6 +7197,12 @@
           "date": "2026-12-16",
           "status": "passed",
           "count": 1,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -7339,12 +7339,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -7516,6 +7510,12 @@
           "date": "2026-12-16",
           "status": "passed",
           "count": 1,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -7624,12 +7624,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -7801,6 +7795,12 @@
           "date": "2026-12-16",
           "status": "passed",
           "count": 1,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -8210,12 +8210,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "unknown",
-          "count": 0,
-          "partial": true
-        },
-        {
           "date": "2026-11-18",
           "status": "unknown",
           "count": 0,
@@ -8388,6 +8382,12 @@
           "status": "failed",
           "count": 16,
           "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": [
@@ -8480,12 +8480,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-17",
-          "status": "unknown",
-          "count": 0,
-          "partial": true
-        },
         {
           "date": "2026-11-18",
           "status": "unknown",
@@ -8659,6 +8653,12 @@
           "status": "passed",
           "count": 17,
           "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": [
@@ -8789,12 +8789,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-17",
-          "status": "unknown",
-          "count": 0,
-          "partial": true
-        },
         {
           "date": "2026-11-18",
           "status": "unknown",
@@ -8968,6 +8962,12 @@
           "status": "passed",
           "count": 16,
           "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": [
@@ -9080,12 +9080,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
         {
           "date": "2026-11-18",
           "status": "no-run",
@@ -9259,6 +9253,12 @@
           "status": "no-run",
           "count": 0,
           "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
         }
       ],
       "recent_failures": []
@@ -9357,12 +9357,6 @@
       "active": [],
       "active_count": 0,
       "history": [
-        {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
         {
           "date": "2026-11-18",
           "status": "no-run",
@@ -9533,6 +9527,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -9874,12 +9874,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "unknown",
-          "count": 0,
-          "partial": true
-        },
-        {
           "date": "2026-11-18",
           "status": "unknown",
           "count": 0,
@@ -10051,6 +10045,12 @@
           "date": "2026-12-16",
           "status": "passed",
           "count": 15,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -10262,12 +10262,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -10439,6 +10433,12 @@
           "date": "2026-12-16",
           "status": "passed",
           "count": 1,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "no-run",
+          "count": 0,
           "partial": false
         }
       ],
@@ -10553,12 +10553,6 @@
       "active_count": 0,
       "history": [
         {
-          "date": "2026-11-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
           "date": "2026-11-18",
           "status": "no-run",
           "count": 0,
@@ -10728,6 +10722,12 @@
         },
         {
           "date": "2026-12-16",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
           "status": "no-run",
           "count": 0,
           "partial": false
@@ -10910,16 +10910,16 @@
       "stream": "pages",
       "kind": "annotations",
       "first_seen": "2026-12-08T22:39:41+00:00",
-      "occurrences": 188,
-      "last_seen": "2026-12-16T23:40:12+00:00",
+      "occurrences": 189,
+      "last_seen": "2026-12-17T00:47:37+00:00",
       "state": "open",
       "label": "GitHub Pages deployment — warning annotations",
-      "evidence": "49923392009:1",
+      "evidence": "49934042155:1",
       "run": {
-        "id": 49923392009,
+        "id": 49934042155,
         "attempt": 1
       },
-      "run_created_at": "2026-12-16T22:41:07Z",
+      "run_created_at": "2026-12-16T23:41:32Z",
       "count": 1,
       "resolved_at": null,
       "recovery_run": null,
