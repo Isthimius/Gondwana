@@ -18,9 +18,9 @@ internal sealed class SceneChanges : EventArgs
     internal Dictionary<SpritePlacementDefinition, PlacementChange> Placements { get; } = [];
     internal bool PlacementBoundsChanged => Placements.Values.Any(change => change != PlacementChange.Label);
 
-    internal SceneRefresh RefreshFor(bool sameScene, bool sameSources)
+    internal SceneRefresh RefreshFor(bool hasCurrentSourceBinding)
     {
-        if (!sameScene || !sameSources)
+        if (!hasCurrentSourceBinding)
             return SceneRefresh.Sources;
 
         if (_rebuild)

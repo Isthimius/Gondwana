@@ -496,7 +496,10 @@ public sealed partial class SceneEditorControl
                     return false;
                 }
 
-                if (!visual.Sprite.Visible)
+                // Artwork resolution can pump a credential dialog. A new member
+                // or closed editor no longer owns the slot captured above.
+                if (IsDisposed || Disposing || index >= _spriteVisuals.Count ||
+                    !ReferenceEquals(_spriteVisuals[index], previous) || !visual.Sprite.Visible)
                     return false;
 
                 ValidateVisual(visual);

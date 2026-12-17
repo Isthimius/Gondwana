@@ -169,9 +169,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private readonly List<string> _sourceDiagnostics = [];
     private readonly Dictionary<object, string> _declaredSourceDiagnostics = new(ReferenceEqualityComparer.Instance);
 
+    private bool HasCurrentSourceBinding =>
+        ReferenceEquals(_displayedDefinition, Definition) && _displayedSources == Document.PreviewRevision;
+
     /// <summary>Whether the most recent declared-source load completed without diagnostics.</summary>
     public bool SourcesLoadedSuccessfully =>
-        ReferenceEquals(_displayedDefinition, Definition) && _displayedSources == Document.PreviewRevision &&
+        HasCurrentSourceBinding &&
         _declaredSourceDiagnostics.Count == 0 && _sourceDiagnostics.Count == 0 &&
         !_tilesheetSources.Any(sheet => sheet.ImageLoadFailed) &&
         !_animationSources.Any(animation => animation.Tilesheets.Any(sheet => sheet.ImageLoadFailed)) &&
@@ -1799,9 +1802,11 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     private void RefreshView()
     {
-        // A synchronous member switch already includes all earlier edits. Keep
-        // changes raised during the refresh for the next posted completion.
-        _pendingChanges = null;
+        // A member switch already loaded its sources. Removing a layer can also
+        // reach here while a source replacement is still waiting for its callback.
+        if (HasCurrentSourceBinding)
+            _pendingChanges = null;
+
         RefreshStructure();
         RefreshSourceTree();
         RefreshAnimationList();
@@ -2104,7 +2109,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             if (changes is null || IsDisposed || Disposing)
                 return;
 
-            switch (changes.RefreshFor(ReferenceEquals(_displayedDefinition, Definition), _displayedSources == Document.PreviewRevision))
+            var member = Definition;
+
+            switch (changes.RefreshFor(HasCurrentSourceBinding))
             {
                 case SceneRefresh.None:
                     return;
@@ -2113,6 +2120,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 case SceneRefresh.Sources when !ReloadSourcesPreservingSelection():
                     return;
             }
+
+            if (IsDisposed || Disposing || !ReferenceEquals(member, Definition))
+                return;
 
             if (_selectedLayer is null || !Definition.Layers.Contains(_selectedLayer))
             {
