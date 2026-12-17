@@ -27,7 +27,13 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
     void IDefinitionEditor<AudioDefinition>.Save(string destination, bool allowInvalid) =>
         Document.Save(destination, allowInvalid);
 
-    bool IDefinitionEditor<AudioDefinition>.ReloadPreviews() => UpdateValidation().Count == 0;
+    bool IDefinitionEditor<AudioDefinition>.ReloadPreviews()
+    {
+        // The audition owns a separate lazy catalog and may still have a paused
+        // decoder. Retire both without opening a device or changing the inspector.
+        bool prepared = PreviewSelectedResource(SelectedResource);
+        return UpdateValidation().Count == 0 && prepared;
+    }
 
     private readonly AssetPackageCatalog _packages;
     private readonly bool _ownsPackages;
@@ -369,16 +375,15 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
             SelectResource(selected);
     }
 
+    private AudioResourceDefinition? SelectedResource => _resources.SelectedItems.Count == 1
+        ? _resources.SelectedItems[0].Tag as AudioResourceDefinition
+        : null;
+
     private void BindSelectedResource()
     {
-        _properties.SelectedObject =
-            _resources.SelectedItems.Count == 1
-                ? new AudioResourceProperties(Document, (AudioResourceDefinition)_resources.SelectedItems[0].Tag!)
-                : null;
-
-        PreviewSelectedResource(_resources.SelectedItems.Count == 1
-            ? _resources.SelectedItems[0].Tag as AudioResourceDefinition
-            : null);
+        var selected = SelectedResource;
+        _properties.SelectedObject = selected is null ? null : new AudioResourceProperties(Document, selected);
+        PreviewSelectedResource(selected);
     }
 
     private void SelectResource(AudioResourceDefinition resource)
