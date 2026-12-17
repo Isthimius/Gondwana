@@ -1,10 +1,10 @@
 # Gondwana Studio architecture checkpoints
 
-**Reassessed Spaghetti Index of 3/10, down from 7/10.** The remaining points reflect the cost of following edit propagation, archive saves and preview invalidation across owners. Reaching two would require making at least one of those paths locally predictable.
+**The independent review scored the six-phase implementation 5/10.** The original estimate was 7/10 and the implementation report claimed 3/10. The audit counted duplication across Studio and the standalone hosts, and evaluated undo, docking and extensions together. The last two rows below apply that stricter interpretation. See [the remediation](#7-correctness-and-edit-completion) and [the final assessment](#architectural-reassessment) for current ownership and evidence.
 
 This uses the five dimensions from the supplied December 17, 2026 Phase 0 review of [PR #670](https://github.com/Isthimius/Gondwana/pull/670). Implementation started on its merged tree at `4e557f1e3`. Scores are engineering judgments about the work a maintainer must trace. Zero means an explicit local owner, one means shared or partly implicit ownership, and two means a routine change crosses unrelated responsibilities.
 
-| After phase | Edit to view | Shell | Standalone duplication | Source lifetime | Undo, docking, extensions | Total |
+| Assessment | Edit to view | Shell | Studio and standalone duplication | Source lifetime | Undo, docking, extensions | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0. Supplied baseline | 2 | 2 | 1 | 1 | 1 | 7 |
 | 1. Scene edits | 1 | 2 | 1 | 1 | 1 | 6 |
@@ -12,7 +12,11 @@ This uses the five dimensions from the supplied December 17, 2026 Phase 0 review
 | 3. Source ownership | 1 | 2 | 1 | 1 | 1 | 6 |
 | 4. Studio registrations and save | 1 | 1 | 1 | 1 | 1 | 5 |
 | 5. Standalone hosts | 1 | 1 | 0 | 1 | 1 | 4 |
-| 6. Document plugins | 1 | 1 | 0 | 1 | 0 | 3 |
+| 6. Initial implementation report | 1 | 1 | 0 | 1 | 0 | 3 |
+| Independent audit at `15a756dfb` | 1 | 1 | 1 | 1 | 1 | 5 |
+| Phases 7–11 reassessment | 1 | 1 | 1 | 1 | 1 | **5** |
+
+Sections 1–6 and the first performance and regression tables record the original implementation. They describe its assumptions before the audit. Sections 7–11 supersede them where the findings changed the design.
 
 ## 1. Scene edits
 
@@ -30,9 +34,9 @@ The loose and packed state tests check session, artwork, row and validation iden
 
 ## 3. Source ownership
 
-The shared preview owns one decoded bitmap and observes both the definition and image paths. File length, modification time and explicit catalog invalidation inform reuse. GSPR indexes detached sheets by ResourceAddress. Each new consumer takes ownership of one matching, current sheet and the editor releases unclaimed sheets. A preview stops observing the borrowed catalog when its input is invalidated or its image is disposed. This bounds invalidation tracking to live previews. GANI also compares the values of mutable sheet declarations, so changing a path or entry in place can trigger a reload. Explicit reload discards the previous artwork. A borrowed catalog is invalidated by its host. Both hosts use a history revision to avoid refreshing all dependency subscriptions on a member switch. GSCN narrows this further to physical reference revisions. A new regression checks that moving to a second GANI cycle retains a live registration and renaming it triggers discovery. The existing source monitors retain responsibility for conflict checks and accepted content versions. The runtime viewer still owns registration and disposal.
+The shared preview owns one decoded bitmap and observes both the definition and image paths. File length, modification time and explicit catalog invalidation inform reuse. GSPR indexes detached sheets by ResourceAddress. Each new consumer takes ownership of one matching, current sheet and the editor releases unclaimed sheets. A preview stops observing the borrowed catalog when its input is invalidated or its image is disposed. This bounds invalidation tracking to live previews. GANI also compares the values of mutable sheet declarations, so changing a path or entry in place can trigger a reload. Explicit reload discards the previous artwork. Originally, explicit reload relied on the host to invalidate a borrowed catalog. F3 below corrects that assumption. Both hosts use a history revision to avoid refreshing all dependency subscriptions on a member switch. GSCN narrows this further to physical reference revisions. A new regression checks that moving to a second GANI cycle retains a live registration and renaming it triggers discovery. The existing source monitors retain responsibility for conflict checks and accepted content versions. The runtime viewer still owns registration and disposal.
 
-Timestamp checks alone cannot detect a same-size rewrite preserving its timestamp. The host must signal invalidation or reload for such changes. Host monitoring and per-control preview lifetimes remain shared, and some changes still reload all dependencies of an affected document. The source score stays at one.
+Timestamp checks alone cannot detect a same-size rewrite preserving its timestamp. Detecting such changes requires explicit invalidation or reload. Host monitoring and per-control preview lifetimes remain shared, and some changes still reload all dependencies of an affected document. The source score stays at one.
 
 ## 4. Studio registrations and save
 
@@ -46,7 +50,7 @@ One point remains. The shell coordinates archive access, checks the destination 
 
 All six standalone editors use [StandaloneWorkspace](../../Tooling/Studio/Shared/WinForms/StandaloneWorkspace.cs) for tab registration and removal, restoring the active file, gathering approval before session persistence and preserving dock order. The five definition hosts share open-or-activate, save, validation prompts and [source monitoring](../../Tooling/Studio/Shared/WinForms/DefinitionMonitoring.cs). The GANI editor owns machine-draft commit errors for both hosts. GTS supplies image dimensions and view refresh. Common menu creation and directory population use the same helpers across the hosts that share those behaviors.
 
-Routine changes to these standalone workflows now have one owner. The score covers that duplication. Studio still supports simultaneous document types and asynchronous archive writes. GAF retains its own authentication, save-copy and discard rules. GANI allows discarding an invalid draft, while other standalone definition editors retain their existing property-grid veto on close. These UX differences are intentional. Format-specific actions, shortcuts, native resource drops and media lifetimes stay in their existing editors.
+The initial zero for duplication considered only the common standalone workflows. The audit widened this assessment to include Studio. Studio still supports simultaneous document types and asynchronous archive writes. GAF retains its own authentication, save-copy and discard rules. GANI allows discarding an invalid draft, while other standalone definition editors retain their existing property-grid veto on close. These UX differences are intentional. Format-specific actions, shortcuts, native resource drops and media lifetimes stay in their existing editors.
 
 ## 6. Document plugins
 
@@ -54,7 +58,7 @@ The optional [IStudioDocumentPlugin](../../Tooling/Studio/Gondwana.Tooling.Studi
 
 The [GVID fixture](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/DocumentPluginTests.cs) is a test-only text editor loaded by plugin discovery. It exercises registration, editing, save, reactivation, history, pane visibility, Save All, session restoration and disposal. Existing menu and panel plugins retain their contracts. A new loose editor no longer requires a switch in the shell. Packed entry types, typed dependency discovery, native format-specific drops and runtime playback remain outside this plugin contract. This score does not imply those capabilities are available to new formats.
 
-## Windows performance check
+## Initial Windows performance check
 
 Windows, .NET 10 Release, 96 dpi. Each cell shows 4e557f1e3 → revised code. The probe warmed each action four times and recorded 100 operations. Median and nearest-rank p95 measure from dispatch on the UI thread through the first completed Preview WM_PAINT. Allocations cover that thread through the message pump. These are transparent WinForms test hosts with programmatically dispatched actions. The measurements exclude physical input and desktop presentation. Small timing differences in one run warrant caution.
 
@@ -95,9 +99,9 @@ The animation table shows the first paired run. The higher packed tree p95 promp
 
 All six animation cases used fewer managed bytes per action in each pair. The packed tree p95 increased in two of three pairs. The different-sheet median also increased in the third pair. The evidence supports less validation and allocation work. It leaves packed tree latency unresolved.
 
-The measurements cover warm paths. Reopening, external changes and conflicts have functional coverage. Separate cold, post-reopen and post-external-change latency distributions, native pointer dispatch and larger artwork remain unmeasured.
+The initial measurements cover warm paths. Section 11 adds larger artwork, fresh-control reopen and external changes. Cold storage and native pointer dispatch remain unmeasured.
 
-## Regression evidence
+## Initial regression evidence
 
 | Boundary | What the regression checks |
 | --- | --- |
@@ -113,7 +117,7 @@ The measurements cover warm paths. Reopening, external changes and conflicts hav
 
 Run the Release solution build and the engine regression project as described in [AGENTS.md](../../AGENTS.md). Run the seven Windows projects under Testing matching `Gondwana.Tooling.*.WinForms.Tests` sequentially on a desktop. Concurrent UI test hosts competed for foreground activation during this work. The invisible Studio fixture now pumps startup deactivation messages and retries activation for at most two seconds, retaining the active-form assertion.
 
-### Release results on December 17
+### Initial Release results on December 17
 
 The solution restore and Release build with Windows targeting succeeded. The final build recorded 131 warnings and zero errors. NuGet reported NU1903 for Microsoft.Extensions.Validation 10.0.14 (GHSA-rqwp-67g9-2w53) and Tmds.DBus.Protocol 0.21.2 (GHSA-xrw6-gwf8-vvr9) outside the Studio projects. Package versions were unchanged. Other warnings included framework compatibility and a missing VideoTest ruleset.
 
@@ -130,6 +134,129 @@ The solution restore and Release build with Windows targeting succeeded. The fin
 | **Total** | **3,614** | **6** |
 
 The skips cover one CLI linked-directory test and five Scene Viewer GPU, snapshot or telemetry tests. The animation row uses the successful full rerun after the source-preview fix. Timings are separate from these counts.
+
+## 7. Correctness and edit completion
+
+### Frame ownership (F1)
+
+[AnimationEditorControl](../../Tooling/Studio/Gondwana.Tooling.Studio.Animations.WinForms/AnimationEditorControl.cs) commits a focused grid before navigation and clears an obsolete frame binding synchronously on a member change or history replay. The adapter checks its original cycle and frame again on write. The frame list follows the displayed cycle and sheet revision, while a running machine resolves the displayed clip before creating thumbnails. The active document alone determines which frames are editable. Unchanged artwork remains reusable.
+
+[FrameOwnershipTests](../../Testing/Gondwana.Tooling.Animations.WinForms.Tests/FrameOwnershipTests.cs) covers direct, model, member-selector and source-tree navigation, live duration input, a retained callback, replay, first display and persistence. [PackedFrameOwnershipTests](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/PackedFrameOwnershipTests.cs) opens the exact GAF entry and checks both cycles after a Studio save.
+
+### Scene artwork (F2)
+
+[SceneEditorControl](../../Tooling/Studio/Gondwana.Tooling.Studio.Scenes.WinForms/SceneEditorControl.cs) routes history and physical artwork changes through edit completion. Tile, position and appearance edits can reuse the structure. A changed definition, missing target, structural or unknown command still permits a full rebuild. When a property-grid move keeps existing overrides, it preserves their reference so that position remains classifiable.
+
+A declaration revision cannot identify a particular decoded bitmap. During package resolution the previous binding remains paintable. A superseded load releases its temporary owners. Before retiring an installed sheet the editor detaches canvas sprites, selection images, source panes, paint previews and placement ghosts. Sprite discovery builds the placement index from the completed visual list. A second edit during a password dialog schedules a later drain. Edits before handle creation get a drain when hosted.
+
+[SceneArtworkLifetimeTests](../../Testing/Gondwana.Tooling.Scenes.WinForms.Tests/SceneArtworkLifetimeTests.cs) checks rendered colors across GTS and GANI replacement, replay, fallback previews, credential callbacks and disposal. [SceneSelectionPerformanceTests](../../Testing/Gondwana.Tooling.Scenes.WinForms.Tests/SceneSelectionPerformanceTests.cs) protects identity, labels, selection, scrolling and targeted editing with existing overrides.
+
+### Save checkpoints (F4)
+
+[StudioSaveCoordinator](../../Tooling/Studio/Gondwana.Tooling.Studio.WinForms/Documents/StudioSaveCoordinator.cs) captures the content state and bytes together after committing and validating. A second request joins the published operation. Only the first destination is written. [EditHistory](../../Tooling/Gondwana.Tooling.Assets/Editing/EditHistory.cs) identifies content independently of the notification revision. A member selection leaves the checkpoint alone. Installing an earlier snapshot records that exact state, so undo can return to clean and redo can make the document dirty again. A whole-GAF install rejects changes to the buffer before replacement.
+
+A successful write alone cannot authorize closing a tab. Studio returns to the UI thread to check pending edits, dirty state and any new save. Save All checks earlier tabs again. Shutdown checks discarded drafts and newly opened tabs before approving the batch. Explicit discard remains possible for invalid drafts. An earlier successful install remains on disk when a later item fails.
+
+[SaveCheckpointTests](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/SaveCheckpointTests.cs), [AssetUndoRedoTests](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/AssetUndoRedoTests.cs) and [PackedDocumentTests](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/PackedDocumentTests.cs) exercise reader waits, concurrent requests, the installation callback, selection, late edits, failure, cancellation, shutdown and retry.
+
+## 8. Reload, validation and rollback
+
+- **F3.** Public explicit reload in the animation, scene and sprite editors also clears borrowed package caches. This retries failed opens and password cancellations, and detects replacement bytes even when length and timestamp match. Ordinary selection still uses address, freshness and explicit invalidation. [PreviewInvalidationTests](../../Testing/Gondwana.Tooling.Sprites.WinForms.Tests/PreviewInvalidationTests.cs) checks same-stamp pixels, retry and repeated drops.
+- **F5.** [DependencyPreviewReload](../../Tooling/Studio/Shared/WinForms/DependencyPreviewReload.cs) evaluates versions and the editor reload together for both hosts. The reload checks a changed typed image on the same stream used for its hash, including images belonging solely to inactive members. A failed decode keeps the last accepted version and stale marker. A draft with no declared image remains distinct from an unreadable declared image. Ordinary monitoring still hashes without decoding. [DependencyPreviewReloadTests](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/DependencyPreviewReloadTests.cs) covers repeated failure, recovery, hidden members, loose and packed sources, and audio audition invalidation.
+- **F6.** [DefinitionSelectionBar](../../Tooling/Studio/Shared/WinForms/DefinitionSelectionBar.cs) moves focus to the visible member selector if Validation is hidden. Commit still requires the grid to release focus and child validation to pass. The five formats use this rule. The [Studio tests](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/DefinitionSaveTests.cs) exercise a genuine validation veto and successful retry.
+- **F7.** See the extension lifecycle below.
+- **F8.** If an attempted rollback during cancellation throws, even if compensation succeeds, history ends all open scopes, drops unsafe replay entries, assigns a fresh dirty state, notifies once and propagates the error. Later commands can be undone and a subsequent save can establish a clean state. Successfully compensated ordinary undo or redo remains retryable. [EditHistoryTests](../../Testing/Gondwana.Tests/EditHistoryTests.cs) covers nested and outer failures.
+
+## 9. Shared policy and extension lifecycle
+
+[DefinitionSave](../../Tooling/Studio/Shared/WinForms/DefinitionSave.cs) is the common decision point for commit results, the dirty-only check, normalized destinations, format validation, duplicate-owner checks, validation overrides, successful completion and classification of conflicts against the accepted source. [StandaloneWorkspace](../../Tooling/Studio/Shared/WinForms/StandaloneWorkspace.cs) and Studio supply their prompts, path ownership and refresh callbacks. Native writers retain [DocumentSourceSave](../../Tooling/Gondwana.Tooling.Assets/Authoring/DocumentSourceVersion.cs) for staging and pre-install checks. Success adopts the writer's installed version. Conflict handling reads current bytes only to decide what changed. Studio keeps archive scheduling and parent/sibling reconciliation. Standalone GAF Save As remains a copy operation. Compare the [standalone](../../Testing/Gondwana.Tooling.Tilesheets.WinForms.Tests/DefinitionSaveTests.cs) and [Studio](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/DefinitionSaveTests.cs) tests for mismatched extensions, external replacement, Save As and reopened bytes.
+
+[PrimarySourceConflict](../../Tooling/Studio/Shared/WinForms/PrimarySourceConflict.cs) tracks one prompt per conflicting version. An observed return to the accepted bytes, a verified packed rebase or a successful save ends the conflict and cancels any queued prompt. A later identical replacement deserves a new warning. [SourceInventory](../../Tooling/Studio/Shared/WinForms/SourceInventory.cs) retains prior versions and partial discoveries when a draft is malformed, prefers verified reload results and grants the fast path only for complete subscriptions. Studio passes detached inputs to its background reader. Standalone passes the current editor callbacks. Both check ownership again after modal validation.
+
+Studio attaches services before enumerating editor contributions. [StudioPluginHost](../../Tooling/Studio/Gondwana.Tooling.Studio.WinForms/Extensibility/StudioPluginHost.cs) materializes a contribution before registration. Partial enumeration cannot reserve an extension. Disabling a plugin removes its formats from lookup and both New menus. Existing tabs remain available for saving. [StudioDockDocument](../../Tooling/Studio/Gondwana.Tooling.Studio.WinForms/Documents/StudioDockDocument.cs) unwinds failed initialization and isolates throwing plugin cleanup so other tabs can close. The plugin still owns its persistence safety. The text fixture demonstrates staged version checks and exact acceptance. [DocumentPluginLifecycleTests](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/DocumentPluginLifecycleTests.cs) and [DocumentPluginTests](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/DocumentPluginTests.cs) cover packages, service failure, command routing, disposal and competing writes.
+
+## 10. Additional risks
+
+The audit also confirmed stale secondary artwork and audio audition lifetime problems. Reload retires the selected sound's lazy resource and its private catalog without starting playback. A new selection or audition opens current bytes. Mixed Windows drive or UNC path spellings now go through the same containment and link checks, with [long-path coverage](../../Testing/Gondwana.Tooling.Studio.WinForms.Tests/PluginPackageOperationTests.cs).
+
+Remaining limits include the interval between final verification and filesystem replacement, failures while reopening an already installed archive, and arbitrary third-party callbacks that fail before handing the host an editor. A refresh failure after installation can still require inspecting the on-disk result before retry. Device-specific audio behavior and actual GPU presentation need separate verification. An explicit reload may decode a changed active image twice and flush unrelated package entries in a shared catalog. This extra work is outside ordinary member selection. No general-purpose editor framework was added.
+
+## 11. Verification after remediation
+
+### Regression projects
+
+Release on Windows using SDK 10.0.401, Windows targeting, installed workloads and cached packages. The seven WinForms suites ran serially on a desktop. The eight project counts include shared tests wherever a project runs them. The isolated audit and timing probes are excluded.
+
+| Project | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Gondwana.Tests | 2,066 | 0 | 1 |
+| Studio | 851 | 0 | 0 |
+| Scenes | 418 | 0 | 0 |
+| Animations | 94 | 0 | 0 |
+| Sprites | 93 | 0 | 0 |
+| Tilesheets | 62 | 0 | 0 |
+| Audio | 17 | 0 | 0 |
+| Scene Viewer | 64 | 0 | 5 |
+| **Total** | 3,665 | 0 | 6 |
+
+The engine row uses a complete rerun with the same binaries and arguments. The preceding attempt passed 2,065, skipped one and failed `Camera_FollowCentered_RemainsCentered` during disposal after the camera assertion. The exception came from [SceneManager.Unregister](../../Gondwana/Scenes/SceneManager.cs) while removing an item from a global list whose documented contract is engine-thread access. Other scene-creating tests overlapped. Concurrent access is plausible and unproven. The rerun passed without changes to runtime code, test scheduling or assertions.
+
+The engine skip requires directory link privileges. The five Scene Viewer skips cover two GPU snapshot checks, one island playback scenario and two opt-in telemetry measurements. The build used the local NuGet cache with package auditing disabled and the Avalonia build logger disabled. There was no new package assessment. The original package advisories above remain open for review.
+
+The Release solution build at `dc3e6a5f1` recorded 457 warnings and zero errors. The pre-remediation build had 458 warnings. Comparing messages after removing checkout roots and source coordinates gave 312 distinct warnings against 313, with no additions. Existing categories include package compatibility, obsolete APIs, nullable references, analyzer findings and a missing ruleset. A separate nonincremental build of the same source recorded 424 warnings and zero errors. Its log contained fewer NU1701 messages.
+
+Before remediation the independent probes reproduced F1–F8. The permanent tests were also run against the old binaries for failed cancellation, late packed edits, tab close, shutdown and hidden Validation. The Studio conflict recurrence failed before the shared recovery fix. All eight original reproductions now meet their expected outcomes. F8 still throws the injected rollback exception, then reports a closed transaction, a dirty document, two notifications including the subsequent command, and usable undo. In the first full Studio run a new test expected the PropertyGrid to keep focus when it had transferred focus to its child. The corrected fixture checks `ContainsFocus` and counts the veto before permitting retry. All 22 focused Studio checks passed before the final suite.
+
+### Performance
+
+The original homogeneous fixture above is historical. These measurements use the independent audit's larger fixtures. Each action had four warm-ups and 30 timed dispatches per revision at 96 DPI. The three columns report median / nearest-rank p95 in milliseconds through the first completed preview paint with the expected state. The last column is mean managed allocation on the UI thread through message draining in the same revision order. It excludes native resources and other threads.
+
+- Three 24 × 18 layers share 60 or 300 distributed placements from six GSPR templates with six distinct 512 × 512 PNGs, different markings, sizes and draw orders. Selection, cell visibility and property-adapter position changes were timed separately.
+- Four GANI cycles and a three-state machine use two different 1,024 × 1,024 solid-color sheets, small crops and both loose and packed addresses. The test checks the displayed cycle. Pixel correctness is tested separately.
+- The baseline and initial refactor columns reuse the archived audit data. The remediation run occurred later. These are test-host measurements, with no physical input, desktop presentation or full Studio watcher load.
+
+| Action | Baseline `4e557f1e3` | Refactor `15a756dfb` | Remediation | UI KiB |
+| --- | ---: | ---: | ---: | ---: |
+| select-60 | 8.82 / 9.92 | 9.05 / 9.83 | 9.78 / 12.67 | 229.5 → 225.6 → 231.4 |
+| tile-60 | 127.88 / 151.97 | 4.10 / 4.88 | 4.72 / 6.75 | 1298.3 → 190.4 → 186.9 |
+| nudge-60 | 121.82 / 144.08 | 10.67 / 11.72 | 14.64 / 27.88 | 1288.3 → 268.0 → 274.8 |
+| select-300 | 14.57 / 19.43 | 15.32 / 16.48 | 16.01 / 20.49 | 270.6 → 256.2 → 264.1 |
+| tile-300 | 393.72 / 415.67 | 11.32 / 12.18 | 11.74 / 18.58 | 4066.5 → 281.5 → 281.5 |
+| nudge-300 | 393.37 / 402.20 | 17.87 / 21.64 | 18.11 / 19.76 | 4094.7 → 410.3 → 408.1 |
+| tree-same-packed | 18.02 / 23.22 | 17.48 / 30.59 | 18.55 / 23.06 | 105.9 → 66.5 → 69.1 |
+| tree-distinct-packed | 70.91 / 81.02 | 71.44 / 79.76 | 72.04 / 77.10 | 167.3 → 152.8 → 150.5 |
+| set-state-packed | 3.48 / 4.10 | 3.41 / 3.83 | 3.33 / 4.21 | 24.5 → 21.9 → 25.1 |
+| tree-same-loose | 16.24 / 19.30 | 14.98 / 16.51 | 16.78 / 18.38 | 99.6 → 61.0 → 61.6 |
+| tree-distinct-loose | 69.76 / 74.23 | 67.64 / 72.33 | 69.88 / 78.22 | 165.0 → 152.7 → 150.3 |
+| set-state-loose | 3.52 / 4.24 | 2.98 / 3.80 | 3.41 / 3.77 | 23.8 → 21.5 → 21.8 |
+
+All 360 primary actions and 360 additional animation actions matched on the first completed paint. None required forcing a refresh. At 300 placements, tile and nudge medians remained about 34× and 22× faster than the original baseline. Selection did not share those gains. The 60-placement nudge median and p95 were higher than in the archived refactor run.
+
+Two more paired runs compared the refactor and remediation with 60 observations per action. Remediation ran first in A and second in B. All 1,440 paints matched without forcing refresh. At 60 placements nudge medians changed from 11.51 to 12.41 ms in A and 11.95 to 11.29 ms in B. The slowdown did not repeat consistently. At 300 placements both edit medians stayed within 0.4 ms of the refactor in these pairs, while both p95 values rose. The measurements support retaining the large baseline gains and investigating occasional slower frames.
+
+| 300 placements | A refactor | A remediation | B refactor | B remediation |
+| --- | ---: | ---: | ---: | ---: |
+| Select | 15.99 / 21.46 | 15.69 / 16.82 | 15.63 / 17.83 | 15.98 / 19.25 |
+| Edit tile | 10.82 / 11.85 | 11.20 / 12.96 | 11.48 / 12.35 | 11.42 / 15.44 |
+| Nudge | 17.23 / 18.70 | 17.44 / 22.32 | 17.45 / 18.54 | 17.51 / 20.73 |
+
+A separate 60-sample animation repeat gave packed same-sheet median / p95 of 18.21 / 20.88 → 18.77 / 21.23 → 17.99 / 20.14 ms, and distinct-sheet values of 73.30 / 83.22 → 72.04 / 80.79 → 71.07 / 77.89 ms. The archived repeat measured the refactor before the baseline. An earlier remediation run reached 97.02 ms p95 on the distinct packed case. The spread cautions against claiming a consistent tail improvement.
+
+In a fresh loose GANI editor, first observed open was 882 → 940 → 963 ms, median of 11 subsequent opens was 613 → 575 → 623 ms and median of 12 explicit reloads after an external PNG change was 74.27 → 74.59 → 74.40 ms. Each reload checked the new pixel. The one initial observation per build cannot estimate cold startup. Separately, all 800 isolated validator calls returned zero errors. Without authored tiles, mean validator allocation rose from about 16 KB at 60 placements to 649 KB at 3,000. These calls exclude collision diagnostics, painting and monitoring.
+
+## Architectural reassessment
+
+The final score is **5/10**. The changes removed specific split decisions, but the five dimensions cover more than those decisions. The earlier 3 counted only standalone-to-standalone reuse and treated plugin registration as sufficient evidence for undo, docking and extension ownership together.
+
+| Dimension | Points | What a maintainer still has to follow |
+| --- | ---: | --- |
+| Edit to view | 1 | The scene path runs from a history group through `SceneDocument.Changes`, `QueueEditCompletion` and `CompletePendingEdits`. Selection, physical source replacement and GANI inspector rebinding also have synchronous work. A new edit category still requires coordinated classification, invalidation and view checks. |
+| Shell ownership of editor behavior | 1 | The coordinator owns admission and capture. `MainForm.SaveAndRefresh`, the archive reader gate, `SaveArchive`, the path index and close approval still jointly decide when a result can be adopted. |
+| Studio and standalone duplication | 1 | Commit, ownership, dirty state, validation, conflict recovery and subscription baselines now use shared rules. Host code still independently reconstructs member selection on reload, schedules subscription refresh and determines when to recheck a batch of closing tabs. Changes spanning these steps need tests in both hosts. |
+| Source loading and cache lifetime | 1 | A decoded sheet has a clear owner. Observing a replacement, invalidating a borrowed catalog, retiring playback and rebuilding canvas, thumbnail and secondary bindings still cross objects. Timestamp and length remain hints. |
+| Undo, docking and extension boundaries | 1 | Rollback and contribution admission have explicit owners. `UndoRedoMenu` still arbitrates native text, drafts and model history. The inner workspace, outer dock and plugin callbacks divide layout, persistence and shutdown. Third-party writers must opt into version checks. |
+
+A lower score needs evidence across whole workflows. First test restoration and close decisions once for both hosts, then separate archive installation and reconciliation from form controls. A third point would require a verifiable ownership boundary for edit completion or the full artwork lifetime. Do that work when a new edit or consumer makes the boundary concrete. A common base editor would obscure legitimate differences in playback, archive locking and discard decisions.
 
 ## Next checks
 
