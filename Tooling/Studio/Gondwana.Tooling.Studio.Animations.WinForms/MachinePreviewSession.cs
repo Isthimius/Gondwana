@@ -36,6 +36,7 @@ internal sealed class MachinePreviewSession : IDisposable
     internal AnimationStateMachineDefinition? Machine { get; private set; }
     internal IReadOnlyDictionary<string, MachineCycle> Cycles { get; set; }
     internal string? CurrentState => _current;
+    internal int Generation => _generation;
     internal PaneToolStrip Toolbar { get; } = new("GaniMachinePreviewToolbar");
     internal string? DisplayedCycle { get; private set; }
     internal string? SelectedCycle { get; private set; }

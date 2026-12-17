@@ -80,7 +80,7 @@ public sealed partial class AnimationEditorControl
         // A valid draft becomes one redoable history entry. An incomplete draft has no model change to undo.
         if (!editor.TryApply())
             RefreshMachineTree(reloadEditor: true);
-        else if (!ReferenceEquals(previous, editor.Machine))
+        else if (!HasPendingEdits && !ReferenceEquals(previous, editor.Machine))
             Document.History.Undo();
     }
 
@@ -90,6 +90,7 @@ public sealed partial class AnimationEditorControl
     private ToolStripButton _addMachineItem = null!;
     private ToolStripButton _removeMachineItem = null!;
     private MachinePreviewSession? _previewSession;
+    private int _previewRequest;
     private AnimationSourceEntry? _externalPreview;
     private bool _rebuildingMachineTree;
 
@@ -123,7 +124,8 @@ public sealed partial class AnimationEditorControl
                 return;
 
             e.Cancel = !CommitFocusedProperties() ||
-                (_machineEditor is { HasChanges: true } editor && !ReferenceEquals(MachineAt(e.Node), editor.Machine) && !editor.TryApply());
+                (_machineEditor is { HasChanges: true } editor && !ReferenceEquals(MachineAt(e.Node), editor.Machine) &&
+                    !editor.TryApply(requireClean: true));
         };
         NavigationSizing.Attach(_machineTree, pixels => AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages(pixels, includeMachine: true));
         _machineTree.AfterSelect += (_, e) => SelectMachineNode(e.Node);
@@ -362,7 +364,7 @@ public sealed partial class AnimationEditorControl
         if (_machineTree.SelectedNode is { IsEditing: true } editing)
             editing.EndEdit(cancel: false);
 
-        return _machineEditor?.TryApply() ?? true;
+        return _machineEditor?.TryApply(requireClean: true) ?? true;
     }
 
     private void RefreshMachineEditor(bool force = false)
@@ -465,16 +467,8 @@ public sealed partial class AnimationEditorControl
         if (!refresh && key is not null && cycles.TryGetValue(key, out var cycle) &&
             Document.Definitions.Contains(cycle.Definition) && !ReferenceEquals(cycle.Definition, Definition))
         {
-            if (!CommitFocusedProperties())
-                return;
-
-            SelectDocumentMember(cycle.Definition);
-            RefreshSelectedDefinition(preservePreview: true);
-
-            // Resolving the browser sheet can pump a password prompt. Its caller
-            // must also yield to a newer selection, even if the load was discarded.
-            if (IsDisposed || Disposing || !ReferenceEquals(_machineTree.SelectedNode, node) ||
-                !ReferenceEquals(Definition, cycle.Definition) || !ReferenceEquals(MachineAt(node), machine))
+            if (!SelectMachineCycle(cycle.Definition) || !ReferenceEquals(_machineTree.SelectedNode, node) ||
+                !ReferenceEquals(MachineAt(node), machine))
                 return;
         }
 
@@ -489,6 +483,27 @@ public sealed partial class AnimationEditorControl
         }
         else
             StartPreviewSession(machine, key, cycles, stateName: state?.Name);
+    }
+
+    private bool SelectMachineCycle(AnimationDefinition cycle)
+    {
+        // A document observer or credential prompt can select another preview, even
+        // for the very same definition. Keep the browser current but yield playback.
+        int request = ++_previewRequest;
+        int? generation = _previewSession?.Generation;
+
+        if (!CommitFocusedProperties() || !Current())
+            return false;
+
+        SelectDocumentMember(cycle);
+
+        if (IsDisposed || Disposing || !ReferenceEquals(Definition, cycle))
+            return false;
+
+        RefreshSelectedDefinition(preservePreview: true);
+        return Current() && ReferenceEquals(Definition, cycle);
+
+        bool Current() => !IsDisposed && !Disposing && request == _previewRequest && generation == _previewSession?.Generation;
     }
 
     private void StartPreviewSession(AnimationStateMachineDefinition? machine, string? key,
@@ -521,16 +536,15 @@ public sealed partial class AnimationEditorControl
         // Switch the authoring target without restarting the machine or losing its position and inputs.
         if (!ReferenceEquals(cycle, Definition))
         {
-            if (!CommitFocusedProperties())
+            if (!SelectMachineCycle(cycle))
                 return;
 
-            SelectDocumentMember(cycle);
-            RefreshSelectedDefinition(preservePreview: true);
             SyncPlayingFrame();
         }
 
-        if (_machineTree.SelectedNode is { } selected && (selected is MachineStateNode || selected.Tag is string) &&
-            MachineRootNode.Of(selected) is { } root && FindCycleNode(root, cycle.Key, _previewSession?.CurrentState) is { } child &&
+        if (_previewSession is { } session && ReferenceEquals(_preview.DisplayedAnimation, cycle) &&
+            _machineTree.SelectedNode is { } selected && (selected is MachineStateNode || selected.Tag is string) &&
+            MachineRootNode.Of(selected) is { } root && FindCycleNode(root, cycle.Key, session.CurrentState) is { } child &&
             child != _machineTree.SelectedNode)
         {
             _rebuildingMachineTree = true;
@@ -548,7 +562,9 @@ public sealed partial class AnimationEditorControl
 
     private void EndPreviewSession(bool restoreFrames = true)
     {
+        _previewRequest++;
         _previewedLocalCycle = null;
+
         if (_previewSession is null)
             return;
 

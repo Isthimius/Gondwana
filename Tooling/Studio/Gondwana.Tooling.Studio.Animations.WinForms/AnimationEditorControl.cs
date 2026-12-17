@@ -1081,11 +1081,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         EndPreviewSession();
 
-        if (ReferenceEquals(Document.SelectedDefinition, definition))
+        if (!ReferenceEquals(Document.SelectedDefinition, definition))
+            SelectDocumentMember(definition);
+        else if (ReferenceEquals(_historyDefinition, definition))
             return;
 
-        SelectDocumentMember(definition);
-        RefreshSelectedDefinition();
+        // A machine may already have switched the model while its browser is still on the previous member.
+        if (ReferenceEquals(Document.SelectedDefinition, definition) && _previewSession is null)
+            RefreshSelectedDefinition();
     }
 
     internal void RenameSelectedCycle(string name)
@@ -1100,6 +1103,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     {
         // Both selection entry points refresh synchronously. A second posted refresh would
         // reload the same artwork and restart a machine preview opened by that selection.
+        bool selecting = _selectingDefinition;
         _selectingDefinition = true;
 
         try
@@ -1108,7 +1112,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         }
         finally
         {
-            _selectingDefinition = false;
+            _selectingDefinition = selecting;
         }
     }
 
@@ -1122,6 +1126,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         if (!reuseSources)
         {
+            var cycle = Definition;
             ShowSourceRegion(null);
 
             foreach (var source in _sources)
@@ -1129,6 +1134,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
             _sources.Clear();
             LoadDefinitionTilesheetSources();
+
+            if (IsDisposed || Disposing || !ReferenceEquals(Definition, cycle))
+                return;
         }
 
         _historyDefinition = Definition;

@@ -124,7 +124,7 @@ public sealed partial class AnimationEditorControl
 
             SelectDefinition(local);
 
-            if (!ReferenceEquals(local, Definition))
+            if (IsDisposed || Disposing || _previewSession is not null || !ReferenceEquals(local, Definition))
                 return;
 
             _previewedLocalCycle = local;

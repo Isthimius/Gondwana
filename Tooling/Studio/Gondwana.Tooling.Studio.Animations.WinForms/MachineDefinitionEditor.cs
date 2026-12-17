@@ -37,6 +37,7 @@ internal sealed class MachineDefinitionEditor : UserControl
     private int _edgeIndex = -1;
     private bool _syncing;
     private AnimationStateMachineDefinition? _applying;
+    private long _applyingRevision;
     private string _baseline;
 
     internal AnimationStateMachineDefinition Machine { get; private set; }
@@ -227,13 +228,19 @@ internal sealed class MachineDefinitionEditor : UserControl
         _pendingChanged();
     }
 
-    internal bool TryApply() => !HasChanges || TryAction(() => ApplyEdits());
+    internal bool TryApply(bool requireClean = false) => !HasChanges || TryAction(() =>
+    {
+        ApplyEdits();
+
+        if (requireClean && HasChanges)
+            throw new InvalidOperationException("The draft changed during Apply. Review the newer edits and try again.");
+    });
 
     internal void RemoveState(MachineStateNode row)
     {
         // Keep earlier valid edits in their own undo entry. Removing an incomplete row can also repair an invalid draft.
-        if (HasChanges)
-            TryApply();
+        if (TryApply() && HasChanges)
+            return;
 
         if (TryAction(() => ApplyEdits(row)))
             _reload();
@@ -241,6 +248,9 @@ internal sealed class MachineDefinitionEditor : UserControl
 
     private void ApplyEdits(MachineStateNode? removedState = null)
     {
+        if (_applying is not null)
+            throw new InvalidOperationException("This machine is already being applied.");
+
         if (_baseline != JsonConvert.SerializeObject(Machine))
             throw new InvalidOperationException("This machine changed while you were editing. Revert to load the current values.");
 
@@ -290,6 +300,7 @@ internal sealed class MachineDefinitionEditor : UserControl
         // Only this exact draft can be accepted in place. Revert, history replay, other
         // editors and state deletion must still load their own values from the document.
         _applying = removedState is null ? result : null;
+        _applyingRevision = DraftRevision;
 
         try
         {
@@ -317,13 +328,19 @@ internal sealed class MachineDefinitionEditor : UserControl
         Machine = applied;
         _baseline = JsonConvert.SerializeObject(applied);
         Root.Tag = applied;
+
+        if (Root.Name != applied.Key)
+            Root.Name = Root.Text = applied.Key;
+
+        // Earlier document or preview observers can edit the controls synchronously.
+        // Adopt the committed baseline without overwriting or accepting their newer draft.
+        if (_applyingRevision != DraftRevision)
+            return;
+
         _syncing = true;
 
         try
         {
-            if (Root.Name != applied.Key)
-                Root.Name = Root.Text = applied.Key;
-
             if (_key.Text != applied.Key)
                 _key.Text = applied.Key;
 

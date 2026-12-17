@@ -1,5 +1,6 @@
 using Gondwana.Drawing.Animation;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 
@@ -204,6 +205,168 @@ public sealed partial class AnimationEditorTests
                 document.Changed -= MoreEdits;
                 priority.Value = 4;
                 document.Edit(frame, "Edit duration", () => frame.DurationSeconds = .375);
+            }
+        });
+
+    [Theory]
+    [InlineData("apply")]
+    [InlineData("save")]
+    [InlineData("navigate")]
+    [InlineData("undo")]
+    public void AnEarlierDocumentObserverCanLeaveANewerDraftDuringApply(string command) => RunSta(() =>
+    {
+        using var document = AnimationDocument.Create(Environment.CurrentDirectory);
+        document.ApplyMachine(null, new()
+        {
+            Key = "movement",
+            DefaultState = "idle",
+            States = [new() { Name = "idle" }, new() { Name = "run" }],
+            Parameters = [new() { Name = "speed", Kind = AnimationParameterKind.Number }],
+            Transitions = [new()
+            {
+                From = "idle",
+                To = "run",
+                Conditions = [new() { Parameter = "speed", Comparison = AnimationComparison.Greater, Value = 0 }]
+            }]
+        });
+        document.ApplyMachine(null, new()
+        {
+            Key = "other",
+            DefaultState = "idle",
+            States = [new() { Name = "idle" }]
+        });
+        document.History.ResetSaved();
+        Action? changeDraft = null;
+        document.Changed += (_, args) =>
+        {
+            if (args is AnimationDocument.MachineReplacement)
+                changeDraft?.Invoke();
+        };
+        using var host = new Form { ShowInTaskbar = false, Opacity = 0, Size = new(1200, 800) };
+        using var editor = new AnimationEditorControl(document);
+        host.Controls.Add(editor);
+        host.Show();
+        editor.ShowPane("State machines");
+        Application.DoEvents();
+        var tree = Field<MachineStateTree>(editor, "_machineTree");
+        tree.SelectedNode = tree.Nodes["movement"];
+        var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+        var transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));
+        var priority = Field<NumericUpDown>(transition, "_priority");
+        var cell = Field<DataGridView>(transition, "_conditions").Rows[0].Cells[2];
+        var key = Field<TextBox>(machine, "_key");
+        priority.Value = 3;
+        cell.Value = " 02 ";
+        changeDraft = () =>
+        {
+            changeDraft = null;
+            priority.Value = 4;
+            cell.Value = " 05 ";
+            key.Text = "travel";
+        };
+
+        switch (command)
+        {
+            case "apply":
+                Assert.True(machine.TryApply());
+                break;
+            case "save":
+                Assert.False(editor.CommitEdits(out var message));
+                Assert.Contains("draft changed", message);
+                break;
+            case "navigate":
+                tree.SelectedNode = tree.Nodes["other"];
+                break;
+            case "undo":
+                ((IPendingEditUndo)editor).UndoPendingEdits();
+                break;
+        }
+
+        Application.DoEvents();
+        Assert.Same(machine, Assert.Single(Descendants<MachineDefinitionEditor>(editor)));
+        Assert.Same(machine.Root, tree.SelectedNode);
+        Assert.Same(document.StateMachines[0], machine.Machine);
+        Assert.Equal("movement", machine.Machine.Key);
+        Assert.Equal(3, machine.Machine.Transitions[0].Priority);
+        Assert.Equal(2d, machine.Machine.Transitions[0].Conditions[0].Value);
+        Assert.True(editor.HasPendingEdits);
+        Assert.Equal("travel", key.Text);
+        Assert.Equal(4, priority.Value);
+        Assert.Equal(" 05 ", cell.Value);
+        Assert.True(machine.TryApply());
+        Application.DoEvents();
+        Assert.False(editor.HasPendingEdits);
+        Assert.Equal("travel", machine.Machine.Key);
+        Assert.Equal(4, machine.Machine.Transitions[0].Priority);
+        Assert.Equal(5d, machine.Machine.Transitions[0].Conditions[0].Value);
+        Assert.Equal("5", cell.Value);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SelectingTheSameLocalClipDuringMachineNavigationRetainsLocalPlayback(bool activeSession) =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var original = AddAdventurer(document);
+            editor.ShowPane("Animations");
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            var root = (MachineRootNode)tree.Nodes[original.Key]!;
+            var animations = Field<TreeView>(editor, "_animationSourceTree");
+
+            if (activeSession)
+                tree.SelectedNode = root.States.Nodes["idle"];
+            else
+                editor.SelectDefinition(document.Definition);
+
+            var target = document.Definitions.Single(cycle => cycle.Key == "adventurer.hurt");
+            document.Changed += SelectLocal;
+            tree.SelectedNode = root.States.Nodes["hurt"];
+            Application.DoEvents();
+            Assert.Same(target, document.Definition);
+            Assert.Same(target, Field<object>(editor, "_previewedLocalCycle"));
+            Assert.Null(Field<object?>(editor, "_previewSession"));
+            Assert.Same(target, Field<AnimationPreviewControl>(editor, "_preview").DisplayedAnimation);
+            Assert.Same(target.Frames[0], Field<ListView>(editor, "_frames").Items[0].Tag);
+
+            void SelectLocal(object? sender, EventArgs args)
+            {
+                if (!ReferenceEquals(document.Definition, target))
+                    return;
+
+                document.Changed -= SelectLocal;
+                animations.SelectedNode = animations.Nodes["self"]!.Nodes[target.Key];
+            }
+        });
+
+    [Fact]
+    public void PausingDoesNotRestoreAStaleTreeSelectionOverANewerState() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var original = AddAdventurer(document);
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            var root = (MachineRootNode)tree.Nodes[original.Key]!;
+            tree.SelectedNode = root.States.Nodes["idle"];
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            session.SelectState("hurt");
+            Assert.Equal("adventurer.idle", document.Definition.Key);
+            document.Changed += SelectRun;
+            session.TogglePlay();
+            Application.DoEvents();
+            Assert.Same(root.States.Nodes["run"], tree.SelectedNode);
+            Assert.Equal("run", session.CurrentState);
+            Assert.Equal("adventurer.run", document.Definition.Key);
+            Assert.Same(document.Definition, Field<AnimationPreviewControl>(editor, "_preview").DisplayedAnimation);
+
+            void SelectRun(object? sender, EventArgs args)
+            {
+                if (document.Definition.Key != "adventurer.hurt")
+                    return;
+
+                document.Changed -= SelectRun;
+                tree.SelectedNode = root.States.Nodes["run"];
             }
         });
 
