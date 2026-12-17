@@ -31,6 +31,7 @@ If two sources conflict about current behavior, follow the precedence in `AGENTS
 - [`documentation-map.md`](documentation-map.md) — which wiki topics explain a subsystem or concept.
 - [`runtime-collection-inventory.md`](runtime-collection-inventory.md) — collection owners, registry migration, consumers, view/snapshot contracts and lifecycle decisions.
 - [`implementation-workflow.md`](implementation-workflow.md) — the preferred investigation, implementation, testing, and demo workflow.
+- [Studio architecture checkpoints](studio-architecture.md) — editor ownership, regression coverage and remaining work.
 - [`studio-command-console.md`](studio-command-console.md) — planned command console phases and cross-session engineering handoff.
 
 ## Guidance for Repository-Aware Assistants

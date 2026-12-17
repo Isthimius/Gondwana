@@ -3,7 +3,7 @@ using Gondwana.Tooling.Editing;
 
 namespace Gondwana.Tooling.Scenes.Editing;
 
-public sealed partial class SceneDocument : IDisposable
+public sealed partial class SceneDocument : IDefinitionDocument<SceneDefinition>
 {
     private readonly ReferenceOrigins _origins = new();
 
@@ -33,8 +33,16 @@ public sealed partial class SceneDocument : IDisposable
 
     private void HistoryChanged(object? sender, EventArgs args)
     {
-        RestoreReferenceOrigins();
-        Changed?.Invoke(this, EventArgs.Empty);
+        var changes = new SceneChanges();
+        changes.Include(args);
+
+        if (changes.CheckSources)
+        {
+            RestoreReferenceOrigins();
+            RefreshSourceRevisions();
+        }
+
+        Changed?.Invoke(this, changes);
     }
 
     internal static void ApplyTileEdit(SceneLayerDefinition layer, SceneLayerTileDefinition tile,

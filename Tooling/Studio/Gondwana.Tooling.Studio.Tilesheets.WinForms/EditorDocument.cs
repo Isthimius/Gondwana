@@ -11,9 +11,12 @@ namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 /// Standalone-app docking wrapper for <see cref="TilesheetEditorControl"/>.
 /// Editor behavior lives in the hostable control rather than this DockContent.
 /// </summary>
-internal sealed class EditorDocument : DockContent
+internal sealed class EditorDocument : DockContent, IStandaloneDocument
 {
-    internal Gondwana.Tooling.Studio.Shared.WinForms.EditorSourceMonitorController.Document? Sources;
+    string? IStandaloneDocument.SessionPath => Document.FilePath;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public EditorSourceMonitorController.Document? Sources { get; set; }
 
     private readonly Func<EditorDocument, bool, bool> _save;
 
@@ -124,19 +127,7 @@ internal sealed class EditorDocument : DockContent
         if (!CommitEdits())
             return false;
 
-        if (!Document.IsDirty)
-            return true;
-
-        var result = ThemedMessageBox.Show(
-            this,
-            $"Save changes to {Text.TrimEnd(' ', '*')}?",
-            "Unsaved definition",
-            MessageBoxButtons.YesNoCancel,
-            MessageBoxIcon.Warning);
-
-        return result == DialogResult.No ||
-               result == DialogResult.Yes &&
-               _save(this, false);
+        return !Document.IsDirty || StandaloneCommands.ConfirmSave(this, "Unsaved definition", _save);
     }
 
     private void DocumentChanged(object? sender, EventArgs e) => UpdateCaption();

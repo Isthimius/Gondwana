@@ -927,7 +927,16 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
     private RectangleF CalculateWorldBounds(IReadOnlyList<SceneLayerDefinition> layers) =>
         _renderer.CalculateWorldBounds(layers);
 
-    private void UpdateSceneBounds()
+    private RectangleF _tileBounds;
+    private RectangleF _spriteBounds;
+
+    internal void RefreshContent(bool tiles, bool placements)
+    {
+        UpdateSceneBounds(tiles, placements);
+        UpdateExtent();
+    }
+
+    private void UpdateSceneBounds(bool tiles = true, bool placements = true)
     {
         if (_definition is null)
         {
@@ -943,8 +952,16 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
             .OrderBy(layer => layer.ZOrder)
             .ToList();
 
-        _worldBounds = CalculateWorldBounds(visibleLayers);
-        IncludeSpriteBounds(visibleLayers);
+        if (tiles)
+            _tileBounds = CalculateWorldBounds(visibleLayers);
+
+        if (placements)
+        {
+            _spriteBounds = RectangleF.Empty;
+            IncludeSpriteBounds(visibleLayers);
+        }
+
+        _worldBounds = _spriteBounds.IsEmpty ? _tileBounds : RectangleF.Union(_tileBounds, _spriteBounds);
     }
 
     private float CalculateFitZoom()
@@ -1021,6 +1038,14 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
             renderedHeight + PreviewMargin * 2 <= ClientSize.Height
                 ? (ClientSize.Height - renderedHeight) / 2f
                 : PreviewMargin;
+
+        // At native zoom keep drawn pixels and integer mouse coordinates on the
+        // same grid even when an odd client dimension leaves a half-pixel margin.
+        if (Zoom == 1f)
+        {
+            baseX = MathF.Round(baseX);
+            baseY = MathF.Round(baseY);
+        }
 
         _offset = new PointF(
             baseX +

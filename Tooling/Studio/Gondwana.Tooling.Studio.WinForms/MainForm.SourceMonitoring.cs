@@ -44,9 +44,17 @@ public sealed partial class MainForm
 
     internal int SourceRegistrationCount => _documents.Sum(d => d.Document.Sources.Count) + _dependencySources.Count;
 
+    private static bool SourcesAreCurrent(StudioDocument model) =>
+        !model.ContentStale && !model.PreviewStale && model.RegisteredSourceSignature is { } registered &&
+        model.SourceSignature?.Invoke() == registered;
+
     private void SourcesChanged(object? sender, EventArgs e)
     {
         if (sender is not StudioDocument model || _disposed)
+            return;
+
+        // A member switch does not supersede an in-flight refresh of the same references.
+        if (SourcesAreCurrent(model))
             return;
 
         _sourceRefreshEpochs.GetValue(model, static _ => new()).Value++;
@@ -66,24 +74,11 @@ public sealed partial class MainForm
 
                 var tab = _documents.FirstOrDefault(d => d.Document == model);
 
-                if (tab is not null && !tab.IsDisposed)
-                {
-                    var signature = SceneSourceSignature(model);
-
-                    if (signature is not null && signature == model.RegisteredSourceSignature &&
-                        !model.ContentStale && !model.PreviewStale)
-                        return;
-
+                if (tab is not null && !tab.IsDisposed && !SourcesAreCurrent(model))
                     RefreshSourceRegistrations(tab);
-                }
             },
             null);
     }
-
-    private static string? SceneSourceSignature(StudioDocument model) =>
-        model.Editor is Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl scene
-            ? scene.Document.SourceReferenceSignature()
-            : null;
 
     private SourceRegistrationCapture CaptureSourceRegistrations(
         StudioDocument model,
@@ -108,7 +103,7 @@ public sealed partial class MainForm
                     ? DocumentSourceDependencies.ArchiveRoots(assets.AssetsFile).ToArray()
                     : [];
 
-            signature = SceneSourceSignature(model);
+            signature = model.SourceSignature?.Invoke();
         }
         catch (Exception ex) when (IsSourceDiscoveryError(ex))
         {

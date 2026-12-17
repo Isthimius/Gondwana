@@ -3,7 +3,7 @@ using Gondwana.Tooling.Editing;
 
 namespace Gondwana.Tooling.Animations.Editing;
 
-public sealed partial class AnimationDocument : IDisposable
+public sealed partial class AnimationDocument : IDefinitionDocument<AnimationDefinition>
 {
     private readonly ReferenceOrigins _origins = new();
 

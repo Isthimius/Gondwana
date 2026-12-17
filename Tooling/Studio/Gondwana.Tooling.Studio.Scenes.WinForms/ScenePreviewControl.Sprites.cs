@@ -293,7 +293,21 @@ internal sealed partial class ScenePreviewControl
 
     private void IncludeSpriteBounds(IEnumerable<SceneLayerDefinition> layers)
     {
-        foreach (var sprite in layers.SelectMany(SpritesInDrawOrder))
-            _worldBounds = RectangleF.Union(_worldBounds, sprite.RotatedBounds(GetProjection(sprite.Layer)));
+        if (!_showSprites)
+            return;
+
+        foreach (var layer in layers)
+        {
+            var projection = GetProjection(layer);
+
+            foreach (var sprite in _sprites)
+            {
+                if (!ReferenceEquals(sprite.Layer, layer))
+                    continue;
+
+                var bounds = sprite.RotatedBounds(projection);
+                _spriteBounds = _spriteBounds.IsEmpty ? bounds : RectangleF.Union(_spriteBounds, bounds);
+            }
+        }
     }
 }

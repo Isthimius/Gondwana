@@ -13,7 +13,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Sprites.WinForms;
 
 /// <summary>The shared standalone and Studio GSPR authoring surface.</summary>
-public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor
+public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSource, IDefinitionEditor<SpriteDefinition>, ISourceNavigationEditor
 {
     /// <summary>Requests the exact source document and selection from the host.</summary>
     public event Action<ResourceAddress>? OpenSourceRequested;
@@ -21,6 +21,16 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     string IEditorStatusSource.StatusContext => $"Template {Document.Definition.Key}";
 
     internal AssetPackageCatalog SourcePackages => _packages;
+    AssetPackageCatalog IDefinitionEditor<SpriteDefinition>.Packages => SourcePackages;
+
+    void IDefinitionEditor<SpriteDefinition>.Save(string destination, bool allowInvalid) =>
+        Document.Save(destination, allowInvalid);
+
+    bool IDefinitionEditor<SpriteDefinition>.ReloadPreviews()
+    {
+        ReloadSources();
+        return SourcesLoadedSuccessfully;
+    }
 
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } = Array.AsReadOnly(
@@ -61,7 +71,6 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     public bool SourcesLoadedSuccessfully => _sourceLoadWarnings.Count == 0 && _sourceWarnings.Count == 0 &&
                                              _animationFrameWarnings.Count == 0;
 
-    private readonly HashSet<string> _loadedTilesheetPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _loadedAnimationPaths = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets the selected reusable template.</summary>
@@ -134,12 +143,14 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         ToolingAppearance.Apply(this);
     }
 
-    /// <summary>Clears the package cache, releases loaded previews, and reloads the document's declared sources.</summary>
-    /// <remarks>Also clears a cache supplied by the host. Does not save or change the authoring document.</remarks>
+    /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
+    /// <remarks>The host owns invalidation of a supplied catalog. Does not save or change the authoring document.</remarks>
     public void ReloadSources()
     {
-        _packages.Clear();
-        RefreshSelectedDefinition();
+        if (_ownsPackages)
+            _packages.Clear();
+
+        RefreshSelectedDefinition(reload: true);
     }
 
     /// <summary>Selects an owned definition and refreshes its source previews and controls without reloading or saving the document.</summary>
@@ -154,35 +165,76 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         RefreshSelectedDefinition();
     }
 
-    private void RefreshSelectedDefinition()
+    private void RefreshSelectedDefinition() => RefreshSelectedDefinition(reload: false);
+
+    private void RefreshSelectedDefinition(bool reload)
     {
         ClearTemplatePreviewPlayback();
         ClearTilesheetBrowser();
         _animationBrowser.RefreshSources([]);
 
-        foreach (var source in _sources)
-            source.Dispose();
-
-        ClearAnimationTilesheets();
-        _sources.Clear();
+        var previous = DetachSheets()
+            .GroupBy(sheet => new ResourceAddress(sheet.Resource, sheet.Definition.Name))
+            .ToDictionary(group => group.Key, group => new Queue<SpriteTilesheetSource>(group));
         _animationDefinitions.Clear();
         _animationResources.Clear();
         _sourceWarnings.Clear();
         _sourceLoadWarnings.Clear();
         _animationFrameWarnings.Clear();
-        _loadedTilesheetPaths.Clear();
         _loadedAnimationPaths.Clear();
-        LoadSources();
+
+        try
+        {
+            LoadSources(reload ? null : previous);
+        }
+        finally
+        {
+            foreach (var source in previous.Values.SelectMany(queue => queue))
+                source.Dispose();
+        }
+
         RefreshSelection();
         RememberDisplayedSources();
     }
 
-    private void LoadSources()
+    private List<SpriteTilesheetSource> DetachSheets()
     {
+        var previous = _sources.Concat(_animationTilesheets.Values.SelectMany(sheets => sheets))
+            .Concat(_machineSheets.Values.SelectMany(sheets => sheets)).ToList();
+        _sources.Clear();
+        _animationTilesheets.Clear();
+        _machineSheets.Clear();
+        _machines.Clear();
+        return previous;
+    }
+
+    private delegate SpriteTilesheetSource ResolveSheet(AuthoringResource resource, string member);
+
+    private void LoadSources(Dictionary<ResourceAddress, Queue<SpriteTilesheetSource>>? previous = null)
+    {
+        // Each consumer takes ownership of one matching instance. Unclaimed
+        // instances are disposed after playback and browser references are detached.
+        SpriteTilesheetSource TakeSheet(AuthoringResource resource, string member)
+        {
+            var address = new ResourceAddress(resource, member);
+            if (previous is not null && previous.TryGetValue(address, out var candidates))
+            {
+                while (candidates.TryDequeue(out var candidate))
+                {
+                    if (candidate.IsCurrent(_packages))
+                        return candidate;
+
+                    candidate.Dispose();
+                }
+            }
+
+            return SpriteTilesheetSource.LoadResource(resource, member, _packages);
+        }
+
         foreach (var source in Document.Definition.AnimationSources.Where(item => !item.IsStateMachine))
         {
             if (source.Kind == SpriteAnimationSourceKind.LooseDefinitionFile && source.GaniPath is { } path)
-                TryLoad(() => LoadAnimation(Document.ResolveReferencePath(path), source.AnimationKey), source);
+                TryLoad(() => LoadAnimation(Document.ResolveReferencePath(path), source.AnimationKey, TakeSheet), source);
             else if (source.Kind == SpriteAnimationSourceKind.PackedDefinitionFile &&
                      source.AssetsFilePath is { } archivePath && source.AssetEntryName is { } entry)
                 TryLoad(
@@ -195,40 +247,24 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
                         AddAnimationDefinition(
                             new AuthoringResourceResolver(_packages).LoadAnimation(resource, source.AnimationKey),
-                            resource);
+                            resource, TakeSheet);
                     },
                     source);
         }
 
-        LoadMachinePreviews();
+        LoadMachinePreviews(TakeSheet);
+        var loaded = new HashSet<ResourceAddress>();
 
         foreach (var source in Document.Definition.TilesheetSources)
         {
-            if (source.Kind == SpriteTilesheetSourceKind.LooseDefinitionFile && source.GtsPath is { } path)
-                TryLoad(() => LoadTilesheet(Document.ResolveReferencePath(path), source.Tilesheet), source);
-            else if (source.Kind == SpriteTilesheetSourceKind.PackedDefinitionFile &&
-                     source.AssetsFilePath is { } archivePath && source.AssetEntryName is { } entry)
-                TryLoad(
-                    () => AddTilesheetDefinition(
-                        SpriteTilesheetSource.LoadPacked(
-                            Document.ResolveReferencePath(archivePath),
-                            entry,
-                            source.Tilesheet,
-                            _packages)),
-                    source);
+            TryLoad(() =>
+            {
+                var resource = AuthoringResourceResolver.TilesheetSource(source, Document.BaseDirectory);
+
+                if (loaded.Add(new ResourceAddress(resource, source.Tilesheet)))
+                    AddTilesheetDefinition(TakeSheet(resource, source.Tilesheet));
+            }, source);
         }
-    }
-
-    private void ClearAnimationTilesheets()
-    {
-        foreach (var source in _animationTilesheets.Values.SelectMany(sources => sources))
-            source.Dispose();
-
-        _animationTilesheets.Clear();
-        foreach (var sheet in _machineSheets.Values.SelectMany(s => s))
-            sheet.Dispose();
-        _machineSheets.Clear();
-        _machines.Clear();
     }
 
     /// <summary>Validates and adds one packed tilesheet member and its frame thumbnails.</summary>
@@ -293,7 +329,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         }
     }
 
-    private void LoadAnimation(string path, string key)
+    private void LoadAnimation(string path, string key, ResolveSheet resolve)
     {
         var fullPath = Path.GetFullPath(path);
         var memberPath = fullPath + " :: " + key;
@@ -303,10 +339,10 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
         var definition = AnimationDefinitionSerializer.Instance.Load(path, key);
         _loadedAnimationPaths.Add(memberPath);
-        AddAnimationDefinition(definition, new AuthoringResource(fullPath, AssetTypes.AnimationDefinition));
+        AddAnimationDefinition(definition, new AuthoringResource(fullPath, AssetTypes.AnimationDefinition), resolve);
     }
 
-    private void AddAnimationDefinition(AnimationDefinition definition, AuthoringResource resource)
+    private void AddAnimationDefinition(AnimationDefinition definition, AuthoringResource resource, ResolveSheet resolve)
     {
         if (_animationDefinitions.Any(existing => string.Equals(
                 existing.Key,
@@ -325,10 +361,9 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         foreach (var reference in definition.TilesheetSources)
             TryLoad(
                 () => sheets.Add(
-                    SpriteTilesheetSource.LoadResource(
+                    resolve(
                         AuthoringResourceResolver.TilesheetSource(reference, resource.BaseDirectory),
-                        reference.Tilesheet,
-                        _packages)),
+                        reference.Tilesheet)),
                 definition);
     }
 
@@ -350,22 +385,6 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
             transaction.Commit();
             RefreshSelectedDefinition();
         }
-    }
-
-    private SpriteTilesheetSource LoadTilesheet(string path, string? identity = null)
-    {
-        var fullPath = Path.GetFullPath(path);
-        var memberPath = fullPath + " :: " + identity;
-
-        if (_loadedTilesheetPaths.Contains(memberPath))
-            return _sources.First(source =>
-                source.FilePath.Equals(fullPath, StringComparison.OrdinalIgnoreCase) &&
-                source.Definition.Name == identity);
-
-        var source = SpriteTilesheetSource.LoadMember(path, identity, _packages);
-        _loadedTilesheetPaths.Add(memberPath);
-        AddTilesheetDefinition(source);
-        return source;
     }
 
     private void AddTilesheetDefinition(SpriteTilesheetSource source)
@@ -396,11 +415,17 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     }
 
     private bool _historyRefreshPending;
-    private object[] _historySources = [];
+    private readonly record struct SourceReference(object Source, string Member, int Kind, string? Loose,
+        string? Archive, string? Entry, bool Machine = false);
+
+    private SourceReference[] _historySources = [];
     private SpriteDefinition? _historyDefinition;
 
-    private object[] CurrentSources() => Document.Definition.TilesheetSources.Cast<object>()
-        .Concat(Document.Definition.AnimationSources).ToArray();
+    private SourceReference[] CurrentSources() => Document.Definition.TilesheetSources
+        .Select(s => new SourceReference(s, s.Tilesheet, (int)s.Kind, s.GtsPath, s.AssetsFilePath, s.AssetEntryName))
+        .Concat(Document.Definition.AnimationSources.Select(s =>
+            new SourceReference(s, s.AnimationKey, (int)s.Kind, s.GaniPath, s.AssetsFilePath, s.AssetEntryName, s.IsStateMachine)))
+        .ToArray();
 
     private void RememberDisplayedSources()
     {
@@ -555,12 +580,9 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
             ClearTilesheetBrowser();
             _animationBrowser.RefreshSources([]);
 
-            foreach (var source in _sources)
+            foreach (var source in DetachSheets())
                 source.Dispose();
         }
-
-        if (disposing)
-            ClearAnimationTilesheets();
 
         if (disposing && _ownsPackages)
             _packages.Dispose();

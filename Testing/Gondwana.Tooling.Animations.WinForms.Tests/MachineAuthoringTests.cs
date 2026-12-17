@@ -283,6 +283,9 @@ public sealed partial class AnimationEditorTests
             var canvas = Field<AnimationPreviewControl>(editor, "_preview");
             var sheets = Field<TreeView>(editor, "_sourceTree");
             var sharedSource = sheets.Nodes[0];
+            var validation = Field<object>(editor, "_validationSnapshot");
+            var frames = Field<ListView>(editor, "_frames");
+            var row = frames.Items[0];
             var sharedSheet = Assert.IsType<TilesheetSource>(session.FindFrameSource("test-sheet"));
             Assert.Single(session.Toolbar.Items.OfType<ToolStripComboBox>()).SelectedItem = "idle";
             Assert.Single(session.Toolbar.Items.OfType<ToolStripButton>(), button => button.Text == "Set state").PerformClick();
@@ -298,21 +301,56 @@ public sealed partial class AnimationEditorTests
             Assert.Same(jump, document.Definition);
             Assert.Same(sharedSource, sheets.Nodes[0]);
             Assert.Same(sharedSheet, session.FindFrameSource("test-sheet"));
+            Assert.Same(row, frames.Items[0]);
+            Assert.Same(jump.Frames[0], row.Tag);
 
             // The idle cycle uses the same logical sheet name in a different file or GAF entry.
             tree.SelectedNode = root.Nodes["States"]!.Nodes["idle"];
             Assert.Same(idle, document.Definition);
             Assert.Same(idle, canvas.DisplayedAnimation);
+            Assert.Same(row, frames.Items[0]);
+            Assert.Same(idle.Frames[0], row.Tag);
+            Assert.Equal(idle.Frames[0].XTile.ToString(), row.SubItems[4].Text);
             Assert.NotSame(sharedSource, sheets.Nodes[0]);
             Assert.NotSame(sharedSheet, session.FindFrameSource("test-sheet"));
             tree.SelectedNode = root.Nodes["States"]!.Nodes["walk"];
             Assert.Same(sharedSheet, session.FindFrameSource("test-sheet"));
+
+            Assert.Same(validation, Field<object>(editor, "_validationSnapshot"));
+            document.Edit(walk, "Change cycle", () => walk.ThrottleTime = 11);
+            Application.DoEvents();
+            Assert.NotSame(validation, Field<object>(editor, "_validationSnapshot"));
+            document.History.Undo();
+            Application.DoEvents();
 
             editor.ReloadSources();
             Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
             Assert.NotSame(sharedSheet, session.FindFrameSource("test-sheet"));
             Assert.Same(walk, canvas.DisplayedAnimation);
             Assert.False(document.IsDirty);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ChangingAnExistingSheetReferenceReloadsTheExactMember(bool packed) =>
+        WithAnimationSources(packed, (editor, document) =>
+        {
+            var sheets = Field<TreeView>(editor, "_sourceTree");
+            var first = Assert.IsType<TilesheetSource>(sheets.Nodes[0].Tag);
+            Assert.Equal(Color.Red.ToArgb(), first.Image!.GetPixel(0, 0).ToArgb());
+            var reference = Assert.Single(document.Definition.TilesheetSources);
+
+            if (packed)
+                reference.AssetEntryName = "second/sheet.gts";
+            else
+                reference.GtsPath = "second/sheet.gts";
+
+            document.MarkChanged();
+            Application.DoEvents();
+            var second = Assert.IsType<TilesheetSource>(sheets.Nodes[0].Tag);
+            Assert.Null(first.Image);
+            Assert.Equal(Color.Blue.ToArgb(), second.Image!.GetPixel(0, 0).ToArgb());
         });
 
     [Theory]

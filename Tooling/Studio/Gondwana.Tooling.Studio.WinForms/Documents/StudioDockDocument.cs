@@ -6,6 +6,7 @@ namespace Gondwana.Tooling.Studio.WinForms.Documents;
 internal sealed class StudioDockDocument : DockContent
 {
     internal StudioDocument Document { get; }
+    internal StudioSaveCoordinator Saves { get; }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool CloseApproved { get; set; }
@@ -17,6 +18,7 @@ internal sealed class StudioDockDocument : DockContent
     internal StudioDockDocument(StudioDocument document, Func<StudioDockDocument, Task<bool>> confirmClose)
     {
         Document = document;
+        Saves = new(document);
         _confirmClose = confirmClose;
         _tabIcon = StudioFileTypeIcons.CreateDocumentIcon(document.Extension);
         Icon = _tabIcon;

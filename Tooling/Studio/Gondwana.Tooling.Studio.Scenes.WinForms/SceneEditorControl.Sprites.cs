@@ -3,6 +3,7 @@ using Gondwana.Drawing.Coordinates;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Tilesheets.Sources;
@@ -52,11 +53,12 @@ public sealed partial class SceneEditorControl
     private SceneSpriteArtworkCache _spriteArtwork = new();
     private readonly List<SceneSpriteArtworkCache> _retiredSpriteArtwork = [];
     private readonly Dictionary<ResourceAddress, IReadOnlyList<SpriteDefinition>> _savedSprites = [];
-    private readonly List<string> _placementDiagnostics = [];
+    private readonly Dictionary<SpritePlacementDefinition, List<string>> _placementDiagnostics = [];
+    private readonly Dictionary<SpritePlacementDefinition, int> _visualIndexes = [];
     private readonly Dictionary<ResourceAddress, string> _spriteSourceReadErrors = [];
     private readonly Dictionary<string, string> _spriteSourcePathErrors = new(StringComparer.OrdinalIgnoreCase);
     private Func<IReadOnlyList<ISceneSpriteOwner>>? _getSpriteOwners;
-    private IReadOnlyList<SceneSpriteVisual> _spriteVisuals = [];
+    private List<SceneSpriteVisual> _spriteVisuals = [];
     private SceneSpriteVisual? _selectedSprite;
     private SceneSpriteVisual? _spriteSelection;
     private (SceneSpriteVisual Visual, LayerPlacementGeometry Geometry)? _spriteMove;
@@ -65,7 +67,7 @@ public sealed partial class SceneEditorControl
     private string? _spriteContentRoot;
     private string? _spriteDiscoveryWarning;
     private bool _spriteSourcesScanned;
-    private string? _displayedSpriteSources;
+    private long? _displayedSpriteSources;
     private string[] _neighborFiles = [];
     private readonly Dictionary<AssetTypes, List<ResourceAddress>> _neighborArtwork = [];
     private bool _refreshSpritesPending;
@@ -124,7 +126,6 @@ public sealed partial class SceneEditorControl
                 visual.Layer.Sprites.Contains(visual.Placement) && move.Geometry == new LayerPlacementGeometry(visual.Layer))
             {
                 Document.Edit(visual.Placement, "Move sprite placement", () => visual.Placement.Position = position);
-                RefreshSpriteVisuals();
             }
         };
 
@@ -336,7 +337,7 @@ public sealed partial class SceneEditorControl
             _spriteSourcesScanned = false;
         }
 
-        var signature = Newtonsoft.Json.JsonConvert.SerializeObject(Definition.SpriteSources);
+        long signature = Document.SpriteRevision;
 
         if (_displayedSpriteSources != signature)
         {
@@ -345,6 +346,7 @@ public sealed partial class SceneEditorControl
         }
 
         _placementDiagnostics.Clear();
+        _visualIndexes.Clear();
         var visuals = new List<SceneSpriteVisual>();
 
         try
@@ -363,18 +365,17 @@ public sealed partial class SceneEditorControl
                         var template = placement.TemplateKey is { } key ? FindTemplate(key, templates) : null;
                         var visual = CreateVisual(placement, layer, template);
 
-                        foreach (var error in SpriteDefinitionValidator.ValidateConfiguration(visual.Sprite))
-                            _placementDiagnostics.Add($"ERROR: Layer '{layer.ID}' placement '{placement.Nickname ?? placement.TemplateKey}': {error}");
-
-                        if (visual.Artwork is null && (visual.Sprite.Frame is not null || visual.Sprite.AnimationKey is not null))
-                            _placementDiagnostics.Add($"WARNING: Layer '{layer.ID}' placement '{placement.Nickname ?? placement.TemplateKey}' has unresolved artwork.");
+                        ValidateVisual(visual);
 
                         if (visual.Sprite.Visible)
+                        {
+                            _visualIndexes[placement] = visuals.Count;
                             visuals.Add(visual);
+                        }
                     }
                     catch (Exception ex) when (IsAuthoringException(ex))
                     {
-                        _placementDiagnostics.Add("WARNING: " + ex.Message);
+                        _placementDiagnostics[placement] = ["WARNING: " + ex.Message];
                     }
                 }
             }
@@ -398,6 +399,84 @@ public sealed partial class SceneEditorControl
         RefreshSpriteStructureNodes();
         UpdateSpriteStatus();
         UpdateValidation();
+    }
+
+    private void ValidateVisual(SceneSpriteVisual visual)
+    {
+        var placement = visual.Placement;
+        string? prefix = null;
+        _placementDiagnostics.Remove(placement);
+
+        foreach (var error in SpriteDefinitionValidator.ValidateConfiguration(visual.Sprite))
+        {
+            prefix ??= $"ERROR: Layer '{visual.Layer.ID}' placement '{placement.Nickname ?? placement.TemplateKey}': ";
+            Add(prefix + error);
+        }
+
+        if (visual.Artwork is null && (visual.Sprite.Frame is not null || visual.Sprite.AnimationKey is not null))
+            Add($"WARNING: Layer '{visual.Layer.ID}' placement '{placement.Nickname ?? placement.TemplateKey}' has unresolved artwork.");
+
+        void Add(string message)
+        {
+            if (!_placementDiagnostics.TryGetValue(placement, out var messages))
+                _placementDiagnostics[placement] = messages = [];
+
+            messages.Add(message);
+        }
+    }
+
+    private bool RefreshPlacements(SceneChanges changes)
+    {
+        foreach (var (placement, appearance) in changes.Placements)
+        {
+            if (!_structurePlacements.TryGetValue(placement, out var node))
+                return false;
+
+            if (appearance)
+            {
+                if (!_visualIndexes.TryGetValue(placement, out int index) || placement.TemplateKey is not { } key ||
+                    !_contentTemplates.TryGetValue(key, out var template))
+                    return false;
+
+                var previous = _spriteVisuals[index];
+                SceneSpriteVisual visual;
+
+                try
+                {
+                    visual = CreateVisual(placement, previous.Layer, template);
+                }
+                catch (Exception ex) when (IsAuthoringException(ex))
+                {
+                    return false;
+                }
+
+                if (!visual.Sprite.Visible)
+                    return false;
+
+                ValidateVisual(visual);
+                _spriteVisuals[index] = visual;
+
+                if (ReferenceEquals(_selectedSprite, previous))
+                {
+                    _selectedSprite = _spriteSelection = visual;
+                    _preview.SelectSprite(visual);
+                }
+            }
+
+            var label = PlacementLabel(placement);
+
+            if (node.Text != label)
+                node.Text = label;
+
+            if (_sourcePlacements.TryGetValue(placement, out var source) && source.Text != label)
+                source.Text = label;
+
+            if (_selectionProperties.SelectedObject is SpritePlacementProperties adapter && adapter.IsFor(placement))
+                _selectionProperties.Refresh();
+        }
+
+        UpdateSpriteStatus();
+        return true;
     }
 
     private SceneSpriteVisual CreateVisual(SpritePlacementDefinition placement, SceneLayerDefinition layer, SpriteCandidate? template)
@@ -438,7 +517,7 @@ public sealed partial class SceneEditorControl
 
     private void UpdateSpriteStatus(string? message = null)
     {
-        _preview.SpriteStatus = message ?? _spriteDiscoveryWarning ?? _placementDiagnostics.FirstOrDefault() ?? (_selectedSprite is { } selected
+        _preview.SpriteStatus = message ?? _spriteDiscoveryWarning ?? _placementDiagnostics.Values.FirstOrDefault()?.FirstOrDefault() ?? (_selectedSprite is { } selected
             ? $"{selected.Placement.Nickname ?? selected.Placement.TemplateKey}  {selected.Placement.Position}"
             : null);
         _preview.Invalidate();

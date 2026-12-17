@@ -291,7 +291,5 @@ public sealed partial class SceneEditorControl
         }
 
         RefreshSelectionProperties();
-        RefreshPreview();
-        UpdateValidation();
     }
 }

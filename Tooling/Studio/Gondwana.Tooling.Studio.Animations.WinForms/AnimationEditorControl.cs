@@ -13,7 +13,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GANI document.</summary>
-public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor, IPendingEditUndo
+public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource, IDefinitionEditor<AnimationDefinition>, ISourceNavigationEditor, IPendingEditUndo
 {
     /// <summary>Requests the exact source document and selection from the host.</summary>
     public event Action<ResourceAddress>? OpenSourceRequested;
@@ -24,6 +24,24 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         $"{(PreviewIsPlaying ? "Playing" : "Paused")}";
 
     internal AssetPackageCatalog SourcePackages => _packages;
+    AssetPackageCatalog IDefinitionEditor<AnimationDefinition>.Packages => SourcePackages;
+
+    (bool Committed, Exception? Error, string? Pane) IDefinitionEditor<AnimationDefinition>.CommitForSave(string caption)
+    {
+        bool committed = CommitEdits(out var error);
+        return error is null
+            ? (committed, null, null)
+            : (false, SaveValidationError.MachineDraft(caption, error), "State machines");
+    }
+
+    void IDefinitionEditor<AnimationDefinition>.Save(string destination, bool allowInvalid) =>
+        Document.Save(destination, allowInvalid);
+
+    bool IDefinitionEditor<AnimationDefinition>.ReloadPreviews()
+    {
+        ReloadSources();
+        return SourcesLoadedSuccessfully;
+    }
 
     /// <summary>Validates and adds one packed GTS member with its exact entry identity and preview.</summary>
     public void AddPackedTilesheetSource(PackedResourceSelection selection)
@@ -84,6 +102,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public bool SourcesLoadedSuccessfully =>
         _sourceDiagnostics.Count == 0 && _animationSources.All(entry => entry.Error is null);
 
+    // Indexed exactly like the ImageList. The source owns each bitmap, the ImageList owns the scaled copies.
+    private readonly List<(Bitmap Image, Rectangle Bounds)> _frameThumbnails = [];
     private readonly ImageList _animationFrameImages = new()
     {
         ImageSize = new Size(
@@ -234,7 +254,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         ToolingAppearance.Apply(this);
         RefreshView();
         _historyDefinition = Definition;
-        _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
+        _historySources = SheetReferences().ToArray();
         _historyFrames = Definition.Frames.ToArray();
     }
 
@@ -364,19 +384,23 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private void RefreshAfterSourceChange()
     {
         _historyDefinition = Definition;
-        _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
+        _historySources = SheetReferences().ToArray();
         RefreshSourceTree();
         RefreshFrameList();
         UpdateValidation();
         _preview.Invalidate();
     }
 
-    /// <summary>Clears the package cache, releases loaded previews, and reloads the document's declared sources.</summary>
-    /// <remarks>Also clears a cache supplied by the host. Does not save or change the authoring document.</remarks>
+    /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
+    /// <remarks>The host owns invalidation of a supplied catalog. Does not save or change the authoring document.</remarks>
     public void ReloadSources()
     {
         _animationSourceDirectory = null;
-        _packages.Clear();
+        _validationSnapshot = null;
+
+        if (_ownsPackages)
+            _packages.Clear();
+
         _preview.ClearSourceFrame();
         _previewSession?.ClearSheetCache();
 
@@ -575,26 +599,29 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         }
     }
 
+    private sealed record ValidationSnapshot(IReadOnlyList<string> Errors, IReadOnlyList<string> Messages);
+    private ValidationSnapshot? _validationSnapshot;
+
     /// <summary>Validates the document and refreshes the diagnostics pane.</summary>
     /// <returns>The document's structural validation errors. Source and preview warnings shown in the pane are not included.</returns>
     public IReadOnlyList<string> UpdateValidation()
     {
-        var errors = Document.Validate().ToList();
+        _validationSnapshot = ValidateContent();
+        return DisplayValidation();
+    }
+
+    private ValidationSnapshot ValidateContent()
+    {
+        var errors = Document.Validate();
         var lines = errors.Select(error => "ERROR: " + error).ToList();
 
-        if (_frameDropError is not null)
-            lines.Add("WARNING: Frame drop rejected. " + _frameDropError);
-
-        if (_animationDropError is not null)
-            lines.Add("WARNING: Animation drop rejected. " + _animationDropError);
-
-        lines.AddRange(_sourceDiagnostics);
         lines.AddRange(_animationSources.Where(source => source.Error is not null)
             .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}': {source.Error}"));
 
         if (Document.StateMachines.Count > 0)
         {
             var cycles = MachineCycles();
+
             foreach (var machine in Document.StateMachines)
                 lines.AddRange(MachineCycleIssues(machine, cycles).Select(issue => "WARNING: " + issue));
         }
@@ -604,6 +631,23 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             .Select(source => $"WARNING: Animation '{source.Reference.AnimationKey}' in '{source.SourceText}' " +
                               "duplicates a cycle in this GANI; " +
                               "rename the external key to reference it separately."));
+
+        return new(errors, lines);
+    }
+
+    private IReadOnlyList<string> DisplayValidation()
+    {
+        var snapshot = _validationSnapshot ??= ValidateContent();
+        var errors = snapshot.Errors;
+        var lines = new List<string>(snapshot.Messages);
+
+        if (_frameDropError is not null)
+            lines.Add("WARNING: Frame drop rejected. " + _frameDropError);
+
+        if (_animationDropError is not null)
+            lines.Add("WARNING: Animation drop rejected. " + _animationDropError);
+
+        lines.AddRange(_sourceDiagnostics);
 
         for (int i = 0; i < Definition.Frames.Count; i++)
         {
@@ -804,7 +848,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         else
             ShowPreviewFrameProperties();
 
-        _playButton.Text = playing ? "Pause" : "Play";
+        string label = playing ? "Pause" : "Play";
+
+        if (_playButton.Text == label && _playButton.AccessibleName == label)
+            return;
+
+        _playButton.Text = label;
         _playButton.ToolTipText = _playButton.Text;
         _playButton.AccessibleName = _playButton.Text;
 
@@ -1044,7 +1093,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
             return;
 
-        bool reuseSources = preservePreview && HasSelectedTilesheetSources();
+        bool reuseSources = HasSelectedTilesheetSources();
 
         if (!reuseSources)
         {
@@ -1058,7 +1107,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         }
 
         _historyDefinition = Definition;
-        _historySources = Definition.TilesheetSources.Cast<object>().ToArray();
+        _historySources = SheetReferences().ToArray();
         _historyFrames = Definition.Frames.ToArray();
         RefreshView(preservePreview, reuseSources);
         SyncSelectedAnimationNode();
@@ -1078,7 +1127,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
                 var requested = new ResourceAddress(AuthoringResourceResolver.TilesheetSource(reference, Document.BaseDirectory), reference.Tilesheet);
 
-                if (loaded.Image is null || requested != new ResourceAddress(loaded.Resource, loaded.Definition.Name))
+                if (requested != new ResourceAddress(loaded.Resource, loaded.Definition.Name) || !loaded.IsCurrent(_packages))
                     return false;
             }
 
@@ -1098,23 +1147,24 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         foreach (var pane in _cyclePanes)
             pane.Enabled = Document.Definitions.Count > 0;
 
-        if (reuseSources)
+        if (!reuseSources)
+            RefreshSourceTree();
+
+        if (preservePreview)
         {
+            // The session reports the cycle actually displayed, including transition clips.
             _frames.AllowDrop = CanEditListedFrames;
             UpdatePlaybackControls();
         }
         else
-        {
-            RefreshSourceTree();
             RefreshFrameList();
-        }
 
         _properties.Refresh();
 
         if (!preservePreview)
             RefreshPreview();
 
-        UpdateValidation();
+        DisplayValidation();
     }
 
     private void RefreshPreview()
@@ -1177,9 +1227,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private void PopulateFrameList(AnimationDefinition? cycle)
     {
         bool sameCycle = ReferenceEquals(_listedDefinition, cycle);
-        int selected = sameCycle && _frames.SelectedIndices.Count == 1
-            ? _frames.SelectedIndices[0]
-            : -1;
 
         if (!sameCycle)
             ClearFrameDrag();
@@ -1192,10 +1239,15 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         try
         {
-            ReplaceFrameRows(cycle);
+            if (!sameCycle)
+                _frames.SelectedIndices.Clear();
 
-            if (selected >= 0 && selected < _frames.Items.Count)
-                _frames.Items[selected].Selected = true;
+            RefreshFrameRows(cycle);
+
+            // A retained row does not raise SelectedIndexChanged after an edit or replay.
+            // Rebind the authored preview explicitly without interrupting machine playback.
+            if (sameCycle && !_syncingPreviewSelection && CanEditListedFrames && _frames.SelectedIndices.Count == 1)
+                ShowSelectedAnimationFrameSource();
         }
         finally
         {
@@ -1203,54 +1255,85 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         }
     }
 
-    private void ReplaceFrameRows(AnimationDefinition? cycle)
+    private void RefreshFrameRows(AnimationDefinition? cycle)
     {
         _frames.BeginUpdate();
 
         try
         {
-            _frames.Items.Clear();
-            _animationFrameImages.Images.Clear();
+            int count = cycle?.Frames.Count ?? 0;
+            int thumbnails = 0;
 
-            if (cycle is null)
-                return;
+            while (_frames.Items.Count > count)
+                _frames.Items.RemoveAt(_frames.Items.Count - 1);
 
-            for (int i = 0; i < cycle.Frames.Count; i++)
+            for (int i = 0; i < count; i++)
             {
-                var frame = cycle.Frames[i];
-
-                var item = new ListViewItem(string.Empty)
-                {
-                    Tag = frame
-                };
-
+                var frame = cycle!.Frames[i];
+                var item = i < _frames.Items.Count ? _frames.Items[i] : new ListViewItem(string.Empty);
+                item.Tag = frame;
                 var preview = _previewSession is null ? ResolveFramePreview(frame) : _preview.ResolveAnimationFrame(frame);
+                int image = preview is { } artwork ? FrameThumbnail(thumbnails, artwork) : -1;
 
-                if (preview is { } resolved)
-                {
-                    item.ImageIndex = TilesheetSourceBrowser.AddFrameThumbnail(
-                        _animationFrameImages,
-                        resolved.Image,
-                        resolved.SourceBounds);
-                }
+                if (image >= 0)
+                    thumbnails++;
 
-                item.SubItems.Add((i + 1).ToString());
-                item.SubItems.Add(frame.Tilesheet);
-                item.SubItems.Add(frame.RegionName);
-                item.SubItems.Add(frame.XTile.ToString());
-                item.SubItems.Add(frame.YTile.ToString());
+                if (item.ImageIndex != image)
+                    item.ImageIndex = image;
 
-                item.SubItems.Add(
-                    frame.DurationSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture) ??
+                SetColumn(item, 1, (i + 1).ToString());
+                SetColumn(item, 2, frame.Tilesheet);
+                SetColumn(item, 3, frame.RegionName);
+                SetColumn(item, 4, frame.XTile.ToString());
+                SetColumn(item, 5, frame.YTile.ToString());
+                SetColumn(item, 6, frame.DurationSeconds?.ToString(System.Globalization.CultureInfo.InvariantCulture) ??
                     $"{cycle.ThrottleTime.ToString(System.Globalization.CultureInfo.InvariantCulture)} (default)");
 
-                _frames.Items.Add(item);
+                if (item.ListView is null)
+                    _frames.Items.Add(item);
+            }
+
+            while (_frameThumbnails.Count > thumbnails)
+            {
+                int last = _frameThumbnails.Count - 1;
+                _animationFrameImages.Images.RemoveAt(last);
+                _frameThumbnails.RemoveAt(last);
             }
         }
         finally
         {
             _frames.EndUpdate();
         }
+
+        static void SetColumn(ListViewItem item, int index, string? value)
+        {
+            if (item.SubItems.Count == index)
+                item.SubItems.Add(value);
+            else if (item.SubItems[index].Text != value)
+                item.SubItems[index].Text = value;
+        }
+    }
+
+    private int FrameThumbnail(int index, FramePreview preview)
+    {
+        var input = (preview.Image, preview.SourceBounds);
+        bool replace = index < _frameThumbnails.Count;
+
+        if (replace && _frameThumbnails[index] == input)
+            return index;
+
+        int result = TilesheetSourceBrowser.AddFrameThumbnail(
+            _animationFrameImages, preview.Image, preview.SourceBounds, replace ? index : -1);
+
+        if (result < 0)
+            return -1;
+
+        if (replace)
+            _frameThumbnails[index] = input;
+        else
+            _frameThumbnails.Add(input);
+
+        return result;
     }
 
     private void RefreshSourceTree()
@@ -1331,7 +1414,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 logicalName,
                 StringComparison.Ordinal));
 
-    private object[] _historySources = [];
+    private readonly record struct SheetReference(AnimationTilesheetSourceDefinition Source, string Name,
+        AnimationTilesheetSourceKind Kind, string? Path, string? Archive, string? Entry, string Directory);
+
+    private IEnumerable<SheetReference> SheetReferences() =>
+        Definition.TilesheetSources.Select(source => new SheetReference(source, source.Tilesheet, source.Kind,
+            source.GtsPath, source.AssetsFilePath, source.AssetEntryName, Document.BaseDirectory));
+
+    private SheetReference[] _historySources = [];
     private AnimationFrameDefinition[] _historyFrames = [];
     private AnimationDefinition? _historyDefinition;
 
@@ -1341,6 +1431,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         if (_selectingDefinition)
             return;
+
+        _validationSnapshot = null;
 
         if (!IsHandleCreated)
         {
@@ -1376,9 +1468,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                             StringComparison.Ordinal));
                 }
 
-                var sources = Definition.TilesheetSources.Cast<object>().ToArray();
-
-                if (!ReferenceEquals(_historyDefinition, Definition) || !_historySources.SequenceEqual(sources))
+                if (!ReferenceEquals(_historyDefinition, Definition) || !_historySources.SequenceEqual(SheetReferences()))
                 {
                     if (ReferenceEquals(_historyDefinition, Definition) && _historyFrames.SequenceEqual(Definition.Frames))
                     {
@@ -1391,8 +1481,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
                     _preview.ClearSourceFrame();
                     RefreshSelectedDefinition();
-                    _historyDefinition = Definition;
-                    _historySources = sources;
+                    return;
                 }
 
                 var frames = Definition.Frames.ToArray();
@@ -1445,6 +1534,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 source.Dispose();
 
             _sources.Clear();
+            _frameThumbnails.Clear();
             _animationFrameImages.Dispose();
         }
 

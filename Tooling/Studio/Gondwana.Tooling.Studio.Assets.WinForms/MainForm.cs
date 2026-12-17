@@ -7,6 +7,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Session;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using WeifenLuo.WinFormsUI.Docking;
+using static Gondwana.Tooling.Studio.Shared.WinForms.StandaloneCommands;
 
 namespace Gondwana.Tooling.Studio.Assets.WinForms;
 
@@ -19,6 +20,7 @@ public sealed partial class MainForm : Form
     private readonly ApplicationStatusBar _statusBar;
     private readonly DockLayoutPersistence _layout;
     private readonly WorkspaceSessionController _session = new();
+    private readonly StandaloneWorkspace<AssetEditorDocument> _tabs;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Action<string> ReportSessionError { get; set; }
@@ -206,71 +208,15 @@ public sealed partial class MainForm : Form
         ToolingAppearance.Apply(this);
         ToolingAppearance.Apply(_workspace);
 
+        _tabs = new(this, _dock, _session, _documents, () => _workspaceControl.WorkingDirectory, () => ActiveEditor);
+
         Shown += (_, _) =>
         {
             _workspace.Show(_dock, DockState.DockLeft);
             _layout.Start();
             _workspaceControl.RefreshDirectory();
-            RestoreSession();
+            _tabs.Restore("gaf", path => _workspaceControl.SetWorkingDirectory(path), OpenDocument, message => ReportSessionError(message));
         };
-
-        FormClosing += (_, e) =>
-        {
-            if (e.Cancel)
-                return;
-
-            foreach (var document in _documents.ToArray())
-                if (!document.ConfirmClose())
-                {
-                    e.Cancel = true;
-                    return;
-                }
-
-            SaveSession();
-
-            foreach (var document in _documents)
-                document.CloseApproved = true;
-        };
-    }
-
-    private void RestoreSession()
-    {
-        var messages = new List<string>();
-
-        _session.Restore(
-            ["gaf"],
-            path => _workspaceControl.SetWorkingDirectory(path),
-            document => OpenDocument(document.Path),
-            path => _documents.FirstOrDefault(document => string.Equals(
-                document.FilePath,
-                path,
-                StringComparison.OrdinalIgnoreCase))?.Activate(),
-            messages.Add,
-            message => ReportSessionError(message));
-
-        WorkspaceSessionController.ShowStatus(this, messages);
-    }
-
-    private void SaveSession() => _session.Save(
-        _workspaceControl.WorkingDirectory,
-        WorkspaceSessionController.DocumentOrder(_dock, _documents).Select(document => document.FilePath),
-        ActiveEditor?.FilePath);
-
-    private static ToolStripMenuItem Add(
-        ToolStripMenuItem menu,
-        string label,
-        Keys shortcut,
-        Action action)
-    {
-        var item = new ToolStripMenuItem(label)
-        {
-            ShortcutKeys = shortcut,
-            ForeColor = ToolingAppearance.Palette.Foreground
-        };
-
-        item.Click += (_, _) => action();
-        menu.DropDownItems.Add(item);
-        return item;
     }
 
     private void OpenFiles()
@@ -297,11 +243,7 @@ public sealed partial class MainForm : Form
         if (_session.IsRestoring && !File.Exists(path))
             throw new FileNotFoundException("Asset file was removed.", path);
 
-        var existing = _documents.FirstOrDefault(document =>
-            string.Equals(
-                document.FilePath,
-                path,
-                StringComparison.OrdinalIgnoreCase));
+        var existing = _tabs.Find(path);
 
         if (existing is not null)
         {
@@ -378,11 +320,7 @@ public sealed partial class MainForm : Form
 
         var path = Path.GetFullPath(dialog.FileName);
 
-        var existing = _documents.FirstOrDefault(document =>
-            string.Equals(
-                document.FilePath,
-                path,
-                StringComparison.OrdinalIgnoreCase));
+        var existing = _tabs.Find(path);
 
         if (existing is not null)
         {
@@ -456,7 +394,6 @@ public sealed partial class MainForm : Form
             IsDocumentOpen,
             acceptedSource);
 
-        _documents.Add(editor);
         editor.Editor.RelocationScope = () => _workspaceControl.WorkingDirectory;
 
         void ValidateContentOperation()
@@ -469,13 +406,7 @@ public sealed partial class MainForm : Form
         editor.Editor.ValidateRelocation = _ => ValidateContentOperation();
         editor.Editor.ValidateDeletion = _ => ValidateContentOperation();
 
-        editor.Disposed += (_, _) =>
-            _documents.Remove(editor);
-
-        editor.Show(_dock, DockState.Document);
-        _statusBar.RefreshStatus();
-        MonitorDocument(editor);
-        return editor;
+        return _tabs.Show(editor, _statusBar.RefreshStatus, MonitorDocument);
     }
 
     /// <inheritdoc/>

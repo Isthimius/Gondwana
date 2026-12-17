@@ -400,6 +400,31 @@ public sealed partial class CompositionTests
         Assert.Equal(registry, AssetManager.Instance.GetAll());
     });
 
+    [Theory]
+    [InlineData("gani")]
+    [InlineData("gsnd")]
+    public void ReentrantSaveDuringDestinationPromptJoinsTheOriginalOperation(string format) => RunSta(directory =>
+    {
+        using var studio = Host(directory);
+        var tab = studio.NewDocument(format);
+        studio.AllowInvalidSave = _ => true;
+        var target = Path.Combine(directory, "chosen." + format);
+        var secondPath = Path.Combine(directory, "other." + format);
+        Task<bool>? nested = null;
+        studio.SavePath = _ =>
+        {
+            nested = studio.SaveDocument(tab, destination: secondPath);
+            return target;
+        };
+
+        var first = studio.SaveDocument(tab);
+        Assert.Same(first, nested);
+        Assert.True(AwaitUi(first));
+        Assert.False(File.Exists(secondPath));
+        Assert.Same(tab, studio.OpenDocument(target));
+        Assert.False(tab.Saves.Busy);
+    });
+
     /// <summary>
     /// Verifies cancelled or failed saves keep document open and path unchanged.
     /// </summary>
@@ -605,6 +630,28 @@ public sealed partial class CompositionTests
         Assert.Equal(7, panel.Tree.Nodes[0].Nodes.Count);
     });
 
+    private static void ActivateTestOwner(MainForm studio)
+    {
+        // A hidden progress window can post its final deactivation after the startup task
+        // completes. Pump those messages before activating the invisible test owner.
+        var timeout = System.Diagnostics.Stopwatch.StartNew();
+
+        do
+        {
+            Application.DoEvents();
+            studio.Activate();
+            Application.DoEvents();
+
+            if (ReferenceEquals(studio, Form.ActiveForm))
+                break;
+
+            Thread.Sleep(10);
+        }
+        while (timeout.Elapsed < TimeSpan.FromSeconds(2));
+
+        Assert.Same(studio, Form.ActiveForm);
+    }
+
     private static MainForm Host(string directory)
     {
         var studio = new MainForm(loadPlugins: false) { Opacity = 0, ShowInTaskbar = false };
@@ -619,9 +666,7 @@ public sealed partial class CompositionTests
         // Invisible fixtures receive no real top-level click after the progress window.
         // Native dock activation and mouse capture require an active owner.
         Assert.True(studio.Enabled);
-        studio.Activate();
-        Application.DoEvents();
-        Assert.Same(studio, Form.ActiveForm);
+        ActivateTestOwner(studio);
         return studio;
     }
 

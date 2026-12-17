@@ -60,7 +60,7 @@ public sealed partial class MainForm
             AccessibleName = "New document"
         };
 
-        foreach (var (format, label) in NewFileFormats)
+        foreach (var (format, label) in _editors.Menu)
         {
             var selectedFormat = format;
             create.DropDownItems.Add(label, null, (_, _) => TryNew(selectedFormat));

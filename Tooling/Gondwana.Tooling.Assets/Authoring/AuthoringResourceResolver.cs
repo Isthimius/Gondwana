@@ -42,6 +42,36 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
         return System.IO.Path.GetFullPath(path, baseDirectory);
     }
 
+    /// <summary>Converts a scene's explicit loose or packed tilesheet source into a physical resource identity.</summary>
+    /// <param name="source">Serialized tilesheet source to resolve; logical names alone are not searched.</param>
+    /// <param name="baseDirectory">Absolute directory containing the referring document or archive.</param>
+    /// <returns>The normalized loose GTS path or exact typed archive entry.</returns>
+    /// <exception cref="InvalidDataException">The source kind is unsupported or a packed source has no entry name.</exception>
+    public static AuthoringResource TilesheetSource(SceneTilesheetSourceDefinition source, string baseDirectory) =>
+        source.Kind switch
+        {
+            SceneTilesheetSourceKind.LooseDefinitionFile =>
+                DefinitionSource(AssetTypes.TilesheetDefinition, source.GtsPath, null, null, baseDirectory),
+            SceneTilesheetSourceKind.PackedDefinitionFile =>
+                DefinitionSource(AssetTypes.TilesheetDefinition, null, source.AssetsFilePath, RequireEntry(source.AssetEntryName), baseDirectory),
+            _ => throw new InvalidDataException($"Unsupported tilesheet source kind: {source.Kind}.")
+        };
+
+    /// <summary>Converts a sprite's explicit loose or packed tilesheet source into a physical resource identity.</summary>
+    /// <param name="source">Serialized tilesheet source to resolve; logical names alone are not searched.</param>
+    /// <param name="baseDirectory">Absolute directory containing the referring document or archive.</param>
+    /// <returns>The normalized loose GTS path or exact typed archive entry.</returns>
+    /// <exception cref="InvalidDataException">The source kind is unsupported or a packed source has no entry name.</exception>
+    public static AuthoringResource TilesheetSource(SpriteTilesheetSourceDefinition source, string baseDirectory) =>
+        source.Kind switch
+        {
+            SpriteTilesheetSourceKind.LooseDefinitionFile =>
+                DefinitionSource(AssetTypes.TilesheetDefinition, source.GtsPath, null, null, baseDirectory),
+            SpriteTilesheetSourceKind.PackedDefinitionFile =>
+                DefinitionSource(AssetTypes.TilesheetDefinition, null, source.AssetsFilePath, RequireEntry(source.AssetEntryName), baseDirectory),
+            _ => throw new InvalidDataException($"Unsupported tilesheet source kind: {source.Kind}.")
+        };
+
     /// <summary>Converts an animation's explicit loose or packed tilesheet source into a physical resource identity.</summary>
     /// <param name="source">Serialized tilesheet source to resolve; logical names alone are not searched.</param>
     /// <param name="baseDirectory">Absolute directory containing the referring document or archive.</param>
@@ -51,12 +81,9 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
         source.Kind switch
         {
             AnimationTilesheetSourceKind.LooseDefinitionFile =>
-                new(ResolvePath(source.GtsPath!, baseDirectory), AssetTypes.TilesheetDefinition),
+                DefinitionSource(AssetTypes.TilesheetDefinition, source.GtsPath, null, null, baseDirectory),
             AnimationTilesheetSourceKind.PackedDefinitionFile =>
-                new(
-                    ResolvePath(source.AssetsFilePath!, baseDirectory),
-                    AssetTypes.TilesheetDefinition,
-                    RequireEntry(source.AssetEntryName)),
+                DefinitionSource(AssetTypes.TilesheetDefinition, null, source.AssetsFilePath, RequireEntry(source.AssetEntryName), baseDirectory),
             _ => throw new InvalidDataException($"Unsupported tilesheet source kind: {source.Kind}.")
         };
 

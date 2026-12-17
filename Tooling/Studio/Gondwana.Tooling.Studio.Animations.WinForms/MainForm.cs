@@ -7,6 +7,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Session;
 using WeifenLuo.WinFormsUI.Docking;
+using static Gondwana.Tooling.Studio.Shared.WinForms.StandaloneCommands;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
@@ -19,6 +20,7 @@ internal sealed partial class MainForm : Form
     private readonly ApplicationStatusBar _statusBar;
     private readonly DockLayoutPersistence _layout;
     private readonly WorkspaceSessionController _session = new();
+    private readonly StandaloneWorkspace<AnimationEditorDocument> _tabs;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Action<string> ReportSessionError { get; set; }
@@ -308,80 +310,22 @@ internal sealed partial class MainForm : Form
         ToolingAppearance.Apply(_workspace);
         ToolingAppearance.Apply(context);
 
+        _tabs = new(this, _dock, _session, _documents, () => _directory, () => ActiveEditor);
+
         Shown += (_, _) =>
         {
             _workspace.Show(_dock, DockState.DockLeft);
             _layout.Start();
             RefreshDirectory();
-            RestoreSession();
+            _tabs.Restore("gani", path =>
+                {
+                    _directory = path;
+                    RefreshDirectory();
+                }, OpenDocument, message => ReportSessionError(message));
 
             if (_documents.Count == 0 && !_session.StartEmpty)
                 NewDocument();
         };
-
-        FormClosing += (_, e) =>
-        {
-            if (e.Cancel)
-                return;
-
-            foreach (var document in _documents.ToArray())
-            {
-                if (!document.ConfirmClose())
-                {
-                    e.Cancel = true;
-                    return;
-                }
-            }
-
-            SaveSession();
-
-            foreach (var document in _documents)
-                document.CloseApproved = true;
-        };
-    }
-
-    private void RestoreSession()
-    {
-        var messages = new List<string>();
-
-        _session.Restore(
-            ["gani"],
-            path =>
-            {
-                _directory = path;
-                RefreshDirectory();
-            },
-            document => OpenDocument(document.Path),
-            path => _documents.FirstOrDefault(document => string.Equals(
-                document.Document.FilePath,
-                path,
-                StringComparison.OrdinalIgnoreCase))?.Activate(),
-            messages.Add,
-            message => ReportSessionError(message));
-
-        WorkspaceSessionController.ShowStatus(this, messages);
-    }
-
-    private void SaveSession() => _session.Save(
-        _directory,
-        WorkspaceSessionController.DocumentOrder(_dock, _documents).Select(document => document.Document.FilePath),
-        ActiveEditor?.Document.FilePath);
-
-    private static ToolStripMenuItem Add(
-        ToolStripMenuItem menu,
-        string label,
-        Keys shortcut,
-        Action action)
-    {
-        var item = new ToolStripMenuItem(label)
-        {
-            ShortcutKeys = shortcut,
-            ForeColor = ToolingAppearance.Palette.Foreground
-        };
-
-        item.Click += (_, _) => action();
-        menu.DropDownItems.Add(item);
-        return item;
     }
 
     private void ChooseDirectory()
@@ -400,29 +344,7 @@ internal sealed partial class MainForm : Form
         RefreshDirectory();
     }
 
-    private void RefreshDirectory()
-    {
-        _tree.BeginUpdate();
-
-        try
-        {
-            _tree.Nodes.Clear();
-
-            var root = new TreeNode(_directory)
-            {
-                Tag = new DirectoryInfo(_directory),
-                ToolTipText = _directory
-            };
-
-            _tree.Nodes.Add(root);
-            FillDirectory(root, _directory);
-            root.Expand();
-        }
-        finally
-        {
-            _tree.EndUpdate();
-        }
-    }
+    private void RefreshDirectory() => PopulateDirectory(_tree, _directory, FillDirectory);
 
     private static void FillDirectory(
         TreeNode parent,
@@ -538,20 +460,9 @@ internal sealed partial class MainForm : Form
 
     private void OpenDocument(string path) => OpenAnimationSource(path, null);
 
-    private void OpenAnimationSource(string path, string? member)
-    {
-        try
+    private void OpenAnimationSource(string path, string? member) =>
+        _tabs.OpenDefinition(path, file => ShowDocument(AnimationDocument.Open(file)), ShowError, tab =>
         {
-            path = Path.GetFullPath(path);
-
-            var existing = _documents.FirstOrDefault(document => string.Equals(
-                document.Document.FilePath,
-                path,
-                StringComparison.OrdinalIgnoreCase));
-
-            var tab = existing ?? ShowDocument(AnimationDocument.Open(path));
-            tab.Activate();
-
             if (member is null)
                 return;
 
@@ -561,22 +472,8 @@ internal sealed partial class MainForm : Form
             if (matches.Length == 1)
                 tab.Editor.SelectDefinition(matches[0]);
             else
-                _statusBar.Report($"Animation '{member}' is missing or ambiguous in {path}.");
-        }
-        catch (Exception ex) when (
-            ex is IOException or
-                InvalidDataException or
-                ArgumentException or
-                UnauthorizedAccessException or
-                InvalidOperationException or
-                NotSupportedException)
-        {
-            if (_session.IsRestoring)
-                throw;
-
-            ShowError(ex);
-        }
-    }
+                _statusBar.Report($"Animation '{member}' is missing or ambiguous in {tab.Document.FilePath}.");
+        });
 
     private void NewDocument()
     {
@@ -598,116 +495,15 @@ internal sealed partial class MainForm : Form
             else
                 StudioSourceLauncher.Open(address, _statusBar.Report, ShowError);
         };
-        _documents.Add(editor);
-
-        editor.Disposed += (_, _) =>
-            _documents.Remove(editor);
-
-        editor.Show(_dock, DockState.Document);
-        _statusBar.RefreshStatus();
-        MonitorDocument(editor);
-        return editor;
+        return _tabs.Show(editor, _statusBar.RefreshStatus, MonitorDocument);
     }
 
     private bool SaveDocument(
         AnimationEditorDocument editor,
-        bool saveAs)
-    {
-        try
-        {
-            if (!editor.Editor.CommitEdits(out var machineError))
-            {
-                if (machineError is not null)
-                {
-                    editor.ShowPane("State machines");
-                    ShowError(SaveValidationError.MachineDraft(editor.Text.TrimEnd(' ', '*'), machineError));
-                }
-
-                return false;
-            }
-
-            string? path = editor.Document.FilePath;
-
-            if (saveAs || path is null)
-            {
-                using var dialog = new SaveFileDialog
-                {
-                    Filter = ToolingBranding.GaniFileFilter,
-                    DefaultExt = "gani",
-                    AddExtension = true,
-                    InitialDirectory =
-                        editor.Document.BaseDirectory,
-                    FileName = path is null
-                        ? SanitizeFileName(
-                              editor.Document.Definition.Key) +
-                          ".gani"
-                        : Path.GetFileName(path)
-                };
-
-                if (dialog.ShowDialog(this) !=
-                    DialogResult.OK)
-                {
-                    return false;
-                }
-
-                path = dialog.FileName;
-            }
-
-            if (_documents.Any(document =>
-                    document != editor &&
-                    string.Equals(
-                        document.Document.FilePath,
-                        Path.GetFullPath(path),
-                        StringComparison.OrdinalIgnoreCase)))
-            {
-                throw new InvalidOperationException(
-                    "That destination is already open in another document. Close it before overwriting it.");
-            }
-
-            var errors = editor.UpdateValidation();
-            bool allowInvalid = errors.Count > 0;
-
-            if (allowInvalid &&
-                ThemedMessageBox.Show(
-                    this,
-                    "This definition has validation errors. See the validation panel. Save this invalid definition anyway?",
-                    "Validation failed",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button2) !=
-                DialogResult.Yes)
-            {
-                return false;
-            }
-
-            editor.Document.Save(
-                path,
-                allowInvalid);
-
-            RefreshDirectory();
-            editor.Sources?.Saved();
-            _statusBar.Report($"Saved: {path}");
-            return true;
-        }
-        catch (InvalidDataException ex)
-        {
-            editor.ShowPane("Validation");
-            ShowError(SaveValidationError.Document(editor.Text.TrimEnd(' ', '*'), ex));
-            return false;
-        }
-        catch (Exception ex) when (
-            ex is IOException or
-                ArgumentException or
-                UnauthorizedAccessException or
-                InvalidOperationException or
-                NotSupportedException)
-        {
-            if (editor.Sources?.SaveFailed(ex) != true)
-                ShowError(ex);
-
-            return false;
-        }
-    }
+        bool saveAs) =>
+        _tabs.SaveDefinition(editor, editor.Document, editor.Editor, saveAs,
+            new(ToolingBranding.GaniFileFilter, () => SanitizeFileName(editor.Document.Definition.Key) + ".gani"),
+            RefreshDirectory, _statusBar.Report, ShowError);
 
     private static string SanitizeFileName(string value)
     {

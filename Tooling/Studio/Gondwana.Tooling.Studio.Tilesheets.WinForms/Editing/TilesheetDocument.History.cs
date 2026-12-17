@@ -3,7 +3,7 @@ using Gondwana.Tooling.Editing;
 
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 
-public sealed partial class TilesheetDocument : IDisposable
+public sealed partial class TilesheetDocument : IDefinitionDocument<TilesheetDefinition>
 {
     private readonly ReferenceOrigins _origins = new();
 

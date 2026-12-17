@@ -26,6 +26,26 @@ public sealed partial class CompositionTests
         }
     }
 
+    [Fact]
+    public void ChangingTheDisplayedCycleKeepsMonitorRegistrationsUntilAnEdit() => RunSta(root =>
+    {
+        var path = Path.Combine(root, "cycles.gani");
+        AnimationDefinitionSerializer.Instance.SaveAll(path, [new() { Key = "first" }, new() { Key = "second" }]);
+        using var studio = Host(root);
+        var model = studio.OpenDocument(path).Document;
+        Application.DoEvents();
+        var generation = model.SourceGeneration;
+        var registration = Assert.Single(model.Sources).Value;
+        Assert.True(model.SelectMember("second"));
+        Application.DoEvents();
+        Assert.Equal(generation, model.SourceGeneration);
+        Assert.Same(registration, Assert.Single(model.Sources).Value);
+        var editor = Assert.IsType<Gondwana.Tooling.Studio.Animations.WinForms.AnimationEditorControl>(model.Editor);
+        editor.Document.RenameDefinition("edited");
+        Application.DoEvents();
+        Assert.True(model.SourceGeneration > generation);
+    });
+
     private static void VerifySources(MainForm studio)
     {
         Application.DoEvents(); // Apply queued reference edits before verifying their inventory.

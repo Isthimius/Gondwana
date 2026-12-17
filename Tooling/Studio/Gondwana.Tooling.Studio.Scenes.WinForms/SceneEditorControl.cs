@@ -17,7 +17,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GSCN document.</summary>
-public sealed partial class SceneEditorControl : UserControl, IEditorStatusSource, ISourceNavigationEditor
+public sealed partial class SceneEditorControl : UserControl, IEditorStatusSource, IDefinitionEditor<SceneDefinition>, ISourceNavigationEditor
 {
     string IEditorStatusSource.StatusContext =>
         $"{Definition.Layers.Count} layer(s)  |  " +
@@ -27,6 +27,16 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         $"Zoom: {(_preview.IsFit ? "Fit" : $"{_preview.Zoom:P0}")}";
 
     internal AssetPackageCatalog SourcePackages => _packages;
+    AssetPackageCatalog IDefinitionEditor<SceneDefinition>.Packages => SourcePackages;
+
+    void IDefinitionEditor<SceneDefinition>.Save(string destination, bool allowInvalid) =>
+        Document.Save(destination, allowInvalid);
+
+    bool IDefinitionEditor<SceneDefinition>.ReloadPreviews()
+    {
+        ReloadSources();
+        return SourcesLoadedSuccessfully;
+    }
 
     /// <summary>Validates and adds one packed GTS member with its exact entry identity and preview.</summary>
     public void AddPackedTilesheetSource(PackedResourceSelection selection)
@@ -330,13 +340,19 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         definitionBar.UseModalRenameAfterSelector();
         Controls.Add(definitionBar);
-        Document.Changed += definitionBar.RefreshMembers;
-        definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
+        void RefreshMembers(object? sender, EventArgs args)
+        {
+            if (args is not SceneChanges { Rebuild: false })
+                definitionBar.RefreshMembers(sender, args);
+        }
+
+        Document.Changed += RefreshMembers;
+        definitionBar.Disposed += (_, _) => Document.Changed -= RefreshMembers;
         NavigationSizing.Attach(_structure);
         ToolingAppearance.Apply(this);
         RefreshView();
         _displayedDefinition = Definition;
-        _displayedSources = SourceSignature();
+        _displayedSources = Document.PreviewRevision;
     }
 
     /// <summary>Loads the members of loose tilesheet files for authoring and records their source paths in the document.</summary>
@@ -442,7 +458,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         var collisions = new SceneCollisionRules(Document, key => ContentTemplate(key).Template?.CollisionProfileName);
         lines.AddRange(collisions.PlacementErrors().Select(error => "ERROR: " + error));
-        lines.AddRange(_placementDiagnostics);
+        lines.AddRange(_placementDiagnostics.Values.SelectMany(messages => messages));
         lines.AddRange(_spriteSourceDiagnostics);
         lines.AddRange(_sourceDiagnostics);
         lines.AddRange(_declaredSourceDiagnostics.Values);
@@ -1074,8 +1090,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         }
     }
 
-    /// <summary>Clears the package cache, releases loaded previews, and reloads the document's declared sources.</summary>
-    /// <remarks>Also clears a cache supplied by the host. Does not save or change the authoring document.</remarks>
+    /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
+    /// <remarks>The host owns invalidation of a supplied catalog. Does not save or change the authoring document.</remarks>
     public void ReloadSources()
     {
         CancelSpritePlacement();
@@ -1083,7 +1099,10 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         InvalidateSpriteOwners(reloadSaved: true);
         _preview.CancelGesture();
         ClearMultiSelection();
-        _packages.Clear();
+
+        if (_ownsPackages)
+            _packages.Clear();
+
 
         _sourceBrowser.ShowRegion(null);
 
@@ -1110,30 +1129,10 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     {
         foreach (var source in Definition.TilesheetSources)
         {
-            if (source.Kind != SceneTilesheetSourceKind.LooseDefinitionFile ||
-                string.IsNullOrWhiteSpace(source.GtsPath))
-            {
-                try
-                {
-                    _tilesheetSources.Add(
-                        SceneTilesheetSource.LoadPacked(
-                            Document.ResolveReferencePath(source.AssetsFilePath!),
-                            source.AssetEntryName!,
-                            source.Tilesheet,
-                            _packages));
-                }
-                catch (Exception ex)
-                {
-                    _declaredSourceDiagnostics[source] = ex.Message;
-                }
-
-                continue;
-            }
-
             try
             {
-                var loaded = SceneTilesheetSource.LoadMember(
-                    Document.ResolveReferencePath(source.GtsPath),
+                var loaded = SceneTilesheetSource.LoadResource(
+                    AuthoringResourceResolver.TilesheetSource(source, Document.BaseDirectory),
                     source.Tilesheet,
                     _packages);
 
@@ -1569,12 +1568,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             _selectedLayer,
             (int)_tileX.Value,
             (int)_tileY.Value,
-            () =>
-            {
-                _selectionProperties.Refresh();
-                RefreshPreview();
-                UpdateValidation();
-            },
+            _selectionProperties.Refresh,
             () =>
             {
                 var tile = Document.FindTile(_selectedLayer, (int)_tileX.Value, (int)_tileY.Value);
@@ -1699,9 +1693,11 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         else
         {
             RefreshSelectionProperties();
+            UpdateSelectionDisplay();
         }
 
-        RefreshPreview();
+        // SetSelectedTile already updates the preview. Selection does not change scene geometry or sprite sources.
+        RefreshPaintSourcePreview();
         UpdateSpriteSourceCommands();
     }
 
@@ -1734,7 +1730,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         LoadDeclaredSources();
         RefreshView();
         _displayedDefinition = Definition;
-        _displayedSources = SourceSignature();
+        _displayedSources = Document.PreviewRevision;
     }
 
     private void RefreshView()
@@ -1790,6 +1786,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
             try
             {
+                _structurePlacements.Clear();
                 _structure.Nodes.Clear();
 
                 var root = new TreeNode(
@@ -1966,16 +1963,37 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private void SelectAnimation(SceneAnimationSource source) => _animationBrowser.Select(source.Definition.Key);
 
     private SceneDefinition? _displayedDefinition;
-    private string? _displayedSources;
+    private long? _displayedSources;
     private bool _refreshingStructure;
+    private SceneChanges _pendingChanges = new();
 
-    private string SourceSignature() =>
-        Newtonsoft.Json.JsonConvert.SerializeObject(new { Definition.TilesheetSources, Definition.AnimationSources });
+    private bool RefreshEdits(SceneChanges changes)
+    {
+        if (changes.Tiles.Count == 0 && changes.Placements.Count == 0)
+            return true;
+
+        if (changes.Placements.Count > 0 && !RefreshPlacements(changes))
+            return false;
+
+        if (changes.Tiles.Count > 0)
+        {
+            UpdateSelectionDisplay();
+
+            if (_structureSpriteSelection is null)
+                _selectionProperties.Refresh();
+        }
+
+        _preview.RefreshContent(changes.Tiles.Count > 0, changes.Placements.Count > 0);
+        UpdateValidation();
+        return true;
+    }
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
         if (_gestureLayer is not null && !GestureTargetIsValid())
             _preview.CancelGesture();
+
+        _pendingChanges.Include(e);
 
         if (_refreshPending || !IsHandleCreated)
             return;
@@ -1985,10 +2003,16 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         BeginInvoke(() =>
         {
             _refreshPending = false;
+            var changes = _pendingChanges;
+            _pendingChanges = new();
 
-            if (!IsDisposed)
+            if (!IsDisposed && !Disposing)
             {
-                string sources = SourceSignature();
+                long sources = Document.PreviewRevision;
+
+                if (!changes.Rebuild && ReferenceEquals(_displayedDefinition, Definition) && _displayedSources == sources &&
+                    RefreshEdits(changes))
+                    return;
 
                 if (!ReferenceEquals(_displayedDefinition, Definition) || _displayedSources != sources)
                 {
@@ -2073,8 +2097,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 _sceneProperties.Refresh();
                 _layerProperties.Refresh();
                 RefreshPreview();
-                InvalidateSpriteOwners();
-                UpdateValidation();
+
+                if (!_refreshSpritesPending)
+                    UpdateValidation();
             }
         });
     }

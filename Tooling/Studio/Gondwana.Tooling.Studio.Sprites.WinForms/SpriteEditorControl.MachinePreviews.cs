@@ -12,7 +12,7 @@ public sealed partial class SpriteEditorControl
     private readonly Dictionary<AnimationDefinition, List<SpriteTilesheetSource>> _machineSheets = [];
     private readonly Label _stateCaption = new() { Dock = DockStyle.Bottom, AutoSize = true, Visible = false };
 
-    private void LoadMachinePreviews()
+    private void LoadMachinePreviews(ResolveSheet resolve)
     {
         var resolver = new AuthoringResourceResolver(_packages);
         foreach (var reference in Document.Definition.AnimationSources.Where(s => s.IsStateMachine))
@@ -46,8 +46,8 @@ public sealed partial class SpriteEditorControl
                         var sheets = new List<SpriteTilesheetSource>();
                         _machineSheets.Add(clip, sheets);
                         foreach (var sheet in clip.TilesheetSources)
-                            TryLoad(() => sheets.Add(SpriteTilesheetSource.LoadResource(
-                                AuthoringResourceResolver.TilesheetSource(sheet, resource.BaseDirectory), sheet.Tilesheet, _packages)), reference);
+                            TryLoad(() => sheets.Add(resolve(
+                                AuthoringResourceResolver.TilesheetSource(sheet, resource.BaseDirectory), sheet.Tilesheet)), reference);
                     }, reference);
             }, reference);
     }

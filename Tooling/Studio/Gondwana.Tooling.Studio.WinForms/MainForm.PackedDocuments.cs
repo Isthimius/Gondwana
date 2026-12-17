@@ -83,7 +83,7 @@ public sealed partial class MainForm
             throw new FileNotFoundException("Authoring file does not exist.", location.Path);
 
         string format = (location.AssetEntryName is null
-                            ? StudioDocument.FormatFor(location.Path)
+                            ? _editors.Resolve(location.Path)
                             : StudioDocument.FormatFor(location.AssetType))
                         ?? throw new NotSupportedException($"Unsupported document: {location}");
 
@@ -102,7 +102,7 @@ public sealed partial class MainForm
                     ? null
                     : StudioArchiveSnapshot.Entry(snapshot.Archive, location);
 
-                model = StudioDocument.Create(
+                model = _editors.Create(
                     format,
                     Path.GetDirectoryName(location.Path)!,
                     location.Path,
@@ -119,7 +119,7 @@ public sealed partial class MainForm
                 _archivePasswords[location.Path] = snapshot.Archive.Password;
             }
             else
-                model = StudioDocument.Create(
+                model = _editors.Create(
                     format,
                     Browser.WorkingDirectory,
                     location.Path,
@@ -309,7 +309,7 @@ public sealed partial class MainForm
         if (_cliMutation)
             return false;
 
-        if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
+        if (document.Saves.Pending is { IsCompleted: false } pending)
             return false;
 
         if (document.Document.Location is not { } location)
@@ -327,12 +327,7 @@ public sealed partial class MainForm
         var selected = document.Document.SelectedMember;
         var focused = FocusedControlPath(document.Document.Editor);
 
-        float? zoom = document.Document.Editor switch
-        {
-            Gondwana.Tooling.Studio.Tilesheets.WinForms.TilesheetEditorControl e => e.PreviewZoom,
-            Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl e => e.PreviewZoom,
-            _ => null
-        };
+        float? zoom = document.Document.ReadZoom?.Invoke();
 
         try
         {
@@ -348,11 +343,7 @@ public sealed partial class MainForm
             opened = ShowDocument(replacement, document);
             replacement = null; // The new dock owns it now.
 
-            if (opened.Document.Editor is Gondwana.Tooling.Studio.Tilesheets.WinForms.TilesheetEditorControl sheet)
-                sheet.PreviewZoom = zoom;
-
-            if (opened.Document.Editor is Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl scene)
-                scene.PreviewZoom = zoom;
+            opened.Document.RestoreZoom?.Invoke(zoom);
 
             document.CloseApproved = true;
             document.Close();
@@ -442,15 +433,7 @@ public sealed partial class MainForm
         {
             // Editor reload methods can report failures as diagnostics instead of throwing.
             // Never adopt source versions when an editor failed to load its previews.
-            bool loaded = document.Document.Editor switch
-            {
-                Gondwana.Tooling.Studio.Tilesheets.WinForms.TilesheetEditorControl editor => ReloadImage(editor),
-                Gondwana.Tooling.Studio.Animations.WinForms.AnimationEditorControl editor => ReloadAnimation(editor),
-                Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl editor => ReloadScene(editor),
-                Gondwana.Tooling.Studio.Sprites.WinForms.SpriteEditorControl editor => ReloadSprite(editor),
-                Gondwana.Tooling.Audio.WinForms.AudioEditorControl editor => editor.UpdateValidation().Count == 0,
-                _ => true
-            };
+            bool loaded = document.Document.ReloadPreviews();
 
             var newlyUnavailable = versions.Any(pair =>
                 pair.Value.Status != DocumentSourceStatus.Available &&
@@ -485,30 +468,6 @@ public sealed partial class MainForm
         finally
         {
             _loadingDependencies = null;
-        }
-
-        static bool ReloadImage(Gondwana.Tooling.Studio.Tilesheets.WinForms.TilesheetEditorControl editor)
-        {
-            editor.ReloadImage();
-            return editor.PreviewLoadSucceeded;
-        }
-
-        static bool ReloadAnimation(Gondwana.Tooling.Studio.Animations.WinForms.AnimationEditorControl editor)
-        {
-            editor.ReloadSources();
-            return editor.SourcesLoadedSuccessfully;
-        }
-
-        static bool ReloadScene(Gondwana.Tooling.Studio.Scenes.WinForms.SceneEditorControl editor)
-        {
-            editor.ReloadSources();
-            return editor.SourcesLoadedSuccessfully;
-        }
-
-        static bool ReloadSprite(Gondwana.Tooling.Studio.Sprites.WinForms.SpriteEditorControl editor)
-        {
-            editor.ReloadSources();
-            return editor.SourcesLoadedSuccessfully;
         }
     }
 }

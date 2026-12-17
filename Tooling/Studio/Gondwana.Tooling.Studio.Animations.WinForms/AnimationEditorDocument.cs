@@ -1,12 +1,16 @@
 using System.ComponentModel;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
-internal sealed class AnimationEditorDocument : DockContent
+internal sealed class AnimationEditorDocument : DockContent, IStandaloneDocument
 {
-    internal Gondwana.Tooling.Studio.Shared.WinForms.EditorSourceMonitorController.Document? Sources;
+    string? IStandaloneDocument.SessionPath => Document.FilePath;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public EditorSourceMonitorController.Document? Sources { get; set; }
 
     private readonly Func<AnimationEditorDocument, bool, bool> _save;
     private bool HasUnsavedChanges => Document.IsDirty || Editor.HasPendingEdits;
@@ -99,16 +103,7 @@ internal sealed class AnimationEditorDocument : DockContent
         if (!HasUnsavedChanges && CommitEdits() && !HasUnsavedChanges)
             return true;
 
-        var result = ThemedMessageBox.Show(
-            this,
-            $"Save changes to {Text.TrimEnd(' ', '*')}?",
-            "Unsaved animation",
-            MessageBoxButtons.YesNoCancel,
-            MessageBoxIcon.Warning);
-
-        return result == DialogResult.No ||
-               result == DialogResult.Yes &&
-               _save(this, false);
+        return StandaloneCommands.ConfirmSave(this, "Unsaved animation", _save);
     }
 
     private void DocumentChanged(object? sender, EventArgs e) =>

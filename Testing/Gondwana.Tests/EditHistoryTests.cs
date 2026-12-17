@@ -83,6 +83,53 @@ public class EditHistoryTests
     }
 
     [Fact]
+    public void GroupedModelChangesArePublishedOnceInReplayOrder()
+    {
+        using var history = new EditHistory();
+        var item = new MutableValue();
+        var list = new List<MutableValue>();
+        var notifications = new List<ModelChange[]>();
+        history.Changed += (_, args) => notifications.Add(Assert.IsType<ModelChangesEventArgs>(args).Changes.ToArray());
+
+        using (var group = history.BeginTransaction("Group"))
+        {
+            history.Insert("Add", list, 0, item);
+
+            using (var inner = history.BeginTransaction("Inner"))
+            {
+                Assert.False(history.Edit("Unchanged", item, () => item.Value = 0));
+                history.Edit("Set", item, () => item.Value = 1);
+                inner.Commit();
+            }
+
+            Assert.Empty(notifications);
+            group.Commit();
+        }
+
+        var insert = new ModelChange(item);
+        var edit = new ModelChange(item, nameof(MutableValue.Value));
+        Assert.Equal([insert, edit], Assert.Single(notifications));
+        history.Undo();
+        Assert.Empty(list);
+        Assert.Equal([edit, insert], notifications[1]);
+        history.Redo();
+        Assert.Same(item, Assert.Single(list));
+        Assert.Equal([insert, edit], notifications[2]);
+
+        using (history.BeginTransaction("Cancel"))
+        {
+            history.Edit("Set", item, () => item.Value = 2);
+            history.Remove("Remove", list, item);
+        }
+
+        Assert.Equal(1, Assert.Single(list).Value);
+        Assert.Equal([insert, edit], notifications[3]);
+        history.Execute("Unknown", () => item.Value++, () => item.Value--);
+        Assert.Null(Assert.Single(notifications[4]).Target);
+        Assert.Equal(5, notifications.Count);
+    }
+
+    [Fact]
     public void CheckpointsSurviveUndoRedoAndDivergence()
     {
         using var h = new EditHistory();

@@ -93,7 +93,7 @@ public sealed partial class AnimationEditorControl
         };
         NavigationSizing.Attach(_animationSourceTree, AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages);
         SourcePaneDrop.Attach(_animationSourceTree, AssetTypes.AnimationDefinition, _packages,
-            () => CaptureSourceDropTarget(() => Document.AnimationSources),
+            () => CaptureSourceDropTarget(() => Document.AnimationSources.Select(AnimationSourceSnapshot.Capture)),
             (address, resolver, ready) =>
             {
                 var member = resolver.LoadAnimation(address.Resource, address.Member);

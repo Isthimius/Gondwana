@@ -146,9 +146,7 @@ public sealed partial class CompositionTests
             Assert.Equal(new PackedAssetNodeIdentity(archive, location.AssetType, location.AssetEntryName!), selected);
 
             // Simulate the top-level activation preceding native clicks on this invisible fixture.
-            studio.Activate();
-            Application.DoEvents();
-            Assert.Same(studio, Form.ActiveForm);
+            ActivateTestOwner(studio);
             var packedDocument = studio.ActiveDocument;
             var archiveDocument = Assert.Single(studio.Documents, document => document.Document.Kind == "asset");
             archiveDocument.Activate();

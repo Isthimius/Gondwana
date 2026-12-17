@@ -1,30 +1,26 @@
 using Gondwana.Assets;
-using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Assets;
-using Gondwana.Tooling.Audio.Editing;
-using Gondwana.Tooling.Audio.WinForms;
 using Gondwana.Tooling.Editing;
-using Gondwana.Tooling.Scenes.Editing;
-using Gondwana.Tooling.Sprites.Editing;
-using Gondwana.Tooling.Studio.Animations.WinForms;
-using Gondwana.Tooling.Studio.Assets.WinForms;
-using Gondwana.Tooling.Studio.Scenes.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
-using Gondwana.Tooling.Studio.Sprites.WinForms;
-using Gondwana.Tooling.Studio.Tilesheets.WinForms;
-using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tooling.Studio.WinForms.Documents;
 
-/// <summary>Shell bindings only: the owning tooling project implements editing and serialization.</summary>
-internal sealed class StudioDocument : IDisposable
+/// <summary>Binds one editor and its live model to one Studio document tab.</summary>
+/// <remarks>
+/// Create a fresh binding for each open or reload. Studio calls the delegates on the editor UI thread.
+/// The editor owns its inner layout. The outer tab disposes the editor, then invokes <see cref="Release"/>.
+/// </remarks>
+public sealed class StudioDocument : IDisposable
 {
-    internal required UserControl Editor { get; init; }
-    internal required string Kind { get; init; }
-    internal required string Extension { get; init; }
+    /// <summary>The unparented editor control that fills the document tab.</summary>
+    public required UserControl Editor { get; init; }
+    internal string Kind { get; set; } = null!;
+    internal string Extension { get; set; } = null!;
     internal string? SaveDirectoryHint { get; set; }
-    internal required Func<string?> Path { get; init; }
+
+    /// <summary>Returns the current absolute loose path, or null before the first save.</summary>
+    public required Func<string?> Path { get; init; }
     internal Func<AssetLocation?> PackedLocation { get; init; } = () => null;
     internal Func<byte[]>? SerializePacked { get; init; }
     internal Action? AcceptPackedSave { get; init; }
@@ -42,30 +38,22 @@ internal sealed class StudioDocument : IDisposable
     internal Dictionary<AssetLocation, DocumentSourceMonitor.Registration> Sources { get; } =
         new(DocumentLocationComparer.Instance);
 
-    internal DocumentSourceVersion? AcceptedSource => Editor switch
-    {
-        TilesheetEditorControl e when PackedLocation() is null => e.Document.SourceVersion,
-        AnimationEditorControl e when PackedLocation() is null => e.Document.SourceVersion,
-        SceneEditorControl e when PackedLocation() is null => e.Document.SourceVersion,
-        SpriteEditorControl e when PackedLocation() is null => e.Document.SourceVersion,
-        AudioEditorControl e when PackedLocation() is null => e.Document.SourceVersion,
-        _ when ArchiveHash is { } hash => new(
-            DocumentSourceStatus.Available,
-            Convert.ToHexString(hash),
-            OriginalEntry is { } entry ? DocumentSourceVersion.Hash(entry) : Convert.ToHexString(hash)),
-        _ when Kind == "asset" => new(DocumentSourceStatus.Missing, null, null),
-        _ => null
-    };
+    /// <summary>Returns the last accepted loose file version for external conflict detection.</summary>
+    public Func<DocumentSourceVersion?>? SourceVersion { get; init; }
+    internal Func<string>? BaseDirectory { get; init; }
+    internal Func<string>? SourceSignature { get; init; }
+    internal Func<bool> ReloadPreviews { get; init; } = () => true;
+    internal Func<float?>? ReadZoom { get; set; }
+    internal Action<float?>? RestoreZoom { get; set; }
+    internal Func<string, (bool Committed, Exception? Error, string? Pane)>? CommitForSave { get; set; }
 
-    internal string ReferenceDirectory => Editor switch
-    {
-        TilesheetEditorControl e => e.Document.BaseDirectory,
-        AnimationEditorControl e => e.Document.BaseDirectory,
-        SceneEditorControl e => e.Document.BaseDirectory,
-        SpriteEditorControl e => e.Document.BaseDirectory,
-        AudioEditorControl e => e.Document.BaseDirectory,
-        _ => SaveDirectoryHint ?? Environment.CurrentDirectory
-    };
+    internal DocumentSourceVersion? AcceptedSource => ArchiveHash is { } hash
+        ? new(DocumentSourceStatus.Available, Convert.ToHexString(hash),
+            OriginalEntry is { } entry ? DocumentSourceVersion.Hash(entry) : Convert.ToHexString(hash))
+        : Kind == "asset" ? new(DocumentSourceStatus.Missing, null, null) : SourceVersion?.Invoke();
+
+    internal string ReferenceDirectory => BaseDirectory?.Invoke() ??
+        (Path() is { } path ? System.IO.Path.GetDirectoryName(path) : SaveDirectoryHint) ?? Environment.CurrentDirectory;
 
     internal HashSet<string> DependencyArchives { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -73,110 +61,79 @@ internal sealed class StudioDocument : IDisposable
         ? new AssetLocation(TypeFor(Extension), System.IO.Path.GetFullPath(path))
         : null);
 
+    internal bool AcceptsDestination(string destination) => Kind == "asset"
+        ? AssetArchiveFormat.IsArchive(destination)
+        : string.Equals(System.IO.Path.GetExtension(destination), "." + Extension, StringComparison.OrdinalIgnoreCase);
+
     internal string Caption => PackedLocation() is { } packed
         ? $"{packed.AssetEntryName} ({System.IO.Path.GetFileName(packed.Path)})"
         : Path() is { } path
             ? System.IO.Path.GetFileName(path)
             : $"Untitled.{Extension}";
 
-    internal string DisplayKind => Kind == "animation" ? ToolingBranding.GaniDisplayName : Kind;
+    internal string DisplayKind => Kind switch
+    {
+        "animation" => ToolingBranding.GaniDisplayName,
+        "plugin" => Extension,
+        _ => Kind
+    };
+
     internal string Tooltip => Location?.ToString() ?? $"Unsaved {DisplayKind}";
 
-    internal static AssetTypes TypeFor(string format) => format switch
-    {
-        "gts" => AssetTypes.TilesheetDefinition,
-        "gani" => AssetTypes.AnimationDefinition,
-        "gscn" => AssetTypes.SceneDefinition,
-        "gspr" => AssetTypes.SpriteDefinition,
-        "gsnd" => AssetTypes.AudioDefinition,
-        _ => AssetTypes.Misc
-    };
+    internal static AssetTypes TypeFor(string format) => StudioEditorRegistry.TypeFor(format);
+    internal static string? FormatFor(AssetTypes type) => StudioEditorRegistry.FormatFor(type);
+    internal static string? FormatFor(string path) => StudioEditorRegistry.BuiltInFormat(path);
 
-    internal static string? FormatFor(AssetTypes type) => type switch
-    {
-        AssetTypes.TilesheetDefinition => "gts",
-        AssetTypes.AnimationDefinition => "gani",
-        AssetTypes.SceneDefinition => "gscn",
-        AssetTypes.SpriteDefinition => "gspr",
-        AssetTypes.AudioDefinition => "gsnd",
-        _ => null
-    };
+    /// <summary>Includes both committed changes and drafts that would be lost on close.</summary>
+    public required Func<bool> Dirty { get; init; }
 
-    internal required Func<bool> Dirty { get; init; }
-    internal required Func<bool> CommitEdits { get; init; }
-    internal Func<bool> CanSave { get; init; } = () => true;
-    internal required Func<IReadOnlyList<string>> Validate { get; init; }
-    internal required Action<string, bool> Save { get; init; }
-    internal required IReadOnlyList<string> PaneNames { get; init; }
-    internal Func<string, string> GetPaneTitle { get; init; } = name => name;
-    internal required Func<string, bool> ShowPane { get; init; }
-    internal required Func<string, bool> IsPaneVisible { get; init; }
-    internal required Action ShowAllPanes { get; init; }
-    internal required Action ResetLayout { get; init; }
-    private Action? _detach;
-    private Action? _release;
+    /// <summary>Commits focused input. Return false to keep the tab open and cancel a save.</summary>
+    public required Func<bool> CommitEdits { get; init; }
+
+    /// <summary>Returns false if the editor cannot persist its current state.</summary>
+    public Func<bool> CanSave { get; init; } = () => true;
+    /// <summary>Reports structural errors. The host asks before saving with errors.</summary>
+    public required Func<IReadOnlyList<string>> Validate { get; init; }
+
+    /// <summary>Writes to the absolute destination. The second argument indicates approval to save invalid content.</summary>
+    /// <remarks>On success, adopt the destination and saved checkpoint before returning. Throw on failure.</remarks>
+    public required Action<string, bool> Save { get; init; }
+
+    /// <summary>Stable names of the inner panes available to the host View menu.</summary>
+    public required IReadOnlyList<string> PaneNames { get; init; }
+
+    /// <summary>Returns a display title for a stable pane name.</summary>
+    public Func<string, string> GetPaneTitle { get; init; } = name => name;
+    /// <summary>Shows a named pane and reports whether it was found.</summary>
+    public required Func<string, bool> ShowPane { get; init; }
+
+    /// <summary>Reports visibility of a named pane.</summary>
+    public required Func<string, bool> IsPaneVisible { get; init; }
+
+    /// <summary>Reveals all editor panes.</summary>
+    public required Action ShowAllPanes { get; init; }
+
+    /// <summary>Restores the default inner layout.</summary>
+    public required Action ResetLayout { get; init; }
+
+    /// <summary>Optional history borrowed from the document model for focused undo and redo commands.</summary>
+    public EditHistory? History { get; init; }
+
+    /// <summary>Returns the selected logical identity for multi-member files.</summary>
+    public Func<string?>? CurrentMember { get; init; }
+
+    /// <summary>Selects an exact logical identity and reports whether the match was unique.</summary>
+    public Func<string, bool>? ActivateMember { get; init; }
+
+    /// <summary>Releases owned model resources, including history, once after the editor control is disposed.</summary>
+    public Action? Release { get; init; }
+    internal Action? Detach { get; set; }
     internal event EventHandler? Changed;
+    internal string? SelectedMember => CurrentMember?.Invoke();
+    internal bool SelectMember(string identity) => ActivateMember?.Invoke(identity) == true;
 
-    internal EditHistory? History => Editor switch
-    {
-        TilesheetEditorControl e => e.Document.History,
-        SceneEditorControl e => e.Document.History,
-        AnimationEditorControl e => e.Document.History,
-        SpriteEditorControl e => e.Document.History,
-        AudioEditorControl e => e.Document.History,
-        AssetEditorControl e => e.History,
-        _ => null
-    };
-
-    internal string? SelectedMember => Editor switch
-    {
-        TilesheetEditorControl e => e.Document.Definition.Name,
-        AnimationEditorControl e => e.Document.Definition.Key,
-        SceneEditorControl e => e.Document.Definition.ID,
-        SpriteEditorControl e => e.Document.Definition.Key,
-        AudioEditorControl e => e.Document.Definition.Key,
-        _ => null
-    };
-
-    internal bool SelectMember(string identity)
-    {
-        return Editor switch
-        {
-            TilesheetEditorControl e => Select(e.Document.Definitions, x => x.Name, e.SelectDefinition),
-            AnimationEditorControl e => Select(e.Document.Definitions, x => x.Key, e.SelectDefinition),
-            SceneEditorControl e => Select(e.Document.Definitions, x => x.ID, e.SelectDefinition),
-            SpriteEditorControl e => Select(e.Document.Definitions, x => x.Key, e.SelectDefinition),
-            AudioEditorControl e => Select(e.Document.Definitions, x => x.Key, e.SelectDefinition),
-            _ => false
-        };
-
-        bool Select<T>(IReadOnlyList<T> members, Func<T, string> key, Action<T> select)
-        {
-            var matches = members
-                .Where(x => DefinitionReferenceQuery.MembersEqual(TypeFor(Extension), key(x), identity)).ToArray();
-
-            if (matches.Length != 1)
-                return false;
-
-            select(matches[0]);
-            return true;
-        }
-    }
-
-    /// <summary>Identifies the authoring format using shared package recognition.</summary>
-    /// <param name="path">Physical document path.</param>
-    /// <returns>The supported editor format, or null.</returns>
-    internal static string? FormatFor(string path) => Gondwana.Tooling.Assets.AssetArchiveFormat.IsArchive(path)
-        ? "gaf"
-        : System.IO.Path.GetExtension(path).ToLowerInvariant() switch
-        {
-            ".gts" => "gts",
-            ".gani" => "gani",
-            ".gsnd" => "gsnd",
-            ".gscn" => "gscn",
-            ".gspr" => "gspr",
-            _ => null
-        };
+    /// <summary>Notify the host of edits, selection changes and accepted saves on the owning UI thread.</summary>
+    public void NotifyChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
     internal static StudioDocument Create(
         string format,
@@ -186,257 +143,36 @@ internal sealed class StudioDocument : IDisposable
         string? password = null,
         bool encrypt = false,
         AssetsFile? archive = null,
-        string? entryName = null)
-    {
-        StudioDocument result;
+        string? entryName = null) =>
+        new StudioEditorRegistry().Create(format, directory, path, packages, password, encrypt, archive, entryName);
 
-        switch (format)
-        {
-            case "gts":
-                {
-                    var model = archive is not null ? TilesheetDocument.Open(archive, entryName!) :
-                        path is null ? TilesheetDocument.Create(directory) : TilesheetDocument.Open(path);
+    internal void OnChanged(object? sender, EventArgs e) => NotifyChanged();
 
-                    var editor = packages is null
-                        ? new TilesheetEditorControl(model)
-                        : new TilesheetEditorControl(model, packages);
+    private bool _disposed;
 
-                    if (packages is not null)
-                        editor.PackedImagePicker = owner => PackedImagePicker.Pick(owner, packages, directory);
-
-                    result = new()
-                    {
-                        Kind = "tilesheet",
-                        Extension = "gts",
-                        Editor = editor,
-                        Path = () => model.FilePath,
-                        PackedLocation = () => model.PackedLocation,
-                        SerializePacked = model.SerializePacked,
-                        AcceptPackedSave = model.AcceptPackedSave,
-                        Dirty = () => model.IsDirty,
-                        CommitEdits = editor.CommitEdits,
-                        Validate = editor.UpdateValidation,
-                        Save = (destination, invalid) => model.Save(destination, editor.ImageSize, invalid),
-                        PaneNames = TilesheetEditorControl.PaneNames,
-                        ShowPane = editor.ShowPane,
-                        IsPaneVisible = editor.IsPaneVisible,
-                        ShowAllPanes = editor.ShowAllPanes,
-                        ResetLayout = editor.ResetLayout
-                    };
-
-                    model.Changed += result.OnChanged;
-                    result._detach = () => model.Changed -= result.OnChanged;
-
-                    return result;
-                }
-
-            case "gani":
-                {
-                    var model = archive is not null ? AnimationDocument.Open(archive, entryName!) :
-                        path is null ? AnimationDocument.Create(directory) : AnimationDocument.Open(path);
-
-                    var editor = new AnimationEditorControl(model, packages);
-
-                    result = new()
-                    {
-                        Kind = "animation",
-                        Extension = "gani",
-                        Editor = editor,
-                        Path = () => model.FilePath,
-                        PackedLocation = () => model.PackedLocation,
-                        SerializePacked = model.SerializePacked,
-                        AcceptPackedSave = model.AcceptPackedSave,
-                        Dirty = () => model.IsDirty || editor.HasPendingEdits,
-                        CommitEdits = editor.CommitEdits,
-                        Validate = editor.UpdateValidation,
-                        Save = model.Save,
-                        PaneNames = AnimationEditorControl.PaneNames,
-                        ShowPane = editor.ShowPane,
-                        IsPaneVisible = editor.IsPaneVisible,
-                        ShowAllPanes = editor.ShowAllPanes,
-                        ResetLayout = editor.ResetLayout
-                    };
-
-                    model.Changed += result.OnChanged;
-                    editor.PendingEditsChanged += result.OnChanged;
-                    result._detach = () =>
-                    {
-                        model.Changed -= result.OnChanged;
-                        editor.PendingEditsChanged -= result.OnChanged;
-                    };
-
-                    return result;
-                }
-
-            case "gsnd":
-                {
-                    var model = archive is not null ? AudioDocument.Open(archive, entryName!) :
-                        path is null ? AudioDocument.Create(directory) : AudioDocument.Open(path);
-
-                    var editor = new AudioEditorControl(model, packages);
-
-                    result = new()
-                    {
-                        Kind = "sound",
-                        Extension = "gsnd",
-                        Editor = editor,
-                        Path = () => model.FilePath,
-                        PackedLocation = () => model.PackedLocation,
-                        SerializePacked = model.SerializePacked,
-                        AcceptPackedSave = model.AcceptPackedSave,
-                        Dirty = () => model.IsDirty,
-                        CommitEdits = editor.CommitEdits,
-                        Validate = editor.UpdateValidation,
-                        Save = model.Save,
-                        PaneNames = AudioEditorControl.PaneNames,
-                        ShowPane = editor.ShowPane,
-                        IsPaneVisible = editor.IsPaneVisible,
-                        ShowAllPanes = editor.ShowAllPanes,
-                        ResetLayout = editor.ResetLayout
-                    };
-
-                    model.Changed += result.OnChanged;
-                    result._detach = () => model.Changed -= result.OnChanged;
-
-                    return result;
-                }
-
-            case "gscn":
-                {
-                    var model = archive is not null ? SceneDocument.Open(archive, entryName!) :
-                        path is null ? SceneDocument.Create(directory) : SceneDocument.Open(path);
-
-                    var editor = new SceneEditorControl(model, packages);
-
-                    result = new()
-                    {
-                        Kind = "scene",
-                        Extension = "gscn",
-                        Editor = editor,
-                        Path = () => model.FilePath,
-                        PackedLocation = () => model.PackedLocation,
-                        SerializePacked = model.SerializePacked,
-                        AcceptPackedSave = model.AcceptPackedSave,
-                        Dirty = () => model.IsDirty,
-                        CommitEdits = editor.CommitEdits,
-                        Validate = editor.UpdateValidation,
-                        Save = model.Save,
-                        PaneNames = SceneEditorControl.PaneNames,
-                        GetPaneTitle = editor.GetPaneTitle,
-                        ShowPane = editor.ShowPane,
-                        IsPaneVisible = editor.IsPaneVisible,
-                        ShowAllPanes = editor.ShowAllPanes,
-                        ResetLayout = editor.ResetLayout
-                    };
-
-                    model.Changed += result.OnChanged;
-                    result._detach = () => model.Changed -= result.OnChanged;
-
-                    return result;
-                }
-
-            case "gspr":
-                {
-                    var model = archive is not null ? SpriteDocument.Open(archive, entryName!) :
-                        path is null ? SpriteDocument.Create(directory) : SpriteDocument.Open(path);
-
-                    var editor = new SpriteEditorControl(model, packages);
-
-                    result = new()
-                    {
-                        Kind = "sprite",
-                        Extension = "gspr",
-                        Editor = editor,
-                        Path = () => model.FilePath,
-                        PackedLocation = () => model.PackedLocation,
-                        SerializePacked = model.SerializePacked,
-                        AcceptPackedSave = model.AcceptPackedSave,
-                        Dirty = () => model.IsDirty,
-                        CommitEdits = editor.CommitEdits,
-                        Validate = editor.UpdateValidation,
-                        Save = model.Save,
-                        PaneNames = SpriteEditorControl.PaneNames,
-                        ShowPane = editor.ShowPane,
-                        IsPaneVisible = editor.IsPaneVisible,
-                        ShowAllPanes = editor.ShowAllPanes,
-                        ResetLayout = editor.ResetLayout
-                    };
-
-                    model.Changed += result.OnChanged;
-                    result._detach = () => model.Changed -= result.OnChanged;
-
-                    return result;
-                }
-
-            case "gaf":
-                {
-                    if (path is null)
-                        throw new ArgumentException("Choose an asset file path first.");
-
-                    var assets = archive ?? AssetsFile.LoadOrCreate(
-                        path,
-                        password,
-                        encrypt || !string.IsNullOrEmpty(password),
-                        register: false);
-
-                    try
-                    {
-                        var editor = new AssetEditorControl(assets);
-
-                        result = new()
-                        {
-                            Kind = "asset",
-                            Extension = System.IO.Path.GetExtension(path).TrimStart('.'),
-                            Editor = editor,
-                            Path = () => editor.FilePath,
-                            Dirty = () => editor.IsDirty || !File.Exists(editor.FilePath),
-                            CommitEdits = editor.CommitEdits,
-                            CanSave = () => editor.CanSave,
-                            Validate = () => [],
-                            Save = (destination, _) => editor.SaveTo(destination),
-                            PaneNames = AssetEditorControl.PaneNames,
-                            ShowPane = editor.ShowPane,
-                            IsPaneVisible = editor.IsPaneVisible,
-                            ShowAllPanes = editor.ShowAllPanes,
-                            ResetLayout = editor.ResetLayout,
-                            _release = assets.Dispose
-                        };
-
-                        editor.Changed += result.OnChanged;
-                        result._detach = () => editor.Changed -= result.OnChanged;
-
-                        return result;
-                    }
-                    catch
-                    {
-                        assets.Dispose();
-                        throw;
-                    }
-                }
-
-            default:
-                throw new NotSupportedException($"Unsupported authoring format: {format}");
-        }
-    }
-
-    private void OnChanged(object? sender, EventArgs e) => Changed?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>Detaches model change handlers, disposes the editor, and releases the owned GAF archive when present.</summary>
+    /// <summary>Detaches model change handlers, disposes the editor, and releases owned model resources.</summary>
     public void Dispose()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
         SourceGeneration++;
 
         foreach (var source in Sources.Values)
             source.Dispose();
 
         Sources.Clear();
-        _detach?.Invoke();
-        _detach = null;
+        Detach?.Invoke();
+        Changed = null;
 
-        Editor.Dispose();
-        History?.Dispose();
-
-        _release?.Invoke();
-        _release = null;
+        try
+        {
+            Editor.Dispose();
+        }
+        finally
+        {
+            Release?.Invoke();
+        }
     }
 }

@@ -174,6 +174,50 @@ public sealed partial class InteractionTests
         }
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TemplateSwitchReusesOnlyCurrentExactArtwork(bool packed) => Sta(root =>
+    {
+        var (frame, _, _) = MakeSpriteDragResources(root, packed);
+        var resource = frame.Address.Resource;
+        using var packages = new AssetPackageCatalog();
+        using var document = SpriteDocument.Create(root);
+        var first = document.Definition;
+
+        if (packed)
+            document.AddPackedTilesheetSource("terrain", resource.Path, resource.EntryName!);
+        else
+            document.SetLooseTilesheetSource("terrain", resource.Path);
+
+        var second = document.DuplicateDefinition();
+        using var editor = new SpriteEditorControl(document, packages);
+        using var host = ShowSpriteDropHost(editor);
+        var sheets = TemplatePlaybackField<List<SpriteTilesheetSource>>(editor, "_sources");
+        var original = Assert.Single(sheets);
+        var image = Assert.IsType<Bitmap>(original.Image);
+        editor.SelectDefinition(first);
+        Application.DoEvents();
+        Assert.Same(image, Assert.Single(sheets).Image);
+
+        if (packed)
+            packages.Invalidate(resource.Path);
+        else
+        {
+            var path = Path.Combine(root, "atlas.png");
+            File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));
+        }
+
+        editor.SelectDefinition(second);
+        Application.DoEvents();
+        Assert.Null(original.Image);
+        var replaced = Assert.Single(sheets);
+        Assert.NotNull(replaced.Image);
+        Assert.NotSame(image, replaced.Image);
+        editor.Dispose();
+        Assert.Null(replaced.Image);
+    });
+
     [Fact]
     public void BothSourceBrowsersAndPropertiesFollowOnlyTheDocumentSelection() => Sta(root =>
     {

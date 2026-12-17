@@ -58,9 +58,7 @@ public sealed partial class CompositionTests
     }
 
     private static EditorSourceMonitorController.Document StandaloneSources(DockContent tab) =>
-        (EditorSourceMonitorController.Document)tab.GetType().GetField(
-            "Sources",
-            BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tab)!;
+        Assert.IsType<EditorSourceMonitorController.Document>(Assert.IsAssignableFrom<IStandaloneDocument>(tab).Sources);
 
     private static void ReplaceMonitoredFile(string path, string contents)
     {

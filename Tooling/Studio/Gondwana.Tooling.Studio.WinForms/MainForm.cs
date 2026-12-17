@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
-using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Assets.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
@@ -42,9 +41,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     /// <inheritdoc/>
     void Core.Extensibility.IStudioPluginHostServices.OpenDocument(string path) => OpenDocument(path);
 
-    internal const string OpenFilter =
-        "Gondwana authoring files|*.gaf;*.zip;*.gts;*.gani;*.gsnd;*.gscn;*.gspr|All files|*.*";
-
     private readonly OutputViewModel _output = new();
     private readonly ApplicationStatusBar _statusBar;
     private readonly ToolStripStatusLabel _workingDirectoryStatus = new()
@@ -56,15 +52,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     };
     private readonly CommandConsolePanel _commandConsole;
 
-    internal static readonly (string Format, string Label)[] NewFileFormats =
-    [
-        ("gaf", "Asset file / GAF…"),
-        ("gts", "Tilesheet / GTS"),
-        ("gani", $"{ToolingBranding.GaniMenuText} / GANI"),
-        ("gsnd", "Sound / GSND"),
-        ("gscn", "Scene / GSCN"),
-        ("gspr", "Sprite / GSPR")
-    ];
+    internal static readonly (string Format, string Label)[] NewFileFormats = StudioEditorRegistry.BuiltInMenu;
+    private readonly StudioEditorRegistry _editors = new();
 
     private readonly StudioPluginHost _plugins;
     private readonly Core.Extensibility.PluginPreferences _pluginPreferences;
@@ -85,7 +74,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     private bool _shutdownPending;
     private bool _shutdownApproved;
 
-    private readonly Dictionary<StudioDockDocument, Task<bool>> _saves = new();
     internal DockPanel Workspace { get; }
     internal DirectoryPanel Browser { get; }
     internal IReadOnlyList<StudioDockDocument> Documents => _documents;
@@ -162,7 +150,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         packageOperations?.StartSession(); // Transactions finish before any plugin construction.
         PluginManager = new PluginManagerPanel(_plugins, _pluginPreferences, packageOperations);
-        Browser = new DirectoryPanel(_output.Log);
+        Browser = new DirectoryPanel(_output.Log) { ResolveFormat = _editors.Resolve };
         _startupRefreshDeferral = Browser.DeferRefreshes(discardPendingOnDispose: true);
 
         NavigationSizing.SynchronizeOnActivation(this);
@@ -285,6 +273,20 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 _failedRestoreArchives.Remove(path);
         };
 
+        bool discover = loadPlugins && (packageOperations is null || packageOperations.CanDiscover);
+
+        if (discover)
+        {
+            if (packageOperations is not null)
+                _plugins.DiscoverAndLoad(packageOperations.PluginRoot);
+            else if (pluginDirectory is null)
+                _plugins.DiscoverAndLoad();
+            else
+                _plugins.DiscoverAndLoad(pluginDirectory);
+
+            _plugins.RegisterEditors(_editors);
+        }
+
         MainMenuStrip = BuildMenu();
         StudioToolbar = BuildToolbar();
         Controls.Add(Workspace);
@@ -294,15 +296,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         _view.DropDownOpening += (_, _) => RebuildViewMenu();
 
-        if (loadPlugins && (packageOperations is null || packageOperations.CanDiscover))
+        if (discover)
         {
-            if (packageOperations is not null)
-                _plugins.DiscoverAndLoad(packageOperations.PluginRoot);
-            else if (pluginDirectory is null)
-                _plugins.DiscoverAndLoad();
-            else
-                _plugins.DiscoverAndLoad(pluginDirectory);
-
             _plugins.AttachHostServices(this);
             AttachPlugins();
         }
@@ -333,7 +328,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         var create = new ToolStripMenuItem("&New");
         Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetNewDocumentMenuGlyph(create);
 
-        foreach (var (format, label) in NewFileFormats)
+        foreach (var (format, label) in _editors.Menu)
             Add(
                 create,
                 label,
@@ -478,7 +473,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         try
         {
             _session.Restore(
-                ["gaf", "gts", "gani", "gsnd", "gscn", "gspr"],
+                _editors.Formats,
                 path =>
                 {
                     if (!string.Equals(Browser.WorkingDirectory, path, StringComparison.OrdinalIgnoreCase))
@@ -794,7 +789,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     {
         using var dialog = new OpenFileDialog
         {
-            Filter = OpenFilter,
+            Filter = _editors.OpenFilter,
             Multiselect = true,
             InitialDirectory = Browser.WorkingDirectory
         };
@@ -927,7 +922,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_cliMutation)
             throw new InvalidOperationException("Wait for the CLI content operation to finish before creating a document.");
 
-        var model = StudioDocument.Create(
+        var model = _editors.Create(
             format,
             directory ?? Browser.WorkingDirectory,
             assetPath,
@@ -1066,7 +1061,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 referencesMenu.Dispose();
                 _documents.Remove(document);
                 ReleaseNavigationDocument(document);
-                _saves.Remove(document);
 
                 if (model.Kind == "sprite")
                     SpriteRegistryChanged();
@@ -1125,92 +1119,48 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_cliMutation || _workingDirectoryRefreshCancellation is not null)
             return Task.FromResult(false);
 
-        if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
-            return pending;
-
-        return _saves[document] = SaveDocumentCore(document, saveAs, destination, onlyIfDirty);
+        return document.Saves.Run(() => SaveAndRefresh(document, saveAs, destination, onlyIfDirty));
     }
 
-    private async Task<bool> SaveDocumentCore(StudioDockDocument document, bool saveAs, string? destination, bool onlyIfDirty)
+    private async Task<bool> SaveAndRefresh(StudioDockDocument document, bool saveAs, string? path, bool onlyIfDirty)
     {
         try
         {
             var model = document.Document;
-
-            if (model.Editor is AnimationEditorControl animation)
-            {
-                if (!animation.CommitEdits(out var machineError))
+            var request = document.Saves.Prepare(saveAs, path, onlyIfDirty, SavePath, AllowInvalidSave,
+                CheckOwner, (error, pane) =>
                 {
-                    if (machineError is not null)
-                    {
-                        document.Activate();
-                        animation.ShowPane("State machines");
-                        ReportError(SaveValidationError.MachineDraft(model.Caption, machineError));
-                    }
+                    document.Activate();
 
-                    return false;
-                }
-            }
-            else if (!model.CommitEdits())
-                return false;
+                    if (pane is not null)
+                        model.ShowPane(pane);
 
-            if (onlyIfDirty && !model.Dirty())
-                return true;
+                    ReportError(error);
+                }, out bool alreadySaved);
 
-            if (!model.CanSave())
-                return false;
+            if (request is null)
+                return alreadySaved;
 
-            bool packedSave = !saveAs && destination is null && model.PackedLocation() is not null;
+            bool archive = request.Entry is not null || model.Kind == "asset";
 
-            destination ??= packedSave ? model.PackedLocation()!.Path :
-                saveAs || model.Path() is null ? SavePath(model) : model.Path();
-
-            if (destination is null)
-                return false;
-
-            destination = Path.GetFullPath(destination);
-
-            if (!packedSave && StudioDocument.FormatFor(destination) !=
-                StudioDocument.FormatFor("file." + model.Extension))
-                throw new InvalidOperationException("Choose a filename with the document's format extension.");
-
-            var target = packedSave
-                ? model.PackedLocation()!
-                : new AssetLocation(StudioDocument.TypeFor(model.Extension), destination);
-
-            void CheckOwner()
+            void CheckOwner(AssetLocation target)
             {
                 if (_paths.TryGetValue(target, out var owner) && owner != document)
                     throw new InvalidOperationException(
                         "That destination is already open in another document. Close it before overwriting it.");
             }
 
-            CheckOwner();
-
-            var errors = model.Validate();
-
-            if (errors.Count > 0 && !AllowInvalidSave(errors))
-                return false;
-
-            var bytes = packedSave ? model.SerializePacked!() : null;
-
             void Save()
             {
                 if (document.IsDisposed || IsDisposed)
                     throw new OperationCanceledException();
 
-                CheckOwner();
+                CheckOwner(request.Target);
 
-                if (packedSave || model.Kind == "asset")
-                    SaveArchive(document, destination, bytes);
+                if (archive)
+                    SaveArchive(document, request.Destination, request.Entry);
                 else
-                {
-                    model.Save(destination, errors.Count > 0);
-                    model.ArchiveHash = null;
-                    model.OriginalEntry = null;
-                    model.ContentStale = false;
-                    model.ArchivePassword = null;
-                }
+                    request.WriteLoose(model);
 
                 foreach (var key in _paths.Where(pair => pair.Value == document).Select(pair => pair.Key).ToArray())
                     _paths.Remove(key);
@@ -1228,7 +1178,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
                 SyncActiveDocumentSelection();
 
-                _packages.Invalidate(destination);
+                _packages.Invalidate(request.Destination);
 
                 if (model.Kind == "sprite")
                     SpriteRegistryChanged();
@@ -1242,7 +1192,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     _dependencyTarget = ActiveAddress();
             }
 
-            if (packedSave || model.Kind == "asset")
+            if (archive)
             {
                 InvalidateDependencies(); // Cancel readers before asynchronously draining their archive handles.
 
@@ -1332,7 +1282,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             {
                 "asset" => "Asset files|*.gaf;*.zip",
                 "animation" => ToolingBranding.GaniFileFilter,
-                _ => $"Gondwana {model.Kind}|*.{model.Extension}"
+                _ => $"Gondwana {model.DisplayKind}|*.{model.Extension}"
             },
             DefaultExt = model.Extension,
             AddExtension = true,
@@ -1351,7 +1301,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_cliMutation)
             return false;
 
-        if (_saves.TryGetValue(document, out var pending) && !pending.IsCompleted)
+        if (document.Saves.Pending is { IsCompleted: false } pending)
             return await pending;
 
         var model = document.Document;

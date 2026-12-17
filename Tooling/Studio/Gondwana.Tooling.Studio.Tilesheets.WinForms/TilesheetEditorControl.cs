@@ -13,7 +13,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Tilesheets.WinForms;
 
 /// <summary>Hostable editor for tilesheet definitions, with image, selected-frame preview, inspector, and validation panes.</summary>
-public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusSource
+public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusSource, IDefinitionEditor<TilesheetDefinition>
 {
     string IEditorStatusSource.StatusContext =>
         (_maskPickImage is not null ? "Pick mask color: click an image pixel; Esc cancels.  |  " : "") +
@@ -22,6 +22,16 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
         $"Zoom: {(_viewport.IsFit ? "Fit" : $"{_viewport.Zoom:P0}")}";
 
     internal AssetPackageCatalog SourcePackages => _assetPackages;
+    AssetPackageCatalog IDefinitionEditor<TilesheetDefinition>.Packages => SourcePackages;
+
+    void IDefinitionEditor<TilesheetDefinition>.Save(string destination, bool allowInvalid) =>
+        Document.Save(destination, ImageSize, allowInvalid);
+
+    bool IDefinitionEditor<TilesheetDefinition>.ReloadPreviews()
+    {
+        ReloadImage();
+        return PreviewLoadSucceeded;
+    }
 
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } =

@@ -6,6 +6,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Session;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using WeifenLuo.WinFormsUI.Docking;
+using static Gondwana.Tooling.Studio.Shared.WinForms.StandaloneCommands;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 
@@ -18,6 +19,7 @@ internal sealed partial class MainForm : Form
     private readonly ApplicationStatusBar _statusBar;
     private readonly DockLayoutPersistence _layout;
     private readonly WorkspaceSessionController _session = new();
+    private readonly StandaloneWorkspace<SceneEditorDocument> _tabs;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Action<string> ReportSessionError { get; set; }
@@ -272,80 +274,22 @@ internal sealed partial class MainForm : Form
         ToolingAppearance.Apply(this);
         ToolingAppearance.Apply(_workspace);
 
+        _tabs = new(this, _dock, _session, _documents, () => _directory, () => ActiveEditor);
+
         Shown += (_, _) =>
         {
             _workspace.Show(_dock, DockState.DockLeft);
             _layout.Start();
             RefreshDirectory();
-            RestoreSession();
+            _tabs.Restore("gscn", path =>
+                {
+                    _directory = path;
+                    RefreshDirectory();
+                }, OpenDocument, message => ReportSessionError(message));
 
             if (_documents.Count == 0 && !_session.StartEmpty)
                 NewDocument();
         };
-
-        FormClosing += (_, e) =>
-        {
-            if (e.Cancel)
-                return;
-
-            foreach (var document in _documents.ToArray())
-            {
-                if (!document.ConfirmClose())
-                {
-                    e.Cancel = true;
-                    return;
-                }
-            }
-
-            SaveSession();
-
-            foreach (var document in _documents)
-                document.CloseApproved = true;
-        };
-    }
-
-    private void RestoreSession()
-    {
-        var messages = new List<string>();
-
-        _session.Restore(
-            ["gscn"],
-            path =>
-            {
-                _directory = path;
-                RefreshDirectory();
-            },
-            document => OpenDocument(document.Path),
-            path => _documents.FirstOrDefault(document => string.Equals(
-                document.Document.FilePath,
-                path,
-                StringComparison.OrdinalIgnoreCase))?.Activate(),
-            messages.Add,
-            message => ReportSessionError(message));
-
-        WorkspaceSessionController.ShowStatus(this, messages);
-    }
-
-    private void SaveSession() => _session.Save(
-        _directory,
-        WorkspaceSessionController.DocumentOrder(_dock, _documents).Select(document => document.Document.FilePath),
-        ActiveEditor?.Document.FilePath);
-
-    private static ToolStripMenuItem Add(
-        ToolStripMenuItem menu,
-        string label,
-        Keys shortcut,
-        Action action)
-    {
-        var item = new ToolStripMenuItem(label)
-        {
-            ShortcutKeys = shortcut,
-            ForeColor = ToolingAppearance.Palette.Foreground
-        };
-
-        item.Click += (_, _) => action();
-        menu.DropDownItems.Add(item);
-        return item;
     }
 
     private void ChooseDirectory()
@@ -364,29 +308,7 @@ internal sealed partial class MainForm : Form
         RefreshDirectory();
     }
 
-    private void RefreshDirectory()
-    {
-        _tree.BeginUpdate();
-
-        try
-        {
-            _tree.Nodes.Clear();
-
-            var root = new TreeNode(_directory)
-            {
-                Tag = new DirectoryInfo(_directory),
-                ToolTipText = _directory
-            };
-
-            _tree.Nodes.Add(root);
-            FillDirectory(root, _directory);
-            root.Expand();
-        }
-        finally
-        {
-            _tree.EndUpdate();
-        }
-    }
+    private void RefreshDirectory() => PopulateDirectory(_tree, _directory, FillDirectory);
 
     private static void FillDirectory(TreeNode parent, string path)
     {
@@ -486,40 +408,8 @@ internal sealed partial class MainForm : Form
         return ActiveEditor!;
     }
 
-    private void OpenDocument(string path)
-    {
-        try
-        {
-            path = Path.GetFullPath(path);
-
-            var existing = _documents.FirstOrDefault(document =>
-                string.Equals(
-                    document.Document.FilePath,
-                    path,
-                    StringComparison.OrdinalIgnoreCase));
-
-            if (existing is not null)
-            {
-                existing.Activate();
-                return;
-            }
-
-            ShowDocument(SceneDocument.Open(path));
-        }
-        catch (Exception ex) when (
-            ex is IOException or
-                InvalidDataException or
-                ArgumentException or
-                UnauthorizedAccessException or
-                InvalidOperationException or
-                NotSupportedException)
-        {
-            if (_session.IsRestoring)
-                throw;
-
-            ShowError(ex);
-        }
-    }
+    private void OpenDocument(string path) =>
+        _tabs.OpenDefinition(path, file => ShowDocument(SceneDocument.Open(file)), ShowError);
 
     private void NewDocument() =>
         ShowDocument(SceneDocument.Create(_directory));
@@ -528,97 +418,14 @@ internal sealed partial class MainForm : Form
     {
         var editor = new SceneEditorDocument(document, SaveDocument);
         editor.Editor.OpenSourceRequested += OpenSource;
-        _documents.Add(editor);
-        editor.Disposed += (_, _) =>
-        {
-            editor.Editor.OpenSourceRequested -= OpenSource;
-            _documents.Remove(editor);
-        };
-        editor.Show(_dock, DockState.Document);
-        _statusBar.RefreshStatus();
-        MonitorDocument(editor);
-        return editor;
+        editor.Disposed += (_, _) => editor.Editor.OpenSourceRequested -= OpenSource;
+        return _tabs.Show(editor, _statusBar.RefreshStatus, MonitorDocument);
     }
 
-    private bool SaveDocument(SceneEditorDocument editor, bool saveAs)
-    {
-        try
-        {
-            if (!editor.CommitEdits())
-                return false;
-
-            string? path = editor.Document.FilePath;
-
-            if (saveAs || path is null)
-            {
-                using var dialog = new SaveFileDialog
-                {
-                    Filter = "Gondwana scenes|*.gscn",
-                    DefaultExt = "gscn",
-                    AddExtension = true,
-                    InitialDirectory = editor.Document.BaseDirectory,
-                    FileName = path is null
-                        ? "scene.gscn"
-                        : Path.GetFileName(path)
-                };
-
-                if (dialog.ShowDialog(this) != DialogResult.OK)
-                    return false;
-
-                path = dialog.FileName;
-            }
-
-            if (_documents.Any(document =>
-                    document != editor &&
-                    string.Equals(
-                        document.Document.FilePath,
-                        Path.GetFullPath(path),
-                        StringComparison.OrdinalIgnoreCase)))
-            {
-                throw new InvalidOperationException(
-                    "That destination is already open in another document. Close it before overwriting it.");
-            }
-
-            var errors = editor.UpdateValidation();
-            bool allowInvalid = errors.Count > 0;
-
-            if (allowInvalid &&
-                ThemedMessageBox.Show(
-                    this,
-                    "This definition has validation errors. See the Validation pane. Save this invalid definition anyway?",
-                    "Validation failed",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-            {
-                return false;
-            }
-
-            editor.Document.Save(path, allowInvalid);
-            RefreshDirectory();
-            editor.Sources?.Saved();
-            _statusBar.Report($"Saved: {path}");
-            return true;
-        }
-        catch (InvalidDataException ex)
-        {
-            editor.ShowPane("Validation");
-            ShowError(SaveValidationError.Document(editor.Text.TrimEnd(' ', '*'), ex));
-            return false;
-        }
-        catch (Exception ex) when (
-            ex is IOException or
-                ArgumentException or
-                UnauthorizedAccessException or
-                InvalidOperationException or
-                NotSupportedException)
-        {
-            if (editor.Sources?.SaveFailed(ex) != true)
-                ShowError(ex);
-
-            return false;
-        }
-    }
+    private bool SaveDocument(SceneEditorDocument editor, bool saveAs) =>
+        _tabs.SaveDefinition(editor, editor.Document, editor.Editor, saveAs,
+            new("Gondwana scenes|*.gscn", () => "scene.gscn", "Validation pane"),
+            RefreshDirectory, _statusBar.Report, ShowError);
 
     private void ShowError(Exception ex)
     {

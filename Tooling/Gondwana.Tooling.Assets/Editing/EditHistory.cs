@@ -19,6 +19,18 @@ public interface IEditCommand
     void Undo();
 }
 
+/// <summary>A model instance affected by a command. Property is supplied for a single property assignment.</summary>
+public readonly record struct ModelChange(object? Target, string? Property = null);
+
+/// <summary>Model changes in one committed or replayed operation. An unknown target requires a full refresh.</summary>
+public sealed class ModelChangesEventArgs : EventArgs
+{
+    internal ModelChangesEventArgs(IEnumerable<ModelChange> changes) => Changes = changes;
+
+    /// <summary>Changes from all nested operations, in execution order.</summary>
+    public IEnumerable<ModelChange> Changes { get; }
+}
+
 /// <summary>Bounded, single-owner history with stable save checkpoints and atomic grouped edits.</summary>
 public sealed class EditHistory : IDisposable
 {
@@ -139,7 +151,7 @@ public sealed class EditHistory : IDisposable
         else
         {
             Record(command);
-            Notify();
+            Notify(command);
         }
     }
 
@@ -154,6 +166,9 @@ public sealed class EditHistory : IDisposable
             apply,
             undo,
             hasChanges));
+
+    internal void ExecuteModelEdit(string description, ModelChange change, Action apply, Action undo) =>
+        Execute(new DelegateCommand(description, apply, undo, true, change));
 
     /// <summary>Assigns a property only when its value changes.</summary>
     public bool Set<T>(
@@ -184,7 +199,7 @@ public sealed class EditHistory : IDisposable
         Run(entry.Command, undo: true);
         _position--;
         _state = entry.Before;
-        Notify();
+        Notify(entry.Command, undo: true);
     }
 
     /// <summary>Reapplies the next committed operation.</summary>
@@ -199,7 +214,7 @@ public sealed class EditHistory : IDisposable
         Run(entry.Command, undo: false);
         _position++;
         _state = entry.After;
-        Notify();
+        Notify(entry.Command);
     }
 
     private void Run(IEditCommand command, bool undo)
@@ -367,19 +382,16 @@ public sealed class EditHistory : IDisposable
         if (!ReferenceEquals(_transactions.Peek(), transaction))
             throw new InvalidOperationException("Close transactions in reverse order.");
 
-        if (!commit && transaction.Commands.Count > 0)
-        {
-            var group = new GroupCommand(transaction.Description, transaction.Commands.ToArray());
+        var group = new GroupCommand(transaction.Description, transaction.Commands.ToArray());
+
+        if (!commit && group.Commands.Length > 0)
             Run(group, undo: true);
-        }
 
         _transactions.Pop();
         transaction.Finished = true;
 
         if (commit && transaction.Commands.Count > 0)
         {
-            var group = new GroupCommand(transaction.Description, transaction.Commands.ToArray());
-
             if (InTransaction)
                 _transactions.Peek().Commands.Add(group);
             else
@@ -389,7 +401,7 @@ public sealed class EditHistory : IDisposable
         transaction.Commands.Clear();
 
         if (!InTransaction)
-            Notify();
+            Notify(group, undo: !commit);
     }
 
     private void CancelAll()
@@ -436,7 +448,32 @@ public sealed class EditHistory : IDisposable
         Notify();
     }
 
-    private void Notify() => Changed?.Invoke(this, EventArgs.Empty);
+    // Document selection has its own Changed event and leaves this revision untouched.
+    internal long Revision { get; private set; }
+
+    private void Notify(IEditCommand? command = null, bool undo = false)
+    {
+        Revision++;
+        Changed?.Invoke(this, command is null
+            ? EventArgs.Empty
+            : new ModelChangesEventArgs(Describe(command, undo)));
+    }
+
+    private static IEnumerable<ModelChange> Describe(IEditCommand command, bool undo)
+    {
+        if (command is GroupCommand group)
+        {
+            for (int i = 0; i < group.Commands.Length; i++)
+            {
+                var child = group.Commands[undo ? group.Commands.Length - 1 - i : i];
+
+                foreach (var change in Describe(child, undo))
+                    yield return change;
+            }
+        }
+        else
+            yield return command is DelegateCommand edit ? edit.Change : default;
+    }
 
     /// <summary>Cancels pending transactions, releases command references, and detaches listeners.</summary>
     public void Dispose()
@@ -474,7 +511,8 @@ public sealed class EditHistory : IDisposable
         string Description,
         Action Apply,
         Action Restore,
-        bool HasChanges) : IEditCommand
+        bool HasChanges,
+        ModelChange Change = default) : IEditCommand
     {
         public void Execute() => Apply();
         public void Undo() => Restore();

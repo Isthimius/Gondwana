@@ -210,9 +210,6 @@ public sealed partial class SceneEditorControl
                     cell.X,
                     cell.Y,
                     preserveSelection: selecting);
-
-                RefreshPreview();
-                UpdateValidation();
             }
         }
     }
@@ -294,7 +291,5 @@ public sealed partial class SceneEditorControl
             erase ? "Erase selection" : "Paint selection");
 
         RefreshSelectionProperties();
-        RefreshPreview();
-        UpdateValidation();
     }
 }

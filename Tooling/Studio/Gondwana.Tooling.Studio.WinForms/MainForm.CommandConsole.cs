@@ -35,7 +35,7 @@ public sealed partial class MainForm
 
     internal async Task<IDisposable?> PrepareConsoleMutation(string command, string directory, CancellationToken token)
     {
-        if (_disposed || _cliMutation || _savingAll || _saves.Values.Any(task => !task.IsCompleted) ||
+        if (_disposed || _cliMutation || _savingAll || _documents.Any(document => document.Saves.Busy) ||
             !string.Equals(directory, Browser.WorkingDirectory, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Studio is busy or its working directory changed. Retry the command.");
 
@@ -60,7 +60,7 @@ public sealed partial class MainForm
 
         token.ThrowIfCancellationRequested();
 
-        if (_disposed || _savingAll || _saves.Values.Any(task => !task.IsCompleted) ||
+        if (_disposed || _savingAll || _documents.Any(document => document.Saves.Busy) ||
             !string.Equals(directory, Browser.WorkingDirectory, StringComparison.OrdinalIgnoreCase) ||
             !CommitConsoleEdits() || _documents.Any(tab => tab.Document.Dirty()))
             return null;

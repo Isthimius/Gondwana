@@ -46,6 +46,9 @@ public sealed class AssetPackageCatalog : IDisposable
     private readonly Dictionary<string, (long Length, DateTime Modified)> _stamps = new(
         StringComparer.OrdinalIgnoreCase);
 
+    // Live previews observe their inputs. No history of previously opened paths is retained.
+    internal event Action<string?>? Invalidated;
+
     private readonly Dictionary<string, Exception> _failures = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets or sets a callback receiving the full archive path after an unauthenticated load fails.</summary>
@@ -171,6 +174,7 @@ public sealed class AssetPackageCatalog : IDisposable
 
         _stamps.Remove(fullPath);
         _failures.Remove(fullPath);
+        Invalidated?.Invoke(fullPath);
     }
 
     /// <summary>Disposes all cached packages and clears file stamps and failures, retaining callbacks and subscribers.</summary>
@@ -182,6 +186,7 @@ public sealed class AssetPackageCatalog : IDisposable
         _packages.Clear();
         _stamps.Clear();
         _failures.Clear();
+        Invalidated?.Invoke(null);
     }
 
     private AssetsFile GetPackage(string fullPath)

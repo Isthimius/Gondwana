@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Gondwana.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using WeifenLuo.WinFormsUI.Docking;
 
@@ -8,13 +9,17 @@ namespace Gondwana.Tooling.Studio.Assets.WinForms;
 /// <summary>
 /// Standalone-app docking wrapper for <see cref="AssetEditorControl"/>.
 /// </summary>
-internal sealed class AssetEditorDocument : DockContent
+internal sealed class AssetEditorDocument : DockContent, IStandaloneDocument
 {
-    internal Gondwana.Tooling.Studio.Shared.WinForms.EditorSourceMonitorController.Document? Sources;
+    string? IStandaloneDocument.SessionPath => FilePath;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public EditorSourceMonitorController.Document? Sources { get; set; }
+
     private readonly AssetsFile _assetsFile;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    internal bool CloseApproved { get; set; }
+    public bool CloseApproved { get; set; }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<DialogResult> AskSave { get; set; }
@@ -99,7 +104,7 @@ internal sealed class AssetEditorDocument : DockContent
     /// </summary>
     public void ShowAllPanes() => Editor.ShowAllPanes();
 
-    internal bool ConfirmClose()
+    public bool ConfirmClose()
     {
         if (!Editor.IsDirty)
             return true;

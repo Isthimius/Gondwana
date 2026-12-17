@@ -102,32 +102,28 @@ internal static class StudioFileTypeIcons
         // Both .gaf and .zip documents use the assets icon.
         string key = extension.Equals("zip", StringComparison.OrdinalIgnoreCase) ? "gaf" : extension;
 
-        foreach (var category in Categories)
+        var category = Categories.FirstOrDefault(
+            item => item.Key.Equals(key, StringComparison.OrdinalIgnoreCase),
+            Categories.Single(item => item.Key == "misc"));
+
+        using var bitmap = CreateFileTypeBitmap(
+            16,
+            category.Key,
+            category.Glyph,
+            category.Color);
+
+        IntPtr handle = bitmap.GetHicon();
+
+        try
         {
-            if (!category.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            using var bitmap = CreateFileTypeBitmap(
-                16,
-                category.Key,
-                category.Glyph,
-                category.Color);
-
-            IntPtr handle = bitmap.GetHicon();
-
-            try
-            {
-                // Clone so the returned icon owns its handle; release the temporary HICON.
-                using var temporary = Icon.FromHandle(handle);
-                return (Icon)temporary.Clone();
-            }
-            finally
-            {
-                DestroyIcon(handle);
-            }
+            // Clone so the returned icon owns its handle; release the temporary HICON.
+            using var temporary = Icon.FromHandle(handle);
+            return (Icon)temporary.Clone();
         }
-
-        throw new ArgumentOutOfRangeException(nameof(extension), extension, "Unsupported Studio document format.");
+        finally
+        {
+            DestroyIcon(handle);
+        }
     }
 
     [DllImport("user32.dll", ExactSpelling = true)]

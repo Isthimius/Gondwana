@@ -63,6 +63,7 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
 
     internal void RefreshTemplate(SpriteDefinition? template, ResourceAddress? address)
     {
+        _effective = null;
         _template = template;
         _templateAddress = address;
     }
@@ -99,9 +100,23 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             o.StartAnimation = false;
     });
 
-    internal SpriteConfigurationDefinition Effective =>
-        _placement.Overrides?.Apply(_template ?? new SpriteConfigurationDefinition())
-        ?? _template ?? new SpriteConfigurationDefinition();
+    private SpriteConfigurationDefinition? _effective;
+    private SpriteOverrideDefinition? _effectiveOverrides;
+
+    internal SpriteConfigurationDefinition Effective
+    {
+        get
+        {
+            if (_effective is null || !ReferenceEquals(_placement.Overrides, _effectiveOverrides))
+            {
+                _effectiveOverrides = _placement.Overrides;
+                _effective = _effectiveOverrides?.Apply(_template ?? new SpriteConfigurationDefinition())
+                    ?? _template ?? new SpriteConfigurationDefinition();
+            }
+
+            return _effective;
+        }
+    }
 
     [Category("Identity")]
     [ReadOnly(true)]
