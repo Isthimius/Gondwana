@@ -413,12 +413,24 @@ public sealed class EditHistory : IDisposable
             Finish(_transactions.Peek(), commit: false);
     }
 
-    /// <summary>Marks the current state saved after persistence succeeds; retains undo/redo.</summary>
-    public void MarkSaved()
+    // State identifies content across replay. Revision also changes on notifications such as saves.
+    internal long CaptureCheckpoint()
     {
         RequireIdle();
-        _saved = _state;
-        Notify();
+        return _state;
+    }
+
+    /// <summary>Marks the current state saved after persistence succeeds; retains undo/redo.</summary>
+    public void MarkSaved() => AcceptCheckpoint(CaptureCheckpoint());
+
+    internal void AcceptCheckpoint(long checkpoint)
+    {
+        RequireIdle(allowTransaction: true);
+        _saved = checkpoint;
+
+        // The outer transaction publishes its own notification on commit or rollback.
+        if (!InTransaction)
+            Notify();
     }
 
     /// <summary>Invalidates history after an untracked legacy mutation, preventing a false clean state.</summary>

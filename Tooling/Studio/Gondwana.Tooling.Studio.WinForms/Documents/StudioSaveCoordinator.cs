@@ -2,8 +2,28 @@ using Gondwana.Assets;
 
 namespace Gondwana.Tooling.Studio.WinForms.Documents;
 
-/// <summary>Validated on the UI thread. Packed bytes are captured before waiting for archive readers.</summary>
-internal sealed record StudioSaveRequest(AssetLocation Target, bool AllowInvalid, byte[]? Entry)
+/// <summary>One entry and the history state represented by its bytes, captured before draining readers.</summary>
+internal sealed record PackedSave(byte[] Bytes, long Checkpoint)
+{
+    internal static PackedSave Capture(StudioDocument model)
+    {
+        long checkpoint = model.History!.CaptureCheckpoint();
+        return new(model.SerializePacked!(), checkpoint);
+    }
+
+    internal void Accept(StudioDocument model)
+    {
+        var history = model.History!;
+        model.OriginalEntry = Bytes;
+
+        if (!history.InTransaction && history.CaptureCheckpoint() == Checkpoint)
+            model.AcceptPackedSave!();
+        else
+            history.AcceptCheckpoint(Checkpoint);
+    }
+}
+
+internal sealed record StudioSaveRequest(AssetLocation Target, bool AllowInvalid, PackedSave? Entry)
 {
     internal string Destination => Target.Path;
 
@@ -87,6 +107,6 @@ internal sealed class StudioSaveCoordinator(StudioDocument model)
         if (errors.Count > 0 && !allowInvalid(errors))
             return null;
 
-        return new(target, errors.Count > 0, packed is null ? null : model.SerializePacked!());
+        return new(target, errors.Count > 0, packed is null ? null : PackedSave.Capture(model));
     }
 }

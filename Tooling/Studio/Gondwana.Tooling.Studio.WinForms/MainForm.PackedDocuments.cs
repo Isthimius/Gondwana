@@ -134,12 +134,12 @@ public sealed partial class MainForm
         }
     }
 
-    private void SaveArchive(StudioDockDocument document, string destination, byte[]? entryBytes)
+    private void SaveArchive(StudioDockDocument document, string destination, PackedSave? entry)
     {
         var model = document.Document;
         byte[] hash;
 
-        if (entryBytes is not null)
+        if (entry is not null)
         {
             var location = model.PackedLocation()!;
 
@@ -159,7 +159,7 @@ public sealed partial class MainForm
                 throw new IOException(
                     $"The entry changed since it was opened: {location}. Reload document, or Save As to retain your edits separately.");
 
-            using var bytes = new MemoryStream(entryBytes, writable: false);
+            using var bytes = new MemoryStream(entry.Bytes, writable: false);
             current.Archive.Add(location.AssetType, location.AssetEntryName!, bytes);
 
             hash = StudioArchiveSnapshot.Commit(
@@ -169,8 +169,7 @@ public sealed partial class MainForm
                 BeforeArchiveInstall);
 
             model.ArchiveHash = hash;
-            model.OriginalEntry = entryBytes;
-            model.AcceptPackedSave!();
+            entry.Accept(model);
         }
         else
         {

@@ -1296,26 +1296,47 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         return dialog.ShowDialog(this) == DialogResult.OK ? dialog.FileName : null;
     }
 
-    internal async Task<bool> ConfirmClose(StudioDockDocument document)
+    private static bool IsCleanAfterCommit(StudioDockDocument tab)
     {
-        if (_cliMutation)
+        var model = tab.Document;
+        return !tab.IsDisposed && !tab.Saves.Busy && !model.Dirty() && model.CommitEdits() && !model.Dirty();
+    }
+
+    private async Task<bool> SavedAndClean(StudioDockDocument tab, Task<bool> saving)
+    {
+        if (!await saving)
             return false;
 
+        // A successful write describes the captured bytes. A queued edit or draft may now be live.
+        return InvokeRequired ? await InvokeAsync(() => IsCleanAfterCommit(tab)) : IsCleanAfterCommit(tab);
+    }
+
+    internal Task<bool> ConfirmClose(StudioDockDocument document) => ConfirmClose(document, null);
+
+    private Task<bool> ConfirmClose(StudioDockDocument document, Dictionary<StudioDockDocument, long?>? discarded)
+    {
+        if (_cliMutation)
+            return Task.FromResult(false);
+
         if (document.Saves.Pending is { IsCompleted: false } pending)
-            return await pending;
+            return SavedAndClean(document, pending);
+
+        // A pending cell edit can dirty a clean document. An invalid edit must still be discardable.
+        if (IsCleanAfterCommit(document))
+            return Task.FromResult(true);
 
         var model = document.Document;
 
-        // A pending cell edit can dirty a clean document. An invalid edit must still be discardable.
-        if (!model.Dirty() && model.CommitEdits() && !model.Dirty())
-            return true;
-
-        return AskSave(model) switch
+        switch (AskSave(model))
         {
-            DialogResult.No => true,
-            DialogResult.Yes => await SaveDocument(document),
-            _ => false
-        };
+            case DialogResult.No:
+                discarded?.Add(document, model.History?.Revision);
+                return Task.FromResult(true);
+            case DialogResult.Yes:
+                return SavedAndClean(document, SaveDocument(document));
+            default:
+                return Task.FromResult(false);
+        }
     }
 
     internal async Task<bool> ApproveShutdown()
@@ -1332,14 +1353,43 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         await _commandConsole.StopAndWaitAsync();
 
-        foreach (var document in _documents.ToArray())
-            if (!await ConfirmClose(document))
+        var discarded = new Dictionary<StudioDockDocument, long?>();
+        var tabs = InvokeRequired ? await InvokeAsync(() => _documents.ToArray()) : _documents.ToArray();
+
+        foreach (var document in tabs)
+        {
+            bool approved = InvokeRequired
+                ? await InvokeAsync<bool>(_ => new ValueTask<bool>(ConfirmClose(document, discarded)), CancellationToken.None)
+                : await ConfirmClose(document, discarded);
+
+            if (!approved)
                 return false;
+        }
 
-        foreach (var document in _documents)
-            document.CloseApproved = true;
+        bool ApproveAll()
+        {
+            // An earlier tab may have changed while another tab's archive was being installed.
+            foreach (var tab in _documents.ToArray())
+            {
+                if (!tabs.Contains(tab) || tab.Saves.Busy)
+                    return false;
 
-        return true;
+                if (discarded.TryGetValue(tab, out long? revision))
+                {
+                    if (revision != tab.Document.History?.Revision)
+                        return false;
+                }
+                else if (!IsCleanAfterCommit(tab))
+                    return false;
+            }
+
+            foreach (var tab in _documents)
+                tab.CloseApproved = true;
+
+            return true;
+        }
+
+        return InvokeRequired ? await InvokeAsync(ApproveAll) : ApproveAll();
     }
 
     /// <summary>Requests save or discard approval for open documents and records the session only after approval.</summary>

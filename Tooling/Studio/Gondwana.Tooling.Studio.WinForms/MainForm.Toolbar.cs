@@ -248,7 +248,7 @@ public sealed partial class MainForm
             return Task.FromResult(true);
 
         // The common save path commits pending fields before deciding whether this document needs writing.
-        return SaveDocument(document, onlyIfDirty: true);
+        return SavedAndClean(document, SaveDocument(document, onlyIfDirty: true));
     }
 
     /// <summary>Runs the active editor's existing validation and reveals its diagnostics on failure.</summary>
