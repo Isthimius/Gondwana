@@ -70,13 +70,25 @@ public sealed partial class CompositionTests
         Assert.True(tab.Document.ShowPane("Properties"));
         Application.DoEvents();
         var grid = Assert.Single(Descendants(tab.Document.Editor).OfType<PropertyGrid>());
-        Assert.True(grid.Focus());
+        // The grid forwards focus to its native child editor.
+        grid.Focus();
+        Assert.True(grid.ContainsFocus);
         bool reject = true;
-        grid.Validating += (_, args) => args.Cancel = reject;
+        int vetoes = 0;
+        grid.Validating += (_, args) =>
+        {
+            if (reject)
+            {
+                vetoes++;
+                args.Cancel = true;
+            }
+        };
+
         string destination = Path.Combine(root, "saved.gsnd");
         studio.SavePath = _ => destination;
 
         Assert.False(AwaitUi(studio.SaveAllDocuments()));
+        Assert.True(vetoes > 0);
         Assert.False(File.Exists(destination));
         Assert.True(tab.Document.Dirty());
         reject = false;
