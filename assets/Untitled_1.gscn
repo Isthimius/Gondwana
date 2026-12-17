@@ -1,0 +1,79 @@
+{
+  "Definitions": [
+    {
+      "ID": "scene",
+      "CollisionGroups": [],
+      "CollisionProfiles": [],
+      "TilesheetSources": [],
+      "AnimationSources": [
+        {
+          "AnimationKey": "beach_tileset.tile.182",
+          "Kind": "LooseDefinitionFile",
+          "GaniPath": "beach_tileset-tile-182.gani"
+        },
+        {
+          "AnimationKey": "Untitled",
+          "Kind": "LooseDefinitionFile",
+          "GaniPath": "Untitled.gani"
+        },
+        {
+          "AnimationKey": "animation",
+          "Kind": "LooseDefinitionFile",
+          "GaniPath": "Untitled.gani"
+        }
+      ],
+      "Layers": [
+        {
+          "ID": "layer-1",
+          "CoordinateSystemType": 0,
+          "Columns": 10,
+          "Rows": 10,
+          "TileWidth": 32,
+          "TileHeight": 32,
+          "ZOrder": 0,
+          "Parallax": 1.0,
+          "Visible": true,
+          "WrapHorizontally": false,
+          "WrapVertically": false,
+          "ShowGridLines": false,
+          "ShowCollisionBoxes": false,
+          "OriginPx": "0, 0",
+          "DefaultTileCollisionProfile": "World",
+          "Tiles": [],
+          "Sprites": [
+            {
+              "Id": "cb5e282a-8d23-4d12-92f6-9292f7d86392",
+              "Position": {
+                "IsEmpty": false,
+                "X": 8.0,
+                "Y": 3.0
+              },
+              "TemplateKey": "rooster"
+            },
+            {
+              "Id": "8b3db072-ce83-45ab-8c1a-61c613a94a79",
+              "Position": {
+                "IsEmpty": false,
+                "X": 2.0,
+                "Y": 6.0
+              },
+              "TemplateKey": "rooster"
+            }
+          ]
+        }
+      ],
+      "SpriteSources": [
+        {
+          "TemplateKey": "sprite",
+          "Kind": "LooseDefinitionFile",
+          "GsprPath": "Untitled.gspr"
+        },
+        {
+          "TemplateKey": "rooster",
+          "Kind": "LooseDefinitionFile",
+          "GsprPath": "Untitled.gspr"
+        }
+      ]
+    }
+  ]
+}
