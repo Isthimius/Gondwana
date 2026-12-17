@@ -472,26 +472,21 @@ public sealed class EditorSourceMonitorController : IDisposable
 
             Reconcile();
 
-            var versions = _dependencies.Keys.ToDictionary(
-                p => p,
-                p => DocumentSourceVersion.Read(p, Password(p.Path)),
-                DocumentSourceDependencies.Comparer);
+            var generation = _generation;
 
             try
             {
-                foreach (var path in versions.Keys)
-                    _adapter.Invalidate(path.Path);
+                var versions = DependencyPreviewReload.TryReload(_dependencies, Password,
+                    _adapter.Invalidate, _adapter.RefreshPreviews);
 
-                bool loaded = _adapter.RefreshPreviews();
+                if (_disposed || generation != _generation)
+                    return;
 
-                var newlyUnavailable = versions.Any(p =>
-                    p.Value.Status != DocumentSourceStatus.Available && p.Value != _dependencies[p.Key]);
+                PreviewStale = versions is null;
 
-                PreviewStale = !loaded || newlyUnavailable;
-
-                if (!PreviewStale)
+                if (versions is not null)
                 {
-                    foreach (var pair in versions.Where(p => p.Value.Status == DocumentSourceStatus.Available))
+                    foreach (var pair in versions)
                         _dependencies[pair.Key] = pair.Value;
 
                     Reconcile();

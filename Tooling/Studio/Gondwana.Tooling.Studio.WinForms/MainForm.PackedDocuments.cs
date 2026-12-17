@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Assets.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 
@@ -427,45 +428,24 @@ public sealed partial class MainForm
 
         RefreshSourceRegistrations(document);
 
-        var versions = document.Document.Sources.Where(p => p.Value.Role == DocumentSourceRole.Dependency)
-            .ToDictionary(
-                p => p.Key,
-                p => DocumentSourceVersion.Read(p.Key, _archivePasswords.GetValueOrDefault(p.Key.Path)),
-                DocumentLocationComparer.Instance);
-
-        foreach (var source in versions.Keys)
-            _packages.Invalidate(source.Path);
+        var generation = document.Document.SourceGeneration;
+        var accepted = document.Document.Sources.Where(p => p.Value.Role == DocumentSourceRole.Dependency)
+            .ToDictionary(p => p.Key, p => p.Value.Accepted, DocumentLocationComparer.Instance);
 
         _loadingDependencies = document.Document.DependencyArchives;
 
         try
         {
-            // Editor reload methods can report failures as diagnostics instead of throwing.
-            // Never adopt source versions when an editor failed to load its previews.
-            bool loaded = document.Document.ReloadPreviews();
+            var versions = DependencyPreviewReload.TryReload(accepted,
+                path => _archivePasswords.GetValueOrDefault(path), _packages.Invalidate, document.Document.ReloadPreviews);
 
-            var newlyUnavailable = versions.Any(pair =>
-                pair.Value.Status != DocumentSourceStatus.Available &&
-                pair.Value != document.Document.Sources[pair.Key].Accepted);
+            if (document.IsDisposed || generation != document.Document.SourceGeneration)
+                return;
 
-            if (loaded && !newlyUnavailable)
-            {
-                // Unavailable sources already in the accepted inventory are not new preview
-                // changes; retain their baseline while adopting successfully refreshed sources.
-                var acceptedVersions = versions.ToDictionary(
-                    pair => pair.Key,
-                    pair =>
-                        pair.Value.Status == DocumentSourceStatus.Available
-                            ? pair.Value
-                            : document.Document.Sources[pair.Key].Accepted,
-                    DocumentLocationComparer.Instance);
+            if (versions is not null)
+                RefreshSourceRegistrations(document, versions);
 
-                RefreshSourceRegistrations(document, acceptedVersions);
-                document.Document.PreviewStale = false;
-            }
-            else
-                document.Document.PreviewStale = true;
-
+            document.Document.PreviewStale = versions is null;
             document.UpdateCaption();
         }
         catch (Exception ex)
