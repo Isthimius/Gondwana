@@ -1,5 +1,7 @@
 using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
@@ -15,6 +17,8 @@ public sealed partial class AnimationEditorTests
         WithAnimationSources(packed, (editor, document) =>
         {
             var original = AddAdventurer(document);
+            IDefinitionDocument<AnimationDefinition> monitored = document;
+            string signature = monitored.SourceReferenceSignature();
             Assert.True(editor.ShowPane("State machines"));
             var tree = Field<MachineStateTree>(editor, "_machineTree");
             var root = (MachineRootNode)tree.Nodes[original.Key]!;
@@ -130,10 +134,14 @@ public sealed partial class AnimationEditorTests
             Assert.Same(first, session.Machine);
             Assert.Same(first, Assert.Single(Descendants<MachineDefinitionEditor>(editor)).Machine);
             Assert.True(machine.IsDisposed);
+            Assert.Equal(signature, monitored.SourceReferenceSignature());
+            Assert.True(document.RemoveTilesheetSource("test-sheet"));
+            Assert.NotEqual(signature, monitored.SourceReferenceSignature());
 
             AnimationStateMachineDefinition AssertApplied(int expectedPriority, int threshold, int expectedNotifications)
             {
                 Application.DoEvents();
+                Assert.Equal(signature, monitored.SourceReferenceSignature());
                 var applied = document.StateMachines[0];
                 Assert.False(machine.IsDisposed);
                 Assert.Same(machine, Assert.Single(Descendants<MachineDefinitionEditor>(editor)));

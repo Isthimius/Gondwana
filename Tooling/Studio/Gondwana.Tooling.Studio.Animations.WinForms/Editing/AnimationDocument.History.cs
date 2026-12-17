@@ -7,6 +7,10 @@ namespace Gondwana.Tooling.Animations.Editing;
 public sealed partial class AnimationDocument : IDefinitionDocument<AnimationDefinition>
 {
     private readonly ReferenceOrigins _origins = new();
+    private long _sourceRevision;
+
+    string IDefinitionDocument<AnimationDefinition>.SourceReferenceSignature() =>
+        _sourceRevision.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     // Loading legacy files used to mark the inferred dependency dirty. Preserve
     // that migration behavior without manufacturing an authoring undo operation.
@@ -48,10 +52,13 @@ public sealed partial class AnimationDocument : IDefinitionDocument<AnimationDef
                 [{ Target: AnimationStateMachineDefinition previous }, { Target: AnimationStateMachineDefinition current }] &&
             !_stateMachines.Contains(previous) && _stateMachines.Contains(current))
         {
+            // Machine replacements only refer to cycle keys. Discovery watches every
+            // declared animation and tilesheet source, regardless of which keys are used.
             Changed?.Invoke(this, new MachineReplacement(previous, current));
             return;
         }
 
+        _sourceRevision++;
         RestoreReferenceOrigins();
         Changed?.Invoke(this, EventArgs.Empty);
     }
