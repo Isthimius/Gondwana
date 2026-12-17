@@ -309,9 +309,7 @@ public sealed partial class MainForm
         // a recovery event. Clear only a primary verified against that same baseline.
         if (model.ContentStale && prepared.PrimaryReverted)
         {
-            model.ContentStale = false;
-            model.SourceProblem = null;
-            model.PromptedConflict = null;
+            model.Conflict.Clear();
             tab.UpdateCaption();
         }
 
@@ -358,37 +356,17 @@ public sealed partial class MainForm
         {
             var accepted = model.AcceptedSource;
 
-            if (change.Current == accepted)
-            {
-                model.ContentStale = false;
-                model.SourceProblem = null;
-            }
-            else if (change.Kind == DocumentSourceChangeKind.ContainerChanged && model.PackedLocation() is not null &&
-                     change.Current.ContentHash == accepted?.ContentHash)
+            if (change.Current != accepted && change.Kind == DocumentSourceChangeKind.ContainerChanged &&
+                model.PackedLocation() is not null && change.Current.ContentHash == accepted?.ContentHash)
             {
                 // Another entry changed. Retain this entry's model and history, but use the verified
                 // physical baseline when coordinating its next archive save.
                 model.ArchiveHash = Convert.FromHexString(change.Current.PhysicalHash!);
                 model.Sources[change.Location].Accept(change.Current);
-                model.ContentStale = false;
-                model.SourceProblem = null;
+                model.Conflict.Clear();
             }
             else
-            {
-                model.ContentStale = true;
-
-                model.SourceProblem = change.Kind switch
-                {
-                    DocumentSourceChangeKind.Renamed =>
-                        $"Source renamed to {change.RenamedTo}. The document still targets its original location.",
-                    DocumentSourceChangeKind.Deleted =>
-                        "Source or typed entry is missing. Keep edits, retry Reload, or Save As.",
-                    DocumentSourceChangeKind.Inaccessible =>
-                        "Source is temporarily inaccessible. Retrying verification; edits are retained.",
-                    _ =>
-                        "Saved content changed outside this editor. Reload or Save As; Keep My Edits does not authorize overwrite."
-                };
-            }
+                model.Conflict.Observe(change, accepted);
         }
         else if (change.Kind != DocumentSourceChangeKind.ContainerChanged && change.Current != change.Accepted)
             model.PreviewStale = true;
@@ -474,17 +452,14 @@ public sealed partial class MainForm
             return false;
 
         ApplySourceChange(tab, change);
-        var current = change.Current;
 
-        if (model.PromptedConflict != current)
+        if (model.Conflict.RequestPrompt(change))
         {
-            model.PromptedConflict = current;
-
             // The current save must finish before Reload/Save As can run through the normal command gates.
             _dependencyUi.Post(
                 async _ =>
                 {
-                    if (!_disposed && !tab.IsDisposed && _documents.Contains(tab) && model.ContentStale)
+                    if (!_disposed && !tab.IsDisposed && _documents.Contains(tab) && model.Conflict.IsCurrentPrompt(change))
                         await ResolveSourceConflict(tab);
                 },
                 null);

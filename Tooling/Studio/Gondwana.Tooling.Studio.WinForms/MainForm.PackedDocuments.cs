@@ -272,19 +272,21 @@ public sealed partial class MainForm
                             DocumentSourceVersion.Read(location, model.ArchivePassword));
 
                     parent.AcceptSavedArchive(saved.Detach(), externalRefresh: true);
-                    candidate.ContentStale = false;
-                    candidate.SourceProblem = null;
+                    candidate.Conflict.Clear();
                 }
                 else if (other != document && candidate.PackedLocation() is { } packed)
                 {
                     try
                     {
-                        candidate.ContentStale = !StudioArchiveSnapshot.Entry(persisted.Archive, packed).AsSpan()
-                            .SequenceEqual(candidate.OriginalEntry);
+                        if (StudioArchiveSnapshot.Entry(persisted.Archive, packed).AsSpan()
+                            .SequenceEqual(candidate.OriginalEntry))
+                            candidate.Conflict.Clear();
+                        else
+                            candidate.Conflict.InvalidateEntry();
                     }
                     catch (FileNotFoundException)
                     {
-                        candidate.ContentStale = true;
+                        candidate.Conflict.InvalidateEntry();
                     }
                 }
             }

@@ -121,6 +121,17 @@ public sealed partial class CompositionTests
         Assert.True(history.CanUndo);
         Assert.True(tab.Document.Dirty());
         Assert.Equal("external", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);
+
+        // A return to the accepted bytes ends the conflict, even if the same replacement follows.
+        WriteMonitored(path, "gts", "before");
+        VerifySources(studio);
+        Assert.False(tab.Document.ContentStale);
+        WriteMonitored(path, "gts", "external");
+        VerifySources(studio);
+        Assert.False(AwaitUi(studio.SaveDocument(tab)));
+        Application.DoEvents();
+        Assert.Equal(2, prompts);
+        Assert.True(tab.Document.Dirty());
         var copy = Path.Combine(root, "copy.gts");
         Assert.True(AwaitUi(studio.SaveDocument(tab, saveAs: true, destination: copy)));
         Assert.Equal("external", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);

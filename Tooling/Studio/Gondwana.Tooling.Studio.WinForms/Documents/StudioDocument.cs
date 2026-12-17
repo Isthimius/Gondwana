@@ -28,9 +28,9 @@ public sealed class StudioDocument : IDisposable
     internal byte[]? OriginalEntry { get; set; }
     internal string? ArchivePassword { get; set; }
     internal bool PreviewStale { get; set; }
-    internal bool ContentStale { get; set; }
-    internal string? SourceProblem { get; set; }
-    internal DocumentSourceVersion? PromptedConflict { get; set; }
+    internal PrimarySourceConflict Conflict { get; } = new();
+    internal bool ContentStale => Conflict.IsStale;
+    internal string? SourceProblem => Conflict.Problem;
     internal long SourceGeneration { get; set; }
     internal bool SourcesQueued { get; set; }
     internal string? RegisteredSourceSignature { get; set; }

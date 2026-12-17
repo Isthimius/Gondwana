@@ -1148,10 +1148,11 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 if (document.IsDisposed || IsDisposed)
                     throw new OperationCanceledException();
 
-                CheckOwner(request.Target);
-
                 if (archive)
+                {
+                    CheckOwner(request.Target);
                     SaveArchive(document, request.Destination, request.Entry);
+                }
                 else
                     request.WriteLoose(model);
 
@@ -1160,9 +1161,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
                 _paths.Add(model.Location!, document);
                 UpdateNavigationLocation(document);
-                model.ContentStale = false;
-                model.SourceProblem = null;
-                model.PromptedConflict = null;
+                model.Conflict.Clear();
 
                 foreach (var open in _documents.ToArray())
                     RefreshSourceRegistrations(open);

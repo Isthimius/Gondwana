@@ -157,7 +157,6 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
             if (plan is null)
                 return false;
 
-            CheckOwner(plan.Destination);
             plan.Write(editor.Save, () => tab.Sources?.Saved());
             refreshView?.Invoke();
             refreshDirectory();

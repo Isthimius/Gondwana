@@ -160,11 +160,12 @@ public sealed class EditorSourceMonitorController : IDisposable
         private readonly ContextMenuStrip _menu = new();
         private long _generation;
         private bool _disposed, _queued, _caption;
-        private DocumentSourceVersion? _prompted;
+        private readonly PrimarySourceConflict _conflict = new();
+        private string? _monitorProblem;
         private string? _registeredSourceSignature;
-        public bool ContentStale { get; private set; }
+        public bool ContentStale => _conflict.IsStale;
         public bool PreviewStale { get; private set; }
-        public string? Problem { get; private set; }
+        public string? Problem => _conflict.Problem ?? _monitorProblem;
 
         private string? Password(string path)
         {
@@ -226,9 +227,7 @@ public sealed class EditorSourceMonitorController : IDisposable
 
         public void Saved()
         {
-            ContentStale = false;
-            Problem = null;
-            _prompted = null;
+            _conflict.Clear();
             Reconcile(); // The adapter supplies the serializer's exact installed version, never a fresh disk read.
             UpdateCaption();
         }
@@ -278,6 +277,7 @@ public sealed class EditorSourceMonitorController : IDisposable
                 return;
 
             _registeredSourceSignature = null;
+            _monitorProblem = null;
             bool complete = true;
             var found = new HashSet<AssetLocation>(DocumentSourceDependencies.Comparer);
             var versions = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentSourceDependencies.Comparer);
@@ -334,9 +334,7 @@ public sealed class EditorSourceMonitorController : IDisposable
             if (ContentStale && _adapter.Location() is { } currentLocation && _adapter.Accepted() is { } baseline &&
                 DocumentSourceVersion.Read(currentLocation, Password(currentLocation.Path)) == baseline)
             {
-                ContentStale = false;
-                Problem = null;
-                _prompted = null;
+                _conflict.Clear();
                 UpdateCaption();
             }
 
@@ -365,7 +363,7 @@ public sealed class EditorSourceMonitorController : IDisposable
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
                 {
-                    Problem = "Automatic monitoring unavailable: " + ex.Message;
+                    _monitorProblem = "Automatic monitoring unavailable: " + ex.Message;
                     UpdateCaption();
                 }
             }
@@ -374,24 +372,7 @@ public sealed class EditorSourceMonitorController : IDisposable
         private void Observe(DocumentSourceChange change)
         {
             if (change.Role == DocumentSourceRole.Primary)
-            {
-                ContentStale = change.Current != _adapter.Accepted();
-
-                Problem = ContentStale
-                    ? change.Kind switch
-                    {
-                        DocumentSourceChangeKind.Deleted => "Source is missing. Reload when restored, or Save As.",
-                        DocumentSourceChangeKind.Renamed =>
-                            "Source was renamed; the editor still targets the original path.",
-                        DocumentSourceChangeKind.Inaccessible =>
-                            "Source is temporarily inaccessible. Edits are retained.",
-                        _ => "Source changed externally. Keep edits, Reload from Disk, or Save As."
-                    }
-                    : null;
-
-                if (!ContentStale)
-                    _prompted = null;
-            }
+                _conflict.Observe(change, _adapter.Accepted());
             else if (change.Kind != DocumentSourceChangeKind.ContainerChanged && change.Current != change.Accepted)
                 PreviewStale = true;
 
@@ -411,17 +392,14 @@ public sealed class EditorSourceMonitorController : IDisposable
                 return false;
 
             Observe(change);
-            var current = change.Current;
 
-            if (_prompted == current)
+            if (!_conflict.RequestPrompt(change))
                 return true;
-
-            _prompted = current;
 
             _owner._ui.Post(
                 _ =>
                 {
-                    if (_disposed || !ContentStale ||
+                    if (_disposed || !_conflict.IsCurrentPrompt(change) ||
                         !DocumentSourceDependencies.Comparer.Equals(location, _adapter.Location()) ||
                         _adapter.Accepted() != accepted)
                         return;

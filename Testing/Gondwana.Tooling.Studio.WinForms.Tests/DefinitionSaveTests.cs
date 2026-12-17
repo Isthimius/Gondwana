@@ -37,6 +37,30 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void DefinitionSaveRechecksDestinationClaimedDuringValidation() => RunSta(root =>
+    {
+        string path = Path.Combine(root, "occupied.gani");
+        string original = NativeJson("gani");
+        File.WriteAllText(path, original);
+        using var studio = Host(root);
+        var tab = studio.NewDocument("gani");
+        var errors = new List<Exception>();
+        studio.ReportError = errors.Add;
+        studio.AllowInvalidSave = _ =>
+        {
+            studio.OpenDocument(path);
+            return true;
+        };
+
+        Assert.False(AwaitUi(studio.SaveDocument(tab, destination: path)));
+        var error = Assert.IsType<InvalidOperationException>(Assert.Single(errors));
+        Assert.Contains("already open", error.Message);
+        Assert.Equal(original, File.ReadAllText(path));
+        Assert.Null(tab.Document.Path());
+        Assert.True(tab.Document.Dirty());
+    });
+
+    [Fact]
     public void HiddenValidationStillHonorsAPropertyValidationVeto() => RunSta(root =>
     {
         using var studio = Host(root);

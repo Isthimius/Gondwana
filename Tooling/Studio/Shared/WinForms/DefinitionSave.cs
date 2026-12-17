@@ -4,7 +4,7 @@ using Gondwana.Tooling.Assets;
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
 /// <summary>Rules shared by definition hosts. Dialogs, archive locking and tab ownership stay with the host.</summary>
-internal sealed record DefinitionSave(string Destination, bool AllowInvalid)
+internal sealed record DefinitionSave(string Destination, bool AllowInvalid, Action<string> CheckOwner)
 {
     internal static bool Commit(
         (bool Committed, Exception? Error, string? Pane) result,
@@ -47,11 +47,14 @@ internal sealed record DefinitionSave(string Destination, bool AllowInvalid)
         if (errors.Count > 0 && !allowInvalid(errors))
             return null;
 
-        return new(destination, errors.Count > 0);
+        return new(destination, errors.Count > 0, checkOwner);
     }
 
     internal void Write(Action<string, bool> save, Action accept)
     {
+        // Validation prompts can pump messages and open a second tab for this path.
+        CheckOwner(Destination);
+
         // Native models guard installation with DocumentSourceSave and retain the installed version.
         // Never refresh the accepted version from disk, or acknowledge a failed serializer.
         save(Destination, AllowInvalid);
