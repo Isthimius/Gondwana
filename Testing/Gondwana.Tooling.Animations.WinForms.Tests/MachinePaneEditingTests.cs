@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
@@ -418,7 +419,14 @@ public sealed partial class AnimationEditorTests
             var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
             Assert.False(editor.HasPendingEdits);
             Field<TextBox>(machine, "_key").Text = "actor.movement";
-            RenameNode(tree, tree.Nodes[0].Nodes["States"]!.Nodes["idle"]!, "stand");
+            var idle = tree.Nodes[0].Nodes["States"]!.Nodes["idle"]!;
+            RenameNode(tree, idle, "walk");
+            Assert.False(machine.TryApply());
+            Assert.Contains("duplicate", machine.ValidationMessage);
+            Assert.Same(original, Assert.Single(document.StateMachines));
+            Assert.False(document.IsDirty);
+            Assert.Equal("idle", Field<ComboBox>(machine, "_default").SelectedItem);
+            RenameNode(tree, idle, "stand");
             RenameNode(tree, tree.Nodes[0].Nodes["Parameters"]!.Nodes["speed"]!, "velocity");
 
             var commands = Assert.Single(Descendants<ToolStrip>(machine), bar => bar.Name == "GaniTransitionsToolbar");
@@ -939,11 +947,14 @@ public sealed partial class AnimationEditorTests
             Assert.False(editor.CommitEdits());
             Assert.Contains("already exists", Field<TextBox>(machine, "_error").Text);
             Assert.False(document.IsDirty);
+            var revisions = (IDefinitionEditor<AnimationDefinition>)editor;
+            long rejected = revisions.DraftRevision;
             Field<Button>(machine, "_revert").PerformClick();
             Assert.False(editor.HasPendingEdits);
             machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
             Assert.Equal(first.Key, Field<TextBox>(machine, "_key").Text);
             Field<TextBox>(machine, "_key").Text = "renamed";
+            Assert.True(revisions.DraftRevision > rejected);
             tree.SelectedNode = tree.Nodes[second.Key]!;
             Application.DoEvents();
             Assert.Same(second, tree.SelectedNode!.Tag);

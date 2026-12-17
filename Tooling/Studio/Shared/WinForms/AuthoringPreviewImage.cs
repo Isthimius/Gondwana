@@ -1,3 +1,4 @@
+using System.Drawing.Imaging;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.SkiaSharp;
 using Gondwana.Tooling.Assets;
@@ -52,36 +53,43 @@ public static class AuthoringPreviewImage
     private static Bitmap Convert(SKBitmap decoded, TilesheetDefinition? definition)
     {
 
-        using var rgba = new SKBitmap(
-            new SKImageInfo(
-                decoded.Width,
-                decoded.Height,
-                SKColorType.Bgra8888,
-                SKAlphaType.Unpremul));
+        // Format32bppArgb stores straight-alpha BGRA on Windows. Copy into the final
+        // owner directly and release the Skia view before unlocking the GDI memory.
+        var info = new SKImageInfo(decoded.Width, decoded.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+        var bitmap = new Bitmap(info.Width, info.Height, PixelFormat.Format32bppArgb);
 
-        using var pixels = decoded.PeekPixels();
+        try
+        {
+            var target = bitmap.LockBits(new Rectangle(Point.Empty, bitmap.Size), ImageLockMode.WriteOnly, bitmap.PixelFormat);
 
-        if (!pixels.ReadPixels(
-                rgba.Info,
-                rgba.GetPixels(),
-                rgba.RowBytes,
-                0,
-                0))
-            throw new InvalidDataException("Could not decode image pixels.");
+            try
+            {
+                using var pixels = decoded.PeekPixels();
 
-        if (definition?.Mask is { } mask)
-            rgba.ApplyAlphaMask(
-                new SKColor(
-                    mask.Red,
-                    mask.Green,
-                    mask.Blue,
-                    mask.Alpha),
-                mask.Tolerance);
+                if (target.Stride < info.RowBytes || !pixels.ReadPixels(info, target.Scan0, target.Stride, 0, 0))
+                    throw new InvalidDataException("Could not copy image pixels.");
 
-        using var encoded = rgba.Encode(SKEncodedImageFormat.Png, 100);
-        using var stream = encoded.AsStream();
-        using var bitmap = new Bitmap(stream);
+                if (definition?.Mask is { } mask)
+                {
+                    using var view = new SKBitmap();
 
-        return new Bitmap(bitmap);
+                    if (!view.InstallPixels(info, target.Scan0, target.Stride))
+                        throw new InvalidDataException("Could not access mask pixels.");
+
+                    view.ApplyAlphaMask(new SKColor(mask.Red, mask.Green, mask.Blue, mask.Alpha), mask.Tolerance);
+                }
+            }
+            finally
+            {
+                bitmap.UnlockBits(target);
+            }
+
+            return bitmap;
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
+        }
     }
 }

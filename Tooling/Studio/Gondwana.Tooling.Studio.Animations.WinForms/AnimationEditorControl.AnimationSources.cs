@@ -81,6 +81,11 @@ public sealed partial class AnimationEditorControl
                 e.SuppressKeyPress = true;
             }
         };
+        _animationSourceTree.BeforeSelect += (_, e) =>
+        {
+            if (!_rebuildingAnimationSourceTree && !Disposing && e.Node?.Tag is AnimationDefinition or AnimationSourceEntry)
+                e.Cancel = !CommitFocusedProperties();
+        };
         _animationSourceTree.AfterSelect += (_, e) =>
         {
             UpdateAnimationCommands();

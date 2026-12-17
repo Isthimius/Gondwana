@@ -341,9 +341,6 @@ internal sealed class MachineStateTree : TreeView
 
         state.Text = e.Label.Trim();
 
-        if (state is MachineParameterNode)
-            state.Name = state.Text;
-
         state.UpdateNameHint();
         DefinitionsEdited?.Invoke();
 

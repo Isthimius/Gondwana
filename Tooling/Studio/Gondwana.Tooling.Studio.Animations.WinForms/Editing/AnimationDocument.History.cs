@@ -1,3 +1,4 @@
+using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Editing;
 
@@ -42,8 +43,23 @@ public sealed partial class AnimationDocument : IDefinitionDocument<AnimationDef
 
     private void HistoryChanged(object? sender, EventArgs args)
     {
+        if (args is ModelChangesEventArgs operation &&
+            operation.Changes.Take(3).ToArray() is
+                [{ Target: AnimationStateMachineDefinition previous }, { Target: AnimationStateMachineDefinition current }] &&
+            !_stateMachines.Contains(previous) && _stateMachines.Contains(current))
+        {
+            Changed?.Invoke(this, new MachineReplacement(previous, current));
+            return;
+        }
+
         RestoreReferenceOrigins();
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal sealed class MachineReplacement(AnimationStateMachineDefinition previous, AnimationStateMachineDefinition current) : EventArgs
+    {
+        internal AnimationStateMachineDefinition Previous { get; } = previous;
+        internal AnimationStateMachineDefinition Current { get; } = current;
     }
 
     /// <summary>Records changed scalar or value-type properties before notifying the editor.</summary>

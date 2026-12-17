@@ -1,3 +1,4 @@
+using System.Windows.Forms.ComponentModel.Com2Interop;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using DefinitionCommand = Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.DefinitionCommand;
 
@@ -165,6 +166,14 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
     // A rejected editor value can keep focus or veto validation in either layout.
     internal bool CommitProperties(UserControl editor, Control validation, params PropertyGrid[] grids)
     {
+        // A failed conversion can temporarily release focus while the PropertyGrid
+        // error dialog closes. Ask the grid for the commit result before moving focus.
+        foreach (var grid in grids)
+        {
+            if (grid.ContainsFocus && !((IComPropertyBrowser)grid).EnsurePendingChangesCommitted())
+                return false;
+        }
+
         if (grids.Any(grid => grid.ContainsFocus) && !validation.Focus())
             FocusMemberSelector();
 

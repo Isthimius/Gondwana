@@ -303,6 +303,9 @@ public sealed partial class AnimationEditorTests
             Assert.Same(sharedSheet, session.FindFrameSource("test-sheet"));
             Assert.Same(row, frames.Items[0]);
             Assert.Same(jump.Frames[0], row.Tag);
+            var browserSheet = Assert.IsType<TilesheetSource>(sharedSource.Tag);
+            Assert.NotSame(sharedSheet, browserSheet);
+            Assert.Same(sharedSheet!.Image, browserSheet.Image);
 
             // The idle cycle uses the same logical sheet name in a different file or GAF entry.
             tree.SelectedNode = root.Nodes["States"]!.Nodes["idle"];
@@ -313,8 +316,14 @@ public sealed partial class AnimationEditorTests
             Assert.Equal(idle.Frames[0].XTile.ToString(), row.SubItems[4].Text);
             Assert.NotSame(sharedSource, sheets.Nodes[0]);
             Assert.NotSame(sharedSheet, session.FindFrameSource("test-sheet"));
+            Assert.Null(browserSheet.Image);
+            Assert.NotNull(sharedSheet.Image);
+            var other = Assert.IsType<TilesheetSource>(sheets.Nodes[0].Tag);
+            Assert.Same(session.FindFrameSource("test-sheet")!.Image, other.Image);
             tree.SelectedNode = root.Nodes["States"]!.Nodes["walk"];
             Assert.Same(sharedSheet, session.FindFrameSource("test-sheet"));
+            Assert.Null(other.Image);
+            Assert.Same(sharedSheet.Image, Assert.IsType<TilesheetSource>(sheets.Nodes[0].Tag).Image);
 
             Assert.Same(validation, Field<object>(editor, "_validationSnapshot"));
             document.Edit(walk, "Change cycle", () => walk.ThrottleTime = 11);
@@ -326,6 +335,7 @@ public sealed partial class AnimationEditorTests
             editor.ReloadSources();
             Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
             Assert.NotSame(sharedSheet, session.FindFrameSource("test-sheet"));
+            Assert.Null(sharedSheet.Image);
             Assert.Same(walk, canvas.DisplayedAnimation);
             Assert.False(document.IsDirty);
         });
@@ -700,6 +710,22 @@ public sealed partial class AnimationEditorTests
         Assert.Equal("idle", Assert.Single(preview.Toolbar.Items.OfType<ToolStripComboBox>()).SelectedItem);
         preview.SelectState("walk");
         Assert.Equal("start", preview.DisplayedCycle);
+        var compatible = new AnimationStateMachineDefinition
+        {
+            Key = machine.Key,
+            DefaultState = machine.DefaultState,
+            States = [.. machine.States, new() { Name = "wait" }],
+            Transitions = [new() { From = "idle", To = "walk", Priority = 5, AnimationKeys = ["start", "step"] }]
+        };
+        Assert.True(preview.TryUpdateAppliedMachine(compatible));
+        Assert.False(preview.TryUpdateAppliedMachine(new()
+        {
+            Key = machine.Key,
+            DefaultState = machine.DefaultState,
+            States = compatible.States,
+            Transitions = [new() { From = "idle", To = "walk", AnimationKeys = ["start"] }]
+        }));
+        Assert.Same(compatible, preview.Machine);
         CompleteClip();
         Assert.Equal("step", preview.DisplayedCycle);
         CompleteClip();

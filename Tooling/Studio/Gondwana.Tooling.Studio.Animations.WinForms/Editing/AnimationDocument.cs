@@ -395,7 +395,12 @@ public sealed partial class AnimationDocument
                 Newtonsoft.Json.Linq.JToken.FromObject(edited)))
             return original;
 
-        History.Execute(description, () => _stateMachines[index] = edited, () => _stateMachines[index] = original);
+        // Retain both instances as typed history targets. Undo reports the pair in reverse
+        // order, so callers can follow a replacement even when the key itself changed.
+        using var replacement = History.BeginTransaction(description);
+        History.Remove(description, _stateMachines, original);
+        History.Insert(description, _stateMachines, index, edited);
+        replacement.Commit();
         return edited;
     }
 

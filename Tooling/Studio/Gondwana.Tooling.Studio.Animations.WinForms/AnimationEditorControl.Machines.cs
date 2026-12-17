@@ -65,6 +65,7 @@ public sealed partial class AnimationEditorControl
         Panel2MinSize = 80
     };
     private MachineDefinitionEditor? _machineEditor;
+    private long _retiredDraftRevisions;
 
     /// <summary>Whether the inline machine editor has unapplied changes.</summary>
     public bool HasPendingEdits => _machineEditor?.HasChanges == true;
@@ -118,9 +119,11 @@ public sealed partial class AnimationEditorControl
         };
         _machineTree.BeforeSelect += (_, e) =>
         {
-            if (!_rebuildingMachineTree && !Disposing && _machineEditor is { HasChanges: true } editor &&
-                !ReferenceEquals(MachineAt(e.Node), editor.Machine))
-                e.Cancel = !editor.TryApply();
+            if (_rebuildingMachineTree || Disposing)
+                return;
+
+            e.Cancel = !CommitFocusedProperties() ||
+                (_machineEditor is { HasChanges: true } editor && !ReferenceEquals(MachineAt(e.Node), editor.Machine) && !editor.TryApply());
         };
         NavigationSizing.Attach(_machineTree, pixels => AnimationSourceBrowser<AnimationDefinition>.CreateTreeImages(pixels, includeMachine: true));
         _machineTree.AfterSelect += (_, e) => SelectMachineNode(e.Node);
@@ -385,6 +388,9 @@ public sealed partial class AnimationEditorControl
         }
 
         bool hadPending = HasPendingEdits;
+        // Close approval belongs to the whole document. Replacing the pane must not let
+        // an equal number of keystrokes on a different draft reuse the old approval.
+        _retiredDraftRevisions += _machineEditor?.DraftRevision ?? 0;
         _machineEditor?.Dispose();
         _machineEditor = null;
         _machineSplit.Panel2Collapsed = machine is null;
@@ -557,15 +563,6 @@ public sealed partial class AnimationEditorControl
 
             UpdatePlaybackControls();
         }
-    }
-
-    private bool UpdateAppliedMachinePreview()
-    {
-        if (_previewSession is not { Machine: { } previous } session || Document.StateMachines.Contains(previous))
-            return false;
-
-        var applied = Document.StateMachines.FirstOrDefault(machine => StringComparer.OrdinalIgnoreCase.Equals(machine.Key, previous.Key));
-        return applied is not null && session.TryUpdateAppliedMachine(applied);
     }
 
     private void RefreshContextualPreview()
