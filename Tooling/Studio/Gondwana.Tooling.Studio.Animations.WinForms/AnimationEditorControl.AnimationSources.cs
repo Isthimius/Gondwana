@@ -118,6 +118,10 @@ public sealed partial class AnimationEditorControl
                 return;
 
             SelectDefinition(local);
+
+            if (!ReferenceEquals(local, Definition))
+                return;
+
             _previewedLocalCycle = local;
             _preview.StartCycle(local, ResolveFramePreview, local.Key, play: _preview.Visible);
         }
@@ -134,10 +138,15 @@ public sealed partial class AnimationEditorControl
                 AssetTypes.AnimationDefinition, AddPackedAnimationSource), true);
         _removeGaniReference = bar.AddCommand("Remove gani reference", ToolbarGlyphs.EditingCommand.Remove, (_, _) => RemoveSelectedAnimationSources());
         bar.Items.Add(new ToolStripSeparator());
-        _addCycle = bar.AddCommand("Add cycle", ToolbarGlyphs.EditingCommand.Add, (_, _) => Document.AddDefinition());
+        _addCycle = bar.AddCommand("Add cycle", ToolbarGlyphs.EditingCommand.Add, (_, _) =>
+        {
+            if (CommitFocusedProperties())
+                Document.AddDefinition();
+        });
+
         _removeCycle = bar.AddCommand("Remove cycle", ToolbarGlyphs.EditingCommand.Remove, (_, _) =>
         {
-            if (_animationSourceTree.SelectedNode?.Tag is AnimationDefinition cycle)
+            if (_animationSourceTree.SelectedNode?.Tag is AnimationDefinition cycle && CommitFocusedProperties())
                 Document.RemoveDefinition(cycle);
         });
         AttachNodeMenu(_animationSourceTree, node =>

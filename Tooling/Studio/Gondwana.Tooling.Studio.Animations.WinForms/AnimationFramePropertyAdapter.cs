@@ -10,6 +10,7 @@ namespace Gondwana.Tooling.Studio.Animations.WinForms;
 internal sealed class AnimationFramePropertyAdapter : SourceFramePropertyAdapter
 {
     private readonly AnimationDocument _document;
+    private readonly AnimationDefinition _owner;
     private readonly AnimationFrameDefinition _frame;
 
     internal AnimationFramePropertyAdapter(AnimationDocument document, AnimationFrameDefinition frame,
@@ -17,8 +18,11 @@ internal sealed class AnimationFramePropertyAdapter : SourceFramePropertyAdapter
         : base(sheet, region, x, y)
     {
         _document = document;
+        _owner = document.Definition;
         _frame = frame;
     }
+
+    internal bool IsCurrent => ReferenceEquals(_document.Definition, _owner) && _owner.Frames.Contains(_frame);
 
     [Category("Selected frame")]
     [DisplayName("DurationSeconds")]
@@ -29,6 +33,9 @@ internal sealed class AnimationFramePropertyAdapter : SourceFramePropertyAdapter
         get => _frame.DurationSeconds;
         set
         {
+            if (!IsCurrent)
+                throw new InvalidOperationException("This frame no longer belongs to the selected animation.");
+
             if (value is { } seconds && (!double.IsFinite(seconds) || seconds <= 0))
                 throw new ArgumentOutOfRangeException(nameof(value), "Frame duration must be a finite, positive number or null.");
 

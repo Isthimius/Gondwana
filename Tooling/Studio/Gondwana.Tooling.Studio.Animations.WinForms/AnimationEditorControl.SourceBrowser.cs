@@ -174,8 +174,9 @@ public sealed partial class AnimationEditorControl
 
     private void ShowSelectedAnimationFrameSource()
     {
-        if (_frames.SelectedIndices.Count != 1 ||
-            _frames.Items[_frames.SelectedIndices[0]].Tag is not AnimationFrameDefinition frame)
+        if (!CanEditListedFrames || _frames.SelectedIndices.Count != 1 ||
+            _frames.Items[_frames.SelectedIndices[0]].Tag is not AnimationFrameDefinition frame ||
+            !Definition.Frames.Contains(frame))
         {
             return;
         }

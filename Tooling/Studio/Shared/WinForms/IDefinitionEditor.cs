@@ -8,6 +8,7 @@ internal interface IDefinitionEditor<T> where T : class
     static abstract IReadOnlyList<string> PaneNames { get; }
     AssetPackageCatalog Packages { get; }
     bool HasPendingEdits => false;
+    long DraftRevision => 0;
     bool CommitEdits();
     (bool Committed, Exception? Error, string? Pane) CommitForSave(string caption) => (CommitEdits(), null, null);
     void Save(string destination, bool allowInvalid);

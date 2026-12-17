@@ -39,6 +39,8 @@ internal sealed class MachinePreviewSession : IDisposable
     internal string? SelectedCycle { get; private set; }
     internal string? SelectedState { get; private set; }
     internal bool IsEvaluating => _automatic.Enabled;
+    internal bool SourceLoadFailed { get; private set; }
+    internal int SheetRevision { get; private set; }
     internal event Action? EvaluationChanged;
     internal event Action<AnimationDefinition>? CyclePaused;
 
@@ -304,6 +306,7 @@ internal sealed class MachinePreviewSession : IDisposable
 
     private void PlayCycle(string? key, bool preservePlayback = false)
     {
+        SourceLoadFailed = false;
         DisplayedCycle = key;
         _status.Text = _current is not null ? $"{_current} · {key ?? "no cycle"}" :
             Machine is not null ? $"Transition clip · {key}" : key;
@@ -322,9 +325,17 @@ internal sealed class MachinePreviewSession : IDisposable
             {
                 var address = new ResourceAddress(AuthoringResourceResolver.TilesheetSource(source, clip.Directory), source.Tilesheet);
 
-                if (!_sheets.TryGetValue(address, out var sheet))
-                    _sheets[address] = sheet = TilesheetSource.LoadResource(address.Resource, address.Member, _packages);
+                if (!_sheets.TryGetValue(address, out var sheet) || !sheet.IsCurrent(_packages))
+                {
+                    SheetRevision++;
 
+                    if (_sheets.Remove(address, out var retired))
+                        retired.Dispose();
+
+                    _sheets[address] = sheet = TilesheetSource.LoadResource(address.Resource, address.Member, _packages);
+                }
+
+                SourceLoadFailed |= sheet.ImageLoadFailed;
                 _clipSheets.Add(source.Tilesheet, sheet);
             }
 
@@ -344,6 +355,7 @@ internal sealed class MachinePreviewSession : IDisposable
         }
         catch (Exception ex) when (AnimationEditorControl.IsPreviewException(ex))
         {
+            SourceLoadFailed = true;
             ShowUnavailable(ex.Message);
         }
     }

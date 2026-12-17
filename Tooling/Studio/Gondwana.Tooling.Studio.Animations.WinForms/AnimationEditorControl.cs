@@ -100,7 +100,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     /// <summary>Whether all declared authoring sources loaded without reported errors.</summary>
     public bool SourcesLoadedSuccessfully =>
-        _sourceDiagnostics.Count == 0 && _animationSources.All(entry => entry.Error is null);
+        _sourceDiagnostics.Count == 0 && _animationSources.All(entry => entry.Error is null) &&
+        !_sources.Any(sheet => sheet.ImageLoadFailed) && _previewSession?.SourceLoadFailed != true;
 
     // Indexed exactly like the ImageList. The source owns each bitmap, the ImageList owns the scaled copies.
     private readonly List<(Bitmap Image, Rectangle Bounds)> _frameThumbnails = [];
@@ -116,6 +117,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private readonly TreeView _sourceTree;
     private readonly PaneToolStrip _sequenceToolbar = new("GaniSequenceToolbar");
     private AnimationDefinition? _listedDefinition;
+    private int? _listedSheetRevision;
     private bool CanEditListedFrames => ReferenceEquals(_listedDefinition, Definition);
 
     private readonly FrameSequenceListView _frames = new()
@@ -247,6 +249,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             "gani",
             (path, select) => Document.ImportDefinitions(path, select));
 
+        _definitionBar.CommitBeforeChange = CommitFocusedProperties;
         _definitionBar.UseModalRenameAfterSelector();
         Controls.Add(_definitionBar);
         Document.Changed += _definitionBar.RefreshMembers;
@@ -392,19 +395,15 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     }
 
     /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
-    /// <remarks>The host owns invalidation of a supplied catalog. Does not save or change the authoring document.</remarks>
+    /// <remarks>Also clears a supplied package cache to retry failed reads and same-stamp replacements.</remarks>
     public void ReloadSources()
     {
         _animationSourceDirectory = null;
         _validationSnapshot = null;
 
-        if (_ownsPackages)
-            _packages.Clear();
-
-        _preview.ClearSourceFrame();
+        _packages.Clear();
+        ShowSourceRegion(null);
         _previewSession?.ClearSheetCache();
-
-        _sourceBrowser.ShowRegion(null);
 
         foreach (var source in _sources)
             source.Dispose();
@@ -721,15 +720,18 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         return committed;
     }
 
+    long IDefinitionEditor<AnimationDefinition>.DraftRevision => _machineEditor?.DraftRevision ?? 0;
+
+    private bool CommitFocusedProperties() =>
+        (!_properties.ContainsFocus && !_sourceProperties.ContainsFocus) ||
+        _definitionBar.CommitProperties(this, _validation, _properties, _sourceProperties);
+
     /// <summary>Commits pending edits and returns the inline diagnostic when a machine draft fails validation.</summary>
     public bool CommitEdits(out string? machineError)
     {
         machineError = null;
-        // The Validation pane can be closed while the Animation or Frame property grid has focus.
-        if (!_validation.Focus() && (_properties.ContainsFocus || _sourceProperties.ContainsFocus))
-            _definitionBar.FocusMemberSelector();
 
-        if (_properties.ContainsFocus || _sourceProperties.ContainsFocus || !ValidateChildren())
+        if (!_definitionBar.CommitProperties(this, _validation, _properties, _sourceProperties))
             return false;
 
         if (CommitMachineEdits())
@@ -985,7 +987,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (node.Tag is not TilesheetSource source)
             return;
 
-        _preview.ClearSourceFrame();
+        ShowSourceRegion(null);
         _sources.Remove(source);
         Document.RemoveTilesheetSource(source.Definition.Name);
         source.Dispose();
@@ -1051,7 +1053,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     public void SelectDefinition(AnimationDefinition definition)
     {
         if (IsDisposed || Disposing || _sourceTree.IsDisposed || _sourceTree.Disposing ||
-            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing)
+            _animationSourceTree.IsDisposed || _animationSourceTree.Disposing || !CommitFocusedProperties())
             return;
 
         EndPreviewSession();
@@ -1097,7 +1099,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         if (!reuseSources)
         {
-            _sourceBrowser.ShowRegion(null);
+            ShowSourceRegion(null);
 
             foreach (var source in _sources)
                 source.Dispose();
@@ -1157,13 +1159,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             UpdatePlaybackControls();
         }
         else
-            RefreshFrameList();
+            RefreshFrameList(refreshPreview: true);
 
         _properties.Refresh();
-
-        if (!preservePreview)
-            RefreshPreview();
-
         DisplayValidation();
     }
 
@@ -1183,7 +1181,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             return;
 
         // A machine can move to another clip without changing the definition being edited.
-        if (_previewSession is not null && !ReferenceEquals(_listedDefinition, _preview.DisplayedAnimation))
+        if (_previewSession is not null && (!ReferenceEquals(_listedDefinition, _preview.DisplayedAnimation) ||
+            _listedSheetRevision != _previewSession.SheetRevision))
             PopulateFrameList(_preview.DisplayedAnimation);
 
         int index = _preview.CurrentFrameIndex;
@@ -1217,11 +1216,20 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         ? _preview.DisplayedAnimation
         : Document.Definitions.Count > 0 ? Definition : null;
 
-    private void RefreshFrameList()
+    private void RefreshFrameList(bool refreshPreview = false)
     {
         RefreshAnimationSources();
         RefreshMachineEditor();
+
+        // A machine can display another cycle with a different sheet of the same name.
+        // Rebuild its resolver before asking it for thumbnails or inspector metadata.
+        if (refreshPreview)
+            RefreshPreview();
+
         PopulateFrameList(FrameListDefinition);
+
+        if (refreshPreview && _previewSession is not null && !PreviewIsPlaying)
+            ShowPreviewFrameProperties();
     }
 
     private void PopulateFrameList(AnimationDefinition? cycle)
@@ -1232,6 +1240,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             ClearFrameDrag();
 
         _listedDefinition = cycle;
+        _listedSheetRevision = _previewSession?.SheetRevision;
         UpdateFrameCommands();
         _frames.AllowDrop = CanEditListedFrames;
         bool syncing = _syncingPreviewSelection;
@@ -1429,6 +1438,16 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     {
         UpdateAnimationCommands();
 
+        // Release the old edit target immediately, including direct model navigation and
+        // history replay. A reusable sheet says nothing about ownership of its frames.
+        if (!ReferenceEquals(_historyDefinition, Definition) ||
+            _sourceProperties.SelectedObject is AnimationFramePropertyAdapter { IsCurrent: false })
+        {
+            _sourceProperties.SelectedObject = null;
+            _preview.ClearSourceFrame();
+            _sourceFrames.SelectedIndices.Clear();
+        }
+
         if (_selectingDefinition)
             return;
 
@@ -1490,11 +1509,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                     _preview.ClearSourceFrame();
 
                 _historyFrames = frames;
-                RefreshFrameList();
+                RefreshFrameList(refreshPreview);
                 _properties.Refresh();
-
-                if (refreshPreview)
-                    RefreshPreview();
 
                 if (_previewSession is null && Definition.Frames.Count == 0)
                 {

@@ -459,6 +459,9 @@ public sealed partial class AnimationEditorControl
         if (!refresh && key is not null && cycles.TryGetValue(key, out var cycle) &&
             Document.Definitions.Contains(cycle.Definition) && !ReferenceEquals(cycle.Definition, Definition))
         {
+            if (!CommitFocusedProperties())
+                return;
+
             SelectDocumentMember(cycle.Definition);
             RefreshSelectedDefinition(preservePreview: true);
         }
@@ -506,6 +509,9 @@ public sealed partial class AnimationEditorControl
         // Switch the authoring target without restarting the machine or losing its position and inputs.
         if (!ReferenceEquals(cycle, Definition))
         {
+            if (!CommitFocusedProperties())
+                return;
+
             SelectDocumentMember(cycle);
             RefreshSelectedDefinition(preservePreview: true);
             SyncPlayingFrame();
@@ -538,6 +544,7 @@ public sealed partial class AnimationEditorControl
         _previewSession.CyclePaused -= SelectPausedMachineCycle;
         _previewSession.Dispose();
         _previewSession = null;
+        _listedSheetRevision = null;
         _externalPreview = null;
         _animationDragHandle.Available = Document.Definitions.Count > 0;
         _preview.ClearSourceFrame();

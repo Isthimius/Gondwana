@@ -40,6 +40,7 @@ internal sealed class MachineDefinitionEditor : UserControl
 
     internal AnimationStateMachineDefinition Machine { get; private set; }
     internal bool HasChanges { get; private set; }
+    internal long DraftRevision { get; private set; }
     internal string ValidationMessage => _error.Text;
 
     internal MachineDefinitionEditor(MachineRootNode root, AnimationStateMachineDefinition machine, IReadOnlyList<AnimationDefinition> cycles,
@@ -199,8 +200,12 @@ internal sealed class MachineDefinitionEditor : UserControl
 
     internal void MarkChanged()
     {
-        if (!_syncing && !Disposing && !IsDisposed)
-            SetPending(true);
+        if (_syncing || Disposing || IsDisposed)
+            return;
+
+        // Later keystrokes change an existing draft without raising another dirty-state transition.
+        DraftRevision++;
+        SetPending(true);
     }
 
     private void SetPending(bool pending)

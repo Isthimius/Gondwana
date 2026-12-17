@@ -11,6 +11,7 @@ internal sealed class TilesheetPreview : IDisposable
     private AssetPackageCatalog? _catalog;
     internal Bitmap? Image { get; private set; }
     internal string? Warning { get; }
+    internal bool ImageLoadFailed { get; }
 
     internal TilesheetPreview(AuthoringResource resource, TilesheetDefinition definition, AssetPackageCatalog packages)
     {
@@ -30,6 +31,11 @@ internal sealed class TilesheetPreview : IDisposable
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or InvalidOperationException
             or NotSupportedException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException)
         {
+            // A draft with no image has no dependency to acknowledge. A failed read or
+            // decode of a declared image must prevent adoption of its new version.
+            ImageLoadFailed = !string.IsNullOrWhiteSpace(definition.Image.FilePath) ||
+                              !string.IsNullOrWhiteSpace(definition.Image.AssetEntryName) ||
+                              !string.IsNullOrWhiteSpace(definition.Image.AssetsFilePath);
             Warning = "Image cannot be previewed: " + ex.Message;
         }
 

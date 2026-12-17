@@ -17,6 +17,9 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
     private bool _binding;
     private bool _modalRename;
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<bool>? CommitBeforeChange { get; set; }
+
     /// <summary>Creates the shared member selector and edit commands.</summary>
     /// <param name="definitions">All document members.</param>
     /// <param name="selected">The current member.</param>
@@ -80,7 +83,7 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
                         Multiselect = false
                     };
 
-                    if (file.ShowDialog(FindForm()) != DialogResult.OK)
+                    if (CommitBeforeChange?.Invoke() == false || file.ShowDialog(FindForm()) != DialogResult.OK)
                         return;
 
                     if (import(file.FileName, ChooseMembers) == 0)
@@ -130,7 +133,7 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
                     return;
                 }
 
-                if (DefinitionRenameDialog.Show(
+                if (CommitBeforeChange?.Invoke() != false && DefinitionRenameDialog.Show(
                         FindForm(),
                         "Rename definition",
                         _name(_selected()),
@@ -144,7 +147,11 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
         _members.SelectedIndexChanged += (_, _) =>
         {
             if (!_binding && _members.SelectedIndex >= 0)
-                Execute(() => _select(_definitions()[_members.SelectedIndex]));
+            {
+                // Committing a grid edit can synchronously repopulate the selector.
+                var member = _definitions()[_members.SelectedIndex];
+                Execute(() => _select(member));
+            }
         };
 
         RefreshMembers(this, EventArgs.Empty);
@@ -153,6 +160,16 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
     }
 
     internal void FocusMemberSelector() => _members.ComboBox.Focus();
+
+    // End the active grid edit even when the user closed the Validation pane.
+    // A rejected editor value can keep focus or veto validation in either layout.
+    internal bool CommitProperties(UserControl editor, Control validation, params PropertyGrid[] grids)
+    {
+        if (grids.Any(grid => grid.ContainsFocus) && !validation.Focus())
+            FocusMemberSelector();
+
+        return !grids.Any(grid => grid.ContainsFocus) && editor.ValidateChildren();
+    }
 
     /// <summary>Places a modal rename button directly after the definition picker, without an inline name field.</summary>
     public void UseModalRenameAfterSelector()
@@ -288,6 +305,12 @@ public sealed class DefinitionSelectionBar<T> : Dpi.DpiToolStrip where T : class
     {
         try
         {
+            if (CommitBeforeChange?.Invoke() == false)
+            {
+                RefreshMembers(this, EventArgs.Empty);
+                return;
+            }
+
             action();
             _refresh();
             RefreshMembers(this, EventArgs.Empty);
