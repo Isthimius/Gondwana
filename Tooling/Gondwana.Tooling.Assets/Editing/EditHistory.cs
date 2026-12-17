@@ -118,11 +118,16 @@ public sealed class EditHistory : IDisposable
         }
     }
 
+    internal bool CanStartCommand => !_disposed && !Blocked(allowTransaction: false);
+
+    private bool Blocked(bool allowTransaction) =>
+        _executing is not null || _busy || !allowTransaction && InTransaction;
+
     internal void RequireIdle(bool allowTransaction = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        if (_executing is not null || _busy || !allowTransaction && InTransaction)
+        if (Blocked(allowTransaction))
             throw new InvalidOperationException(
                 "History is executing or has an open transaction. Commands cannot record edits in another document.");
     }

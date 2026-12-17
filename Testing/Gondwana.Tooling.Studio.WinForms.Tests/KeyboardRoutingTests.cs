@@ -54,9 +54,11 @@ public sealed partial class CompositionTests
 
         try
         {
+            var recipient = GetFocus();
+            Assert.True(recipient != 0, $"No focused window for {keys}. Active form: {Form.ActiveForm?.Name ?? "(none)"}.");
             Assert.True(
                 PostMessage(
-                    GetFocus(),
+                    recipient,
                     0x100,
                     (nint)(keys & Keys.KeyCode),
                     0));
@@ -69,6 +71,15 @@ public sealed partial class CompositionTests
         }
 
         Application.DoEvents();
+    }
+
+    private static void RedoFromFocus(Control target, EditHistory history)
+    {
+        Assert.True(history.CanRedo, $"Redo was unavailable after Undo from {target.GetType().FullName}.");
+        var recipient = Control.FromChildHandle(GetFocus());
+        RouteKey(Keys.Control | Keys.Y);
+        Assert.False(history.CanRedo, $"Redo from {target.GetType().FullName} targeted " +
+            $"{recipient?.GetType().FullName ?? "(no control)"}. CanRedo={history.CanRedo}, CanUndo={history.CanUndo}.");
     }
 
     [Theory]
@@ -91,7 +102,7 @@ public sealed partial class CompositionTests
         Assert.True(control.Focus());
         RouteKey(Keys.Control | Keys.Z);
         Assert.Equal(original, child.Document.SelectedMember);
-        RouteKey(Keys.Control | Keys.Y);
+        RedoFromFocus(control, child.Document.History!);
         Assert.Equal("changed", child.Document.SelectedMember);
     });
 
@@ -186,7 +197,7 @@ public sealed partial class CompositionTests
             Assert.True(target.ContainsFocus, target.GetType().FullName);
             RouteKey(Keys.Control | Keys.Z);
             Assert.Equal(original, Name());
-            RouteKey(Keys.Control | Keys.Y);
+            RedoFromFocus(target, history);
             Assert.Equal("changed", Name());
             RouteKey(Keys.Control | Keys.Z);
             RouteKey(Keys.Control | Keys.Shift | Keys.Z);

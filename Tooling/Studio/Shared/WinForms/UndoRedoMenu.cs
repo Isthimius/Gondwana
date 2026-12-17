@@ -9,7 +9,12 @@ public interface IPendingEditUndo
     void UndoPendingEdits();
 }
 
-/// <summary>Shared host routing; history remains in the active document and text input retains local undo.</summary>
+internal interface IPendingEditSource : IPendingEditUndo
+{
+    event EventHandler? PendingEditsChanged;
+}
+
+/// <summary>Shared host routing. History remains in the active document and text input retains local undo.</summary>
 public sealed class UndoRedoMenu : IDisposable
 {
     // Register at the editor boundary: a child (notably PropertyGrid's internal
@@ -42,11 +47,8 @@ public sealed class UndoRedoMenu : IDisposable
             if (target is null || (target != _editor && !_editor.Contains(target)))
                 return false;
 
-            return TryShortcut(
-                _editor,
-                (Keys)(int)message.WParam | Control.ModifierKeys,
-                _history(),
-                _commit);
+            return RouteShortcut(_editor, (Keys)(int)message.WParam | Control.ModifierKeys,
+                _history(), _commit, _editor as IPendingEditUndo, _history, target);
         }
 
         public void Dispose() => Application.RemoveMessageFilter(this);
@@ -62,6 +64,8 @@ public sealed class UndoRedoMenu : IDisposable
     private readonly ToolStripMenuItem _undo = new("&Undo") { ShortcutKeyDisplayString = "Ctrl+Z" };
     private readonly ToolStripMenuItem _redo = new("&Redo") { ShortcutKeyDisplayString = "Ctrl+Y" };
     private EditHistory? _observed;
+    private IPendingEditSource? _pendingSource;
+    private bool _disposed;
 
     public ToolStripMenuItem Menu { get; } = new("&Edit");
 
@@ -76,14 +80,17 @@ public sealed class UndoRedoMenu : IDisposable
         Menu.DropDownItems.AddRange([_undo, _redo]);
         Menu.DropDownOpening += (_, _) => Refresh();
 
-        _undo.Click += (_, _) => Perform(_history(), _commit, redo: false, pendingEditor: _pendingEditor?.Invoke());
-        _redo.Click += (_, _) => Perform(_history(), _commit, redo: true);
+        _undo.Click += (_, _) => Perform(redo: false);
+        _redo.Click += (_, _) => Perform(redo: true);
 
         Refresh();
     }
 
     public void Refresh()
     {
+        if (_disposed)
+            return;
+
         var current = _history();
 
         if (!ReferenceEquals(current, _observed))
@@ -97,14 +104,53 @@ public sealed class UndoRedoMenu : IDisposable
                 _observed.Changed += Changed;
         }
 
-        bool pending = current is not null && _pendingEditor?.Invoke()?.HasPendingEdits == true;
-        _undo.Enabled = pending || current?.CanUndo == true;
-        _redo.Enabled = current?.CanRedo == true;
-        _undo.Text = pending ? "&Undo pending edit" : "&Undo" + (current?.UndoDescription is { } undo ? " " + undo : "");
-        _redo.Text = "&Redo" + (current?.RedoDescription is { } redo ? " " + redo : "");
+        var editor = _pendingEditor?.Invoke();
+        var source = editor as IPendingEditSource;
+
+        if (!ReferenceEquals(_pendingSource, source))
+        {
+            if (_pendingSource is not null)
+                _pendingSource.PendingEditsChanged -= Changed;
+
+            _pendingSource = source;
+
+            if (_pendingSource is not null)
+                _pendingSource.PendingEditsChanged += Changed;
+        }
+
+        var focus = ClassifyFocus(MenuFocus());
+        bool pending = editor?.HasPendingEdits == true;
+        var undoTarget = UndoRedoPolicy.Target(current, false, false, focus, pending);
+        var redoTarget = UndoRedoPolicy.Target(current, true, false, focus, pending);
+        _undo.Enabled = undoTarget != UndoTarget.Unavailable;
+        _redo.Enabled = redoTarget != UndoTarget.Unavailable;
+        _undo.Text = undoTarget is UndoTarget.Draft or UndoTarget.Property
+            ? "&Undo pending edit"
+            : "&Undo" + (current?.UndoDescription is { } undo ? " " + undo : "");
+        _redo.Text = "&Redo" + (redoTarget == UndoTarget.History && current?.RedoDescription is { } redo ? " " + redo : "");
+    }
+
+    private Control? MenuFocus() =>
+        Menu.GetCurrentParent()?.FindForm() is { } form ? FocusedControl(form) : null;
+
+    private void Perform(bool redo)
+    {
+        var history = _history();
+
+        if (history is null)
+            return;
+
+        var editor = _pendingEditor?.Invoke();
+        var target = UndoRedoPolicy.Target(history, redo, false, ClassifyFocus(MenuFocus()), editor?.HasPendingEdits == true);
+        UndoRedoPolicy.Execute(history, redo, target, _commit, editor, _history);
+        Refresh();
     }
 
     private void Changed(object? sender, EventArgs e) => Refresh();
+
+    // Host fallback uses the exact active-document binding used to display and execute Edit commands.
+    internal bool TryShortcut(Control owner, Keys keys) =>
+        RouteShortcut(owner, keys, _history(), _commit, _pendingEditor?.Invoke(), _history);
 
     public static bool TryShortcut(
         Control owner,
@@ -118,9 +164,13 @@ public sealed class UndoRedoMenu : IDisposable
         Keys keys,
         EditHistory? history,
         Func<bool> commit,
-        IPendingEditUndo? pendingEditor)
+        IPendingEditUndo? pendingEditor) =>
+        RouteShortcut(owner, keys, history, commit, pendingEditor, null);
+
+    private static bool RouteShortcut(Control owner, Keys keys, EditHistory? history, Func<bool> commit,
+        IPendingEditUndo? pendingEditor, Func<EditHistory?>? current, Control? target = null)
     {
-        if (!owner.Enabled)
+        if (!owner.Enabled || history is null)
             return false;
 
         bool redo = keys == (Keys.Control | Keys.Y) || keys == (Keys.Control | Keys.Shift | Keys.Z);
@@ -128,67 +178,61 @@ public sealed class UndoRedoMenu : IDisposable
         if (!redo && keys != (Keys.Control | Keys.Z))
             return false;
 
-        var focus = owner.FindForm() as Control ?? owner;
+        // The message filter has the native key recipient. Host overrides can only inspect current focus.
+        var focus = target ?? FocusedControl(owner.FindForm() as Control ?? owner);
+        var route = UndoRedoPolicy.Target(history, redo, true, ClassifyFocus(focus), pendingEditor?.HasPendingEdits == true);
 
-        while (focus.Controls.Cast<Control>().FirstOrDefault(c => c.ContainsFocus) is { } child)
-            focus = child;
-
-        // Drop-down-only selectors are navigation, not native text editors.
-        // PropertyGrid keeps its TextBox focused even when no text is being edited.
-        bool inPropertyGrid = false;
-
-        for (var parent = focus.Parent; parent is not null; parent = parent.Parent)
-        {
-            if (parent is PropertyGrid)
-            {
-                inPropertyGrid = true;
-                break;
-            }
-        }
-
-        if (focus is TextBoxBase { ReadOnly: false } text && (!inPropertyGrid || text.Modified)
-            && (redo || text.CanUndo || pendingEditor?.HasPendingEdits != true))
+        if (route == UndoTarget.Native)
             return false;
 
-        if (focus is ComboBox { DropDownStyle: not ComboBoxStyle.DropDownList } or UpDownBase or TreeView { SelectedNode.IsEditing: true })
-            return false;
-
-        if (history is null)
-            return false;
-
-        Perform(history, commit, redo, pendingEditor);
-
-        if (!focus.IsDisposed && focus.CanFocus)
+        if (UndoRedoPolicy.Execute(history, redo, route, commit, pendingEditor, current) &&
+            !focus.IsDisposed && focus.CanFocus && owner.ContainsFocus)
             focus.Focus();
 
+        // Consume an unavailable command too. Bubbling must not replay a different history.
         return true;
     }
 
-    private static void Perform(EditHistory? history, Func<bool> commit, bool redo, IPendingEditUndo? pendingEditor = null)
+    private static Control FocusedControl(Control focus)
     {
-        if (history is null)
-            return;
+        while (focus.Controls.Cast<Control>().FirstOrDefault(c => c.ContainsFocus) is { } child)
+            focus = child;
 
-        if (!redo && pendingEditor is { HasPendingEdits: true })
+        return focus;
+    }
+
+    private static EditFocus ClassifyFocus(Control? focus)
+    {
+        if (focus is TextBoxBase { ReadOnly: false } text)
         {
-            pendingEditor.UndoPendingEdits();
-            return;
+            // A PropertyGrid hosts a TextBox even when the selected value is not being edited.
+            for (var parent = focus.Parent; parent is not null; parent = parent.Parent)
+            {
+                if (parent is PropertyGrid)
+                    return text.Modified ? EditFocus.PropertyText : EditFocus.Navigation;
+            }
+
+            return text.CanUndo ? EditFocus.Text : EditFocus.TextWithoutUndo;
         }
 
-        if (!(redo ? history.CanRedo : history.CanUndo) || !commit())
-            return;
-
-        if (redo)
-            history.Redo();
-        else
-            history.Undo();
+        return focus is ComboBox { DropDownStyle: not ComboBoxStyle.DropDownList } or UpDownBase or
+            TreeView { SelectedNode.IsEditing: true } ? EditFocus.Text : EditFocus.Navigation;
     }
 
     public void Dispose()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
         if (_observed is not null)
             _observed.Changed -= Changed;
 
+        if (_pendingSource is not null)
+            _pendingSource.PendingEditsChanged -= Changed;
+
+        _pendingSource = null;
         _observed = null;
         Menu.Dispose();
     }

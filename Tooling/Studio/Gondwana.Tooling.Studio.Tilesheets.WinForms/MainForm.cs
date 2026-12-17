@@ -327,9 +327,5 @@ internal sealed partial class MainForm : Form
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
-        UndoRedoMenu.TryShortcut(
-            this,
-            keyData,
-            ActiveEditor?.Document.History,
-            () => ActiveEditor?.CommitEdits() == true) || base.ProcessCmdKey(ref msg, keyData);
+        _undoRedo?.TryShortcut(this, keyData) == true || base.ProcessCmdKey(ref msg, keyData);
 }

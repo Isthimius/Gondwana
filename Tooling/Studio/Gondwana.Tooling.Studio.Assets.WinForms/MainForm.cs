@@ -407,11 +407,7 @@ public sealed partial class MainForm : Form
 
     /// <inheritdoc/>
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
-        UndoRedoMenu.TryShortcut(
-            this,
-            keyData,
-            ActiveEditor?.Editor.History,
-            () => ActiveEditor?.Editor.Enabled == true) || base.ProcessCmdKey(ref msg, keyData);
+        _undoRedo?.TryShortcut(this, keyData) == true || base.ProcessCmdKey(ref msg, keyData);
 
     private void ShowError(
         string message,
