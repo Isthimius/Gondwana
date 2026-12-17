@@ -27,6 +27,8 @@ public sealed class StudioDocument : IDisposable
     internal byte[]? ArchiveHash { get; set; }
     internal byte[]? OriginalEntry { get; set; }
     internal string? ArchivePassword { get; set; }
+    private StudioArchiveSave? _archiveSave;
+    internal StudioArchiveSave ArchiveSave => _archiveSave ??= new(this);
     internal DocumentSubscriptions Subscriptions { get; } = new();
     internal bool PreviewStale
     {
@@ -90,8 +92,12 @@ public sealed class StudioDocument : IDisposable
     internal static string? FormatFor(AssetTypes type) => StudioEditorRegistry.FormatFor(type);
     internal static string? FormatFor(string path) => StudioEditorRegistry.BuiltInFormat(path);
 
-    /// <summary>Includes both committed changes and drafts that would be lost on close.</summary>
-    public required Func<bool> Dirty { get; init; }
+    /// <summary>Includes committed changes, drafts and an unverified replacement of this document.</summary>
+    public required Func<bool> Dirty
+    {
+        get;
+        init => field = () => _archiveSave?.NeedsVerification == true || value();
+    }
 
     /// <summary>Commits focused input. Return false to keep the tab open and cancel a save.</summary>
     public required Func<bool> CommitEdits { get; init; }

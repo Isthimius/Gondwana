@@ -55,22 +55,33 @@ internal sealed record ArchiveWrite(
 }
 
 /// <summary>
-/// A tab retains only a receipt after replacement. A retry must verify the installed bytes before
-/// accepting the checkpoint, even when the editor or the physical archive has changed in the meantime.
+/// A tab retains at most one receipt for its own location and one for an unadopted copy.
+/// A retry must verify the installed bytes before accepting the checkpoint.
 /// </summary>
 internal sealed class StudioArchiveSave(StudioDocument model)
 {
     private sealed record Receipt(AssetLocation Target, byte[] Hash, long Checkpoint, PackedSave? Entry);
 
+    // An unadopted Save As must neither dirty the source nor displace a failed save of that source.
     private Receipt? _installed;
+    private Receipt? _copy;
+    internal bool NeedsVerification => _installed is not null;
     internal Func<string, string?, StudioArchiveSnapshot> Reopen { get; set; } = StudioArchiveSnapshot.Open;
+
+    internal void ClearReceipts()
+    {
+        _installed = null;
+        _copy = null;
+    }
 
     // Call under the archive reader gate on a worker. Only the dispatched blocks touch live editors.
     internal StudioSaveResult Save(StudioSaveRequest request, Func<StudioDocument[]> documents, Action<Action> onUi,
         Action? beforeInstall = null)
     {
         var write = request.Archive!;
-        var receipt = _installed;
+        var receipt = DocumentLocationComparer.Instance.Equals(_installed?.Target, write.Target)
+            ? _installed
+            : _copy;
 
         if (receipt is null || !DocumentLocationComparer.Instance.Equals(receipt.Target, write.Target))
         {
@@ -82,7 +93,6 @@ internal sealed class StudioArchiveSave(StudioDocument model)
             }));
 
             receipt = new(write.Target, hash, write.Checkpoint, write.Entry);
-            _installed = receipt;
         }
 
         try
@@ -121,7 +131,7 @@ internal sealed class StudioArchiveSave(StudioDocument model)
                 if (notificationError is not null)
                     System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(notificationError);
 
-                _installed = null;
+                ClearReceipts();
                 result = new(affected, receipt.Checkpoint != write.Checkpoint);
             });
 
@@ -129,6 +139,16 @@ internal sealed class StudioArchiveSave(StudioDocument model)
         }
         catch (Exception error)
         {
+            // The history checkpoint still describes the last accepted bytes. Undoing to it cannot
+            // make this document clean while different installed bytes are waiting for verification.
+            onUi(() =>
+            {
+                if (DocumentLocationComparer.Instance.Equals(model.Location, receipt.Target))
+                    _installed = receipt;
+                else
+                    _copy = receipt;
+            });
+
             throw new InvalidOperationException(
                 $"The archive was written to '{request.Destination}', but Studio could not verify or adopt it. " +
                 $"Retry Save to verify the installed copy, or Save As to a different file. {error.Message}", error);

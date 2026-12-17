@@ -1024,12 +1024,10 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 {
                     InvalidateDependencies();
 
-                    if (!assets.IsDirty && File.Exists(assets.FilePath))
-                    {
-                        using var current = StudioArchiveSnapshot.Open(assets.FilePath, assets.AssetsFile.Password);
-                        // Existing relocation/deletion transactions already verify the editor against disk.
-                        model.ArchiveHash = current.Hash;
-                    }
+                    // Only the version verified against the editor buffer may become
+                    // its baseline. A notification can arrive after another write.
+                    if (!assets.IsDirty && assets.SourceVersion.PhysicalHash is { } accepted)
+                        model.ArchiveHash = Convert.FromHexString(accepted);
 
                     RefreshSourceRegistrations(document);
                     _packages.Clear();
@@ -1158,7 +1156,10 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     await RunSaveUiAsync(() =>
                     {
                         if (!document.IsDisposed)
+                        {
                             document.Enabled = true;
+                            document.UpdateCaption();
+                        }
 
                         if (!IsDisposed && !_disposed)
                         {

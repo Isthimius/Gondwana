@@ -39,6 +39,7 @@ internal sealed record StudioSaveRequest(AssetLocation Target, DefinitionSave Pl
             model.ArchivePassword = null;
             model.Conflict.Clear();
             Adopt(Target);
+            model.ArchiveSave.ClearReceipts();
         });
 
         return new(StudioSaveResult.Affected(model, Destination, documents()));
@@ -63,7 +64,7 @@ internal sealed record StudioSaveResult(StudioDocument[] Refresh, bool Recovered
 /// <summary>One operation per tab, including reentrant saves while a modal prompt is open.</summary>
 internal sealed class StudioSaveCoordinator(StudioDocument model)
 {
-    internal StudioArchiveSave Archives { get; } = new(model);
+    internal StudioArchiveSave Archives { get; } = model.ArchiveSave;
     internal Task<bool>? Pending { get; private set; }
     internal bool Busy => Pending is { IsCompleted: false };
 
