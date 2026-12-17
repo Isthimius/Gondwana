@@ -39,7 +39,12 @@ public sealed class TilesheetCacheTests : IDisposable
         Assert.NotNull(shared);
         Assert.Same(original.Image, shared.Image);
         Assert.Equal(1, decodes);
+        Replace(Color.Red, 3);
+        catalog.ObserveWrite(archive);
+        Assert.True(original.IsCurrent(catalog));
+        Assert.Equal(1, decodes);
         Replace(Color.Blue, 2);
+        catalog.ObserveWrite(archive);
         Assert.Null(original.Acquire(address, catalog));
         using var updated = Load();
         Assert.Equal(Color.Blue.ToArgb(), updated.Image!.GetPixel(0, 0).ToArgb());
@@ -62,8 +67,12 @@ public sealed class TilesheetCacheTests : IDisposable
         catalog.OpenAssetOverride = (_, _, _) => null;
         using var borrowed = Load();
         Assert.True(borrowed.IsCurrent(catalog));
-        Replace(Color.Blue, 3);
+        catalog.ObserveWrite(archive);
         Assert.False(borrowed.IsCurrent(catalog));
+        using var next = Load();
+        Assert.True(next.IsCurrent(catalog));
+        Replace(Color.Blue, 3);
+        Assert.False(next.IsCurrent(catalog));
 
         TilesheetSource Load() => TilesheetSource.LoadPacked(archive, "world.gts", definition.Name, catalog);
 

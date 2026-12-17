@@ -84,10 +84,18 @@ internal sealed class TilesheetPreview : IDisposable
         }
     }
 
-    private void Invalidate(string? path)
+    private void Invalidate(string? path, bool verifyEntries = false)
     {
         if (_catalog is null || path is not null && !_versions.ContainsKey(path))
             return;
+
+        if (verifyEntries && path is not null)
+        {
+            // A notification overrides even a matching filesystem stamp. No I/O
+            // runs on the notification path. Loose sources have no entry proof.
+            _versions[path] = default;
+            return;
+        }
 
         _catalog.Invalidated -= Invalidate;
         _catalog = null;

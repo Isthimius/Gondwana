@@ -1163,7 +1163,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                         if (!IsDisposed && !_disposed)
                         {
                             _undoRedo.Refresh();
-                            _packages.Invalidate(request.Destination);
+                            _packages.ObserveWrite(request.Destination);
                             Browser.RefreshDirectory();
                         }
                     });

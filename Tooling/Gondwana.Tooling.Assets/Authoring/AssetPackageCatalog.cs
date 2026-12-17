@@ -52,7 +52,7 @@ public sealed class AssetPackageCatalog : IDisposable
     private readonly Dictionary<string, AuthoringFileStamp> _stamps = new(StringComparer.OrdinalIgnoreCase);
 
     // Live previews observe their inputs. No history of previously opened paths is retained.
-    internal event Action<string?>? Invalidated;
+    internal event Action<string?, bool>? Invalidated;
 
     private readonly Dictionary<string, Exception> _failures = new(StringComparer.OrdinalIgnoreCase);
 
@@ -170,11 +170,17 @@ public sealed class AssetPackageCatalog : IDisposable
 
     /// <summary>Disposes the cached package and forgets its file stamp and cached failure.</summary>
     /// <param name="assetsFilePath">Archive path to invalidate, normalized against the process current directory.</param>
-    public void Invalidate(string assetsFilePath)
+    public void Invalidate(string assetsFilePath) => Invalidate(assetsFilePath, verifyEntries: false);
+
+    // An observed write may touch only an unrelated typed entry. Drop the reader
+    // immediately and make each live preview prove its inputs before borrowing.
+    internal void ObserveWrite(string path) => Invalidate(path, verifyEntries: true);
+
+    private void Invalidate(string assetsFilePath, bool verifyEntries)
     {
         var fullPath = Path.GetFullPath(assetsFilePath);
         ForgetPackage(fullPath);
-        Invalidated?.Invoke(fullPath);
+        Invalidated?.Invoke(fullPath, verifyEntries);
     }
 
     private void ForgetPackage(string fullPath)
@@ -195,7 +201,7 @@ public sealed class AssetPackageCatalog : IDisposable
         _packages.Clear();
         _stamps.Clear();
         _failures.Clear();
-        Invalidated?.Invoke(null);
+        Invalidated?.Invoke(null, false);
     }
 
     // A preview owns its pixels independently of the package. Fingerprint only
