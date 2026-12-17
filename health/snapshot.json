@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-17T09:39:22+00:00",
+  "collected_at": "2026-12-17T10:37:59+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -3268,8 +3268,18 @@
         "sha": "598ae2925646",
         "duration_seconds": 999
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 50033246212,
+          "attempt": 1,
+          "event": "push",
+          "created_at": "2026-12-17T10:37:12Z",
+          "updated_at": "2026-12-17T10:37:33Z",
+          "sha": "160b7acce077",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-11-18",
@@ -3447,8 +3457,8 @@
         },
         {
           "date": "2026-12-17",
-          "status": "no-run",
-          "count": 0,
+          "status": "running",
+          "count": 1,
           "partial": false
         }
       ],
@@ -4774,8 +4784,18 @@
         "sha": "598ae2925646",
         "duration_seconds": 389
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 50033248733,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-17T10:37:13Z",
+          "updated_at": "2026-12-17T10:37:24Z",
+          "sha": "160b7acce077",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-11-18",
@@ -4953,8 +4973,8 @@
         },
         {
           "date": "2026-12-17",
-          "status": "no-run",
-          "count": 0,
+          "status": "running",
+          "count": 1,
           "partial": false
         }
       ],
@@ -6243,39 +6263,39 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 50012534458,
+        "id": 50022995606,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-17T08:41:04Z",
-        "updated_at": "2026-12-17T08:41:51Z",
-        "sha": "c24e3c48d8a6",
-        "duration_seconds": 47,
+        "created_at": "2026-12-17T09:40:43Z",
+        "updated_at": "2026-12-17T09:41:35Z",
+        "sha": "b8d7df0c7423",
+        "duration_seconds": 52,
         "status": "passed",
         "jobs": [
           {
-            "id": 154165504627,
+            "id": 154200981338,
             "name": "build",
             "status": "passed",
-            "check_id": 154165504627,
-            "duration_seconds": 16,
+            "check_id": 154200981338,
+            "duration_seconds": 19,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 1
               },
               {
                 "name": "Checkout",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 6
+                "duration_seconds": 7
               },
               {
                 "name": "Upload artifact",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 7
+                "duration_seconds": 8
               },
               {
                 "name": "Post Checkout",
@@ -6292,11 +6312,11 @@
             ]
           },
           {
-            "id": 154165675882,
+            "id": 154201252851,
             "name": "report-build-status",
             "status": "passed",
-            "check_id": 154165675882,
-            "duration_seconds": 8,
+            "check_id": 154201252851,
+            "duration_seconds": 4,
             "steps": [
               {
                 "name": "Set up job",
@@ -6308,7 +6328,7 @@
                 "name": "Report Build Status",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 6
+                "duration_seconds": 0
               },
               {
                 "name": "Complete job",
@@ -6319,11 +6339,11 @@
             ]
           },
           {
-            "id": 154165675943,
+            "id": 154201253073,
             "name": "deploy",
             "status": "passed",
-            "check_id": 154165675943,
-            "duration_seconds": 20,
+            "check_id": 154201253073,
+            "duration_seconds": 18,
             "steps": [
               {
                 "name": "Set up job",
@@ -6335,7 +6355,7 @@
                 "name": "Deploy to GitHub Pages",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 17
+                "duration_seconds": 15
               },
               {
                 "name": "Complete job",
@@ -6350,7 +6370,7 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 154165504627,
+              "id": 154200981338,
               "annotations_complete": true,
               "warning_annotations": 1,
               "failure_annotations": 0,
@@ -6375,7 +6395,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 154165675882,
+              "id": 154201252851,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6387,7 +6407,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 154165675943,
+              "id": 154201253073,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6416,13 +6436,13 @@
         }
       },
       "last_success": {
-        "id": 50012534458,
+        "id": 50022995606,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-17T08:41:04Z",
-        "updated_at": "2026-12-17T08:41:51Z",
-        "sha": "c24e3c48d8a6",
-        "duration_seconds": 47
+        "created_at": "2026-12-17T09:40:43Z",
+        "updated_at": "2026-12-17T09:41:35Z",
+        "sha": "b8d7df0c7423",
+        "duration_seconds": 52
       },
       "active": [],
       "active_count": 0,
@@ -6550,7 +6570,7 @@
         {
           "date": "2026-12-08",
           "status": "warning",
-          "count": 20,
+          "count": 18,
           "partial": true
         },
         {
@@ -6604,11 +6624,20 @@
         {
           "date": "2026-12-17",
           "status": "warning",
-          "count": 22,
+          "count": 24,
           "partial": false
         }
       ],
       "recent_failures": [
+        {
+          "id": 50022995145,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-17T09:40:43Z",
+          "updated_at": "2026-12-17T09:40:46Z",
+          "sha": "b8d7df0c7423",
+          "duration_seconds": 3
+        },
         {
           "id": 50012533987,
           "attempt": 1,
@@ -6626,15 +6655,6 @@
           "updated_at": "2026-12-17T07:40:51Z",
           "sha": "731ee13251e8",
           "duration_seconds": 3
-        },
-        {
-          "id": 50001563618,
-          "attempt": 1,
-          "event": "dynamic",
-          "created_at": "2026-12-17T07:32:07Z",
-          "updated_at": "2026-12-17T07:32:11Z",
-          "sha": "0302e4fe99d4",
-          "duration_seconds": 4
         }
       ]
     },
@@ -6647,21 +6667,21 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 49874543519,
+        "id": 50033245903,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-16T18:39:41Z",
-        "updated_at": "2026-12-16T18:40:02Z",
-        "sha": "598ae2925646",
-        "duration_seconds": 21,
+        "created_at": "2026-12-17T10:37:12Z",
+        "updated_at": "2026-12-17T10:37:29Z",
+        "sha": "160b7acce077",
+        "duration_seconds": 17,
         "status": "passed",
         "jobs": [
           {
-            "id": 153693486829,
+            "id": 154236161241,
             "name": "Mirror repository",
             "status": "passed",
-            "check_id": 153693486829,
-            "duration_seconds": 16,
+            "check_id": 154236161241,
+            "duration_seconds": 14,
             "steps": [
               {
                 "name": "Set up job",
@@ -6679,10 +6699,295 @@
                 "name": "Clone GitHub repository",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 10
+                "duration_seconds": 9
               },
               {
                 "name": "Mirror master and tags to GitLab",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Complete job",
+                "number": 5,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          }
+        ],
+        "jobs_complete": true,
+        "diagnostics": {
+          "jobs": [
+            {
+              "id": 154236161241,
+              "annotations_complete": true,
+              "warning_annotations": 0,
+              "failure_annotations": 0,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            }
+          ],
+          "annotations_complete": true,
+          "warning_annotations": 0,
+          "failure_annotations": 0,
+          "test_totals": {
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "reported_suites": 0,
+          "unavailable_suites": 0,
+          "not_run_suites": 0,
+          "unavailable_warning_reports": 0
+        }
+      },
+      "last_success": {
+        "id": 50033245903,
+        "attempt": 1,
+        "event": "push",
+        "created_at": "2026-12-17T10:37:12Z",
+        "updated_at": "2026-12-17T10:37:29Z",
+        "sha": "160b7acce077",
+        "duration_seconds": 17
+      },
+      "active": [],
+      "active_count": 0,
+      "history": [
+        {
+          "date": "2026-11-18",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-11-19",
+          "status": "passed",
+          "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-11-20",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-11-21",
+          "status": "passed",
+          "count": 6,
+          "partial": false
+        },
+        {
+          "date": "2026-11-22",
+          "status": "passed",
+          "count": 6,
+          "partial": false
+        },
+        {
+          "date": "2026-11-23",
+          "status": "passed",
+          "count": 3,
+          "partial": false
+        },
+        {
+          "date": "2026-11-24",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-11-25",
+          "status": "passed",
+          "count": 1,
+          "partial": false
+        },
+        {
+          "date": "2026-11-26",
+          "status": "passed",
+          "count": 1,
+          "partial": false
+        },
+        {
+          "date": "2026-11-27",
+          "status": "passed",
+          "count": 4,
+          "partial": false
+        },
+        {
+          "date": "2026-11-28",
+          "status": "passed",
+          "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-11-29",
+          "status": "passed",
+          "count": 6,
+          "partial": false
+        },
+        {
+          "date": "2026-11-30",
+          "status": "passed",
+          "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-12-01",
+          "status": "passed",
+          "count": 12,
+          "partial": false
+        },
+        {
+          "date": "2026-12-02",
+          "status": "passed",
+          "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-12-03",
+          "status": "passed",
+          "count": 6,
+          "partial": false
+        },
+        {
+          "date": "2026-12-04",
+          "status": "passed",
+          "count": 10,
+          "partial": false
+        },
+        {
+          "date": "2026-12-05",
+          "status": "passed",
+          "count": 3,
+          "partial": false
+        },
+        {
+          "date": "2026-12-06",
+          "status": "passed",
+          "count": 3,
+          "partial": false
+        },
+        {
+          "date": "2026-12-07",
+          "status": "passed",
+          "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-12-08",
+          "status": "passed",
+          "count": 5,
+          "partial": false
+        },
+        {
+          "date": "2026-12-09",
+          "status": "passed",
+          "count": 5,
+          "partial": false
+        },
+        {
+          "date": "2026-12-10",
+          "status": "passed",
+          "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-12-11",
+          "status": "passed",
+          "count": 3,
+          "partial": false
+        },
+        {
+          "date": "2026-12-12",
+          "status": "passed",
+          "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-12-13",
+          "status": "passed",
+          "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-12-14",
+          "status": "passed",
+          "count": 7,
+          "partial": false
+        },
+        {
+          "date": "2026-12-15",
+          "status": "no-run",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-16",
+          "status": "passed",
+          "count": 1,
+          "partial": false
+        },
+        {
+          "date": "2026-12-17",
+          "status": "passed",
+          "count": 1,
+          "partial": false
+        }
+      ],
+      "recent_failures": []
+    },
+    {
+      "key": "bitbucket",
+      "group": "Repository mirrors",
+      "label": "Bitbucket",
+      "status": "passed",
+      "overdue": false,
+      "history_complete": true,
+      "max_age_hours": null,
+      "latest": {
+        "id": 50033246210,
+        "attempt": 1,
+        "event": "push",
+        "created_at": "2026-12-17T10:37:12Z",
+        "updated_at": "2026-12-17T10:37:29Z",
+        "sha": "160b7acce077",
+        "duration_seconds": 17,
+        "status": "passed",
+        "jobs": [
+          {
+            "id": 154236162080,
+            "name": "Mirror repository",
+            "status": "passed",
+            "check_id": 154236162080,
+            "duration_seconds": 14,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Configure SSH",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Clone GitHub repository",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 8
+              },
+              {
+                "name": "Mirror master and tags to Bitbucket",
                 "number": 4,
                 "status": "passed",
                 "duration_seconds": 3
@@ -6700,7 +7005,7 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 153693486829,
+              "id": 154236162080,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -6729,298 +7034,13 @@
         }
       },
       "last_success": {
-        "id": 49874543519,
+        "id": 50033246210,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-16T18:39:41Z",
-        "updated_at": "2026-12-16T18:40:02Z",
-        "sha": "598ae2925646",
-        "duration_seconds": 21
-      },
-      "active": [],
-      "active_count": 0,
-      "history": [
-        {
-          "date": "2026-11-18",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
-          "date": "2026-11-19",
-          "status": "passed",
-          "count": 2,
-          "partial": false
-        },
-        {
-          "date": "2026-11-20",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
-          "date": "2026-11-21",
-          "status": "passed",
-          "count": 6,
-          "partial": false
-        },
-        {
-          "date": "2026-11-22",
-          "status": "passed",
-          "count": 6,
-          "partial": false
-        },
-        {
-          "date": "2026-11-23",
-          "status": "passed",
-          "count": 3,
-          "partial": false
-        },
-        {
-          "date": "2026-11-24",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
-          "date": "2026-11-25",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
-          "date": "2026-11-26",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
-          "date": "2026-11-27",
-          "status": "passed",
-          "count": 4,
-          "partial": false
-        },
-        {
-          "date": "2026-11-28",
-          "status": "passed",
-          "count": 2,
-          "partial": false
-        },
-        {
-          "date": "2026-11-29",
-          "status": "passed",
-          "count": 6,
-          "partial": false
-        },
-        {
-          "date": "2026-11-30",
-          "status": "passed",
-          "count": 2,
-          "partial": false
-        },
-        {
-          "date": "2026-12-01",
-          "status": "passed",
-          "count": 12,
-          "partial": false
-        },
-        {
-          "date": "2026-12-02",
-          "status": "passed",
-          "count": 2,
-          "partial": false
-        },
-        {
-          "date": "2026-12-03",
-          "status": "passed",
-          "count": 6,
-          "partial": false
-        },
-        {
-          "date": "2026-12-04",
-          "status": "passed",
-          "count": 10,
-          "partial": false
-        },
-        {
-          "date": "2026-12-05",
-          "status": "passed",
-          "count": 3,
-          "partial": false
-        },
-        {
-          "date": "2026-12-06",
-          "status": "passed",
-          "count": 3,
-          "partial": false
-        },
-        {
-          "date": "2026-12-07",
-          "status": "passed",
-          "count": 2,
-          "partial": false
-        },
-        {
-          "date": "2026-12-08",
-          "status": "passed",
-          "count": 5,
-          "partial": false
-        },
-        {
-          "date": "2026-12-09",
-          "status": "passed",
-          "count": 5,
-          "partial": false
-        },
-        {
-          "date": "2026-12-10",
-          "status": "passed",
-          "count": 2,
-          "partial": false
-        },
-        {
-          "date": "2026-12-11",
-          "status": "passed",
-          "count": 3,
-          "partial": false
-        },
-        {
-          "date": "2026-12-12",
-          "status": "passed",
-          "count": 2,
-          "partial": false
-        },
-        {
-          "date": "2026-12-13",
-          "status": "passed",
-          "count": 2,
-          "partial": false
-        },
-        {
-          "date": "2026-12-14",
-          "status": "passed",
-          "count": 7,
-          "partial": false
-        },
-        {
-          "date": "2026-12-15",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        },
-        {
-          "date": "2026-12-16",
-          "status": "passed",
-          "count": 1,
-          "partial": false
-        },
-        {
-          "date": "2026-12-17",
-          "status": "no-run",
-          "count": 0,
-          "partial": false
-        }
-      ],
-      "recent_failures": []
-    },
-    {
-      "key": "bitbucket",
-      "group": "Repository mirrors",
-      "label": "Bitbucket",
-      "status": "passed",
-      "overdue": false,
-      "history_complete": true,
-      "max_age_hours": null,
-      "latest": {
-        "id": 49874543538,
-        "attempt": 1,
-        "event": "push",
-        "created_at": "2026-12-16T18:39:41Z",
-        "updated_at": "2026-12-16T18:40:28Z",
-        "sha": "598ae2925646",
-        "duration_seconds": 47,
-        "status": "passed",
-        "jobs": [
-          {
-            "id": 153693486562,
-            "name": "Mirror repository",
-            "status": "passed",
-            "check_id": 153693486562,
-            "duration_seconds": 23,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Configure SSH",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 2
-              },
-              {
-                "name": "Clone GitHub repository",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 13
-              },
-              {
-                "name": "Mirror master and tags to Bitbucket",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 5
-              },
-              {
-                "name": "Complete job",
-                "number": 5,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          }
-        ],
-        "jobs_complete": true,
-        "diagnostics": {
-          "jobs": [
-            {
-              "id": 153693486562,
-              "annotations_complete": true,
-              "warning_annotations": 0,
-              "failure_annotations": 0,
-              "warning_codes": {},
-              "tests": [],
-              "msbuild": null,
-              "doxygen": null,
-              "msbuild_state": "not-applicable",
-              "doxygen_state": "not-applicable"
-            }
-          ],
-          "annotations_complete": true,
-          "warning_annotations": 0,
-          "failure_annotations": 0,
-          "test_totals": {
-            "total": 0,
-            "passed": 0,
-            "failed": 0,
-            "skipped": 0,
-            "other": 0
-          },
-          "reported_suites": 0,
-          "unavailable_suites": 0,
-          "not_run_suites": 0,
-          "unavailable_warning_reports": 0
-        }
-      },
-      "last_success": {
-        "id": 49874543538,
-        "attempt": 1,
-        "event": "push",
-        "created_at": "2026-12-16T18:39:41Z",
-        "updated_at": "2026-12-16T18:40:28Z",
-        "sha": "598ae2925646",
-        "duration_seconds": 47
+        "created_at": "2026-12-17T10:37:12Z",
+        "updated_at": "2026-12-17T10:37:29Z",
+        "sha": "160b7acce077",
+        "duration_seconds": 17
       },
       "active": [],
       "active_count": 0,
@@ -7201,8 +7221,8 @@
         },
         {
           "date": "2026-12-17",
-          "status": "no-run",
-          "count": 0,
+          "status": "passed",
+          "count": 1,
           "partial": false
         }
       ],
@@ -7240,26 +7260,26 @@
       "key": "codeberg",
       "group": "Repository mirrors",
       "label": "Codeberg",
-      "status": "passed",
+      "status": "failed",
       "overdue": false,
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 49874543585,
+        "id": 50033246009,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-16T18:39:41Z",
-        "updated_at": "2026-12-16T18:40:03Z",
-        "sha": "598ae2925646",
-        "duration_seconds": 22,
-        "status": "passed",
+        "created_at": "2026-12-17T10:37:12Z",
+        "updated_at": "2026-12-17T10:37:43Z",
+        "sha": "160b7acce077",
+        "duration_seconds": 31,
+        "status": "failed",
         "jobs": [
           {
-            "id": 153693486974,
+            "id": 154236161310,
             "name": "Mirror repository",
-            "status": "passed",
-            "check_id": 153693486974,
-            "duration_seconds": 19,
+            "status": "failed",
+            "check_id": 154236161310,
+            "duration_seconds": 15,
             "steps": [
               {
                 "name": "Set up job",
@@ -7271,19 +7291,19 @@
                 "name": "Configure SSH",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 2
               },
               {
                 "name": "Clone GitHub repository",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 7
+                "duration_seconds": 9
               },
               {
                 "name": "Mirror master and tags to Codeberg",
                 "number": 4,
-                "status": "passed",
-                "duration_seconds": 9
+                "status": "failed",
+                "duration_seconds": 1
               },
               {
                 "name": "Complete job",
@@ -7298,10 +7318,10 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 153693486974,
+              "id": 154236161310,
               "annotations_complete": true,
               "warning_annotations": 0,
-              "failure_annotations": 0,
+              "failure_annotations": 1,
               "warning_codes": {},
               "tests": [],
               "msbuild": null,
@@ -7312,7 +7332,7 @@
           ],
           "annotations_complete": true,
           "warning_annotations": 0,
-          "failure_annotations": 0,
+          "failure_annotations": 1,
           "test_totals": {
             "total": 0,
             "passed": 0,
@@ -7514,12 +7534,22 @@
         },
         {
           "date": "2026-12-17",
-          "status": "no-run",
-          "count": 0,
+          "status": "failed",
+          "count": 1,
           "partial": false
         }
       ],
-      "recent_failures": []
+      "recent_failures": [
+        {
+          "id": 50033246009,
+          "attempt": 1,
+          "event": "push",
+          "created_at": "2026-12-17T10:37:12Z",
+          "updated_at": "2026-12-17T10:37:43Z",
+          "sha": "160b7acce077",
+          "duration_seconds": 31
+        }
+      ]
     },
     {
       "key": "sourceforge",
@@ -7530,21 +7560,21 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 49874543584,
+        "id": 50033246096,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-16T18:39:41Z",
-        "updated_at": "2026-12-16T18:40:21Z",
-        "sha": "598ae2925646",
-        "duration_seconds": 40,
+        "created_at": "2026-12-17T10:37:12Z",
+        "updated_at": "2026-12-17T10:37:30Z",
+        "sha": "160b7acce077",
+        "duration_seconds": 18,
         "status": "passed",
         "jobs": [
           {
-            "id": 153693487608,
+            "id": 154236161703,
             "name": "Mirror repository",
             "status": "passed",
-            "check_id": 153693487608,
-            "duration_seconds": 19,
+            "check_id": 154236161703,
+            "duration_seconds": 15,
             "steps": [
               {
                 "name": "Set up job",
@@ -7556,19 +7586,19 @@
                 "name": "Configure SSH",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 2
+                "duration_seconds": 0
               },
               {
                 "name": "Clone GitHub repository",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 9
+                "duration_seconds": 8
               },
               {
                 "name": "Mirror master and tags to SourceForge",
                 "number": 4,
                 "status": "passed",
-                "duration_seconds": 5
+                "duration_seconds": 4
               },
               {
                 "name": "Complete job",
@@ -7583,7 +7613,7 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 153693487608,
+              "id": 154236161703,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -7612,13 +7642,13 @@
         }
       },
       "last_success": {
-        "id": 49874543584,
+        "id": 50033246096,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-16T18:39:41Z",
-        "updated_at": "2026-12-16T18:40:21Z",
-        "sha": "598ae2925646",
-        "duration_seconds": 40
+        "created_at": "2026-12-17T10:37:12Z",
+        "updated_at": "2026-12-17T10:37:30Z",
+        "sha": "160b7acce077",
+        "duration_seconds": 18
       },
       "active": [],
       "active_count": 0,
@@ -7799,8 +7829,8 @@
         },
         {
           "date": "2026-12-17",
-          "status": "no-run",
-          "count": 0,
+          "status": "passed",
+          "count": 1,
           "partial": false
         }
       ],
@@ -9857,7 +9887,7 @@
         {
           "date": "2026-11-27",
           "status": "unknown",
-          "count": 7,
+          "count": 6,
           "partial": true
         },
         {
@@ -10665,6 +10695,27 @@
   ],
   "findings": [
     {
+      "key": "codeberg:workflow-failure",
+      "stream": "codeberg",
+      "kind": "workflow-failure",
+      "first_seen": "2026-12-17T10:37:59+00:00",
+      "occurrences": 1,
+      "last_seen": "2026-12-17T10:37:59+00:00",
+      "state": "open",
+      "label": "Codeberg — workflow failure",
+      "evidence": "50033246009:1",
+      "run": {
+        "id": 50033246009,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-17T10:37:12Z",
+      "count": null,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": true
+    },
+    {
       "key": "diagrams:annotations",
       "stream": "diagrams",
       "kind": "annotations",
@@ -10837,16 +10888,16 @@
       "stream": "pages",
       "kind": "annotations",
       "first_seen": "2026-12-08T22:39:41+00:00",
-      "occurrences": 198,
-      "last_seen": "2026-12-17T09:39:22+00:00",
+      "occurrences": 199,
+      "last_seen": "2026-12-17T10:37:59+00:00",
       "state": "open",
       "label": "GitHub Pages deployment — warning annotations",
-      "evidence": "50012534458:1",
+      "evidence": "50022995606:1",
       "run": {
-        "id": 50012534458,
+        "id": 50022995606,
         "attempt": 1
       },
-      "run_created_at": "2026-12-17T08:41:04Z",
+      "run_created_at": "2026-12-17T09:40:43Z",
       "count": 1,
       "resolved_at": null,
       "recovery_run": null,
