@@ -467,9 +467,16 @@ public sealed partial class AnimationEditorControl
         if (!refresh && key is not null && cycles.TryGetValue(key, out var cycle) &&
             Document.Definitions.Contains(cycle.Definition) && !ReferenceEquals(cycle.Definition, Definition))
         {
-            if (!SelectMachineCycle(cycle.Definition) || !ReferenceEquals(_machineTree.SelectedNode, node) ||
-                !ReferenceEquals(MachineAt(node), machine))
+            if (!SelectMachineCycle(cycle.Definition) || !ReferenceEquals(_machineTree.SelectedNode, node))
                 return;
+
+            // A local Apply in a selection observer can rebind this very node.
+            // Resolve the applied state and mapping before finishing navigation.
+            if (!ReferenceEquals(MachineAt(node), machine))
+            {
+                SelectMachineNode(node);
+                return;
+            }
         }
 
         if (session is not null)

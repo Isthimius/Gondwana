@@ -450,13 +450,15 @@ public sealed partial class AnimationDocument
     /// <summary>Selects an existing member without changing the physical document's dirty state and raises <see cref="Changed"/>.</summary>
     /// <param name="definition">The member instance already owned by this document.</param>
     /// <exception cref="ArgumentException"><paramref name="definition"/> does not belong to this document.</exception>
-    public void SelectDefinition(AnimationDefinition definition)
+    public void SelectDefinition(AnimationDefinition definition) => SelectDefinition(definition, EventArgs.Empty);
+
+    internal void SelectDefinition(AnimationDefinition definition, EventArgs selection)
     {
         if (!_definitions.Contains(definition))
             throw new ArgumentException("Definition does not belong to this document.", nameof(definition));
 
         Definition = definition;
-        Changed?.Invoke(this, EventArgs.Empty);
+        Changed?.Invoke(this, selection);
     }
 
     /// <summary>Adds and selects a new logical definition with a unique default identity.</summary>

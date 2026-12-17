@@ -349,6 +349,41 @@ public sealed partial class AnimationEditorTests
         });
 
     [Fact]
+    public void ApplyingDuringMemberSelectionUpdatesTheEvaluatorAndFinishesNavigation() =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var original = AddAdventurer(document);
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            var root = (MachineRootNode)tree.Nodes[original.Key]!;
+            tree.SelectedNode = root.States.Nodes["idle"];
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            Field<ComboBox>(machine, "_edges").SelectedIndex = 1;
+            var transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));
+            Field<NumericUpDown>(transition, "_priority").Value = 7;
+            document.Changed += ApplyDuringSelection;
+            tree.SelectedNode = root.States.Nodes["hurt"];
+            Application.DoEvents();
+            Assert.Equal(7, document.StateMachines[0].Transitions[1].Priority);
+            Assert.Same(document.StateMachines[0], session.Machine);
+            Assert.Same(session, Field<MachinePreviewSession>(editor, "_previewSession"));
+            Assert.Same(machine, Assert.Single(Descendants<MachineDefinitionEditor>(editor)));
+            Assert.Equal("hurt", session.CurrentState);
+            Assert.Equal("adventurer.hurt", session.DisplayedCycle);
+            Assert.Equal(session.DisplayedCycle, document.Definition.Key);
+
+            void ApplyDuringSelection(object? sender, EventArgs args)
+            {
+                if (document.Definition.Key != "adventurer.hurt")
+                    return;
+
+                document.Changed -= ApplyDuringSelection;
+                Assert.True(machine.TryApply());
+            }
+        });
+
+    [Fact]
     public void PausingDoesNotRestoreAStaleTreeSelectionOverANewerState() =>
         WithAnimationSources(false, (editor, document) =>
         {

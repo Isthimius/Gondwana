@@ -149,7 +149,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private bool _refreshPending;
     private bool _cycleRefreshPending;
     private MachinePreviewSession? _incompatiblePreview;
-    private bool _selectingDefinition;
+    private readonly EventArgs _memberSelection = new();
     private bool _syncingPreviewSelection;
     private bool _syncingSourceTreeSelection;
     private EditorDockWorkspace _workspace = null!;
@@ -1101,19 +1101,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void SelectDocumentMember(AnimationDefinition definition)
     {
-        // Both selection entry points refresh synchronously. A second posted refresh would
-        // reload the same artwork and restart a machine preview opened by that selection.
-        bool selecting = _selectingDefinition;
-        _selectingDefinition = true;
-
-        try
-        {
-            Document.SelectDefinition(definition);
-        }
-        finally
-        {
-            _selectingDefinition = selecting;
-        }
+        // Only our own selection is refreshed synchronously. A nested change during
+        // notification can still replace the applied machine or edit another member.
+        Document.SelectDefinition(definition, _memberSelection);
     }
 
     private void RefreshSelectedDefinition(bool preservePreview = false)
@@ -1487,7 +1477,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _sourceFrames.SelectedIndices.Clear();
         }
 
-        if (_selectingDefinition)
+        if (ReferenceEquals(e, _memberSelection))
             return;
 
         _validationSnapshot = null;
