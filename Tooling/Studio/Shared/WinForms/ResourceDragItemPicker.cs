@@ -1,7 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
-using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
