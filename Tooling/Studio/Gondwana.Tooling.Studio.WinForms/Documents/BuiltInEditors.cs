@@ -60,6 +60,7 @@ internal static class BuiltInEditors
             CommitEdits = editor.CommitEdits,
             Validate = editor.UpdateValidation,
             CommitForSave = editor.CommitForSave,
+            DraftRevision = () => editor.DraftRevision,
             Save = editor.Save,
             PaneNames = TEditor.PaneNames,
             GetPaneTitle = editor.GetPaneTitle,
@@ -83,8 +84,8 @@ internal static class BuiltInEditors
         var editor = new AnimationEditorControl(model, packages);
 
         var result = Bind(model, editor, AssetTypes.AnimationDefinition, member => member.Key);
-        editor.PendingEditsChanged += result.OnChanged;
-        result.Detach += () => editor.PendingEditsChanged -= result.OnChanged;
+        editor.PendingEditsChanged += result.PendingChanged;
+        result.Detach += () => editor.PendingEditsChanged -= result.PendingChanged;
         return result;
     }
 

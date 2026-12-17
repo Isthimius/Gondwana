@@ -1306,7 +1306,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     internal Task<bool> ConfirmClose(StudioDockDocument document) => ConfirmClose(document, null);
 
-    private Task<bool> ConfirmClose(StudioDockDocument document, Dictionary<StudioDockDocument, long?>? discarded)
+    private Task<bool> ConfirmClose(StudioDockDocument document,
+        Dictionary<StudioDockDocument, StudioDocument.Revision>? discarded)
     {
         if (_cliMutation)
             return Task.FromResult(false);
@@ -1323,7 +1324,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         switch (AskSave(model))
         {
             case DialogResult.No:
-                discarded?.Add(document, model.History?.Revision);
+                discarded?.Add(document, model.CloseRevision);
                 return Task.FromResult(true);
             case DialogResult.Yes:
                 return SavedAndClean(document, SaveDocument(document));
@@ -1346,7 +1347,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         await _commandConsole.StopAndWaitAsync();
 
-        var discarded = new Dictionary<StudioDockDocument, long?>();
+        var discarded = new Dictionary<StudioDockDocument, StudioDocument.Revision>();
         var tabs = InvokeRequired ? await InvokeAsync(() => _documents.ToArray()) : _documents.ToArray();
 
         foreach (var document in tabs)
@@ -1367,9 +1368,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 if (!tabs.Contains(tab) || tab.Saves.Busy)
                     return false;
 
-                if (discarded.TryGetValue(tab, out long? revision))
+                if (discarded.TryGetValue(tab, out var revision))
                 {
-                    if (revision != tab.Document.History?.Revision)
+                    if (revision != tab.Document.CloseRevision)
                         return false;
                 }
                 else if (!IsCleanAfterCommit(tab))

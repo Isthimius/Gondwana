@@ -142,8 +142,20 @@ public sealed class StudioDocument : IDisposable
     internal string? SelectedMember => CurrentMember?.Invoke();
     internal bool SelectMember(string identity) => ActivateMember?.Invoke(identity) == true;
 
+    private long _uncommittedRevision;
+    internal Func<long>? DraftRevision { get; init; }
+    internal readonly record struct Revision(long? History, long Notifications, long Draft);
+    internal Revision CloseRevision => new(History?.Revision, _uncommittedRevision, DraftRevision?.Invoke() ?? 0);
+
     /// <summary>Notify the host of edits, selection changes and accepted saves on the owning UI thread.</summary>
-    public void NotifyChanged() => Changed?.Invoke(this, EventArgs.Empty);
+    public void NotifyChanged()
+    {
+        // Plugin notifications and machine drafts can represent edits outside command history.
+        _uncommittedRevision++;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal void PendingChanged(object? sender, EventArgs e) => NotifyChanged();
 
     internal static StudioDocument Create(
         string format,
@@ -156,7 +168,7 @@ public sealed class StudioDocument : IDisposable
         string? entryName = null) =>
         new StudioEditorRegistry().Create(format, directory, path, packages, password, encrypt, archive, entryName);
 
-    internal void OnChanged(object? sender, EventArgs e) => NotifyChanged();
+    internal void OnChanged(object? sender, EventArgs e) => Changed?.Invoke(this, EventArgs.Empty);
 
     private bool _disposed;
 

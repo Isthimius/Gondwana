@@ -176,11 +176,21 @@ public sealed partial class MainForm
             var editor = (AssetEditorControl)model.Editor;
 
             if (string.Equals(editor.FilePath, destination, StringComparison.OrdinalIgnoreCase))
+            {
+                // Adopting a GAF replaces the live buffer. Never install an older buffer over an edit.
+                long checkpoint = editor.History.CaptureCheckpoint();
                 hash = StudioArchiveSnapshot.Commit(
                     editor.AssetsFile,
                     destination,
                     model.ArchiveHash,
-                    BeforeArchiveInstall);
+                    () =>
+                    {
+                        BeforeArchiveInstall?.Invoke();
+
+                        if (editor.History.CaptureCheckpoint() != checkpoint)
+                            throw new InvalidOperationException("The archive changed while saving. Retry the save.");
+                    });
+            }
             else
             {
                 // Existing Save As semantics: copy/rebase into a new archive, then adopt it.

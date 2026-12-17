@@ -1,3 +1,5 @@
+using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 
@@ -5,6 +7,58 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed partial class CompositionTests
 {
+    [Fact]
+    public void ShutdownCannotDiscardAnUnreviewedChangeToAnExistingMachineDraft() => RunSta(root =>
+    {
+        string path = Path.Combine(root, "draft.gani");
+        AnimationDefinitionSerializer.Instance.SaveDocument(path, new()
+        {
+            Definitions = [new() { Key = "actor.idle", ThrottleTime = 0.1, Frames = [new() { Tilesheet = "actor" }] }],
+            StateMachines = [new()
+            {
+                Key = "actor.movement", DefaultState = "idle",
+                States = [new() { Name = "idle", AnimationKey = "actor.idle" }]
+            }]
+        });
+        using var studio = Host(root);
+        var tab = studio.OpenDocument(path);
+        var editor = Assert.IsType<AnimationEditorControl>(tab.Document.Editor);
+        Assert.True(editor.ShowPane("State machines"));
+        Application.DoEvents();
+        var key = Assert.Single(Descendants(editor).OfType<TextBox>(), box => box.AccessibleName == "Machine key");
+        key.Text = "";
+        Assert.True(editor.HasPendingEdits);
+        var later = studio.OpenDocument(NativeLocation(NativeArchive(root), "gts"));
+        RenameFirst(later.Document, "saving");
+        studio.AskSave = model => model == tab.Document ? DialogResult.No : DialogResult.Yes;
+        studio.BeforeArchiveInstall = () => key.Text = "actor.late";
+
+        Assert.False(AwaitUi(studio.ApproveShutdown()));
+        Assert.False(tab.CloseApproved);
+        Assert.True(editor.HasPendingEdits);
+        Assert.Equal("actor.late", key.Text);
+        Assert.False(later.Document.Dirty());
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PackedCheckpointRechecksEarlierTabsAfterLaterInstalls(bool shutdown) => RunSta(root =>
+    {
+        var path = NativeArchive(root);
+        using var studio = Host(root);
+        var first = studio.OpenDocument(NativeLocation(path, "gts"));
+        var second = studio.OpenDocument(NativeLocation(path, "gsnd"));
+        RenameFirst(second.Document, "saving");
+        studio.AskSave = _ => DialogResult.Yes;
+        studio.BeforeArchiveInstall = () => RenameFirst(first.Document, "late");
+
+        Assert.False(AwaitUi(shutdown ? studio.ApproveShutdown() : studio.SaveAllDocuments()));
+        Assert.False(first.CloseApproved);
+        Assert.True(first.Document.Dirty());
+        Assert.False(second.Document.Dirty());
+    });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

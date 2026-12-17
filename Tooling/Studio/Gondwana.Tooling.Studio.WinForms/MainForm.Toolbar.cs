@@ -213,7 +213,9 @@ public sealed partial class MainForm
                         return false;
                 }
 
-                return true;
+                // The last archive wait may have allowed a new edit in an earlier tab.
+                bool AllSaved() => _documents.ToArray().All(IsCleanAfterCommit);
+                return InvokeRequired ? await InvokeAsync(AllSaved) : AllSaved();
             }
             finally
             {

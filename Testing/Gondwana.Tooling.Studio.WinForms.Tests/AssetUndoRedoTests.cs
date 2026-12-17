@@ -128,6 +128,31 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void ArchiveEditDuringInstallationPreventsAdoptingAnOlderBuffer() => RunSta(root =>
+    {
+        string path = NativeArchive(root);
+        using var studio = Host(root);
+        var tab = studio.OpenDocument(path);
+        var editor = Assert.IsType<AssetEditorControl>(tab.Document.Editor);
+        editor.ApplyImport(HistoryImport(editor, root));
+        var original = File.ReadAllBytes(path);
+        studio.BeforeArchiveInstall = () => editor.ReplaceAsset(AssetTypes.Misc, "nested/new.bin", [9]);
+        Exception? failure = null;
+        studio.ReportError = error => failure = error;
+
+        Assert.False(AwaitUi(studio.SaveDocument(tab)));
+        Assert.IsType<InvalidOperationException>(failure);
+        Assert.True(editor.IsDirty);
+        Assert.Equal(original, File.ReadAllBytes(path));
+        using var edited = editor.AssetsFile.Get(AssetTypes.Misc, "nested/new.bin");
+        Assert.Equal(9, edited!.ReadByte());
+        Assert.Empty(Directory.GetFiles(root, ".gondwana-save-*"));
+        studio.BeforeArchiveInstall = null;
+        Assert.True(AwaitUi(studio.SaveDocument(tab)));
+        Assert.False(editor.IsDirty);
+    });
+
+    [Fact]
     public void GafStudioSaveAsUndoUsesAdoptedArchiveAndFailedSaveKeepsHistory() => RunSta(root =>
     {
         var path = Path.Combine(root, "source.gaf");
