@@ -135,6 +135,31 @@ public sealed partial class CompositionTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RejectingATopLevelPluginWindowPreservesItsExistingOwnership(bool visible) => RunSta(_ =>
+    {
+        var messages = new List<string>();
+        using var host = new Extensibility.StudioPluginHost(messages.Add);
+        host.DiscoverAndLoad(CopyDocumentPlugin());
+        var plugin = Assert.Single(host.Plugins);
+        using var owner = new Form();
+        using var window = new Form { Opacity = 0, ShowInTaskbar = false };
+
+        if (visible)
+            window.Show();
+        else
+            window.Owner = owner;
+
+        plugin.GetType().GetProperty(nameof(ContractFixturePlugin.ReturnedPanel))!.SetValue(plugin, window);
+        Assert.Empty(host.GetPluginPanels());
+        Assert.Contains(messages, message => message.Contains("Rejected top-level form"));
+        Assert.False(window.IsDisposed);
+        Assert.Equal(visible, window.Visible);
+        Assert.Same(visible ? null : owner, window.Owner);
+    });
+
+    [Theory]
     [InlineData("top-level")]
     [InlineData("parent-changed")]
     public void FailedContributionsReleaseReturnedControlsAndLeaveEditorAndLayoutUsable(string failure) => RunSta(directory =>

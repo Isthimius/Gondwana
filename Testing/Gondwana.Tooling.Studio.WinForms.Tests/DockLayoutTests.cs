@@ -1,8 +1,13 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Xml.Linq;
+using Gondwana.Tooling.Editing;
+using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 using WeifenLuo.WinFormsUI.Docking;
+using AnimationEditorControl = Gondwana.Tooling.Studio.Animations.WinForms.AnimationEditorControl;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
@@ -328,6 +333,7 @@ public sealed class DockLayoutTests
         var persisted = File.ReadAllText(Layout("shell"));
         Assert.DoesNotContain(Root, persisted);
         Assert.Contains("ignored-document", persisted);
+        Action checkReleased;
 
         using (var studio = Studio())
         {
@@ -346,30 +352,14 @@ public sealed class DockLayoutTests
             Assert.False(item.Checked);
             item.PerformClick();
             Assert.False(working.IsHidden);
-            var document = studio.NewDocument("gscn");
-
-            var other = studio.NewDocument("gani");
             var reset = view.DropDownItems.OfType<ToolStripMenuItem>().Single(i => i.Text == "Reset application layout");
-
-            for (int i = 0; i < 3; i++)
-            {
-                document.Activate();
-                Application.DoEvents();
-                Assert.Same(document, studio.Workspace.ActiveDocument);
-                working.Hide();
-                reset.PerformClick();
-                Application.DoEvents();
-                Assert.Same(document, studio.Workspace.ActiveDocument);
-                Assert.False(other.IsDisposed);
-                Assert.Equal(2, studio.Documents.Count);
-            }
-
-            Assert.False(document.IsDisposed);
-            Assert.True(document.Document.Dirty());
+            checkReleased = ExerciseDockResets(studio, working, reset);
             Assert.Equal(DockState.DockLeft, working.DockState);
             Assert.Equal(DockState.DockBottom, Tool(studio, "Output").DockState);
             Assert.Equal(DockState.DockBottom, Tool(studio, "Command Console").DockState);
         }
+
+        checkReleased();
 
         using (var studio = Studio())
         {
@@ -378,6 +368,87 @@ public sealed class DockLayoutTests
             Assert.Equal(DockState.DockBottom, Tool(studio, "Output").DockState);
         }
     });
+
+    private static Action ExerciseDockResets(MainForm studio, DockContent working, ToolStripMenuItem reset)
+    {
+        // Inspect our own publishers directly. A forced collection would also depend on
+        // WinForms message queues and the JIT's choice of which locals to keep alive.
+        static object? Field(object source, string name) =>
+            source.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(source);
+
+        static Delegate[] Handlers(object source, string name) =>
+            (Field(source, name) as Delegate)?.GetInvocationList() ?? [];
+
+        static System.Windows.Forms.Timer LayoutTimer(Control owner)
+        {
+            var layout = Assert.IsType<DockLayoutPersistence>(Field(owner, "_layout"));
+            return Assert.IsType<System.Windows.Forms.Timer>(Field(layout, "_timer"));
+        }
+
+        var scene = studio.NewDocument("gscn");
+        var animation = studio.NewDocument("gani");
+        var editor = Assert.IsType<AnimationEditorControl>(animation.Document.Editor);
+        var history = Assert.IsType<EditHistory>(animation.Document.History);
+        var menu = Assert.IsType<UndoRedoMenu>(Field(studio, "_undoRedo"));
+        var inner = Assert.Single(Descendants(editor).OfType<EditorDockWorkspace>());
+        var timers = new[] { LayoutTimer(studio), LayoutTimer(inner) };
+        var disposed = new List<System.Windows.Forms.Timer>();
+
+        foreach (var timer in timers)
+        {
+            Assert.True(timer.Enabled);
+            timer.Disposed += (_, _) => disposed.Add(timer);
+        }
+
+        void CheckSubscriptions(bool active)
+        {
+            bool IsMenu(Delegate handler) => ReferenceEquals(handler.Target, menu);
+            var drafts = Handlers(editor, nameof(editor.PendingEditsChanged));
+            Assert.Single(drafts, handler => ReferenceEquals(handler.Target, animation.Document));
+            Assert.Equal(active ? 1 : 0, drafts.Count(IsMenu));
+            Assert.Equal(active ? 1 : 0, Handlers(history, nameof(history.Changed)).Count(IsMenu));
+        }
+
+        for (int i = 0; i < 3; i++)
+        {
+            scene.Activate();
+            Application.DoEvents();
+            Assert.Same(scene, studio.Workspace.ActiveDocument);
+            working.Hide();
+            reset.PerformClick();
+            Application.DoEvents();
+            Assert.Same(scene, studio.Workspace.ActiveDocument);
+            Assert.False(animation.IsDisposed);
+            Assert.Equal(2, studio.Documents.Count);
+            CheckSubscriptions(active: false);
+            animation.Activate();
+            Application.DoEvents();
+            Assert.Same(animation, studio.Workspace.ActiveDocument);
+            CheckSubscriptions(active: true);
+        }
+
+        Assert.False(scene.IsDisposed);
+        Assert.True(scene.Document.Dirty());
+
+        return () =>
+        {
+            Assert.Empty(studio.Documents);
+            Assert.True(scene.IsDisposed);
+            Assert.True(animation.IsDisposed);
+            Assert.True(inner.IsDisposed);
+            Assert.Empty(Handlers(animation.Document, nameof(StudioDocument.Changed)));
+            Assert.Empty(Handlers(editor, nameof(editor.PendingEditsChanged)));
+            Assert.Empty(Handlers(history, nameof(history.Changed)));
+            Assert.Null(Field(menu, "_pendingSource"));
+            Assert.Null(Field(menu, "_observed"));
+
+            foreach (var timer in timers)
+            {
+                Assert.False(timer.Enabled);
+                Assert.Single(disposed, retired => ReferenceEquals(retired, timer));
+            }
+        };
+    }
 
     /// <summary>
     /// Verifies studio ignores missing plugins and corrupt preferences.

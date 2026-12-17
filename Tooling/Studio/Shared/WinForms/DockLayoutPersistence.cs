@@ -31,7 +31,7 @@ public sealed class DockLayoutPersistence : IDisposable
     {
         _panel = panel;
         _store = new DockLayoutStore(profile);
-        _timer.Tick += (_, _) => Observe();
+        _timer.Tick += Observe;
     }
 
     public void Register(PersistentDockContent pane, Action place) =>
@@ -220,7 +220,7 @@ public sealed class DockLayoutPersistence : IDisposable
 
     // Sampling the library's small layout snapshot also catches splitter/tab changes
     // that do not raise DockStateChanged. Only stable changes result in disk writes.
-    private void Observe()
+    private void Observe(object? sender, EventArgs e)
     {
         if (_disposed || _resetting || !_panel.IsHandleCreated)
             return;
@@ -249,6 +249,7 @@ public sealed class DockLayoutPersistence : IDisposable
             return;
 
         _disposed = true;
+        _timer.Tick -= Observe;
         _timer.Dispose();
 
         if (!_started || _panel.IsDisposed)

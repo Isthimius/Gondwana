@@ -91,7 +91,7 @@ public sealed partial class ContractFixturePlugin : WinPlugin
         return File.Exists(path) ? File.ReadAllText(path) : null;
     }
 
-    public Control? ReturnedPanel { get; private set; }
+    public Control? ReturnedPanel { get; set; }
     public ToolStripMenuItem? ReturnedItem { get; private set; }
 
     /// <summary>
@@ -137,7 +137,7 @@ public sealed partial class ContractFixturePlugin : WinPlugin
             throw new InvalidOperationException("Expected panel failure");
 
         if (_failure is null)
-            return null;
+            return ReturnedPanel;
 
         if (_failure == "top-level")
             ReturnedPanel = new Form();
