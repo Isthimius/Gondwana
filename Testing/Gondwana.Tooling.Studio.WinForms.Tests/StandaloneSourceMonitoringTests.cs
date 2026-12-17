@@ -62,6 +62,14 @@ public sealed partial class CompositionTests
             "Sources",
             BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tab)!;
 
+    private static void ReplaceMonitoredFile(string path, string contents)
+    {
+        // The monitor permits replacement while hashing, but Windows blocks in-place writes.
+        string replacement = path + ".replacement";
+        File.WriteAllText(replacement, contents);
+        File.Replace(replacement, path, destinationBackupFileName: null);
+    }
+
     private static void VerifyStandalone(EditorSourceMonitorController monitor)
     {
         Application.DoEvents();
@@ -99,7 +107,7 @@ public sealed partial class CompositionTests
         var sources = StandaloneSources(tab);
         Assert.True(monitor.RegistrationCount > 0);
         var original = MemberName(model, format);
-        File.WriteAllText(path, NativeJson(format).Replace(original, "external"));
+        ReplaceMonitoredFile(path, NativeJson(format).Replace(original, "external"));
         VerifyStandalone(monitor);
         Assert.Contains("[reload]", tab.Text);
         Assert.Equal(original, MemberName(model, format));
@@ -115,7 +123,7 @@ public sealed partial class CompositionTests
         model.RenameDefinition("local");
         EditHistory history = model.History;
         var accepted = (DocumentSourceVersion)model.SourceVersion;
-        File.WriteAllText(path, NativeJson(format).Replace(original, "another"));
+        ReplaceMonitoredFile(path, NativeJson(format).Replace(original, "another"));
         VerifyStandalone(monitor);
         Assert.Contains("[conflict]", tab.Text);
         Assert.Equal("local", MemberName(model, format));
@@ -167,7 +175,7 @@ public sealed partial class CompositionTests
         sources.Saved();
         VerifyStandalone(monitor);
         Assert.False(sources.ContentStale);
-        File.WriteAllText(copy, NativeJson(format).Replace(original, "after save"));
+        ReplaceMonitoredFile(copy, NativeJson(format).Replace(original, "after save"));
         VerifyStandalone(monitor);
         Assert.True(sources.ContentStale);
         model.RenameDefinition("unsaved");
@@ -179,7 +187,7 @@ public sealed partial class CompositionTests
         Assert.False((bool)model.IsDirty);
         Assert.False(((EditHistory)model.History).CanUndo);
         tab = StandaloneTab(editor);
-        File.WriteAllText(copy, NativeJson(format));
+        ReplaceMonitoredFile(copy, NativeJson(format));
         monitor.Verify(); // queue then dispose
         tab.Dispose();
         Application.DoEvents();
@@ -518,7 +526,7 @@ public sealed partial class CompositionTests
             if (!current.Document.IsDirty && !wrote)
             {
                 wrote = true;
-                File.WriteAllText(first, NativeJson("gts", "external"));
+                ReplaceMonitoredFile(first, NativeJson("gts", "external"));
             }
         };
 
@@ -579,13 +587,14 @@ public sealed partial class CompositionTests
     public void StandaloneSourceMonitoringReloadPreservesSelectedMember(string format, string selected) => RunSta(root =>
     {
         var path = Path.Combine(root, "case." + format);
-        File.WriteAllText(path, NativeJson(format).Replace("sibling", selected));
+        string contents = NativeJson(format).Replace("sibling", selected);
+        File.WriteAllText(path, contents);
         using var host = StandaloneHost(path, format);
         var editor = StandaloneEditor(host, format);
         dynamic model = AuthoringModel(editor);
         model.SelectDefinition(model.Definitions[1]);
         Assert.Equal(selected, MemberName(model, format));
-        File.AppendAllText(path, "\n");
+        ReplaceMonitoredFile(path, contents + "\n");
         VerifyStandalone(StandaloneMonitor(host));
         StandaloneSources(StandaloneTab(editor)).Reload();
         Assert.Equal(selected, MemberName(AuthoringModel(StandaloneEditor(host, format)), format));
@@ -623,7 +632,7 @@ public sealed partial class CompositionTests
         var editor = (TilesheetEditorControl)StandaloneEditor(host, "gts");
         var sources = StandaloneSources(StandaloneTab(editor));
         editor.Document.RenameDefinition("local");
-        File.WriteAllText(image, "not an image");
+        ReplaceMonitoredFile(image, "not an image");
         VerifyStandalone(monitor);
         sources.RefreshPreviews();
         Assert.True(sources.PreviewStale);
