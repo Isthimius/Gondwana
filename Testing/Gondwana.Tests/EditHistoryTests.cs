@@ -311,6 +311,41 @@ public class EditHistoryTests
         Assert.False(h.CanUndo);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FailedCancellationReleasesAllScopesAndPublishesDirtyRecovery(bool nested)
+    {
+        using var history = new EditHistory();
+        int value = 0;
+        history.Set("Previous", () => value, v => value = v, 1);
+        history.MarkSaved();
+        int notifications = 0;
+        history.Changed += (_, _) => notifications++;
+        using var outer = history.BeginTransaction("Outer");
+        history.Set("Edit", () => value, v => value = v, 2);
+        var failing = nested ? history.BeginTransaction("Inner") : outer;
+        history.Execute("Broken undo", () => value = 3, () => throw new InvalidOperationException("Rejected undo"));
+
+        Assert.Throws<InvalidOperationException>(failing.Dispose);
+        Assert.Equal(3, value);
+        Assert.Equal(1, notifications);
+        Assert.False(history.InTransaction);
+        Assert.True(history.IsDirty);
+        Assert.False(history.CanUndo);
+        Assert.False(history.CanRedo);
+        outer.Dispose();
+        Assert.Equal(1, notifications);
+
+        history.Set("Later", () => value, v => value = v, 4);
+        Assert.True(history.CanUndo);
+        history.Undo();
+        Assert.Equal(3, value);
+        Assert.True(history.IsDirty);
+        history.MarkSaved();
+        Assert.False(history.IsDirty);
+    }
+
     [Fact]
     public void FailedGroupRedoCompensatesOnlyAttemptedCommands()
     {

@@ -217,7 +217,7 @@ public sealed class EditHistory : IDisposable
         Notify(entry.Command);
     }
 
-    private void Run(IEditCommand command, bool undo)
+    private void Run(IEditCommand command, bool undo, bool cancelling = false)
     {
         _busy = true;
         _executing = this;
@@ -227,10 +227,13 @@ public sealed class EditHistory : IDisposable
         {
             Apply(command, undo);
         }
-        catch (RecoveryException)
+        catch (Exception ex) when (cancelling || ex is RecoveryException)
         {
+            // A failed cancellation can leave edits applied even when compensation succeeds.
+            // No caller may retain an actionable scope or replay against that uncertain baseline.
             _entries.Clear();
             _position = 0;
+            _state = ++_nextState;
             _saved = null;
 
             foreach (var transaction in _transactions)
@@ -385,7 +388,7 @@ public sealed class EditHistory : IDisposable
         var group = new GroupCommand(transaction.Description, transaction.Commands.ToArray());
 
         if (!commit && group.Commands.Length > 0)
-            Run(group, undo: true);
+            Run(group, undo: true, cancelling: true);
 
         _transactions.Pop();
         transaction.Finished = true;
@@ -544,6 +547,7 @@ public sealed class EditTransaction : IDisposable
     public void Commit() => _history.Finish(this, commit: true);
 
     /// <summary>Restores all edits in the group.</summary>
+    /// <remarks>If rollback fails, all open scopes end and history is discarded. The model remains dirty.</remarks>
     public void Cancel() => _history.Finish(this, commit: false);
 
     /// <summary>Cancels an uncommitted group.</summary>
