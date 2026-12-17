@@ -465,7 +465,7 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
                 new AuthoringResource(archive, AssetTypes.Image, image.AssetEntryName),
                 AssetTypes.Image);
 
-            return Decode(stream, alphaType) ?? throw new InvalidDataException(
+            return Decode(stream, alphaType, archive, image.AssetEntryName) ?? throw new InvalidDataException(
                 $"Packed image '{image.AssetEntryName}' in '{archive}' is unsupported or corrupt.");
         }
 
@@ -474,12 +474,22 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
 
         var path = ResolvePath(image.FilePath!, baseDirectory);
         using var loose = Open(new(path, AssetTypes.Image), AssetTypes.Image);
-        return Decode(loose, alphaType) ??
+        return Decode(loose, alphaType, path) ??
                throw new InvalidDataException($"Image '{path}' is missing, unsupported or corrupt.");
     }
 
-    private SKBitmap? Decode(Stream stream, SKAlphaType? alphaType)
+    private SKBitmap? Decode(Stream stream, SKAlphaType? alphaType, string path, string? entry = null)
     {
+        var observe = packages.ImageDecoded;
+        string? hash = null;
+
+        if (observe is not null && stream.CanSeek)
+        {
+            long start = stream.Position;
+            hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+            stream.Position = start;
+        }
+
         using var codec = SKCodec.Create(stream);
 
         if (codec is null)
@@ -487,8 +497,13 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
 
         packages.ReservePreviewImage(codec.Info.Width, codec.Info.Height);
 
-        return alphaType is { } requestedAlpha
+        var bitmap = alphaType is { } requestedAlpha
             ? SKBitmap.Decode(codec, codec.Info.WithAlphaType(requestedAlpha))
             : SKBitmap.Decode(codec);
+
+        if (hash is not null && bitmap is not null)
+            observe!(new AssetLocation(AssetTypes.Image, path, entry), hash);
+
+        return bitmap;
     }
 }

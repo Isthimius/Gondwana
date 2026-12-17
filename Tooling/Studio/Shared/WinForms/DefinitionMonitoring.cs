@@ -1,5 +1,4 @@
 using Gondwana.Assets;
-using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Editing;
 using WeifenLuo.WinFormsUI.Docking;
 
@@ -27,6 +26,7 @@ internal static class DefinitionMonitoring
             Commit = editor.CommitEdits,
             Password = editor.Packages.CachedPassword,
             Invalidate = editor.Packages.Invalidate,
+            Packages = editor.Packages,
             Roots = () => [(Owner(), model.SerializePacked())],
             SaveAs = saveAs,
             RefreshPreviews = editor.ReloadPreviews,
@@ -47,11 +47,8 @@ internal static class DefinitionMonitoring
 
             try
             {
-                var member = loaded.Definitions.FirstOrDefault(d =>
-                    DefinitionReferenceQuery.MembersEqual(type, key(d), selected));
-
-                if (member is not null)
-                    loaded.SelectDefinition(member);
+                DefinitionMember.Select(type, selected, loaded.Definitions, key,
+                    loaded.SelectDefinition, () => loaded.Definition);
 
                 EditorSourceMonitorController.Replace(tab, () => show(loaded),
                     () => tab.CloseApproved = true);

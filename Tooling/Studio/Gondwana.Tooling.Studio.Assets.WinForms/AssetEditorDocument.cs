@@ -23,6 +23,7 @@ internal sealed class AssetEditorDocument : DockContent, IStandaloneDocument
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<DialogResult> AskSave { get; set; }
+    public DocumentClose CloseReview { get; }
 
     /// <summary>Gets the editor control owned by this dock tab.</summary>
     public AssetEditorControl Editor { get; }
@@ -58,6 +59,12 @@ internal sealed class AssetEditorDocument : DockContent, IStandaloneDocument
             "Unsaved changes",
             MessageBoxButtons.YesNoCancel,
             MessageBoxIcon.Question);
+
+        CloseReview = new(() => IsDisposed, () => Editor.IsDirty, Editor.CommitEdits, () => AskSave(), () =>
+        {
+            Editor.Save();
+            return Task.FromResult(!Editor.IsDirty);
+        }, Editor.History);
 
         Editor.Changed += (_, _) => UpdateCaption();
         UpdateCaption();
@@ -106,19 +113,7 @@ internal sealed class AssetEditorDocument : DockContent, IStandaloneDocument
 
     public bool ConfirmClose()
     {
-        if (!Editor.IsDirty)
-            return true;
-
-        switch (AskSave())
-        {
-            case DialogResult.No:
-                return true;
-            case DialogResult.Yes:
-                Editor.Save();
-                return !Editor.IsDirty;
-            default:
-                return false;
-        }
+        return CloseReview.Approve();
     }
 
     /// <inheritdoc/>

@@ -18,7 +18,7 @@ internal sealed class EditorDocument : DockContent, IStandaloneDocument
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public EditorSourceMonitorController.Document? Sources { get; set; }
 
-    private readonly Func<EditorDocument, bool, bool> _save;
+    public DocumentClose CloseReview { get; }
 
     /// <summary>Gets the mutable document hosted in this dock tab.</summary>
     public TilesheetDocument Document { get; }
@@ -47,13 +47,14 @@ internal sealed class EditorDocument : DockContent, IStandaloneDocument
         Func<IWin32Window, PackedImageSource?>? packedImagePicker = null)
     {
         Document = document ?? throw new ArgumentNullException(nameof(document));
-        _save = save ?? throw new ArgumentNullException(nameof(save));
+        ArgumentNullException.ThrowIfNull(save);
 
         Editor = new TilesheetEditorControl(document, overlaySettings, assetPackages)
         {
             PackedImagePicker = packedImagePicker
         };
 
+        CloseReview = StandaloneCommands.Review(this, Document, Editor, "Unsaved definition", save);
         DockAreas = DockAreas.Document | DockAreas.Float;
         Controls.Add(Editor);
 
@@ -61,7 +62,7 @@ internal sealed class EditorDocument : DockContent, IStandaloneDocument
 
         FormClosing += (_, e) =>
         {
-            if (!CloseApproved)
+            if (!e.Cancel && !CloseApproved)
                 e.Cancel = !ConfirmClose();
         };
 
@@ -124,10 +125,7 @@ internal sealed class EditorDocument : DockContent, IStandaloneDocument
     /// <returns><see langword="true"/> if the document may be closed; otherwise, <see langword="false"/>.</returns>
     public bool ConfirmClose()
     {
-        if (!CommitEdits())
-            return false;
-
-        return !Document.IsDirty || StandaloneCommands.ConfirmSave(this, "Unsaved definition", _save);
+        return CloseReview.Approve();
     }
 
     private void DocumentChanged(object? sender, EventArgs e) => UpdateCaption();

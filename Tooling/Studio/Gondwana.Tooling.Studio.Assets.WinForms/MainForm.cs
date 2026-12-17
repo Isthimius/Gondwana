@@ -243,14 +243,21 @@ public sealed partial class MainForm : Form
         if (_session.IsRestoring && !File.Exists(path))
             throw new FileNotFoundException("Asset file was removed.", path);
 
-        var existing = _tabs.Find(path);
-
-        if (existing is not null)
+        try
         {
-            existing.Activate();
-            return;
+            _tabs.Open(path, OpenArchive);
         }
+        catch (OperationCanceledException) when (!_session.IsRestoring)
+        {
+        }
+        catch (Exception ex) when (!_session.IsRestoring)
+        {
+            ShowError("Failed to open asset file.", ex);
+        }
+    }
 
+    private AssetEditorDocument OpenArchive(string path)
+    {
         AssetsFile? assetsFile = null;
         var version = DocumentSourceVersion.Read(new(AssetTypes.Misc, path));
 
@@ -273,12 +280,7 @@ public sealed partial class MainForm : Form
                     password: true);
 
                 if (password is null)
-                {
-                    if (_session.IsRestoring)
-                        throw new OperationCanceledException("Password entry cancelled.");
-
-                    return;
-                }
+                    throw new OperationCanceledException("Password entry cancelled.");
 
                 assetsFile = AssetsFile.LoadOrCreate(
                     path,
@@ -289,15 +291,9 @@ public sealed partial class MainForm : Form
             }
 
             DocumentSourceSave.Verify(new(AssetTypes.Misc, path), version);
-            ShowDocument(assetsFile, version);
+            var tab = ShowDocument(assetsFile, version);
             assetsFile = null;
-        }
-        catch (Exception ex)
-        {
-            if (_session.IsRestoring)
-                throw;
-
-            ShowError("Failed to open asset file.", ex);
+            return tab;
         }
         finally
         {

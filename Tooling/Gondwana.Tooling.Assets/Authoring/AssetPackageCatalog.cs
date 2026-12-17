@@ -12,6 +12,10 @@ public sealed class AssetPackageCatalog : IDisposable
     public Func<string, AssetTypes, string, Stream?>? OpenAssetOverride { get; set; }
 
     internal bool EnforcePreviewLimits { get; set; }
+
+    // Only populated during a synchronous host reload. A modal credential prompt
+    // may nest another reload, so the caller restores the preceding observer.
+    internal Action<AssetLocation, string>? ImageDecoded { get; set; }
     private long _previewPixelsRemaining = 64_000_000;
     private long _previewArchiveBytesRemaining = 512L * 1024 * 1024;
 

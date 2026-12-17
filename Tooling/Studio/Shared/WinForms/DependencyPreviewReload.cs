@@ -1,5 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Tilesheets.Sources;
 using SkiaSharp;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
@@ -11,41 +12,71 @@ internal static class DependencyPreviewReload
         IReadOnlyDictionary<AssetLocation, DocumentSourceVersion> accepted,
         Func<string, string?> password,
         Action<string> invalidate,
-        Func<bool> reload)
+        Func<bool> reload,
+        AssetPackageCatalog? packages = null)
     {
         var versions = new Dictionary<AssetLocation, DocumentSourceVersion>(DocumentSourceDependencies.Comparer);
+        var decoded = new HashSet<AssetLocation>(DocumentSourceDependencies.Comparer);
         bool complete = true;
+        using var reads = new DocumentSourceVersion.ReadBatch();
 
-        using (var reads = new DocumentSourceVersion.ReadBatch())
+        foreach (var (location, previous) in accepted)
         {
-            foreach (var (location, previous) in accepted)
-            {
-                var current = reads.Read(location, password(location.Path),
-                    location.AssetType == AssetTypes.Image ? CheckImage : null);
-                versions.Add(location, current);
+            var current = reads.Read(location, password(location.Path));
+            versions.Add(location, current);
 
-                if (current.Status != DocumentSourceStatus.Available && current != previous)
-                    complete = false;
-
-                // Editors only materialize the selected member. Check changed image
-                // payloads for all members using the same stream as the accepted hash.
-                void CheckImage(string hash, Stream stream)
-                {
-                    if (hash == previous.ContentHash)
-                        return;
-
-                    using var image = SKBitmap.Decode(stream);
-
-                    if (image is null)
-                        complete = false;
-                }
-            }
+            if (current.Status != DocumentSourceStatus.Available && current != previous)
+                complete = false;
         }
 
         foreach (var path in versions.Keys.Select(location => location.Path).Distinct(StringComparer.OrdinalIgnoreCase))
             invalidate(path);
 
-        // Always refresh the actual editor so it can show diagnostics and discard stale artwork.
-        return reload() && complete ? versions : null;
+        var outer = packages?.ImageDecoded;
+
+        try
+        {
+            if (packages is not null)
+                packages.ImageDecoded = Observe;
+
+            // Always refresh the editor so that a failed read also retires stale pixels.
+            if (!reload() || !complete)
+                return null;
+        }
+        finally
+        {
+            if (packages is not null)
+                packages.ImageDecoded = outer;
+        }
+
+        // The active editor proved its own image bytes. Inactive members and
+        // non-seekable overrides still require an independent decode.
+        foreach (var (location, previous) in accepted)
+        {
+            var current = versions[location];
+
+            if (location.AssetType != AssetTypes.Image || decoded.Contains(location) || current.ContentHash == previous.ContentHash)
+                continue;
+
+            var checkedVersion = reads.Read(location, password(location.Path), (_, stream) =>
+            {
+                using var image = SKBitmap.Decode(stream);
+                complete &= image is not null;
+            });
+
+            if (!complete || checkedVersion != current)
+                return null;
+        }
+
+        return versions;
+
+        void Observe(AssetLocation location, string hash)
+        {
+            if (!versions.TryGetValue(location, out var expected))
+                return;
+
+            complete &= expected.ContentHash == hash;
+            decoded.Add(location);
+        }
     }
 }

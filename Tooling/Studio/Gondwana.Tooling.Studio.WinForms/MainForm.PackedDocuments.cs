@@ -1,7 +1,5 @@
 using System.ComponentModel;
 using Gondwana.Assets;
-using Gondwana.Tooling.Assets;
-using Gondwana.Tooling.Studio.Assets.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
@@ -135,208 +133,19 @@ public sealed partial class MainForm
         }
     }
 
-    private void SaveArchive(StudioDockDocument document, string destination, PackedSave? entry)
-    {
-        var model = document.Document;
-        byte[] hash;
-
-        if (entry is not null)
-        {
-            var location = model.PackedLocation()!;
-
-            var parent = _documents.FirstOrDefault(item => item.Document.Kind == "asset" &&
-                                                           string.Equals(
-                                                               item.Document.Path(),
-                                                               destination,
-                                                               StringComparison.OrdinalIgnoreCase));
-
-            if (parent?.Document.Dirty() == true)
-                throw new InvalidOperationException(
-                    "The GAF editor has unsaved changes. Save it first, then retry this packed save. Conflicting entry changes will require Reload document or Save As.");
-
-            using var current = StudioArchiveSnapshot.Open(destination, model.ArchivePassword);
-
-            if (!StudioArchiveSnapshot.Entry(current.Archive, location).AsSpan().SequenceEqual(model.OriginalEntry))
-                throw new IOException(
-                    $"The entry changed since it was opened: {location}. Reload document, or Save As to retain your edits separately.");
-
-            using var bytes = new MemoryStream(entry.Bytes, writable: false);
-            current.Archive.Add(location.AssetType, location.AssetEntryName!, bytes);
-
-            hash = StudioArchiveSnapshot.Commit(
-                current.Archive,
-                destination,
-                current.Hash,
-                BeforeArchiveInstall);
-
-            model.ArchiveHash = hash;
-            entry.Accept(model);
-        }
-        else
-        {
-            var editor = (AssetEditorControl)model.Editor;
-
-            if (string.Equals(editor.FilePath, destination, StringComparison.OrdinalIgnoreCase))
-            {
-                // Adopting a GAF replaces the live buffer. Never install an older buffer over an edit.
-                long checkpoint = editor.History.CaptureCheckpoint();
-                hash = StudioArchiveSnapshot.Commit(
-                    editor.AssetsFile,
-                    destination,
-                    model.ArchiveHash,
-                    () =>
-                    {
-                        BeforeArchiveInstall?.Invoke();
-
-                        if (editor.History.CaptureCheckpoint() != checkpoint)
-                            throw new InvalidOperationException("The archive changed while saving. Retry the save.");
-                    });
-            }
-            else
-            {
-                // Existing Save As semantics: copy/rebase into a new archive, then adopt it.
-                hash = AssetArchiveCopy.SaveVersioned(
-                    editor.AssetsFile,
-                    destination,
-                    editor.AssetsFile.Password,
-                    editor.AssetsFile.UseEncryption);
-            }
-
-            // An empty ZIP has no entries from which to infer its requested encryption policy.
-            using var savedArchive = StudioArchiveSnapshot.Open(destination, editor.AssetsFile.Password);
-
-            if (!savedArchive.Hash.AsSpan().SequenceEqual(hash))
-            {
-                var changedDestination = new AssetLocation(AssetTypes.Misc, destination);
-
-                throw new DocumentSourceConflictException(
-                    changedDestination,
-                    DocumentSourceVersion.Read(changedDestination));
-            }
-
-            if (editor.AssetsFile.UseEncryption && !savedArchive.Archive.GetAllEntries().Any())
-            {
-                // Empty ZIPs cannot encode encryption; retain the editor's explicit policy.
-                var empty = AssetsFile.LoadOrCreate(
-                    destination,
-                    editor.AssetsFile.Password,
-                    true,
-                    register: false);
-
-                try
-                {
-                    StudioArchiveSnapshot.CheckVersion(destination, hash);
-                    editor.AcceptSavedArchive(empty);
-                }
-                catch
-                {
-                    empty.Dispose();
-                    throw;
-                }
-            }
-            else
-                editor.AcceptSavedArchive(savedArchive.Detach());
-
-            model.ArchiveHash = hash;
-            model.ArchivePassword = editor.AssetsFile.Password;
-        }
-
-        _archivePasswords[destination] = model.ArchivePassword;
-        _packages.Invalidate(destination);
-        using var persisted = StudioArchiveSnapshot.Open(destination, model.ArchivePassword);
-
-        if (!persisted.Hash.AsSpan().SequenceEqual(hash))
-            throw new DocumentSourceConflictException(
-                model.Location!,
-                DocumentSourceVersion.Read(model.Location!, model.ArchivePassword));
-
-        foreach (var other in _documents)
-        {
-            var candidate = other.Document;
-
-            if (candidate.Location is { } location && string.Equals(
-                    location.Path,
-                    destination,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                candidate.ArchiveHash = hash;
-                candidate.ArchivePassword = model.ArchivePassword;
-
-                if (other != document && candidate.Editor is AssetEditorControl parent && !candidate.Dirty())
-                {
-                    using var saved = StudioArchiveSnapshot.Open(destination, model.ArchivePassword);
-
-                    if (!saved.Hash.AsSpan().SequenceEqual(hash))
-                        throw new DocumentSourceConflictException(
-                            location,
-                            DocumentSourceVersion.Read(location, model.ArchivePassword));
-
-                    parent.AcceptSavedArchive(saved.Detach(), externalRefresh: true);
-                    candidate.Conflict.Clear();
-                }
-                else if (other != document && candidate.PackedLocation() is { } packed)
-                {
-                    try
-                    {
-                        if (StudioArchiveSnapshot.Entry(persisted.Archive, packed).AsSpan()
-                            .SequenceEqual(candidate.OriginalEntry))
-                            candidate.Conflict.Clear();
-                        else
-                            candidate.Conflict.InvalidateEntry();
-                    }
-                    catch (FileNotFoundException)
-                    {
-                        candidate.Conflict.InvalidateEntry();
-                    }
-                }
-            }
-
-            foreach (var source in candidate.Sources.Values.Where(s => s.Role == DocumentSourceRole.Dependency &&
-                                                                       string.Equals(
-                                                                           s.Location.Path,
-                                                                           destination,
-                                                                           StringComparison.OrdinalIgnoreCase)))
-            {
-                try
-                {
-                    var contentHash = source.Location.AssetEntryName is null
-                        ? Convert.ToHexString(hash)
-                        : DocumentSourceVersion.Hash(StudioArchiveSnapshot.Entry(persisted.Archive, source.Location));
-
-                    if (source.Accepted.ContentHash != contentHash)
-                        candidate.PreviewStale = true;
-                }
-                catch (FileNotFoundException)
-                {
-                    candidate.PreviewStale = true;
-                }
-            }
-
-            other.UpdateCaption();
-        }
-    }
-
     internal bool ReloadDocument(StudioDockDocument document)
     {
-        if (_cliMutation)
-            return false;
+        return document.Document.Location is { } location &&
+            document.CloseReview.Reload(() => ConfirmReload(document.Document), () => ReplaceDocument(document, location));
+    }
 
-        if (document.Saves.Pending is { IsCompleted: false } pending)
-            return false;
-
-        if (document.Document.Location is not { } location)
-            return false;
-
-        if (!document.Document.CommitEdits())
-            return false;
-
-        if (document.Document.Dirty() && !ConfirmReload(document.Document))
-            return false;
-
+    private bool ReplaceDocument(StudioDockDocument document, AssetLocation location)
+    {
         StudioDocument? replacement = null;
         StudioDockDocument? opened = null;
         var active = ActiveDocument;
         var selected = document.Document.SelectedMember;
+        var entry = (document.Document.Editor as IArchiveEntrySelection)?.SelectedEntry;
         var focused = FocusedControlPath(document.Document.Editor);
 
         float? zoom = document.Document.ReadZoom?.Invoke();
@@ -356,6 +165,12 @@ public sealed partial class MainForm
             replacement = null; // The new dock owns it now.
 
             opened.Document.RestoreZoom?.Invoke(zoom);
+
+            if (opened.Document.Editor is IArchiveEntrySelection archive)
+                archive.SelectEntry(entry);
+
+            if (!document.CloseReview.CanReplace)
+                return false;
 
             document.CloseApproved = true;
             document.Close();
@@ -385,10 +200,12 @@ public sealed partial class MainForm
             if (!document.IsDisposed)
             {
                 // Replacement construction/show failed: restore the original registry and editor.
+                document.CloseApproved = false;
+
                 if (opened is not null)
                     opened.Dispose();
 
-                _paths[location] = document;
+                _paths.Register(document);
 
                 if (active == document)
                     document.Activate();
@@ -430,35 +247,25 @@ public sealed partial class MainForm
 
         RefreshSourceRegistrations(document);
 
-        var generation = document.Document.SourceGeneration;
-        var accepted = document.Document.Sources.Where(p => p.Value.Role == DocumentSourceRole.Dependency)
-            .ToDictionary(p => p.Key, p => p.Value.Accepted, DocumentLocationComparer.Instance);
-
+        var previous = _loadingDependencies;
         _loadingDependencies = document.Document.DependencyArchives;
 
         try
         {
-            var versions = DependencyPreviewReload.TryReload(accepted,
-                path => _archivePasswords.GetValueOrDefault(path), _packages.Invalidate, document.Document.ReloadPreviews);
-
-            if (document.IsDisposed || generation != document.Document.SourceGeneration)
-                return;
-
-            if (versions is not null)
-                RefreshSourceRegistrations(document, versions);
-
-            document.Document.PreviewStale = versions is null;
-            document.UpdateCaption();
+            document.Document.Subscriptions.ReloadPreviews(path => _archivePasswords.GetValueOrDefault(path),
+                _packages.Invalidate, document.Document.ReloadPreviews, _packages,
+                versions => RefreshSourceRegistrations(document, versions));
         }
         catch (Exception ex)
         {
-            document.Document.PreviewStale = true;
-            document.UpdateCaption();
             ReportError(ex);
         }
         finally
         {
-            _loadingDependencies = null;
+            _loadingDependencies = previous;
+
+            if (!document.IsDisposed)
+                document.UpdateCaption();
         }
     }
 }

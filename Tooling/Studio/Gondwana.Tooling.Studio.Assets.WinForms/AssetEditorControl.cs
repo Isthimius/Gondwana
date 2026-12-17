@@ -15,7 +15,7 @@ namespace Gondwana.Tooling.Studio.Assets.WinForms;
 /// application wraps this control in DockContent; Gondwana Studio can host the
 /// same surface directly.
 /// </summary>
-public sealed partial class AssetEditorControl : UserControl, IEditorStatusSource
+public sealed partial class AssetEditorControl : UserControl, IEditorStatusSource, IArchiveEntrySelection
 {
     string IEditorStatusSource.StatusContext => GetSelectedRecord() is { } record
         ? $"{_records.Count} asset(s)  |  {record.DisplaySize}"
@@ -973,11 +973,11 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     private AssetRecord? GetSelectedRecord() =>
         _grid.CurrentRow?.DataBoundItem as AssetRecord;
 
-    internal AssetsFileEntry? SelectedEntry => GetSelectedRecord() is { } record
+    AssetsFileEntry? IArchiveEntrySelection.SelectedEntry => GetSelectedRecord() is { } record
         ? new() { AssetType = record.AssetType, AssetName = record.AssetName }
         : null;
 
-    internal void SelectEntry(AssetsFileEntry? entry)
+    void IArchiveEntrySelection.SelectEntry(AssetsFileEntry? entry)
     {
         if (entry is null)
             return;

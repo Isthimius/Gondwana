@@ -13,7 +13,7 @@ internal sealed class SceneEditorDocument : DockContent, IStandaloneDocument
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public EditorSourceMonitorController.Document? Sources { get; set; }
 
-    private readonly Func<SceneEditorDocument, bool, bool> _save;
+    public DocumentClose CloseReview { get; }
 
     /// <summary>Gets the mutable document hosted in this dock tab.</summary>
     public SceneDocument Document { get; }
@@ -33,10 +33,11 @@ internal sealed class SceneEditorDocument : DockContent, IStandaloneDocument
         Func<SceneEditorDocument, bool, bool> save)
     {
         Document = document ?? throw new ArgumentNullException(nameof(document));
-        _save = save ?? throw new ArgumentNullException(nameof(save));
+        ArgumentNullException.ThrowIfNull(save);
         Editor = new SceneEditorControl(document);
-        Editor.SaveRequested = () => _save(this, false);
+        Editor.SaveRequested = () => save(this, false);
 
+        CloseReview = StandaloneCommands.Review(this, Document, Editor, "Unsaved scene definition", save);
         DockAreas = DockAreas.Document | DockAreas.Float;
         Controls.Add(Editor);
 
@@ -44,7 +45,7 @@ internal sealed class SceneEditorDocument : DockContent, IStandaloneDocument
 
         FormClosing += (_, e) =>
         {
-            if (!CloseApproved)
+            if (!e.Cancel && !CloseApproved)
                 e.Cancel = !ConfirmClose();
         };
 
@@ -107,10 +108,7 @@ internal sealed class SceneEditorDocument : DockContent, IStandaloneDocument
     /// <returns><see langword="true"/> if the document may be closed; otherwise, <see langword="false"/>.</returns>
     public bool ConfirmClose()
     {
-        if (!CommitEdits())
-            return false;
-
-        return !Document.IsDirty || StandaloneCommands.ConfirmSave(this, "Unsaved scene definition", _save);
+        return CloseReview.Approve();
     }
 
     private void DocumentChanged(object? sender, EventArgs e) =>

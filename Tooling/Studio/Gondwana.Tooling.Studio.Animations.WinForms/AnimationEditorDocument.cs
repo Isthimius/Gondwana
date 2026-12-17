@@ -12,7 +12,7 @@ internal sealed class AnimationEditorDocument : DockContent, IStandaloneDocument
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public EditorSourceMonitorController.Document? Sources { get; set; }
 
-    private readonly Func<AnimationEditorDocument, bool, bool> _save;
+    public DocumentClose CloseReview { get; }
     private bool HasUnsavedChanges => Document.IsDirty || Editor.HasPendingEdits;
 
     /// <summary>Gets the mutable document hosted in this dock tab.</summary>
@@ -33,9 +33,9 @@ internal sealed class AnimationEditorDocument : DockContent, IStandaloneDocument
         Func<AnimationEditorDocument, bool, bool> save)
     {
         Document = document;
-        _save = save;
         Editor = new AnimationEditorControl(document);
 
+        CloseReview = StandaloneCommands.Review(this, Document, Editor, "Unsaved animation", save, allowInvalidDiscard: true);
         DockAreas = DockAreas.Document | DockAreas.Float;
         Controls.Add(Editor);
 
@@ -44,7 +44,7 @@ internal sealed class AnimationEditorDocument : DockContent, IStandaloneDocument
 
         FormClosing += (_, e) =>
         {
-            if (!CloseApproved)
+            if (!e.Cancel && !CloseApproved)
                 e.Cancel = !ConfirmClose();
         };
 
@@ -100,10 +100,7 @@ internal sealed class AnimationEditorDocument : DockContent, IStandaloneDocument
     /// <returns><see langword="true"/> if the document may be closed; otherwise, <see langword="false"/>.</returns>
     public bool ConfirmClose()
     {
-        if (!HasUnsavedChanges && CommitEdits() && !HasUnsavedChanges)
-            return true;
-
-        return StandaloneCommands.ConfirmSave(this, "Unsaved animation", _save);
+        return CloseReview.Approve();
     }
 
     private void DocumentChanged(object? sender, EventArgs e) =>

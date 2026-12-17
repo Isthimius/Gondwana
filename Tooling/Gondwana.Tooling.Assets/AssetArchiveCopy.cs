@@ -26,16 +26,23 @@ public static class AssetArchiveCopy
         AssetsFile source,
         string destination,
         string? password,
-        bool encrypt)
+        bool encrypt) =>
+        SaveVersioned(Path.GetFullPath(source.SourcePath!), AssetImportPlan.Snapshot(source),
+            destination, password, encrypt, null);
+
+    internal static byte[] SaveVersioned(
+        string sourcePath,
+        IReadOnlyDictionary<AssetsFileEntry, byte[]> contents,
+        string destination,
+        string? password,
+        bool encrypt,
+        Action? beforeInstall)
     {
         destination = Path.GetFullPath(destination);
         DefinitionReferenceDiscovery.CheckPath(destination);
 
         if (File.Exists(destination) || Directory.Exists(destination))
             throw new IOException($"Copy destination exists: {destination}.");
-
-        var sourcePath = Path.GetFullPath(source.SourcePath!);
-        var contents = AssetImportPlan.Snapshot(source);
 
         var mappings = contents.Keys.Select(key => new ReferenceRelocation(
             new(key.AssetType, sourcePath, key.AssetName),
@@ -50,39 +57,6 @@ public static class AssetArchiveCopy
                     mappings,
                     false) ?? pair.Value);
 
-        var temporary = Path.Combine(
-            Path.GetDirectoryName(destination)!,
-            ".gondwana-copy-" + Guid.NewGuid().ToString("N") + ".tmp");
-
-        try
-        {
-            using (var copy = AssetsFile.LoadOrCreate(
-                       temporary,
-                       password,
-                       encrypt,
-                       register: false))
-            {
-                foreach (var pair in transformed)
-                {
-                    using var stream = new MemoryStream(pair.Value, writable: false);
-                    copy.Add(pair.Key.AssetType, pair.Key.AssetName, stream);
-                }
-
-                copy.Save();
-            }
-
-            AssetsFile.Validate(temporary, password);
-            byte[] hash;
-
-            using (var staged = File.OpenRead(temporary))
-                hash = System.Security.Cryptography.SHA256.HashData(staged);
-
-            File.Move(temporary, destination, overwrite: false);
-            return hash;
-        }
-        finally
-        {
-            File.Delete(temporary);
-        }
+        return AssetArchivePersistence.Commit(transformed, destination, null, password, encrypt, beforeInstall);
     }
 }

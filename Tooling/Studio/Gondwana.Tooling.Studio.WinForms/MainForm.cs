@@ -62,7 +62,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     internal StudioPluginHost PluginHost => _plugins;
     private readonly ThemeBase _theme = ToolingAppearance.CreateDocumentHostTheme();
     private readonly AssetPackageCatalog _packages = new();
-    private readonly Dictionary<AssetLocation, StudioDockDocument> _paths = new(DocumentLocationComparer.Instance);
+    private readonly DocumentOpening<AssetLocation> _opening = new(DocumentLocationComparer.Instance);
+    private readonly StudioDocumentIndex _paths = new();
     private readonly List<StudioDockDocument> _documents = [];
     private readonly List<DockContent> _tools = [];
     private readonly ToolStripMenuItem _newFile = new("&New");
@@ -830,13 +831,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_cliMutation)
             throw new InvalidOperationException("Wait for the CLI content operation to finish before opening a document.");
 
-        if (_paths.TryGetValue(location, out var existing))
-        {
-            existing.Activate();
-            return existing;
-        }
-
-        return ShowDocument(CreateModel(location, password));
+        return _opening.Open(location, _paths.GetValueOrDefault, target => ShowDocument(CreateModel(target, password)),
+            tab => tab.Activate());
     }
 
     private async Task TryNew(string format, string? directory = null)
@@ -930,7 +926,10 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     private StudioDockDocument ShowDocument(StudioDocument model, StudioDockDocument? replacing = null)
     {
-        var document = new StudioDockDocument(model, ConfirmClose, _output.Log);
+        var document = new StudioDockDocument(model, ConfirmClose, _output.Log, tab =>
+            new(() => tab.IsDisposed || _cliMutation, model.Dirty, model.CommitEdits, () => AskSave(model),
+                () => SaveDocument(tab), model.History, model.DraftRevision, () => model.UncommittedRevision,
+                () => tab.Saves.Pending));
 
         try
         {
@@ -1007,18 +1006,14 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             referencesMenu.Items.Add("Reload dependency previews", null, (_, _) => ReloadPreviews(document));
             document.TabPageContextMenuStrip = referencesMenu;
 
-            if (model.Location is { } location)
-                _paths[location] = document;
+            _paths.Register(document);
 
             if (model.Editor is AssetEditorControl assets)
             {
                 assets.SaveRequested = async saveAs => await SaveDocument(document, saveAs);
                 assets.OpenDefinitionRequested = TryOpenPacked;
 
-                assets.IsDocumentOpen = path => _paths.Keys.Any(location => string.Equals(
-                    location.Path,
-                    Path.GetFullPath(path),
-                    StringComparison.OrdinalIgnoreCase));
+                assets.IsDocumentOpen = _paths.ContainsPath;
 
                 assets.RelocationScope = () => Browser.WorkingDirectory;
                 assets.ValidateRelocation = plan => ValidateRelocation(plan, assets.FilePath);
@@ -1058,8 +1053,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 if (model.Kind == "sprite")
                     SpriteRegistryChanged();
 
-                foreach (var key in _paths.Where(pair => pair.Value == document).Select(pair => pair.Key).ToArray())
-                    _paths.Remove(key);
+                _paths.Remove(document);
 
                 UpdateToolbarState();
             };
@@ -1093,8 +1087,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         {
             _documents.Remove(document);
 
-            foreach (var key in _paths.Where(p => p.Value == document).Select(p => p.Key).ToArray())
-                _paths.Remove(key);
+            _paths.Remove(document);
 
             document.Dispose();
             throw;
@@ -1120,8 +1113,17 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         try
         {
             var model = document.Document;
+
+            void Adopt(AssetLocation target)
+            {
+                _paths.Adopt(document, target);
+
+                if (model.ArchiveHash is not null)
+                    _archivePasswords[target.Path] = model.ArchivePassword;
+            }
+
             var request = document.Saves.Prepare(saveAs, path, onlyIfDirty, SavePath, AllowInvalidSave,
-                CheckOwner, (error, pane) =>
+                target => _paths.CheckDestination(document, target), Adopt, (error, pane) =>
                 {
                     document.Activate();
 
@@ -1134,68 +1136,23 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             if (request is null)
                 return alreadySaved;
 
-            bool archive = request.Entry is not null || model.Kind == "asset";
+            StudioDocument[] OpenDocuments() => _documents.Select(tab => tab.Document).ToArray();
+            StudioSaveResult result;
 
-            void CheckOwner(AssetLocation target)
+            if (request.Archive is not null)
             {
-                if (_paths.TryGetValue(target, out var owner) && owner != document)
-                    throw new InvalidOperationException(
-                        "That destination is already open in another document. Close it before overwriting it.");
-            }
-
-            void Save()
-            {
-                if (document.IsDisposed || IsDisposed)
-                    throw new OperationCanceledException();
-
-                if (archive)
-                {
-                    CheckOwner(request.Target);
-                    SaveArchive(document, request.Destination, request.Entry);
-                }
-                else
-                    request.WriteLoose(model);
-
-                foreach (var key in _paths.Where(pair => pair.Value == document).Select(pair => pair.Key).ToArray())
-                    _paths.Remove(key);
-
-                _paths.Add(model.Location!, document);
-                UpdateNavigationLocation(document);
-                model.Conflict.Clear();
-
-                foreach (var open in _documents.ToArray())
-                    RefreshSourceRegistrations(open);
-
-                document.UpdateCaption();
-
-                SyncActiveDocumentSelection();
-
-                _packages.Invalidate(request.Destination);
-
-                if (model.Kind == "sprite")
-                    SpriteRegistryChanged();
-
-                _output.Log($"Saved {model.Tooltip}");
-                _statusBar.Report($"Saved: {model.Caption}");
-
                 InvalidateDependencies();
-
-                if (_followDependencySelection)
-                    _dependencyTarget = ActiveAddress();
-            }
-
-            if (archive)
-            {
-                InvalidateDependencies(); // Cancel readers before asynchronously draining their archive handles.
-
                 document.Enabled = false;
                 _undoRedo.Refresh();
+            }
 
-                try
-                {
-                    await Browser.RunWithoutArchiveReadsAsync(Save);
-                }
-                finally
+            try
+            {
+                result = await document.Saves.PersistAsync(request, Browser, OpenDocuments, RunSaveUiAsync, BeforeArchiveInstall);
+            }
+            finally
+            {
+                if (request.Archive is not null)
                 {
                     await RunSaveUiAsync(() =>
                     {
@@ -1203,15 +1160,58 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                             document.Enabled = true;
 
                         if (!IsDisposed && !_disposed)
+                        {
                             _undoRedo.Refresh();
+                            _packages.Invalidate(request.Destination);
+                            Browser.RefreshDirectory();
+                        }
                     });
                 }
             }
-            else
+
+            var background = new List<StudioDockDocument>();
+            await RunSaveUiAsync(() =>
             {
-                Save();
-                Browser.RefreshDirectory();
-            }
+                UpdateNavigationLocation(document);
+
+                if (request.Archive is null)
+                {
+                    _packages.Invalidate(request.Destination);
+                    Browser.RefreshDirectory();
+                }
+
+                foreach (var tab in _documents.Where(tab => result.Refresh.Contains(tab.Document)).ToArray())
+                {
+                    tab.UpdateCaption();
+
+                    if (request.Archive is not null || tab.Document.DependencyArchives.Count > 0)
+                        background.Add(tab);
+                    else
+                        RefreshSourceRegistrations(tab);
+                }
+
+                SyncActiveDocumentSelection();
+
+                if (model.Kind == "sprite")
+                    SpriteRegistryChanged();
+
+                InvalidateDependencies();
+
+                if (_followDependencySelection)
+                    _dependencyTarget = ActiveAddress();
+            });
+
+            // Registration reads take the same gate as archive writes. Start them only after releasing it.
+            foreach (var tab in background)
+                await RefreshSourceRegistrationsAsync(tab, CancellationToken.None);
+
+            result.VerifyCompletion();
+
+            await RunSaveUiAsync(() =>
+            {
+                _output.Log($"Saved {model.Tooltip}");
+                _statusBar.Report($"Saved: {model.Caption}");
+            });
 
             return true;
         }
@@ -1234,13 +1234,14 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
             return false;
         }
+        catch (IOException ex)
+        {
+            await HandleSourceSaveFailureAsync(document, ex);
+            return false;
+        }
         catch (Exception ex)
         {
-            await RunSaveUiAsync(() =>
-            {
-                if (ex is not IOException || !HandleSourceSaveFailure(document, ex))
-                    ReportError(ex);
-            });
+            await RunSaveUiAsync(() => ReportError(ex));
 
             return false;
         }
@@ -1290,8 +1291,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     private static bool IsCleanAfterCommit(StudioDockDocument tab)
     {
-        var model = tab.Document;
-        return !tab.IsDisposed && !tab.Saves.Busy && !model.Dirty() && model.CommitEdits() && !model.Dirty();
+        return tab.CloseReview.IsCleanAfterCommit();
     }
 
     private async Task<bool> SavedAndClean(StudioDockDocument tab, Task<bool> saving)
@@ -1303,34 +1303,11 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         return InvokeRequired ? await InvokeAsync(() => IsCleanAfterCommit(tab)) : IsCleanAfterCommit(tab);
     }
 
-    internal Task<bool> ConfirmClose(StudioDockDocument document) => ConfirmClose(document, null);
+    private Task<bool> ReviewOnUi(Func<bool> action) =>
+        InvokeRequired ? InvokeAsync(action) : Task.FromResult(action());
 
-    private Task<bool> ConfirmClose(StudioDockDocument document,
-        Dictionary<StudioDockDocument, StudioDocument.Revision>? discarded)
-    {
-        if (_cliMutation)
-            return Task.FromResult(false);
-
-        if (document.Saves.Pending is { IsCompleted: false } pending)
-            return SavedAndClean(document, pending);
-
-        // A pending cell edit can dirty a clean document. An invalid edit must still be discardable.
-        if (IsCleanAfterCommit(document))
-            return Task.FromResult(true);
-
-        var model = document.Document;
-
-        switch (AskSave(model))
-        {
-            case DialogResult.No:
-                discarded?.Add(document, model.CloseRevision);
-                return Task.FromResult(true);
-            case DialogResult.Yes:
-                return SavedAndClean(document, SaveDocument(document));
-            default:
-                return Task.FromResult(false);
-        }
-    }
+    internal Task<bool> ConfirmClose(StudioDockDocument document) =>
+        DocumentClose.ApproveAsync(() => [document.CloseReview], ReviewOnUi);
 
     internal async Task<bool> ApproveShutdown()
     {
@@ -1346,43 +1323,18 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         await _commandConsole.StopAndWaitAsync();
 
-        var discarded = new Dictionary<StudioDockDocument, StudioDocument.Revision>();
-        var tabs = InvokeRequired ? await InvokeAsync(() => _documents.ToArray()) : _documents.ToArray();
-
-        foreach (var document in tabs)
-        {
-            bool approved = InvokeRequired
-                ? await InvokeAsync<bool>(_ => new ValueTask<bool>(ConfirmClose(document, discarded)), CancellationToken.None)
-                : await ConfirmClose(document, discarded);
-
-            if (!approved)
-                return false;
-        }
-
-        bool ApproveAll()
-        {
-            // An earlier tab may have changed while another tab's archive was being installed.
-            foreach (var tab in _documents.ToArray())
+        Task<bool> Review() => DocumentClose.ApproveAsync(
+            () => _documents.Select(tab => tab.CloseReview).ToArray(),
+            ReviewOnUi,
+            () =>
             {
-                if (!tabs.Contains(tab) || tab.Saves.Busy)
-                    return false;
+                foreach (var tab in _documents)
+                    tab.CloseApproved = true;
+            });
 
-                if (discarded.TryGetValue(tab, out var revision))
-                {
-                    if (revision != tab.Document.CloseRevision)
-                        return false;
-                }
-                else if (!IsCleanAfterCommit(tab))
-                    return false;
-            }
-
-            foreach (var tab in _documents)
-                tab.CloseApproved = true;
-
-            return true;
-        }
-
-        return InvokeRequired ? await InvokeAsync(ApproveAll) : ApproveAll();
+        return InvokeRequired
+            ? await InvokeAsync<bool>(_ => new ValueTask<bool>(Review()), CancellationToken.None)
+            : await Review();
     }
 
     /// <summary>Requests save or discard approval for open documents and records the session only after approval.</summary>
@@ -1396,7 +1348,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         if (_shutdownApproved)
         {
-            SaveSession();
+            // The second FormClosing can run after a queued edit or another handler's cancellation.
+            e.Cancel = _documents.Any(tab => !tab.CloseApproved || !tab.CloseReview.StillApproved);
+
+            if (!e.Cancel)
+                SaveSession();
+
             return;
         }
 
@@ -1444,6 +1401,11 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
             if (!IsDisposed)
             {
+                _shutdownApproved = false;
+
+                foreach (var tab in _documents)
+                    tab.CloseApproved = false;
+
                 _preserveStartupSessionOnClose = false;
                 Enabled = true;
             }

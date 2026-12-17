@@ -199,10 +199,7 @@ public sealed partial class MainForm
 
             try
             {
-                // The GAF editor owns a buffered snapshot. Saving it before any packed child
-                // lets subsequent entry saves rebase against the updated archive, while
-                // SaveArchive still detects genuine same-entry conflicts.
-                foreach (var document in _documents.ToArray().OrderBy(item => item.Document.Kind == "asset" ? 0 : 1))
+                foreach (var document in StudioSaveCoordinator.Batch(_documents))
                 {
                     // Do not depend on an ambient synchronization context surviving a save.
                     bool saved = InvokeRequired

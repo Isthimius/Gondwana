@@ -21,7 +21,6 @@ internal sealed record SourceInventory(bool Complete, Dictionary<AssetLocation, 
         bool archive,
         Func<string, string?> password,
         IReadOnlyDictionary<AssetLocation, DocumentSourceVersion> previous,
-        IEnumerable<AssetLocation> previousDependencies,
         IReadOnlyDictionary<AssetLocation, DocumentSourceVersion>? refreshed = null,
         bool complete = true,
         CancellationToken token = default)
@@ -47,7 +46,7 @@ internal sealed record SourceInventory(bool Complete, Dictionary<AssetLocation, 
 
         // Retain both transitive subscriptions from the last good document and any newly discovered prefix.
         if (!complete)
-            observed.UnionWith(previousDependencies);
+            observed.UnionWith(previous.Keys);
 
         var versions = new Dictionary<AssetLocation, DocumentSourceVersion>(comparer);
 
@@ -63,7 +62,7 @@ internal sealed record SourceInventory(bool Complete, Dictionary<AssetLocation, 
         return new(complete, versions);
     }
 
-    // The host owns watcher creation, thread dispatch and credentials. An incomplete set must be retried.
+    // An incomplete set must be retried, even if the document's source signature hasn't changed.
     internal bool Register(AssetLocation? primary, DocumentSourceVersion? accepted,
         IReadOnlyDictionary<AssetLocation, DocumentSourceMonitor.Registration> active,
         Action<AssetLocation, DocumentSourceVersion, DocumentSourceRole> register)

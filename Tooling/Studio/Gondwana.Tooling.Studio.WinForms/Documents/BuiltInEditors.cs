@@ -1,6 +1,5 @@
 using Gondwana.Assets;
 using Gondwana.Tooling.Animations.Editing;
-using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Audio.Editing;
 using Gondwana.Tooling.Audio.WinForms;
 using Gondwana.Tooling.Editing;
@@ -24,20 +23,6 @@ internal sealed record EditorOpenRequest(
 /// <summary>All first-party model, view and lifetime decisions are made when binding the open document.</summary>
 internal static class BuiltInEditors
 {
-    internal static bool Select<T>(AssetTypes type, string identity, IReadOnlyList<T> members,
-        Func<T, string> key, Action<T> select, Func<T> current) where T : class
-    {
-        var matches = members.Where(x => DefinitionReferenceQuery.MembersEqual(type, key(x), identity)).Take(2).ToArray();
-
-        if (matches.Length != 1)
-            return false;
-
-        select(matches[0]);
-
-        // Focused property validation can veto the switch without throwing.
-        return ReferenceEquals(current(), matches[0]);
-    }
-
     private static StudioDocument Bind<T, TEditor>(IDefinitionDocument<T> model, TEditor editor,
         AssetTypes type, Func<T, string> key)
         where T : class
@@ -52,7 +37,8 @@ internal static class BuiltInEditors
             SourceSignature = model.SourceReferenceSignature,
             BaseDirectory = () => model.BaseDirectory,
             CurrentMember = () => key(model.Definition),
-            ActivateMember = identity => Select(type, identity, model.Definitions, key, editor.SelectDefinition, () => model.Definition),
+            ActivateMember = identity => DefinitionMember.Select(type, identity, model.Definitions, key,
+                editor.SelectDefinition, () => model.Definition),
             ReloadPreviews = editor.ReloadPreviews,
             Path = () => model.FilePath,
             PackedLocation = () => model.PackedLocation,

@@ -27,16 +27,17 @@ public sealed class StudioDocument : IDisposable
     internal byte[]? ArchiveHash { get; set; }
     internal byte[]? OriginalEntry { get; set; }
     internal string? ArchivePassword { get; set; }
-    internal bool PreviewStale { get; set; }
-    internal PrimarySourceConflict Conflict { get; } = new();
+    internal DocumentSubscriptions Subscriptions { get; } = new();
+    internal bool PreviewStale
+    {
+        get => Subscriptions.PreviewStale;
+        set => Subscriptions.PreviewStale = value;
+    }
+    internal PrimarySourceConflict Conflict => Subscriptions.Conflict;
     internal bool ContentStale => Conflict.IsStale;
-    internal string? SourceProblem => Conflict.Problem;
-    internal long SourceGeneration { get; set; }
-    internal bool SourcesQueued { get; set; }
-    internal string? RegisteredSourceSignature { get; set; }
-
-    internal Dictionary<AssetLocation, DocumentSourceMonitor.Registration> Sources { get; } =
-        new(DocumentLocationComparer.Instance);
+    internal string? SourceProblem => Subscriptions.Problem;
+    internal long SourceGeneration => Subscriptions.Generation;
+    internal Dictionary<AssetLocation, DocumentSourceMonitor.Registration> Sources => Subscriptions.Active;
 
     /// <summary>Returns the last accepted loose file version for external conflict detection.</summary>
     /// <remarks>
@@ -144,8 +145,7 @@ public sealed class StudioDocument : IDisposable
 
     private long _uncommittedRevision;
     internal Func<long>? DraftRevision { get; init; }
-    internal readonly record struct Revision(long? History, long Notifications, long Draft);
-    internal Revision CloseRevision => new(History?.Revision, _uncommittedRevision, DraftRevision?.Invoke() ?? 0);
+    internal long UncommittedRevision => _uncommittedRevision;
 
     /// <summary>Notify the host of edits, selection changes and accepted saves on the owning UI thread.</summary>
     public void NotifyChanged()
@@ -179,12 +179,7 @@ public sealed class StudioDocument : IDisposable
             return;
 
         _disposed = true;
-        SourceGeneration++;
-
-        foreach (var source in Sources.Values)
-            source.Dispose();
-
-        Sources.Clear();
+        Subscriptions.Dispose();
         Detach?.Invoke();
         Changed = null;
 
