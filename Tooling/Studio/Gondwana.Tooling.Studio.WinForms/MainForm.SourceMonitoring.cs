@@ -261,9 +261,8 @@ public sealed partial class MainForm
     {
         var model = tab.Document;
         model.Subscriptions.Observe(change, model.AcceptedSource,
-            model.PackedLocation() is null ? null : hash => model.ArchiveHash = hash);
+            model.PackedLocation() is null ? null : hash => model.ArchiveHash = hash, _packages.Invalidate);
 
-        _packages.Invalidate(change.Location.Path);
         InvalidateDependencies(); // Cancels and generation-invalidates outstanding scans; never starts one.
         tab.UpdateCaption();
         QueueSourceBrowserRefresh();

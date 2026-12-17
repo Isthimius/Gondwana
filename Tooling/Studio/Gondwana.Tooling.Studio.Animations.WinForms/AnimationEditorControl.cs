@@ -39,7 +39,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     bool IDefinitionEditor<AnimationDefinition>.ReloadPreviews()
     {
-        ReloadSources();
+        ReloadSources(clearPackages: false);
         return SourcesLoadedSuccessfully;
     }
 
@@ -398,12 +398,16 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
     /// <remarks>Also clears a supplied package cache to retry failed reads and same-stamp replacements.</remarks>
-    public void ReloadSources()
+    public void ReloadSources() => ReloadSources(clearPackages: true);
+
+    private void ReloadSources(bool clearPackages)
     {
         _animationSourceDirectory = null;
         _validationSnapshot = null;
 
-        _packages.Clear();
+        if (clearPackages)
+            _packages.Clear();
+
         ShowSourceRegion(null);
         _previewSession?.ClearSheetCache();
 

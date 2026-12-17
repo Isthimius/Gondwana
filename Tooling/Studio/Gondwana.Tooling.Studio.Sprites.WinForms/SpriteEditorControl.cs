@@ -28,7 +28,8 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
 
     bool IDefinitionEditor<SpriteDefinition>.ReloadPreviews()
     {
-        ReloadSources();
+        // The host already invalidated this document's dependencies.
+        RefreshSelectedDefinition(reload: true);
         return SourcesLoadedSuccessfully;
     }
 

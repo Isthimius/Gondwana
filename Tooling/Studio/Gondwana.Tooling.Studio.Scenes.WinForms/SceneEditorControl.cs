@@ -34,7 +34,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     bool IDefinitionEditor<SceneDefinition>.ReloadPreviews()
     {
-        ReloadSources();
+        ReloadSources(clearPackages: false);
         return SourcesLoadedSuccessfully;
     }
 
@@ -1094,12 +1094,16 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
     /// <remarks>Explicit reload retries the package catalog, including a borrowed one. Does not change the document.</remarks>
-    public void ReloadSources()
+    public void ReloadSources() => ReloadSources(clearPackages: true);
+
+    private void ReloadSources(bool clearPackages)
     {
         CancelSpritePlacement();
         _preview.CancelGesture();
         ClearMultiSelection();
-        _packages.Clear();
+
+        if (clearPackages)
+            _packages.Clear();
 
         if (!LoadDeclaredSources())
             return;

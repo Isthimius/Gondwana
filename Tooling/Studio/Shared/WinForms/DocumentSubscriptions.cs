@@ -100,7 +100,8 @@ internal sealed class DocumentSubscriptions : IDisposable
         }, null);
     }
 
-    internal void Observe(DocumentSourceChange change, DocumentSourceVersion? accepted, Action<byte[]>? adoptArchive = null)
+    internal void Observe(DocumentSourceChange change, DocumentSourceVersion? accepted, Action<byte[]>? adoptArchive = null,
+        Action<string>? invalidate = null)
     {
         ChangeEpoch++;
 
@@ -119,6 +120,11 @@ internal sealed class DocumentSubscriptions : IDisposable
         }
         else if (SourceInventory.ChangesPreview(change))
             PreviewStale = true;
+
+        // A verified unchanged entry can keep its pixels. The catalog independently
+        // checks the physical stamp and exact entries before serving a later request.
+        if (change.Kind != DocumentSourceChangeKind.ContainerChanged)
+            invalidate?.Invoke(change.Location.Path);
     }
 
     internal void ReloadPreviews(Func<string, string?> password, Action<string> invalidate, Func<bool> reload,

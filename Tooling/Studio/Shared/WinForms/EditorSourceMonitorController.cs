@@ -293,8 +293,7 @@ public sealed class EditorSourceMonitorController : IDisposable
 
         private void Observe(DocumentSourceChange change)
         {
-            Subscriptions.Observe(change, _adapter.Accepted());
-            _adapter.Invalidate(change.Location.Path);
+            Subscriptions.Observe(change, _adapter.Accepted(), invalidate: _adapter.Invalidate);
             UpdateCaption();
         }
 

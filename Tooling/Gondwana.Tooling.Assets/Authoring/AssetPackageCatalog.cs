@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using Gondwana.Assets;
+using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tooling.Tilesheets.Sources;
 
@@ -47,8 +49,7 @@ public sealed class AssetPackageCatalog : IDisposable
     private readonly Dictionary<string, AssetsFile> _packages =
         new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly Dictionary<string, (long Length, DateTime Modified)> _stamps = new(
-        StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, AuthoringFileStamp> _stamps = new(StringComparer.OrdinalIgnoreCase);
 
     // Live previews observe their inputs. No history of previously opened paths is retained.
     internal event Action<string?>? Invalidated;
@@ -56,7 +57,7 @@ public sealed class AssetPackageCatalog : IDisposable
     private readonly Dictionary<string, Exception> _failures = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets or sets a callback receiving the full archive path after an unauthenticated load fails.</summary>
-    /// <remarks>Return a password for one retry, or null to decline. Failures are cached until invalidation or a file length/timestamp change. Invoked synchronously on the caller's thread.</remarks>
+    /// <remarks>Return a password for one retry, or null to decline. Failures are cached until invalidation or an observed file change. Invoked synchronously on the caller's thread.</remarks>
     public Func<string, string?>? PasswordProvider { get; set; }
 
     /// <summary>Lists exact entry identities of the requested stored type without extracting files.</summary>
@@ -172,13 +173,17 @@ public sealed class AssetPackageCatalog : IDisposable
     public void Invalidate(string assetsFilePath)
     {
         var fullPath = Path.GetFullPath(assetsFilePath);
+        ForgetPackage(fullPath);
+        Invalidated?.Invoke(fullPath);
+    }
 
+    private void ForgetPackage(string fullPath)
+    {
         if (_packages.Remove(fullPath, out var package))
             package.Dispose();
 
         _stamps.Remove(fullPath);
         _failures.Remove(fullPath);
-        Invalidated?.Invoke(fullPath);
     }
 
     /// <summary>Disposes all cached packages and clears file stamps and failures, retaining callbacks and subscribers.</summary>
@@ -193,13 +198,34 @@ public sealed class AssetPackageCatalog : IDisposable
         Invalidated?.Invoke(null);
     }
 
-    private AssetsFile GetPackage(string fullPath)
+    // A preview owns its pixels independently of the package. Fingerprint only
+    // the exact, already materialized entries used to create them. Never attribute
+    // a host override, or a different revision of a package, to the observed file.
+    internal string? PreviewEntryHash(AuthoringResource resource, AuthoringFileStamp observed, bool refresh)
     {
-        var info = new FileInfo(fullPath);
-        var stamp = (info.Length, info.LastWriteTimeUtc);
+        if (resource.EntryName is null || OpenAssetOverride is not null)
+            return null;
+
+        var package = refresh ? GetPackage(resource.Path, allowPrompt: false) : _packages.GetValueOrDefault(resource.Path);
+
+        if (package is null || !_stamps.TryGetValue(resource.Path, out var loaded) || loaded != observed)
+            return null;
+
+        using var entry = OpenExactAsset(package, resource.AssetType, resource.EntryName);
+        return Convert.ToHexString(SHA256.HashData(entry));
+    }
+
+    private AssetsFile GetPackage(string fullPath, bool allowPrompt = true)
+    {
+        var stamp = AuthoringFileStamp.Read(fullPath)
+            ?? throw new InvalidDataException($"Could not read asset package '{fullPath}'.");
+
+        // An observed package change differs from an explicit invalidate. Live
+        // previews can recheck their typed entries against the replacement.
+        var credential = allowPrompt ? null : _packages.GetValueOrDefault(fullPath)?.Password;
 
         if (_stamps.TryGetValue(fullPath, out var previous) && previous != stamp)
-            Invalidate(fullPath);
+            ForgetPackage(fullPath);
 
         _stamps[fullPath] = stamp;
 
@@ -216,9 +242,16 @@ public sealed class AssetPackageCatalog : IDisposable
         {
             using var stream = OpenPackageRead(fullPath);
 
-            package = LoadPackage(stream, null, fullPath);
+            package = LoadPackage(stream, credential, fullPath);
 
             _ = package.GetAllEntries().ToList();
+        }
+        catch (Exception ex) when (!allowPrompt)
+        {
+            // Cache validation must never pump the UI or cache an authentication
+            // failure. The ordinary load path can still ask for a new password.
+            package?.Dispose();
+            throw new InvalidDataException($"Could not verify asset package '{fullPath}'.", ex);
         }
         catch (InvalidDataException ex) when (EnforcePreviewLimits)
         {
@@ -236,6 +269,14 @@ public sealed class AssetPackageCatalog : IDisposable
         if (package is null)
         {
             var password = PasswordProvider?.Invoke(fullPath);
+
+            // A credential dialog can pump a newer load, invalidation or disposal.
+            if (_packages.TryGetValue(fullPath, out var newer))
+                return newer;
+
+            if (!_stamps.TryGetValue(fullPath, out var requested) || requested != stamp ||
+                AuthoringFileStamp.Read(fullPath) != stamp)
+                throw new InvalidDataException($"Loading asset package '{fullPath}' was superseded.");
 
             if (password is null)
             {
@@ -264,7 +305,10 @@ public sealed class AssetPackageCatalog : IDisposable
                     ex);
             }
 
+            _packages.Add(fullPath, package);
             PasswordAccepted?.Invoke(fullPath, password);
+            return _packages.GetValueOrDefault(fullPath)
+                ?? throw new InvalidDataException($"Loading asset package '{fullPath}' was superseded.");
         }
 
         _packages.Add(fullPath, package);
