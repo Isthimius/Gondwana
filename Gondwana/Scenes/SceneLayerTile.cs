@@ -25,7 +25,11 @@ public class SceneLayerTile : Tile
 
     #region constructors / finalizer
 
-    internal SceneLayerTile(SceneLayer sceneLayer)
+    internal SceneLayerTile(SceneLayer sceneLayer) : this(sceneLayer, Guid.NewGuid())
+    {
+    }
+
+    internal SceneLayerTile(SceneLayer sceneLayer, Guid id) : base(id)
     {
         zOrder = 0;
         visible = true;

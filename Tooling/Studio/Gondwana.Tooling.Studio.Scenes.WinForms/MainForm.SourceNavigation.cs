@@ -17,7 +17,7 @@ internal sealed partial class MainForm
     {
         var type = AssetImportPlan.InferType(path);
 
-        if (type is not (AssetTypes.SpriteDefinition or AssetTypes.AnimationDefinition))
+        if (type is not (AssetTypes.SpriteDefinition or AssetTypes.AnimationDefinition or AssetTypes.TilesheetDefinition))
             return null;
 
         var address = new ResourceAddress(new AssetLocation(type, Path.GetFullPath(path)));

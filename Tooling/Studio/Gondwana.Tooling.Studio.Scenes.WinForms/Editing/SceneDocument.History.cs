@@ -114,7 +114,7 @@ public sealed partial class SceneDocument : IDisposable
             throw new ArgumentOutOfRangeException(nameof(x));
 
         var existing = FindTile(layer, x, y);
-        var tile = existing ?? new SceneLayerTileDefinition { X = x, Y = y };
+        var tile = existing ?? new SceneLayerTileDefinition { X = x, Y = y, Id = layer.GetDefaultTileId(x, y) };
         using var transaction = History.BeginTransaction(description);
 
         bool changed = History.Edit(

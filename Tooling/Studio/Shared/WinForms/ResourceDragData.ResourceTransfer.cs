@@ -70,7 +70,8 @@ public abstract partial class ResourceDragData
             AssetTypes.SpriteDefinition => new ResourceDragData<SpriteTemplateDrag>(address, stamp, selectMember,
                 member => new(member, SavedTemplateSession, 0))
             { _savedTemplateSource = true },
-            _ => throw new ArgumentException("Expected a GANI or GSPR file.", nameof(address))
+            AssetTypes.TilesheetDefinition => new ResourceDragData<TilesheetFrameDrag>(address, stamp, selectMember),
+            _ => throw new ArgumentException("Expected a GANI, GSPR or GTS file.", nameof(address))
         };
 
         if (stamp is null)
@@ -98,7 +99,7 @@ public abstract partial class ResourceDragData
             frame is not null && (string.IsNullOrWhiteSpace(frame.RegionName) || frame.X < 0 || frame.Y < 0))
             return;
 
-        WriteResourceTransfer(address, frame is null ? null : new(frame.RegionName, frame.X, frame.Y));
+        WriteResourceTransfer(address, frame is null ? null : new(frame.RegionName, frame.X, frame.Y), wholeFile: address.Member is null && frame is null);
     }
 
     private protected void WriteSavedTemplateTransfer(ResourceAddress address)
@@ -150,7 +151,7 @@ public abstract partial class ResourceDragData
             var stamp = (transfer.Length, transfer.Modified);
             ResourceDragData? imported = (transfer.Type, transfer.Member, transfer.Frame) switch
             {
-                (AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition, null, null) =>
+                (AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition or AssetTypes.TilesheetDefinition, null, null) =>
                     CreateSavedFileDrag(address, (owner, resolver) =>
                         ResourceDragItemPicker.ChooseMember(owner, address, resolver, ResourceDragItemPicker.Choose), stamp),
                 (AssetTypes.SpriteDefinition, not null, null) =>

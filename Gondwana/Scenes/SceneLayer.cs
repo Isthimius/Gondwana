@@ -5,6 +5,7 @@ using Gondwana.Drawing.Coordinates;
 using Gondwana.Effects;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering;
+using Gondwana.Scenes.GSCN;
 using Newtonsoft.Json;
 
 namespace Gondwana.Scenes;
@@ -149,6 +150,8 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
 
     #endregion private fields
 
+    internal Guid TileIdSeed { get; }
+
     #region constructors / finalizer
 
     /// <summary>
@@ -168,7 +171,14 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         int height = 32,
         float parallax = 1,
         CoordinateSystemTypes coordinateSystem = CoordinateSystemTypes.Orthogonal)
+        : this(columnCount, rowCount, width, height, parallax, coordinateSystem, Guid.NewGuid())
     {
+    }
+
+    internal SceneLayer(int columnCount, int rowCount, int width, int height, float parallax,
+        CoordinateSystemTypes coordinateSystem, Guid tileIdSeed)
+    {
+        TileIdSeed = tileIdSeed;
         var tileArray = new SceneLayerTile[columnCount, rowCount];
 
         InitValues(
@@ -887,7 +897,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         {
             for (int Y = 0; Y <= _sceneLayerTileArray.GetUpperBound(1); Y++)
             {
-                _sceneLayerTileArray[X, Y] = new SceneLayerTile(this);
+                _sceneLayerTileArray[X, Y] = new SceneLayerTile(this, SceneLayerDefinition.GetDefaultTileId(TileIdSeed, X, Y));
                 _sceneLayerTileArray[X, Y].sceneLayerCoordinates = new Point(X, Y);
             }
         }

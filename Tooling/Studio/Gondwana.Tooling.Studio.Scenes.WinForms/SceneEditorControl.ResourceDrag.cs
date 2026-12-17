@@ -76,7 +76,8 @@ public sealed partial class SceneEditorControl
             _packages,
             CaptureSourceDropTarget,
             ImportTilesheetSourceDrop,
-            SetResourceDropError);
+            SetResourceDropError,
+            acceptsWholeFile: true);
         SourcePaneDrop.Attach(
             _animationBrowser,
             AssetTypes.AnimationDefinition,
@@ -105,21 +106,40 @@ public sealed partial class SceneEditorControl
         AuthoringResourceResolver resolver,
         Func<bool> ready)
     {
-        if (!NeedsSource(address))
-            return false;
-
         var resource = address.Resource;
-        resolver.LoadValidatedTilesheet(address);
+        IReadOnlyList<string> additions;
 
-        if (!ready() || !NeedsSource(address))
+        if (address.Member is { } member)
+        {
+            if (!NeedsSource(address))
+                return false;
+
+            resolver.LoadValidatedTilesheet(address);
+            additions = [member];
+        }
+        else
+        {
+            var sheets = resolver.LoadTilesheets(resource).ToDictionary(sheet => sheet.Name, StringComparer.Ordinal);
+            var selected = ResourceDragItemPicker.ChooseSourceMembers(this, resource.AssetType, sheets.Keys.ToArray());
+            additions = selected.Where(key => NeedsSource(address with { Member = key })).ToArray();
+
+            foreach (string key in additions)
+                resolver.ValidateTilesheetImage(resource, sheets[key]);
+        }
+
+        if (additions.Count == 0 || !ready())
             return false;
 
-        using var transaction = Document.History.BeginTransaction("Add tilesheet source");
+        using var transaction = Document.History.BeginTransaction(
+            additions.Count == 1 ? "Add tilesheet source" : "Add tilesheet sources");
 
-        if (resource.EntryName is { } entry)
-            Document.AddPackedTilesheetSource(address.Member!, resource.Path, entry);
-        else
-            Document.SetLooseTilesheetSource(address.Member!, resource.Path);
+        foreach (string key in additions)
+        {
+            if (resource.EntryName is { } entry)
+                Document.AddPackedTilesheetSource(key, resource.Path, entry);
+            else
+                Document.SetLooseTilesheetSource(key, resource.Path);
+        }
 
         transaction.Commit();
         return true;
@@ -139,12 +159,7 @@ public sealed partial class SceneEditorControl
         }
         else
         {
-            var choices = resolver.GetMembers(resource);
-
-            if (choices.Count == 0)
-                throw new InvalidDataException("The dragged GANI contains no saved animation cycles.");
-
-            keys = choices.Count == 1 ? choices : ResourceDragItemPicker.ChooseCycles(this, choices);
+            keys = ResourceDragItemPicker.ChooseSourceMembers(this, resource.AssetType, resolver.GetMembers(resource));
         }
 
         if (keys.Count == 0 || !ready())

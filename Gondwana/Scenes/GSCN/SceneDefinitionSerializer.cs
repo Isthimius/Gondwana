@@ -440,6 +440,7 @@ public sealed partial class SceneDefinitionSerializer
         var definition = new SceneLayerDefinition
         {
             ID = layer.ID,
+            TileIdSeed = layer.TileIdSeed,
             CoordinateSystemType = layer.CoordinateSystemType,
             Columns = layer.GridColumnCount,
             Rows = layer.GridRowCount,
@@ -514,14 +515,18 @@ public sealed partial class SceneDefinitionSerializer
         Scene scene,
         SceneLayerDefinition definition)
     {
-        var layer = scene.AddLayer(
+        var layer = new SceneLayer(
             definition.Columns,
             definition.Rows,
             definition.TileWidth,
             definition.TileHeight,
-            definition.ZOrder,
             definition.Parallax,
-            definition.CoordinateSystemType);
+            definition.CoordinateSystemType,
+            definition.TileIdSeed)
+        {
+            ZOrder = definition.ZOrder
+        };
+        scene.AddLayer(layer);
 
         if (!string.IsNullOrWhiteSpace(definition.ID))
             layer.ID = definition.ID;
@@ -548,8 +553,7 @@ public sealed partial class SceneDefinitionSerializer
         SceneLayerTile tile,
         SceneLayerTileDefinition definition)
     {
-        if (definition.Id != Guid.Empty)
-            tile.Id = definition.Id;
+        tile.Id = definition.Id;
 
         tile.Nickname = definition.Nickname;
 

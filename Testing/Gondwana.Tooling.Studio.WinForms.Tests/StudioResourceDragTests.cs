@@ -281,6 +281,7 @@ public sealed partial class CompositionTests
             ]
         };
 
+        var otherSheet = new TilesheetDefinition { Name = "other", Image = sheet.Image, Regions = sheet.Regions };
         var cycle = new AnimationDefinition
         {
             Key = "torch.burn",
@@ -305,7 +306,7 @@ public sealed partial class CompositionTests
                 png.Position = 0;
                 archive.Add(AssetTypes.Image, imageEntry, png);
                 Add(AssetTypes.TilesheetDefinition, sheetEntry, TilesheetDefinitionSerializer.Instance.ToDocumentJson(
-                    new() { Definitions = [new() { Name = "other" }, sheet] }));
+                    new() { Definitions = [otherSheet, sheet] }));
                 Add(AssetTypes.AnimationDefinition, animationEntry, AnimationDefinitionSerializer.Instance.ToDocumentJson(
                     new() { Definitions = [.. cycles] }));
                 archive.Save();
@@ -319,7 +320,7 @@ public sealed partial class CompositionTests
             else
             {
                 bitmap.Save(Path.Combine(root, "atlas.png"), System.Drawing.Imaging.ImageFormat.Png);
-                TilesheetDefinitionSerializer.Instance.SaveAll(gts, [new() { Name = "other" }, sheet]);
+                TilesheetDefinitionSerializer.Instance.SaveAll(gts, [otherSheet, sheet]);
                 AnimationDefinitionSerializer.Instance.SaveAll(gani, cycles);
             }
         }
@@ -432,7 +433,16 @@ public sealed partial class CompositionTests
         var sourceBrowser = Assert.IsType<TilesheetSourceBrowser>(sceneTree.Parent);
         // The lower frame list may be clipped in the Studio host's default test-window layout.
         // Use the visible source tree for the initial import.
-        Assert.Equal(DragDropEffects.Copy, Drop(sceneTree, gtsAddress));
+        if (!external)
+        {
+            Assert.Equal(DragDropEffects.None, DropMembers(sceneTree, gtsAddress, "tilesheet"));
+            Assert.Equal(DragDropEffects.Copy, DropMembers(sceneTree, gtsAddress, "tilesheet", "other", "terrain"));
+            Assert.Equal(["other", "terrain"], scene.Definition.TilesheetSources.Select(source => source.Tilesheet));
+            scene.Document.History.Undo();
+            Assert.Empty(scene.Definition.TilesheetSources);
+        }
+
+        Assert.Equal(DragDropEffects.Copy, DropMembers(sceneTree, gtsAddress, "tilesheet", "terrain"));
         var sceneSheet = Assert.Single(scene.Definition.TilesheetSources);
         Assert.Equal("terrain", sceneSheet.Tilesheet);
         Assert.Equal(packed ? sheetEntry : null, sceneSheet.AssetEntryName);
@@ -442,10 +452,12 @@ public sealed partial class CompositionTests
         Application.DoEvents();
         var animationTree = (TreeView)typeof(SceneEditorControl).GetProperty("AnimationTree", Private)!.GetValue(scene)!;
 
-        DragDropEffects DropCycles(params string[] keys)
+        DragDropEffects DropCycles(params string[] keys) => DropMembers(animationTree, ganiAddress, "cycle", keys);
+
+        DragDropEffects DropMembers(Control target, ResourceAddress address, string icon, params string[] keys)
         {
             if (external)
-                return Drop(animationTree, ganiAddress);
+                return Drop(target, address);
 
             bool pickerMatched = false;
             studio.BeginInvoke(() =>
@@ -457,8 +469,8 @@ public sealed partial class CompositionTests
 
                 var list = dialog.Controls.OfType<ListView>().SingleOrDefault();
 
-                if (list is not { MultiSelect: true } || list.SmallImageList?.Images.ContainsKey("cycle") != true ||
-                    !list.Items.Cast<ListViewItem>().All(item => item.ImageKey == "cycle"))
+                if (list is not { MultiSelect: true } || list.SmallImageList?.Images.ContainsKey(icon) != true ||
+                    !list.Items.Cast<ListViewItem>().All(item => item.ImageKey == icon))
                 {
                     dialog.DialogResult = DialogResult.Cancel;
                     return;
@@ -474,7 +486,7 @@ public sealed partial class CompositionTests
                 else
                     dialog.CancelButton!.PerformClick();
             });
-            var effect = Drop(animationTree, ganiAddress);
+            var effect = Drop(target, address);
             Assert.True(pickerMatched);
             return effect;
         }
@@ -527,6 +539,22 @@ public sealed partial class CompositionTests
         Assert.Single(scene.Definition.TilesheetSources);
         Assert.Equal(expectedKeys, scene.Definition.AnimationSources.Select(source => source.AnimationKey));
         Assert.Empty(scene.Definition.Layers.SelectMany(layer => layer.Tiles));
+
+        if (!external)
+        {
+            var spriteAddress = new ResourceAddress(SpriteSourceHostFixture(root, packed));
+            Assert.True(scene.ShowPane("Sprites"));
+            Application.DoEvents();
+            var spriteTree = Descendants(scene).OfType<TreeView>().Single(tree => tree.Name == "SpriteSources");
+            Assert.Equal(DragDropEffects.None, DropMembers(spriteTree, spriteAddress, "sprite"));
+            Assert.Equal(DragDropEffects.Copy, DropMembers(spriteTree, spriteAddress, "sprite", "first", "guard.two"));
+            Assert.Equal(["first", "guard.two"], scene.Definition.SpriteSources.Select(source => source.TemplateKey));
+            scene.Document.History.Undo();
+            Assert.Empty(scene.Definition.SpriteSources);
+            scene.Document.History.Redo();
+            Assert.Equal(2, scene.Definition.SpriteSources.Count);
+            Assert.Empty(scene.Definition.Layers.SelectMany(layer => layer.Sprites));
+        }
     });
 
     [Theory]

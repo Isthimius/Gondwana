@@ -213,6 +213,52 @@ public sealed class TiledImportTests : IDisposable
         }
     }
 
+    /// <summary>Imported map tiles receive unique IDs that survive GSCN save/reload.</summary>
+    [Fact]
+    public void MapImportAssignsPersistentUniqueIdsToEachPlacedTile()
+    {
+        Tileset();
+        string source = Path.Combine(directory, "tile-ids.tmx");
+        File.WriteAllText(
+            source,
+            """
+            <map orientation="orthogonal" width="2" height="2" tilewidth="2" tileheight="2">
+              <tileset firstgid="1" source="terrain.tsx"/>
+              <layer name="Ground" width="2" height="2"><data encoding="csv">1,2,0,1</data></layer>
+              <layer name="Overlay" width="2" height="2"><data encoding="csv">0,1,2,0</data></layer>
+            </map>
+            """);
+
+        var request = new ExternalImportRequest(source, Path.Combine(directory, "output"));
+        var importer = new TiledMapImporter();
+        var result = importer.Import(request);
+        Assert.True(result.Analysis.CanImport, string.Join(";", result.Analysis.Diagnostics));
+
+        string scenePath = Path.Combine(request.OutputDirectory, "tile-ids.gscn");
+        var scene = SceneDefinitionSerializer.Instance.Load(scenePath);
+        Assert.Empty(SceneDefinitionValidator.Validate(scene));
+
+        var ids = scene.Layers.SelectMany(layer => layer.Tiles).Select(tile => tile.Id).ToArray();
+        Assert.Equal(5, ids.Length);
+        Assert.All(ids, id => Assert.NotEqual(Guid.Empty, id));
+        Assert.Equal(ids.Length, ids.Distinct().Count());
+
+        string savedPath = Path.Combine(directory, "resaved.gscn");
+        SceneDefinitionSerializer.Instance.Save(savedPath, scene);
+        var reloaded = SceneDefinitionSerializer.Instance.Load(savedPath);
+        Assert.Equal(ids, reloaded.Layers.SelectMany(layer => layer.Tiles).Select(tile => tile.Id));
+
+        var overwritten = importer.Import(request with { Overwrite = true });
+        Assert.True(overwritten.Analysis.CanImport, string.Join(";", overwritten.Analysis.Diagnostics));
+        var overwrittenIds = SceneDefinitionSerializer.Instance.Load(scenePath)
+            .Layers.SelectMany(layer => layer.Tiles).Select(tile => tile.Id).ToArray();
+
+        Assert.Equal(ids.Length, overwrittenIds.Length);
+        Assert.All(overwrittenIds, id => Assert.NotEqual(Guid.Empty, id));
+        Assert.Equal(overwrittenIds.Length, overwrittenIds.Distinct().Count());
+        Assert.Empty(ids.Intersect(overwrittenIds));
+    }
+
     /// <summary>Rhombic layers retain the projected positions of negative chunk coordinates.</summary>
     [Fact]
     public void ChunkedIsometricLayerPreservesWorldAnchors()

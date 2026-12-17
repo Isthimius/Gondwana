@@ -15,6 +15,13 @@ namespace Gondwana.Drawing;
 /// </summary>
 public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDisposable
 {
+    /// <summary>Creates a tile with a new persistent identity.</summary>
+    protected Tile() : this(Guid.NewGuid())
+    {
+    }
+
+    private protected Tile(Guid id) => Id = id;
+
     #region fields
 
     /// <summary>
@@ -97,7 +104,7 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     /// <summary>
     /// Gets the unique identifier.
     /// </summary>
-    public Guid Id { get; internal set; } = Guid.NewGuid();
+    public Guid Id { get; internal set; }
 
     /// <summary>
     /// Gets or sets the optional lookup name.

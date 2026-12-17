@@ -1,6 +1,7 @@
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
@@ -35,18 +36,34 @@ internal static class ResourceDragItemPicker
         return dialog.ShowDialog(owner) == DialogResult.OK ? items.SelectedItem as string : null;
     }
 
-    internal static IReadOnlyList<string> ChooseCycles(IWin32Window owner, IReadOnlyList<string> choices)
+    internal static IReadOnlyList<string> ChooseSourceMembers(IWin32Window owner, AssetTypes type, IReadOnlyList<string> choices)
     {
+        var (key, label) = type switch
+        {
+            AssetTypes.AnimationDefinition => ("cycle", "animation cycles"),
+            AssetTypes.SpriteDefinition => ("sprite", "sprite templates"),
+            AssetTypes.TilesheetDefinition => ("tilesheet", "tilesheets"),
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
+
+        if (choices.Count == 0)
+            throw new InvalidDataException($"The dragged file contains no saved {label}.");
+
+        if (choices.Count == 1)
+            return choices;
+
         int pixels = ToolbarSizing.Pixels(16, owner is Control control ? control.DeviceDpi : 96);
-        using var icon = ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Play, pixels);
+        using var icon = type == AssetTypes.AnimationDefinition
+            ? ToolbarGlyphs.CreateEditingBitmap(ToolbarGlyphs.EditingCommand.Play, pixels)
+            : ToolingIconResources.CreateBitmap(IconProvider.Icons8, AssetTypeIcons.FileName(type), pixels);
         using var images = new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit };
 
         if (icon is not null)
-            images.Images.Add("cycle", icon);
+            images.Images.Add(key, icon);
 
         var items = new ListView
         {
-            AccessibleName = "Animation cycles",
+            AccessibleName = label,
             Dock = DockStyle.Fill,
             View = View.Details,
             HeaderStyle = ColumnHeaderStyle.None,
@@ -56,13 +73,13 @@ internal static class ResourceDragItemPicker
             ShowItemToolTips = true,
             SmallImageList = images
         };
-        var column = items.Columns.Add("Cycle");
-        items.Items.AddRange(choices.Select(key => new ListViewItem(key, "cycle") { ToolTipText = key }).ToArray());
+        var column = items.Columns.Add(label);
+        items.Items.AddRange(choices.Select(member => new ListViewItem(member, key) { ToolTipText = member }).ToArray());
         items.ClientSizeChanged += (_, _) => column.Width = items.ClientSize.Width;
-        using var dialog = CreateDialog("Choose animation cycles to add", items, "Add", out var add);
+        using var dialog = CreateDialog($"Choose {label} to add", items, "Add", out var add);
         var hint = new Label
         {
-            Text = "Ctrl-click individual cycles, Shift-click a range, or press Ctrl+A for all.",
+            Text = "Ctrl-click individual entries, Shift-click a range, or press Ctrl+A for all.",
             Dock = DockStyle.Top,
             AutoSize = true
         };

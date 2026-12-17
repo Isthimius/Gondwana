@@ -5,6 +5,7 @@ using Gondwana.Drawing.Tilesheets;
 using Gondwana.Physics.Collisions;
 using Gondwana.Scenes;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Scenes.Editing;
 using Newtonsoft.Json.Linq;
 using SkiaSharp;
 
@@ -16,6 +17,68 @@ namespace Gondwana.Tests;
 [Collection("Global engine state")]
 public sealed class SceneGscnTests
 {
+    [Fact]
+    public void NewLayerCellIdsSurviveEditsSaveAndRuntimeMaterialization()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.gscn");
+
+        try
+        {
+            using var document = SceneDocument.Create(Path.GetDirectoryName(path)!);
+            var layer = document.AddLayer();
+            var ids = (from x in Enumerable.Range(0, layer.Columns)
+                       from y in Enumerable.Range(0, layer.Rows)
+                       select layer.GetDefaultTileId(x, y)).ToHashSet();
+            Assert.Equal(layer.Columns * layer.Rows, ids.Count);
+            Assert.DoesNotContain(Guid.Empty, ids);
+            Assert.Empty(layer.Tiles);
+
+            var id = layer.GetDefaultTileId(2, 3);
+            document.EditTile(layer, 2, 3, "Name tile", tile => tile.Nickname = "gate");
+            Assert.Equal(id, Assert.Single(layer.Tiles).Id);
+            document.History.Undo();
+            Assert.Empty(layer.Tiles);
+            Assert.Equal(id, layer.GetDefaultTileId(2, 3));
+            document.History.Redo();
+            Assert.Equal(id, document.GetOrCreateTile(layer, 2, 3).Id);
+            Assert.Equal(layer.GetDefaultTileId(4, 1), document.GetOrCreateTile(layer, 4, 1).Id);
+
+            document.Save(path);
+            using var reopened = SceneDocument.Open(path);
+            var saved = Assert.Single(reopened.Definition.Layers);
+            Assert.Equal(2, saved.Tiles.Count);
+            using var runtime = SceneDefinitionSerializer.Instance.ToScene(reopened.Definition);
+            var runtimeLayer = Assert.Single(runtime.SceneLayers);
+            Assert.True(ids.SetEquals(runtimeLayer.Select(tile => tile.Id)));
+            Assert.Equal(id, runtimeLayer[2, 3]!.Id);
+            Assert.Equal(saved.GetDefaultTileId(0, 1), runtimeLayer[0, 1]!.Id);
+
+            var duplicate = Assert.Single(reopened.DuplicateDefinition().Layers);
+            Assert.DoesNotContain(duplicate.GetDefaultTileId(0, 1), ids);
+            Assert.All(duplicate.Tiles, tile => Assert.DoesNotContain(tile.Id, ids));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ReadingLegacyEmptyAndMissingTileIdsAssignsPersistentIdentities()
+    {
+        var serializer = SceneDefinitionSerializer.Instance;
+        var scene = serializer.FromJson("""
+            {"ID":"legacy","Layers":[{"ID":"ground","Columns":3,"Rows":1,"Tiles":[
+              {"X":0,"Y":0,"Id":"00000000-0000-0000-0000-000000000000"},{"X":1,"Y":0},
+              {"X":2,"Y":0,"Id":"867d2b5d-31a7-4a4c-83aa-cc797236aab5"}]}]}
+            """);
+        var ids = scene.Layers[0].Tiles.Select(tile => tile.Id).ToArray();
+        Assert.DoesNotContain(Guid.Empty, ids);
+        Assert.Equal(3, ids.Distinct().Count());
+        Assert.Equal(Guid.Parse("867d2b5d-31a7-4a4c-83aa-cc797236aab5"), ids[2]);
+        Assert.Equal(ids, serializer.FromJson(serializer.ToJson(scene)).Layers[0].Tiles.Select(tile => tile.Id));
+    }
+
     /// <summary>
     /// Verifies runtime scene round trips persistent graph through definition.
     /// </summary>

@@ -102,13 +102,13 @@ internal sealed class TilePropertyAdapter : IAnimationKeySource, IThumbnailPrope
         "True when this cell has a saved tile definition. Editing an empty cell creates one; merely selecting it does not.")]
     public bool HasExplicitDefinition => Tile is not null;
 
-    /// <summary>Gets or sets the tile identifier; an unmaterialized cell reads as an empty GUID.</summary>
+    /// <summary>Gets or sets the persistent identifier of this cell.</summary>
     [Category("Identity")]
-    [Description("Persistent ID of this tile placement; empty for a cell that has not been explicitly defined.")]
+    [Description("Persistent ID of this cell, including before it has been painted.")]
     public Guid Id
     {
-        get => Tile?.Id ?? Guid.Empty;
-        set => Change(tile => tile.Id = value);
+        get => Tile?.Id ?? _layer.GetDefaultTileId(_x, _y);
+        set => Change(tile => tile.Id = value == Guid.Empty ? _layer.GetDefaultTileId(_x, _y) : value);
     }
 
     /// <summary>
