@@ -341,12 +341,31 @@ public sealed partial class SceneEditorControl
 
         try
         {
+            // A full structure refresh may already have built these rows. Discovery
+            // changes artwork independently of layer membership and ordering.
             _structurePlacements.Clear();
 
             foreach (TreeNode node in _structure.Nodes[0].Nodes)
             {
                 if (node.Tag is not SceneLayerDefinition layer)
                     continue;
+
+                if (node.Nodes.Count == layer.Sprites.Count &&
+                    node.Nodes.Cast<TreeNode>().Select(child => (child.Tag as SpritePlacementNode)?.Placement)
+                        .SequenceEqual(layer.Sprites))
+                {
+                    foreach (TreeNode child in node.Nodes)
+                    {
+                        var placement = ((SpritePlacementNode)child.Tag!).Placement;
+                        _structurePlacements[placement] = child;
+                        var label = PlacementLabel(placement);
+
+                        if (child.Text != label)
+                            child.Text = label;
+                    }
+
+                    continue;
+                }
 
                 bool expanded = node.IsExpanded;
                 node.Nodes.Clear();

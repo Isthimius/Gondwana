@@ -506,6 +506,9 @@ internal sealed class MachinePreviewSession : IDisposable
 
     private void UpdateEvaluation()
     {
+        if (_disposed)
+            return;
+
         bool enabled = !_paused && _current is not null && _preview.Visible &&
             Machine?.Transitions.Any(t => t.Timing == AnimationTransitionTiming.Automatic) == true;
 

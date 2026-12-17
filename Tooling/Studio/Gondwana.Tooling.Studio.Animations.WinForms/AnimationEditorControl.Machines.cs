@@ -470,6 +470,12 @@ public sealed partial class AnimationEditorControl
 
             SelectDocumentMember(cycle.Definition);
             RefreshSelectedDefinition(preservePreview: true);
+
+            // Resolving the browser sheet can pump a password prompt. Its caller
+            // must also yield to a newer selection, even if the load was discarded.
+            if (IsDisposed || Disposing || !ReferenceEquals(_machineTree.SelectedNode, node) ||
+                !ReferenceEquals(Definition, cycle.Definition) || !ReferenceEquals(MachineAt(node), machine))
+                return;
         }
 
         if (session is not null)

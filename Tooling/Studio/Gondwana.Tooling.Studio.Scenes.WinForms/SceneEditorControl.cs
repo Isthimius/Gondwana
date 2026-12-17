@@ -348,7 +348,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         Controls.Add(_definitionBar);
         void RefreshMembers(object? sender, EventArgs args)
         {
-            if (args is not SceneChanges { Rebuild: false })
+            if (args is not SceneChanges { RefreshMembers: false })
                 _definitionBar.RefreshMembers(sender, args);
         }
 
@@ -1147,10 +1147,13 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _declaredSourceDiagnostics.Clear();
     }
 
+    private long _sourceRequest;
+
     private bool LoadDeclaredSources()
     {
         // Resolving an archive may prompt for credentials and pump a paint or another edit.
         // Keep the complete previous binding alive until this load can be published.
+        long request = ++_sourceRequest;
         var scene = Definition;
         long revision = Document.PreviewRevision;
         var sheets = new List<SceneTilesheetSource>();
@@ -1161,7 +1164,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         {
             ReadDeclaredSources(scene, sheets, animations, diagnostics);
 
-            if (IsDisposed || Disposing || !ReferenceEquals(scene, Definition) || revision != Document.PreviewRevision)
+            if (IsDisposed || Disposing || request != _sourceRequest ||
+                !ReferenceEquals(scene, Definition) || revision != Document.PreviewRevision)
                 return false;
 
             if (_displayedDefinition is not null)
@@ -1791,6 +1795,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     private void RefreshView()
     {
+        // A synchronous member switch already includes all earlier edits. Keep
+        // changes raised during the refresh for the next posted completion.
+        _pendingChanges = null;
         RefreshStructure();
         RefreshSourceTree();
         RefreshAnimationList();
@@ -2025,9 +2032,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     private bool RefreshEdits(SceneChanges changes)
     {
-        if (changes.Tiles.Count == 0 && changes.Placements.Count == 0)
-            return true;
-
         if (changes.Placements.Count > 0 && !RefreshPlacements(changes))
             return false;
 
@@ -2039,7 +2043,11 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 _selectionProperties.Refresh();
         }
 
-        _preview.RefreshContent(changes.Tiles.Count > 0, changes.Placements.Count > 0);
+        bool boundsChanged = changes.PlacementBoundsChanged;
+
+        if (changes.Tiles.Count > 0 || boundsChanged)
+            _preview.RefreshContent(changes.Tiles.Count > 0, boundsChanged);
+
         UpdateValidation();
         return true;
     }
@@ -2092,13 +2100,15 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             if (changes is null || IsDisposed || Disposing)
                 return;
 
-            bool reload = !ReferenceEquals(_displayedDefinition, Definition) || _displayedSources != Document.PreviewRevision;
-
-            if (!reload && !changes.Rebuild && RefreshEdits(changes))
-                return;
-
-            if (reload && !ReloadSourcesPreservingSelection())
-                return;
+            switch (changes.RefreshFor(ReferenceEquals(_displayedDefinition, Definition), _displayedSources == Document.PreviewRevision))
+            {
+                case SceneRefresh.None:
+                    return;
+                case SceneRefresh.Incremental when RefreshEdits(changes):
+                    return;
+                case SceneRefresh.Sources when !ReloadSourcesPreservingSelection():
+                    return;
+            }
 
             if (_selectedLayer is null || !Definition.Layers.Contains(_selectedLayer))
             {

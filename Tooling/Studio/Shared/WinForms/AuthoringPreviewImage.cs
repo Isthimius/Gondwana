@@ -52,7 +52,6 @@ public static class AuthoringPreviewImage
 
     private static Bitmap Convert(SKBitmap decoded, TilesheetDefinition? definition)
     {
-
         // Format32bppArgb stores straight-alpha BGRA on Windows. Copy into the final
         // owner directly and release the Skia view before unlocking the GDI memory.
         var info = new SKImageInfo(decoded.Width, decoded.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
