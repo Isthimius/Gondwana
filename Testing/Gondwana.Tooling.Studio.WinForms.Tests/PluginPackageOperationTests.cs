@@ -480,6 +480,36 @@ public sealed partial class PluginPackageTests
     }
 
     [Fact]
+    public void ExtendedDependencyPathsKeepTheSamePackageAndLinkBoundaries()
+    {
+        static string Extended(string path) => path.StartsWith(@"\\", StringComparison.Ordinal)
+            ? @"\\?\UNC\" + path[2..]
+            : @"\\?\" + path;
+
+        var package = Path.Combine(_root, "package");
+        var nested = Path.Combine(package, new string('a', 100), new string('b', 100));
+        Directory.CreateDirectory(nested);
+        var dependency = Path.Combine(nested, "PrivateHelper.dll");
+        File.WriteAllText(dependency, "inside");
+        Assert.True(dependency.Length > 260);
+        Assert.Equal(dependency, PluginPackagePaths.RequireContained(package, Extended(dependency)));
+        Assert.Equal(dependency, PluginPackagePaths.RequireContained(Extended(package), dependency));
+
+        var outside = Path.Combine(_root, "package-other");
+        Directory.CreateDirectory(outside);
+        var external = Path.Combine(outside, "PrivateHelper.dll");
+        File.WriteAllText(external, "outside");
+        Assert.Throws<InvalidDataException>(() => PluginPackagePaths.RequireContained(package, Extended(external)));
+        var traversal = Path.Combine(package, "..", "package-other", "PrivateHelper.dll");
+        Assert.Throws<InvalidDataException>(() => PluginPackagePaths.RequireContained(package, Extended(traversal)));
+
+        var link = Path.Combine(package, "link");
+        CreateDirectoryLink(link, outside);
+        var linked = Path.Combine(link, "PrivateHelper.dll");
+        Assert.Throws<InvalidDataException>(() => PluginPackagePaths.RequireContained(package, Extended(linked)));
+    }
+
+    [Fact]
     public void DirectoryLinksAreRejectedWithoutFollowingThem()
     {
         var source = SourcePackage();
