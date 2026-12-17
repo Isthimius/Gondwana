@@ -39,6 +39,11 @@ public sealed class StudioDocument : IDisposable
         new(DocumentLocationComparer.Instance);
 
     /// <summary>Returns the last accepted loose file version for external conflict detection.</summary>
+    /// <remarks>
+    /// File-backed plugins should capture the version on open, verify the bytes read, and publish the installed
+    /// version on each successful save. Omitting this callback opts out of Studio's external change notifications.
+    /// Monitoring does not authorize writes. The <see cref="Save"/> callback owns conflict protection.
+    /// </remarks>
     public Func<DocumentSourceVersion?>? SourceVersion { get; init; }
     internal Func<string>? BaseDirectory { get; init; }
     internal Func<string>? SourceSignature { get; init; }
@@ -96,7 +101,12 @@ public sealed class StudioDocument : IDisposable
     public required Func<IReadOnlyList<string>> Validate { get; init; }
 
     /// <summary>Writes to the absolute destination. The second argument indicates approval to save invalid content.</summary>
-    /// <remarks>On success, adopt the destination and saved checkpoint before returning. Throw on failure.</remarks>
+    /// <remarks>
+    /// Stage the write and use <see cref="DocumentSourceSave.Save"/> or equivalent protection to verify the
+    /// accepted version immediately before installation. For Save As, verify the chosen destination independently.
+    /// On success, adopt the destination, installed source version and saved checkpoint before returning.
+    /// On failure, throw without advancing any of them.
+    /// </remarks>
     public required Action<string, bool> Save { get; init; }
 
     /// <summary>Stable names of the inner panes available to the host View menu.</summary>

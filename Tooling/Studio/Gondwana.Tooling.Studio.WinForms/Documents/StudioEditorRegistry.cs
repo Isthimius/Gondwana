@@ -10,7 +10,7 @@ namespace Gondwana.Tooling.Studio.WinForms.Documents;
 internal sealed class StudioEditorRegistry
 {
     private sealed record Registration(string Format, string Kind, string Label, AssetTypes Type,
-        Func<EditorOpenRequest, StudioDocument> Open);
+        Func<EditorOpenRequest, StudioDocument> Open, Func<bool>? Enabled = null);
 
     private static readonly Registration[] BuiltIns =
     [
@@ -52,7 +52,17 @@ internal sealed class StudioEditorRegistry
 
             return editor.Open(request.Directory, request.Path)
                 ?? throw new InvalidOperationException($"The plugin for '.{format}' returned no document.");
-        }));
+        }, enabled));
+    }
+
+    internal bool RemoveDisabled()
+    {
+        var disabled = _entries.Values.Where(entry => entry.Enabled?.Invoke() == false).ToArray();
+
+        foreach (var entry in disabled)
+            _entries.Remove(entry.Format);
+
+        return disabled.Length != 0;
     }
 
     internal static AssetTypes TypeFor(string format) =>

@@ -9,6 +9,7 @@ namespace Gondwana.Tooling.Studio.WinForms;
 public sealed partial class MainForm
 {
     private ToolStripMenuItem _saveAllMenuItem = null!;
+    private ToolStripDropDownButton _newToolbarButton = null!;
     private ToolStripButton _saveButton = null!;
     private ToolStripButton _saveAsButton = null!;
     private ToolStripButton _saveAllButton = null!;
@@ -50,7 +51,7 @@ public sealed partial class MainForm
 
         bar.Items.Add(new ToolStripSeparator());
 
-        var create = new ToolStripDropDownButton
+        _newToolbarButton = new ToolStripDropDownButton
         {
             Name = "New",
             AutoToolTip = false,
@@ -60,14 +61,8 @@ public sealed partial class MainForm
             AccessibleName = "New document"
         };
 
-        foreach (var (format, label) in _editors.Menu)
-        {
-            var selectedFormat = format;
-            create.DropDownItems.Add(label, null, (_, _) => TryNew(selectedFormat));
-        }
-
-        bar.Items.Add(create);
-        bar.SetGlyph(create, pixels => ToolbarGlyphs.Studio("new", pixels, ToolingAppearance.Palette));
+        bar.Items.Add(_newToolbarButton);
+        bar.SetGlyph(_newToolbarButton, pixels => ToolbarGlyphs.Studio("new", pixels, ToolingAppearance.Palette));
 
         AddButton(
             bar,

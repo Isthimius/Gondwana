@@ -65,6 +65,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     private readonly Dictionary<AssetLocation, StudioDockDocument> _paths = new(DocumentLocationComparer.Instance);
     private readonly List<StudioDockDocument> _documents = [];
     private readonly List<DockContent> _tools = [];
+    private readonly ToolStripMenuItem _newFile = new("&New");
     private readonly ToolStripMenuItem _view = new("&View");
     private readonly DockLayoutPersistence _layout;
     private readonly WorkspaceSessionController _session = new();
@@ -283,8 +284,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 _plugins.DiscoverAndLoad();
             else
                 _plugins.DiscoverAndLoad(pluginDirectory);
-
-            _plugins.RegisterEditors(_editors);
         }
 
         MainMenuStrip = BuildMenu();
@@ -299,9 +298,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (discover)
         {
             _plugins.AttachHostServices(this);
+            _plugins.RegisterEditors(_editors);
+            _plugins.DiscoveryChanged += PluginStatusChanged;
             AttachPlugins();
         }
 
+        PopulateNewDocumentMenus();
         _layout.Start();
         SetWorkingDirectory(_session.InitialWorkingDirectory(_projectFolder.Read()));
         Shown += (_, _) => StartWorkspaceLoading();
@@ -325,17 +327,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         };
 
         var file = new ToolStripMenuItem("&File");
-        var create = new ToolStripMenuItem("&New");
-        Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetNewDocumentMenuGlyph(create);
-
-        foreach (var (format, label) in _editors.Menu)
-            Add(
-                create,
-                label,
-                Keys.None,
-                () => TryNew(format));
-
-        file.DropDownItems.Add(create);
+        ToolbarGlyphs.SetNewDocumentMenuGlyph(_newFile);
+        file.DropDownItems.Add(_newFile);
 
         var openDocumentItem = Add(
             file,
@@ -937,7 +930,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     private StudioDockDocument ShowDocument(StudioDocument model, StudioDockDocument? replacing = null)
     {
-        var document = new StudioDockDocument(model, ConfirmClose);
+        var document = new StudioDockDocument(model, ConfirmClose, _output.Log);
 
         try
         {
@@ -1505,6 +1498,26 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 DockState.DockRight);
     }
 
+    private void PluginStatusChanged(object? sender, EventArgs e)
+    {
+        // A lifecycle callback can disable a plugin after it contributed editors.
+        // Keep existing tabs alive so that the user can still save their changes.
+        if (_editors.RemoveDisabled())
+            PopulateNewDocumentMenus();
+    }
+
+    private void PopulateNewDocumentMenus()
+    {
+        foreach (var menu in new ToolStripDropDownItem[] { _newFile, _newToolbarButton })
+        {
+            while (menu.DropDownItems.Count > 0)
+                menu.DropDownItems[0].Dispose();
+
+            foreach (var (format, label) in _editors.Menu)
+                menu.DropDownItems.Add(label, null, (_, _) => TryNew(format));
+        }
+    }
+
     private static void ApplyTheme(Control control) => ToolingAppearance.Apply(control);
 
     /// <summary>Closes plugin project state and disposes layout persistence, documents, tools, package resources, and the theme.</summary>
@@ -1514,6 +1527,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (disposing && !_disposed)
         {
             _disposed = true;
+            _plugins.DiscoveryChanged -= PluginStatusChanged;
             _workingDirectoryRefreshCancellation?.Cancel();
             _startupRefreshDeferral?.Dispose();
             _startupRefreshDeferral = null;
@@ -1535,7 +1549,16 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 _plugins.NotifyProjectClosed();
 
             foreach (var document in _documents.ToArray())
-                document.Dispose();
+            {
+                try
+                {
+                    document.Dispose();
+                }
+                catch (Exception error) when (document.Document.Kind == "plugin")
+                {
+                    _output.Log($"Error: [Plugin] Disposing '.{document.Document.Extension}' tab failed: {error}");
+                }
+            }
 
             foreach (var tool in _tools)
                 tool.Dispose();

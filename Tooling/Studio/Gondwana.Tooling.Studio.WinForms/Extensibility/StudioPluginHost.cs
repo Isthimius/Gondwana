@@ -26,7 +26,9 @@ public sealed class StudioPluginHost : CoreHost
         {
             try
             {
-                foreach (var editor in plugin.GetEditors())
+                // A deferred contribution can throw after yielding its first item.
+                // Materialize it before reserving any extensions for this plugin.
+                foreach (var editor in plugin.GetEditors().ToArray())
                 {
                     try
                     {

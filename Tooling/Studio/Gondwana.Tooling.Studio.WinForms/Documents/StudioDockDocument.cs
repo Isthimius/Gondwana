@@ -12,20 +12,33 @@ internal sealed class StudioDockDocument : DockContent
     internal bool CloseApproved { get; set; }
 
     private readonly Func<StudioDockDocument, Task<bool>> _confirmClose;
+    private readonly Action<string> _log;
     private bool _closePending;
-    private readonly Icon _tabIcon;
+    private readonly Icon? _tabIcon;
 
-    internal StudioDockDocument(StudioDocument document, Func<StudioDockDocument, Task<bool>> confirmClose)
+    internal StudioDockDocument(StudioDocument document, Func<StudioDockDocument, Task<bool>> confirmClose,
+        Action<string> log)
     {
         Document = document;
         Saves = new(document);
         _confirmClose = confirmClose;
-        _tabIcon = StudioFileTypeIcons.CreateDocumentIcon(document.Extension);
-        Icon = _tabIcon;
-        DockAreas = DockAreas.Document | DockAreas.Float;
-        Controls.Add(document.Editor);
-        document.Changed += DocumentChanged;
-        UpdateCaption();
+        _log = log;
+
+        try
+        {
+            _tabIcon = StudioFileTypeIcons.CreateDocumentIcon(document.Extension);
+            Icon = _tabIcon;
+            DockAreas = DockAreas.Document | DockAreas.Float;
+            Controls.Add(document.Editor);
+            document.Changed += DocumentChanged;
+            UpdateCaption();
+        }
+        catch
+        {
+            // The caller cannot dispose a tab whose first caption or parenting failed.
+            Dispose();
+            throw;
+        }
     }
 
     internal void UpdateCaption()
@@ -96,15 +109,32 @@ internal sealed class StudioDockDocument : DockContent
     /// <param name="disposing">Whether to release the managed document and controls.</param>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        try
         {
-            Document.Changed -= DocumentChanged;
-            Document.Dispose();
+            if (disposing)
+            {
+                Document.Changed -= DocumentChanged;
+                Document.Dispose();
+            }
         }
-
-        base.Dispose(disposing);
-
-        if (disposing)
-            _tabIcon.Dispose();
+        catch (Exception error) when (Document.Kind == "plugin")
+        {
+            // An editor can throw before releasing its parent. Do not invoke the
+            // same broken disposal callback again from the dock's base class.
+            Controls.Remove(Document.Editor);
+            _log($"Error: [Plugin] Closing '.{Document.Extension}' editor failed: {error}");
+        }
+        finally
+        {
+            try
+            {
+                base.Dispose(disposing);
+            }
+            finally
+            {
+                if (disposing)
+                    _tabIcon?.Dispose();
+            }
+        }
     }
 }
