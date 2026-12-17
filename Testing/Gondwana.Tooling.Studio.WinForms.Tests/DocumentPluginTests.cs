@@ -134,6 +134,33 @@ public sealed partial class CompositionTests
         return host;
     }
 
+    [Theory]
+    [InlineData("top-level")]
+    [InlineData("parent-changed")]
+    public void FailedContributionsReleaseReturnedControlsAndLeaveEditorAndLayoutUsable(string failure) => RunSta(directory =>
+    {
+        var pluginDirectory = CopyDocumentPlugin();
+        var assembly = Directory.GetFiles(pluginDirectory, "*.dll").Single();
+        File.WriteAllText(Path.ChangeExtension(assembly, ".failure"), failure);
+        using var studio = OpenPluginStudio(directory, pluginDirectory);
+        var plugin = Assert.Single(studio.PluginHost.Plugins);
+        var type = plugin.GetType();
+        var panel = Assert.IsAssignableFrom<Control>(type.GetProperty(nameof(ContractFixturePlugin.ReturnedPanel))!.GetValue(plugin));
+        var item = Assert.IsType<ToolStripMenuItem>(type.GetProperty(nameof(ContractFixturePlugin.ReturnedItem))!.GetValue(plugin));
+        Assert.True(panel.IsDisposed);
+        Assert.True(item.IsDisposed);
+        var menu = (ToolStripMenuItem)studio.MainMenuStrip!.Items["PluginsMenu"]!;
+        Assert.DoesNotContain(item, menu.DropDownItems.Cast<ToolStripItem>());
+        Assert.NotNull(menu.DropDownItems["ManagePlugins"]);
+        var document = studio.NewDocument("gvid");
+        studio.RebuildViewMenu();
+        var view = (ToolStripMenuItem)studio.MainMenuStrip.Items[1];
+        view.DropDownItems.OfType<ToolStripMenuItem>().Single(i => i.Text == "Reset application layout").PerformClick();
+        Application.DoEvents();
+        Assert.Same(document, studio.ActiveDocument);
+        Assert.DoesNotContain(studio.Workspace.Contents.OfType<DockContent>(), pane => pane.Text == plugin.Name);
+    });
+
     [Fact]
     public void DocumentPluginUsesTheNormalTabSavePaneAndSessionLifecycle() => RunSta(directory =>
     {

@@ -61,16 +61,30 @@ public sealed class StudioPluginHost : CoreHost
         {
             try
             {
+                var name = plugin.Name;
                 var panel = plugin.CreatePanel();
 
-                if (panel is not null)
-                    result.Add(
-                        ($"plugin.{plugin.GetType().Assembly.GetName().Name}.{plugin.GetType().FullName}.{plugin.Name}",
-                            plugin.Name, panel));
+                if (panel is not { IsDisposed: false, Parent: null } || result.Any(entry => ReferenceEquals(entry.Item3, panel)))
+                    continue;
+
+                if (panel is Form { TopLevel: true } form)
+                {
+                    Log($"[Plugin] Rejected top-level form from '{plugin.GetType().FullName}'. A dock pane requires a child control.");
+
+                    // Existing windows can belong to another owner. Only retire a fresh, unowned return.
+                    if (form.Owner is null && !form.Visible)
+                        form.Dispose();
+
+                    continue;
+                }
+
+                result.Add(
+                    ($"plugin.{plugin.GetType().Assembly.GetName().Name}.{plugin.GetType().FullName}.{name}",
+                        name, panel));
             }
             catch (Exception ex)
             {
-                Log($"[Plugin] CreatePanel threw for '{plugin.Name}': {ex.Message}");
+                Log($"[Plugin] CreatePanel threw for '{plugin.GetType().FullName}': {ex.Message}");
             }
         }
 
@@ -90,12 +104,12 @@ public sealed class StudioPluginHost : CoreHost
             {
                 var item = plugin.CreateMenuItem();
 
-                if (item is not null)
+                if (item is { IsDisposed: false, Owner: null } && !result.Any(existing => ReferenceEquals(existing, item)))
                     result.Add(item);
             }
             catch (Exception ex)
             {
-                Log($"[Plugin] CreateMenuItem threw for '{plugin.Name}': {ex.Message}");
+                Log($"[Plugin] CreateMenuItem threw for '{plugin.GetType().FullName}': {ex.Message}");
             }
         }
 

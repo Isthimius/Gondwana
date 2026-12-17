@@ -82,6 +82,18 @@ public sealed class PluginHostTests
 /// </summary>
 public sealed partial class ContractFixturePlugin : WinPlugin
 {
+    // Each host loads a distinct copy. Keep failure injection local to that copy.
+    private readonly string? _failure = ReadFailure();
+
+    private static string? ReadFailure()
+    {
+        var path = Path.ChangeExtension(typeof(ContractFixturePlugin).Assembly.Location, ".failure");
+        return File.Exists(path) ? File.ReadAllText(path) : null;
+    }
+
+    public Control? ReturnedPanel { get; private set; }
+    public ToolStripMenuItem? ReturnedItem { get; private set; }
+
     /// <summary>
     /// Gets the name.
     /// </summary>
@@ -119,17 +131,53 @@ public sealed partial class ContractFixturePlugin : WinPlugin
     /// Creates the plugin's dockable user interface.
     /// </summary>
     /// <returns>The resulting control, or <see langword="null"/> when unavailable.</returns>
-    public Control? CreatePanel() => ProjectPath == "throw-contribution"
-        ? throw new InvalidOperationException("Expected panel failure")
-        : null;
+    public Control? CreatePanel()
+    {
+        if (ProjectPath == "throw-contribution")
+            throw new InvalidOperationException("Expected panel failure");
+
+        if (_failure is null)
+            return null;
+
+        if (_failure == "top-level")
+            ReturnedPanel = new Form();
+        else
+        {
+            var panel = new Panel();
+            panel.ParentChanged += (_, _) =>
+            {
+                if (panel.Parent is not null)
+                    throw new InvalidOperationException("Cannot attach this panel");
+            };
+
+            ReturnedPanel = panel;
+        }
+
+        return ReturnedPanel;
+    }
 
     /// <summary>
     /// Creates the menu item that opens the plugin panel.
     /// </summary>
     /// <returns>The resulting tool strip menu item, or <see langword="null"/> when unavailable.</returns>
-    public ToolStripMenuItem? CreateMenuItem() => ProjectPath == "throw-contribution"
-        ? throw new InvalidOperationException("Expected menu failure")
-        : null;
+    public ToolStripMenuItem? CreateMenuItem()
+    {
+        if (ProjectPath == "throw-contribution")
+            throw new InvalidOperationException("Expected menu failure");
+
+        if (_failure is null)
+            return null;
+
+        var item = new ToolStripMenuItem("Rejected");
+        item.OwnerChanged += (_, _) =>
+        {
+            if (item.Owner is not null)
+                throw new InvalidOperationException("Cannot attach this item");
+        };
+
+        ReturnedItem = item;
+        return item;
+    }
 }
 
 /// <summary>

@@ -9,8 +9,9 @@ namespace Gondwana.Tooling.Studio.Core.Extensibility;
 /// Platform-specific subclasses extend this class to provide UI panel and
 /// menu-item contributions.
 /// </summary>
-public class StudioPluginHost
+public class StudioPluginHost : IDisposable
 {
+    private bool _disposed;
     private readonly List<LoadedPlugin> _plugins = [];
     private readonly Action<string> _log;
     private readonly Assembly[] _sharedContracts;
@@ -92,6 +93,7 @@ public class StudioPluginHost
     /// </remarks>
     public void DiscoverAndLoad(string pluginDir)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginDir);
         pluginDir = Path.GetFullPath(pluginDir);
 
@@ -314,6 +316,36 @@ public class StudioPluginHost
     /// <param name="message">The complete diagnostic text to pass to the callback.</param>
     protected void Log(string message) => _log(message);
 
+    /// <summary>Releases constructed plugins in reverse registration order, including disabled instances.</summary>
+    /// <remarks>Close the project and dispose contributions first. This does not unload plugin assemblies.</remarks>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        DiscoveryChanged = null;
+        var loaded = _plugins.ToArray();
+        _plugins.Clear();
+
+        for (int i = loaded.Length - 1; i >= 0; i--)
+            Release(loaded[i].Instance);
+
+        GC.SuppressFinalize(this);
+    }
+
+    private void Release(IStudioPlugin plugin)
+    {
+        try
+        {
+            (plugin as IDisposable)?.Dispose();
+        }
+        catch (Exception error)
+        {
+            _log($"[Plugin] Dispose threw for '{plugin.GetType().FullName}': {error.Message}");
+        }
+    }
+
     /// <summary>Excludes a plugin from future enabled-plugin queries and logs the reason without unloading or disposing it.</summary>
     /// <param name="plugin">The loaded-plugin record to mark disabled.</param>
     /// <param name="reason">Failure details included in the log message alongside the plugin name.</param>
@@ -390,16 +422,22 @@ public class StudioPluginHost
                         continue;
                     }
 
+                    IStudioPlugin? pending = null;
+
                     try
                     {
-                        var plugin = (IStudioPlugin)Activator.CreateInstance(type)!;
-                        var name = plugin.Name;
-                        _plugins.Add(new LoadedPlugin(plugin, loadContext, dllPath));
+                        pending = (IStudioPlugin)Activator.CreateInstance(type)!;
+                        var name = pending.Name;
                         row = row with { DisplayName = row.DisplayName ?? name };
                         _log($"[Plugin] Loaded '{name}' from {Path.GetFileName(dllPath)}");
+                        _plugins.Add(new LoadedPlugin(pending, loadContext, dllPath));
+                        pending = null;
                     }
                     catch (Exception ex)
                     {
+                        if (pending is not null)
+                            Release(pending);
+
                         row = row with
                         {
                             Status = PluginLoadStatus.FailedToLoad,

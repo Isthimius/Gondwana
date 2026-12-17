@@ -66,6 +66,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     private readonly StudioDocumentIndex _paths = new();
     private readonly List<StudioDockDocument> _documents = [];
     private readonly List<DockContent> _tools = [];
+    private readonly List<ToolStripMenuItem> _pluginItems = [];
     private readonly ToolStripMenuItem _newFile = new("&New");
     private readonly ToolStripMenuItem _view = new("&View");
     private readonly DockLayoutPersistence _layout;
@@ -1425,12 +1426,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             HideOnClose = true
         };
 
-        control.Dock = DockStyle.Fill;
-        ApplyTheme(control);
-
-        tool.Controls.Add(control);
-        _tools.Add(tool);
-
         void Place()
         {
             tool.Show(Workspace, state);
@@ -1439,10 +1434,24 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 tool.Hide();
         }
 
-        _layout.Register(tool, Place);
-        Place();
+        try
+        {
+            control.Dock = DockStyle.Fill;
+            ApplyTheme(control);
+            tool.Controls.Add(control);
 
-        return tool;
+            // A contributed control can throw while being parented or shown. Only
+            // a successfully hosted pane may participate in subsequent layout resets.
+            Place();
+            _layout.Register(tool, Place);
+            _tools.Add(tool);
+            return tool;
+        }
+        catch
+        {
+            tool.Dispose();
+            throw;
+        }
     }
 
     private void AttachPlugins()
@@ -1450,14 +1459,59 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         var menu = (ToolStripMenuItem)MainMenuStrip!.Items["PluginsMenu"]!;
 
         foreach (var item in _plugins.GetPluginMenuItems())
-            menu.DropDownItems.Add(item);
+        {
+            try
+            {
+                menu.DropDownItems.Add(item);
+                _pluginItems.Add(item);
+            }
+            catch (Exception error)
+            {
+                _output.Log($"Error: [Plugin] Attaching menu item failed: {error}");
+                ReleasePluginItem(item);
+            }
+        }
 
         foreach (var (id, name, control) in _plugins.GetPersistentPluginPanels())
-            AddTool(
-                id,
-                name,
-                control,
-                DockState.DockRight);
+        {
+            try
+            {
+                AddTool(id, name, control, DockState.DockRight);
+            }
+            catch (Exception error)
+            {
+                _output.Log($"Error: [Plugin] Attaching panel '{id}' failed: {error}");
+
+                if (!control.IsDisposed)
+                    ReleaseContribution(control);
+            }
+        }
+    }
+
+    private void ReleasePluginItem(ToolStripMenuItem item)
+    {
+        try
+        {
+            item.Owner?.Items.Remove(item);
+        }
+        catch (Exception error)
+        {
+            _output.Log($"Error: [Plugin] Detaching menu item failed: {error}");
+        }
+
+        ReleaseContribution(item);
+    }
+
+    private void ReleaseContribution(IDisposable contribution)
+    {
+        try
+        {
+            contribution.Dispose();
+        }
+        catch (Exception error)
+        {
+            _output.Log($"Error: [Plugin] Disposing '{contribution.GetType().FullName}' failed: {error}");
+        }
     }
 
     private void PluginStatusChanged(object? sender, EventArgs e)
@@ -1522,10 +1576,21 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 }
             }
 
-            foreach (var tool in _tools)
-                tool.Dispose();
+            foreach (var item in _pluginItems)
+                ReleasePluginItem(item);
+
+            _pluginItems.Clear();
+
+            foreach (var tool in _tools.AsEnumerable().Reverse())
+            {
+                if (tool is PersistentDockContent pane && pane.PersistenceId.StartsWith("plugin.", StringComparison.Ordinal))
+                    ReleaseContribution(tool);
+                else
+                    tool.Dispose();
+            }
 
             _tools.Clear();
+            _plugins.Dispose();
             _packages.Dispose();
         }
 
@@ -1536,10 +1601,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
-        (!_cliMutation && !_commandConsole.ContainsFocus && UndoRedoMenu.TryShortcut(
-            this,
-            keyData,
-            ActiveHistory,
-            CommitActiveHistoryEdits,
-            ActiveDocument?.Document.Editor as IPendingEditUndo)) || base.ProcessCmdKey(ref msg, keyData);
+        (!_cliMutation && !_commandConsole.ContainsFocus && _undoRedo?.TryShortcut(this, keyData) == true) ||
+        base.ProcessCmdKey(ref msg, keyData);
 }

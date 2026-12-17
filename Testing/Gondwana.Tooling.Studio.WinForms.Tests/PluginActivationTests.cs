@@ -7,6 +7,48 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 public sealed partial class PluginPackageTests
 {
     [Fact]
+    public void ConstructedPluginsRetireOnceEvenAfterNameActivationAndDisposalFailures()
+    {
+        string marker = Path.Combine(_root, "released.txt");
+        string file = JsonSerializer.Serialize(marker);
+        var messages = new List<string>();
+        Package("one", "sample.one", source: Source("First"));
+        Package("two", "sample.two", source: Source("BrokenName"));
+        Package("three", "sample.three", source: Source("Last"));
+        var host = new Host(messages.Add);
+        host.DiscoverAndLoad(_root);
+        Assert.Equal(2, host.Plugins.Count);
+        Assert.Equal("BrokenName;", File.ReadAllText(marker));
+        host.NotifyProjectOpened("throw");
+        Assert.Empty(host.Plugins);
+        host.Dispose();
+        host.Dispose();
+        Assert.Equal("BrokenName;Last;First;", File.ReadAllText(marker));
+        Assert.Contains(messages, line => line.Contains("dispose failure"));
+        Assert.Throws<ObjectDisposedException>(() => host.DiscoverAndLoad(_root));
+
+        string Source(string type) => $$"""
+            public sealed class {{type}} : Gondwana.Tooling.Studio.Core.Extensibility.IStudioPlugin, System.IDisposable
+            {
+                public string Name => {{(type == "BrokenName" ? "throw new System.InvalidOperationException()" : JsonSerializer.Serialize(type))}};
+
+                public void OnProjectOpened(string path)
+                {
+                    throw new System.InvalidOperationException();
+                }
+
+                public void OnProjectClosed() { }
+
+                public void Dispose()
+                {
+                    System.IO.File.AppendAllText({{file}}, "{{type}};");
+                    {{(type == "Last" ? "throw new System.InvalidOperationException(\"dispose failure\");" : "")}}
+                }
+            }
+            """;
+    }
+
+    [Fact]
     public void DisabledPackageHasMetadataButNoConstructorsOrLifecycle()
     {
         var marker = Path.Combine(_root, "constructed.txt");
