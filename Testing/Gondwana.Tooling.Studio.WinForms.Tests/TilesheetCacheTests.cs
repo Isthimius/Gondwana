@@ -105,15 +105,7 @@ public sealed class TilesheetCacheTests : IDisposable
     [Fact]
     public void CredentialDialogCannotReinstallAPackageAfterTheHostClearedIt()
     {
-        string archive = Path.Combine(_folder.FullName, "protected.gaf");
-
-        using (var package = AssetsFile.LoadOrCreate(archive, "secret", encrypt: true, register: false))
-        {
-            using var image = new MemoryStream(Pixels(Color.Green));
-            package.Add(AssetTypes.Image, "atlas.bmp", image);
-            package.Save();
-        }
-
+        string archive = ProtectedArchive();
         using var catalog = new AssetPackageCatalog();
         catalog.PasswordProvider = _ =>
         {
@@ -125,6 +117,37 @@ public sealed class TilesheetCacheTests : IDisposable
         catalog.PasswordProvider = _ => "secret";
         Assert.Single(catalog.GetImages(archive));
         Assert.Equal("secret", catalog.CachedPassword(archive));
+    }
+
+    [Fact]
+    public void SuccessfulAuthenticationRetiresANestedFailedAttempt()
+    {
+        string archive = ProtectedArchive();
+        using var catalog = new AssetPackageCatalog();
+        int prompts = 0;
+        catalog.PasswordProvider = _ =>
+        {
+            if (++prompts > 1)
+                return null;
+
+            Assert.Throws<InvalidDataException>(() => catalog.GetImages(archive));
+            return "secret";
+        };
+
+        Assert.Single(catalog.GetImages(archive));
+        Assert.Single(catalog.GetImages(archive));
+        Assert.Equal(2, prompts);
+        Assert.Equal("secret", catalog.CachedPassword(archive));
+    }
+
+    private string ProtectedArchive()
+    {
+        string archive = Path.Combine(_folder.FullName, "protected.gaf");
+        using var package = AssetsFile.LoadOrCreate(archive, "secret", encrypt: true, register: false);
+        using var image = new MemoryStream(Pixels(Color.Green));
+        package.Add(AssetTypes.Image, "atlas.bmp", image);
+        package.Save();
+        return archive;
     }
 
     [Fact]

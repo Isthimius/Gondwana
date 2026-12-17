@@ -311,6 +311,9 @@ public sealed class AssetPackageCatalog : IDisposable
                     ex);
             }
 
+            // A nested request may have failed while the outer dialog remained
+            // open. Publish only the successful result to subsequent readers.
+            _failures.Remove(fullPath);
             _packages.Add(fullPath, package);
             PasswordAccepted?.Invoke(fullPath, password);
             return _packages.GetValueOrDefault(fullPath)
