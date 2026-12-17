@@ -159,6 +159,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         PropertySort = PropertySort.Categorized
     };
 
+    private readonly DefinitionSelectionBar<SceneDefinition> _definitionBar;
     private readonly ValidationTextBox _validation = new();
 
     private readonly NumericUpDown _tileX = new() { Minimum = 0, Width = 64 };
@@ -325,7 +326,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         RecoverLegacyLooseSources();
         Document.Changed += DocumentChanged;
 
-        var definitionBar = new DefinitionSelectionBar<SceneDefinition>(
+        _definitionBar = new DefinitionSelectionBar<SceneDefinition>(
             () => Document.Definitions,
             () => Document.SelectedDefinition,
             definition => definition.ID,
@@ -338,16 +339,16 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             "gscn",
             (path, select) => Document.ImportDefinitions(path, select));
 
-        definitionBar.UseModalRenameAfterSelector();
-        Controls.Add(definitionBar);
+        _definitionBar.UseModalRenameAfterSelector();
+        Controls.Add(_definitionBar);
         void RefreshMembers(object? sender, EventArgs args)
         {
             if (args is not SceneChanges { Rebuild: false })
-                definitionBar.RefreshMembers(sender, args);
+                _definitionBar.RefreshMembers(sender, args);
         }
 
         Document.Changed += RefreshMembers;
-        definitionBar.Disposed += (_, _) => Document.Changed -= RefreshMembers;
+        _definitionBar.Disposed += (_, _) => Document.Changed -= RefreshMembers;
         NavigationSizing.Attach(_structure);
         ToolingAppearance.Apply(this);
         RefreshView();
@@ -523,12 +524,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     public bool CommitEdits()
     {
         _preview.CancelGesture();
-        _validation.Focus();
-
-        return !_sceneProperties.ContainsFocus &&
-               !_layerProperties.ContainsFocus &&
-               !_selectionProperties.ContainsFocus &&
-               ValidateChildren();
+        return _definitionBar.CommitProperties(this, _validation, _sceneProperties, _layerProperties, _selectionProperties);
     }
 
     /// <summary>

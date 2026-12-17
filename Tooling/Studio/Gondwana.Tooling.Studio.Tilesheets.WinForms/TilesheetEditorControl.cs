@@ -77,6 +77,7 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
     private readonly NumericUpDown _row = new() { Width = 80 };
     private readonly Label _gridSize = new() { AutoSize = true, Anchor = AnchorStyles.Left };
 
+    private readonly DefinitionSelectionBar<TilesheetDefinition> _definitionBar;
     private readonly ValidationTextBox _validation = new()
     {
         ScrollBars = RichTextBoxScrollBars.Both,
@@ -228,7 +229,7 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
         _workspace.Place(preview, () => preview.Show(image.Pane, DockAlignment.Bottom, .4));
         _workspace.InitializeLayout();
 
-        var definitionBar = new DefinitionSelectionBar<TilesheetDefinition>(
+        _definitionBar = new DefinitionSelectionBar<TilesheetDefinition>(
             () => Document.Definitions,
             () => Document.SelectedDefinition,
             definition => definition.Name,
@@ -241,10 +242,10 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
             "gts",
             (path, select) => Document.ImportDefinitions(path, select));
 
-        definitionBar.UseModalRenameAfterSelector();
-        definitionBar.Items.Insert(3, new ToolStripLabel("Region"));
-        definitionBar.Items.Insert(4, _toolbarRegions);
-        definitionBar.SetLogicalWidth(_toolbarRegions, 180);
+        _definitionBar.UseModalRenameAfterSelector();
+        _definitionBar.Items.Insert(3, new ToolStripLabel("Region"));
+        _definitionBar.Items.Insert(4, _toolbarRegions);
+        _definitionBar.SetLogicalWidth(_toolbarRegions, 180);
 
         var renameRegion = new ToolStripButton
         {
@@ -259,17 +260,17 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
 
         renameRegion.Click += (_, _) => RenameSelectedRegion();
         _renameRegionButton = renameRegion;
-        definitionBar.Items.Insert(5, renameRegion);
+        _definitionBar.Items.Insert(5, renameRegion);
 
-        definitionBar.SetGlyph(
+        _definitionBar.SetGlyph(
             renameRegion,
             pixels =>
                 ToolbarGlyphs.Definition(ToolbarGlyphs.DefinitionCommand.Rename, pixels, ToolingAppearance.Palette));
 
-        Controls.Add(definitionBar);
+        Controls.Add(_definitionBar);
 
-        Document.Changed += definitionBar.RefreshMembers;
-        definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
+        Document.Changed += _definitionBar.RefreshMembers;
+        _definitionBar.Disposed += (_, _) => Document.Changed -= _definitionBar.RefreshMembers;
 
         ToolingAppearance.Apply(this);
         regionTools.ShowItemToolTips = true;
@@ -906,10 +907,7 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
     /// <returns><see langword="true"/> if control validation succeeds and the property editor releases focus; otherwise, <see langword="false"/>.</returns>
     public bool CommitEdits()
     {
-        _validation.Focus();
-
-        return !_definitionProperties.ContainsFocus && !_regionProperties.ContainsFocus &&
-               !_frameProperties.ContainsFocus && ValidateChildren();
+        return _definitionBar.CommitProperties(this, _validation, _definitionProperties, _regionProperties, _frameProperties);
     }
 
     /// <inheritdoc/>

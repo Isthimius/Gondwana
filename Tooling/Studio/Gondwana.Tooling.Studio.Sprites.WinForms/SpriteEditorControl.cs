@@ -52,6 +52,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     private readonly PropertyGrid _properties = new()
     { Dock = DockStyle.Fill, PropertySort = PropertySort.Categorized };
 
+    private readonly DefinitionSelectionBar<SpriteDefinition> _definitionBar;
     private readonly ValidationTextBox _validation = new();
 
     private readonly SpritePreviewControl _preview = new();
@@ -123,7 +124,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
         RememberDisplayedSources();
         RefreshSelection();
 
-        var definitionBar = new DefinitionSelectionBar<SpriteDefinition>(
+        _definitionBar = new DefinitionSelectionBar<SpriteDefinition>(
             () => Document.Definitions,
             () => Document.SelectedDefinition,
             definition => definition.Key,
@@ -136,10 +137,10 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
             "gspr",
             (path, select) => Document.ImportDefinitions(path, select));
 
-        definitionBar.UseModalRenameAfterSelector();
-        Controls.Add(definitionBar);
-        Document.Changed += definitionBar.RefreshMembers;
-        definitionBar.Disposed += (_, _) => Document.Changed -= definitionBar.RefreshMembers;
+        _definitionBar.UseModalRenameAfterSelector();
+        Controls.Add(_definitionBar);
+        Document.Changed += _definitionBar.RefreshMembers;
+        _definitionBar.Disposed += (_, _) => Document.Changed -= _definitionBar.RefreshMembers;
         ToolingAppearance.Apply(this);
     }
 
@@ -476,8 +477,7 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     /// <returns><see langword="true"/> if control validation succeeds and the property editor releases focus; otherwise, <see langword="false"/>.</returns>
     public bool CommitEdits()
     {
-        _validation.Focus();
-        return !_properties.ContainsFocus && ValidateChildren();
+        return _definitionBar.CommitProperties(this, _validation, _properties);
     }
 
     /// <summary>Validates the document and refreshes the diagnostics pane.</summary>
