@@ -11,6 +11,24 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 public sealed partial class CompositionTests
 {
     [Fact]
+    public void MemberNavigationReportsWhetherTheEditorAcceptedTheSwitch()
+    {
+        var flow = PreviewAnimation("animation.gaf");
+        var jump = PreviewAnimation("animation.gaf");
+        jump.Key = "water.jump";
+        var members = new[] { flow, jump };
+        var current = flow;
+
+        Assert.False(BuiltInEditors.Select(AssetTypes.AnimationDefinition, jump.Key, members,
+            cycle => cycle.Key, requested => Assert.Same(jump, requested), () => current));
+        Assert.Same(flow, current);
+
+        Assert.True(BuiltInEditors.Select(AssetTypes.AnimationDefinition, jump.Key, members,
+            cycle => cycle.Key, requested => current = requested, () => current));
+        Assert.Same(jump, current);
+    }
+
+    [Fact]
     public void PackedMemberNavigationSavesTheFrameOnTheSelectedCycleOnly() => RunSta(root =>
     {
         const string name = "animation.gaf";

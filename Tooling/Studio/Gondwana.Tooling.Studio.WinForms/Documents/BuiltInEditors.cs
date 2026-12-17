@@ -24,8 +24,8 @@ internal sealed record EditorOpenRequest(
 /// <summary>All first-party model, view and lifetime decisions are made when binding the open document.</summary>
 internal static class BuiltInEditors
 {
-    private static bool Select<T>(AssetTypes type, string identity, IReadOnlyList<T> members,
-        Func<T, string> key, Action<T> select)
+    internal static bool Select<T>(AssetTypes type, string identity, IReadOnlyList<T> members,
+        Func<T, string> key, Action<T> select, Func<T> current) where T : class
     {
         var matches = members.Where(x => DefinitionReferenceQuery.MembersEqual(type, key(x), identity)).Take(2).ToArray();
 
@@ -33,7 +33,9 @@ internal static class BuiltInEditors
             return false;
 
         select(matches[0]);
-        return true;
+
+        // Focused property validation can veto the switch without throwing.
+        return ReferenceEquals(current(), matches[0]);
     }
 
     private static StudioDocument Bind<T, TEditor>(IDefinitionDocument<T> model, TEditor editor,
@@ -50,7 +52,7 @@ internal static class BuiltInEditors
             SourceSignature = model.SourceReferenceSignature,
             BaseDirectory = () => model.BaseDirectory,
             CurrentMember = () => key(model.Definition),
-            ActivateMember = identity => Select(type, identity, model.Definitions, key, editor.SelectDefinition),
+            ActivateMember = identity => Select(type, identity, model.Definitions, key, editor.SelectDefinition, () => model.Definition),
             ReloadPreviews = editor.ReloadPreviews,
             Path = () => model.FilePath,
             PackedLocation = () => model.PackedLocation,
