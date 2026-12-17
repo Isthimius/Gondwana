@@ -576,7 +576,7 @@ public sealed partial class SceneEditorControl
         {
             var cached = FindAnimation(animation.Key);
 
-            if (cached is null || cached.Diagnostics.Count != 0 ||
+            if (cached is null || cached.Diagnostics.Count != 0 || cached.Tilesheets.Any(sheet => !sheet.IsCurrent(_packages)) ||
                 AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached.Definition] }) !=
                 AnimationDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [animation] }))
                 return new SceneAnimationSource(resource, animation, _packages);
@@ -586,7 +586,7 @@ public sealed partial class SceneEditorControl
         {
             var cached = FindTilesheet(sheet.Name);
 
-            if (cached?.Image is null ||
+            if (cached is null || !cached.IsCurrent(_packages) ||
                 TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [cached.Definition] }) !=
                 TilesheetDefinitionSerializer.Instance.ToDocumentJson(new() { Definitions = [sheet] }))
                 return new SceneTilesheetSource(resource, sheet, _packages);
@@ -597,10 +597,15 @@ public sealed partial class SceneEditorControl
 
     private void InstallDropPreview(IDisposable? preview)
     {
+        if (preview is null)
+            return;
+
         _restoringSourceSelection = true;
 
         try
         {
+            DetachSceneArtwork();
+
             if (preview is SceneTilesheetSource sheet)
             {
                 var cached = FindTilesheet(sheet.Definition.Name);
@@ -612,6 +617,9 @@ public sealed partial class SceneEditorControl
 
                 if (cached is not null)
                 {
+                    if (_sourceTree.SelectedNode?.Tag is RegionTag region && ReferenceEquals(region.Source, cached))
+                        _sourceBrowser.ShowRegion(null);
+
                     _tilesheetSources.Remove(cached);
 
                     var oldNode = _sourceTree.Nodes.Cast<TreeNode>()
@@ -670,6 +678,10 @@ public sealed partial class SceneEditorControl
         {
             _restoringSourceSelection = false;
             UpdatePaintSourceLabel();
+
+            // Even a tile-only transaction can install different pixels at the same address.
+            // Merge the physical replacement into the same completion as history replay.
+            QueueEditCompletion(EventArgs.Empty);
         }
     }
 

@@ -88,6 +88,19 @@ public sealed partial class SceneEditorTests
             document.History.Redo();
             Check(count - 1);
             Assert.Equal(7, Visuals()[^1].Sprite.NudgeX);
+
+            // A property-grid move should retain the visual even when overrides already exist.
+            visuals = Visuals().ToArray();
+            properties.Position = new(5, 6);
+            Check(count);
+            Assert.Contains("(5, 6)", selected.Text);
+            document.History.Undo();
+            Check(count);
+            Assert.Contains("(3, 4)", selected.Text);
+            document.History.Redo();
+            Check(count);
+            Assert.Equal(new PointF(5, 6), properties.Position);
+            Assert.Equal(7, properties.NudgeX);
         });
 
     [Fact]

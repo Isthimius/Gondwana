@@ -51,6 +51,7 @@ public sealed partial class SceneEditorControl
 
     private void ClearSelectionImages()
     {
+        _selectionPreview.ClearSourceFrame();
         _selectionImage?.Dispose();
         _selectionImage = null;
 

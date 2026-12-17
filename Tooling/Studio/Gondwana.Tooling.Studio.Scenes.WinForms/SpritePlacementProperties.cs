@@ -165,7 +165,12 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             if (!float.IsFinite(value.X) || !float.IsFinite(value.Y))
                 throw new ArgumentOutOfRangeException(nameof(value), "Sprite position must be finite.");
 
-            Mutate(next => next.Position = value);
+            Mutate(next =>
+            {
+                next.Position = value;
+                // Preserve the override instance so history reports a position-only move, just like a drag.
+                next.Overrides = _placement.Overrides;
+            });
         }
     }
 

@@ -60,7 +60,6 @@ public sealed partial class SceneEditorControl
     private Func<IReadOnlyList<ISceneSpriteOwner>>? _getSpriteOwners;
     private List<SceneSpriteVisual> _spriteVisuals = [];
     private SceneSpriteVisual? _selectedSprite;
-    private SceneSpriteVisual? _spriteSelection;
     private (SceneSpriteVisual Visual, LayerPlacementGeometry Geometry)? _spriteMove;
     private PlacementGesture? _spriteDrop;
     private SceneDefinition? _spriteScene;
@@ -71,6 +70,7 @@ public sealed partial class SceneEditorControl
     private string[] _neighborFiles = [];
     private readonly Dictionary<AssetTypes, List<ResourceAddress>> _neighborArtwork = [];
     private bool _refreshSpritesPending;
+    private bool _refreshingSpriteVisuals;
 
     /// <summary>Supplies live GSPR editing sessions from the host's own document registry.</summary>
     public void SetSpriteOwners(Func<IReadOnlyList<ISceneSpriteOwner>> getOwners)
@@ -93,8 +93,15 @@ public sealed partial class SceneEditorControl
 
         _refreshSpritesPending = true;
 
+        if (_refreshingSpriteVisuals)
+            return;
+
         BeginInvoke(() =>
         {
+            // A synchronous reload may have completed the pending refresh.
+            if (!_refreshSpritesPending)
+                return;
+
             _refreshSpritesPending = false;
 
             if (!IsDisposed && !Disposing && Visible)
@@ -326,6 +333,36 @@ public sealed partial class SceneEditorControl
 
     private void RefreshSpriteVisuals()
     {
+        // A password dialog can pump a queued edit or another sprite refresh. Finish reading
+        // the current dependencies before a second pass can retire their artwork.
+        if (_refreshingSpriteVisuals)
+        {
+            _refreshSpritesPending = true;
+            return;
+        }
+
+        _refreshSpritesPending = false;
+        _refreshingSpriteVisuals = true;
+
+        try
+        {
+            BindSpriteVisuals();
+        }
+        finally
+        {
+            _refreshingSpriteVisuals = false;
+            PostEditCompletion();
+
+            if (_refreshSpritesPending)
+            {
+                _refreshSpritesPending = false;
+                InvalidateSpriteOwners();
+            }
+        }
+    }
+
+    private void BindSpriteVisuals()
+    {
         var owners = LiveOwners();
         var root = Document.BaseDirectory;
 
@@ -346,7 +383,6 @@ public sealed partial class SceneEditorControl
         }
 
         _placementDiagnostics.Clear();
-        _visualIndexes.Clear();
         var visuals = new List<SceneSpriteVisual>();
 
         try
@@ -369,7 +405,6 @@ public sealed partial class SceneEditorControl
 
                         if (visual.Sprite.Visible)
                         {
-                            _visualIndexes[placement] = visuals.Count;
                             visuals.Add(visual);
                         }
                     }
@@ -385,9 +420,20 @@ public sealed partial class SceneEditorControl
             _spriteDiscoveryWarning = ex.Message;
         }
 
+        if (IsDisposed || Disposing || !_spriteSourcesScanned)
+            return;
+
+        _visualIndexes.Clear();
+
+        for (int i = 0; i < visuals.Count; i++)
+            _visualIndexes[visuals[i].Placement] = i;
+
         _spriteVisuals = visuals;
-        _selectedSprite = _spriteSelection is { } previous ? visuals.FirstOrDefault(previous.SameInstance) : null;
-        _spriteSelection = _selectedSprite;
+        // The selected placement outlives the artwork borrowed by any one visual.
+        _selectedSprite = _structureSpriteSelection is { } selected &&
+                          _visualIndexes.TryGetValue(selected.Placement, out int selectedIndex)
+            ? visuals[selectedIndex]
+            : null;
         _preview.SetSprites(visuals);
         _preview.SelectSprite(_selectedSprite);
 
@@ -458,7 +504,7 @@ public sealed partial class SceneEditorControl
 
                 if (ReferenceEquals(_selectedSprite, previous))
                 {
-                    _selectedSprite = _spriteSelection = visual;
+                    _selectedSprite = visual;
                     _preview.SelectSprite(visual);
                 }
             }
@@ -500,7 +546,7 @@ public sealed partial class SceneEditorControl
 
     private bool SelectPreviewSprite(SceneSpriteVisual? visual)
     {
-        _selectedSprite = _spriteSelection = visual;
+        _selectedSprite = visual;
         _spriteMove = visual is null ? null : (visual, new LayerPlacementGeometry(visual.Layer));
         SynchronizeSpriteStructureSelection(visual);
         UpdateSpriteStatus();
@@ -509,7 +555,7 @@ public sealed partial class SceneEditorControl
 
     private void ClearPreviewSpriteSelection()
     {
-        _selectedSprite = _spriteSelection = null;
+        _selectedSprite = null;
         _spriteMove = null;
         _preview.SelectSprite(null);
         UpdateSpriteStatus();
@@ -602,7 +648,6 @@ public sealed partial class SceneEditorControl
 
             var placement = Document.PlaceTemplate(gesture.Layer, template.Address, position);
             _structureSpriteSelection = new(gesture.Layer, placement);
-            _spriteSelection = CreateVisual(placement, gesture.Layer, template);
             RefreshSpriteVisuals();
             return true;
         }

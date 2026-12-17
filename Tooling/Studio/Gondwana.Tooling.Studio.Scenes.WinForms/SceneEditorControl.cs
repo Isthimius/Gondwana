@@ -170,7 +170,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private readonly Dictionary<object, string> _declaredSourceDiagnostics = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Whether the most recent declared-source load completed without diagnostics.</summary>
-    public bool SourcesLoadedSuccessfully => _declaredSourceDiagnostics.Count == 0 && _sourceDiagnostics.Count == 0;
+    public bool SourcesLoadedSuccessfully =>
+        ReferenceEquals(_displayedDefinition, Definition) && _displayedSources == Document.PreviewRevision &&
+        _declaredSourceDiagnostics.Count == 0 && _sourceDiagnostics.Count == 0 &&
+        !_tilesheetSources.Any(sheet => sheet.ImageLoadFailed) &&
+        !_animationSources.Any(animation => animation.Tilesheets.Any(sheet => sheet.ImageLoadFailed)) &&
+        !_spriteArtwork.ImageLoadFailed && !_spriteSourcePreviewSheets.Values.Any(sheet => sheet.ImageLoadFailed);
 
     private readonly Dictionary<string, DockContent> _panes =
         new(StringComparer.OrdinalIgnoreCase);
@@ -367,7 +372,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         // Source previews are derived state; rebuild them if loading or cancellation changes the group.
         _displayedSources = null;
 
-
         SceneTilesheetSource? last = null;
 
         foreach (var path in paths)
@@ -377,6 +381,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
                 if (existing is not null)
                 {
+                    DetachSceneArtwork();
+                    _sourceBrowser.ShowRegion(null);
                     _tilesheetSources.Remove(existing);
                     existing.Dispose();
                 }
@@ -410,7 +416,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         // Source previews are derived state; rebuild them if loading or cancellation changes the group.
         _displayedSources = null;
 
-
         SceneAnimationSource? last = null;
 
         foreach (var path in paths)
@@ -420,6 +425,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
                 if (existing is not null)
                 {
+                    DetachSceneArtwork();
                     _animationSources.Remove(existing);
                     existing.Dispose();
                 }
@@ -1087,19 +1093,46 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     }
 
     /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
-    /// <remarks>The host owns invalidation of a supplied catalog. Does not save or change the authoring document.</remarks>
+    /// <remarks>Explicit reload retries the package catalog, including a borrowed one. Does not change the document.</remarks>
     public void ReloadSources()
     {
         CancelSpritePlacement();
-        _preview.SetSprites([]);
-        InvalidateSpriteOwners(reloadSaved: true);
         _preview.CancelGesture();
         ClearMultiSelection();
+        _packages.Clear();
 
-        if (_ownsPackages)
-            _packages.Clear();
+        if (!LoadDeclaredSources())
+            return;
 
+        RefreshView();
+        // The host accepts dependency versions immediately after this call, even for a hidden editor.
+        RefreshSpriteVisuals();
+    }
 
+    // Physical artwork can change without a new declaration or history revision.
+    // Detach every borrower (including hidden previews and drag ghosts) before retiring any owners.
+    private void DetachSceneArtwork()
+    {
+        CancelSpritePlacement();
+        _preview.DetachSpriteArtwork();
+        _spriteVisuals.Clear();
+        _visualIndexes.Clear();
+        _selectedSprite = null;
+        _paintSourceAnimation = null;
+        _paintSourcePreview.ShowSourceFrame(null, "paint source");
+        _selectionAnimation = null;
+        _selectionPreviewNeedsRefresh = true;
+        ClearSelectionImages();
+        _selectionPreview.ShowSourceFrame(null, "selected cells");
+
+        // A template may resolve its sheet or cycle through the scene, including when
+        // the template itself has not changed. Its separate playback cache must follow.
+        ClearSpriteSourcePreview();
+        _spriteSourcesScanned = false;
+    }
+
+    private void ReleaseDeclaredSources()
+    {
         _sourceBrowser.ShowRegion(null);
 
         foreach (var source in _tilesheetSources)
@@ -1110,20 +1143,57 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         _tilesheetSources.Clear();
         _animationSources.Clear();
-        ClearSourceDiagnostics();
-        LoadDeclaredSources();
-        RefreshView();
-    }
-
-    private void ClearSourceDiagnostics()
-    {
         _sourceDiagnostics.Clear();
         _declaredSourceDiagnostics.Clear();
     }
 
-    private void LoadDeclaredSources()
+    private bool LoadDeclaredSources()
     {
-        foreach (var source in Definition.TilesheetSources)
+        // Resolving an archive may prompt for credentials and pump a paint or another edit.
+        // Keep the complete previous binding alive until this load can be published.
+        var scene = Definition;
+        long revision = Document.PreviewRevision;
+        var sheets = new List<SceneTilesheetSource>();
+        var animations = new List<SceneAnimationSource>();
+        var diagnostics = new Dictionary<object, string>(ReferenceEqualityComparer.Instance);
+
+        try
+        {
+            ReadDeclaredSources(scene, sheets, animations, diagnostics);
+
+            if (IsDisposed || Disposing || !ReferenceEquals(scene, Definition) || revision != Document.PreviewRevision)
+                return false;
+
+            if (_displayedDefinition is not null)
+                DetachSceneArtwork();
+
+            ReleaseDeclaredSources();
+            _tilesheetSources.AddRange(sheets);
+            sheets.Clear();
+            _animationSources.AddRange(animations);
+            animations.Clear();
+
+            foreach (var (source, diagnostic) in diagnostics)
+                _declaredSourceDiagnostics[source] = diagnostic;
+
+            _displayedDefinition = scene;
+            _displayedSources = revision;
+            return true;
+        }
+        finally
+        {
+            foreach (var source in sheets)
+                source.Dispose();
+
+            foreach (var source in animations)
+                source.Dispose();
+        }
+    }
+
+    private void ReadDeclaredSources(SceneDefinition scene, List<SceneTilesheetSource> sheets,
+        List<SceneAnimationSource> animations, Dictionary<object, string> diagnostics)
+    {
+        foreach (var source in scene.TilesheetSources.ToArray())
         {
             try
             {
@@ -1137,27 +1207,27 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                         source.Tilesheet,
                         StringComparison.Ordinal))
                 {
-                    _declaredSourceDiagnostics[source] =
+                    diagnostics[source] =
                         $"WARNING: GTS source '{source.Tilesheet}' resolves to definition '{loaded.Definition.Name}'.";
                 }
 
-                _tilesheetSources.Add(loaded);
+                sheets.Add(loaded);
             }
             catch (Exception ex) when (IsAuthoringException(ex))
             {
-                _declaredSourceDiagnostics[source] =
+                diagnostics[source] =
                     $"WARNING: Could not load GTS source '{source.Tilesheet}': {ex.Message}";
             }
         }
 
-        foreach (var source in Definition.AnimationSources.Where(item => !item.IsStateMachine))
+        foreach (var source in scene.AnimationSources.Where(item => !item.IsStateMachine).ToArray())
         {
             if (source.Kind != SceneAnimationSourceKind.LooseDefinitionFile ||
                 string.IsNullOrWhiteSpace(source.GaniPath))
             {
                 try
                 {
-                    _animationSources.Add(
+                    animations.Add(
                         SceneAnimationSource.LoadPacked(
                             Document.ResolveReferencePath(source.AssetsFilePath!),
                             source.AssetEntryName!,
@@ -1166,7 +1236,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 }
                 catch (Exception ex)
                 {
-                    _declaredSourceDiagnostics[source] = ex.Message;
+                    diagnostics[source] = ex.Message;
                 }
 
                 continue;
@@ -1184,15 +1254,15 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                         source.AnimationKey,
                         StringComparison.OrdinalIgnoreCase))
                 {
-                    _declaredSourceDiagnostics[source] =
+                    diagnostics[source] =
                         $"WARNING: GANI source '{source.AnimationKey}' resolves to definition '{loaded.Definition.Key}'.";
                 }
 
-                _animationSources.Add(loaded);
+                animations.Add(loaded);
             }
             catch (Exception ex) when (IsAuthoringException(ex))
             {
-                _declaredSourceDiagnostics[source] =
+                diagnostics[source] =
                     $"WARNING: Could not load GANI source '{source.AnimationKey}': {ex.Message}";
             }
         }
@@ -1360,8 +1430,10 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (node.Tag is not SceneTilesheetSource source)
             return;
 
-        _tilesheetSources.Remove(source);
         Document.RemoveTilesheetSource(source.Definition.Name);
+        DetachSceneArtwork();
+        _sourceBrowser.ShowRegion(null);
+        _tilesheetSources.Remove(source);
         source.Dispose();
 
         RefreshSourceTree();
@@ -1378,8 +1450,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             return;
         }
 
-        _animationSources.Remove(source);
         Document.RemoveAnimationSource(source.Definition.Key);
+        DetachSceneArtwork();
+        _animationSources.Remove(source);
         source.Dispose();
 
         RefreshAnimationList();
@@ -1712,21 +1785,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _preview.CancelGesture();
         ClearMultiSelection();
 
-        _sourceBrowser.ShowRegion(null);
-
-        foreach (var source in _tilesheetSources)
-            source.Dispose();
-
-        foreach (var source in _animationSources)
-            source.Dispose();
-
-        _tilesheetSources.Clear();
-        _animationSources.Clear();
-        ClearSourceDiagnostics();
-        LoadDeclaredSources();
-        RefreshView();
-        _displayedDefinition = Definition;
-        _displayedSources = Document.PreviewRevision;
+        if (LoadDeclaredSources())
+            RefreshView();
     }
 
     private void RefreshView()
@@ -1961,7 +2021,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private SceneDefinition? _displayedDefinition;
     private long? _displayedSources;
     private bool _refreshingStructure;
-    private SceneChanges _pendingChanges = new();
+    private SceneChanges? _pendingChanges;
 
     private bool RefreshEdits(SceneChanges changes)
     {
@@ -1989,115 +2049,142 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (_gestureLayer is not null && !GestureTargetIsValid())
             _preview.CancelGesture();
 
-        _pendingChanges.Include(e);
+        QueueEditCompletion(e);
+    }
 
-        if (_refreshPending || !IsHandleCreated)
+    private void QueueEditCompletion(EventArgs change)
+    {
+        (_pendingChanges ??= new SceneChanges()).Include(change);
+        PostEditCompletion();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        PostEditCompletion();
+    }
+
+    private void PostEditCompletion()
+    {
+        if (_pendingChanges is null || _refreshPending || _refreshingSpriteVisuals ||
+            !IsHandleCreated || IsDisposed || Disposing)
             return;
 
         _refreshPending = true;
+        BeginInvoke(CompletePendingEdits);
+    }
 
-        BeginInvoke(() =>
+    private void CompletePendingEdits()
+    {
+        // This callback may have been posted before a sprite dependency opened a password dialog.
+        if (_refreshingSpriteVisuals)
         {
             _refreshPending = false;
-            var changes = _pendingChanges;
-            _pendingChanges = new();
+            return;
+        }
+
+        var changes = _pendingChanges;
+        _pendingChanges = null;
+
+        try
+        {
+            if (changes is null || IsDisposed || Disposing)
+                return;
+
+            bool reload = !ReferenceEquals(_displayedDefinition, Definition) || _displayedSources != Document.PreviewRevision;
+
+            if (!reload && !changes.Rebuild && RefreshEdits(changes))
+                return;
+
+            if (reload && !ReloadSourcesPreservingSelection())
+                return;
+
+            if (_selectedLayer is null || !Definition.Layers.Contains(_selectedLayer))
+            {
+                SetActiveLayer(Definition.Layers.FirstOrDefault());
+                _selectedCells = Rectangle.Empty;
+            }
+
+            RefreshStructure();
+            ClampTileSelection();
+            _sceneProperties.Refresh();
+            _layerProperties.Refresh();
+            RefreshPreview();
+
+            if (!_refreshSpritesPending)
+                UpdateValidation();
+        }
+        finally
+        {
+            // A credential prompt may have pumped another document notification.
+            _refreshPending = false;
+            PostEditCompletion();
+        }
+    }
+
+    private bool ReloadSourcesPreservingSelection()
+    {
+        // Restoring pane selection must not choose a different paint source kind.
+        _restoringSourceSelection = true;
+
+        try
+        {
+            var selectedSourceNode = _sourceTree.SelectedNode;
+            var selectedRegion = selectedSourceNode?.Tag is RegionTag regionTag ? regionTag : (RegionTag?)null;
+            var selectedFrame = _sourceBrowser.SelectedFrameTag is FrameTag frameTag ? frameTag : (FrameTag?)null;
+            var selectedTilesheet = selectedRegion?.Source ?? selectedSourceNode?.Tag as SceneTilesheetSource;
+
+            string? selectedAnimation = _animationBrowser.SelectedSource?.Definition.Key;
+
+            if (!LoadDeclaredSources())
+                return false;
+
+            RefreshSourceTree();
+            RefreshAnimationList();
+
+            if (selectedTilesheet is not null && FindTilesheet(selectedTilesheet.Definition.Name) is
+                { } selectedTilesheetSource && selectedTilesheetSource.Resource == selectedTilesheet.Resource)
+            {
+                var root = _sourceTree.Nodes.Cast<TreeNode>()
+                    .FirstOrDefault(node => ReferenceEquals(node.Tag, selectedTilesheetSource));
+
+                if (root is not null)
+                {
+                    if (selectedRegion is not { } oldRegion)
+                        _sourceTree.SelectedNode = root;
+                    else
+                    {
+                        var region = root.Nodes.Cast<TreeNode>().FirstOrDefault(node =>
+                            node.Tag is RegionTag tag && string.Equals(
+                                tag.Region.Name, oldRegion.Region.Name, StringComparison.OrdinalIgnoreCase));
+
+                        if (region is not null)
+                        {
+                            _sourceTree.SelectedNode = region;
+                            region.EnsureVisible();
+
+                            if (selectedFrame is { } oldFrame)
+                                _sourceBrowser.SelectFrame(oldFrame.X, oldFrame.Y);
+                        }
+                    }
+                }
+            }
+
+            if (selectedAnimation is not null &&
+                _animationSources.FirstOrDefault(source => source.Definition.Key == selectedAnimation) is
+                { } selectedSource)
+                SelectAnimation(selectedSource);
+
+            return true;
+        }
+        finally
+        {
+            _restoringSourceSelection = false;
 
             if (!IsDisposed && !Disposing)
-            {
-                long sources = Document.PreviewRevision;
-
-                if (!changes.Rebuild && ReferenceEquals(_displayedDefinition, Definition) && _displayedSources == sources &&
-                    RefreshEdits(changes))
-                    return;
-
-                if (!ReferenceEquals(_displayedDefinition, Definition) || _displayedSources != sources)
-                {
-                    // Restoring pane selection must not choose a different paint source kind.
-                    _restoringSourceSelection = true;
-
-                    try
-                    {
-                        var selectedSourceNode = _sourceTree.SelectedNode;
-                        var selectedRegion = selectedSourceNode?.Tag is RegionTag regionTag ? regionTag : (RegionTag?)null;
-                        var selectedFrame = _sourceBrowser.SelectedFrameTag is FrameTag frameTag ? frameTag : (FrameTag?)null;
-                        var selectedTilesheet = selectedRegion?.Source ?? selectedSourceNode?.Tag as SceneTilesheetSource;
-
-                        string? selectedAnimation = _animationBrowser.SelectedSource?.Definition.Key;
-
-                        _sourceBrowser.ShowRegion(null);
-
-                        foreach (var source in _tilesheetSources)
-                            source.Dispose();
-
-                        foreach (var source in _animationSources)
-                            source.Dispose();
-
-                        _tilesheetSources.Clear();
-                        _animationSources.Clear();
-                        ClearSourceDiagnostics();
-                        LoadDeclaredSources();
-                        RefreshSourceTree();
-                        RefreshAnimationList();
-
-                        if (selectedTilesheet is not null && FindTilesheet(selectedTilesheet.Definition.Name) is
-                            { } selectedTilesheetSource && selectedTilesheetSource.Resource == selectedTilesheet.Resource)
-                        {
-                            var root = _sourceTree.Nodes.Cast<TreeNode>()
-                                .FirstOrDefault(node => ReferenceEquals(node.Tag, selectedTilesheetSource));
-
-                            if (root is not null)
-                            {
-                                if (selectedRegion is not { } oldRegion)
-                                    _sourceTree.SelectedNode = root;
-                                else
-                                {
-                                    var region = root.Nodes.Cast<TreeNode>().FirstOrDefault(node =>
-                                        node.Tag is RegionTag tag && string.Equals(
-                                            tag.Region.Name, oldRegion.Region.Name, StringComparison.OrdinalIgnoreCase));
-
-                                    if (region is not null)
-                                    {
-                                        _sourceTree.SelectedNode = region;
-                                        region.EnsureVisible();
-
-                                        if (selectedFrame is { } oldFrame)
-                                            _sourceBrowser.SelectFrame(oldFrame.X, oldFrame.Y);
-                                    }
-                                }
-                            }
-                        }
-
-                        if (selectedAnimation is not null &&
-                            _animationSources.FirstOrDefault(source => source.Definition.Key == selectedAnimation) is
-                            { } selectedSource)
-                            SelectAnimation(selectedSource);
-
-                        _displayedDefinition = Definition;
-                        _displayedSources = sources;
-                    }
-                    finally
-                    {
-                        _restoringSourceSelection = false;
-                        UpdatePaintSourceLabel();
-                    }
-                }
-
-                if (_selectedLayer is null || !Definition.Layers.Contains(_selectedLayer))
-                {
-                    SetActiveLayer(Definition.Layers.FirstOrDefault());
-                    _selectedCells = Rectangle.Empty;
-                }
-
-                RefreshStructure();
-                ClampTileSelection();
-                _sceneProperties.Refresh();
-                _layerProperties.Refresh();
-                RefreshPreview();
-
-                if (!_refreshSpritesPending)
-                    UpdateValidation();
-            }
-        });
+                UpdatePaintSourceLabel();
+        }
     }
 
     private static string LayerLabel(SceneLayerDefinition layer) =>
@@ -2124,34 +2211,14 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !IsDisposed)
         {
-            _paintSourcePreview.Pause();
-            _paintSourcePreview.ShowSourceFrame(null, "paint source");
-            _selectionPreview.Pause();
-            _selectionPreview.ShowSourceFrame(null, "selected cells");
-            ClearSelectionImages();
-            DisposeSpritePreview();
-        }
-
-        if (disposing)
-        {
-            _preview.CancelGesture();
             Document.EditingContextChanging -= EditingContextChanging;
             Document.Changed -= DocumentChanged;
-
-            _sourceBrowser.ShowRegion(null);
-
-            foreach (var source in _tilesheetSources)
-                source.Dispose();
-
-            _tilesheetSources.Clear();
-
-            foreach (var source in _animationSources)
-                source.Dispose();
-
-            _animationSources.Clear();
-
+            _preview.CancelGesture();
+            DetachSceneArtwork();
+            DisposeSpritePreview();
+            ReleaseDeclaredSources();
             _panes.Clear();
         }
 

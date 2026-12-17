@@ -31,6 +31,7 @@ internal sealed class SceneTilesheetSource : IDisposable
 
     private readonly TilesheetPreview _preview;
     internal bool IsCurrent(AssetPackageCatalog packages) => _preview.IsCurrent(packages);
+    internal bool ImageLoadFailed => _preview.ImageLoadFailed;
 
     internal SceneTilesheetSource(
         AuthoringResource resource,

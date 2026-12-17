@@ -67,6 +67,15 @@ internal sealed partial class ScenePreviewControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal string? SpriteStatus { get; set; }
 
+    // Keep the existing extent and scroll position while the editor replaces borrowed artwork.
+    internal void DetachSpriteArtwork()
+    {
+        _sprites = [];
+        _selectedSprite = null;
+        _spriteGhost = null;
+        Invalidate();
+    }
+
     internal void SetSprites(IReadOnlyList<SceneSpriteVisual> sprites)
     {
         _sprites = sprites;

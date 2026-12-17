@@ -274,7 +274,7 @@ public sealed partial class SceneEditorControl
         if (!ReferenceEquals(_selectedLayer, placement.Layer))
             SetSelectedTile(placement.Layer, 0, 0);
 
-        _selectedSprite = _spriteSelection = _visualIndexes.TryGetValue(placement.Placement, out int index)
+        _selectedSprite = _visualIndexes.TryGetValue(placement.Placement, out int index)
             ? _spriteVisuals[index]
             : null;
         _preview.SelectSprite(_selectedSprite);
@@ -405,7 +405,7 @@ public sealed partial class SceneEditorControl
         {
             var position = placement.Placement.Position;
             var duplicate = Document.DuplicatePlacement(placement.Layer, placement.Placement, new(position.X + 1, position.Y + 1));
-            _selectedSprite = _spriteSelection = null;
+            _selectedSprite = null;
             _structureSpriteSelection = new(placement.Layer, duplicate);
             RefreshSpriteVisuals();
             SelectStructureSprite(_structureSpriteSelection!);
