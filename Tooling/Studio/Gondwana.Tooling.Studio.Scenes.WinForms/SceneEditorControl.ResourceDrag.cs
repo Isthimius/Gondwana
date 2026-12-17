@@ -75,15 +75,17 @@ public sealed partial class SceneEditorControl
             AssetTypes.TilesheetDefinition,
             _packages,
             CaptureSourceDropTarget,
-            ImportSourceDrop,
-            SetResourceDropError);
+            ImportTilesheetSourceDrop,
+            SetResourceDropError,
+            acceptsWholeFile: true);
         SourcePaneDrop.Attach(
             _animationBrowser,
             AssetTypes.AnimationDefinition,
             _packages,
             CaptureSourceDropTarget,
-            ImportSourceDrop,
-            SetResourceDropError);
+            ImportAnimationSourceDrop,
+            SetResourceDropError,
+            acceptsWholeFile: true);
     }
 
     private Func<bool> CaptureSourceDropTarget()
@@ -99,39 +101,85 @@ public sealed partial class SceneEditorControl
                      ReferenceEquals(packedLocation, Document.PackedLocation) && sources == SourceSignature();
     }
 
-    private bool ImportSourceDrop(
+    private bool ImportTilesheetSourceDrop(
         ResourceAddress address,
         AuthoringResourceResolver resolver,
         Func<bool> ready)
     {
-        if (!NeedsSource(address))
-            return false;
-
-        bool animation = address.Location.AssetType == AssetTypes.AnimationDefinition;
         var resource = address.Resource;
+        IReadOnlyList<string> additions;
 
-        if (animation)
-            resolver.LoadAnimation(resource, address.Member);
-        else
+        if (address.Member is { } member)
+        {
+            if (!NeedsSource(address))
+                return false;
+
             resolver.LoadValidatedTilesheet(address);
+            additions = [member];
+        }
+        else
+        {
+            var sheets = resolver.LoadTilesheets(resource).ToDictionary(sheet => sheet.Name, StringComparer.Ordinal);
+            var selected = ResourceDragItemPicker.ChooseSourceMembers(this, resource.AssetType, sheets.Keys.ToArray());
+            additions = selected.Where(key => NeedsSource(address with { Member = key })).ToArray();
 
-        if (!ready() || !NeedsSource(address))
+            foreach (string key in additions)
+                resolver.ValidateTilesheetImage(resource, sheets[key]);
+        }
+
+        if (additions.Count == 0 || !ready())
             return false;
 
         using var transaction = Document.History.BeginTransaction(
-            animation ? "Add animation source" : "Add tilesheet source");
+            additions.Count == 1 ? "Add tilesheet source" : "Add tilesheet sources");
 
-        if (animation)
+        foreach (string key in additions)
         {
             if (resource.EntryName is { } entry)
-                Document.AddPackedAnimationSource(address.Member!, resource.Path, entry);
+                Document.AddPackedTilesheetSource(key, resource.Path, entry);
             else
-                Document.SetLooseAnimationSource(address.Member!, resource.Path);
+                Document.SetLooseTilesheetSource(key, resource.Path);
         }
-        else if (resource.EntryName is { } entry)
-            Document.AddPackedTilesheetSource(address.Member!, resource.Path, entry);
+
+        transaction.Commit();
+        return true;
+    }
+
+    private bool ImportAnimationSourceDrop(ResourceAddress address, AuthoringResourceResolver resolver, Func<bool> ready)
+    {
+        var resource = address.Resource;
+        IReadOnlyList<string> keys;
+
+        if (address.Member is { } member)
+        {
+            if (!NeedsSource(address))
+                return false;
+
+            keys = [resolver.LoadAnimation(resource, member).Key];
+        }
         else
-            Document.SetLooseTilesheetSource(address.Member!, resource.Path);
+        {
+            keys = ResourceDragItemPicker.ChooseSourceMembers(this, resource.AssetType, resolver.GetMembers(resource));
+        }
+
+        if (keys.Count == 0 || !ready())
+            return false;
+
+        var additions = keys.Where(key => NeedsSource(address with { Member = key })).ToArray();
+
+        if (additions.Length == 0)
+            return false;
+
+        using var transaction = Document.History.BeginTransaction(
+            additions.Length == 1 ? "Add animation source" : "Add animation sources");
+
+        foreach (string key in additions)
+        {
+            if (resource.EntryName is { } entry)
+                Document.AddPackedAnimationSource(key, resource.Path, entry);
+            else
+                Document.SetLooseAnimationSource(key, resource.Path);
+        }
 
         transaction.Commit();
         return true;

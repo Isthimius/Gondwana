@@ -8,6 +8,54 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 public sealed partial class SceneEditorTests
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MovingATilesCollectionEntryPreservesUniqueCellIds(bool customId) => RunSta(() =>
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.gscn");
+
+        try
+        {
+            using var document = SceneDocument.Create(Path.GetDirectoryName(path)!);
+            var layer = document.AddLayer();
+            var tile = document.GetOrCreateTile(layer, 0, 0);
+
+            if (customId)
+                tile.Id = Guid.NewGuid();
+
+            Guid before = tile.Id;
+            var field = new ScenePropertyView(document, layer).GetProperties()[nameof(layer.Tiles)]!;
+            var editor = Assert.IsAssignableFrom<UITypeEditor>(field.GetEditor(typeof(UITypeEditor)));
+            var dialogService = new CollectionDialogService(dialog =>
+            {
+                dialog.Show();
+                Application.DoEvents();
+                var member = Assert.Single(Descendants(dialog).OfType<PropertyGrid>()).SelectedObject!;
+                TypeDescriptor.GetProperties(member)[nameof(tile.X)]!.SetValue(member, 1);
+                dialog.Hide();
+                return DialogResult.OK;
+            });
+            editor.EditValue(new TilePropertyContext(layer, field), dialogService, layer.Tiles);
+            Guid moved = customId ? before : layer.GetDefaultTileId(1, 0);
+            Assert.Equal((1, moved), (tile.X, tile.Id));
+            document.History.Undo();
+            Assert.Equal((0, before), (tile.X, tile.Id));
+            document.History.Redo();
+            document.Save(path);
+            using var reopened = SceneDocument.Open(path);
+            using var scene = SceneDefinitionSerializer.Instance.ToScene(reopened.Definition);
+            var restored = Assert.Single(scene.SceneLayers);
+            Assert.Equal(layer.GetDefaultTileId(0, 0), restored[0, 0]!.Id);
+            Assert.Equal(moved, restored[1, 0]!.Id);
+            Assert.Equal(layer.Columns * layer.Rows, restored.Select(cell => cell.Id).Distinct().Count());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    });
+
+    [Theory]
     [InlineData(nameof(SceneDefinition.SpriteSources), "Sprite sources", "rooster")]
     [InlineData(nameof(SceneDefinition.TilesheetSources), "Tilesheet sources", "beach")]
     [InlineData(nameof(SceneDefinition.AnimationSources), "Animation sources", "water.flow")]

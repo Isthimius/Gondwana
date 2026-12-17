@@ -146,14 +146,15 @@ public sealed partial class SceneEditorControl
                 : new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit });
 
         SourcePaneDrop.Attach(
-            _spriteSourcesTree,
+            content,
             AssetTypes.SpriteDefinition,
             _packages,
             CaptureSpriteSourceDropTarget,
             ImportSpriteSourceDrop,
             SetSpriteSourceError,
             data => data.IsSavedTemplateSource || data is ResourceDragData<SpriteTemplateDrag> { Payload: { } payload } &&
-                ResolveLiveSprite(payload) is not null);
+                ResolveLiveSprite(payload) is not null,
+            acceptsWholeFile: true);
         _spriteSourcesTree.DpiChangedAfterParent += (_, _) => RefreshSpriteSources();
         return content;
     }
@@ -365,15 +366,32 @@ public sealed partial class SceneEditorControl
 
     private bool ImportSpriteSourceDrop(ResourceAddress address, AuthoringResourceResolver resolver, Func<bool> current)
     {
-        SceneDocument.RequireSavedSpriteMember(address, resolver);
+        IReadOnlyList<ResourceAddress> addresses;
 
-        if (!current())
+        if (address.Member is not null)
+        {
+            SceneDocument.RequireSavedSpriteMember(address, resolver);
+            addresses = [address];
+        }
+        else
+        {
+            var choices = resolver.GetMembers(address.Resource);
+            var keys = ResourceDragItemPicker.ChooseSourceMembers(this, address.Location.AssetType, choices);
+            addresses = keys.Select(key => address with { Member = key }).ToArray();
+        }
+
+        if (addresses.Count == 0 || !current())
             return false;
 
-        bool added = Document.AddSpriteSource(address);
-        _spriteSourcesScanned = false;
-        RefreshSpriteVisuals();
-        SelectSpriteSource(address.Member!);
+        bool added = Document.AddSpriteSources(addresses) > 0;
+
+        if (added)
+        {
+            _spriteSourcesScanned = false;
+            RefreshSpriteVisuals();
+        }
+
+        SelectSpriteSource(addresses[^1].Member!);
         return added;
     }
 

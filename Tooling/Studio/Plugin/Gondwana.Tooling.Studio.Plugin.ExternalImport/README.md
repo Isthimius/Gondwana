@@ -1,9 +1,10 @@
 # External Asset Importer — Studio plugin
 
-One Studio panel converts supported Godot 3.x and 4.x TileSets (`.tres`), Tiled
-tilesets/maps (`.tsx`/`.tmx`) and Aseprite sprites (`.ase`/`.aseprite`) to native
-GTS/GANI/GSCN definitions and generated PNG atlases. Conversion requires no
-installed copy of the originating applications.
+One Studio panel converts Godot TileSets (`.tres`), sprite actors and Godot 4 tile scenes (`.tscn`),
+Tiled tilesets/maps (`.tsx`/`.tmx`), and Aseprite sprites (`.ase`/`.aseprite`).
+Godot 3 and 4 sprite actors produce GTS and GSPR files. An animation player adds
+GANI cycles, and a flat animation tree adds its state machine. Tile maps produce GSCN
+scenes. Imports can also generate PNG atlases. Conversion runs in Studio without launching the originating applications.
 
 ## Build and deploy
 

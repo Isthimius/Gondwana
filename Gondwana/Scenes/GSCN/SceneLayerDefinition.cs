@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Drawing;
 using Gondwana.Drawing.Coordinates;
@@ -16,6 +17,27 @@ public sealed class SceneLayerDefinition
     [Category("Identity")]
     [Description("Unique identifier for this layer within the scene; leave blank to generate one when materialized.")]
     public string ID { get; set; } = string.Empty;
+
+    /// <summary>Persistent namespace for the identities of cells without explicit tile records.</summary>
+    [Browsable(false)]
+    public Guid TileIdSeed
+    {
+        get => field;
+        set => field = value == Guid.Empty ? Guid.NewGuid() : value;
+    } = Guid.NewGuid();
+
+    /// <summary>Gets the stable ID of an implicit cell, independent of the layer name and dimensions.</summary>
+    public Guid GetDefaultTileId(int x, int y) => GetDefaultTileId(TileIdSeed, x, y);
+
+    internal static Guid GetDefaultTileId(Guid seed, int x, int y)
+    {
+        // Mix each coordinate into a separate word, preserving the seed's UUID version and variant.
+        Span<byte> bytes = stackalloc byte[16];
+        seed.TryWriteBytes(bytes);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes, BinaryPrimitives.ReadInt32LittleEndian(bytes) ^ x);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[12..], BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]) ^ y);
+        return new Guid(bytes);
+    }
 
     /// <summary>
     /// Gets or sets the coordinate system used by the layer.

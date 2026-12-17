@@ -14,7 +14,8 @@ internal static class SourcePaneDrop
         Func<Func<bool>> captureTarget,
         Func<ResourceAddress, AuthoringResourceResolver, Func<bool>, bool> import,
         Action<string?> reportError,
-        Func<ResourceDragData, bool>? sourceIsCurrent = null)
+        Func<ResourceDragData, bool>? sourceIsCurrent = null,
+        bool acceptsWholeFile = false)
     {
         Wire(browser);
 
@@ -81,6 +82,7 @@ internal static class SourcePaneDrop
                     var resolver = new AuthoringResourceResolver(packages, reads.Observe);
                     var address = data switch
                     {
+                        _ when acceptsWholeFile && data.Address.Member is null => data.Address,
                         ResourceDragData<TilesheetFrameDrag> tilesheet => tilesheet.ResolveMember(surface, resolver),
                         ResourceDragData<AnimationDrag> animation => animation.Resolve(surface, resolver)?.Address,
                         ResourceDragData<SpriteTemplateDrag> sprite => sprite.Resolve(surface, resolver)?.Address,

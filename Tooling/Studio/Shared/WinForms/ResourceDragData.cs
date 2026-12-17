@@ -100,6 +100,23 @@ public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAut
     internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp)
         : base(typeof(T), address, address, initialStamp) { }
 
+    internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp,
+        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember,
+        Func<IWin32Window, AuthoringResourceResolver, T?> selectPayload)
+        : this(address, initialStamp)
+    {
+        _selectMember = selectMember;
+        _select = selectPayload;
+    }
+
+    internal ResourceDragData(ResourceAddress address, (long Length, DateTime Modified)? initialStamp,
+        Func<IWin32Window, AuthoringResourceResolver, ResourceAddress?> selectMember, Func<ResourceAddress, T> payload)
+        : base(typeof(T), address, address, initialStamp)
+    {
+        _selectMember = selectMember;
+        _select = (owner, resolver) => selectMember(owner, resolver) is { } selected ? payload(selected) : null;
+    }
+
     /// <summary>Creates a drag that completes its selection only when released onto a compatible target.</summary>
     public ResourceDragData(ResourceAddress address, Func<IWin32Window, AuthoringResourceResolver, T?> select)
         : base(typeof(T), address, address) => _select = select;
@@ -113,6 +130,9 @@ public sealed class ResourceDragData<T> : ResourceDragData where T : class, IAut
     {
         ArgumentNullException.ThrowIfNull(selectMember);
         _selectMember = selectMember;
+
+        if (typeof(T) == typeof(TilesheetFrameDrag) && address.Member is null)
+            WriteTilesheetTransfer(address, null);
     }
 
     /// <summary>Resolves just the logical definition member, without requesting a frame or other subresource.</summary>

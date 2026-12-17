@@ -23,6 +23,9 @@ public static partial class ToolbarGlyphs
 
     public static Bitmap Studio(string kind, int pixels, ToolingPalette palette)
     {
+        if (kind == "preview")
+            return ToolingIconResources.CreateBitmap(IconProvider.VisualStudioCode, "start.png", pixels);
+
         string? fileName = kind switch
         {
             "new" => "document-new.png",
@@ -199,14 +202,6 @@ public static partial class ToolbarGlyphs
                         285);
 
                     Lines(new(17, 3), new(21, 5), new(20, 10));
-                    break;
-                case "preview":
-                    Lines(
-                        new(8, 4),
-                        new(20, 12),
-                        new(8, 20),
-                        new(8, 4));
-
                     break;
                 case "validate":
                     g.DrawEllipse(

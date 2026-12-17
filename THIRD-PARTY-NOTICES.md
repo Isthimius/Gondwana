@@ -52,6 +52,10 @@ original SVG. The Light theme uses Godot's light-theme green.
 The MIT license is distributed at `assets/icons/godot/LICENSE.txt` in build
 and publish output. [License and copyright notice](Tooling/Studio/Shared/WinForms/Theming/assets/icons/godot/LICENSE.txt).
 
+### Visual Studio Code Start icon
+
+Studio’s **Preview** and the Scene editor’s **View Scene** use Microsoft’s Start icon from Visual Studio Code 1.35.1. The PNGs are rasterized from the original light and dark SVGs with their original colors. [Light artwork](https://github.com/microsoft/vscode/blob/c7d83e57cd18f18026a8162d042843bda1bcf21f/src/vs/workbench/contrib/debug/browser/media/start.svg) · [Dark artwork](https://github.com/microsoft/vscode/blob/c7d83e57cd18f18026a8162d042843bda1bcf21f/src/vs/workbench/contrib/debug/browser/media/start-inverse.svg) · [MIT license and Microsoft copyright notice](Tooling/Studio/Shared/WinForms/Theming/assets/icons/vscode/LICENSE.txt).
+
 ### Icons8
 
 [Nature](https://icons8.com/icon/25449/nature) and [Alien Monster Emoji](https://icons8.com/icon/JDQzGI4Km19p/alien-monster-emoji) icons by [Icons8](https://icons8.com/).

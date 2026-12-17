@@ -38,6 +38,33 @@
           "YTile": 0
         }
       ]
+    },
+    {
+      "Key": "animation",
+      "ThrottleTime": 0.1,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "rooster",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "rooster.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "Tilesheet": "rooster",
+          "RegionName": "default",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "Tilesheet": "rooster",
+          "RegionName": "default",
+          "XTile": 0,
+          "YTile": 0
+        }
+      ]
     }
   ]
 }

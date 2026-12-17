@@ -36,6 +36,8 @@ public sealed partial class SceneEditorTests
         var adapter = Descendants(editor).OfType<PropertyGrid>().Select(grid => grid.SelectedObject)
             .OfType<TilePropertyAdapter>().Single();
 
+        Guid cellId = adapter.Id;
+        Assert.NotEqual(Guid.Empty, cellId);
         Assert.Equal(TileTransform.Identity, adapter.Transform);
         Assert.Empty(layer.Tiles);
 
@@ -45,6 +47,7 @@ public sealed partial class SceneEditorTests
         var right = buttons.Single(item => item.Text == "Rotate right 90°");
         right.PerformClick();
         Assert.Equal(TileTransform.Rotate90, layer.Tiles.Single().Transform);
+        Assert.Equal(cellId, layer.Tiles.Single().Id);
         right.PerformClick();
         Assert.Equal(TileTransform.Rotate180, layer.Tiles.Single().Transform);
         buttons.Single(item => item.Text == "Flip horizontal").PerformClick();

@@ -3,6 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Importers;
 using Gondwana.Tooling.Studio.Scenes.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Session;
@@ -35,6 +36,13 @@ public sealed partial class CompositionTests
         Assert.True(data.CanResolvePayload);
         Assert.Null(data.Payload);
         Assert.Equal(0, choices);
+        Assert.True(data.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var fileJson));
+        var wrappedFile = Assert.IsType<ResourceDragData<SpriteTemplateDrag>>(
+            ResourceDragData.Read(new DataObject(ResourceDragData.ResourceTransferFormat, fileJson)));
+        Assert.True(wrappedFile.IsSavedTemplateSource);
+        Assert.True(data.Matches(wrappedFile));
+        Assert.True(wrappedFile.Matches(data));
+        Assert.Null(wrappedFile.Address.Member);
         var selected = Assert.IsType<SpriteTemplateDrag>(data.Resolve(studio, resolver));
         Assert.Equal(new ResourceAddress(location, "guard.two"), selected.Address);
         Assert.Equal(1, choices);
@@ -63,6 +71,70 @@ public sealed partial class CompositionTests
         File.AppendAllText(location.Path, "changed during drag");
         Assert.Throws<InvalidDataException>(() => data.BeginRead());
         Assert.Throws<InvalidDataException>(() => imported.BeginRead());
+        Assert.Throws<InvalidDataException>(() => wrappedFile.BeginRead());
+    });
+
+    [Fact]
+    public void StandaloneDirectoryDropAddsImportedChestFromEitherSpritesPaneSurface() => RunSta(root =>
+    {
+        string godot = Path.Combine(root, "chest.tscn");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Godot4", "atlas.png"), Path.Combine(root, "atlas.png"));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Godot4", "project.godot"), Path.Combine(root, "project.godot"));
+        File.WriteAllText(godot, """
+            [gd_scene format=3]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="sheet"]
+            [node name="Chest" type="Sprite2D"]
+            texture = ExtResource("sheet")
+            region_enabled = true
+            region_rect = Rect2(4, 8, 17, 13)
+            """);
+        string directory = Path.Combine(root, "assets");
+        var result = new GodotSceneImporter().Import(new(godot, directory));
+        Assert.True(result.Analysis.CanImport, string.Join(Environment.NewLine, result.Analysis.Diagnostics));
+        string gspr = Path.Combine(directory, "chest.gspr");
+        string scenePath = Path.Combine(directory, "scene.gscn");
+        SceneDefinitionSerializer.Instance.Save(scenePath, new SceneDefinition { ID = "scene" });
+
+        using var host = StandaloneHost(scenePath, "gscn");
+        const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+        host.GetType().GetField("_directory", Private)!.SetValue(host, directory);
+        host.GetType().GetMethod("RefreshDirectory", Private)!.Invoke(host, null);
+        var directoryTree = (TreeView)host.GetType().GetField("_tree", Private)!.GetValue(host)!;
+        var file = Assert.Single(directoryTree.Nodes[0].Nodes.Cast<TreeNode>(), node => Equals(node.Tag, gspr));
+        var scene = Assert.IsType<SceneEditorControl>(StandaloneEditor(host, "gscn"));
+        Assert.True(scene.ShowPane("Sprites"));
+        Application.DoEvents();
+        var tree = Descendants(scene).OfType<TreeView>().Single(control => control.Name == "SpriteSources");
+        var preview = Descendants(scene).OfType<SpritePreviewControl>().Single(control => control.AccessibleName == "Selected sprite template preview");
+
+        foreach (var surface in new[] { tree, preview.DropSurface })
+        {
+            var data = Assert.IsType<ResourceDragData<SpriteTemplateDrag>>(host.GetType().GetMethod("CreateSourceFileDrag", Private)!
+                .Invoke(host, [file.Tag]));
+            Assert.True(data.TryGetData<string>(ResourceDragData.ResourceTransferFormat, out var json));
+            var point = surface.PointToScreen(new Point(2, 2));
+
+            DragDropEffects Raise(string name, IDataObject payload)
+            {
+                var e = new DragEventArgs(payload, 0, point.X, point.Y, DragDropEffects.Copy, DragDropEffects.None);
+                typeof(Control).GetMethod(name, Private)!.Invoke(surface, [e]);
+                return e.Effect;
+            }
+
+            Assert.Equal(DragDropEffects.Copy, Raise("OnDragEnter", data));
+            Assert.Equal(DragDropEffects.Copy, Raise("OnDragOver", new DataObject(ResourceDragData.ResourceTransferFormat, json)));
+            Assert.Equal(DragDropEffects.Copy, Raise("OnDragDrop", new DataObject(ResourceDragData.ResourceTransferFormat, json)));
+            Application.DoEvents();
+            var source = Assert.Single(scene.Definition.SpriteSources);
+            Assert.Equal("chest", source.TemplateKey);
+            Assert.Equal("chest.gspr", source.GsprPath);
+            Assert.Empty(scene.Definition.Layers.SelectMany(layer => layer.Sprites));
+            Assert.Contains("chest", tree.SelectedNode!.Text);
+            scene.Document.History.Undo();
+            Application.DoEvents();
+            Assert.Empty(scene.Definition.SpriteSources);
+            Assert.False(scene.Document.IsDirty);
+        }
     });
 
     [Fact]
