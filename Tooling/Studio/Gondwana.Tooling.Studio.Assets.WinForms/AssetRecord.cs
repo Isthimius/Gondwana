@@ -25,6 +25,7 @@ internal sealed class AssetRecord
         AssetTypes.SceneDefinition => "Scene",
         AssetTypes.SpriteDefinition => "Sprite",
         AssetTypes.AudioDefinition => "Sound",
+        AssetTypes.VideoDefinition => "Video definition",
         AssetTypes.Svg => "SVG",
         _ => type.ToString()
     };

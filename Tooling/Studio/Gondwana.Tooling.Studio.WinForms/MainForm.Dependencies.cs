@@ -39,8 +39,8 @@ public sealed partial class MainForm : IResourceNavigator
 
         try
         {
-            var format = address.Location.AssetType == Gondwana.Assets.AssetTypes.Misc &&
-                         address.Location.AssetEntryName is null
+            var format = address.Location.AssetEntryName is null &&
+                         address.Location.AssetType is Gondwana.Assets.AssetTypes.Misc or Gondwana.Assets.AssetTypes.VideoDefinition
                 ? _editors.Resolve(address.Location.Path)
                 : StudioDocument.FormatFor(address.Location.AssetType);
 

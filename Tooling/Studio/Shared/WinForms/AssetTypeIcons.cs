@@ -8,7 +8,8 @@ internal static class AssetTypeIcons
     internal static string FileName(AssetTypes type) => type switch
     {
         AssetTypes.TilesheetDefinition => "icons8-small-icons.png",
-        AssetTypes.AnimationDefinition or AssetTypes.Video => "icons8-video.png",
+        AssetTypes.AnimationDefinition => "icons8-video.png",
+        AssetTypes.VideoDefinition or AssetTypes.Video => "icons8-movies-folder.png",
         AssetTypes.SceneDefinition => "icons8-nature.png",
         AssetTypes.SpriteDefinition => ToolingIconResources.SpriteFileName,
         AssetTypes.AudioDefinition or AssetTypes.Audio => "icons8-sound.png",

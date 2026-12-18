@@ -622,6 +622,7 @@ public sealed partial class DirectoryPanel : UserControl
             "gscn" => "Scene",
             "gspr" => "Sprite",
             "gsnd" => "Sound",
+            "gvid" when ResolveFormat("new.gvid") == "gvid" => "Video",
             _ => null
         };
 

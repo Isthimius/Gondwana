@@ -17,6 +17,7 @@ internal static class StudioFileTypeIcons
         ("gscn", "Scenes (.gscn)", "S", Color.SeaGreen),
         ("gspr", "Sprites (.gspr)", "◆", Color.Coral),
         ("gsnd", "Sound (.gsnd)", "♪", Color.Teal),
+        ("gvid", "Videos (.gvid)", "V", Color.SteelBlue),
         ("misc", "Misc", "?", Color.SlateGray)
     ];
 
@@ -77,7 +78,7 @@ internal static class StudioFileTypeIcons
         return format switch
         {
             "gaf" => ToolingIconResources.GafFileName,
-            "gts" or "gani" or "gscn" or "gspr" or "gsnd" or "misc" => AssetTypeIcons.FileName(StudioDocument.TypeFor(format)),
+            "gts" or "gani" or "gscn" or "gspr" or "gsnd" or "gvid" or "misc" => AssetTypeIcons.FileName(StudioDocument.TypeFor(format)),
             _ => null
         };
     }

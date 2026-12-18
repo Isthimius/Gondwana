@@ -12,6 +12,44 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 public sealed partial class CompositionTests
 {
     [Fact]
+    public void PackedVideoDefinitionPreviewsItsImportedMediaWithAuthoredDefaults() => RunSta(root =>
+    {
+        string path = Path.Combine(root, "game.gaf");
+        string metadata = Path.Combine(root, "cutscenes.gvid");
+        File.WriteAllBytes(Path.Combine(root, "intro.mp4"), [42, 43]);
+        var clip = new VideoResourceDefinition
+        {
+            Key = "intro",
+            FilePath = "intro.mp4",
+            Volume = 0.3f,
+            IsLooping = true,
+            PlaybackSpeed = 1.5f
+        };
+        var serializer = VideoDefinitionSerializer.Instance;
+        serializer.SaveDocument(metadata, new()
+        {
+            Definitions = [new() { Key = "opening", Resources = [clip] }]
+        });
+        using var archive = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        var plan = AssetImportPlan.Create(archive,
+            [new(metadata, AssetImportPlan.InferType(metadata), "cutscenes.gvid")], true);
+        Assert.Equal(2, plan.Apply());
+        using var session = PreviewSession(archive, AssetTypes.VideoDefinition, "cutscenes.gvid");
+        var member = Assert.IsType<VideoDefinition>(Assert.Single(session.LoadDefinitions()).Member);
+        var packed = Assert.Single(member.Resources);
+        Assert.Equal(VideoResourceSourceKind.PackedAsset, packed.SourceKind);
+        Assert.Equal(path, packed.ResolveLocation(root)!.Path);
+        var fake = new PreviewVideoPlayer();
+        using var control = new VideoPreviewControl(() => fake);
+        control.Configure(session.Load(member, packed).Video);
+        FinishPreview(control.PlayAsync());
+        Assert.Equal(42, fake.FirstByte);
+        Assert.True(fake.Loop);
+        Assert.Equal(clip.Volume, fake.Volume);
+        Assert.Equal(1.5, fake.Rate);
+    });
+
+    [Fact]
     public void VideoPreviewRetainsAuthoredDefaultsOnPlay() => RunSta(root =>
     {
         var clip = new VideoResourceDefinition

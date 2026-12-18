@@ -7,6 +7,7 @@ using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Serialization;
+using Gondwana.Video.GVID;
 
 namespace Gondwana.Tooling.Assets;
 
@@ -25,7 +26,7 @@ internal sealed class PackDefinitionDocument
     /// <returns>Whether the resource contains a native definition document.</returns>
     internal static bool IsNative(AssetTypes type) => type is AssetTypes.TilesheetDefinition
         or AssetTypes.AnimationDefinition or AssetTypes.SceneDefinition or AssetTypes.SpriteDefinition
-        or AssetTypes.AudioDefinition;
+        or AssetTypes.AudioDefinition or AssetTypes.VideoDefinition;
 
     /// <summary>Reads a native document or returns null for a binary asset.</summary>
     /// <param name="type">The planned asset type.</param>
@@ -50,6 +51,7 @@ internal sealed class PackDefinitionDocument
             AssetTypes.AnimationDefinition => AnimationDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             AssetTypes.SceneDefinition => SceneDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             AssetTypes.SpriteDefinition => SpriteDefinitionSerializer.Instance.FromDocumentJson(json),
+            AssetTypes.VideoDefinition => VideoDefinitionSerializer.Instance.FromDocumentJson(json),
             AssetTypes.AudioDefinition => AudioDefinitionSerializer.Instance.FromDocumentJson(json, identity),
             _ => throw new ArgumentOutOfRangeException(nameof(type))
         };
@@ -67,6 +69,7 @@ internal sealed class PackDefinitionDocument
         SceneDefinitionDocument document => document.Definitions.Select(member => (member.ID, (object)member)),
         SpriteDefinitionDocument document => document.Definitions.Select(member => (member.Key, (object)member)),
         AudioDefinitionDocument document => document.Definitions.Select(member => (member.Key, (object)member)),
+        VideoDefinitionDocument document => document.Definitions.Select(member => (member.Key, (object)member)),
         _ => throw new InvalidOperationException("Unknown native document.")
     };
 
@@ -211,6 +214,20 @@ internal sealed class PackDefinitionDocument
                             yield return reference;
 
                     break;
+                case VideoDefinition video:
+                    foreach (var clip in video.Resources.Where(item => item.SourceKind != VideoResourceSourceKind.Uri))
+                    {
+                        bool packed = clip.SourceKind == VideoResourceSourceKind.PackedAsset;
+
+                        foreach (var reference in Resolve(
+                                     AssetTypes.Video,
+                                     packed ? null : clip.FilePath,
+                                     packed ? clip.AssetsFilePath : null,
+                                     packed ? clip.AssetEntryName : null))
+                            yield return reference;
+                    }
+
+                    break;
                 case AudioDefinition audio:
                     foreach (var resource in audio.Resources.Where(r => r.SourceKind != AudioResourceSourceKind.Uri))
                         foreach (var reference in Resolve(
@@ -236,6 +253,7 @@ internal sealed class PackDefinitionDocument
             SceneDefinitionDocument document => SceneDefinitionSerializer.Instance.ValidateDocument(document),
             SpriteDefinitionDocument document => SpriteDefinitionSerializer.Instance.ValidateDocument(document),
             AudioDefinitionDocument document => AudioDefinitionSerializer.Instance.ValidateDocument(document),
+            VideoDefinitionDocument document => VideoDefinitionSerializer.Instance.ValidateDocument(document),
             _ => throw new InvalidOperationException("Unknown native document.")
         };
 
@@ -287,6 +305,12 @@ internal sealed class PackDefinitionDocument
                 destination,
                 mappings,
                 requireAllMappings),
+            VideoDefinitionDocument document => DefinitionReferenceRelocator.Relocate(
+                document,
+                source,
+                destination,
+                mappings,
+                requireAllMappings),
             _ => throw new InvalidOperationException("Unknown native document.")
         };
 
@@ -299,6 +323,7 @@ internal sealed class PackDefinitionDocument
             SceneDefinitionDocument document => SceneDefinitionSerializer.Instance.ToDocumentJson(document),
             SpriteDefinitionDocument document => SpriteDefinitionSerializer.Instance.ToDocumentJson(document),
             AudioDefinitionDocument document => AudioDefinitionSerializer.Instance.ToDocumentJson(document),
+            VideoDefinitionDocument document => VideoDefinitionSerializer.Instance.ToDocumentJson(document),
             _ => throw new InvalidOperationException("Unknown native document.")
         };
 

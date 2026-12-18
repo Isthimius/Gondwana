@@ -339,7 +339,9 @@ public sealed partial class DirectoryPanel
 
     private static void AddFileNode(Dictionary<string, TreeNode> groups, string file)
     {
-        string key = StudioDocument.FormatFor(file) ?? "misc";
+        string key = Path.GetExtension(file).Equals(".gvid", StringComparison.OrdinalIgnoreCase)
+            ? "gvid"
+            : StudioDocument.FormatFor(file) ?? "misc";
 
         groups[key].Nodes.Add(new TreeNode(Path.GetFileName(file))
         {
@@ -390,6 +392,7 @@ public sealed partial class DirectoryPanel
                      AssetTypes.SceneDefinition => "gscn",
                      AssetTypes.SpriteDefinition => "gspr",
                      AssetTypes.AudioDefinition => "gsnd",
+                     AssetTypes.VideoDefinition => "gvid",
                      _ => "misc"
                  }))
         {

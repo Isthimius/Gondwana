@@ -214,13 +214,13 @@ public sealed partial class CompositionTests
     public void AssetImportPickerSupportsMixedSelections() => RunSta(directory =>
     {
         var extensions = new[]
-            { "gts", "gani", "gscn", "gspr", "gsnd", "png", "ogg", "svg", "ttf", "cur", "ani", "mp4", "unknown" };
+            { "gts", "gani", "gscn", "gspr", "gsnd", "GVID", "png", "ogg", "svg", "ttf", "cur", "ani", "mp4", "unknown" };
 
         var expected = new[]
         {
             AssetTypes.TilesheetDefinition, AssetTypes.AnimationDefinition, AssetTypes.SceneDefinition,
             AssetTypes.SpriteDefinition,
-            AssetTypes.AudioDefinition, AssetTypes.Image, AssetTypes.Audio, AssetTypes.Svg, AssetTypes.Font,
+            AssetTypes.AudioDefinition, AssetTypes.VideoDefinition, AssetTypes.Image, AssetTypes.Audio, AssetTypes.Svg, AssetTypes.Font,
             AssetTypes.Misc, AssetTypes.Misc, AssetTypes.Video, AssetTypes.Misc
         };
 
@@ -229,7 +229,7 @@ public sealed partial class CompositionTests
 
         Assert.Equal(expected, picker.Sources.Select(source => source.AssetType));
         var grid = picker.Controls.OfType<DataGridView>().Single();
-        Assert.All(grid.Rows.Cast<DataGridViewRow>().Take(5), row => Assert.True(row.Cells[1].ReadOnly));
+        Assert.All(grid.Rows.Cast<DataGridViewRow>().Take(6), row => Assert.True(row.Cells[1].ReadOnly));
         grid.Rows[^1].Cells[1].Value = AssetTypes.Font;
         Assert.Equal(AssetTypes.Font, picker.Sources[^1].AssetType);
     });

@@ -45,7 +45,7 @@ internal sealed class StudioEditorRegistry
             !format.All(char.IsAsciiLetterOrDigit) || _entries.ContainsKey(format))
             throw new ArgumentException($"Invalid or already registered editor extension '{editor.Extension}'.");
 
-        _entries.Add(format, new(format, "plugin", editor.Label, AssetTypes.Misc, request =>
+        _entries.Add(format, new(format, "plugin", editor.Label, TypeFor(format), request =>
         {
             if (!enabled())
                 throw new InvalidOperationException($"The plugin for '.{format}' is disabled.");
@@ -66,7 +66,8 @@ internal sealed class StudioEditorRegistry
     }
 
     internal static AssetTypes TypeFor(string format) =>
-        BuiltIns.FirstOrDefault(e => e.Format == format)?.Type ?? AssetTypes.Misc;
+        format == "gvid" ? AssetTypes.VideoDefinition :
+            BuiltIns.FirstOrDefault(e => e.Format == format)?.Type ?? AssetTypes.Misc;
 
     internal static string? FormatFor(AssetTypes type) =>
         type == AssetTypes.Misc ? null : BuiltIns.FirstOrDefault(e => e.Type == type)?.Format;

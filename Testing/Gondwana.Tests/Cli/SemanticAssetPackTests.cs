@@ -397,7 +397,7 @@ public sealed partial class SemanticAssetPackTests : IDisposable
                      {
                          ("gts", AssetTypes.TilesheetDefinition), ("gani", AssetTypes.AnimationDefinition),
                          ("gscn", AssetTypes.SceneDefinition), ("gspr", AssetTypes.SpriteDefinition),
-                         ("gsnd", AssetTypes.AudioDefinition)
+                         ("gsnd", AssetTypes.AudioDefinition), ("gvid", AssetTypes.VideoDefinition)
                      })
                 Assert.Equal(type, map.Infer("test." + extension.ToUpperInvariant(), AssetTypes.Misc));
 
@@ -418,6 +418,7 @@ public sealed partial class SemanticAssetPackTests : IDisposable
     /// <param name="json">The invalid configuration.</param>
     [Theory]
     [InlineData("{\"Misc\":[\"gts\"]}")]
+    [InlineData("{\"Video\":[\"GVID\"]}")]
     [InlineData("{\"999\":[\"png\"]}")]
     [InlineData("{\"Cursor\":[\"cur\",\"ani\"]}")]
     [InlineData("{\"Image\":null}")]

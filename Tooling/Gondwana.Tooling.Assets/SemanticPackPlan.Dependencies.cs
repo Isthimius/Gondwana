@@ -4,6 +4,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Video.GVID;
 
 namespace Gondwana.Tooling.Assets;
 
@@ -71,6 +72,40 @@ internal sealed partial class SemanticPackPlan
 
                             break;
                         }
+                    case VideoDefinition video:
+                        for (int resourceIndex = 0; resourceIndex < video.Resources.Count; resourceIndex++)
+                        {
+                            var resource = video.Resources[resourceIndex];
+
+                            if (resource.SourceKind == VideoResourceSourceKind.Uri)
+                            {
+                                _importPreview?.Add($"External URI (unchanged): {resource.SourceUri}");
+
+                                _externalReference?.Invoke(
+                                    identity,
+                                    resource.SourceUri ?? "",
+                                    $"Resources[{resourceIndex}].SourceUri");
+
+                                continue;
+                            }
+
+                            var resourceLabel = label + $" :: Resources[{resourceIndex}] video '{resource.Key}'";
+
+                            bool isPacked = resource.SourceKind == VideoResourceSourceKind.PackedAsset;
+                            var source = Physical(
+                                owner,
+                                AssetTypes.Video,
+                                isPacked ? null : resource.FilePath,
+                                isPacked ? resource.AssetsFilePath : null,
+                                isPacked ? resource.AssetEntryName : null,
+                                (int)resource.SourceKind,
+                                resourceLabel);
+
+                            if (Resolve(source, null, resourceLabel) is { } target)
+                                Map(owner, source, target.Destination);
+                        }
+
+                        break;
                     case AudioDefinition audio:
                         for (int resourceIndex = 0; resourceIndex < audio.Resources.Count; resourceIndex++)
                         {

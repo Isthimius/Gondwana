@@ -54,7 +54,7 @@ public sealed class VideoPlugin : IStudioDocumentPlugin
 
     private static StudioDocument Open(string directory, string? path)
     {
-        var location = path is null ? null : new AssetLocation(AssetTypes.Misc, path);
+        var location = path is null ? null : new AssetLocation(AssetTypes.VideoDefinition, path);
         var accepted = location is null ? null : DocumentSourceVersion.Read(location);
         var serializer = VideoDefinitionSerializer.Instance;
         var model = path is null
@@ -98,7 +98,7 @@ public sealed class VideoPlugin : IStudioDocumentPlugin
                     if (!allowInvalid && serializer.ValidateDocument(model).FirstOrDefault() is { } error)
                         throw new InvalidDataException(error);
 
-                    var target = new AssetLocation(AssetTypes.Misc, destination);
+                    var target = new AssetLocation(AssetTypes.VideoDefinition, destination);
                     var expected = string.Equals(destination, path, StringComparison.OrdinalIgnoreCase)
                         ? accepted!
                         : DocumentSourceVersion.Read(target);

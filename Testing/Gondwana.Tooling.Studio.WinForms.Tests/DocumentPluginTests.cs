@@ -40,7 +40,7 @@ public sealed partial class ContractFixturePlugin : IStudioDocumentPlugin, IStud
 
     internal static StudioDocument CreateVideo(string? path, Action<string>? beforeInstall = null)
     {
-        var location = path is null ? null : new AssetLocation(AssetTypes.Misc, path);
+        var location = path is null ? null : new AssetLocation(AssetTypes.VideoDefinition, path);
         var accepted = location is null ? null : DocumentSourceVersion.Read(location);
         string title = path is null ? "" : File.ReadAllText(path);
 
@@ -66,7 +66,7 @@ public sealed partial class ContractFixturePlugin : IStudioDocumentPlugin, IStud
             Validate = () => [],
             Save = (destination, _) =>
             {
-                var target = new AssetLocation(AssetTypes.Misc, destination);
+                var target = new AssetLocation(AssetTypes.VideoDefinition, destination);
                 var expected = string.Equals(destination, path, StringComparison.OrdinalIgnoreCase)
                     ? accepted!
                     : DocumentSourceVersion.Read(target);
@@ -210,6 +210,10 @@ public sealed partial class CompositionTests
             Assert.IsType<AnimationEditorControl>(builtIn.Document.Editor);
             builtIn.Close();
             Assert.Equal("gvid", studio.Browser.ResolveFormat(path));
+            var videos = studio.Browser.Tree.Nodes[0].Nodes["gvid"]!;
+            Assert.True(studio.Browser.PrepareCategoryMenu(videos));
+            Assert.Equal("Add New Video", studio.Browser.CategoryMenu.Items[0].Text);
+            Assert.NotEqual(StudioFileTypeIcons.ResourceFileFor("gani"), StudioFileTypeIcons.ResourceFileFor("gvid"));
             var tab = studio.NewDocument("gvid");
             original = tab.Document.Editor;
             history = Assert.IsType<EditHistory>(tab.Document.History);
@@ -272,7 +276,7 @@ public sealed partial class CompositionTests
         using var studio = OpenPluginStudio(directory, CopyDocumentPlugin());
         var tab = studio.OpenDocument(path);
         var accepted = tab.Document.AcceptedSource;
-        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.Misc, path)), accepted);
+        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.VideoDefinition, path)), accepted);
         var workspace = Assert.IsType<EditorDockWorkspace>(tab.Document.Editor);
         var pane = Assert.Single(workspace.DockPanel.Contents.OfType<DockContent>());
         int prompts = 0;
@@ -300,7 +304,7 @@ public sealed partial class CompositionTests
         Assert.Equal("local", File.ReadAllText(copy));
         Assert.False(tab.Document.Dirty());
         Assert.Equal(copy, tab.Document.Path());
-        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.Misc, copy)), tab.Document.AcceptedSource);
+        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.VideoDefinition, copy)), tab.Document.AcceptedSource);
         VerifySources(studio);
         Assert.False(tab.Document.ContentStale);
     });

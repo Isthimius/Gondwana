@@ -51,7 +51,8 @@ internal sealed class AssetTypePickerForm : Form
             row.Tag = file;
 
             row.Cells[1].ReadOnly = type is AssetTypes.TilesheetDefinition or AssetTypes.AnimationDefinition
-                or AssetTypes.SceneDefinition or AssetTypes.SpriteDefinition or AssetTypes.AudioDefinition;
+                or AssetTypes.SceneDefinition or AssetTypes.SpriteDefinition or AssetTypes.AudioDefinition
+                or AssetTypes.VideoDefinition;
         }
 
         var description = new Label

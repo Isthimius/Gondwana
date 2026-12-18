@@ -6,6 +6,7 @@ using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Sprites.WinForms;
 using Gondwana.Tooling.Tilesheets.Sources;
+using Gondwana.Video.GVID;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 
@@ -180,6 +181,12 @@ internal sealed class AssetPreviewControl : UserControl
         {
             foreach (var resource in audio.Resources)
                 _resources.Items.Add(new Choice(resource.Key, resource));
+        }
+
+        if (member is VideoDefinition video)
+        {
+            foreach (var clip in video.Resources)
+                _resources.Items.Add(new Choice(clip.Key, clip));
         }
 
         _resources.Available = _resources.Items.Count > 1;

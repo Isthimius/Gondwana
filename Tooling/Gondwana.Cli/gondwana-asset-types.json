@@ -51,5 +51,8 @@
   ],
   "AudioDefinition": [
     "gsnd"
+  ],
+  "VideoDefinition": [
+    "gvid"
   ]
 }
