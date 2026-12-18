@@ -321,12 +321,16 @@ public sealed partial class CompositionTests
         var document = tab.Document;
         bool decoded = false;
         var inputs = new List<AssetLocation> { source, source };
-        document.SetPreviewSources(inputs, () => decoded);
+        var loaded = DocumentSourceVersion.Read(source);
+        WriteMedia(2);
+        document.SetPreviewSources(inputs, () => decoded,
+            new Dictionary<AssetLocation, DocumentSourceVersion> { [source] = loaded });
         inputs.Clear();
-        Application.DoEvents();
+        WaitForWatches(2);
         Assert.Equal(2, document.Sources.Count);
         var watcher = document.Sources[source];
         var accepted = document.Subscriptions.Dependencies[source];
+        Assert.Equal(loaded, accepted);
         Assert.Equal(DocumentSourceStatus.Available, accepted.Status);
         Assert.False(document.Dirty());
 
@@ -335,13 +339,17 @@ public sealed partial class CompositionTests
         Application.DoEvents();
         Assert.Same(watcher, document.Sources[source]);
 
-        WriteMedia(2);
         VerifySources(studio);
         Assert.True(document.PreviewStale);
         Assert.False(document.ContentStale);
         studio.ReloadPreviews(tab);
         Assert.True(document.PreviewStale);
         Assert.Equal(accepted, document.Subscriptions.Dependencies[source]);
+
+        var staleWatcher = document.Sources[source];
+        document.History.MarkUntracked();
+        Application.DoEvents();
+        Assert.Same(staleWatcher, document.Sources[source]);
 
         decoded = true;
         studio.ReloadPreviews(tab);
@@ -350,9 +358,26 @@ public sealed partial class CompositionTests
         Assert.True(document.Dirty());
         Assert.Same(document, tab.Document);
 
+        WriteMedia(3);
+        VerifySources(studio);
+        Assert.True(document.PreviewStale);
         document.SetPreviewSources([], () => true);
-        Application.DoEvents();
+        WaitForWatches(1);
+        Assert.False(document.PreviewStale);
         Assert.Equal(file, Assert.Single(document.Sources.Keys).Path);
+
+        void WaitForWatches(int count)
+        {
+            var timeout = System.Diagnostics.Stopwatch.StartNew();
+
+            while (document.Sources.Count != count && timeout.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                Application.DoEvents();
+                Thread.Sleep(5);
+            }
+
+            Assert.Equal(count, document.Sources.Count);
+        }
 
         void WriteMedia(byte value)
         {

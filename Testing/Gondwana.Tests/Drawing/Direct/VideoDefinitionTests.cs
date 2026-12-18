@@ -54,7 +54,7 @@ public sealed class VideoDefinitionTests
         });
         VideoSource source;
 
-        using (var archive = AssetsFile.LoadOrCreate(path, null, false, register: false))
+        using (var archive = AssetsFile.LoadOrCreate(Path.GetRelativePath(Environment.CurrentDirectory, path), null, false, register: false))
         {
             using var bytes = new MemoryStream([1, 2, 3]);
             using var metadata = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
@@ -62,7 +62,8 @@ public sealed class VideoDefinitionTests
             archive.Add(AssetTypes.VideoDefinition, "intro", metadata);
             archive.Save();
             var loaded = Serializer.LoadDocument(archive, "intro");
-            source = VideoSource.FromResource(loaded.Definitions[0].Resources[0], directory.Root);
+            Assert.Equal(directory.Root, loaded.BaseDirectory);
+            source = VideoSource.FromResource(loaded.Definitions[0].Resources[0], loaded.BaseDirectory!);
         }
 
         using var player = new FakeVideoPlayer();

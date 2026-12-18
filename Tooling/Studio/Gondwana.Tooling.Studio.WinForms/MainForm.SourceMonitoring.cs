@@ -55,9 +55,24 @@ public sealed partial class MainForm
             // retry discovery outside the archive reader gate after it finishes.
             if (tab.Saves.Pending is { IsCompleted: false } saving)
                 _ = RefreshAfterSaveAsync(tab, saving);
+            else if (model.Kind == "plugin")
+                _ = RefreshPluginSourcesAsync(tab);
             else
                 RefreshSourceRegistrations(tab);
-        });
+        }, reuseStalePreview: model.Kind == "plugin");
+    }
+
+    private async Task RefreshPluginSourcesAsync(StudioDockDocument tab)
+    {
+        try
+        {
+            await RefreshSourceRegistrationsAsync(tab, CancellationToken.None);
+        }
+        catch (Exception error)
+        {
+            if (!_disposed && !tab.IsDisposed)
+                ReportError(error);
+        }
     }
 
     private async Task RefreshAfterSaveAsync(StudioDockDocument tab, Task<bool> saving)
@@ -111,6 +126,11 @@ public sealed partial class MainForm
             complete = false;
         }
 
+        var previous = model.Subscriptions.CaptureDependencies();
+
+        foreach (var (location, version) in model.LoadedPreviews)
+            previous[location] = version;
+
         return new(
             owner,
             primary,
@@ -124,7 +144,7 @@ public sealed partial class MainForm
             signature,
             model.ArchivePassword,
             model.ContentStale,
-            model.Subscriptions.CaptureDependencies(),
+            previous,
             refreshedPreviews?.ToDictionary(p => p.Key, p => p.Value, DocumentLocationComparer.Instance),
             new Dictionary<string, string?>(_archivePasswords, StringComparer.OrdinalIgnoreCase));
     }
@@ -237,6 +257,7 @@ public sealed partial class MainForm
         PreparedSourceRegistrations prepared)
     {
         var model = tab.Document;
+        model.LoadedPreviews.Clear();
         model.DependencyArchives.Clear();
 
         foreach (var location in prepared.Inventory.Versions.Keys)

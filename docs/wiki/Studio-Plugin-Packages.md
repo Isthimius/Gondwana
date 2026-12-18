@@ -283,6 +283,13 @@ Use absolute paths, omit remote URLs and keep the document's own file under
 Undo, Redo or Save As change the resolved inputs. Studio takes a snapshot.
 An empty collection removes the preview watches.
 
+For a deferred source with no decoded bytes the two-argument form above is sufficient.
+If an editor already displays media, pass a third argument, `loadedVersions`, keyed by
+the same locations. Capture each `DocumentSourceVersion` off the UI thread before
+decoding and verify it again after decoding. Publish only a matching pair of
+pixels and version. Studio checks that baseline when it installs the watch,
+including changes made between decoding and registration.
+
 A changed input marks the tab **[preview]**. **Reload dependency previews**
 calls the supplied function on the UI thread without replacing the document.
 Return true only after successfully loading the new content. On failure,

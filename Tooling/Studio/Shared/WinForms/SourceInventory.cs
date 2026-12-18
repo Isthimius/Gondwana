@@ -84,6 +84,7 @@ internal sealed record SourceInventory(bool Complete, Dictionary<AssetLocation, 
             if (!active.ContainsKey(location))
                 register(location, version, DocumentSourceRole.Dependency);
 
-        return Complete && Versions.Keys.All(active.ContainsKey) && (primary is null || active.ContainsKey(primary));
+        return Complete && Versions.Keys.All(active.ContainsKey) &&
+               (primary is null || accepted is null || active.ContainsKey(primary));
     }
 }
