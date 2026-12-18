@@ -71,7 +71,9 @@ public sealed class VideoDefinitionSerializer
         using var input = archive.Get(AssetTypes.VideoDefinition, entryName)
                           ?? throw new FileNotFoundException($"Missing GVID entry '{entryName}'.", entryName);
         var result = LoadDocument(input);
-        result.BaseDirectory = Path.GetDirectoryName(archive.SourcePath);
+        result.BaseDirectory = string.IsNullOrWhiteSpace(archive.SourcePath)
+            ? null
+            : Path.GetDirectoryName(Path.GetFullPath(archive.SourcePath));
         return result;
     }
 
