@@ -40,7 +40,14 @@ def parse_report(message, run, job):
         doxygen = raw.get('doxygen')
         if doxygen is not None and (kind not in ('docs', 'api-docs') or not valid_count(doxygen)):
             return None
-        return {'tests': tests, 'msbuild': build, 'doxygen': doxygen}
+        report = {'tests': tests, 'msbuild': build, 'doxygen': doxygen}
+        if 'selected' in raw:
+            selected = raw['selected']
+            if (kind != 'winforms-editor-tests' or not isinstance(selected, list)
+                    or not set(tests) <= set(selected) <= set(SUITES[kind])):
+                return None
+            report['selected'] = selected
+        return report
     except (ValueError, TypeError, KeyError, RecursionError):
         return None
 
@@ -101,9 +108,18 @@ def summarize_job(api, run, job):
     # Multiple competing summaries are ambiguous. Never pick one at random.
     if len(reports) == 1:
         report = reports[0]
+        # The aggregate has one verification step. Even on failure, complete
+        # suites remain usable. Older runs still use individual step statuses.
+        matrix = kind == 'winforms-editor-tests' and steps.get(
+            'Verify Windows test results') in ('passed', 'failed', 'warning')
+        if matrix and 'selected' in report:
+            for key, row in rows.items():
+                if key not in report['selected']:
+                    row['state'] = 'not-run'
         for key, counts in report['tests'].items():
-            if rows[key]['state'] != 'not-run' and steps.get(rows[key]['label']) in ('passed', 'failed', 'warning'):
-                rows[key].update(state='reported', counts=counts)
+            if matrix or steps.get(rows[key]['label']) in ('passed', 'failed', 'warning'):
+                if rows[key]['state'] != 'not-run':
+                    rows[key].update(state='reported', counts=counts)
         for field in WARNING_REPORT_STEPS:
             if report[field] is not None and result[field + '_state'] == 'unavailable':
                 result[field] = report[field]
