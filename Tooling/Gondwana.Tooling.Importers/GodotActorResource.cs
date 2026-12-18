@@ -28,8 +28,11 @@ internal sealed class GodotActorResourceFile(string path, IReadOnlyList<GodotRes
         if (reference.StartsWith("SubResource(", StringComparison.Ordinal))
             return (this, Lookup(_sub, Reference(reference, "SubResource"), [type]));
 
-        string external = ExternalPath(reference, type);
+        return ReadExternal(ExternalPath(reference, type), type);
+    }
 
+    internal (GodotActorResourceFile File, GodotResourceSection Section) ReadExternal(string external, string type)
+    {
         if (!string.Equals(Path.GetExtension(external), ".tres", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"Expected a text {type} resource at '{external}'.");
 

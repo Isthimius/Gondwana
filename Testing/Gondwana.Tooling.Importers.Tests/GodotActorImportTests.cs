@@ -25,6 +25,204 @@ public sealed class GodotActorImportTests : IDisposable
 
     private ExternalImportRequest Request(int version) => new(Path.Combine(_root, $"actor{version}.tscn"), Path.Combine(_root, "out"));
 
+    [Fact]
+    public void AnimatedSprite2DUsesSavedAtlasPoseAndIndependentAutoplay()
+    {
+        var request = Request(4);
+        File.WriteAllText(request.SourcePath, """
+            [gd_scene format=3]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="sheet"]
+            [sub_resource type="AtlasTexture" id="left"]
+            atlas = ExtResource("sheet")
+            region = Rect2(0, 0, 16, 16)
+            [sub_resource type="AtlasTexture" id="right"]
+            atlas = ExtResource("sheet")
+            region = Rect2(16, 0, 16, 16)
+            [sub_resource type="SpriteFrames" id="clips"]
+            animations = [{
+            "frames": [{"duration": 1.0, "texture": SubResource("left")},
+                       {"duration": 2.0, "texture": SubResource("right")}],
+            "loop": true, "name": &"walk", "speed": 6.0
+            }, {
+            "frames": [{"duration": 1.0, "texture": SubResource("left")}],
+            "loop": false, "name": &"idle", "speed": 5.0
+            }]
+            [node name="Body" type="CharacterBody2D"]
+            [node name="Actor" type="AnimatedSprite2D" parent="."]
+            sprite_frames = SubResource("clips")
+            animation = &"walk"
+            frame = 1
+            autoplay = "idle"
+            speed_scale = 2.0
+            """);
+
+        var result = new GodotSceneImporter().Import(request);
+        Assert.True(result.Analysis.CanImport, string.Join(Environment.NewLine, result.Analysis.Diagnostics));
+        Assert.Equal(3, result.WrittenFiles.Count);
+        string Output(string extension) => Path.Combine(request.OutputDirectory, "actor4" + extension);
+        var sheet = Assert.Single(TilesheetDefinitionSerializer.Instance.LoadAll(Output(".gts")));
+        Assert.Equal(2, sheet.Regions.Count);
+        var cycles = AnimationDefinitionSerializer.Instance.LoadDocument(Output(".gani")).Definitions;
+        var walk = Assert.Single(cycles, c => c.Key == "actor4.walk");
+        Assert.Equal(CycleType.Repeating, walk.CycleType);
+        Assert.Equal(1d / 12, walk.Frames[0].DurationSeconds!.Value, 8);
+        Assert.Equal(1d / 6, walk.Frames[1].DurationSeconds!.Value, 8);
+        Assert.Equal(CycleType.Simple, Assert.Single(cycles, c => c.Key == "actor4.idle").CycleType);
+        var sprite = Assert.Single(SpriteDefinitionSerializer.Instance.LoadDocument(Output(".gspr")).Definitions);
+        Assert.True(sprite.StartAnimation);
+        Assert.Equal("actor4.idle", sprite.AnimationKey);
+        Assert.Equal(2, sprite.AnimationSources.Count);
+        Assert.Equal(walk.Frames[1].RegionName, sprite.Frame!.RegionName);
+        Assert.Equal(new Rectangle(16, 0, 16, 16), Assert.Single(sheet.Regions, r => r.Name == sprite.Frame!.RegionName).Area);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnimatedSpriteReadsExternalLibraryWithLocalIdsAndMultipleImages(bool playing)
+    {
+        var request = Request(3);
+        File.Copy(Path.Combine(_root, "atlas.png"), Path.Combine(_root, "other.png"));
+        string library = Path.Combine(_root, "frames.tres");
+        File.WriteAllText(library, """
+            [gd_resource type="SpriteFrames" format=2]
+            [ext_resource path="res://atlas.png" type="Texture" id=1]
+            [ext_resource path="res://other.png" type="Texture" id=2]
+            [resource]
+            animations = [ {
+            "frames": [ ExtResource( 1 ), ExtResource( 2 ), ExtResource( 1 ) ],
+            "loop": true, "name": "default", "speed": 4.0
+            } ]
+            """);
+        File.WriteAllText(request.SourcePath, $"""
+            [gd_scene format=2]
+            [ext_resource path="res://frames.tres" type="SpriteFrames" id=1]
+            [node name="Actor" type="AnimatedSprite"]
+            frames = ExtResource( 1 )
+            frame = 1
+            playing = {(playing ? "true" : "false")}
+            """);
+
+        var result = new GodotSceneImporter().Import(request);
+        Assert.True(result.Analysis.CanImport, string.Join(Environment.NewLine, result.Analysis.Diagnostics));
+        Assert.Contains(library, result.Analysis.Dependencies);
+        string Output(string extension) => Path.Combine(request.OutputDirectory, "actor3" + extension);
+        var sheets = TilesheetDefinitionSerializer.Instance.LoadAll(Output(".gts"));
+        Assert.Equal(2, sheets.Count);
+        var cycle = Assert.Single(AnimationDefinitionSerializer.Instance.LoadDocument(Output(".gani")).Definitions);
+        Assert.Equal(2, cycle.TilesheetSources.Count);
+        Assert.Equal(3, cycle.Frames.Count);
+        Assert.Equal(.25, cycle.Frames[0].DurationSeconds!.Value, 8);
+        Assert.NotEqual(cycle.Frames[0].Tilesheet, cycle.Frames[1].Tilesheet);
+        Assert.Equal(cycle.Frames[0].Tilesheet, cycle.Frames[2].Tilesheet);
+        var sprite = Assert.Single(SpriteDefinitionSerializer.Instance.LoadDocument(Output(".gspr")).Definitions);
+        Assert.Equal(playing, sprite.StartAnimation);
+        Assert.Equal(cycle.Key, sprite.AnimationKey);
+        Assert.Equal(cycle.Frames[1].Tilesheet, sprite.Frame!.Tilesheet);
+    }
+
+    [Theory]
+    [InlineData(0, CycleType.Simple)]
+    [InlineData(1, CycleType.Repeating)]
+    [InlineData(2, CycleType.PingPong)]
+    public void AnimatedSprite2DResolvesExternalAtlasAndNumericLoopModes(int mode, CycleType expected)
+    {
+        var request = Request(4);
+        string atlas = Path.Combine(_root, "cell.tres");
+        File.WriteAllText(atlas, """
+            [gd_resource type="AtlasTexture" format=3]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="image"]
+            [resource]
+            atlas = ExtResource("image")
+            region = Rect2(1, 2, 12, 13)
+            """);
+        File.WriteAllText(request.SourcePath, $$"""
+            [gd_scene format=3]
+            [ext_resource type="Texture2D" path="res://cell.tres" id="image"]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="sheet"]
+            [sub_resource type="AtlasTexture" id="second"]
+            atlas = ExtResource("sheet")
+            region = Rect2(16, 0, 12, 13)
+            [sub_resource type="SpriteFrames" id="clips"]
+            animations = [{"frames": [{"duration": 1, "texture": ExtResource("image")},
+                {"duration": 1, "texture": SubResource("second")}],
+                "loop": {{mode}}, "name": &"default", "speed": 6}]
+            [node name="Actor" type="AnimatedSprite2D"]
+            sprite_frames = SubResource("clips")
+            """);
+
+        var result = new GodotSceneImporter().Import(request);
+        Assert.True(result.Analysis.CanImport, string.Join(Environment.NewLine, result.Analysis.Diagnostics));
+        Assert.Contains(atlas, result.Analysis.Dependencies);
+        string Output(string extension) => Path.Combine(request.OutputDirectory, "actor4" + extension);
+        var sheet = Assert.Single(TilesheetDefinitionSerializer.Instance.LoadAll(Output(".gts")));
+        Assert.Contains(sheet.Regions, r => r.Area == new Rectangle(1, 2, 12, 13));
+        var cycle = Assert.Single(AnimationDefinitionSerializer.Instance.LoadDocument(Output(".gani")).Definitions);
+        Assert.Equal(expected, cycle.CycleType);
+        var sprite = Assert.Single(SpriteDefinitionSerializer.Instance.LoadDocument(Output(".gspr")).Definitions);
+        Assert.False(sprite.StartAnimation);
+        Assert.Equal(cycle.Key, sprite.AnimationKey);
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("region = Rect2(0, 0, 0, 0)", true)]
+    [InlineData("region = Rect2(0, 0, 12, 13)", false)]
+    public void AtlasDefaultsMatchWholeImageAndMixedSizesFailAnalysis(string region, bool valid)
+    {
+        var request = Request(4);
+        File.WriteAllText(request.SourcePath, $$"""
+            [gd_scene format=3]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="sheet"]
+            [sub_resource type="AtlasTexture" id="atlas"]
+            atlas = ExtResource("sheet")
+            {{region}}
+            [sub_resource type="SpriteFrames" id="clips"]
+            animations = [{"frames": [{"texture": SubResource("atlas")}, {"texture": ExtResource("sheet")}],
+                "loop": true, "name": &"default", "speed": 6}]
+            [node name="Actor" type="AnimatedSprite2D"]
+            sprite_frames = SubResource("clips")
+            """);
+        var result = new GodotSceneImporter().Import(request);
+        Assert.Equal(valid, result.Analysis.CanImport);
+
+        if (!valid)
+        {
+            Assert.Contains(result.Analysis.Diagnostics, d => d.Message.Contains("common frame size"));
+            Assert.Empty(result.WrittenFiles);
+            Assert.False(Directory.Exists(request.OutputDirectory));
+            return;
+        }
+
+        var sheet = Assert.Single(TilesheetDefinitionSerializer.Instance.LoadAll(Path.Combine(request.OutputDirectory, "actor4.gts")));
+        Assert.Single(sheet.Regions);
+    }
+
+    [Theory]
+    [InlineData("speed_scale = 0")]
+    [InlineData("speed_scale = -1")]
+    [InlineData("frame = 1")]
+    [InlineData("autoplay = \"missing\"")]
+    [InlineData("animation = &\"missing\"")]
+    public void InvalidAnimatedSpriteFailsBeforeWriting(string property)
+    {
+        var request = Request(4);
+        File.WriteAllText(request.SourcePath, $$"""
+            [gd_scene format=3]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="sheet"]
+            [sub_resource type="SpriteFrames" id="clips"]
+            animations = [{"frames": [{"duration": 1, "texture": ExtResource("sheet")}],
+                "loop": true, "name": &"default", "speed": 6}]
+            [node name="Actor" type="AnimatedSprite2D"]
+            sprite_frames = SubResource("clips")
+            {{property}}
+            """);
+        var result = new GodotSceneImporter().Import(request);
+        Assert.False(result.Analysis.CanImport);
+        Assert.Empty(result.WrittenFiles);
+        Assert.False(Directory.Exists(request.OutputDirectory));
+    }
+
     [Theory]
     [InlineData(3)]
     [InlineData(4)]
