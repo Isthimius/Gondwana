@@ -120,6 +120,8 @@ For ordinary deployable packages:
 - `GenerateChangelog = $true` creates/updates `<Project>/CHANGELOG.md`.
 - `IncludeInRootChangelog = $true` also includes the project's commits in the repository-level `CHANGELOG.md`.
 
+CI checks C# project folders in `Gondwana.sln` against this registry. Projects under `Testing/` are excluded and shared Studio libraries have a root-only group. For other projects, register an explicit entry even when both flags are disabled.
+
 A project may intentionally choose different values. Demos, for example, normally generate their own changelogs but are excluded from the root changelog.
 
 After editing the project groups, validate the configuration:

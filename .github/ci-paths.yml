@@ -1,6 +1,7 @@
 # Shared change filters for CI (master). Keep conservative shared-dependency
 # coverage; narrow per-editor filters below control which Windows suites run.
 changelog:
+  - 'Gondwana.sln'
   - 'Tooling/scripts/*Changelog*.ps1'
   - 'Tooling/scripts/release.ps1'
   - 'Tooling/scripts/Extract-ReleaseNotes.ps1'

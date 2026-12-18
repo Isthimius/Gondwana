@@ -1,9 +1,47 @@
 #Requires -Version 7.0
-# Integration tests use real git-cliff and isolated Git history, never the checkout.
+# Read the checkout for project coverage. Generator tests write only to isolated Git history.
 $ErrorActionPreference = 'Stop'
 function Assert($Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
 }
+
+function Test-SolutionChangelogRegistration {
+    . "$PSScriptRoot/Changelog-ProjectGroups.ps1"
+
+    # Check the real solution before the generator tests replace the registry in an isolated fixture.
+    $solution = Get-Content -LiteralPath "$PSScriptRoot/../../Gondwana.sln" -Raw
+    $projects = [regex]::Matches($solution, '(?im)^\s*Project\("[^"]+"\)\s*=\s*"[^"]+",\s*"([^"]+\.csproj)"')
+    Assert ($projects.Count -gt 0) 'No C# projects found in Gondwana.sln. Check the solution format.'
+
+    $registered = @($ChangelogProjects | Where-Object Path | ForEach-Object Path)
+    $shared = @($ChangelogProjects | Where-Object {
+        $_.IncludeInRootChangelog -and $_.IncludePaths -ccontains 'Tooling/Studio/Shared/**/*'
+    })
+    $missing = foreach ($match in $projects) {
+        $path = $match.Groups[1].Value.Replace('\', '/')
+        if ($path -clike 'Testing/*') {
+            continue
+        }
+
+        # Shared Studio libraries are covered by a single root-only group.
+        if ($path -clike 'Tooling/Studio/Shared/*' -and $shared.Count -gt 0) {
+            continue
+        }
+
+        $folder = [IO.Path]::GetDirectoryName($path).Replace('\', '/')
+        if ($registered -cnotcontains $folder) {
+            $path
+        }
+    }
+
+    Assert (-not $missing) "Register these solution projects in Changelog-ProjectGroups.ps1: $($missing -join ', ')"
+
+    $video = @($ChangelogProjects | Where-Object Path -CEQ 'Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.Video')
+    Assert ($video.Count -eq 1 -and $video[0].GenerateChangelog -and $video[0].IncludeInRootChangelog) 'Video requires both project and root changelogs.'
+}
+
+Test-SolutionChangelogRegistration
+
 function Assert-BreakingSection([string]$Content, [int]$ExpectedEntries) {
     $headings = [regex]::Matches($Content, '(?m)^# (?:\[Unreleased\]|\[?v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\]?)(?=[ \r\n]|$)')
     Assert ($headings.Count -gt 0) 'No release heading found for breaking-change assertions'
