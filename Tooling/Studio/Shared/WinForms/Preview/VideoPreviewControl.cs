@@ -74,6 +74,10 @@ internal sealed class VideoPreviewControl : UserControl
     {
         Stop();
         _source = source;
+
+        if (source?.Volume is float volume)
+            _volume.Value = (int)Math.Round(volume * 100);
+
         _play.Enabled = source is not null;
         _status.Text = source is null ? "Select a video resource." : "Press Play to load video and metadata.";
     }

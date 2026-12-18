@@ -123,7 +123,7 @@ internal sealed class VideoPreviewPlayback
         if (_player is not null)
             return;
 
-        Stream? stream = _source.OpenStream();
+        Stream? stream = _source.OpenStream?.Invoke();
 
         try
         {
@@ -137,8 +137,13 @@ internal sealed class VideoPreviewPlayback
             _player.Paused += Paused;
             _player.Stopped += Stopped;
             _player.Ended += Ended;
-            _player.Open(stream, leaveOpen: false);
-            stream = null;
+            if (_source.Media is { } media)
+                media.Open(_player);
+            else
+            {
+                _player.Open(stream ?? throw new InvalidDataException("Missing video stream."), leaveOpen: false);
+                stream = null;
+            }
         }
         finally
         {
