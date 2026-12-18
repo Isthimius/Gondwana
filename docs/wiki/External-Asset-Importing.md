@@ -212,7 +212,7 @@ Select the actor’s own `.tscn` in **External Asset Importer** or pass it to th
 
 Select the scene containing a single animated sprite. Keep its embedded or external text `SpriteFrames` resource and image dependencies together. Each image becomes a member of the same GTS document. Each distinct atlas rectangle becomes a one-cell region, so clips can reuse artwork and mix frame sizes without repacking pixels.
 
-Open the GANI to inspect each named cycle. Godot 3 frames last one tick each. Godot 4 frame durations count ticks. The importer divides ticks by the animation FPS and the node’s positive `speed_scale`. For example, two ticks at 6 FPS and normal speed last one third of a second.
+Open the GANI to inspect each named cycle. Boolean loop flags and numeric one-shot, repeating and ping-pong modes map to native cycle types. Godot 3 frames last one tick each. Godot 4 frame durations count ticks. The importer divides ticks by the animation FPS and the node’s positive `speed_scale`. For example, two ticks at 6 FPS and normal speed last one third of a second.
 
 The GSPR stores the selected animation’s saved frame. Godot 3 uses `playing` to start the selected cycle. Godot 4 can autoplay a different cycle. Without autoplay the selected cycle stays assigned with **Start animation** off. Playback starts at the beginning of a cycle. Partial frame progress is omitted.
 

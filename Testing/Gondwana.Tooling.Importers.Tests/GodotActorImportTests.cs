@@ -122,6 +122,46 @@ public sealed class GodotActorImportTests : IDisposable
     }
 
     [Theory]
+    [InlineData(0, CycleType.Simple)]
+    [InlineData(1, CycleType.Repeating)]
+    [InlineData(2, CycleType.PingPong)]
+    public void AnimatedSprite2DResolvesExternalAtlasAndNumericLoopModes(int mode, CycleType expected)
+    {
+        var request = Request(4);
+        string atlas = Path.Combine(_root, "cell.tres");
+        File.WriteAllText(atlas, """
+            [gd_resource type="AtlasTexture" format=3]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="image"]
+            [resource]
+            atlas = ExtResource("image")
+            region = Rect2(1, 2, 12, 13)
+            """);
+        File.WriteAllText(request.SourcePath, $$"""
+            [gd_scene format=3]
+            [ext_resource type="Texture2D" path="res://cell.tres" id="image"]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="whole"]
+            [sub_resource type="SpriteFrames" id="clips"]
+            animations = [{"frames": [{"duration": 1, "texture": ExtResource("image")},
+                {"duration": 1, "texture": ExtResource("whole")}],
+                "loop": {{mode}}, "name": &"default", "speed": 6}]
+            [node name="Actor" type="AnimatedSprite2D"]
+            sprite_frames = SubResource("clips")
+            """);
+
+        var result = new GodotSceneImporter().Import(request);
+        Assert.True(result.Analysis.CanImport, string.Join(Environment.NewLine, result.Analysis.Diagnostics));
+        Assert.Contains(atlas, result.Analysis.Dependencies);
+        string Output(string extension) => Path.Combine(request.OutputDirectory, "actor4" + extension);
+        var sheet = Assert.Single(TilesheetDefinitionSerializer.Instance.LoadAll(Output(".gts")));
+        Assert.Contains(sheet.Regions, r => r.Area == new Rectangle(1, 2, 12, 13));
+        var cycle = Assert.Single(AnimationDefinitionSerializer.Instance.LoadDocument(Output(".gani")).Definitions);
+        Assert.Equal(expected, cycle.CycleType);
+        var sprite = Assert.Single(SpriteDefinitionSerializer.Instance.LoadDocument(Output(".gspr")).Definitions);
+        Assert.False(sprite.StartAnimation);
+        Assert.Equal(cycle.Key, sprite.AnimationKey);
+    }
+
+    [Theory]
     [InlineData("speed_scale = 0")]
     [InlineData("speed_scale = -1")]
     [InlineData("frame = 1")]

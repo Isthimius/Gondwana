@@ -100,8 +100,9 @@ internal sealed class GodotSpriteFramesImporter(ImportPlan plan, string actor, b
             Key = key,
             CycleType = loop switch
             {
-                "true" => CycleType.Repeating,
-                "false" => CycleType.Simple,
+                "true" or "1" => CycleType.Repeating,
+                "false" or "0" => CycleType.Simple,
+                "2" when !godot3 => CycleType.PingPong,
                 _ => throw new InvalidDataException($"Invalid loop setting for '{key}'.")
             }
         };
