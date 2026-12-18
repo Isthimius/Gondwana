@@ -36,10 +36,18 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     void Core.Extensibility.IStudioPluginHostServices.Log(string message) => _output.Log(message);
 
     /// <inheritdoc/>
-    void Core.Extensibility.IStudioPluginHostServices.RefreshWorkingDirectory() => Browser.RefreshDirectory();
+    void Core.Extensibility.IStudioPluginHostServices.RefreshWorkingDirectory()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Browser.RefreshDirectory();
+    }
 
     /// <inheritdoc/>
-    void Core.Extensibility.IStudioPluginHostServices.OpenDocument(string path) => OpenDocument(path);
+    void Core.Extensibility.IStudioPluginHostServices.OpenDocument(string path)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        OpenDocument(path);
+    }
 
     private readonly OutputViewModel _output = new();
     private readonly ApplicationStatusBar _statusBar;
@@ -66,7 +74,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     private readonly StudioDocumentIndex _paths = new();
     private readonly List<StudioDockDocument> _documents = [];
     private readonly List<DockContent> _tools = [];
-    private readonly List<ToolStripMenuItem> _pluginItems = [];
+    private readonly List<(IStudioPlugin Owner, ToolStripMenuItem Item)> _pluginItems = [];
+    private readonly Dictionary<DockContent, IStudioPlugin> _pluginTools = [];
     private readonly ToolStripMenuItem _newFile = new("&New");
     private readonly ToolStripMenuItem _view = new("&View");
     private readonly DockLayoutPersistence _layout;
@@ -687,17 +696,25 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         _view.DropDownItems.Add(new ToolStripSeparator());
 
         foreach (var tool in _tools)
-            Add(
-                _view,
-                tool.Text,
-                Keys.None,
-                () => tool.Show(Workspace)).Checked = !tool.IsHidden;
+        {
+            var item = Add(_view, tool.Text, Keys.None, () =>
+            {
+                if (tool.Enabled)
+                    tool.Show(Workspace);
+            });
+            item.Enabled = tool.Enabled;
+            item.Checked = !tool.IsHidden;
+        }
 
         Add(
             _view,
             "Reset application layout",
             Keys.None,
-            _layout.Reset);
+            () =>
+            {
+                _layout.Reset();
+                _undoRedo.Refresh();
+            });
 
         if (ActiveDocument is not { } active)
             return;
@@ -1431,7 +1448,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         {
             tool.Show(Workspace, state);
 
-            if (!showByDefault)
+            if (!showByDefault || _pluginTools.TryGetValue(tool, out var owner) && !_plugins.Plugins.Contains(owner, ReferenceEqualityComparer.Instance))
                 tool.Hide();
         }
 
@@ -1459,12 +1476,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     {
         var menu = (ToolStripMenuItem)MainMenuStrip!.Items["PluginsMenu"]!;
 
-        foreach (var item in _plugins.GetPluginMenuItems())
+        foreach (var (owner, item) in _plugins.GetOwnedMenuItems())
         {
             try
             {
                 menu.DropDownItems.Add(item);
-                _pluginItems.Add(item);
+                _pluginItems.Add((owner, item));
             }
             catch (Exception error)
             {
@@ -1473,11 +1490,11 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             }
         }
 
-        foreach (var (id, name, control) in _plugins.GetPersistentPluginPanels())
+        foreach (var (owner, id, name, control) in _plugins.GetPersistentPluginPanels())
         {
             try
             {
-                AddTool(id, name, control, DockState.DockRight);
+                _pluginTools.Add(AddTool(id, name, control, DockState.DockRight), owner);
             }
             catch (Exception error)
             {
@@ -1487,6 +1504,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     ReleaseContribution(control);
             }
         }
+
+        // A plugin may have been disabled while a contribution was being parented.
+        DisableInactiveContributions();
     }
 
     private void ReleasePluginItem(ToolStripMenuItem item)
@@ -1521,6 +1541,28 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         // Keep existing tabs alive so that the user can still save their changes.
         if (_editors.RemoveDisabled())
             PopulateNewDocumentMenus();
+
+        DisableInactiveContributions();
+    }
+
+    private void DisableInactiveContributions()
+    {
+        var enabled = _plugins.Plugins.ToHashSet(ReferenceEqualityComparer.Instance);
+
+        foreach (var (owner, item) in _pluginItems)
+        {
+            if (!enabled.Contains(owner))
+                item.Enabled = false;
+        }
+
+        foreach (var (tool, owner) in _pluginTools)
+        {
+            if (enabled.Contains(owner))
+                continue;
+
+            tool.Enabled = false;
+            tool.Hide();
+        }
     }
 
     private void PopulateNewDocumentMenus()
@@ -1577,7 +1619,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 }
             }
 
-            foreach (var item in _pluginItems)
+            foreach (var (_, item) in _pluginItems)
                 ReleasePluginItem(item);
 
             _pluginItems.Clear();
@@ -1591,6 +1633,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             }
 
             _tools.Clear();
+            _pluginTools.Clear();
             _plugins.Dispose();
             _packages.Dispose();
         }

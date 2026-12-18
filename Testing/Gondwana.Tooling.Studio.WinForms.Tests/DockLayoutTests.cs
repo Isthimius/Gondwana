@@ -24,6 +24,37 @@ public sealed class DockLayoutTests
         "Docking",
         profile + ".xml");
 
+    [Fact]
+    public void DisposingAFaultedPaneStillReleasesTheHiddenPaneAndWorkspaceOnce() => Sta(() =>
+    {
+        using var host = new Form { Opacity = 0, ShowInTaskbar = false };
+        using var workspace = new EditorDockWorkspace("faulted");
+        host.Controls.Add(workspace);
+        var first = workspace.AddPane("first", "First", new TextBox());
+        var hidden = workspace.AddPane("hidden", "Hidden", new Button());
+        workspace.Place(first, () => first.Show(workspace.DockPanel, DockState.Document));
+        workspace.Place(hidden, () => hidden.Show(workspace.DockPanel, DockState.Document));
+        workspace.InitializeLayout();
+        host.Show();
+        hidden.Hide();
+        Assert.True(hidden.IsHandleCreated);
+        var calls = new List<string>();
+        first.Disposed += (_, _) =>
+        {
+            calls.Add("first");
+            throw new InvalidOperationException("Pane failed");
+        };
+        hidden.Disposed += (_, _) => calls.Add("hidden");
+        workspace.Disposed += (_, _) => calls.Add("workspace");
+        var failure = Assert.Throws<AggregateException>(workspace.Dispose);
+        Assert.Equal("Pane failed", Assert.Single(failure.InnerExceptions).Message);
+        workspace.Dispose();
+        Assert.True(workspace.IsDisposed);
+        Assert.True(hidden.IsDisposed);
+        Assert.False(hidden.IsHandleCreated);
+        Assert.Equal(["first", "hidden", "workspace"], calls);
+    });
+
     /// <summary>
     /// Verifies standalone shell restores hidden tool and view resets it.
     /// </summary>

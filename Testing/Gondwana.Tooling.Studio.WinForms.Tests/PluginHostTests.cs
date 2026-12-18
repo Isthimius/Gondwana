@@ -139,7 +139,9 @@ public sealed partial class ContractFixturePlugin : WinPlugin
         if (_failure is null)
             return ReturnedPanel;
 
-        if (_failure == "top-level")
+        if (_failure == "global")
+            ReturnedPanel = new Panel();
+        else if (_failure == "top-level")
             ReturnedPanel = new Form();
         else
         {
@@ -167,6 +169,9 @@ public sealed partial class ContractFixturePlugin : WinPlugin
 
         if (_failure is null)
             return null;
+
+        if (_failure == "global")
+            return ReturnedItem = new ToolStripMenuItem("Fixture command");
 
         var item = new ToolStripMenuItem("Rejected");
         item.OwnerChanged += (_, _) =>

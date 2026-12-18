@@ -63,7 +63,7 @@ public class StudioPluginHost : IDisposable
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        foreach (var plugin in _plugins.Where(p => p.Enabled))
+        foreach (var plugin in EnabledPlugins())
         {
             if (plugin.Instance is not IStudioPluginHostServicesAware aware)
                 continue;
@@ -114,6 +114,10 @@ public class StudioPluginHost : IDisposable
                     continue;
 
                 var info = InspectPackage(directory);
+
+                if (_disposed)
+                    return;
+
                 _discovery.Add(directory, [info]);
                 candidates.Add(directory);
             }
@@ -140,6 +144,9 @@ public class StudioPluginHost : IDisposable
                         loaded.Enabled = false;
 
                     LogResult(_discovery[source][0]);
+
+                    if (_disposed)
+                        return;
                 }
             }
 
@@ -151,6 +158,9 @@ public class StudioPluginHost : IDisposable
                     LoadAssemblyPlugins(source, info);
                 else
                     LogResult(info);
+
+                if (_disposed)
+                    return;
             }
 
             foreach (var dll in Directory.GetFiles(pluginDir)
@@ -173,6 +183,9 @@ public class StudioPluginHost : IDisposable
 
                 _discovery.Add(dll, [info]);
                 LoadAssemblyPlugins(dll, info);
+
+                if (_disposed)
+                    return;
             }
         }
         catch (Exception ex)
@@ -275,7 +288,7 @@ public class StudioPluginHost : IDisposable
     /// <remarks>Studio invokes this on its UI thread. This method does not send a preceding close notification.</remarks>
     public void NotifyProjectOpened(string projectPath)
     {
-        foreach (var plugin in _plugins.Where(p => p.Enabled))
+        foreach (var plugin in EnabledPlugins())
         {
             try
             {
@@ -292,7 +305,7 @@ public class StudioPluginHost : IDisposable
     /// <remarks>Studio invokes this on its UI thread; plugins remain loaded after the notification.</remarks>
     public void NotifyProjectClosed()
     {
-        foreach (var plugin in _plugins.Where(p => p.Enabled))
+        foreach (var plugin in EnabledPlugins())
         {
             try
             {
@@ -309,8 +322,20 @@ public class StudioPluginHost : IDisposable
     /// <typeparam name="TPlugin">The reference type that returned plugin instances must implement or derive from.</typeparam>
     /// <returns>A deferred sequence of matching instances in discovery order, evaluated when enumerated.</returns>
     protected IEnumerable<TPlugin> GetPluginsAs<TPlugin>() where TPlugin : class
-        => _plugins.Where(p => p.Enabled && p.Instance is TPlugin)
-            .Select(p => (TPlugin)p.Instance);
+        => EnabledPlugins().Select(p => p.Instance).OfType<TPlugin>();
+
+    // A callback can dispose the host and clear the live list mid-enumeration.
+    private IEnumerable<LoadedPlugin> EnabledPlugins()
+    {
+        foreach (var plugin in _plugins.ToArray())
+        {
+            if (_disposed)
+                yield break;
+
+            if (plugin.Enabled)
+                yield return plugin;
+        }
+    }
 
     /// <summary>Writes a plugin-related message to the configured log sink.</summary>
     /// <param name="message">The complete diagnostic text to pass to the callback.</param>
@@ -342,7 +367,15 @@ public class StudioPluginHost : IDisposable
         }
         catch (Exception error)
         {
-            _log($"[Plugin] Dispose threw for '{plugin.GetType().FullName}': {error.Message}");
+            try
+            {
+                _log($"[Plugin] Dispose threw for '{plugin.GetType().FullName}': {error.Message}");
+            }
+            catch (Exception)
+            {
+                // The host's diagnostic sink can itself be in teardown. Remaining
+                // plugins must still release their resources exactly once.
+            }
         }
     }
 
@@ -387,6 +420,9 @@ public class StudioPluginHost : IDisposable
 
             foreach (var type in pluginTypes)
             {
+                if (_disposed)
+                    return;
+
                 var identity =
                     $"{assembly.GetName().Name!.ToUpperInvariant()}:{Convert.ToHexString(assembly.GetName().GetPublicKeyToken() ?? [])}:{type.FullName}";
 
@@ -406,6 +442,10 @@ public class StudioPluginHost : IDisposable
                 else
                 {
                     row = StartupChoice(row, row.Id);
+
+                    if (_disposed)
+                        return;
+
                     _implementations.Add(identity, row.PreferenceId!);
 
                     if (row.EnabledAtStartup == false)
@@ -427,23 +467,37 @@ public class StudioPluginHost : IDisposable
                     try
                     {
                         pending = (IStudioPlugin)Activator.CreateInstance(type)!;
+
+                        if (_disposed)
+                            return;
+
                         var name = pending.Name;
+
+                        if (_disposed)
+                            return;
+
                         row = row with { DisplayName = row.DisplayName ?? name };
                         _log($"[Plugin] Loaded '{name}' from {Path.GetFileName(dllPath)}");
+
+                        if (_disposed)
+                            return;
+
                         _plugins.Add(new LoadedPlugin(pending, loadContext, dllPath));
                         pending = null;
                     }
                     catch (Exception ex)
                     {
-                        if (pending is not null)
-                            Release(pending);
-
                         row = row with
                         {
                             Status = PluginLoadStatus.FailedToLoad,
                             Diagnostic =
                             $"Failed to instantiate {type.FullName}: {ex.GetBaseException().Message}{Environment.NewLine}{ex}"
                         };
+                    }
+                    finally
+                    {
+                        if (pending is not null)
+                            Release(pending);
                     }
                 }
 

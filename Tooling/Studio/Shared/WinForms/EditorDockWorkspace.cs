@@ -105,25 +105,41 @@ public sealed class EditorDockWorkspace : UserControl
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        bool release = disposing && !_released;
-
-        if (release)
+        if (!disposing)
         {
-            _released = true;
-            _layout.Dispose();
-
-            // Hidden contents need explicit ownership too; do not rely on the
-            // visible control hierarchy or DockPanel's pane disposal behavior.
-            foreach (var content in _contents)
-                content.Dispose();
-
-            _contents.Clear();
-            _contentsByTitle.Clear();
+            base.Dispose(false);
+            return;
         }
 
-        base.Dispose(disposing);
+        if (_released)
+            return;
 
-        if (release)
-            _theme.Dispose();
+        _released = true;
+        List<Exception>? errors = null;
+        Release(_layout.Dispose);
+
+        // A failing Disposed subscriber must not strand hidden sibling panes.
+        foreach (var content in _contents.ToArray())
+            Release(content.Dispose);
+
+        _contents.Clear();
+        _contentsByTitle.Clear();
+        Release(() => base.Dispose(true));
+        Release(_theme.Dispose);
+
+        if (errors is not null)
+            throw new AggregateException("Failed to dispose editor workspace.", errors);
+
+        void Release(Action dispose)
+        {
+            try
+            {
+                dispose();
+            }
+            catch (Exception error)
+            {
+                (errors ??= []).Add(error);
+            }
+        }
     }
 }

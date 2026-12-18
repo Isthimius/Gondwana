@@ -64,7 +64,7 @@ public sealed class DockLayoutPersistence : IDisposable
                 catch (Exception ex)
                 {
                     DockLayoutStore.Warn(ex);
-                    Detach();
+                    DetachForRestore();
                     PlaceDefaults();
                 }
             }
@@ -96,7 +96,7 @@ public sealed class DockLayoutPersistence : IDisposable
             XDocument.Load(reader);
         }
 
-        Detach();
+        DetachForRestore();
         var resolved = new HashSet<string>(StringComparer.Ordinal);
 
         try
@@ -118,7 +118,7 @@ public sealed class DockLayoutPersistence : IDisposable
                 entry.Place();
     }
 
-    private void Detach()
+    private void DetachForRestore()
     {
         foreach (var content in _panel.Contents.Cast<IDockContent>().ToArray())
         {
@@ -176,11 +176,25 @@ public sealed class DockLayoutPersistence : IDisposable
             foreach (var document in documents)
                 document.DockHandler.DockPanel = null;
 
-            Detach();
+            // ContentRemoved can synchronously open and edit another document.
+            // Only the initial XML restoration owns temporary placeholders. During
+            // reset leave later arrivals and any panes they occupy attached.
+            foreach (var entry in _panes.Values)
+                entry.Pane.DockPanel = null;
+
+            foreach (var pane in _panel.Panes.ToArray())
+            {
+                if (pane.Contents.Count == 0)
+                    pane.Dispose();
+            }
+
             PlaceDefaults();
 
             foreach (var document in documents)
-                document.DockHandler.Show(_panel, DockState.Document);
+            {
+                if (!document.DockHandler.Form.IsDisposed)
+                    document.DockHandler.Show(_panel, DockState.Document);
+            }
         }
         finally
         {

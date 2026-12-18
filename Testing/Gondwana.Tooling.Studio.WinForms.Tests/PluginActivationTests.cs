@@ -6,6 +6,53 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed partial class PluginPackageTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DisposalDuringDiscoveryAndThrowingDiagnosticsCannotStrandInstances(bool disposeDuringLoad)
+    {
+        string marker = Path.Combine(_root, "lifetime.txt");
+        Package("a", "sample.one", source: Source("First") + Source("Second"));
+        Package("b", "sample.two", source: Source("Third"));
+        Host? host = null;
+        bool sinkFailed = false;
+        host = new Host(message =>
+        {
+            if (disposeDuringLoad && message.Contains("Loaded 'First'"))
+                host!.Dispose();
+
+            if (message.Contains("Dispose threw"))
+            {
+                sinkFailed = true;
+                throw new InvalidOperationException("Logger unavailable");
+            }
+        });
+        host.DiscoverAndLoad(_root);
+        Assert.Equal(disposeDuringLoad ? 0 : 3, host.Plugins.Count);
+        host.Dispose();
+        host.Dispose();
+        Assert.Empty(host.Plugins);
+        Assert.Equal(!disposeDuringLoad, sinkFailed);
+        Assert.Equal(disposeDuringLoad ? "+First-First" : "+First+Second+Third-Third-Second-First",
+            File.ReadAllText(marker));
+
+        string Source(string type) => $$"""
+            public sealed class {{type}} : Gondwana.Tooling.Studio.Core.Extensibility.IStudioPlugin, System.IDisposable
+            {
+                public string Name => "{{type}}";
+                public {{type}}() => System.IO.File.AppendAllText({{JsonSerializer.Serialize(marker)}}, "+{{type}}");
+                public void OnProjectOpened(string path) { }
+                public void OnProjectClosed() { }
+
+                public void Dispose()
+                {
+                    System.IO.File.AppendAllText({{JsonSerializer.Serialize(marker)}}, "-{{type}}");
+                    {{(type == "Second" ? "throw new System.InvalidOperationException();" : "")}}
+                }
+            }
+            """;
+    }
+
     [Fact]
     public void ConstructedPluginsRetireOnceEvenAfterNameActivationAndDisposalFailures()
     {
