@@ -15,7 +15,7 @@ namespace Gondwana.Tooling.Studio.Assets.WinForms;
 /// application wraps this control in DockContent; Gondwana Studio can host the
 /// same surface directly.
 /// </summary>
-public sealed partial class AssetEditorControl : UserControl, IEditorStatusSource, IArchiveEntrySelection
+public sealed partial class AssetEditorControl : UserControl, IEditorStatusSource, IArchiveEntrySelection, IArchiveSaveTarget
 {
     string IEditorStatusSource.StatusContext => GetSelectedRecord() is { } record
         ? $"{_records.Count} asset(s)  |  {record.DisplaySize}"
@@ -35,6 +35,19 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     /// <summary>Exact accepted physical archive version. Independent of automatic monitoring.</summary>
     public DocumentSourceVersion SourceVersion { get; private set; }
+
+    byte[]? IArchiveSaveTarget.AcceptedHash
+    {
+        get => SourceVersion.PhysicalHash is { } hash ? Convert.FromHexString(hash) : null;
+        set => AcceptSourceHash(value);
+    }
+
+    private void AcceptSourceHash(byte[]? hash)
+    {
+        var fingerprint = hash is null ? null : Convert.ToHexString(hash);
+        SourceVersion = new(hash is null ? DocumentSourceStatus.Missing : DocumentSourceStatus.Available,
+            fingerprint, fingerprint);
+    }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<Exception, bool>? SourceSaveFailed { get; set; }
@@ -451,7 +464,13 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     /// <param name="replacement">A distinct saved archive whose ownership transfers to this control.</param>
     /// <param name="externalRefresh">Whether persisted external edits make earlier local history obsolete.</param>
     /// <remarks>Preserves the borrowed instance for same-path saves; owns snapshots adopted at new paths. External refreshes discard obsolete local history; ordinary saves preserve it.</remarks>
-    public void AcceptSavedArchive(AssetsFile replacement, bool externalRefresh = false)
+    public void AcceptSavedArchive(AssetsFile replacement, bool externalRefresh = false) =>
+        AcceptSavedArchiveCore(replacement, null, externalRefresh);
+
+    void IArchiveSaveTarget.AcceptSavedArchive(AssetsFile replacement, byte[] verifiedHash, bool externalRefresh) =>
+        AcceptSavedArchiveCore(replacement, verifiedHash, externalRefresh);
+
+    private void AcceptSavedArchiveCore(AssetsFile replacement, byte[]? verifiedHash, bool externalRefresh)
     {
         ArgumentNullException.ThrowIfNull(replacement);
         _ = replacement.GetAllEntries().ToArray(); // validate before transferring ownership or advancing the checkpoint
@@ -459,9 +478,18 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         if (History.IsExecuting || History.InTransaction)
             throw new InvalidOperationException("Archive history is busy.");
 
+        // Publish the receipt only after the buffer is ready, before history raises Changed.
+        void Accept()
+        {
+            if (verifiedHash is not null)
+                AcceptSourceHash(verifiedHash);
+
+            _edits.AcceptSavedArchive(_assetsFile, externalRefresh);
+        }
+
         if (ReferenceEquals(_assetsFile, replacement))
         {
-            _edits.AcceptSavedArchive(_assetsFile, externalRefresh);
+            Accept();
         }
         else if (string.Equals(FilePath, replacement.SourcePath, StringComparison.OrdinalIgnoreCase) &&
                  _assetsFile.Password == replacement.Password && _assetsFile.UseEncryption == replacement.UseEncryption)
@@ -494,18 +522,19 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             }
 
             replacement.Dispose();
-            _edits.AcceptSavedArchive(_assetsFile, externalRefresh);
+            Accept();
         }
         else
         {
             var original = _assetsFile;
+            var previousVersion = SourceVersion;
             var previous = _ownedSavedCopy;
             _ownedSavedCopy = replacement;
             _assetsFile = replacement;
 
             try
             {
-                _edits.AcceptSavedArchive(replacement, externalRefresh);
+                Accept();
             }
             finally
             {
@@ -517,6 +546,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
                 {
                     _ownedSavedCopy = previous;
                     _assetsFile = original;
+                    SourceVersion = previousVersion;
                 }
             }
         }

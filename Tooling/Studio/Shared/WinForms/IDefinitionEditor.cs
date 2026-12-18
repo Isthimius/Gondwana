@@ -1,3 +1,4 @@
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
@@ -11,7 +12,7 @@ internal interface IDefinitionEditor<T> where T : class
     long DraftRevision => 0;
     bool CommitEdits();
     (bool Committed, Exception? Error, string? Pane) CommitForSave(string caption) => (CommitEdits(), null, null);
-    void Save(string destination, bool allowInvalid);
+    void Save(string destination, bool allowInvalid, DocumentSourceVersion? expectedDestination);
     IReadOnlyList<string> UpdateValidation();
     void SelectDefinition(T definition);
     bool ReloadPreviews();

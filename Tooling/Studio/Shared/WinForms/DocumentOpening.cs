@@ -15,6 +15,8 @@ internal sealed class DocumentOpening<TKey>(IEqualityComparer<TKey> comparer) wh
 {
     private readonly HashSet<TKey> _opening = new(comparer);
 
+    internal bool IsOpening(TKey identity) => _opening.Contains(identity);
+
     internal T Open<T>(TKey identity, Func<TKey, T?> find, Func<TKey, T> create, Action<T> activate,
         Action<T>? select = null) where T : class
     {

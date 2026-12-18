@@ -1,5 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Tooling.Animations.Editing;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Audio.Editing;
 using Gondwana.Tooling.Audio.WinForms;
 using Gondwana.Tooling.Editing;
@@ -49,7 +50,8 @@ internal static class BuiltInEditors
             Validate = editor.UpdateValidation,
             CommitForSave = editor.CommitForSave,
             DraftRevision = () => editor.DraftRevision,
-            Save = editor.Save,
+            Save = (path, allowInvalid) => editor.Save(path, allowInvalid, null),
+            SaveDefinition = editor.Save,
             PaneNames = TEditor.PaneNames,
             GetPaneTitle = editor.GetPaneTitle,
             ShowPane = editor.ShowPane,
@@ -147,7 +149,8 @@ internal static class BuiltInEditors
 
         try
         {
-            var editor = new AssetEditorControl(assets);
+            // The opening snapshot supplies its own verified hash. Never sample a newer disk version here.
+            var editor = new AssetEditorControl(assets, new(DocumentSourceStatus.Missing, null, null));
 
             var result = new StudioDocument
             {

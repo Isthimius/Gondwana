@@ -34,7 +34,6 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
         _documents = documents;
         _directory = directory;
         _active = active;
-        owner.FormClosing += Close;
     }
 
     internal void Restore(string format, Action<string> setDirectory, Action<string> open, Action<string> reportError)
@@ -135,6 +134,9 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
 
             void CheckOwner(string path)
             {
+                if (_opening.IsOpening(path) && !string.Equals(path, model.FilePath, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Wait for this document to finish opening before saving to it.");
+
                 if (Find(path) is { } other && other != tab)
                     throw new InvalidOperationException(
                         "That destination is already open in another document. Close it before overwriting it.");
@@ -149,7 +151,8 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
                 MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
             var plan = DefinitionSave.Prepare(destination ?? model.FilePath,
-                path => DefinitionSave.HasExtension(path, extension), CheckOwner, editor.UpdateValidation, AllowInvalid);
+                path => DefinitionSave.HasExtension(path, extension), CheckOwner, editor.UpdateValidation, AllowInvalid,
+                model.FilePath);
 
             if (plan is null)
                 return false;
@@ -176,7 +179,9 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
         }
     }
 
-    private void Close(object? sender, FormClosingEventArgs args)
+    // Called after the form has dispatched all vetoes. Host disposal owns the child controls.
+    // Only the provisional reload path may bypass a later, individual tab review.
+    internal void ReviewClose(FormClosingEventArgs args)
     {
         if (args.Cancel)
             return;
@@ -191,9 +196,6 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
         _session.Save(_directory(),
             WorkspaceSessionController.DocumentOrder(_dock, _documents).Select(document => document.SessionPath),
             _active()?.SessionPath);
-
-        foreach (var document in _documents)
-            document.CloseApproved = true;
     }
 }
 

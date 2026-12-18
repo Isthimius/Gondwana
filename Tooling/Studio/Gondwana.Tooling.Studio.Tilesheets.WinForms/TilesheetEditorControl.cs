@@ -24,8 +24,8 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
     internal AssetPackageCatalog SourcePackages => _assetPackages;
     AssetPackageCatalog IDefinitionEditor<TilesheetDefinition>.Packages => SourcePackages;
 
-    void IDefinitionEditor<TilesheetDefinition>.Save(string destination, bool allowInvalid) =>
-        Document.Save(destination, ImageSize, allowInvalid);
+    void IDefinitionEditor<TilesheetDefinition>.Save(string destination, bool allowInvalid, DocumentSourceVersion? expectedDestination) =>
+        Document.Save(destination, ImageSize, allowInvalid, expectedDestination);
 
     bool IDefinitionEditor<TilesheetDefinition>.ReloadPreviews()
     {

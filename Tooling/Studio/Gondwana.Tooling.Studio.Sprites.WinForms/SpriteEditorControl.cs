@@ -23,8 +23,8 @@ public sealed partial class SpriteEditorControl : UserControl, IEditorStatusSour
     internal AssetPackageCatalog SourcePackages => _packages;
     AssetPackageCatalog IDefinitionEditor<SpriteDefinition>.Packages => SourcePackages;
 
-    void IDefinitionEditor<SpriteDefinition>.Save(string destination, bool allowInvalid) =>
-        Document.Save(destination, allowInvalid);
+    void IDefinitionEditor<SpriteDefinition>.Save(string destination, bool allowInvalid, DocumentSourceVersion? expectedDestination) =>
+        Document.Save(destination, allowInvalid, expectedDestination);
 
     bool IDefinitionEditor<SpriteDefinition>.ReloadPreviews()
     {

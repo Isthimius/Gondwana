@@ -918,9 +918,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         bool encrypt = false,
         string? directory = null)
     {
-        if (assetPath is not null && _paths.TryGetValue(
-                new AssetLocation(AssetTypes.Misc, Path.GetFullPath(assetPath)),
-                out var existing))
+        if (assetPath is not null && _paths.GetValueOrDefault(
+                new AssetLocation(AssetTypes.Misc, Path.GetFullPath(assetPath))) is { } existing)
         {
             existing.Activate();
             return existing;
@@ -1040,12 +1039,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 assets.WorkspaceChanged = () =>
                 {
                     InvalidateDependencies();
-
-                    // Only the version verified against the editor buffer may become
-                    // its baseline. A notification can arrive after another write.
-                    if (!assets.IsDirty && assets.SourceVersion.PhysicalHash is { } accepted)
-                        model.ArchiveHash = Convert.FromHexString(accepted);
-
                     RefreshSourceRegistrations(document);
                     _packages.Clear();
                     Browser.RefreshDirectory();
@@ -1138,8 +1131,16 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                     _archivePasswords[target.Path] = model.ArchivePassword;
             }
 
+            void CheckOwner(AssetLocation target)
+            {
+                if (_opening.IsOpening(target) && !DocumentLocationComparer.Instance.Equals(model.Location, target))
+                    throw new InvalidOperationException("Wait for this document to finish opening before saving to it.");
+
+                _paths.CheckDestination(document, target);
+            }
+
             var request = document.Saves.Prepare(saveAs, path, onlyIfDirty, SavePath, AllowInvalidSave,
-                target => _paths.CheckDestination(document, target), Adopt, (error, pane) =>
+                CheckOwner, Adopt, (error, pane) =>
                 {
                     document.Activate();
 
@@ -1155,22 +1156,26 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             StudioDocument[] OpenDocuments() => _documents.Select(tab => tab.Document).ToArray();
             StudioSaveResult result;
 
-            if (request.Archive is not null)
-            {
-                InvalidateDependencies();
-                document.Enabled = false;
-                _undoRedo.Refresh();
-            }
+            _paths.Reserve(document, request.Target);
 
             try
             {
+                if (request.Archive is not null)
+                {
+                    InvalidateDependencies();
+                    document.Enabled = false;
+                    _undoRedo.Refresh();
+                }
+
                 result = await document.Saves.PersistAsync(request, Browser, OpenDocuments, RunSaveUiAsync, BeforeArchiveInstall);
             }
             finally
             {
-                if (request.Archive is not null)
+                await RunSaveUiAsync(() =>
                 {
-                    await RunSaveUiAsync(() =>
+                    _paths.Release(document, request.Target);
+
+                    if (request.Archive is not null)
                     {
                         if (!document.IsDisposed)
                         {
@@ -1184,8 +1189,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                             _packages.ObserveWrite(request.Destination);
                             Browser.RefreshDirectory();
                         }
-                    });
-                }
+                    }
+                });
             }
 
             var background = new List<StudioDockDocument>();

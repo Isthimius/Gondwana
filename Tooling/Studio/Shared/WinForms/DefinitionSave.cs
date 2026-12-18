@@ -5,7 +5,8 @@ using Gondwana.Tooling.Editing;
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
 /// <summary>Rules shared by definition hosts. Dialogs, archive locking and tab ownership stay with the host.</summary>
-internal sealed record DefinitionSave(string Destination, bool AllowInvalid, Action<string> CheckOwner)
+internal sealed record DefinitionSave(string Destination, bool AllowInvalid, Action<string> CheckOwner,
+    DocumentSourceVersion? ExpectedDestination)
 {
     internal static bool IsDirty<T>(IDefinitionDocument<T> model, IDefinitionEditor<T> editor) where T : class =>
         model.IsDirty || editor.HasPendingEdits;
@@ -35,7 +36,8 @@ internal sealed record DefinitionSave(string Destination, bool AllowInvalid, Act
         string.Equals(Path.GetExtension(path), "." + extension, StringComparison.OrdinalIgnoreCase);
 
     internal static DefinitionSave? Prepare(string? path, Func<string, bool> acceptsDestination,
-        Action<string> checkOwner, Func<IReadOnlyList<string>> validate, Func<IReadOnlyList<string>, bool> allowInvalid)
+        Action<string> checkOwner, Func<IReadOnlyList<string>> validate, Func<IReadOnlyList<string>, bool> allowInvalid,
+        string? currentPath, bool archive = false)
     {
         if (path is null)
             return null;
@@ -45,23 +47,29 @@ internal sealed record DefinitionSave(string Destination, bool AllowInvalid, Act
         if (!acceptsDestination(destination))
             throw new InvalidOperationException("Choose a filename with the document's format extension.");
 
+        // Preserve the chosen overwrite decision (including absence) across modal validation.
+        // Same-path saves use the document's accepted source. Archives use their own receipt protocol.
+        var expected = archive || string.Equals(currentPath, destination, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : DocumentSourceVersion.Read(new(AssetTypes.Misc, destination));
+
         checkOwner(destination);
         var errors = validate();
 
         if (errors.Count > 0 && !allowInvalid(errors))
             return null;
 
-        return new(destination, errors.Count > 0, checkOwner);
+        return new(destination, errors.Count > 0, checkOwner, expected);
     }
 
-    internal void Write(Action<string, bool> save, Action accept)
+    internal void Write(Action<string, bool, DocumentSourceVersion?> save, Action accept)
     {
         // Validation prompts can pump messages and open a second tab for this path.
         CheckOwner(Destination);
 
         // Native models guard installation with DocumentSourceSave and retain the installed version.
         // Never refresh the accepted version from disk, or acknowledge a failed serializer.
-        save(Destination, AllowInvalid);
+        save(Destination, AllowInvalid, ExpectedDestination);
         accept();
     }
 

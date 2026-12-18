@@ -15,8 +15,10 @@ internal sealed class DocumentClose(
     Func<Task<bool>?>? pending = null,
     bool allowInvalidDiscard = true)
 {
-    private readonly record struct Revision(long? History, long Draft, long Notifications, bool Dirty);
-    private Revision Current => new(history?.Revision, draft?.Invoke() ?? 0, notifications?.Invoke() ?? 0, dirty());
+    private readonly record struct EditRevision(long? History, long Draft, long Notifications);
+    private readonly record struct Revision(EditRevision Edits, bool Dirty);
+    private EditRevision Edits => new(history?.Revision, draft?.Invoke() ?? 0, notifications?.Invoke() ?? 0);
+    private Revision Current => new(Edits, dirty());
     private bool Blocked => unavailable() || history is { InTransaction: true } or { IsExecuting: true };
     private Task<bool>? Saving => pending?.Invoke() is { IsCompleted: false } task ? task : null;
     private bool _reviewing;
@@ -29,6 +31,59 @@ internal sealed class DocumentClose(
 
     internal bool IsCleanAfterCommit() =>
         !Blocked && Saving is null && !dirty() && commit() && !Blocked && Saving is null && !dirty();
+
+    // Save All shares the final close check without prompting or granting discard permission.
+    internal static bool IsBatchClean(DocumentClose[] tabs, Func<DocumentClose[]> current) =>
+        ReviewBatch(tabs, current, null);
+
+    private static bool ReviewBatch(DocumentClose[] tabs, Func<DocumentClose[]> current, Revision?[]? discarded)
+    {
+        var reviewed = new Revision[tabs.Length];
+
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            var tab = tabs[i];
+            var discard = discarded?[i];
+
+            if (!discard.HasValue && !tab.IsCleanAfterCommit())
+                return false;
+
+            reviewed[i] = discard ?? tab.Current;
+        }
+
+        // A later commit may have changed an earlier editor or opened a new tab.
+        if (!current().SequenceEqual(tabs))
+            return false;
+
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            var tab = tabs[i];
+
+            if (tab.Blocked || tab.Saving is not null || reviewed[i] != tab.Current ||
+                discarded?[i] is null && reviewed[i].Dirty)
+                return false;
+        }
+
+        // Dirty itself can call plugin code. Finish using only host-owned state.
+        if (!current().SequenceEqual(tabs))
+            return false;
+
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            var tab = tabs[i];
+
+            if (tab.Blocked || tab.Saving is not null || reviewed[i].Edits != tab.Edits)
+                return false;
+        }
+
+        if (discarded is not null)
+        {
+            for (int i = 0; i < tabs.Length; i++)
+                tabs[i]._approved = reviewed[i];
+        }
+
+        return true;
+    }
 
     // A password prompt or constructing the new editor can pump messages too.
     internal bool CanReplace => !Blocked && Saving is null && _reloading == Current;
@@ -135,33 +190,8 @@ internal sealed class DocumentClose(
 
             return await OnUi(() =>
             {
-                var reviewed = new Revision[tabs.Length];
-
-                for (int i = 0; i < tabs.Length; i++)
-                {
-                    var tab = tabs[i];
-
-                    if (!discarded[i].HasValue && !tab.IsCleanAfterCommit())
-                        return false;
-
-                    reviewed[i] = discarded[i] ?? tab.Current;
-                }
-
-                // A later commit may have changed an earlier editor or opened a new tab.
-                if (!current().SequenceEqual(tabs))
+                if (!ReviewBatch(tabs, current, discarded))
                     return false;
-
-                for (int i = 0; i < tabs.Length; i++)
-                {
-                    var tab = tabs[i];
-
-                    if (tab.Blocked || tab.Saving is not null || reviewed[i] != tab.Current ||
-                        !discarded[i].HasValue && reviewed[i].Dirty)
-                        return false;
-                }
-
-                for (int i = 0; i < tabs.Length; i++)
-                    tabs[i]._approved = reviewed[i];
 
                 approve?.Invoke();
                 return true;

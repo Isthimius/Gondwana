@@ -268,7 +268,10 @@ public sealed partial class AnimationDocument
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty or whitespace.</exception>
     /// <exception cref="InvalidOperationException">Validation fails when <paramref name="allowInvalid"/> is false.</exception>
     /// <exception cref="InvalidDataException">Logical identities are empty or duplicated.</exception>
-    public void Save(string path, bool allowInvalid = false)
+    public void Save(string path, bool allowInvalid = false) =>
+        Save(path, allowInvalid, null);
+
+    internal void Save(string path, bool allowInvalid, DocumentSourceVersion? expectedDestination)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var errors = Validate();
@@ -291,7 +294,7 @@ public sealed partial class AnimationDocument
             FilePath,
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
             ? SourceVersion ?? DocumentSourceVersion.Read(location)
-            : DocumentSourceVersion.Read(location);
+            : expectedDestination ?? DocumentSourceVersion.Read(location);
 
         var snapshots = _definitions.Select(member =>
         {

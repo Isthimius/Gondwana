@@ -404,6 +404,13 @@ internal sealed partial class MainForm : Form
         }
     }
 
+    /// <inheritdoc/>
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        _tabs.ReviewClose(e);
+    }
+
     private void OpenFiles()
     {
         using var dialog = new OpenFileDialog

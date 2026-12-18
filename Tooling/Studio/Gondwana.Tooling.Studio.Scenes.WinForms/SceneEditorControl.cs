@@ -29,8 +29,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     internal AssetPackageCatalog SourcePackages => _packages;
     AssetPackageCatalog IDefinitionEditor<SceneDefinition>.Packages => SourcePackages;
 
-    void IDefinitionEditor<SceneDefinition>.Save(string destination, bool allowInvalid) =>
-        Document.Save(destination, allowInvalid);
+    void IDefinitionEditor<SceneDefinition>.Save(string destination, bool allowInvalid, DocumentSourceVersion? expectedDestination) =>
+        Document.Save(destination, allowInvalid, expectedDestination);
 
     bool IDefinitionEditor<SceneDefinition>.ReloadPreviews()
     {

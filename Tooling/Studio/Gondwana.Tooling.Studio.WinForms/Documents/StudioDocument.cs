@@ -24,7 +24,27 @@ public sealed class StudioDocument : IDisposable
     internal Func<AssetLocation?> PackedLocation { get; init; } = () => null;
     internal Func<byte[]>? SerializePacked { get; init; }
     internal Action? AcceptPackedSave { get; init; }
-    internal byte[]? ArchiveHash { get; set; }
+
+    // Whole archives have one accepted version, owned by the editor that owns the buffer.
+    // Packed definitions independently track the container behind their accepted entry.
+    internal byte[]? ArchiveHash
+    {
+        get
+        {
+            if (Kind == "asset" && Editor is IArchiveSaveTarget assets)
+                return assets.AcceptedHash;
+
+            return field;
+        }
+        set
+        {
+            if (Kind == "asset" && Editor is IArchiveSaveTarget assets)
+                assets.AcceptedHash = value;
+            else
+                field = value;
+        }
+    }
+
     internal byte[]? OriginalEntry { get; set; }
     internal string? ArchivePassword { get; set; }
     private StudioArchiveSave? _archiveSave;
@@ -115,6 +135,7 @@ public sealed class StudioDocument : IDisposable
     /// On failure, throw without advancing any of them.
     /// </remarks>
     public required Action<string, bool> Save { get; init; }
+    internal Action<string, bool, DocumentSourceVersion?>? SaveDefinition { get; init; }
 
     /// <summary>Stable names of the inner panes available to the host View menu.</summary>
     public required IReadOnlyList<string> PaneNames { get; init; }

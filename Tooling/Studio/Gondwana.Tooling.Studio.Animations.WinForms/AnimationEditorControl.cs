@@ -34,8 +34,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             : (false, SaveValidationError.MachineDraft(caption, error), "State machines");
     }
 
-    void IDefinitionEditor<AnimationDefinition>.Save(string destination, bool allowInvalid) =>
-        Document.Save(destination, allowInvalid);
+    void IDefinitionEditor<AnimationDefinition>.Save(string destination, bool allowInvalid, DocumentSourceVersion? expectedDestination) =>
+        Document.Save(destination, allowInvalid, expectedDestination);
 
     bool IDefinitionEditor<AnimationDefinition>.ReloadPreviews()
     {

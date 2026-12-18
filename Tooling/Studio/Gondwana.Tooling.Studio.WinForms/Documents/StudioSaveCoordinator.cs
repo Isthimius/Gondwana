@@ -1,4 +1,5 @@
 using Gondwana.Assets;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 
@@ -32,7 +33,36 @@ internal sealed record StudioSaveRequest(AssetLocation Target, DefinitionSave Pl
 
     internal StudioSaveResult WriteLoose(StudioDocument model, Func<StudioDocument[]> documents)
     {
-        Plan.Write(model.Save, () =>
+        Exception? notificationError = null;
+
+        void Save(string path, bool allowInvalid, DocumentSourceVersion? expected)
+        {
+            if (model.SaveDefinition is null)
+            {
+                // Plugins retain their public save contract and own their final installation check.
+                if (expected is not null)
+                    DocumentSourceSave.Verify(Target, expected);
+
+                model.Save(path, allowInvalid);
+                return;
+            }
+
+            var changingPath = !DocumentLocationComparer.Instance.Equals(model.Location, Target);
+
+            try
+            {
+                model.SaveDefinition(path, allowInvalid, expected);
+            }
+            catch (Exception error) when (changingPath && DocumentLocationComparer.Instance.Equals(model.Location, Target)
+                && model.SourceVersion?.Invoke() is { Status: DocumentSourceStatus.Available })
+            {
+                // A native model adopts its verified loose file before raising Changed. Finish
+                // retiring the prior archive binding and registrations, then surface the error.
+                notificationError = error;
+            }
+        }
+
+        Plan.Write(Save, () =>
         {
             model.ArchiveHash = null;
             model.OriginalEntry = null;
@@ -42,11 +72,12 @@ internal sealed record StudioSaveRequest(AssetLocation Target, DefinitionSave Pl
             model.ArchiveSave.ClearReceipts();
         });
 
-        return new(StudioSaveResult.Affected(model, Destination, documents()));
+        return new(StudioSaveResult.Affected(model, Destination, documents()), NotificationError: notificationError);
     }
 }
 
-internal sealed record StudioSaveResult(StudioDocument[] Refresh, bool RecoveredOlderCheckpoint = false)
+internal sealed record StudioSaveResult(StudioDocument[] Refresh, bool RecoveredOlderCheckpoint = false,
+    Exception? NotificationError = null)
 {
     // Include known dependencies even if their parent directory could not be watched.
     internal static StudioDocument[] Affected(StudioDocument owner, string destination, StudioDocument[] documents) =>
@@ -56,6 +87,9 @@ internal sealed record StudioSaveResult(StudioDocument[] Refresh, bool Recovered
 
     internal void VerifyCompletion()
     {
+        if (NotificationError is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(NotificationError);
+
         if (RecoveredOlderCheckpoint)
             throw new InvalidOperationException("The previous save was verified. Newer edits are still pending. Save again to write them.");
     }
@@ -124,7 +158,8 @@ internal sealed class StudioSaveCoordinator(StudioDocument model)
         AssetLocation Target(string path) => packed ?? new AssetLocation(StudioDocument.TypeFor(model.Extension), path);
 
         var plan = DefinitionSave.Prepare(destination, path => packed is not null || model.AcceptsDestination(path),
-            path => checkOwner(Target(path)), model.Validate, allowInvalid);
+            path => checkOwner(Target(path)), model.Validate, allowInvalid, model.Path(),
+            archive: packed is not null || model.Kind == "asset");
 
         if (plan is null)
             return null;

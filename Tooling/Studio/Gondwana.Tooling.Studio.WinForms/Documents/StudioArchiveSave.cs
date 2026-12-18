@@ -1,6 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
-using Gondwana.Tooling.Studio.Assets.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.WinForms.Documents;
 
@@ -24,7 +24,7 @@ internal sealed record ArchiveWrite(
                 entry, model.OriginalEntry, null);
         }
 
-        if (model.Kind != "asset" || model.Editor is not AssetEditorControl editor)
+        if (model.Kind != "asset" || model.Editor is not IArchiveSaveTarget editor)
             return null;
 
         var archive = editor.AssetsFile;
@@ -201,15 +201,18 @@ internal sealed class StudioArchiveSave(StudioDocument model)
 
         if (parent is not null)
         {
-            var editor = (AssetEditorControl)parent.Editor;
+            var editor = (IArchiveSaveTarget)parent.Editor;
 
             if (parent == model && StringComparer.OrdinalIgnoreCase.Equals(editor.FilePath, destination))
             {
                 // The live buffer already owns all entries and may include a later edit.
                 if (editor.History.CaptureCheckpoint() == receipt.Checkpoint)
-                    editor.AcceptSavedArchive(editor.AssetsFile);
+                    editor.AcceptSavedArchive(editor.AssetsFile, receipt.Hash);
                 else
+                {
+                    editor.AcceptedHash = receipt.Hash;
                     editor.History.AcceptCheckpoint(receipt.Checkpoint);
+                }
             }
             else
             {
@@ -218,7 +221,7 @@ internal sealed class StudioArchiveSave(StudioDocument model)
 
                 try
                 {
-                    editor.AcceptSavedArchive(saved.Archive, externalRefresh: parent != model);
+                    editor.AcceptSavedArchive(saved.Archive, receipt.Hash, externalRefresh: parent != model);
                 }
                 catch (Exception error)
                 {
@@ -258,7 +261,9 @@ internal sealed class StudioArchiveSave(StudioDocument model)
 
         void Adopt(StudioDocument item)
         {
-            item.ArchiveHash = receipt.Hash;
+            if (item != parent)
+                item.ArchiveHash = receipt.Hash;
+
             item.ArchivePassword = password;
             item.Conflict.Clear();
         }
