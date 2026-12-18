@@ -17,7 +17,8 @@ public sealed class AssetPackageCatalog : IDisposable
 
     // Only populated during a synchronous host reload. A modal credential prompt
     // may nest another reload, so the caller restores the preceding observer.
-    internal Action<AssetLocation, string>? ImageDecoded { get; set; }
+    // A null digest means the active stream could not be rewound for hashing.
+    internal Action<AssetLocation, string?>? ImageDecoded { get; set; }
     private long _previewPixelsRemaining = 64_000_000;
     private long _previewArchiveBytesRemaining = 512L * 1024 * 1024;
 
@@ -172,14 +173,21 @@ public sealed class AssetPackageCatalog : IDisposable
     /// <param name="assetsFilePath">Archive path to invalidate, normalized against the process current directory.</param>
     public void Invalidate(string assetsFilePath) => Invalidate(assetsFilePath, verifyEntries: false);
 
-    // An observed write may touch only an unrelated typed entry. Drop the reader
-    // immediately and make each live preview prove its inputs before borrowing.
+    // An observed write may touch only an unrelated typed entry. Each live
+    // preview must prove its inputs before borrowing the artwork again.
     internal void ObserveWrite(string path) => Invalidate(path, verifyEntries: true);
 
     private void Invalidate(string assetsFilePath, bool verifyEntries)
     {
         var fullPath = Path.GetFullPath(assetsFilePath);
-        ForgetPackage(fullPath);
+
+        // A reader without a stamp can only lend its credential for a fresh
+        // noninteractive verification. Explicit invalidation forgets both.
+        if (verifyEntries && _packages.GetValueOrDefault(fullPath)?.Password is not null)
+            _stamps.Remove(fullPath);
+        else
+            ForgetPackage(fullPath);
+
         Invalidated?.Invoke(fullPath, verifyEntries);
     }
 
@@ -230,7 +238,7 @@ public sealed class AssetPackageCatalog : IDisposable
         // previews can recheck their typed entries against the replacement.
         var credential = allowPrompt ? null : _packages.GetValueOrDefault(fullPath)?.Password;
 
-        if (_stamps.TryGetValue(fullPath, out var previous) && previous != stamp)
+        if (!_stamps.TryGetValue(fullPath, out var previous) || previous != stamp)
             ForgetPackage(fullPath);
 
         _stamps[fullPath] = stamp;
@@ -277,8 +285,8 @@ public sealed class AssetPackageCatalog : IDisposable
             var password = PasswordProvider?.Invoke(fullPath);
 
             // A credential dialog can pump a newer load, invalidation or disposal.
-            if (_packages.TryGetValue(fullPath, out var newer))
-                return newer;
+            if (_packages.ContainsKey(fullPath))
+                return CurrentAfterCallback(fullPath);
 
             if (!_stamps.TryGetValue(fullPath, out var requested) || requested != stamp ||
                 AuthoringFileStamp.Read(fullPath) != stamp)
@@ -316,12 +324,23 @@ public sealed class AssetPackageCatalog : IDisposable
             _failures.Remove(fullPath);
             _packages.Add(fullPath, package);
             PasswordAccepted?.Invoke(fullPath, password);
-            return _packages.GetValueOrDefault(fullPath)
-                ?? throw new InvalidDataException($"Loading asset package '{fullPath}' was superseded.");
+            return CurrentAfterCallback(fullPath);
         }
 
         _packages.Add(fullPath, package);
         return package;
+    }
+
+    private AssetsFile CurrentAfterCallback(string fullPath)
+    {
+        // A nested reader may already own a newer revision than the original
+        // request. Compare the published reader's own stamp with disk.
+        if (_packages.TryGetValue(fullPath, out var package) &&
+            _stamps.TryGetValue(fullPath, out var loaded) && AuthoringFileStamp.Read(fullPath) == loaded)
+            return package;
+
+        ForgetPackage(fullPath);
+        throw new InvalidDataException($"Loading asset package '{fullPath}' was superseded.");
     }
 
     private AssetsFile LoadPackage(Stream stream, string? password, string path)

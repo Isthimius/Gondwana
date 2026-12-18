@@ -4,6 +4,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
@@ -148,6 +149,180 @@ public sealed class TilesheetCacheTests : IDisposable
         package.Add(AssetTypes.Image, "atlas.bmp", image);
         package.Save();
         return archive;
+    }
+
+    [Theory]
+    [InlineData("after nested", true)]
+    [InlineData("after nested", false)]
+    [InlineData("before nested", true)]
+    [InlineData("accepted", true)]
+    public void CredentialCallbacksCannotPublishStalePackedPixels(string replace, bool sameSize)
+    {
+        var archive = WritePackedImage(Color.Red, 1);
+        var modified = File.GetLastWriteTimeUtc(archive);
+        long size = new FileInfo(archive).Length;
+        var sheet = WriteSheet();
+        int prompts = 0;
+        using var catalog = new AssetPackageCatalog();
+        catalog.PasswordProvider = _ =>
+        {
+            if (++prompts == 1 && replace != "accepted")
+            {
+                if (replace == "before nested")
+                    Replace();
+
+                using var nested = Load();
+                var expected = replace == "before nested" ? Color.Blue : Color.Red;
+                Assert.Equal(expected.ToArgb(), nested.Image!.GetPixel(0, 0).ToArgb());
+
+                if (replace == "after nested")
+                    Replace();
+            }
+
+            return "secret";
+        };
+        catalog.PasswordAccepted += (_, _) =>
+        {
+            if (replace == "accepted" && prompts == 1)
+                Replace();
+        };
+
+        using var first = Load();
+
+        if (replace == "before nested")
+        {
+            Assert.False(first.ImageLoadFailed);
+            Assert.Equal(Color.Blue.ToArgb(), first.Image!.GetPixel(0, 0).ToArgb());
+            Assert.Equal(2, prompts);
+        }
+        else
+        {
+            Assert.True(first.ImageLoadFailed);
+            Assert.Null(first.Image);
+            Assert.Contains("superseded", first.PreviewWarning);
+        }
+
+        using var retry = Load();
+        Assert.Equal(Color.Blue.ToArgb(), retry.Image!.GetPixel(0, 0).ToArgb());
+        Assert.True(retry.IsCurrent(catalog));
+
+        TilesheetSource Load() => TilesheetSource.LoadMember(sheet, "world", catalog);
+
+        void Replace()
+        {
+            WritePackedImage(Color.Blue, 2, extraEntry: !sameSize);
+            File.SetLastWriteTimeUtc(archive, modified);
+            Assert.Equal(sameSize, size == new FileInfo(archive).Length);
+            Assert.Equal(modified, File.GetLastWriteTimeUtc(archive));
+        }
+    }
+
+    [Fact]
+    public void ObservedEncryptedWriteVerifiesTypedBytesWithoutPromptingOrReusingTheOldReader()
+    {
+        var archive = WritePackedImage(Color.Red, 1);
+        var modified = File.GetLastWriteTimeUtc(archive);
+        var sheet = WriteSheet();
+        int prompts = 0;
+        int decodes = 0;
+        using var catalog = new AssetPackageCatalog { ImageDecoded = (_, _) => decodes++ };
+        catalog.PasswordProvider = _ =>
+        {
+            prompts++;
+            return "secret";
+        };
+        using var original = TilesheetSource.LoadMember(sheet, "world", catalog);
+        WritePackedImage(Color.Red, 2);
+        File.SetLastWriteTimeUtc(archive, modified);
+        catalog.ObserveWrite(archive);
+        Assert.True(original.IsCurrent(catalog));
+
+        using (var changed = catalog.OpenAsset(archive, AssetTypes.Misc, "atlas.bmp"))
+            Assert.Equal(2, changed.ReadByte());
+
+        Assert.Equal(1, prompts);
+        Assert.Equal(1, decodes);
+        WritePackedImage(Color.Blue, 2);
+        catalog.ObserveWrite(archive);
+        Assert.False(original.IsCurrent(catalog));
+        using var current = TilesheetSource.LoadMember(sheet, "world", catalog);
+        Assert.Equal(Color.Blue.ToArgb(), current.Image!.GetPixel(0, 0).ToArgb());
+        Assert.Equal(1, prompts);
+        Assert.Equal(2, decodes);
+        catalog.ObserveWrite(archive);
+        catalog.Invalidate(archive);
+        Assert.Null(catalog.CachedPassword(archive));
+        Assert.False(current.IsCurrent(catalog));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ActiveOverrideCannotProveAnUnrelatedDiskVersion(bool seekable)
+    {
+        var archive = WritePackedImage(Color.Red, 1);
+        var sheet = WriteSheet();
+        var location = new AssetLocation(AssetTypes.Image, archive, "atlas.bmp");
+        var accepted = new Dictionary<AssetLocation, DocumentSourceVersion>
+        {
+            [location] = DocumentSourceVersion.Read(location, "secret")
+        };
+        WritePackedImage(Color.Blue, 2);
+        using var catalog = new AssetPackageCatalog { PasswordProvider = _ => "secret" };
+        var red = Pixels(Color.Red);
+        catalog.OpenAssetOverride = (_, _, _) => seekable ? new MemoryStream(red) : new SequentialImage(red);
+        Assert.Null(Reload(Color.Red));
+        catalog.OpenAssetOverride = null;
+        var retry = Reload(Color.Blue);
+        Assert.Equal(DocumentSourceVersion.Read(location, "secret"), Assert.Single(retry!).Value);
+
+        Dictionary<AssetLocation, DocumentSourceVersion>? Reload(Color expected) =>
+            DependencyPreviewReload.TryReload(accepted, _ => "secret", catalog.Invalidate, () =>
+            {
+                using var loaded = TilesheetSource.LoadMember(sheet, "world", catalog);
+                Assert.Equal(expected.ToArgb(), loaded.Image!.GetPixel(0, 0).ToArgb());
+                return !loaded.ImageLoadFailed;
+            }, catalog);
+    }
+
+    private sealed class SequentialImage(byte[] data) : MemoryStream(data)
+    {
+        public override bool CanSeek => false;
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+    }
+
+    private string WriteSheet()
+    {
+        var sheet = Path.Combine(_folder.FullName, "world.gts");
+        var definition = Sheet();
+        definition.Image = new() { AssetsFilePath = "world.gaf", AssetEntryName = "atlas.bmp" };
+        TilesheetDefinitionSerializer.Instance.Save(sheet, definition);
+        return sheet;
+    }
+
+    private string WritePackedImage(Color color, byte other, bool extraEntry = false)
+    {
+        var path = Path.Combine(_folder.FullName, "world.gaf");
+        var next = Path.Combine(_folder.FullName, "next.gaf");
+
+        using (var package = AssetsFile.LoadOrCreate(next, "secret", encrypt: true, register: false))
+        {
+            using var image = new MemoryStream(Pixels(color));
+            package.Add(AssetTypes.Image, "atlas.bmp", image);
+            using var misc = new MemoryStream([other]);
+            package.Add(AssetTypes.Misc, "atlas.bmp", misc);
+
+            if (extraEntry)
+            {
+                using var extra = new MemoryStream([1]);
+                package.Add(AssetTypes.Misc, "other.bin", extra);
+            }
+
+            package.Save();
+        }
+
+        File.Move(next, path, overwrite: true);
+        return path;
     }
 
     [Fact]

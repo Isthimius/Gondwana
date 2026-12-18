@@ -39,8 +39,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     bool IDefinitionEditor<AnimationDefinition>.ReloadPreviews()
     {
-        ReloadSources(clearPackages: false);
-        return SourcesLoadedSuccessfully;
+        return ReloadSources(clearPackages: false) && SourcesLoadedSuccessfully;
     }
 
     /// <summary>Validates and adds one packed GTS member with its exact entry identity and preview.</summary>
@@ -228,8 +227,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         _preview.CurrentFrameChanged += (_, _) => SyncPlayingFrame();
 
+        LoadDefinitionTilesheetSources();
+
         // Legacy inference is an initial-load migration, never a member refresh.
-        LoadDefinitionTilesheetSources(recoverLegacySources: true);
+        if (Document.PackedLocation is null && Document.Definitions.Count != 0)
+            RecoverLegacySources();
 
         Document.Changed += DocumentChanged;
 
@@ -311,25 +313,27 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private bool AddTilesheetSourceCore(
         string path,
         bool persistReference = true,
-        string? expectedTilesheet = null)
+        string? expectedTilesheet = null,
+        List<TilesheetSource>? destination = null)
     {
         path = Path.GetFullPath(path);
+        destination ??= _sources;
 
         if (expectedTilesheet is null)
         {
             bool changed = false;
 
             foreach (var definition in TilesheetDefinitionSerializer.Instance.LoadAll(path))
-                changed |= AddTilesheetSourceCore(path, persistReference, definition.Name);
+                changed |= AddTilesheetSourceCore(path, persistReference, definition.Name, destination);
 
             return changed;
         }
 
-        if (_sources.Any(source => source.Definition.Name == expectedTilesheet &&
-                                   string.Equals(
-                                       source.FilePath,
-                                       path,
-                                       StringComparison.OrdinalIgnoreCase)))
+        if (destination.Any(source => source.Definition.Name == expectedTilesheet &&
+                                      string.Equals(
+                                          source.FilePath,
+                                          path,
+                                          StringComparison.OrdinalIgnoreCase)))
         {
             return false;
         }
@@ -351,7 +355,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 $"GANI expects tilesheet '{expectedTilesheet}', but '{path}' defines '{loaded.Definition.Name}'.");
         }
 
-        var duplicateName = _sources.FirstOrDefault(source =>
+        var duplicateName = destination.FirstOrDefault(source =>
             string.Equals(
                 source.Definition.Name,
                 loaded.Definition.Name,
@@ -366,7 +370,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 "GANI frame references resolve by logical tilesheet name, so two sources with the same name would be ambiguous.");
         }
 
-        _sources.Add(loaded);
+        destination.Add(loaded);
 
         if (persistReference)
         {
@@ -396,11 +400,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _preview.Invalidate();
     }
 
-    /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
+    /// <summary>Reloads the document's declared sources before retiring the previous previews.</summary>
     /// <remarks>Also clears a supplied package cache to retry failed reads and same-stamp replacements.</remarks>
     public void ReloadSources() => ReloadSources(clearPackages: true);
 
-    private void ReloadSources(bool clearPackages)
+    private bool ReloadSources(bool clearPackages)
     {
         _animationSourceDirectory = null;
         _validationSnapshot = null;
@@ -408,15 +412,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (clearPackages)
             _packages.Clear();
 
-        ShowSourceRegion(null);
-        _previewSession?.ClearSheetCache();
-
-        foreach (var source in _sources)
-            source.Dispose();
-
-        _sources.Clear();
-        LoadDefinitionTilesheetSources(recoverLegacySources: false);
-        RefreshView();
+        // Invalidation prevents borrowing stale playback sheets. Keep them
+        // paintable until the session binds the replacement clip.
+        return LoadDefinitionTilesheetSources(() => RefreshView());
     }
 
     private int _browserRequest;
@@ -435,66 +433,98 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         return null;
     }
 
-    private void LoadDefinitionTilesheetSources(bool recoverLegacySources = false)
+    private bool LoadDefinitionTilesheetSources(Action? refresh = null)
     {
         int request = ++_browserRequest;
-        _sourceDiagnostics.Clear();
-        if (Document.Definitions.Count == 0)
-            return;
+        var cycle = Definition;
+        var references = SheetReferences().ToArray();
+        List<TilesheetSource> pending = [];
+        List<string> diagnostics = [];
+        TilesheetSource[] retired = [];
 
+        try
+        {
+            foreach (var reference in references)
+            {
+                if (!Current())
+                    return false;
+
+                var sourceReference = reference.Source;
+
+                switch (sourceReference.Kind)
+                {
+                    case AnimationTilesheetSourceKind.LooseDefinitionFile:
+                        LoadLooseDefinitionSource(sourceReference, pending, diagnostics);
+                        break;
+
+                    case AnimationTilesheetSourceKind.PackedDefinitionFile:
+                        try
+                        {
+                            var resource = AuthoringResourceResolver.TilesheetSource(sourceReference, Document.BaseDirectory);
+
+                            if (LoadBrowserSheet(resource, sourceReference.Tilesheet) is { } sheet)
+                                pending.Add(sheet);
+                        }
+                        catch (Exception ex)
+                        {
+                            diagnostics.Add(ex.Message);
+                        }
+
+                        break;
+                }
+            }
+
+            // A password dialog can pump painting, another reload, a member
+            // switch or disposal. Only the winning request may publish, even
+            // when it has to publish a genuine load failure.
+            if (!Current() || !references.SequenceEqual(SheetReferences()))
+                return false;
+
+            retired = _sources.ToArray();
+            _sources.Clear();
+            _sources.AddRange(pending);
+            pending.Clear();
+            _sourceDiagnostics.Clear();
+            _sourceDiagnostics.AddRange(diagnostics);
+            refresh?.Invoke();
+            return Current();
+        }
+        finally
+        {
+            foreach (var source in pending)
+                source.Dispose();
+
+            foreach (var source in retired)
+                source.Dispose();
+        }
+
+        bool Current() => !IsDisposed && !Disposing && request == _browserRequest && ReferenceEquals(Definition, cycle);
+    }
+
+    private void RecoverLegacySources()
+    {
         var explicitTilesheets = new HashSet<string>(
             (Definition.TilesheetSources ?? [])
             .Where(source => !string.IsNullOrWhiteSpace(source.Tilesheet))
             .Select(source => source.Tilesheet),
             StringComparer.Ordinal);
 
-        foreach (var sourceReference in (Definition.TilesheetSources ?? []).ToList())
+        foreach (var tilesheet in Definition.Frames
+                     .Select(frame => frame.Tilesheet)
+                     .Where(name => !string.IsNullOrWhiteSpace(name))
+                     .Distinct(StringComparer.Ordinal))
         {
-            if (request != _browserRequest || IsDisposed || Disposing)
-                return;
+            if (FindSource(tilesheet) is not null || explicitTilesheets.Contains(tilesheet))
+                continue;
 
-            switch (sourceReference.Kind)
-            {
-                case AnimationTilesheetSourceKind.LooseDefinitionFile:
-                    LoadLooseDefinitionSource(sourceReference);
-                    break;
-
-                case AnimationTilesheetSourceKind.PackedDefinitionFile:
-                    try
-                    {
-                        var resource = AuthoringResourceResolver.TilesheetSource(sourceReference, Document.BaseDirectory);
-                        if (LoadBrowserSheet(resource, sourceReference.Tilesheet) is { } sheet)
-                            _sources.Add(sheet);
-                    }
-                    catch (Exception ex)
-                    {
-                        _sourceDiagnostics.Add(ex.Message);
-                    }
-
-                    break;
-            }
-        }
-
-        if (recoverLegacySources && Document.PackedLocation is null)
-        {
-            foreach (var tilesheet in Definition.Frames
-                         .Select(frame => frame.Tilesheet)
-                         .Where(name => !string.IsNullOrWhiteSpace(name))
-                         .Distinct(StringComparer.Ordinal))
-            {
-                if (FindSource(tilesheet) is not null ||
-                    explicitTilesheets.Contains(tilesheet))
-                {
-                    continue;
-                }
-
-                TryRecoverLegacyLooseSource(tilesheet);
-            }
+            TryRecoverLegacyLooseSource(tilesheet);
         }
     }
 
     private void LoadLooseDefinitionSource(
-        AnimationTilesheetSourceDefinition sourceReference)
+        AnimationTilesheetSourceDefinition sourceReference,
+        List<TilesheetSource> pending,
+        List<string> diagnostics)
     {
         if (string.IsNullOrWhiteSpace(sourceReference.GtsPath))
             return;
@@ -506,7 +536,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
             if (!File.Exists(path))
             {
-                _sourceDiagnostics.Add(
+                diagnostics.Add(
                     $"WARNING: Tilesheet '{sourceReference.Tilesheet}' references missing GTS file '{sourceReference.GtsPath}'.");
 
                 return;
@@ -515,7 +545,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             AddTilesheetSourceCore(
                 path,
                 persistReference: false,
-                expectedTilesheet: sourceReference.Tilesheet);
+                expectedTilesheet: sourceReference.Tilesheet,
+                destination: pending);
         }
         catch (Exception ex) when (
             ex is IOException or
@@ -525,7 +556,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 InvalidOperationException or
                 NotSupportedException)
         {
-            _sourceDiagnostics.Add(
+            diagnostics.Add(
                 $"WARNING: Could not load GTS source for tilesheet '{sourceReference.Tilesheet}': {ex.Message}");
         }
     }
@@ -1114,26 +1145,19 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         bool reuseSources = HasSelectedTilesheetSources();
 
-        if (!reuseSources)
+        if (reuseSources)
+            RefreshMember();
+        else
+            LoadDefinitionTilesheetSources(RefreshMember);
+
+        void RefreshMember()
         {
-            var cycle = Definition;
-            ShowSourceRegion(null);
-
-            foreach (var source in _sources)
-                source.Dispose();
-
-            _sources.Clear();
-            LoadDefinitionTilesheetSources();
-
-            if (IsDisposed || Disposing || !ReferenceEquals(Definition, cycle))
-                return;
+            _historyDefinition = Definition;
+            _historySources = SheetReferences().ToArray();
+            _historyFrames = Definition.Frames.ToArray();
+            RefreshView(preservePreview, reuseSources);
+            SyncSelectedAnimationNode();
         }
-
-        _historyDefinition = Definition;
-        _historySources = SheetReferences().ToArray();
-        _historyFrames = Definition.Frames.ToArray();
-        RefreshView(preservePreview, reuseSources);
-        SyncSelectedAnimationNode();
     }
 
     private bool HasSelectedTilesheetSources()

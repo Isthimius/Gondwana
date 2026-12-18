@@ -501,8 +501,8 @@ public sealed class AuthoringResourceResolver(AssetPackageCatalog packages, Acti
             ? SKBitmap.Decode(codec, codec.Info.WithAlphaType(requestedAlpha))
             : SKBitmap.Decode(codec);
 
-        if (hash is not null && bitmap is not null)
-            observe!(new AssetLocation(AssetTypes.Image, path, entry), hash);
+        if (bitmap is not null)
+            observe?.Invoke(new AssetLocation(AssetTypes.Image, path, entry), hash);
 
         return bitmap;
     }

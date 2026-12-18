@@ -49,8 +49,8 @@ internal static class DependencyPreviewReload
                 packages.ImageDecoded = outer;
         }
 
-        // The active editor proved its own image bytes. Inactive members and
-        // non-seekable overrides still require an independent decode.
+        // Only inactive images can be proven by independently decoding disk.
+        // An active override may have supplied entirely different bytes.
         foreach (var (location, previous) in accepted)
         {
             var current = versions[location];
@@ -70,12 +70,12 @@ internal static class DependencyPreviewReload
 
         return versions;
 
-        void Observe(AssetLocation location, string hash)
+        void Observe(AssetLocation location, string? hash)
         {
             if (!versions.TryGetValue(location, out var expected))
                 return;
 
-            complete &= expected.ContentHash == hash;
+            complete &= hash is not null && expected.ContentHash == hash;
             decoded.Add(location);
         }
     }
