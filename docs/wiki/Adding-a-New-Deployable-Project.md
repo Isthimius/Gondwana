@@ -141,7 +141,7 @@ The changelog generators derive project include globs from `Path`; a normal proj
 The normal PR/master build covers all projects added to the solution, but expensive integration suites are **selected by changed paths**. When adding or changing a project:
 
 1. Check whether its code, package inputs, and test fixtures are included in the `blazor`, `winforms`, or `winforms_shared` filters when those integration suites depend on it.
-2. For a new Windows test suite, add its paths to the appropriate `winforms_*` filter(s), register its project in `Testing/WinFormsEditorTests.slnf`, and add it to the selector/map and test steps in `ci-master.yml`.
+2. For a new Windows test suite, add its paths to the appropriate `winforms_*` filter(s), register its project in `Testing/WinFormsEditorTests.slnf`, and assign it to a group in `.github/scripts/winforms.py` and register its health label in `Tooling/scripts/repository-health/report.py`.
 3. Update Studio dependency selection when an editor, importer, or plugin becomes part of Studio.
 4. Confirm a PR changing **only that project's files** selects the intended suites; consider fixtures and transitive project references as well.
 

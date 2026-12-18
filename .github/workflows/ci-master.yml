@@ -91,17 +91,7 @@ jobs:
     outputs:
       changelog: ${{ steps.filter.outputs.changelog }}
       blazor: ${{ steps.filter.outputs.blazor }}
-      winforms: ${{ steps.filter.outputs.winforms }}
-      winforms_shared: ${{ steps.filter.outputs.winforms_shared }}
-      winforms_tilesheets: ${{ steps.filter.outputs.winforms_tilesheets }}
-      winforms_animations: ${{ steps.filter.outputs.winforms_animations }}
-      winforms_audio: ${{ steps.filter.outputs.winforms_audio }}
-      winforms_scenes: ${{ steps.filter.outputs.winforms_scenes }}
-      winforms_sprites: ${{ steps.filter.outputs.winforms_sprites }}
-      winforms_scene_viewer: ${{ steps.filter.outputs.winforms_scene_viewer }}
-      winforms_studio: ${{ steps.filter.outputs.winforms_studio }}
-      winforms_importers: ${{ steps.filter.outputs.winforms_importers }}
-      studio_cli: ${{ steps.filter.outputs.studio_cli }}
+      windows: ${{ steps.windows.outputs.jobs }}
       demo: ${{ steps.filter.outputs.demo }}
       demo_spot: ${{ steps.filter.outputs.demo_spot }}
       demo_platformer: ${{ steps.filter.outputs.demo_platformer }}
@@ -119,6 +109,14 @@ jobs:
         with:
           base: master
           filters: .github/ci-paths.yml
+      - name: Plan affected Windows suites
+        id: windows
+        env:
+          FLAGS: ${{ toJSON(steps.filter.outputs) }}
+          FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' }}
+        run: |
+          python .github/scripts/winforms_test.py
+          python .github/scripts/winforms.py plan
 
   changelog-tests:
     needs: changes
@@ -136,15 +134,17 @@ jobs:
           ./Tooling/scripts/Test-ChangelogConfiguration.ps1
           ./Tooling/scripts/Test-PrereleaseTemplateReferences.ps1
 
-  winforms-editor-tests:
-    # Only Studio tooling changes on PRs/master; full nightly/manual/release.
+  windows-suite:
     needs: changes
-    if: >-
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      github.ref_type == 'tag' ||
-      needs.changes.outputs.winforms == 'true'
+    if: needs.changes.outputs.windows != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.windows) }}
+    name: windows / ${{ matrix.name }}
     runs-on: windows-latest
+    env:
+      PARTITION: ${{ toJSON(matrix) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -152,108 +152,63 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      # Restore/build only selected test projects and their transitive dependencies.
       - name: Select affected WinForms editor suites
-        id: select
-        shell: pwsh
-        env:
-          RUN_ALL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || needs.changes.outputs.winforms_shared == 'true' }}
-          TILESHEETS: ${{ needs.changes.outputs.winforms_tilesheets }}
-          ANIMATIONS: ${{ needs.changes.outputs.winforms_animations }}
-          AUDIO: ${{ needs.changes.outputs.winforms_audio }}
-          SCENES: ${{ needs.changes.outputs.winforms_scenes }}
-          SPRITES: ${{ needs.changes.outputs.winforms_sprites }}
-          SCENE_VIEWER: ${{ needs.changes.outputs.winforms_scene_viewer }}
-          STUDIO: ${{ needs.changes.outputs.winforms_studio }}
-          IMPORTERS: ${{ needs.changes.outputs.winforms_importers }}
-        run: |
-          $full = $env:RUN_ALL -eq 'true'
-          $flags = @{
-            'Gondwana.Tooling.Tilesheets.WinForms.Tests.csproj' = $env:TILESHEETS
-            'Gondwana.Tooling.Animations.WinForms.Tests.csproj' = $env:ANIMATIONS
-            'Gondwana.Tooling.Audio.WinForms.Tests.csproj' = $env:AUDIO
-            'Gondwana.Tooling.Scenes.WinForms.Tests.csproj' = $env:SCENES
-            'Gondwana.Tooling.Sprites.WinForms.Tests.csproj' = $env:SPRITES
-            'Gondwana.Tooling.SceneViewer.WinForms.Tests.csproj' = $env:SCENE_VIEWER
-            'Gondwana.Tooling.Studio.WinForms.Tests.csproj' = $env:STUDIO
-            'Gondwana.Tooling.Importers.Tests.csproj' = $env:IMPORTERS
-          }
-          $source = Get-Content Testing/WinFormsEditorTests.slnf -Raw | ConvertFrom-Json
-          $selected = @($source.solution.projects | Where-Object {
-            $filename = [IO.Path]::GetFileName($_)
-            if (!$flags.ContainsKey($filename)) { throw "Unmapped WinForms test project: $_" }
-            $full -or $flags[$filename] -eq 'true'
-          })
-          if ($selected.Count -eq 0) { throw 'WinForms job started but no test suites were selected.' }
-          $source.solution.projects = $selected
-          $source | ConvertTo-Json -Depth 4 | Set-Content Testing/SelectedWinFormsEditorTests.slnf
-          Write-Host "Selected Windows suites: $($selected -join ', ')"
-          $outputs = [ordered]@{
-            tilesheets = 'Gondwana.Tooling.Tilesheets.WinForms.Tests.csproj'
-            animations = 'Gondwana.Tooling.Animations.WinForms.Tests.csproj'
-            audio = 'Gondwana.Tooling.Audio.WinForms.Tests.csproj'
-            scenes = 'Gondwana.Tooling.Scenes.WinForms.Tests.csproj'
-            sprites = 'Gondwana.Tooling.Sprites.WinForms.Tests.csproj'
-            scene_viewer = 'Gondwana.Tooling.SceneViewer.WinForms.Tests.csproj'
-            studio = 'Gondwana.Tooling.Studio.WinForms.Tests.csproj'
-            importers = 'Gondwana.Tooling.Importers.Tests.csproj'
-          }
-          foreach ($entry in $outputs.GetEnumerator()) {
-            $enabled = (@($selected | Where-Object { [IO.Path]::GetFileName($_) -eq $entry.Value }).Count -gt 0)
-            "$($entry.Key)=$($enabled.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
-          }
+        if: matrix.name != 'studio-cli'
+        run: python .github/scripts/winforms.py prepare
       - name: Restore tooling test projects
+        if: matrix.name != 'studio-cli'
         run: dotnet restore Testing/SelectedWinFormsEditorTests.slnf --nologo -p:Configuration=Release
       - name: Build tooling test projects
-        run: dotnet build Testing/SelectedWinFormsEditorTests.slnf --configuration Release --no-restore --nologo "-flp:logfile=${{ runner.temp }}/gondwana-health-msbuild.log;warningsonly;encoding=UTF-8"
-      - name: Tilesheet WinForms editor interaction tests
-        if: ${{ steps.select.outputs.tilesheets == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Tilesheets.WinForms.Tests/Gondwana.Tooling.Tilesheets.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/tilesheets"
-
-      - name: Animation WinForms editor interaction tests
-        if: ${{ steps.select.outputs.animations == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Animations.WinForms.Tests/Gondwana.Tooling.Animations.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/animations"
-
-      - name: Audio WinForms editor interaction tests
-        if: ${{ steps.select.outputs.audio == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Audio.WinForms.Tests/Gondwana.Tooling.Audio.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/audio"
-
-      - name: Scene WinForms editor interaction tests
-        if: ${{ steps.select.outputs.scenes == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Scenes.WinForms.Tests/Gondwana.Tooling.Scenes.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/scenes"
-
-      - name: Sprite WinForms editor interaction tests
-        if: ${{ steps.select.outputs.sprites == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Sprites.WinForms.Tests/Gondwana.Tooling.Sprites.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/sprites"
-
-      - name: Scene Viewer runtime loading and camera tests
-        if: ${{ steps.select.outputs.scene_viewer == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.SceneViewer.WinForms.Tests/Gondwana.Tooling.SceneViewer.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/scene-viewer"
-
-      - name: Studio WinForms composition tests
-        if: ${{ steps.select.outputs.studio == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Studio.WinForms.Tests/Gondwana.Tooling.Studio.WinForms.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/studio"
-
+        if: matrix.name != 'studio-cli'
+        run: |
+          New-Item -Type Directory -Force "${{ runner.temp }}/results"
+          dotnet build Testing/SelectedWinFormsEditorTests.slnf --configuration Release --no-restore --nologo "-flp:logfile=${{ runner.temp }}/results/${{ matrix.name }}.log;warningsonly;encoding=UTF-8"
+      - name: Run selected suites
+        if: matrix.name != 'studio-cli'
+        run: python .github/scripts/winforms.py test
       - name: Validate bundled Studio CLI on Windows
-        if: >-
-          github.event_name == 'schedule' ||
-          github.event_name == 'workflow_dispatch' ||
-          github.ref_type == 'tag' ||
-          needs.changes.outputs.studio_cli == 'true'
+        if: matrix.name == 'studio-cli'
         shell: pwsh
         run: |
           $output = Join-Path $env:RUNNER_TEMP 'studio-tooling-bundle'
           ./Tooling/scripts/Publish-WindowsTooling.ps1 -OutputRoot $output
           ./Tooling/scripts/Test-WindowsToolingBundle.ps1 -ToolingRoot $output
 
-      - name: Tooling importer tests
-        if: ${{ steps.select.outputs.importers == 'true' }}
-        run: dotnet test Testing/Gondwana.Tooling.Importers.Tests/Gondwana.Tooling.Importers.Tests.csproj --configuration Release --no-build --no-restore --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/importers"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && matrix.name != 'studio-cli' }}
+        with:
+          name: windows-results-${{ matrix.name }}
+          path: |
+            ${{ runner.temp }}/results/*.log
+            ${{ runner.temp }}/results/*/*.trx
+          overwrite: true
+          retention-days: 3
+          if-no-files-found: error
 
+  winforms-editor-tests:
+    needs: [changes, windows-suite]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.windows != '[]') }}
+    runs-on: ubuntu-latest
+    env:
+      JOBS: ${{ needs.changes.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: windows-results-*
+          merge-multiple: true
+          path: results
+      - name: Verify Windows test results
+        run: python .github/scripts/winforms.py verify
       - name: Report repository health test counts
-        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        if: github.event_name != 'pull_request'
         continue-on-error: true
-        run: python Tooling/scripts/repository-health/report.py --job winforms-editor-tests --tests "${{ runner.temp }}/gondwana-health-tests" --msbuild "${{ runner.temp }}/gondwana-health-msbuild.log"
+        run: |
+          sort -u results/*.log > warnings.log
+          python Tooling/scripts/repository-health/report.py --job winforms-editor-tests --tests results --msbuild warnings.log
+      - name: Require all Windows jobs
+        if: ${{ !cancelled() }}
+        run: test "${{ needs.changes.result }}" = success && test "${{ needs.windows-suite.result }}" = success
 
   demo-tests:
     # Run affected demo unit tests on PRs/master; run all demo tests and

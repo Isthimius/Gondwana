@@ -101,6 +101,13 @@ def summarize_job(api, run, job):
     # Multiple competing summaries are ambiguous. Never pick one at random.
     if len(reports) == 1:
         report = reports[0]
+        # A successful matrix verifier requires a nonempty TRX for each selected
+        # suite. Older runs still use individual test steps.
+        if kind == 'winforms-editor-tests' and steps.get('Verify Windows test results') == 'passed':
+            for key, row in rows.items():
+                steps[row['label']] = 'passed'
+                if key not in report['tests']:
+                    row['state'] = 'not-run'
         for key, counts in report['tests'].items():
             if rows[key]['state'] != 'not-run' and steps.get(rows[key]['label']) in ('passed', 'failed', 'warning'):
                 rows[key].update(state='reported', counts=counts)
