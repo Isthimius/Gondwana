@@ -1,4 +1,5 @@
 using Gondwana.Tooling.Studio.Scenes.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
@@ -189,20 +190,27 @@ public sealed partial class MainForm
             return false;
 
         _savingAll = true;
-        UpdateToolbarState();
+        bool restored = false;
+
+        void RestoreToolbar()
+        {
+            restored = true;
+            _savingAll = false;
+            UpdateToolbarState();
+        }
 
         try
         {
+            UpdateToolbarState();
+
             // A save may rebuild the browser directly or through the archive-reader gate.
             // Defer both paths until the batch completes, including partial saves and failures.
             var refreshBatch = Browser.DeferRefreshes();
+            var tabs = _documents.ToArray();
 
             try
             {
-                // The GAF editor owns a buffered snapshot. Saving it before any packed child
-                // lets subsequent entry saves rebase against the updated archive, while
-                // SaveArchive still detects genuine same-entry conflicts.
-                foreach (var document in _documents.ToArray().OrderBy(item => item.Document.Kind == "asset" ? 0 : 1))
+                foreach (var document in StudioSaveCoordinator.Batch(tabs))
                 {
                     // Do not depend on an ambient synchronization context surviving a save.
                     bool saved = InvokeRequired
@@ -212,10 +220,6 @@ public sealed partial class MainForm
                     if (!saved)
                         return false;
                 }
-
-                // The last archive wait may have allowed a new edit in an earlier tab.
-                bool AllSaved() => _documents.ToArray().All(IsCleanAfterCommit);
-                return InvokeRequired ? await InvokeAsync(AllSaved) : AllSaved();
             }
             finally
             {
@@ -223,6 +227,11 @@ public sealed partial class MainForm
                 // the UI thread before returning, even on a partial save or conflict.
                 await RunSaveUiAsync(refreshBatch.Dispose);
             }
+
+            return await ReviewOnUi(() => DocumentClose.IsBatchClean(
+                tabs.Select(tab => tab.CloseReview).ToArray(),
+                () => _documents.Select(tab => tab.CloseReview).ToArray(),
+                RestoreToolbar));
         }
         catch (Exception ex)
         {
@@ -231,11 +240,8 @@ public sealed partial class MainForm
         }
         finally
         {
-            await RunSaveUiAsync(() =>
-            {
-                _savingAll = false;
-                UpdateToolbarState();
-            });
+            if (!restored)
+                await RunSaveUiAsync(RestoreToolbar);
         }
     }
 

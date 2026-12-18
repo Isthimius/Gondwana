@@ -24,14 +24,37 @@ internal sealed class TilesheetSource : IDisposable
     public TilesheetDefinition Definition { get; }
 
     /// <summary>Gets the source-owned masked preview bitmap, or null if image loading failed or the source was disposed.</summary>
-    public Bitmap? Image => _preview.Image;
+    public Bitmap? Image => _disposed ? null : _artwork.Preview.Image;
 
     /// <summary>Gets image-load failure details, or null when no preview problem was recorded.</summary>
-    public string? PreviewWarning => _preview.Warning;
+    public string? PreviewWarning => _artwork.Preview.Warning;
 
-    private readonly TilesheetPreview _preview;
-    internal bool IsCurrent(AssetPackageCatalog packages) => _preview.IsCurrent(packages);
-    internal bool ImageLoadFailed => _preview.ImageLoadFailed;
+    // Browser and playback have different lifetimes. Each holds a distinct source
+    // handle to the same read-only GTS and pixels, on the editor's UI thread.
+    private sealed class Artwork(TilesheetPreview preview)
+    {
+        internal TilesheetPreview Preview { get; } = preview;
+        internal int Owners { get; set; } = 1;
+    }
+
+    private readonly Artwork _artwork;
+    private bool _disposed;
+    internal bool IsCurrent(AssetPackageCatalog packages) => !_disposed && _artwork.Preview.IsCurrent(packages);
+    internal bool ImageLoadFailed => _artwork.Preview.ImageLoadFailed;
+
+    internal TilesheetSource? Acquire(ResourceAddress requested, AssetPackageCatalog packages) =>
+        requested == new ResourceAddress(Resource, Definition.Name) && IsCurrent(packages)
+            ? new TilesheetSource(this)
+            : null;
+
+    private TilesheetSource(TilesheetSource source)
+    {
+        Resource = source.Resource;
+        BaseDirectory = source.BaseDirectory;
+        Definition = source.Definition;
+        _artwork = source._artwork;
+        _artwork.Owners++;
+    }
 
     private TilesheetSource(
         AuthoringResource resource,
@@ -42,7 +65,7 @@ internal sealed class TilesheetSource : IDisposable
         BaseDirectory = resource.BaseDirectory;
         Definition = definition;
         using var owned = packages is null ? new AssetPackageCatalog() : null;
-        _preview = new(resource, definition, packages ?? owned!);
+        _artwork = new(new TilesheetPreview(resource, definition, packages ?? owned!));
     }
 
     /// <summary>Loads a logical member from a loose GTS file and prepares its authoring preview dependencies.</summary>
@@ -161,8 +184,17 @@ internal sealed class TilesheetSource : IDisposable
             region.TileSize.Width,
             region.TileSize.Height);
 
-    /// <summary>Disposes and clears the owned preview bitmap; borrowed package catalogs are unaffected.</summary>
-    public void Dispose() => _preview.Dispose();
+    /// <summary>Releases this source. The last owner also releases the preview and its catalog subscription.</summary>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
+        if (--_artwork.Owners == 0)
+            _artwork.Preview.Dispose();
+    }
 
     /// <summary>Loads a singleton loose GTS document with its preview resources.</summary>
     /// <param name="path">Loose document path.</param>

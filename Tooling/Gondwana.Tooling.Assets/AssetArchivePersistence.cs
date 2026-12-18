@@ -23,7 +23,40 @@ internal static class AssetArchivePersistence
         AssetsFile contents,
         string destination,
         byte[]? expected,
-        Action? beforeInstall = null)
+        Action? beforeInstall = null) =>
+        Commit(destination, expected, contents.Password, contents.UseEncryption, beforeInstall, staged =>
+        {
+            foreach (var entry in contents.GetAllEntries())
+            {
+                using var stream = contents.Get(entry.AssetType, entry.AssetName)!;
+                staged.Add(entry.AssetType, entry.AssetName, stream);
+            }
+        });
+
+    /// <summary>Stage a detached capture without touching the live editor on an I/O worker.</summary>
+    internal static byte[] Commit(
+        IReadOnlyDictionary<AssetsFileEntry, byte[]> contents,
+        string destination,
+        byte[]? expected,
+        string? password,
+        bool encrypt,
+        Action? beforeInstall) =>
+        Commit(destination, expected, password, encrypt, beforeInstall, staged =>
+        {
+            foreach (var (entry, bytes) in contents)
+            {
+                using var stream = new MemoryStream(bytes, writable: false);
+                staged.Add(entry.AssetType, entry.AssetName, stream);
+            }
+        });
+
+    private static byte[] Commit(
+        string destination,
+        byte[]? expected,
+        string? password,
+        bool encrypt,
+        Action? beforeInstall,
+        Action<AssetsFile> populate)
     {
         CheckVersion(destination, expected);
 
@@ -44,20 +77,15 @@ internal static class AssetArchivePersistence
         {
             using (var staged = AssetsFile.LoadOrCreate(
                        temporary,
-                       contents.Password,
-                       contents.UseEncryption,
+                       password,
+                       encrypt,
                        register: false))
             {
-                foreach (var entry in contents.GetAllEntries())
-                {
-                    using var stream = contents.Get(entry.AssetType, entry.AssetName)!;
-                    staged.Add(entry.AssetType, entry.AssetName, stream);
-                }
-
+                populate(staged);
                 staged.Save();
             }
 
-            AssetsFile.Validate(temporary, contents.Password);
+            AssetsFile.Validate(temporary, password);
 
             using (var staged = new FileStream(
                        temporary,

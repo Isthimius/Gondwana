@@ -402,7 +402,7 @@ public sealed partial class MainForm : IResourceNavigator
                                 return;
 
                             InvalidateDependencies();
-                            _packages.Invalidate(change.Location.Path);
+                            _packages.ObserveWrite(change.Location.Path);
                             QueueSourceBrowserRefresh();
                         },
                         null)));

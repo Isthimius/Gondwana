@@ -24,13 +24,14 @@ public sealed class DockLayoutPersistence : IDisposable
     private byte[]? _saved;
     private bool _started;
     private bool _disposed;
+    private bool _resetting;
     private double[] _defaultPortions = [];
 
     public DockLayoutPersistence(DockPanel panel, string profile)
     {
         _panel = panel;
         _store = new DockLayoutStore(profile);
-        _timer.Tick += (_, _) => Observe();
+        _timer.Tick += Observe;
     }
 
     public void Register(PersistentDockContent pane, Action place) =>
@@ -63,7 +64,7 @@ public sealed class DockLayoutPersistence : IDisposable
                 catch (Exception ex)
                 {
                     DockLayoutStore.Warn(ex);
-                    Detach();
+                    DetachForRestore();
                     PlaceDefaults();
                 }
             }
@@ -95,7 +96,7 @@ public sealed class DockLayoutPersistence : IDisposable
             XDocument.Load(reader);
         }
 
-        Detach();
+        DetachForRestore();
         var resolved = new HashSet<string>(StringComparer.Ordinal);
 
         try
@@ -117,7 +118,7 @@ public sealed class DockLayoutPersistence : IDisposable
                 entry.Place();
     }
 
-    private void Detach()
+    private void DetachForRestore()
     {
         foreach (var content in _panel.Contents.Cast<IDockContent>().ToArray())
         {
@@ -145,28 +146,66 @@ public sealed class DockLayoutPersistence : IDisposable
 
     public void Reset()
     {
-        // Keep open documents alive. Reset is layout-only, even with unsaved documents.
-        bool enabled = _panel.Enabled;
-        _panel.Enabled = false;
+        if (!_started || _disposed || _resetting)
+            return;
+
+        _resetting = true;
 
         try
         {
+            RestoreDefaults();
+        }
+        finally
+        {
+            _resetting = false;
+        }
+    }
+
+    private void RestoreDefaults()
+    {
+        // Keep open documents alive. Reset is layout-only, even with unsaved documents.
+        var active = _panel.ActiveDocument;
+        bool enabled = _panel.Enabled;
+
+        try
+        {
+            _panel.Enabled = false;
             var documents = _panel.Contents.Cast<IDockContent>()
                 .Where(content => !_panes.Values.Any(entry => ReferenceEquals(entry.Pane, content))).ToArray();
 
             foreach (var document in documents)
                 document.DockHandler.DockPanel = null;
 
-            Detach();
+            // ContentRemoved can synchronously open and edit another document.
+            // Only the initial XML restoration owns temporary placeholders. During
+            // reset leave later arrivals and any panes they occupy attached.
+            foreach (var entry in _panes.Values)
+                entry.Pane.DockPanel = null;
+
+            foreach (var pane in _panel.Panes.ToArray())
+            {
+                if (pane.Contents.Count == 0)
+                    pane.Dispose();
+            }
+
             PlaceDefaults();
 
             foreach (var document in documents)
-                document.DockHandler.Show(_panel, DockState.Document);
+            {
+                if (!document.DockHandler.Form.IsDisposed)
+                    document.DockHandler.Show(_panel, DockState.Document);
+            }
         }
         finally
         {
             _panel.Enabled = enabled;
         }
+
+        if (!_disposed && active?.DockHandler.DockPanel == _panel && !active.DockHandler.IsHidden)
+            active.DockHandler.Activate();
+
+        if (_disposed)
+            return;
 
         _store.Delete();
         _saved = _observed = Capture();
@@ -195,9 +234,9 @@ public sealed class DockLayoutPersistence : IDisposable
 
     // Sampling the library's small layout snapshot also catches splitter/tab changes
     // that do not raise DockStateChanged. Only stable changes result in disk writes.
-    private void Observe()
+    private void Observe(object? sender, EventArgs e)
     {
-        if (_disposed || !_panel.IsHandleCreated)
+        if (_disposed || _resetting || !_panel.IsHandleCreated)
             return;
 
         try
@@ -224,6 +263,7 @@ public sealed class DockLayoutPersistence : IDisposable
             return;
 
         _disposed = true;
+        _timer.Tick -= Observe;
         _timer.Dispose();
 
         if (!_started || _panel.IsDisposed)

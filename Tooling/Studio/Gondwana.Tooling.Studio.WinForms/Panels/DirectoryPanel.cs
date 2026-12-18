@@ -581,37 +581,7 @@ public sealed partial class DirectoryPanel : UserControl
         }
     }
 
-    internal async Task RunWithoutArchiveReadsAsync(Action action)
-    {
-        // Called on the UI thread. Cancel obsolete scans, but wait asynchronously for the
-        // actual reader to dispose its handle; cancellation alone does not close that handle.
-        _archiveRefresh.Cancel();
-        var cancellationToken = _lifetime.Token;
-        await _archiveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-
-        try
-        {
-            await OnUiAsync(
-                () =>
-                {
-                    try
-                    {
-                        action();
-                    }
-                    finally
-                    {
-                        RefreshDirectory();
-                    }
-                },
-                cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            _archiveGate.Release();
-        }
-    }
-
-    // Hold the existing archive reader gate across the complete child process.
+    // Serialize saves and CLI mutations with active readers, including cancelled scans that still hold a handle.
     internal async Task<T> RunWithoutArchiveReadsAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken)
     {
         _archiveRefresh.Cancel();

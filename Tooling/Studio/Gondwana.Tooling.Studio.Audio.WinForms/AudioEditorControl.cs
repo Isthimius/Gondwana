@@ -24,8 +24,8 @@ public sealed partial class AudioEditorControl : UserControl, IEditorStatusSourc
     internal AssetPackageCatalog SourcePackages => _packages;
     AssetPackageCatalog IDefinitionEditor<AudioDefinition>.Packages => SourcePackages;
 
-    void IDefinitionEditor<AudioDefinition>.Save(string destination, bool allowInvalid) =>
-        Document.Save(destination, allowInvalid);
+    void IDefinitionEditor<AudioDefinition>.Save(string destination, bool allowInvalid, DocumentSourceVersion? expectedDestination) =>
+        Document.Save(destination, allowInvalid, expectedDestination);
 
     bool IDefinitionEditor<AudioDefinition>.ReloadPreviews()
     {

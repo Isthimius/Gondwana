@@ -36,6 +36,8 @@ internal sealed class MachineDefinitionEditor : UserControl
     private MachineTransitionEditor? _edgeEditor;
     private int _edgeIndex = -1;
     private bool _syncing;
+    private AnimationStateMachineDefinition? _applying;
+    private long _applyingRevision;
     private string _baseline;
 
     internal AnimationStateMachineDefinition Machine { get; private set; }
@@ -109,8 +111,16 @@ internal sealed class MachineDefinitionEditor : UserControl
     internal void DefinitionsChanged()
     {
         MarkChanged();
-        var states = Renames(StateRows());
-        var parameters = Renames(ParameterRows());
+        var stateRows = StateRows().ToArray();
+        var parameterRows = ParameterRows().ToArray();
+
+        // An incomplete rename must not erase a default state or endpoint. Wait until
+        // the entire mapping is unambiguous, then update every reference together.
+        if (!HasUniqueNames(stateRows) || !HasUniqueNames(parameterRows))
+            return;
+
+        var states = Renames(stateRows);
+        var parameters = Renames(parameterRows);
 
         foreach (var edge in _transitions)
         {
@@ -218,13 +228,19 @@ internal sealed class MachineDefinitionEditor : UserControl
         _pendingChanged();
     }
 
-    internal bool TryApply() => !HasChanges || TryAction(() => ApplyEdits());
+    internal bool TryApply(bool requireClean = false) => !HasChanges || TryAction(() =>
+    {
+        ApplyEdits();
+
+        if (requireClean && HasChanges)
+            throw new InvalidOperationException("The draft changed during Apply. Review the newer edits and try again.");
+    });
 
     internal void RemoveState(MachineStateNode row)
     {
         // Keep earlier valid edits in their own undo entry. Removing an incomplete row can also repair an invalid draft.
-        if (HasChanges)
-            TryApply();
+        if (TryApply() && HasChanges)
+            return;
 
         if (TryAction(() => ApplyEdits(row)))
             _reload();
@@ -232,6 +248,9 @@ internal sealed class MachineDefinitionEditor : UserControl
 
     private void ApplyEdits(MachineStateNode? removedState = null)
     {
+        if (_applying is not null)
+            throw new InvalidOperationException("This machine is already being applied.");
+
         if (_baseline != JsonConvert.SerializeObject(Machine))
             throw new InvalidOperationException("This machine changed while you were editing. Revert to load the current values.");
 
@@ -250,7 +269,13 @@ internal sealed class MachineDefinitionEditor : UserControl
             // Keep the document's undo snapshots independent of subsequent inline edits.
             Transitions = JsonConvert.DeserializeObject<List<AnimationTransitionDefinition>>(JsonConvert.SerializeObject(_transitions))!
         };
-        if (removedState is not null)
+
+        if (removedState is null)
+        {
+            KeepAuthoredOrder(result.States, Machine.States, state => state.Name);
+            KeepAuthoredOrder(result.Parameters, Machine.Parameters, parameter => parameter.Name);
+        }
+        else
         {
             if (stateRows.Length == 1)
                 throw new InvalidDataException("A state machine needs at least one state. Add another state before removing this one.");
@@ -272,9 +297,75 @@ internal sealed class MachineDefinitionEditor : UserControl
             }
         }
 
-        Machine = _document.ApplyMachine(Machine, result, removedState is null ? "Edit state machine" : "Remove state");
-        _key.Text = Machine.Key;
-        _baseline = JsonConvert.SerializeObject(Machine);
+        // Only this exact draft can be accepted in place. Revert, history replay, other
+        // editors and state deletion must still load their own values from the document.
+        _applying = removedState is null ? result : null;
+        _applyingRevision = DraftRevision;
+
+        try
+        {
+            var applied = _document.ApplyMachine(Machine, result, removedState is null ? "Edit state machine" : "Remove state");
+
+            // A no-op or a surrounding history transaction has no immediate notification.
+            if (_applying is not null && !IsDisposed && _document.StateMachines.Contains(applied))
+                AcceptDraft(applied);
+        }
+        finally
+        {
+            _applying = null;
+        }
+    }
+
+    internal void AcceptReplacement(AnimationDocument.MachineReplacement change)
+    {
+        if (ReferenceEquals(change.Previous, Machine) && ReferenceEquals(change.Current, _applying))
+            AcceptDraft(change.Current);
+    }
+
+    private void AcceptDraft(AnimationStateMachineDefinition applied)
+    {
+        _applying = null;
+        Machine = applied;
+        _baseline = JsonConvert.SerializeObject(applied);
+        Root.Tag = applied;
+
+        if (Root.Name != applied.Key)
+            Root.Name = Root.Text = applied.Key;
+
+        // Earlier document or preview observers can edit the controls synchronously.
+        // Adopt the committed baseline without overwriting or accepting their newer draft.
+        if (_applyingRevision != DraftRevision)
+            return;
+
+        _syncing = true;
+
+        try
+        {
+            if (_key.Text != applied.Key)
+                _key.Text = applied.Key;
+
+            foreach (var row in Root.States.Nodes.OfType<MachineRowNode>().Concat(Root.Parameters.Nodes.OfType<MachineRowNode>()))
+            {
+                if (row.Name != row.Text)
+                    row.Name = row.LastSyncedName = row.Text;
+            }
+
+            if (_edgeEditor is not null)
+            {
+                var edge = applied.Transitions[_edgeIndex];
+                string label = TransitionLabel(edge);
+
+                if (_edges.Items[_edgeIndex] as string != label)
+                    _edges.Items[_edgeIndex] = label;
+
+                _edgeEditor.NormalizeValues(edge);
+            }
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
         SetPending(false);
     }
 
@@ -303,14 +394,13 @@ internal sealed class MachineDefinitionEditor : UserControl
         Kind = row.Kind
     }).ToArray();
 
-    private static Dictionary<string, string> Renames(IEnumerable<MachineRowNode> source)
+    private static bool HasUniqueNames(MachineRowNode[] rows) =>
+        rows.All(row => row.Text.Length > 0) &&
+        rows.Select(row => row.Text).Distinct(StringComparer.OrdinalIgnoreCase).Count() == rows.Length;
+
+    private static Dictionary<string, string> Renames(IEnumerable<MachineRowNode> rows)
     {
         var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var rows = source.ToArray();
-
-        if (rows.Any(row => row.Text.Length == 0) ||
-            rows.Select(row => row.Text).Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Length)
-            return names;
 
         foreach (var row in rows)
         {
@@ -330,8 +420,30 @@ internal sealed class MachineDefinitionEditor : UserControl
 
     private void StoreTransition()
     {
-        if (_edgeEditor is not null)
-            _transitions[_edgeIndex] = _edgeEditor.Read();
+        if (_edgeEditor is null)
+            return;
+
+        var edited = _edgeEditor.Read();
+        KeepAuthoredOrder(edited.Conditions, _transitions[_edgeIndex].Conditions, condition => condition.Parameter);
+        _transitions[_edgeIndex] = edited;
+    }
+
+    // The UI displays names alphabetically. A scalar edit must not silently reorder
+    // untouched declarations, refresh their dropdowns or turn a no-op into history.
+    private static void KeepAuthoredOrder<T>(List<T> sorted, List<T> original, Func<T, string> name)
+    {
+        if (sorted.Count != original.Count || sorted.Count < 2 || sorted.Select(name).SequenceEqual(original.Select(name)))
+            return;
+
+        var positions = Enumerable.Range(0, original.Count).OrderBy(i => name(original[i]), StringComparer.OrdinalIgnoreCase).ToArray();
+
+        if (!sorted.Select(name).SequenceEqual(positions.Select(i => name(original[i]))))
+            return;
+
+        var items = sorted.ToArray();
+
+        for (int i = 0; i < items.Length; i++)
+            sorted[positions[i]] = items[i];
     }
 
     private (string From, string To)? FindAvailableTransition()

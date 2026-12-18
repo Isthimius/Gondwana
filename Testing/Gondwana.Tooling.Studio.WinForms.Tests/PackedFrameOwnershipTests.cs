@@ -4,6 +4,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Animations.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
@@ -19,11 +20,11 @@ public sealed partial class CompositionTests
         var members = new[] { flow, jump };
         var current = flow;
 
-        Assert.False(BuiltInEditors.Select(AssetTypes.AnimationDefinition, jump.Key, members,
+        Assert.False(DefinitionMember.Select(AssetTypes.AnimationDefinition, jump.Key, members,
             cycle => cycle.Key, requested => Assert.Same(jump, requested), () => current));
         Assert.Same(flow, current);
 
-        Assert.True(BuiltInEditors.Select(AssetTypes.AnimationDefinition, jump.Key, members,
+        Assert.True(DefinitionMember.Select(AssetTypes.AnimationDefinition, jump.Key, members,
             cycle => cycle.Key, requested => current = requested, () => current));
         Assert.Same(jump, current);
     }

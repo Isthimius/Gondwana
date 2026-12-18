@@ -404,6 +404,13 @@ internal sealed partial class MainForm : Form
         }
     }
 
+    /// <inheritdoc/>
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        _tabs.ReviewClose(e);
+    }
+
     private void OpenFiles()
     {
         using var dialog = new OpenFileDialog
@@ -466,13 +473,9 @@ internal sealed partial class MainForm : Form
             if (member is null)
                 return;
 
-            var matches = tab.Document.Definitions.Where(definition =>
-                string.Equals(definition.Key, member, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
-
-            if (matches.Length == 1)
-                tab.Editor.SelectDefinition(matches[0]);
-            else
-                _statusBar.Report($"Animation '{member}' is missing or ambiguous in {tab.Document.FilePath}.");
+            if (!DefinitionMember.Select(AssetTypes.AnimationDefinition, member, tab.Document.Definitions,
+                    definition => definition.Key, tab.Editor.SelectDefinition, () => tab.Document.Definition))
+                _statusBar.Report($"Animation '{member}' could not be selected in {tab.Document.FilePath}.");
         });
 
     private void NewDocument()
@@ -548,10 +551,5 @@ internal sealed partial class MainForm : Form
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
-        UndoRedoMenu.TryShortcut(
-            this,
-            keyData,
-            ActiveEditor?.Document.History,
-            () => ActiveEditor?.CommitEdits() == true,
-            ActiveEditor?.Editor) || base.ProcessCmdKey(ref msg, keyData);
+        _undoRedo?.TryShortcut(this, keyData) == true || base.ProcessCmdKey(ref msg, keyData);
 }

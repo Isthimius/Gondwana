@@ -175,7 +175,11 @@ internal static class MachineEditorFields
 
         grid.HandleCreated += (_, _) => QueueSort();
         grid.RowsAdded += (_, _) => QueueSort();
-        grid.CellEndEdit += (_, _) => QueueSort();
+        grid.CellEndEdit += (_, e) =>
+        {
+            if (e.ColumnIndex == nameColumn.Index)
+                QueueSort();
+        };
         grid.CellValueChanged += (_, e) =>
         {
             if (e.ColumnIndex == nameColumn.Index)

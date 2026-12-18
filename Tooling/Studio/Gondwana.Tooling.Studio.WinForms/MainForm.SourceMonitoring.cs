@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
@@ -12,12 +11,6 @@ public sealed partial class MainForm
 {
     private readonly DocumentSourceMonitor _sourceMonitor = new();
     private bool _sourceBrowserRefreshQueued;
-    private readonly ConditionalWeakTable<StudioDocument, SourceRefreshEpoch> _sourceRefreshEpochs = new();
-
-    private sealed class SourceRefreshEpoch
-    {
-        internal long Value;
-    }
 
     private sealed record SourceRegistrationCapture(
         AssetLocation Owner,
@@ -32,7 +25,6 @@ public sealed partial class MainForm
         string? PrimaryPassword,
         bool VerifyPrimary,
         Dictionary<AssetLocation, DocumentSourceVersion> Previous,
-        AssetLocation[] PreviousDependencies,
         IReadOnlyDictionary<AssetLocation, DocumentSourceVersion>? RefreshedPreviews,
         Dictionary<string, string?> Credentials);
 
@@ -43,40 +35,49 @@ public sealed partial class MainForm
 
     internal int SourceRegistrationCount => _documents.Sum(d => d.Document.Sources.Count) + _dependencySources.Count;
 
-    private static bool SourcesAreCurrent(StudioDocument model) =>
-        SourceInventory.IsCurrent(model.RegisteredSourceSignature, model.SourceSignature,
-            model.ContentStale, model.PreviewStale);
-
     private void SourcesChanged(object? sender, EventArgs e)
     {
         if (sender is not StudioDocument model || _disposed)
             return;
 
-        // A member switch does not supersede an in-flight refresh of the same references.
-        if (SourcesAreCurrent(model))
-            return;
+        model.Subscriptions.Changed(_dependencyUi, model.SourceSignature, () =>
+        {
+            if (_disposed)
+                return;
 
-        _sourceRefreshEpochs.GetValue(model, static _ => new()).Value++;
+            var tab = _documents.FirstOrDefault(d => d.Document == model);
 
-        if (model.SourcesQueued)
-            return;
+            if (tab is null || tab.IsDisposed)
+                return;
 
-        model.SourcesQueued = true;
+            // A save owns its post-install refresh. If it fails or newer edits arrive,
+            // retry discovery outside the archive reader gate after it finishes.
+            if (tab.Saves.Pending is { IsCompleted: false } saving)
+                _ = RefreshAfterSaveAsync(tab, saving);
+            else
+                RefreshSourceRegistrations(tab);
+        });
+    }
 
-        _dependencyUi.Post(
-            _ =>
+    private async Task RefreshAfterSaveAsync(StudioDockDocument tab, Task<bool> saving)
+    {
+        try
+        {
+            await saving.ConfigureAwait(false);
+            await OnDependencyUiAsync(() =>
             {
-                model.SourcesQueued = false;
-
-                if (_disposed)
-                    return;
-
-                var tab = _documents.FirstOrDefault(d => d.Document == model);
-
-                if (tab is not null && !tab.IsDisposed && !SourcesAreCurrent(model))
-                    RefreshSourceRegistrations(tab);
-            },
-            null);
+                if (!_disposed && !tab.IsDisposed)
+                    SourcesChanged(tab.Document, EventArgs.Empty);
+            }, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            _dependencyUi.Post(_ =>
+            {
+                if (!_disposed)
+                    ReportError(error);
+            }, null);
+        }
     }
 
     private SourceRegistrationCapture CaptureSourceRegistrations(
@@ -116,13 +117,12 @@ public sealed partial class MainForm
             model.Kind == "asset",
             complete,
             model.SourceGeneration,
-            _sourceRefreshEpochs.GetValue(model, static _ => new()).Value,
+            model.Subscriptions.ChangeEpoch,
             model.AcceptedSource,
             signature,
             model.ArchivePassword,
             model.ContentStale,
-            model.Sources.ToDictionary(p => p.Key, p => p.Value.Accepted, DocumentLocationComparer.Instance),
-            model.Sources.Where(p => p.Value.Role == DocumentSourceRole.Dependency).Select(p => p.Key).ToArray(),
+            model.Subscriptions.CaptureDependencies(),
             refreshedPreviews?.ToDictionary(p => p.Key, p => p.Value, DocumentLocationComparer.Instance),
             new Dictionary<string, string?>(_archivePasswords, StringComparer.OrdinalIgnoreCase));
     }
@@ -134,7 +134,7 @@ public sealed partial class MainForm
         CancellationToken token)
     {
         var inventory = SourceInventory.Read(() => captured.Owner, () => captured.Roots, captured.ArchiveOwner,
-            path => captured.Credentials.GetValueOrDefault(path), captured.Previous, captured.PreviousDependencies,
+            path => captured.Credentials.GetValueOrDefault(path), captured.Previous,
             captured.RefreshedPreviews, captured.Complete, token);
         var watchable = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
 
@@ -214,7 +214,7 @@ public sealed partial class MainForm
                     var model = tab.Document;
 
                     if (model.SourceGeneration != snapshot.Generation ||
-                        _sourceRefreshEpochs.GetValue(model, static _ => new()).Value != snapshot.ChangeEpoch ||
+                        model.Subscriptions.ChangeEpoch != snapshot.ChangeEpoch ||
                         !DocumentLocationComparer.Instance.Equals(model.Location, snapshot.Primary) ||
                         model.AcceptedSource != snapshot.AcceptedSource)
                         return;
@@ -235,88 +235,34 @@ public sealed partial class MainForm
         PreparedSourceRegistrations prepared)
     {
         var model = tab.Document;
-        model.RegisteredSourceSignature = null;
-        var generation = ++model.SourceGeneration;
-
-        foreach (var registration in model.Sources.Values)
-            registration.Dispose();
-
-        model.Sources.Clear();
         model.DependencyArchives.Clear();
 
-        if (prepared.Inventory.Register(captured.Primary, captured.AcceptedSource, model.Sources, Register))
-            model.RegisteredSourceSignature = captured.SourceSignature;
-
-        // A recreated registration starts at the accepted bytes, so it will not emit
-        // a recovery event. Clear only a primary verified against that same baseline.
-        if (model.ContentStale && prepared.PrimaryReverted)
+        foreach (var location in prepared.Inventory.Versions.Keys)
         {
-            model.Conflict.Clear();
-            tab.UpdateCaption();
-        }
-
-        void Register(AssetLocation location, DocumentSourceVersion version, DocumentSourceRole role)
-        {
-            if (role == DocumentSourceRole.Dependency && location.AssetEntryName is not null)
+            if (location.AssetEntryName is not null)
                 model.DependencyArchives.Add(location.Path);
-
-            // Missing parent directories cannot be watched. A later edit/Refresh retries them.
-            if (!prepared.Watchable.Contains(location))
-                return;
-
-            var password = role == DocumentSourceRole.Primary
-                ? captured.PrimaryPassword
-                : captured.Credentials.GetValueOrDefault(location.Path);
-
-            model.Sources.Add(
-                location,
-                _sourceMonitor.Register(
-                    location,
-                    version,
-                    role,
-                    change =>
-                    {
-                        // Under the shared monitor lock: only enqueue. Never Invoke, inspect controls, or reload here.
-                        _dependencyUi.Post(
-                            _ =>
-                            {
-                                if (_disposed || tab.IsDisposed || !_documents.Contains(tab) ||
-                                    model.SourceGeneration != generation)
-                                    return;
-
-                                ApplySourceChange(tab, change);
-                            },
-                            null);
-                    },
-                    password));
         }
+
+        model.Subscriptions.Install(prepared.Inventory, captured.Primary, captured.AcceptedSource,
+            captured.SourceSignature, prepared.PrimaryReverted, _sourceMonitor, _dependencyUi, prepared.Watchable.Contains,
+            (location, role) => role == DocumentSourceRole.Primary
+                ? captured.PrimaryPassword
+                : captured.Credentials.GetValueOrDefault(location.Path),
+            change =>
+            {
+                if (!_disposed && !tab.IsDisposed && _documents.Contains(tab))
+                    ApplySourceChange(tab, change);
+            });
+
+        tab.UpdateCaption();
     }
 
     private void ApplySourceChange(StudioDockDocument tab, DocumentSourceChange change)
     {
         var model = tab.Document;
-        _sourceRefreshEpochs.GetValue(model, static _ => new()).Value++;
+        model.Subscriptions.Observe(change, model.AcceptedSource,
+            model.PackedLocation() is null ? null : hash => model.ArchiveHash = hash, _packages.Invalidate);
 
-        if (change.Role == DocumentSourceRole.Primary)
-        {
-            var accepted = model.AcceptedSource;
-
-            if (change.Current != accepted && change.Kind == DocumentSourceChangeKind.ContainerChanged &&
-                model.PackedLocation() is not null && change.Current.ContentHash == accepted?.ContentHash)
-            {
-                // Another entry changed. Retain this entry's model and history, but use the verified
-                // physical baseline when coordinating its next archive save.
-                model.ArchiveHash = Convert.FromHexString(change.Current.PhysicalHash!);
-                model.Sources[change.Location].Accept(change.Current);
-                model.Conflict.Clear();
-            }
-            else
-                model.Conflict.Observe(change, accepted);
-        }
-        else if (SourceInventory.ChangesPreview(change))
-            model.PreviewStale = true;
-
-        _packages.Invalidate(change.Location.Path);
         InvalidateDependencies(); // Cancels and generation-invalidates outstanding scans; never starts one.
         tab.UpdateCaption();
         QueueSourceBrowserRefresh();
@@ -387,29 +333,55 @@ public sealed partial class MainForm
         };
     }
 
-    private bool HandleSourceSaveFailure(StudioDockDocument tab, Exception error)
+    private async Task HandleSourceSaveFailureAsync(StudioDockDocument tab, IOException error)
     {
-        var model = tab.Document;
-
-        var change = DefinitionSave.Conflict(error, model.Location, model.AcceptedSource, model.ArchivePassword);
-
-        if (change is null)
-            return false;
-
-        ApplySourceChange(tab, change);
-
-        if (model.Conflict.RequestPrompt(change))
+        AssetLocation? location = null;
+        DocumentSourceVersion? accepted = null;
+        string? password = null;
+        await RunSaveUiAsync(() =>
         {
-            // The current save must finish before Reload/Save As can run through the normal command gates.
-            _dependencyUi.Post(
-                async _ =>
-                {
-                    if (!_disposed && !tab.IsDisposed && _documents.Contains(tab) && model.Conflict.IsCurrentPrompt(change))
-                        await ResolveSourceConflict(tab);
-                },
-                null);
-        }
+            if (!tab.IsDisposed)
+            {
+                location = tab.Document.Location;
+                accepted = tab.Document.AcceptedSource;
+                password = tab.Document.ArchivePassword;
+            }
+        });
 
-        return true;
+        DocumentSourceChange? ReadConflict() => DefinitionSave.Conflict(error, location, accepted, password);
+        var change = location?.AssetEntryName is not null || location is not null && AssetArchiveFormat.IsArchive(location.Path)
+            ? await Browser.RunArchiveReadAsync(() => Task.Run(ReadConflict), CancellationToken.None)
+            : ReadConflict();
+
+        await RunSaveUiAsync(() =>
+        {
+            if (_disposed || tab.IsDisposed)
+                return;
+
+            var model = tab.Document;
+
+            if (change is null || !DocumentLocationComparer.Instance.Equals(model.Location, location) ||
+                accepted != model.AcceptedSource)
+            {
+                ReportError(error);
+                return;
+            }
+
+            ApplySourceChange(tab, change);
+
+            if (!model.Conflict.RequestPrompt(change))
+                return;
+
+            // Reload/Save As must run after the current save has released its command gate.
+            var saving = tab.Saves.Pending;
+            _dependencyUi.Post(async _ =>
+            {
+                if (saving is not null)
+                    await saving;
+
+                if (!_disposed && !tab.IsDisposed && _documents.Contains(tab) && model.Conflict.IsCurrentPrompt(change))
+                    await ResolveSourceConflict(tab);
+            }, null);
+        });
     }
 }

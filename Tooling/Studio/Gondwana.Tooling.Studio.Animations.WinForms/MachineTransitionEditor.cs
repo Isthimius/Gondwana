@@ -203,6 +203,20 @@ internal sealed class MachineTransitionEditor : UserControl
 
     internal void UpdateOneShots(IEnumerable<string> keys) => UpdateCycleChoices(_clips, 0, keys);
 
+    internal void NormalizeValues(AnimationTransitionDefinition applied)
+    {
+        var conditions = applied.Conditions.OrderBy(condition => condition.Parameter, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (row, condition) in RowsByName(_conditions).Zip(conditions))
+        {
+            var cell = row.Cells[2];
+            string? normalized = condition.Value?.ToString("R", CultureInfo.CurrentCulture);
+
+            if (!Equals(cell.Value, normalized))
+                cell.Value = normalized;
+        }
+    }
+
     internal AnimationTransitionDefinition Read()
     {
         var conditions = new List<AnimationConditionDefinition>();

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.WinForms.Documents;
@@ -7,6 +8,7 @@ internal sealed class StudioDockDocument : DockContent
 {
     internal StudioDocument Document { get; }
     internal StudioSaveCoordinator Saves { get; }
+    internal DocumentClose CloseReview { get; }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool CloseApproved { get; set; }
@@ -17,10 +19,11 @@ internal sealed class StudioDockDocument : DockContent
     private readonly Icon? _tabIcon;
 
     internal StudioDockDocument(StudioDocument document, Func<StudioDockDocument, Task<bool>> confirmClose,
-        Action<string> log)
+        Action<string> log, Func<StudioDockDocument, DocumentClose> review)
     {
         Document = document;
         Saves = new(document);
+        CloseReview = review(this);
         _confirmClose = confirmClose;
         _log = log;
 
@@ -66,8 +69,16 @@ internal sealed class StudioDockDocument : DockContent
     {
         base.OnFormClosing(e);
 
-        if (e.Cancel || CloseApproved)
+        if (e.Cancel)
             return;
+
+        if (CloseApproved)
+        {
+            if (_closePending && !CloseReview.StillApproved)
+                e.Cancel = true;
+
+            return;
+        }
 
         if (_closePending)
         {
@@ -102,6 +113,9 @@ internal sealed class StudioDockDocument : DockContent
         finally
         {
             _closePending = false;
+
+            if (!IsDisposed)
+                CloseApproved = false;
         }
     }
 

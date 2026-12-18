@@ -228,6 +228,13 @@ internal sealed partial class MainForm : Form
         };
     }
 
+    /// <inheritdoc/>
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        _tabs.ReviewClose(e);
+    }
+
     private void OpenFiles()
     {
         using var dialog = new OpenFileDialog
@@ -327,9 +334,5 @@ internal sealed partial class MainForm : Form
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
-        UndoRedoMenu.TryShortcut(
-            this,
-            keyData,
-            ActiveEditor?.Document.History,
-            () => ActiveEditor?.CommitEdits() == true) || base.ProcessCmdKey(ref msg, keyData);
+        _undoRedo?.TryShortcut(this, keyData) == true || base.ProcessCmdKey(ref msg, keyData);
 }

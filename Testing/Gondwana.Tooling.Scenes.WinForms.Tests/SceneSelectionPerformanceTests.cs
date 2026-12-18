@@ -6,6 +6,56 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 
 public sealed partial class SceneEditorTests
 {
+    [Fact]
+    public void NestedRenameAndMoveKeepThePlacementBindingThroughReplayAndMemberSwitch() =>
+        WithResourceDropEditor((editor, preview, root) =>
+        {
+            var document = editor.Document;
+            var scene = document.Definition;
+            var layer = scene.Layers[0];
+            PreparePlacementSource(editor, root);
+            var placement = new SpritePlacementDefinition { Id = Guid.NewGuid(), TemplateKey = "guard", Position = new(1, 2) };
+            layer.Sprites.Add(placement);
+            document.History.ResetSaved();
+            Application.DoEvents();
+            var tree = SpriteStructureTree(editor);
+            var node = SpriteStructureNode(editor, placement);
+            tree.SelectedNode = node;
+            Application.DoEvents();
+            var grid = Descendants(editor).OfType<PropertyGrid>().Single(g => g.SelectedObject is SpritePlacementProperties);
+            var properties = Assert.IsType<SpritePlacementProperties>(grid.SelectedObject);
+            var field = typeof(ScenePreviewControl).GetField("_sprites", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var visuals = field.GetValue(preview);
+
+            using (var group = document.History.BeginTransaction("Name and move"))
+            {
+                properties.Nickname = "Lookout";
+                properties.Position = new(3, 4);
+                group.Commit();
+            }
+
+            Check("Lookout");
+            document.History.Undo();
+            Check("(1, 2)");
+            document.History.Redo();
+            Check("Lookout");
+            var other = document.AddDefinition();
+            editor.SelectDefinition(scene);
+            var current = SpriteStructureNode(editor, placement);
+            Application.DoEvents();
+            Assert.NotSame(other, document.Definition);
+            Assert.Same(current, SpriteStructureNode(editor, placement));
+
+            void Check(string label)
+            {
+                Application.DoEvents();
+                Assert.Same(node, tree.SelectedNode);
+                Assert.Contains(label, node.Text);
+                Assert.Same(properties, grid.SelectedObject);
+                Assert.Same(visuals, field.GetValue(preview));
+            }
+        });
+
     [Theory]
     [InlineData(1)]
     [InlineData(100)]

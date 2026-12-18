@@ -473,12 +473,12 @@ public sealed partial class SceneEditorControl
 
     private bool RefreshPlacements(SceneChanges changes)
     {
-        foreach (var (placement, appearance) in changes.Placements)
+        foreach (var (placement, change) in changes.Placements)
         {
             if (!_structurePlacements.TryGetValue(placement, out var node))
                 return false;
 
-            if (appearance)
+            if ((change & PlacementChange.Appearance) != 0)
             {
                 if (!_visualIndexes.TryGetValue(placement, out int index) || placement.TemplateKey is not { } key ||
                     !_contentTemplates.TryGetValue(key, out var template))
@@ -496,7 +496,10 @@ public sealed partial class SceneEditorControl
                     return false;
                 }
 
-                if (!visual.Sprite.Visible)
+                // Artwork resolution can pump a credential dialog. A new member
+                // or closed editor no longer owns the slot captured above.
+                if (IsDisposed || Disposing || index >= _spriteVisuals.Count ||
+                    !ReferenceEquals(_spriteVisuals[index], previous) || !visual.Sprite.Visible)
                     return false;
 
                 ValidateVisual(visual);
@@ -507,6 +510,13 @@ public sealed partial class SceneEditorControl
                     _selectedSprite = visual;
                     _preview.SelectSprite(visual);
                 }
+            }
+            else if ((change & PlacementChange.Label) != 0 && _placementDiagnostics.ContainsKey(placement))
+            {
+                if (!_visualIndexes.TryGetValue(placement, out int diagnosticIndex))
+                    return false;
+
+                ValidateVisual(_spriteVisuals[diagnosticIndex]);
             }
 
             var label = PlacementLabel(placement);

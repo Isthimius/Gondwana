@@ -24,20 +24,6 @@ internal sealed record EditorOpenRequest(
 /// <summary>All first-party model, view and lifetime decisions are made when binding the open document.</summary>
 internal static class BuiltInEditors
 {
-    internal static bool Select<T>(AssetTypes type, string identity, IReadOnlyList<T> members,
-        Func<T, string> key, Action<T> select, Func<T> current) where T : class
-    {
-        var matches = members.Where(x => DefinitionReferenceQuery.MembersEqual(type, key(x), identity)).Take(2).ToArray();
-
-        if (matches.Length != 1)
-            return false;
-
-        select(matches[0]);
-
-        // Focused property validation can veto the switch without throwing.
-        return ReferenceEquals(current(), matches[0]);
-    }
-
     private static StudioDocument Bind<T, TEditor>(IDefinitionDocument<T> model, TEditor editor,
         AssetTypes type, Func<T, string> key)
         where T : class
@@ -52,7 +38,8 @@ internal static class BuiltInEditors
             SourceSignature = model.SourceReferenceSignature,
             BaseDirectory = () => model.BaseDirectory,
             CurrentMember = () => key(model.Definition),
-            ActivateMember = identity => Select(type, identity, model.Definitions, key, editor.SelectDefinition, () => model.Definition),
+            ActivateMember = identity => DefinitionMember.Select(type, identity, model.Definitions, key,
+                editor.SelectDefinition, () => model.Definition),
             ReloadPreviews = editor.ReloadPreviews,
             Path = () => model.FilePath,
             PackedLocation = () => model.PackedLocation,
@@ -63,7 +50,8 @@ internal static class BuiltInEditors
             Validate = editor.UpdateValidation,
             CommitForSave = editor.CommitForSave,
             DraftRevision = () => editor.DraftRevision,
-            Save = editor.Save,
+            Save = (path, allowInvalid) => editor.Save(path, allowInvalid, null),
+            SaveDefinition = editor.Save,
             PaneNames = TEditor.PaneNames,
             GetPaneTitle = editor.GetPaneTitle,
             ShowPane = editor.ShowPane,
@@ -161,7 +149,8 @@ internal static class BuiltInEditors
 
         try
         {
-            var editor = new AssetEditorControl(assets);
+            // The opening snapshot supplies its own verified hash. Never sample a newer disk version here.
+            var editor = new AssetEditorControl(assets, new(DocumentSourceStatus.Missing, null, null));
 
             var result = new StudioDocument
             {

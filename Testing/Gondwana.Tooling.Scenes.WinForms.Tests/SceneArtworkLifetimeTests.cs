@@ -108,6 +108,47 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
+    public void RemovingALayerPreservesAPendingSourceReplacementForTheRemainingScene() =>
+        WithResourceDropEditor((editor, preview, root) =>
+        {
+            var (first, _) = CreateDropResources(root, packed: false);
+            string other = Path.Combine(root, "other");
+            var (second, _) = CreateDropResources(other, packed: false);
+            WriteSceneArtwork(root, "atlas.png", Color.Red);
+            WriteSceneArtwork(other, "atlas.png", Color.Blue);
+            var document = editor.Document;
+            var remaining = Assert.Single(document.Definition.Layers);
+            document.SetLooseTilesheetSource("terrain", first.Address.Location.Path);
+            document.EditTile(remaining, 2, 2, "Paint tile", tile =>
+            {
+                tile.Frame = new() { Tilesheet = "terrain", RegionName = "detail" };
+            });
+            var removed = document.AddLayer();
+            document.History.ResetSaved();
+            Application.DoEvents();
+            SelectDropLayer(editor, removed);
+            var previous = SceneArtworkSource(preview, animation: false);
+            var remove = Tool(editor, "− Layer", "GscnStructureToolbar");
+
+            // The toolbar refreshes synchronously before the posted source change can run.
+            Assert.True(document.SetLooseTilesheetSource("terrain", second.Address.Location.Path));
+            remove.PerformClick();
+            Assert.Same(remaining, Assert.Single(document.Definition.Layers));
+            Application.DoEvents();
+            Assert.True(editor.SourcesLoadedSuccessfully);
+            Assert.Null(previous.Image);
+            Assert.Equal(second.Address.Location.Path, SceneArtworkSource(preview, animation: false).FilePath);
+            AssertScenePixel(preview, remaining, Color.Blue);
+
+            document.History.Undo();
+            document.History.Undo();
+            Application.DoEvents();
+            Assert.Contains(removed, document.Definition.Layers);
+            Assert.False(document.IsDirty);
+            Assert.Equal(first.Address.Location.Path, SceneArtworkSource(preview, animation: false).FilePath);
+        });
+
+    [Fact]
     public void PasswordPromptCanPaintThePreviousSceneAndQueueAnotherEditDuringReplacement() =>
         WithResourceDropEditor((editor, preview, root) =>
         {

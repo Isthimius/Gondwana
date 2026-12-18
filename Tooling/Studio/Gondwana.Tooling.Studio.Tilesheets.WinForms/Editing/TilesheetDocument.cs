@@ -247,7 +247,10 @@ public sealed partial class TilesheetDocument
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty or whitespace.</exception>
     /// <exception cref="InvalidOperationException">Validation fails when <paramref name="allowInvalid"/> is false.</exception>
     /// <exception cref="InvalidDataException">Logical identities are empty or duplicated.</exception>
-    public void Save(string path, Size? imageSize = null, bool allowInvalid = false)
+    public void Save(string path, Size? imageSize = null, bool allowInvalid = false) =>
+        Save(path, imageSize, allowInvalid, null);
+
+    internal void Save(string path, Size? imageSize, bool allowInvalid, DocumentSourceVersion? expectedDestination)
     {
         if (History.InTransaction || History.IsExecuting)
             throw new InvalidOperationException("Finish the current edit before saving.");
@@ -276,7 +279,7 @@ public sealed partial class TilesheetDocument
             FilePath,
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
             ? SourceVersion ?? DocumentSourceVersion.Read(location)
-            : DocumentSourceVersion.Read(location);
+            : expectedDestination ?? DocumentSourceVersion.Read(location);
 
         var snapshots = _definitions.Select(member =>
         {

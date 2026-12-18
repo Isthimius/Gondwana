@@ -13,7 +13,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.Animations.WinForms;
 
 /// <summary>Shared standalone and Studio editor for the logical definitions in a GANI document.</summary>
-public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource, IDefinitionEditor<AnimationDefinition>, ISourceNavigationEditor, IPendingEditUndo
+public sealed partial class AnimationEditorControl : UserControl, IEditorStatusSource, IDefinitionEditor<AnimationDefinition>, ISourceNavigationEditor, IPendingEditSource
 {
     /// <summary>Requests the exact source document and selection from the host.</summary>
     public event Action<ResourceAddress>? OpenSourceRequested;
@@ -34,13 +34,12 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             : (false, SaveValidationError.MachineDraft(caption, error), "State machines");
     }
 
-    void IDefinitionEditor<AnimationDefinition>.Save(string destination, bool allowInvalid) =>
-        Document.Save(destination, allowInvalid);
+    void IDefinitionEditor<AnimationDefinition>.Save(string destination, bool allowInvalid, DocumentSourceVersion? expectedDestination) =>
+        Document.Save(destination, allowInvalid, expectedDestination);
 
     bool IDefinitionEditor<AnimationDefinition>.ReloadPreviews()
     {
-        ReloadSources();
-        return SourcesLoadedSuccessfully;
+        return ReloadSources(clearPackages: false) && SourcesLoadedSuccessfully;
     }
 
     /// <summary>Validates and adds one packed GTS member with its exact entry identity and preview.</summary>
@@ -147,8 +146,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private ToolStripControlHost _animationDragHandle = null!;
     private readonly AnimationPropertyAdapter _propertyAdapter;
     private bool _refreshPending;
-    private bool _previewRefreshPending;
-    private bool _selectingDefinition;
+    private bool _cycleRefreshPending;
+    private MachinePreviewSession? _incompatiblePreview;
+    private readonly EventArgs _memberSelection = new();
     private bool _syncingPreviewSelection;
     private bool _syncingSourceTreeSelection;
     private EditorDockWorkspace _workspace = null!;
@@ -227,8 +227,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         _preview.CurrentFrameChanged += (_, _) => SyncPlayingFrame();
 
+        LoadDefinitionTilesheetSources();
+
         // Legacy inference is an initial-load migration, never a member refresh.
-        LoadDefinitionTilesheetSources(recoverLegacySources: true);
+        if (Document.PackedLocation is null && Document.Definitions.Count != 0)
+            RecoverLegacySources();
 
         Document.Changed += DocumentChanged;
 
@@ -252,8 +255,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _definitionBar.CommitBeforeChange = CommitFocusedProperties;
         _definitionBar.UseModalRenameAfterSelector();
         Controls.Add(_definitionBar);
-        Document.Changed += _definitionBar.RefreshMembers;
-        _definitionBar.Disposed += (_, _) => Document.Changed -= _definitionBar.RefreshMembers;
         ToolingAppearance.Apply(this);
         RefreshView();
         _historyDefinition = Definition;
@@ -312,30 +313,35 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
     private bool AddTilesheetSourceCore(
         string path,
         bool persistReference = true,
-        string? expectedTilesheet = null)
+        string? expectedTilesheet = null,
+        List<TilesheetSource>? destination = null)
     {
         path = Path.GetFullPath(path);
+        destination ??= _sources;
 
         if (expectedTilesheet is null)
         {
             bool changed = false;
 
             foreach (var definition in TilesheetDefinitionSerializer.Instance.LoadAll(path))
-                changed |= AddTilesheetSourceCore(path, persistReference, definition.Name);
+                changed |= AddTilesheetSourceCore(path, persistReference, definition.Name, destination);
 
             return changed;
         }
 
-        if (_sources.Any(source => source.Definition.Name == expectedTilesheet &&
-                                   string.Equals(
-                                       source.FilePath,
-                                       path,
-                                       StringComparison.OrdinalIgnoreCase)))
+        if (destination.Any(source => source.Definition.Name == expectedTilesheet &&
+                                      string.Equals(
+                                          source.FilePath,
+                                          path,
+                                          StringComparison.OrdinalIgnoreCase)))
         {
             return false;
         }
 
-        var loaded = TilesheetSource.LoadMember(path, expectedTilesheet, _packages);
+        var loaded = LoadBrowserSheet(new AuthoringResource(path, AssetTypes.TilesheetDefinition), expectedTilesheet);
+
+        if (loaded is null)
+            return false;
 
         if (!string.IsNullOrWhiteSpace(expectedTilesheet) &&
             !string.Equals(
@@ -349,7 +355,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 $"GANI expects tilesheet '{expectedTilesheet}', but '{path}' defines '{loaded.Definition.Name}'.");
         }
 
-        var duplicateName = _sources.FirstOrDefault(source =>
+        var duplicateName = destination.FirstOrDefault(source =>
             string.Equals(
                 source.Definition.Name,
                 loaded.Definition.Name,
@@ -364,7 +370,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 "GANI frame references resolve by logical tilesheet name, so two sources with the same name would be ambiguous.");
         }
 
-        _sources.Add(loaded);
+        destination.Add(loaded);
 
         if (persistReference)
         {
@@ -394,84 +400,131 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         _preview.Invalidate();
     }
 
-    /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
+    /// <summary>Reloads the document's declared sources before retiring the previous previews.</summary>
     /// <remarks>Also clears a supplied package cache to retry failed reads and same-stamp replacements.</remarks>
-    public void ReloadSources()
+    public void ReloadSources() => ReloadSources(clearPackages: true);
+
+    private bool ReloadSources(bool clearPackages)
     {
         _animationSourceDirectory = null;
         _validationSnapshot = null;
 
-        _packages.Clear();
-        ShowSourceRegion(null);
-        _previewSession?.ClearSheetCache();
+        if (clearPackages)
+            _packages.Clear();
 
-        foreach (var source in _sources)
-            source.Dispose();
-
-        _sources.Clear();
-        LoadDefinitionTilesheetSources(recoverLegacySources: false);
-        RefreshView();
+        // Invalidation prevents borrowing stale playback sheets. Keep them
+        // paintable until the session binds the replacement clip.
+        return LoadDefinitionTilesheetSources(() => RefreshView());
     }
 
-    private void LoadDefinitionTilesheetSources(bool recoverLegacySources = false)
-    {
-        _sourceDiagnostics.Clear();
-        if (Document.Definitions.Count == 0)
-            return;
+    private int _browserRequest;
 
+    private TilesheetSource? LoadBrowserSheet(AuthoringResource resource, string member)
+    {
+        int request = _browserRequest;
+        var cycle = Definition;
+        var sheet = _previewSession?.AcquireSheet(new ResourceAddress(resource, member))
+            ?? TilesheetSource.LoadResource(resource, member, _packages);
+
+        if (!IsDisposed && !Disposing && request == _browserRequest && ReferenceEquals(Definition, cycle))
+            return sheet;
+
+        sheet.Dispose();
+        return null;
+    }
+
+    private bool LoadDefinitionTilesheetSources(Action? refresh = null)
+    {
+        int request = ++_browserRequest;
+        var cycle = Definition;
+        var references = SheetReferences().ToArray();
+        List<TilesheetSource> pending = [];
+        List<string> diagnostics = [];
+        TilesheetSource[] retired = [];
+
+        try
+        {
+            foreach (var reference in references)
+            {
+                if (!Current())
+                    return false;
+
+                var sourceReference = reference.Source;
+
+                switch (sourceReference.Kind)
+                {
+                    case AnimationTilesheetSourceKind.LooseDefinitionFile:
+                        LoadLooseDefinitionSource(sourceReference, pending, diagnostics);
+                        break;
+
+                    case AnimationTilesheetSourceKind.PackedDefinitionFile:
+                        try
+                        {
+                            var resource = AuthoringResourceResolver.TilesheetSource(sourceReference, Document.BaseDirectory);
+
+                            if (LoadBrowserSheet(resource, sourceReference.Tilesheet) is { } sheet)
+                                pending.Add(sheet);
+                        }
+                        catch (Exception ex)
+                        {
+                            diagnostics.Add(ex.Message);
+                        }
+
+                        break;
+                }
+            }
+
+            // A password dialog can pump painting, another reload, a member
+            // switch or disposal. Only the winning request may publish, even
+            // when it has to publish a genuine load failure.
+            if (!Current() || !references.SequenceEqual(SheetReferences()))
+                return false;
+
+            retired = _sources.ToArray();
+            _sources.Clear();
+            _sources.AddRange(pending);
+            pending.Clear();
+            _sourceDiagnostics.Clear();
+            _sourceDiagnostics.AddRange(diagnostics);
+            refresh?.Invoke();
+            return Current();
+        }
+        finally
+        {
+            foreach (var source in pending)
+                source.Dispose();
+
+            foreach (var source in retired)
+                source.Dispose();
+        }
+
+        bool Current() => !IsDisposed && !Disposing && request == _browserRequest && ReferenceEquals(Definition, cycle);
+    }
+
+    private void RecoverLegacySources()
+    {
         var explicitTilesheets = new HashSet<string>(
             (Definition.TilesheetSources ?? [])
             .Where(source => !string.IsNullOrWhiteSpace(source.Tilesheet))
             .Select(source => source.Tilesheet),
             StringComparer.Ordinal);
 
-        foreach (var sourceReference in (Definition.TilesheetSources ?? []).ToList())
+        foreach (var tilesheet in Definition.Frames
+                     .Select(frame => frame.Tilesheet)
+                     .Where(name => !string.IsNullOrWhiteSpace(name))
+                     .Distinct(StringComparer.Ordinal))
         {
-            switch (sourceReference.Kind)
-            {
-                case AnimationTilesheetSourceKind.LooseDefinitionFile:
-                    LoadLooseDefinitionSource(sourceReference);
-                    break;
+            if (FindSource(tilesheet) is not null || explicitTilesheets.Contains(tilesheet))
+                continue;
 
-                case AnimationTilesheetSourceKind.PackedDefinitionFile:
-                    try
-                    {
-                        _sources.Add(
-                            TilesheetSource.LoadPacked(
-                                Document.ResolveReferencePath(sourceReference.AssetsFilePath!),
-                                sourceReference.AssetEntryName!,
-                                sourceReference.Tilesheet,
-                                _packages));
-                    }
-                    catch (Exception ex)
-                    {
-                        _sourceDiagnostics.Add(ex.Message);
-                    }
-
-                    break;
-            }
-        }
-
-        if (recoverLegacySources && Document.PackedLocation is null)
-        {
-            foreach (var tilesheet in Definition.Frames
-                         .Select(frame => frame.Tilesheet)
-                         .Where(name => !string.IsNullOrWhiteSpace(name))
-                         .Distinct(StringComparer.Ordinal))
-            {
-                if (FindSource(tilesheet) is not null ||
-                    explicitTilesheets.Contains(tilesheet))
-                {
-                    continue;
-                }
-
-                TryRecoverLegacyLooseSource(tilesheet);
-            }
+            TryRecoverLegacyLooseSource(tilesheet);
         }
     }
 
     private void LoadLooseDefinitionSource(
-        AnimationTilesheetSourceDefinition sourceReference)
+        AnimationTilesheetSourceDefinition sourceReference,
+        List<TilesheetSource> pending,
+        List<string> diagnostics)
     {
         if (string.IsNullOrWhiteSpace(sourceReference.GtsPath))
             return;
@@ -483,7 +536,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
             if (!File.Exists(path))
             {
-                _sourceDiagnostics.Add(
+                diagnostics.Add(
                     $"WARNING: Tilesheet '{sourceReference.Tilesheet}' references missing GTS file '{sourceReference.GtsPath}'.");
 
                 return;
@@ -492,7 +545,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             AddTilesheetSourceCore(
                 path,
                 persistReference: false,
-                expectedTilesheet: sourceReference.Tilesheet);
+                expectedTilesheet: sourceReference.Tilesheet,
+                destination: pending);
         }
         catch (Exception ex) when (
             ex is IOException or
@@ -502,7 +556,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                 InvalidOperationException or
                 NotSupportedException)
         {
-            _sourceDiagnostics.Add(
+            diagnostics.Add(
                 $"WARNING: Could not load GTS source for tilesheet '{sourceReference.Tilesheet}': {ex.Message}");
         }
     }
@@ -720,7 +774,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         return committed;
     }
 
-    long IDefinitionEditor<AnimationDefinition>.DraftRevision => _machineEditor?.DraftRevision ?? 0;
+    long IDefinitionEditor<AnimationDefinition>.DraftRevision => _retiredDraftRevisions + (_machineEditor?.DraftRevision ?? 0);
 
     private bool CommitFocusedProperties() =>
         (!_properties.ContainsFocus && !_sourceProperties.ContainsFocus) ||
@@ -1058,11 +1112,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         EndPreviewSession();
 
-        if (ReferenceEquals(Document.SelectedDefinition, definition))
+        if (!ReferenceEquals(Document.SelectedDefinition, definition))
+            SelectDocumentMember(definition);
+        else if (ReferenceEquals(_historyDefinition, definition))
             return;
 
-        SelectDocumentMember(definition);
-        RefreshSelectedDefinition();
+        // A machine may already have switched the model while its browser is still on the previous member.
+        if (ReferenceEquals(Document.SelectedDefinition, definition) && _previewSession is null)
+            RefreshSelectedDefinition();
     }
 
     internal void RenameSelectedCycle(string name)
@@ -1075,18 +1132,9 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void SelectDocumentMember(AnimationDefinition definition)
     {
-        // Both selection entry points refresh synchronously. A second posted refresh would
-        // reload the same artwork and restart a machine preview opened by that selection.
-        _selectingDefinition = true;
-
-        try
-        {
-            Document.SelectDefinition(definition);
-        }
-        finally
-        {
-            _selectingDefinition = false;
-        }
+        // Only our own selection is refreshed synchronously. A nested change during
+        // notification can still replace the applied machine or edit another member.
+        Document.SelectDefinition(definition, _memberSelection);
     }
 
     private void RefreshSelectedDefinition(bool preservePreview = false)
@@ -1097,22 +1145,19 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         bool reuseSources = HasSelectedTilesheetSources();
 
-        if (!reuseSources)
+        if (reuseSources)
+            RefreshMember();
+        else
+            LoadDefinitionTilesheetSources(RefreshMember);
+
+        void RefreshMember()
         {
-            ShowSourceRegion(null);
-
-            foreach (var source in _sources)
-                source.Dispose();
-
-            _sources.Clear();
-            LoadDefinitionTilesheetSources();
+            _historyDefinition = Definition;
+            _historySources = SheetReferences().ToArray();
+            _historyFrames = Definition.Frames.ToArray();
+            RefreshView(preservePreview, reuseSources);
+            SyncSelectedAnimationNode();
         }
-
-        _historyDefinition = Definition;
-        _historySources = SheetReferences().ToArray();
-        _historyFrames = Definition.Frames.ToArray();
-        RefreshView(preservePreview, reuseSources);
-        SyncSelectedAnimationNode();
     }
 
     private bool HasSelectedTilesheetSources()
@@ -1436,6 +1481,14 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
     private void DocumentChanged(object? sender, EventArgs e)
     {
+        if (IsDisposed || Disposing)
+            return;
+
+        var replacement = e as AnimationDocument.MachineReplacement;
+
+        if (replacement is null)
+            _definitionBar.RefreshMembers(sender, e);
+
         UpdateAnimationCommands();
 
         // Release the old edit target immediately, including direct model navigation and
@@ -1448,10 +1501,22 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             _sourceFrames.SelectedIndices.Clear();
         }
 
-        if (_selectingDefinition)
+        if (ReferenceEquals(e, _memberSelection))
             return;
 
         _validationSnapshot = null;
+
+        if (replacement is not null)
+        {
+            // An earlier Changed subscriber can undo or replace this edit before we
+            // receive it. Let the posted tree refresh resolve the live machine in
+            // that case instead of installing a retired evaluator.
+            if (_previewSession is { } session && ReferenceEquals(session.Machine, replacement.Previous) &&
+                (!Document.StateMachines.Contains(replacement.Current) || !session.TryUpdateAppliedMachine(replacement.Current)))
+                _incompatiblePreview = session;
+
+            _machineEditor?.AcceptReplacement(replacement);
+        }
 
         if (!IsHandleCreated)
         {
@@ -1460,9 +1525,8 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
             return;
         }
 
-        // Apply and history replace the machine object. Update a compatible session before the
-        // posted tree refresh so the controls and evaluator immediately use the same applied edit.
-        _previewRefreshPending |= !UpdateAppliedMachinePreview();
+        // A frame, source, selection or unknown change in the same batch takes precedence.
+        _cycleRefreshPending |= replacement is null;
 
         if (_refreshPending)
             return;
@@ -1471,13 +1535,24 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         BeginInvoke(() =>
         {
-            bool refreshPreview = _previewRefreshPending;
-            _previewRefreshPending = false;
+            bool refreshCycles = _cycleRefreshPending;
+            bool resetMachine = _incompatiblePreview is not null && ReferenceEquals(_previewSession, _incompatiblePreview);
+            _cycleRefreshPending = false;
+            _incompatiblePreview = null;
             _refreshPending = false;
 
-            if (!IsDisposed)
+            if (!IsDisposed && !Disposing)
             {
                 RefreshMachineTree();
+
+                if (!refreshCycles)
+                {
+                    if (resetMachine)
+                        RefreshContextualPreview();
+
+                    DisplayValidation();
+                    return;
+                }
 
                 if (!Document.IsDirty)
                 {
@@ -1509,7 +1584,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
                     _preview.ClearSourceFrame();
 
                 _historyFrames = frames;
-                RefreshFrameList(refreshPreview);
+                RefreshFrameList(refreshPreview: true);
                 _properties.Refresh();
 
                 if (_previewSession is null && Definition.Frames.Count == 0)

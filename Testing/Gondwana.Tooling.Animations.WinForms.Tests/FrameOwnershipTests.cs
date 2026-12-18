@@ -3,6 +3,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Tooling.Animations.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Tilesheets.Sources;
+using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.Animations.WinForms.Tests;
 
@@ -87,18 +88,7 @@ public sealed partial class AnimationEditorTests
             Assert.True(editor.ShowPane("Frame"));
             Field<ListView>(editor, "_frames").Items[0].Selected = true;
             Application.DoEvents();
-            var grid = Field<PropertyGrid>(editor, "_sourceProperties");
-            var root = grid.SelectedGridItem!;
-
-            while (root.Parent is not null)
-                root = root.Parent;
-
-            grid.SelectedGridItem = root.GridItems.Cast<GridItem>()
-                .SelectMany(category => category.GridItems.Cast<GridItem>())
-                .Single(item => item.PropertyDescriptor?.Name == nameof(AnimationFramePropertyAdapter.DurationSeconds));
-            grid.Focus();
-            var input = Assert.Single(Descendants<TextBox>(grid), box => box.Visible);
-            Assert.True(input.Focus());
+            var input = FocusDuration(editor);
             input.SelectAll();
             input.SelectedText = .25.ToString(CultureInfo.CurrentCulture);
             Assert.Null(walk.Frames[0].DurationSeconds);
@@ -110,6 +100,100 @@ public sealed partial class AnimationEditorTests
             document.History.Undo();
             Assert.Null(walk.Frames[0].DurationSeconds);
         });
+
+    [Theory]
+    [InlineData("tree")]
+    [InlineData("selector")]
+    [InlineData("editor")]
+    public void InvalidFocusedDurationVetoesNavigationUntilCorrected(string route) =>
+        WithAnimationSources(false, (editor, document) =>
+        {
+            var walk = document.Definitions.Single(cycle => cycle.Key == "actor.walk");
+            var jump = document.Definitions.Single(cycle => cycle.Key == "actor.jump");
+            var tree = Field<TreeView>(editor, "_animationSourceTree");
+            var bar = Assert.Single(editor.Controls.OfType<DefinitionSelectionBar<AnimationDefinition>>());
+            var selector = Assert.Single(bar.Items.OfType<ToolStripComboBox>());
+            var dock = Assert.Single(Descendants<DockPanel>(editor));
+            var validation = Assert.Single(dock.Contents.OfType<DockContent>(), pane => pane.Text == "Validation");
+            validation.Hide();
+            editor.SelectDefinition(jump);
+            editor.SelectDefinition(walk);
+            Assert.True(editor.ShowPane("Frame"));
+            Field<ListView>(editor, "_frames").Items[0].Selected = true;
+            Application.DoEvents();
+            var input = FocusDuration(editor);
+            input.SelectAll();
+            input.SelectedText = "-1";
+            int errors = 0;
+
+            // Accept the real PropertyGrid conversion error on this STA. Cancel would discard the bad input.
+            using var dismiss = new System.Windows.Forms.Timer { Interval = 20 };
+            dismiss.Tick += (_, _) =>
+            {
+                var error = Application.OpenForms.OfType<Form>().FirstOrDefault(form => !form.InvokeRequired && form.Modal);
+
+                if (error is not null)
+                {
+                    errors++;
+                    Assert.IsAssignableFrom<IButtonControl>(error.AcceptButton).PerformClick();
+                }
+            };
+            dismiss.Start();
+            Navigate();
+            Application.DoEvents();
+            Assert.True(errors > 0);
+            Assert.Same(walk, document.Definition);
+            Assert.Null(walk.Frames[0].DurationSeconds);
+            Assert.Null(jump.Frames[0].DurationSeconds);
+            Assert.False(document.IsDirty);
+            Assert.True(input.Focused);
+            Assert.Equal("-1", input.Text);
+            Assert.Equal(walk.Key, selector.SelectedItem);
+            Assert.Same(walk, tree.SelectedNode!.Tag);
+            input.SelectAll();
+            input.SelectedText = .375.ToString(CultureInfo.CurrentCulture);
+            Navigate();
+            Application.DoEvents();
+            Assert.Same(jump, document.Definition);
+            Assert.Same(jump, tree.SelectedNode!.Tag);
+            Assert.Equal(jump.Key, selector.SelectedItem);
+            Assert.Equal(.375, walk.Frames[0].DurationSeconds);
+            Assert.Null(jump.Frames[0].DurationSeconds);
+            Assert.True(validation.IsHidden);
+
+            void Navigate()
+            {
+                switch (route)
+                {
+                    case "tree":
+                        tree.SelectedNode = tree.Nodes["self"]!.Nodes[jump.Key];
+                        break;
+                    case "selector":
+                        selector.SelectedItem = jump.Key;
+                        break;
+                    default:
+                        editor.SelectDefinition(jump);
+                        break;
+                }
+            }
+        });
+
+    private static TextBox FocusDuration(AnimationEditorControl editor)
+    {
+        var grid = Field<PropertyGrid>(editor, "_sourceProperties");
+        var root = grid.SelectedGridItem!;
+
+        while (root.Parent is not null)
+            root = root.Parent;
+
+        grid.SelectedGridItem = root.GridItems.Cast<GridItem>()
+            .SelectMany(category => category.GridItems.Cast<GridItem>())
+            .Single(item => item.PropertyDescriptor?.Name == nameof(AnimationFramePropertyAdapter.DurationSeconds));
+        grid.Focus();
+        var input = Assert.Single(Descendants<TextBox>(grid), box => box.Visible);
+        Assert.True(input.Focus());
+        return input;
+    }
 
     [Fact]
     public void MachineReloadAndRestartUseDisplayedClipArtworkForRowsAndCanvas() =>

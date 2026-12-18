@@ -13,7 +13,7 @@ internal sealed class AudioEditorDocument : DockContent, IStandaloneDocument
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public EditorSourceMonitorController.Document? Sources { get; set; }
 
-    private readonly Func<AudioEditorDocument, bool, bool> _save;
+    public DocumentClose CloseReview { get; }
 
     /// <summary>Gets the mutable document hosted in this dock tab.</summary>
     public AudioDocument Document { get; }
@@ -33,9 +33,9 @@ internal sealed class AudioEditorDocument : DockContent, IStandaloneDocument
         Func<AudioEditorDocument, bool, bool> save)
     {
         Document = document;
-        _save = save;
         Editor = new AudioEditorControl(document);
 
+        CloseReview = StandaloneCommands.Review(this, Document, Editor, "Unsaved audio definition", save);
         DockAreas = DockAreas.Document | DockAreas.Float;
         Controls.Add(Editor);
 
@@ -43,7 +43,7 @@ internal sealed class AudioEditorDocument : DockContent, IStandaloneDocument
 
         FormClosing += (_, e) =>
         {
-            if (!CloseApproved)
+            if (!e.Cancel && !CloseApproved)
                 e.Cancel = !ConfirmClose();
         };
 
@@ -99,10 +99,7 @@ internal sealed class AudioEditorDocument : DockContent, IStandaloneDocument
     /// <returns><see langword="true"/> if the document may be closed; otherwise, <see langword="false"/>.</returns>
     public bool ConfirmClose()
     {
-        if (!CommitEdits())
-            return false;
-
-        return !Document.IsDirty || StandaloneCommands.ConfirmSave(this, "Unsaved audio definition", _save);
+        return CloseReview.Approve();
     }
 
     private void DocumentChanged(object? sender, EventArgs e) =>

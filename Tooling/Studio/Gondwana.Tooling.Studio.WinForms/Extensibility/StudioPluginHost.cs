@@ -53,24 +53,38 @@ public sealed class StudioPluginHost : CoreHost
     public IEnumerable<(string pluginName, Control panel)> GetPluginPanels()
         => GetPersistentPluginPanels().Select(entry => (entry.Name, entry.Panel));
 
-    internal IEnumerable<(string Id, string Name, Control Panel)> GetPersistentPluginPanels()
+    internal IEnumerable<(IStudioPlugin Owner, string Id, string Name, Control Panel)> GetPersistentPluginPanels()
     {
-        var result = new List<(string, string, Control)>();
+        var result = new List<(IStudioPlugin Owner, string Id, string Name, Control Panel)>();
 
         foreach (var plugin in GetPluginsAs<IStudioPlugin>())
         {
             try
             {
+                var name = plugin.Name;
                 var panel = plugin.CreatePanel();
 
-                if (panel is not null)
-                    result.Add(
-                        ($"plugin.{plugin.GetType().Assembly.GetName().Name}.{plugin.GetType().FullName}.{plugin.Name}",
-                            plugin.Name, panel));
+                if (panel is not { IsDisposed: false, Parent: null } || result.Any(entry => ReferenceEquals(entry.Panel, panel)))
+                    continue;
+
+                if (panel is Form { TopLevel: true } form)
+                {
+                    Log($"[Plugin] Rejected top-level form from '{plugin.GetType().FullName}'. A dock pane requires a child control.");
+
+                    // Existing windows can belong to another owner. Only retire a fresh, unowned return.
+                    if (form.Owner is null && !form.Visible)
+                        form.Dispose();
+
+                    continue;
+                }
+
+                result.Add(
+                    (plugin, $"plugin.{plugin.GetType().Assembly.GetName().Name}.{plugin.GetType().FullName}.{name}",
+                        name, panel));
             }
             catch (Exception ex)
             {
-                Log($"[Plugin] CreatePanel threw for '{plugin.Name}': {ex.Message}");
+                Log($"[Plugin] CreatePanel threw for '{plugin.GetType().FullName}': {ex.Message}");
             }
         }
 
@@ -80,9 +94,12 @@ public sealed class StudioPluginHost : CoreHost
     /// <summary>Calls each enabled WinForms plugin to obtain its menu item, logging and skipping failed or null contributions.</summary>
     /// <returns>The contributed menu items for the caller to insert and dispose.</returns>
     /// <remarks>Call on the UI thread. Contributions are requested on each call; a contribution failure does not disable the plugin.</remarks>
-    public IEnumerable<ToolStripMenuItem> GetPluginMenuItems()
+    public IEnumerable<ToolStripMenuItem> GetPluginMenuItems() =>
+        GetOwnedMenuItems().Select(entry => entry.Item);
+
+    internal IEnumerable<(IStudioPlugin Owner, ToolStripMenuItem Item)> GetOwnedMenuItems()
     {
-        var result = new List<ToolStripMenuItem>();
+        var result = new List<(IStudioPlugin Owner, ToolStripMenuItem Item)>();
 
         foreach (var plugin in GetPluginsAs<IStudioPlugin>())
         {
@@ -90,12 +107,12 @@ public sealed class StudioPluginHost : CoreHost
             {
                 var item = plugin.CreateMenuItem();
 
-                if (item is not null)
-                    result.Add(item);
+                if (item is { IsDisposed: false, Owner: null } && !result.Any(existing => ReferenceEquals(existing.Item, item)))
+                    result.Add((plugin, item));
             }
             catch (Exception ex)
             {
-                Log($"[Plugin] CreateMenuItem threw for '{plugin.Name}': {ex.Message}");
+                Log($"[Plugin] CreateMenuItem threw for '{plugin.GetType().FullName}': {ex.Message}");
             }
         }
 

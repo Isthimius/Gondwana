@@ -9,7 +9,7 @@ internal interface IStandaloneDocument
     string? SessionPath { get; }
     EditorSourceMonitorController.Document? Sources { get; }
     bool CloseApproved { get; set; }
-    bool ConfirmClose();
+    DocumentClose CloseReview { get; }
 }
 
 internal sealed record DefinitionSaveDialog(string Filter, Func<string> DefaultName, string ValidationPanel = "validation panel");
@@ -23,6 +23,7 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
     private readonly List<T> _documents;
     private readonly Func<string> _directory;
     private readonly Func<T?> _active;
+    private readonly DocumentOpening<string> _opening = new(StringComparer.OrdinalIgnoreCase);
 
     internal StandaloneWorkspace(Form owner, DockPanel dock, WorkspaceSessionController session, List<T> documents,
         Func<string> directory, Func<T?> active)
@@ -33,7 +34,6 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
         _documents = documents;
         _directory = directory;
         _active = active;
-        owner.FormClosing += Close;
     }
 
     internal void Restore(string format, Action<string> setDirectory, Action<string> open, Action<string> reportError)
@@ -53,19 +53,15 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
     internal T? Find(string path) => _documents.FirstOrDefault(document =>
         string.Equals(document.SessionPath, path, StringComparison.OrdinalIgnoreCase));
 
+    internal T Open(string path, Func<string, T> open, Action<T>? selectMember = null) =>
+        _opening.Open(Path.GetFullPath(path), Find, open, tab => tab.Activate(), selectMember);
+
     internal void OpenDefinition(string path, Func<string, T> open, Action<Exception> showError,
         Action<T>? selectMember = null)
     {
         try
         {
-            string fullPath = Path.GetFullPath(path);
-            var existing = Find(fullPath);
-            var tab = existing ?? open(fullPath);
-
-            if (existing is not null || selectMember is not null)
-                tab.Activate();
-
-            selectMember?.Invoke(tab);
+            Open(path, open, selectMember);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException
             or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
@@ -138,6 +134,9 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
 
             void CheckOwner(string path)
             {
+                if (_opening.IsOpening(path) && !string.Equals(path, model.FilePath, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Wait for this document to finish opening before saving to it.");
+
                 if (Find(path) is { } other && other != tab)
                     throw new InvalidOperationException(
                         "That destination is already open in another document. Close it before overwriting it.");
@@ -152,7 +151,8 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
                 MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
             var plan = DefinitionSave.Prepare(destination ?? model.FilePath,
-                path => DefinitionSave.HasExtension(path, extension), CheckOwner, editor.UpdateValidation, AllowInvalid);
+                path => DefinitionSave.HasExtension(path, extension), CheckOwner, editor.UpdateValidation, AllowInvalid,
+                model.FilePath);
 
             if (plan is null)
                 return false;
@@ -179,41 +179,43 @@ internal sealed class StandaloneWorkspace<T> where T : DockContent, IStandaloneD
         }
     }
 
-    private void Close(object? sender, FormClosingEventArgs args)
+    // Called after the form has dispatched all vetoes. Host disposal owns the child controls.
+    // Only the provisional reload path may bypass a later, individual tab review.
+    internal void ReviewClose(FormClosingEventArgs args)
     {
         if (args.Cancel)
             return;
 
-        foreach (var document in _documents.ToArray())
-        {
-            if (document.ConfirmClose())
-                continue;
+        // Standalone saves are synchronous. Every prompt and recheck completes on this stack.
+        args.Cancel = !DocumentClose.ApproveAsync(() => _documents.Select(tab => tab.CloseReview).ToArray())
+            .GetAwaiter().GetResult();
 
-            args.Cancel = true;
+        if (args.Cancel)
             return;
-        }
 
         _session.Save(_directory(),
             WorkspaceSessionController.DocumentOrder(_dock, _documents).Select(document => document.SessionPath),
             _active()?.SessionPath);
-
-        foreach (var document in _documents)
-            document.CloseApproved = true;
     }
 }
 
 internal static class StandaloneCommands
 {
-    internal static bool ConfirmSave<T>(T tab, string title, Func<T, bool, bool> save) where T : DockContent
+    internal static DocumentClose Review<T, TMember>(T tab, IDefinitionDocument<TMember> model,
+        IDefinitionEditor<TMember> editor, string title, Func<T, bool, bool> save, bool allowInvalidDiscard = false)
+        where T : DockContent
+        where TMember : class
     {
-        var result = ThemedMessageBox.Show(
+        DialogResult Prompt() => ThemedMessageBox.Show(
             tab,
             $"Save changes to {tab.Text.TrimEnd(' ', '*')}?",
             title,
             MessageBoxButtons.YesNoCancel,
             MessageBoxIcon.Warning);
 
-        return result == DialogResult.No || result == DialogResult.Yes && save(tab, false);
+        return new(() => tab.IsDisposed, () => DefinitionSave.IsDirty(model, editor), editor.CommitEdits,
+            Prompt, () => Task.FromResult(save(tab, false)), model.History, () => editor.DraftRevision,
+            allowInvalidDiscard: allowInvalidDiscard);
     }
 
     internal static ToolStripMenuItem Add(ToolStripMenuItem menu, string label, Keys shortcut, Action action)

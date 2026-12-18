@@ -9,8 +9,9 @@ namespace Gondwana.Tooling.Studio.Core.Extensibility;
 /// Platform-specific subclasses extend this class to provide UI panel and
 /// menu-item contributions.
 /// </summary>
-public class StudioPluginHost
+public class StudioPluginHost : IDisposable
 {
+    private bool _disposed;
     private readonly List<LoadedPlugin> _plugins = [];
     private readonly Action<string> _log;
     private readonly Assembly[] _sharedContracts;
@@ -62,7 +63,7 @@ public class StudioPluginHost
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        foreach (var plugin in _plugins.Where(p => p.Enabled))
+        foreach (var plugin in EnabledPlugins())
         {
             if (plugin.Instance is not IStudioPluginHostServicesAware aware)
                 continue;
@@ -92,6 +93,7 @@ public class StudioPluginHost
     /// </remarks>
     public void DiscoverAndLoad(string pluginDir)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginDir);
         pluginDir = Path.GetFullPath(pluginDir);
 
@@ -112,6 +114,10 @@ public class StudioPluginHost
                     continue;
 
                 var info = InspectPackage(directory);
+
+                if (_disposed)
+                    return;
+
                 _discovery.Add(directory, [info]);
                 candidates.Add(directory);
             }
@@ -138,6 +144,9 @@ public class StudioPluginHost
                         loaded.Enabled = false;
 
                     LogResult(_discovery[source][0]);
+
+                    if (_disposed)
+                        return;
                 }
             }
 
@@ -149,6 +158,9 @@ public class StudioPluginHost
                     LoadAssemblyPlugins(source, info);
                 else
                     LogResult(info);
+
+                if (_disposed)
+                    return;
             }
 
             foreach (var dll in Directory.GetFiles(pluginDir)
@@ -171,6 +183,9 @@ public class StudioPluginHost
 
                 _discovery.Add(dll, [info]);
                 LoadAssemblyPlugins(dll, info);
+
+                if (_disposed)
+                    return;
             }
         }
         catch (Exception ex)
@@ -273,7 +288,7 @@ public class StudioPluginHost
     /// <remarks>Studio invokes this on its UI thread. This method does not send a preceding close notification.</remarks>
     public void NotifyProjectOpened(string projectPath)
     {
-        foreach (var plugin in _plugins.Where(p => p.Enabled))
+        foreach (var plugin in EnabledPlugins())
         {
             try
             {
@@ -290,7 +305,7 @@ public class StudioPluginHost
     /// <remarks>Studio invokes this on its UI thread; plugins remain loaded after the notification.</remarks>
     public void NotifyProjectClosed()
     {
-        foreach (var plugin in _plugins.Where(p => p.Enabled))
+        foreach (var plugin in EnabledPlugins())
         {
             try
             {
@@ -307,12 +322,62 @@ public class StudioPluginHost
     /// <typeparam name="TPlugin">The reference type that returned plugin instances must implement or derive from.</typeparam>
     /// <returns>A deferred sequence of matching instances in discovery order, evaluated when enumerated.</returns>
     protected IEnumerable<TPlugin> GetPluginsAs<TPlugin>() where TPlugin : class
-        => _plugins.Where(p => p.Enabled && p.Instance is TPlugin)
-            .Select(p => (TPlugin)p.Instance);
+        => EnabledPlugins().Select(p => p.Instance).OfType<TPlugin>();
+
+    // A callback can dispose the host and clear the live list mid-enumeration.
+    private IEnumerable<LoadedPlugin> EnabledPlugins()
+    {
+        foreach (var plugin in _plugins.ToArray())
+        {
+            if (_disposed)
+                yield break;
+
+            if (plugin.Enabled)
+                yield return plugin;
+        }
+    }
 
     /// <summary>Writes a plugin-related message to the configured log sink.</summary>
     /// <param name="message">The complete diagnostic text to pass to the callback.</param>
     protected void Log(string message) => _log(message);
+
+    /// <summary>Releases constructed plugins in reverse registration order, including disabled instances.</summary>
+    /// <remarks>Close the project and dispose contributions first. This does not unload plugin assemblies.</remarks>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        DiscoveryChanged = null;
+        var loaded = _plugins.ToArray();
+        _plugins.Clear();
+
+        for (int i = loaded.Length - 1; i >= 0; i--)
+            Release(loaded[i].Instance);
+
+        GC.SuppressFinalize(this);
+    }
+
+    private void Release(IStudioPlugin plugin)
+    {
+        try
+        {
+            (plugin as IDisposable)?.Dispose();
+        }
+        catch (Exception error)
+        {
+            try
+            {
+                _log($"[Plugin] Dispose threw for '{plugin.GetType().FullName}': {error.Message}");
+            }
+            catch (Exception)
+            {
+                // The host's diagnostic sink can itself be in teardown. Remaining
+                // plugins must still release their resources exactly once.
+            }
+        }
+    }
 
     /// <summary>Excludes a plugin from future enabled-plugin queries and logs the reason without unloading or disposing it.</summary>
     /// <param name="plugin">The loaded-plugin record to mark disabled.</param>
@@ -355,6 +420,9 @@ public class StudioPluginHost
 
             foreach (var type in pluginTypes)
             {
+                if (_disposed)
+                    return;
+
                 var identity =
                     $"{assembly.GetName().Name!.ToUpperInvariant()}:{Convert.ToHexString(assembly.GetName().GetPublicKeyToken() ?? [])}:{type.FullName}";
 
@@ -374,6 +442,10 @@ public class StudioPluginHost
                 else
                 {
                     row = StartupChoice(row, row.Id);
+
+                    if (_disposed)
+                        return;
+
                     _implementations.Add(identity, row.PreferenceId!);
 
                     if (row.EnabledAtStartup == false)
@@ -390,13 +462,28 @@ public class StudioPluginHost
                         continue;
                     }
 
+                    IStudioPlugin? pending = null;
+
                     try
                     {
-                        var plugin = (IStudioPlugin)Activator.CreateInstance(type)!;
-                        var name = plugin.Name;
-                        _plugins.Add(new LoadedPlugin(plugin, loadContext, dllPath));
+                        pending = (IStudioPlugin)Activator.CreateInstance(type)!;
+
+                        if (_disposed)
+                            return;
+
+                        var name = pending.Name;
+
+                        if (_disposed)
+                            return;
+
                         row = row with { DisplayName = row.DisplayName ?? name };
                         _log($"[Plugin] Loaded '{name}' from {Path.GetFileName(dllPath)}");
+
+                        if (_disposed)
+                            return;
+
+                        _plugins.Add(new LoadedPlugin(pending, loadContext, dllPath));
+                        pending = null;
                     }
                     catch (Exception ex)
                     {
@@ -406,6 +493,11 @@ public class StudioPluginHost
                             Diagnostic =
                             $"Failed to instantiate {type.FullName}: {ex.GetBaseException().Message}{Environment.NewLine}{ex}"
                         };
+                    }
+                    finally
+                    {
+                        if (pending is not null)
+                            Release(pending);
                     }
                 }
 

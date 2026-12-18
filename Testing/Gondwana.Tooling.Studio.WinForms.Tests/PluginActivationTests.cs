@@ -6,6 +6,95 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed partial class PluginPackageTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DisposalDuringDiscoveryAndThrowingDiagnosticsCannotStrandInstances(bool disposeDuringLoad)
+    {
+        string marker = Path.Combine(_root, "lifetime.txt");
+        Package("a", "sample.one", source: Source("First") + Source("Second"));
+        Package("b", "sample.two", source: Source("Third"));
+        Host? host = null;
+        bool sinkFailed = false;
+        host = new Host(message =>
+        {
+            if (disposeDuringLoad && message.Contains("Loaded 'First'"))
+                host!.Dispose();
+
+            if (message.Contains("Dispose threw"))
+            {
+                sinkFailed = true;
+                throw new InvalidOperationException("Logger unavailable");
+            }
+        });
+        host.DiscoverAndLoad(_root);
+        Assert.Equal(disposeDuringLoad ? 0 : 3, host.Plugins.Count);
+        host.Dispose();
+        host.Dispose();
+        Assert.Empty(host.Plugins);
+        Assert.Equal(!disposeDuringLoad, sinkFailed);
+        Assert.Equal(disposeDuringLoad ? "+First-First" : "+First+Second+Third-Third-Second-First",
+            File.ReadAllText(marker));
+
+        string Source(string type) => $$"""
+            public sealed class {{type}} : Gondwana.Tooling.Studio.Core.Extensibility.IStudioPlugin, System.IDisposable
+            {
+                public string Name => "{{type}}";
+                public {{type}}() => System.IO.File.AppendAllText({{JsonSerializer.Serialize(marker)}}, "+{{type}}");
+                public void OnProjectOpened(string path) { }
+                public void OnProjectClosed() { }
+
+                public void Dispose()
+                {
+                    System.IO.File.AppendAllText({{JsonSerializer.Serialize(marker)}}, "-{{type}}");
+                    {{(type == "Second" ? "throw new System.InvalidOperationException();" : "")}}
+                }
+            }
+            """;
+    }
+
+    [Fact]
+    public void ConstructedPluginsRetireOnceEvenAfterNameActivationAndDisposalFailures()
+    {
+        string marker = Path.Combine(_root, "released.txt");
+        string file = JsonSerializer.Serialize(marker);
+        var messages = new List<string>();
+        Package("one", "sample.one", source: Source("First"));
+        Package("two", "sample.two", source: Source("BrokenName"));
+        Package("three", "sample.three", source: Source("Last"));
+        var host = new Host(messages.Add);
+        host.DiscoverAndLoad(_root);
+        Assert.Equal(2, host.Plugins.Count);
+        Assert.Equal("BrokenName;", File.ReadAllText(marker));
+        host.NotifyProjectOpened("throw");
+        Assert.Empty(host.Plugins);
+        host.Dispose();
+        host.Dispose();
+        Assert.Equal("BrokenName;Last;First;", File.ReadAllText(marker));
+        Assert.Contains(messages, line => line.Contains("dispose failure"));
+        Assert.Throws<ObjectDisposedException>(() => host.DiscoverAndLoad(_root));
+
+        string Source(string type) => $$"""
+            public sealed class {{type}} : Gondwana.Tooling.Studio.Core.Extensibility.IStudioPlugin, System.IDisposable
+            {
+                public string Name => {{(type == "BrokenName" ? "throw new System.InvalidOperationException()" : JsonSerializer.Serialize(type))}};
+
+                public void OnProjectOpened(string path)
+                {
+                    throw new System.InvalidOperationException();
+                }
+
+                public void OnProjectClosed() { }
+
+                public void Dispose()
+                {
+                    System.IO.File.AppendAllText({{file}}, "{{type}};");
+                    {{(type == "Last" ? "throw new System.InvalidOperationException(\"dispose failure\");" : "")}}
+                }
+            }
+            """;
+    }
+
     [Fact]
     public void DisabledPackageHasMetadataButNoConstructorsOrLifecycle()
     {

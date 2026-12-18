@@ -3,30 +3,49 @@ using Gondwana.Tooling.Editing;
 
 namespace Gondwana.Tooling.Scenes.Editing;
 
+[Flags]
+internal enum PlacementChange { Label = 1, Position = 2, Appearance = 4 }
+
+internal enum SceneRefresh { None, Incremental, Structure, Sources }
+
 /// <summary>One history notification, also used to union edits waiting for the UI thread.</summary>
 internal sealed class SceneChanges : EventArgs
 {
-    internal bool Rebuild { get; private set; }
+    private bool _rebuild;
+    internal bool RefreshMembers => _rebuild;
     internal bool CheckSources { get; private set; }
     internal HashSet<SceneLayerTileDefinition> Tiles { get; } = [];
-    internal Dictionary<SpritePlacementDefinition, bool> Placements { get; } = [];
+    internal Dictionary<SpritePlacementDefinition, PlacementChange> Placements { get; } = [];
+    internal bool PlacementBoundsChanged => Placements.Values.Any(change => change != PlacementChange.Label);
+
+    internal SceneRefresh RefreshFor(bool hasCurrentSourceBinding)
+    {
+        if (!hasCurrentSourceBinding)
+            return SceneRefresh.Sources;
+
+        if (_rebuild)
+            return SceneRefresh.Structure;
+
+        return Tiles.Count == 0 && Placements.Count == 0 ? SceneRefresh.None : SceneRefresh.Incremental;
+    }
 
     internal void Include(EventArgs args)
     {
         if (args is SceneChanges changes)
         {
-            Rebuild |= changes.Rebuild;
+            _rebuild |= changes._rebuild;
+            CheckSources |= changes.CheckSources;
             Tiles.UnionWith(changes.Tiles);
 
-            foreach (var (placement, appearance) in changes.Placements)
-                Placements[placement] = appearance || Placements.GetValueOrDefault(placement);
+            foreach (var (placement, change) in changes.Placements)
+                Placements[placement] = change | Placements.GetValueOrDefault(placement);
 
             return;
         }
 
         if (args is not ModelChangesEventArgs operation)
         {
-            Rebuild = CheckSources = true;
+            _rebuild = CheckSources = true;
             return;
         }
 
@@ -37,15 +56,27 @@ internal sealed class SceneChanges : EventArgs
                 case SceneLayerTileDefinition tile:
                     Tiles.Add(tile);
                     break;
-                case SpritePlacementDefinition placement when property is nameof(placement.Position) or nameof(placement.Overrides):
-                    Placements[placement] = property == nameof(placement.Overrides) || Placements.GetValueOrDefault(placement);
+                case SpritePlacementDefinition placement:
+                    var change = property switch
+                    {
+                        nameof(placement.Nickname) => PlacementChange.Label,
+                        nameof(placement.Position) => PlacementChange.Position,
+                        nameof(placement.Overrides) => PlacementChange.Appearance,
+                        _ => (PlacementChange)0
+                    };
+
+                    if (change == 0)
+                        _rebuild = true;
+                    else
+                        Placements[placement] = change | Placements.GetValueOrDefault(placement);
+
                     break;
-                case SceneLayerDefinition or SpritePlacementDefinition:
-                    Rebuild = true;
+                case SceneLayerDefinition:
+                    _rebuild = true;
                     break;
                 default:
                     // Includes sources, Save As, snapshots and untracked edits.
-                    Rebuild = CheckSources = true;
+                    _rebuild = CheckSources = true;
                     break;
             }
         }

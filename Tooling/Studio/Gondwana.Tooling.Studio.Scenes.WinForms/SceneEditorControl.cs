@@ -29,12 +29,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     internal AssetPackageCatalog SourcePackages => _packages;
     AssetPackageCatalog IDefinitionEditor<SceneDefinition>.Packages => SourcePackages;
 
-    void IDefinitionEditor<SceneDefinition>.Save(string destination, bool allowInvalid) =>
-        Document.Save(destination, allowInvalid);
+    void IDefinitionEditor<SceneDefinition>.Save(string destination, bool allowInvalid, DocumentSourceVersion? expectedDestination) =>
+        Document.Save(destination, allowInvalid, expectedDestination);
 
     bool IDefinitionEditor<SceneDefinition>.ReloadPreviews()
     {
-        ReloadSources();
+        ReloadSources(clearPackages: false);
         return SourcesLoadedSuccessfully;
     }
 
@@ -169,9 +169,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private readonly List<string> _sourceDiagnostics = [];
     private readonly Dictionary<object, string> _declaredSourceDiagnostics = new(ReferenceEqualityComparer.Instance);
 
+    private bool HasCurrentSourceBinding =>
+        ReferenceEquals(_displayedDefinition, Definition) && _displayedSources == Document.PreviewRevision;
+
     /// <summary>Whether the most recent declared-source load completed without diagnostics.</summary>
     public bool SourcesLoadedSuccessfully =>
-        ReferenceEquals(_displayedDefinition, Definition) && _displayedSources == Document.PreviewRevision &&
+        HasCurrentSourceBinding &&
         _declaredSourceDiagnostics.Count == 0 && _sourceDiagnostics.Count == 0 &&
         !_tilesheetSources.Any(sheet => sheet.ImageLoadFailed) &&
         !_animationSources.Any(animation => animation.Tilesheets.Any(sheet => sheet.ImageLoadFailed)) &&
@@ -348,7 +351,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         Controls.Add(_definitionBar);
         void RefreshMembers(object? sender, EventArgs args)
         {
-            if (args is not SceneChanges { Rebuild: false })
+            if (args is not SceneChanges { RefreshMembers: false })
                 _definitionBar.RefreshMembers(sender, args);
         }
 
@@ -1094,12 +1097,16 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     /// <summary>Releases loaded previews and reloads the document's declared sources.</summary>
     /// <remarks>Explicit reload retries the package catalog, including a borrowed one. Does not change the document.</remarks>
-    public void ReloadSources()
+    public void ReloadSources() => ReloadSources(clearPackages: true);
+
+    private void ReloadSources(bool clearPackages)
     {
         CancelSpritePlacement();
         _preview.CancelGesture();
         ClearMultiSelection();
-        _packages.Clear();
+
+        if (clearPackages)
+            _packages.Clear();
 
         if (!LoadDeclaredSources())
             return;
@@ -1147,10 +1154,13 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _declaredSourceDiagnostics.Clear();
     }
 
+    private long _sourceRequest;
+
     private bool LoadDeclaredSources()
     {
         // Resolving an archive may prompt for credentials and pump a paint or another edit.
         // Keep the complete previous binding alive until this load can be published.
+        long request = ++_sourceRequest;
         var scene = Definition;
         long revision = Document.PreviewRevision;
         var sheets = new List<SceneTilesheetSource>();
@@ -1161,7 +1171,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         {
             ReadDeclaredSources(scene, sheets, animations, diagnostics);
 
-            if (IsDisposed || Disposing || !ReferenceEquals(scene, Definition) || revision != Document.PreviewRevision)
+            if (IsDisposed || Disposing || request != _sourceRequest ||
+                !ReferenceEquals(scene, Definition) || revision != Document.PreviewRevision)
                 return false;
 
             if (_displayedDefinition is not null)
@@ -1791,6 +1802,11 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     private void RefreshView()
     {
+        // A member switch already loaded its sources. Removing a layer can also
+        // reach here while a source replacement is still waiting for its callback.
+        if (HasCurrentSourceBinding)
+            _pendingChanges = null;
+
         RefreshStructure();
         RefreshSourceTree();
         RefreshAnimationList();
@@ -2025,9 +2041,6 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     private bool RefreshEdits(SceneChanges changes)
     {
-        if (changes.Tiles.Count == 0 && changes.Placements.Count == 0)
-            return true;
-
         if (changes.Placements.Count > 0 && !RefreshPlacements(changes))
             return false;
 
@@ -2039,7 +2052,11 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 _selectionProperties.Refresh();
         }
 
-        _preview.RefreshContent(changes.Tiles.Count > 0, changes.Placements.Count > 0);
+        bool boundsChanged = changes.PlacementBoundsChanged;
+
+        if (changes.Tiles.Count > 0 || boundsChanged)
+            _preview.RefreshContent(changes.Tiles.Count > 0, boundsChanged);
+
         UpdateValidation();
         return true;
     }
@@ -2092,12 +2109,19 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             if (changes is null || IsDisposed || Disposing)
                 return;
 
-            bool reload = !ReferenceEquals(_displayedDefinition, Definition) || _displayedSources != Document.PreviewRevision;
+            var member = Definition;
 
-            if (!reload && !changes.Rebuild && RefreshEdits(changes))
-                return;
+            switch (changes.RefreshFor(HasCurrentSourceBinding))
+            {
+                case SceneRefresh.None:
+                    return;
+                case SceneRefresh.Incremental when RefreshEdits(changes):
+                    return;
+                case SceneRefresh.Sources when !ReloadSourcesPreservingSelection():
+                    return;
+            }
 
-            if (reload && !ReloadSourcesPreservingSelection())
+            if (IsDisposed || Disposing || !ReferenceEquals(member, Definition))
                 return;
 
             if (_selectedLayer is null || !Definition.Layers.Contains(_selectedLayer))

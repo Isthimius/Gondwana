@@ -36,7 +36,7 @@ public sealed partial class MainForm
                 },
                 Reload = () =>
                 {
-                    var selected = editor.SelectedEntry;
+                    var selected = ((IArchiveEntrySelection)editor).SelectedEntry;
                     var version = DocumentSourceVersion.Read(Owner());
 
                     if (version.Status != DocumentSourceStatus.Available)
@@ -59,7 +59,7 @@ public sealed partial class MainForm
                             () =>
                             {
                                 var replacement = ShowDocument(loaded, version);
-                                replacement.Editor.SelectEntry(selected);
+                                ((IArchiveEntrySelection)replacement.Editor).SelectEntry(selected);
                                 return replacement;
                             },
                             () => tab.CloseApproved = true);

@@ -36,10 +36,18 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     void Core.Extensibility.IStudioPluginHostServices.Log(string message) => _output.Log(message);
 
     /// <inheritdoc/>
-    void Core.Extensibility.IStudioPluginHostServices.RefreshWorkingDirectory() => Browser.RefreshDirectory();
+    void Core.Extensibility.IStudioPluginHostServices.RefreshWorkingDirectory()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Browser.RefreshDirectory();
+    }
 
     /// <inheritdoc/>
-    void Core.Extensibility.IStudioPluginHostServices.OpenDocument(string path) => OpenDocument(path);
+    void Core.Extensibility.IStudioPluginHostServices.OpenDocument(string path)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        OpenDocument(path);
+    }
 
     private readonly OutputViewModel _output = new();
     private readonly ApplicationStatusBar _statusBar;
@@ -62,9 +70,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     internal StudioPluginHost PluginHost => _plugins;
     private readonly ThemeBase _theme = ToolingAppearance.CreateDocumentHostTheme();
     private readonly AssetPackageCatalog _packages = new();
-    private readonly Dictionary<AssetLocation, StudioDockDocument> _paths = new(DocumentLocationComparer.Instance);
+    private readonly DocumentOpening<AssetLocation> _opening = new(DocumentLocationComparer.Instance);
+    private readonly StudioDocumentIndex _paths = new();
     private readonly List<StudioDockDocument> _documents = [];
     private readonly List<DockContent> _tools = [];
+    private readonly List<(IStudioPlugin Owner, ToolStripMenuItem Item)> _pluginItems = [];
+    private readonly Dictionary<DockContent, IStudioPlugin> _pluginTools = [];
     private readonly ToolStripMenuItem _newFile = new("&New");
     private readonly ToolStripMenuItem _view = new("&View");
     private readonly DockLayoutPersistence _layout;
@@ -685,17 +696,25 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         _view.DropDownItems.Add(new ToolStripSeparator());
 
         foreach (var tool in _tools)
-            Add(
-                _view,
-                tool.Text,
-                Keys.None,
-                () => tool.Show(Workspace)).Checked = !tool.IsHidden;
+        {
+            var item = Add(_view, tool.Text, Keys.None, () =>
+            {
+                if (tool.Enabled)
+                    tool.Show(Workspace);
+            });
+            item.Enabled = tool.Enabled;
+            item.Checked = !tool.IsHidden;
+        }
 
         Add(
             _view,
             "Reset application layout",
             Keys.None,
-            _layout.Reset);
+            () =>
+            {
+                _layout.Reset();
+                _undoRedo.Refresh();
+            });
 
         if (ActiveDocument is not { } active)
             return;
@@ -830,13 +849,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_cliMutation)
             throw new InvalidOperationException("Wait for the CLI content operation to finish before opening a document.");
 
-        if (_paths.TryGetValue(location, out var existing))
-        {
-            existing.Activate();
-            return existing;
-        }
-
-        return ShowDocument(CreateModel(location, password));
+        return _opening.Open(location, _paths.GetValueOrDefault, target => ShowDocument(CreateModel(target, password)),
+            tab => tab.Activate());
     }
 
     private async Task TryNew(string format, string? directory = null)
@@ -904,9 +918,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         bool encrypt = false,
         string? directory = null)
     {
-        if (assetPath is not null && _paths.TryGetValue(
-                new AssetLocation(AssetTypes.Misc, Path.GetFullPath(assetPath)),
-                out var existing))
+        if (assetPath is not null && _paths.GetValueOrDefault(
+                new AssetLocation(AssetTypes.Misc, Path.GetFullPath(assetPath))) is { } existing)
         {
             existing.Activate();
             return existing;
@@ -930,7 +943,10 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     private StudioDockDocument ShowDocument(StudioDocument model, StudioDockDocument? replacing = null)
     {
-        var document = new StudioDockDocument(model, ConfirmClose, _output.Log);
+        var document = new StudioDockDocument(model, ConfirmClose, _output.Log, tab =>
+            new(() => tab.IsDisposed || _cliMutation, model.Dirty, model.CommitEdits, () => AskSave(model),
+                () => SaveDocument(tab), model.History, model.DraftRevision, () => model.UncommittedRevision,
+                () => tab.Saves.Pending));
 
         try
         {
@@ -1007,18 +1023,14 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             referencesMenu.Items.Add("Reload dependency previews", null, (_, _) => ReloadPreviews(document));
             document.TabPageContextMenuStrip = referencesMenu;
 
-            if (model.Location is { } location)
-                _paths[location] = document;
+            _paths.Register(document);
 
             if (model.Editor is AssetEditorControl assets)
             {
                 assets.SaveRequested = async saveAs => await SaveDocument(document, saveAs);
                 assets.OpenDefinitionRequested = TryOpenPacked;
 
-                assets.IsDocumentOpen = path => _paths.Keys.Any(location => string.Equals(
-                    location.Path,
-                    Path.GetFullPath(path),
-                    StringComparison.OrdinalIgnoreCase));
+                assets.IsDocumentOpen = _paths.ContainsPath;
 
                 assets.RelocationScope = () => Browser.WorkingDirectory;
                 assets.ValidateRelocation = plan => ValidateRelocation(plan, assets.FilePath);
@@ -1027,14 +1039,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 assets.WorkspaceChanged = () =>
                 {
                     InvalidateDependencies();
-
-                    if (!assets.IsDirty && File.Exists(assets.FilePath))
-                    {
-                        using var current = StudioArchiveSnapshot.Open(assets.FilePath, assets.AssetsFile.Password);
-                        // Existing relocation/deletion transactions already verify the editor against disk.
-                        model.ArchiveHash = current.Hash;
-                    }
-
                     RefreshSourceRegistrations(document);
                     _packages.Clear();
                     Browser.RefreshDirectory();
@@ -1058,8 +1062,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 if (model.Kind == "sprite")
                     SpriteRegistryChanged();
 
-                foreach (var key in _paths.Where(pair => pair.Value == document).Select(pair => pair.Key).ToArray())
-                    _paths.Remove(key);
+                _paths.Remove(document);
 
                 UpdateToolbarState();
             };
@@ -1093,8 +1096,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         {
             _documents.Remove(document);
 
-            foreach (var key in _paths.Where(p => p.Value == document).Select(p => p.Key).ToArray())
-                _paths.Remove(key);
+            _paths.Remove(document);
 
             document.Dispose();
             throw;
@@ -1120,8 +1122,25 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         try
         {
             var model = document.Document;
+
+            void Adopt(AssetLocation target)
+            {
+                _paths.Adopt(document, target);
+
+                if (model.ArchiveHash is not null)
+                    _archivePasswords[target.Path] = model.ArchivePassword;
+            }
+
+            void CheckOwner(AssetLocation target)
+            {
+                if (_opening.IsOpening(target) && !DocumentLocationComparer.Instance.Equals(model.Location, target))
+                    throw new InvalidOperationException("Wait for this document to finish opening before saving to it.");
+
+                _paths.CheckDestination(document, target);
+            }
+
             var request = document.Saves.Prepare(saveAs, path, onlyIfDirty, SavePath, AllowInvalidSave,
-                CheckOwner, (error, pane) =>
+                CheckOwner, Adopt, (error, pane) =>
                 {
                     document.Activate();
 
@@ -1134,84 +1153,89 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             if (request is null)
                 return alreadySaved;
 
-            bool archive = request.Entry is not null || model.Kind == "asset";
+            StudioDocument[] OpenDocuments() => _documents.Select(tab => tab.Document).ToArray();
+            StudioSaveResult result;
 
-            void CheckOwner(AssetLocation target)
+            _paths.Reserve(document, request.Target);
+
+            try
             {
-                if (_paths.TryGetValue(target, out var owner) && owner != document)
-                    throw new InvalidOperationException(
-                        "That destination is already open in another document. Close it before overwriting it.");
+                if (request.Archive is not null)
+                {
+                    InvalidateDependencies();
+                    document.Enabled = false;
+                    _undoRedo.Refresh();
+                }
+
+                result = await document.Saves.PersistAsync(request, Browser, OpenDocuments, RunSaveUiAsync, BeforeArchiveInstall);
+            }
+            finally
+            {
+                await RunSaveUiAsync(() =>
+                {
+                    _paths.Release(document, request.Target);
+
+                    if (request.Archive is not null)
+                    {
+                        if (!document.IsDisposed)
+                        {
+                            document.Enabled = true;
+                            document.UpdateCaption();
+                        }
+
+                        if (!IsDisposed && !_disposed)
+                        {
+                            _undoRedo.Refresh();
+                            _packages.ObserveWrite(request.Destination);
+                            Browser.RefreshDirectory();
+                        }
+                    }
+                });
             }
 
-            void Save()
+            var background = new List<StudioDockDocument>();
+            await RunSaveUiAsync(() =>
             {
-                if (document.IsDisposed || IsDisposed)
-                    throw new OperationCanceledException();
-
-                if (archive)
-                {
-                    CheckOwner(request.Target);
-                    SaveArchive(document, request.Destination, request.Entry);
-                }
-                else
-                    request.WriteLoose(model);
-
-                foreach (var key in _paths.Where(pair => pair.Value == document).Select(pair => pair.Key).ToArray())
-                    _paths.Remove(key);
-
-                _paths.Add(model.Location!, document);
                 UpdateNavigationLocation(document);
-                model.Conflict.Clear();
 
-                foreach (var open in _documents.ToArray())
-                    RefreshSourceRegistrations(open);
+                if (request.Archive is null)
+                {
+                    _packages.Invalidate(request.Destination);
+                    Browser.RefreshDirectory();
+                }
 
-                document.UpdateCaption();
+                foreach (var tab in _documents.Where(tab => result.Refresh.Contains(tab.Document)).ToArray())
+                {
+                    tab.UpdateCaption();
+
+                    if (request.Archive is not null || tab.Document.DependencyArchives.Count > 0)
+                        background.Add(tab);
+                    else
+                        RefreshSourceRegistrations(tab);
+                }
 
                 SyncActiveDocumentSelection();
 
-                _packages.Invalidate(request.Destination);
-
                 if (model.Kind == "sprite")
                     SpriteRegistryChanged();
-
-                _output.Log($"Saved {model.Tooltip}");
-                _statusBar.Report($"Saved: {model.Caption}");
 
                 InvalidateDependencies();
 
                 if (_followDependencySelection)
                     _dependencyTarget = ActiveAddress();
-            }
+            });
 
-            if (archive)
+            // Registration reads take the same gate as archive writes. Start them only after releasing it.
+            foreach (var tab in background)
+                await RefreshSourceRegistrationsAsync(tab, CancellationToken.None);
+
+            result.VerifyCompletion();
+
+            await RunSaveUiAsync(() =>
             {
-                InvalidateDependencies(); // Cancel readers before asynchronously draining their archive handles.
-
-                document.Enabled = false;
-                _undoRedo.Refresh();
-
-                try
-                {
-                    await Browser.RunWithoutArchiveReadsAsync(Save);
-                }
-                finally
-                {
-                    await RunSaveUiAsync(() =>
-                    {
-                        if (!document.IsDisposed)
-                            document.Enabled = true;
-
-                        if (!IsDisposed && !_disposed)
-                            _undoRedo.Refresh();
-                    });
-                }
-            }
-            else
-            {
-                Save();
-                Browser.RefreshDirectory();
-            }
+                _output.Log($"Saved {model.Tooltip}");
+                _statusBar.Report($"Saved: {model.Caption}");
+            });
 
             return true;
         }
@@ -1234,13 +1258,14 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
             return false;
         }
+        catch (IOException ex)
+        {
+            await HandleSourceSaveFailureAsync(document, ex);
+            return false;
+        }
         catch (Exception ex)
         {
-            await RunSaveUiAsync(() =>
-            {
-                if (ex is not IOException || !HandleSourceSaveFailure(document, ex))
-                    ReportError(ex);
-            });
+            await RunSaveUiAsync(() => ReportError(ex));
 
             return false;
         }
@@ -1290,8 +1315,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     private static bool IsCleanAfterCommit(StudioDockDocument tab)
     {
-        var model = tab.Document;
-        return !tab.IsDisposed && !tab.Saves.Busy && !model.Dirty() && model.CommitEdits() && !model.Dirty();
+        return tab.CloseReview.IsCleanAfterCommit();
     }
 
     private async Task<bool> SavedAndClean(StudioDockDocument tab, Task<bool> saving)
@@ -1303,34 +1327,16 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         return InvokeRequired ? await InvokeAsync(() => IsCleanAfterCommit(tab)) : IsCleanAfterCommit(tab);
     }
 
-    internal Task<bool> ConfirmClose(StudioDockDocument document) => ConfirmClose(document, null);
+    private Task<bool> ReviewOnUi(Func<bool> action) =>
+        InvokeRequired ? InvokeAsync(action) : Task.FromResult(action());
 
-    private Task<bool> ConfirmClose(StudioDockDocument document,
-        Dictionary<StudioDockDocument, StudioDocument.Revision>? discarded)
-    {
-        if (_cliMutation)
-            return Task.FromResult(false);
+    internal Task<bool> ConfirmClose(StudioDockDocument document) =>
+        DocumentClose.ApproveAsync(() => [document.CloseReview], ReviewOnUi);
 
-        if (document.Saves.Pending is { IsCompleted: false } pending)
-            return SavedAndClean(document, pending);
+    private DocumentClose[] CloseReviews() => _documents.Select(tab => tab.CloseReview).ToArray();
 
-        // A pending cell edit can dirty a clean document. An invalid edit must still be discardable.
-        if (IsCleanAfterCommit(document))
-            return Task.FromResult(true);
-
-        var model = document.Document;
-
-        switch (AskSave(model))
-        {
-            case DialogResult.No:
-                discarded?.Add(document, model.CloseRevision);
-                return Task.FromResult(true);
-            case DialogResult.Yes:
-                return SavedAndClean(document, SaveDocument(document));
-            default:
-                return Task.FromResult(false);
-        }
-    }
+    internal bool ShutdownStillApproved() =>
+        DocumentClose.IsBatchStillApproved(CloseReviews) && _documents.All(tab => tab.CloseApproved);
 
     internal async Task<bool> ApproveShutdown()
     {
@@ -1346,43 +1352,18 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         await _commandConsole.StopAndWaitAsync();
 
-        var discarded = new Dictionary<StudioDockDocument, StudioDocument.Revision>();
-        var tabs = InvokeRequired ? await InvokeAsync(() => _documents.ToArray()) : _documents.ToArray();
-
-        foreach (var document in tabs)
-        {
-            bool approved = InvokeRequired
-                ? await InvokeAsync<bool>(_ => new ValueTask<bool>(ConfirmClose(document, discarded)), CancellationToken.None)
-                : await ConfirmClose(document, discarded);
-
-            if (!approved)
-                return false;
-        }
-
-        bool ApproveAll()
-        {
-            // An earlier tab may have changed while another tab's archive was being installed.
-            foreach (var tab in _documents.ToArray())
+        Task<bool> Review() => DocumentClose.ApproveAsync(
+            CloseReviews,
+            ReviewOnUi,
+            () =>
             {
-                if (!tabs.Contains(tab) || tab.Saves.Busy)
-                    return false;
+                foreach (var tab in _documents)
+                    tab.CloseApproved = true;
+            });
 
-                if (discarded.TryGetValue(tab, out var revision))
-                {
-                    if (revision != tab.Document.CloseRevision)
-                        return false;
-                }
-                else if (!IsCleanAfterCommit(tab))
-                    return false;
-            }
-
-            foreach (var tab in _documents)
-                tab.CloseApproved = true;
-
-            return true;
-        }
-
-        return InvokeRequired ? await InvokeAsync(ApproveAll) : ApproveAll();
+        return InvokeRequired
+            ? await InvokeAsync<bool>(_ => new ValueTask<bool>(Review()), CancellationToken.None)
+            : await Review();
     }
 
     /// <summary>Requests save or discard approval for open documents and records the session only after approval.</summary>
@@ -1396,7 +1377,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         if (_shutdownApproved)
         {
-            SaveSession();
+            // The second FormClosing can run after a queued edit or another handler's cancellation.
+            e.Cancel = !ShutdownStillApproved();
+
+            if (!e.Cancel)
+                SaveSession();
+
             return;
         }
 
@@ -1444,6 +1430,11 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
             if (!IsDisposed)
             {
+                _shutdownApproved = false;
+
+                foreach (var tab in _documents)
+                    tab.CloseApproved = false;
+
                 _preserveStartupSessionOnClose = false;
                 Enabled = true;
             }
@@ -1463,39 +1454,95 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             HideOnClose = true
         };
 
-        control.Dock = DockStyle.Fill;
-        ApplyTheme(control);
-
-        tool.Controls.Add(control);
-        _tools.Add(tool);
-
         void Place()
         {
             tool.Show(Workspace, state);
 
-            if (!showByDefault)
+            if (!showByDefault || _pluginTools.TryGetValue(tool, out var owner) && !_plugins.Plugins.Contains(owner, ReferenceEqualityComparer.Instance))
                 tool.Hide();
         }
 
-        _layout.Register(tool, Place);
-        Place();
+        try
+        {
+            control.Dock = DockStyle.Fill;
+            ApplyTheme(control);
+            tool.Controls.Add(control);
 
-        return tool;
+            // A contributed control can throw while being parented or shown. Only
+            // a successfully hosted pane may participate in subsequent layout resets.
+            Place();
+            _layout.Register(tool, Place);
+            _tools.Add(tool);
+            return tool;
+        }
+        catch
+        {
+            tool.Dispose();
+            throw;
+        }
     }
 
     private void AttachPlugins()
     {
         var menu = (ToolStripMenuItem)MainMenuStrip!.Items["PluginsMenu"]!;
 
-        foreach (var item in _plugins.GetPluginMenuItems())
-            menu.DropDownItems.Add(item);
+        foreach (var (owner, item) in _plugins.GetOwnedMenuItems())
+        {
+            try
+            {
+                menu.DropDownItems.Add(item);
+                _pluginItems.Add((owner, item));
+            }
+            catch (Exception error)
+            {
+                _output.Log($"Error: [Plugin] Attaching menu item failed: {error}");
+                ReleasePluginItem(item);
+            }
+        }
 
-        foreach (var (id, name, control) in _plugins.GetPersistentPluginPanels())
-            AddTool(
-                id,
-                name,
-                control,
-                DockState.DockRight);
+        foreach (var (owner, id, name, control) in _plugins.GetPersistentPluginPanels())
+        {
+            try
+            {
+                _pluginTools.Add(AddTool(id, name, control, DockState.DockRight), owner);
+            }
+            catch (Exception error)
+            {
+                _output.Log($"Error: [Plugin] Attaching panel '{id}' failed: {error}");
+
+                if (!control.IsDisposed)
+                    ReleaseContribution(control);
+            }
+        }
+
+        // A plugin may have been disabled while a contribution was being parented.
+        DisableInactiveContributions();
+    }
+
+    private void ReleasePluginItem(ToolStripMenuItem item)
+    {
+        try
+        {
+            item.Owner?.Items.Remove(item);
+        }
+        catch (Exception error)
+        {
+            _output.Log($"Error: [Plugin] Detaching menu item failed: {error}");
+        }
+
+        ReleaseContribution(item);
+    }
+
+    private void ReleaseContribution(IDisposable contribution)
+    {
+        try
+        {
+            contribution.Dispose();
+        }
+        catch (Exception error)
+        {
+            _output.Log($"Error: [Plugin] Disposing '{contribution.GetType().FullName}' failed: {error}");
+        }
     }
 
     private void PluginStatusChanged(object? sender, EventArgs e)
@@ -1504,6 +1551,45 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         // Keep existing tabs alive so that the user can still save their changes.
         if (_editors.RemoveDisabled())
             PopulateNewDocumentMenus();
+
+        DisableInactiveContributions();
+    }
+
+    private void DisableInactiveContributions()
+    {
+        var enabled = _plugins.Plugins.ToHashSet(ReferenceEqualityComparer.Instance);
+
+        // Each change can synchronously invoke a plugin's EnabledChanged or
+        // VisibleChanged handler. A failing handler must not strand the other commands.
+        foreach (var (owner, item) in _pluginItems.ToArray())
+        {
+            if (!enabled.Contains(owner))
+                TryDisable(() => item.Enabled = false);
+        }
+
+        foreach (var (tool, owner) in _pluginTools.ToArray())
+        {
+            if (enabled.Contains(owner))
+                continue;
+
+            TryDisable(() => tool.Enabled = false);
+            TryDisable(tool.Hide);
+        }
+
+        void TryDisable(Action change)
+        {
+            if (_disposed)
+                return;
+
+            try
+            {
+                change();
+            }
+            catch (Exception error)
+            {
+                _output.Log($"Error: [Plugin] Disabling contribution failed: {error}");
+            }
+        }
     }
 
     private void PopulateNewDocumentMenus()
@@ -1560,10 +1646,22 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 }
             }
 
-            foreach (var tool in _tools)
-                tool.Dispose();
+            foreach (var (_, item) in _pluginItems)
+                ReleasePluginItem(item);
+
+            _pluginItems.Clear();
+
+            foreach (var tool in _tools.AsEnumerable().Reverse())
+            {
+                if (tool is PersistentDockContent pane && pane.PersistenceId.StartsWith("plugin.", StringComparison.Ordinal))
+                    ReleaseContribution(tool);
+                else
+                    tool.Dispose();
+            }
 
             _tools.Clear();
+            _pluginTools.Clear();
+            _plugins.Dispose();
             _packages.Dispose();
         }
 
@@ -1574,10 +1672,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
-        (!_cliMutation && !_commandConsole.ContainsFocus && UndoRedoMenu.TryShortcut(
-            this,
-            keyData,
-            ActiveHistory,
-            CommitActiveHistoryEdits,
-            ActiveDocument?.Document.Editor as IPendingEditUndo)) || base.ProcessCmdKey(ref msg, keyData);
+        (!_cliMutation && !_commandConsole.ContainsFocus && _undoRedo?.TryShortcut(this, keyData) == true) ||
+        base.ProcessCmdKey(ref msg, keyData);
 }

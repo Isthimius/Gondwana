@@ -268,7 +268,10 @@ public sealed partial class AnimationDocument
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty or whitespace.</exception>
     /// <exception cref="InvalidOperationException">Validation fails when <paramref name="allowInvalid"/> is false.</exception>
     /// <exception cref="InvalidDataException">Logical identities are empty or duplicated.</exception>
-    public void Save(string path, bool allowInvalid = false)
+    public void Save(string path, bool allowInvalid = false) =>
+        Save(path, allowInvalid, null);
+
+    internal void Save(string path, bool allowInvalid, DocumentSourceVersion? expectedDestination)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var errors = Validate();
@@ -291,7 +294,7 @@ public sealed partial class AnimationDocument
             FilePath,
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
             ? SourceVersion ?? DocumentSourceVersion.Read(location)
-            : DocumentSourceVersion.Read(location);
+            : expectedDestination ?? DocumentSourceVersion.Read(location);
 
         var snapshots = _definitions.Select(member =>
         {
@@ -395,7 +398,12 @@ public sealed partial class AnimationDocument
                 Newtonsoft.Json.Linq.JToken.FromObject(edited)))
             return original;
 
-        History.Execute(description, () => _stateMachines[index] = edited, () => _stateMachines[index] = original);
+        // Retain both instances as typed history targets. Undo reports the pair in reverse
+        // order, so callers can follow a replacement even when the key itself changed.
+        using var replacement = History.BeginTransaction(description);
+        History.Remove(description, _stateMachines, original);
+        History.Insert(description, _stateMachines, index, edited);
+        replacement.Commit();
         return edited;
     }
 
@@ -445,13 +453,15 @@ public sealed partial class AnimationDocument
     /// <summary>Selects an existing member without changing the physical document's dirty state and raises <see cref="Changed"/>.</summary>
     /// <param name="definition">The member instance already owned by this document.</param>
     /// <exception cref="ArgumentException"><paramref name="definition"/> does not belong to this document.</exception>
-    public void SelectDefinition(AnimationDefinition definition)
+    public void SelectDefinition(AnimationDefinition definition) => SelectDefinition(definition, EventArgs.Empty);
+
+    internal void SelectDefinition(AnimationDefinition definition, EventArgs selection)
     {
         if (!_definitions.Contains(definition))
             throw new ArgumentException("Definition does not belong to this document.", nameof(definition));
 
         Definition = definition;
-        Changed?.Invoke(this, EventArgs.Empty);
+        Changed?.Invoke(this, selection);
     }
 
     /// <summary>Adds and selects a new logical definition with a unique default identity.</summary>

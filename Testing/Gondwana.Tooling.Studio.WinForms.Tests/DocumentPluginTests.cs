@@ -11,16 +11,25 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 // Loaded by the real plugin discovery path. The test-only format contains one editable text value.
-public sealed partial class ContractFixturePlugin : IStudioDocumentPlugin, IStudioPluginHostServicesAware
+public sealed partial class ContractFixturePlugin : IStudioDocumentPlugin, IStudioPluginHostServicesAware, IDisposable
 {
-    private bool _attached;
+    private IStudioPluginHostServices? _services;
     public Func<string, string?, StudioDocument> VideoFactory { get; set; } = OpenVideo;
+    public Action<IStudioPluginHostServices>? OnRelease { get; set; }
 
-    public void AttachHostServices(IStudioPluginHostServices services) => _attached = true;
+    public void AttachHostServices(IStudioPluginHostServices services) => _services = services;
+
+    public void Dispose()
+    {
+        if (_services is not null)
+            OnRelease?.Invoke(_services);
+
+        _services = null;
+    }
 
     public IEnumerable<StudioEditorRegistration> GetEditors()
     {
-        if (!_attached)
+        if (_services is null)
             throw new InvalidOperationException("Editor requires host services.");
 
         yield return new("gani", "Must not replace a built-in", OpenVideo);
@@ -133,6 +142,58 @@ public sealed partial class CompositionTests
         Assert.True(AwaitUi(host.StartupTask));
         return host;
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RejectingATopLevelPluginWindowPreservesItsExistingOwnership(bool visible) => RunSta(_ =>
+    {
+        var messages = new List<string>();
+        using var host = new Extensibility.StudioPluginHost(messages.Add);
+        host.DiscoverAndLoad(CopyDocumentPlugin());
+        var plugin = Assert.Single(host.Plugins);
+        using var owner = new Form();
+        using var window = new Form { Opacity = 0, ShowInTaskbar = false };
+
+        if (visible)
+            window.Show();
+        else
+            window.Owner = owner;
+
+        plugin.GetType().GetProperty(nameof(ContractFixturePlugin.ReturnedPanel))!.SetValue(plugin, window);
+        Assert.Empty(host.GetPluginPanels());
+        Assert.Contains(messages, message => message.Contains("Rejected top-level form"));
+        Assert.False(window.IsDisposed);
+        Assert.Equal(visible, window.Visible);
+        Assert.Same(visible ? null : owner, window.Owner);
+    });
+
+    [Theory]
+    [InlineData("top-level")]
+    [InlineData("parent-changed")]
+    public void FailedContributionsReleaseReturnedControlsAndLeaveEditorAndLayoutUsable(string failure) => RunSta(directory =>
+    {
+        var pluginDirectory = CopyDocumentPlugin();
+        var assembly = Directory.GetFiles(pluginDirectory, "*.dll").Single();
+        File.WriteAllText(Path.ChangeExtension(assembly, ".failure"), failure);
+        using var studio = OpenPluginStudio(directory, pluginDirectory);
+        var plugin = Assert.Single(studio.PluginHost.Plugins);
+        var type = plugin.GetType();
+        var panel = Assert.IsAssignableFrom<Control>(type.GetProperty(nameof(ContractFixturePlugin.ReturnedPanel))!.GetValue(plugin));
+        var item = Assert.IsType<ToolStripMenuItem>(type.GetProperty(nameof(ContractFixturePlugin.ReturnedItem))!.GetValue(plugin));
+        Assert.True(panel.IsDisposed);
+        Assert.True(item.IsDisposed);
+        var menu = (ToolStripMenuItem)studio.MainMenuStrip!.Items["PluginsMenu"]!;
+        Assert.DoesNotContain(item, menu.DropDownItems.Cast<ToolStripItem>());
+        Assert.NotNull(menu.DropDownItems["ManagePlugins"]);
+        var document = studio.NewDocument("gvid");
+        studio.RebuildViewMenu();
+        var view = (ToolStripMenuItem)studio.MainMenuStrip.Items[1];
+        view.DropDownItems.OfType<ToolStripMenuItem>().Single(i => i.Text == "Reset application layout").PerformClick();
+        Application.DoEvents();
+        Assert.Same(document, studio.ActiveDocument);
+        Assert.DoesNotContain(studio.Workspace.Contents.OfType<DockContent>(), pane => pane.Text == plugin.Name);
+    });
 
     [Fact]
     public void DocumentPluginUsesTheNormalTabSavePaneAndSessionLifecycle() => RunSta(directory =>
@@ -255,6 +316,144 @@ public sealed partial class CompositionTests
         Assert.Null(model.Path());
         Assert.Null(model.SourceVersion!());
         Assert.True(model.Dirty());
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DisabledPluginLosesGlobalCommandsButKeepsItsOpenEditor(bool throwOnDisable) => RunSta(directory =>
+    {
+        var pluginDirectory = CopyDocumentPlugin();
+        string assembly = Directory.GetFiles(pluginDirectory, "*.dll").Single();
+        File.WriteAllText(Path.ChangeExtension(assembly, ".failure"), "global");
+        using var studio = OpenPluginStudio(directory, pluginDirectory);
+        var document = studio.NewDocument("gvid");
+        var text = Assert.Single(Descendants(document.Document.Editor).OfType<TextBox>());
+        text.Text = "edited";
+        var menu = (ToolStripMenuItem)studio.MainMenuStrip!.Items["PluginsMenu"]!;
+        var item = menu.DropDownItems.OfType<ToolStripMenuItem>().Single(i => i.Text == "Fixture command");
+        int clicks = 0;
+        item.Click += (_, _) => clicks++;
+        item.PerformClick();
+        Assert.Equal(1, clicks);
+        var pane = studio.Workspace.Contents.OfType<DockContent>().Single(p => p.Text == "Contract fixture");
+        Assert.True(pane.Enabled);
+        int notifications = 0;
+
+        if (throwOnDisable)
+        {
+            void RejectDisable(object? sender, EventArgs e)
+            {
+                notifications++;
+                throw new InvalidOperationException("Plugin failed while being disabled.");
+            }
+
+            item.EnabledChanged += RejectDisable;
+            pane.Controls[0].EnabledChanged += RejectDisable;
+        }
+
+        studio.PluginHost.NotifyProjectOpened("throw");
+        Assert.Equal(throwOnDisable ? 2 : 0, notifications);
+        Assert.False(item.Enabled);
+        item.PerformClick();
+        Assert.Equal(1, clicks);
+        Assert.False(pane.Enabled);
+        Assert.True(pane.IsHidden);
+        studio.RebuildViewMenu();
+        var view = (ToolStripMenuItem)studio.MainMenuStrip.Items[1];
+        var tools = view.DropDownItems.OfType<ToolStripMenuItem>().ToArray();
+        Assert.False(tools.Single(i => i.Text == pane.Text).Enabled);
+        tools.Single(i => i.Text == "Reset application layout").PerformClick();
+        Assert.True(pane.IsHidden);
+        Assert.True(tools.Single(i => i.Text == "Output").Enabled);
+        var path = Path.Combine(directory, "sample.gvid");
+        Assert.True(AwaitUi(studio.SaveDocument(document, destination: path)));
+        Assert.Equal("edited", File.ReadAllText(path));
+        Assert.False(document.Document.Dirty());
+    });
+
+    [Fact]
+    public void PluginServicesRejectOpensDuringDisposalButRemainAvailableAfterVeto() => RunSta(directory =>
+    {
+        using var studio = OpenPluginStudio(directory, CopyDocumentPlugin());
+        var plugin = Assert.Single(studio.PluginHost.Plugins);
+        var path = Path.Combine(directory, "late.gsnd");
+        var tab = studio.NewDocument("gsnd");
+        Assert.True(AwaitUi(studio.SaveDocument(tab, destination: path)));
+        tab.Close();
+        studio.NewDocument("gvid");
+        studio.AskSave = _ => DialogResult.Cancel;
+        studio.Close();
+        Application.DoEvents();
+        Assert.False(studio.IsDisposed);
+        ((IStudioPluginHostServices)studio).OpenDocument(path);
+        Assert.Single(studio.Documents, document => document.Document.Path() == path).Close();
+        int added = 0;
+        int releases = 0;
+        Exception? openError = null;
+        Exception? refreshError = null;
+        studio.Workspace.ContentAdded += (_, _) => added++;
+        Action<IStudioPluginHostServices> release = services =>
+        {
+            releases++;
+            openError = Record.Exception(() => services.OpenDocument(path));
+            refreshError = Record.Exception(services.RefreshWorkingDirectory);
+        };
+        plugin.GetType().GetProperty(nameof(ContractFixturePlugin.OnRelease))!.SetValue(plugin, release);
+        studio.Dispose();
+        studio.Dispose();
+        Assert.Equal(1, releases);
+        Assert.Equal(0, added);
+        Assert.IsType<ObjectDisposedException>(openError);
+        Assert.IsType<ObjectDisposedException>(refreshError);
+    });
+
+    [Fact]
+    public void LayoutResetRetainsDirtyDocumentsOpenedDuringDetach() => RunSta(directory =>
+    {
+        static TextBox Field(StudioDockDocument tab) =>
+            Assert.Single(Descendants(tab.Document.Editor).OfType<TextBox>());
+
+        using var studio = OpenPluginStudio(directory, CopyDocumentPlugin());
+        var original = studio.NewDocument("gvid");
+        Field(original).Text = "first draft";
+        var other = studio.NewDocument("gsnd");
+        var path = Path.Combine(directory, "opened.gvid");
+        File.WriteAllText(path, "disk");
+        int prompts = 0;
+        studio.AskSave = _ =>
+        {
+            prompts++;
+            return DialogResult.Cancel;
+        };
+
+        StudioDockDocument? opened = null;
+        studio.Workspace.ContentRemoved += (_, args) =>
+        {
+            if (args.Content != original || opened is not null)
+                return;
+
+            ((IStudioPluginHostServices)studio).OpenDocument(path);
+            opened = Assert.Single(studio.Documents, tab => tab.Document.Path() == path);
+            Field(opened).Text = "pending";
+            Assert.True(opened.Document.Dirty());
+        };
+        studio.RebuildViewMenu();
+        var view = (ToolStripMenuItem)studio.MainMenuStrip!.Items[1];
+        view.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == "Reset application layout").PerformClick();
+        Application.DoEvents();
+        Assert.NotNull(opened);
+        Assert.Equal(3, studio.Documents.Count);
+        Assert.Contains(other, studio.Documents);
+        Assert.Contains(original, studio.Documents);
+        Assert.True(original.Document.Dirty());
+        Assert.Equal("first draft", Field(original).Text);
+        Assert.Same(opened, studio.OpenDocument(path));
+        Assert.Same(studio.Workspace, opened.DockPanel);
+        Assert.True(opened.Document.Dirty());
+        Assert.Equal("pending", Field(opened).Text);
+        Assert.Equal("disk", File.ReadAllText(path));
+        Assert.Equal(0, prompts);
     });
 
     [Fact]

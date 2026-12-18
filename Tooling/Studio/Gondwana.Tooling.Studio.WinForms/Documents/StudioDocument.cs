@@ -24,19 +24,42 @@ public sealed class StudioDocument : IDisposable
     internal Func<AssetLocation?> PackedLocation { get; init; } = () => null;
     internal Func<byte[]>? SerializePacked { get; init; }
     internal Action? AcceptPackedSave { get; init; }
-    internal byte[]? ArchiveHash { get; set; }
+
+    // Whole archives have one accepted version, owned by the editor that owns the buffer.
+    // Packed definitions independently track the container behind their accepted entry.
+    internal byte[]? ArchiveHash
+    {
+        get
+        {
+            if (Kind == "asset" && Editor is IArchiveSaveTarget assets)
+                return assets.AcceptedHash;
+
+            return field;
+        }
+        set
+        {
+            if (Kind == "asset" && Editor is IArchiveSaveTarget assets)
+                assets.AcceptedHash = value;
+            else
+                field = value;
+        }
+    }
+
     internal byte[]? OriginalEntry { get; set; }
     internal string? ArchivePassword { get; set; }
-    internal bool PreviewStale { get; set; }
-    internal PrimarySourceConflict Conflict { get; } = new();
+    private StudioArchiveSave? _archiveSave;
+    internal StudioArchiveSave ArchiveSave => _archiveSave ??= new(this);
+    internal DocumentSubscriptions Subscriptions { get; } = new();
+    internal bool PreviewStale
+    {
+        get => Subscriptions.PreviewStale;
+        set => Subscriptions.PreviewStale = value;
+    }
+    internal PrimarySourceConflict Conflict => Subscriptions.Conflict;
     internal bool ContentStale => Conflict.IsStale;
-    internal string? SourceProblem => Conflict.Problem;
-    internal long SourceGeneration { get; set; }
-    internal bool SourcesQueued { get; set; }
-    internal string? RegisteredSourceSignature { get; set; }
-
-    internal Dictionary<AssetLocation, DocumentSourceMonitor.Registration> Sources { get; } =
-        new(DocumentLocationComparer.Instance);
+    internal string? SourceProblem => Subscriptions.Problem;
+    internal long SourceGeneration => Subscriptions.Generation;
+    internal Dictionary<AssetLocation, DocumentSourceMonitor.Registration> Sources => Subscriptions.Active;
 
     /// <summary>Returns the last accepted loose file version for external conflict detection.</summary>
     /// <remarks>
@@ -89,8 +112,12 @@ public sealed class StudioDocument : IDisposable
     internal static string? FormatFor(AssetTypes type) => StudioEditorRegistry.FormatFor(type);
     internal static string? FormatFor(string path) => StudioEditorRegistry.BuiltInFormat(path);
 
-    /// <summary>Includes both committed changes and drafts that would be lost on close.</summary>
-    public required Func<bool> Dirty { get; init; }
+    /// <summary>Includes committed changes, drafts and an unverified replacement of this document.</summary>
+    public required Func<bool> Dirty
+    {
+        get;
+        init => field = () => _archiveSave?.NeedsVerification == true || value();
+    }
 
     /// <summary>Commits focused input. Return false to keep the tab open and cancel a save.</summary>
     public required Func<bool> CommitEdits { get; init; }
@@ -108,6 +135,7 @@ public sealed class StudioDocument : IDisposable
     /// On failure, throw without advancing any of them.
     /// </remarks>
     public required Action<string, bool> Save { get; init; }
+    internal Action<string, bool, DocumentSourceVersion?>? SaveDefinition { get; init; }
 
     /// <summary>Stable names of the inner panes available to the host View menu.</summary>
     public required IReadOnlyList<string> PaneNames { get; init; }
@@ -144,8 +172,7 @@ public sealed class StudioDocument : IDisposable
 
     private long _uncommittedRevision;
     internal Func<long>? DraftRevision { get; init; }
-    internal readonly record struct Revision(long? History, long Notifications, long Draft);
-    internal Revision CloseRevision => new(History?.Revision, _uncommittedRevision, DraftRevision?.Invoke() ?? 0);
+    internal long UncommittedRevision => _uncommittedRevision;
 
     /// <summary>Notify the host of edits, selection changes and accepted saves on the owning UI thread.</summary>
     public void NotifyChanged()
@@ -179,12 +206,7 @@ public sealed class StudioDocument : IDisposable
             return;
 
         _disposed = true;
-        SourceGeneration++;
-
-        foreach (var source in Sources.Values)
-            source.Dispose();
-
-        Sources.Clear();
+        Subscriptions.Dispose();
         Detach?.Invoke();
         Changed = null;
 
