@@ -537,11 +537,11 @@ public sealed partial class CompositionTests
 
         using var studio = Host(directory);
         var root = Assert.Single(studio.Browser.Tree.Nodes.Cast<TreeNode>());
-        Assert.Equal(9, root.Nodes.Count);
+        Assert.Equal(StudioFileTypeIcons.Categories.Length + 1, root.Nodes.Count);
         var folder = root.Nodes.Cast<TreeNode>().Single(node => node.Tag is DirectoryInfo);
         Assert.Null(Assert.Single(folder.Nodes.Cast<TreeNode>()).Tag);
         folder.Expand();
-        Assert.Equal(8, folder.Nodes.Count);
+        Assert.Equal(StudioFileTypeIcons.Categories.Length, folder.Nodes.Count);
         Assert.IsType<string>(Assert.Single(folder.Nodes[1].Nodes.Cast<TreeNode>()).Tag);
         studio.SetWorkingDirectory(Path.Combine(directory, "missing"));
         Assert.Contains("Cannot read directory", studio.Browser.Tree.Nodes[0].Nodes[0].Text);
@@ -628,7 +628,7 @@ public sealed partial class CompositionTests
         File.Delete((string)tiles.Tag!);
         panel.RefreshDirectory();
         Assert.Empty(panel.Tree.Nodes[0].Nodes[1].Nodes.Cast<TreeNode>());
-        Assert.Equal(8, panel.Tree.Nodes[0].Nodes.Count);
+        Assert.Equal(StudioFileTypeIcons.Categories.Length, panel.Tree.Nodes[0].Nodes.Count);
     });
 
     internal static void ActivateTestOwner(MainForm studio)
