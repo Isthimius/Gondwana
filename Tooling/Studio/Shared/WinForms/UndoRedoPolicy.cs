@@ -48,14 +48,14 @@ internal static class UndoRedoPolicy
                 return true;
             }
 
-            var before = history.CaptureCheckpoint();
+            bool CommitCurrent() => commit() && (current is null || ReferenceEquals(history, current()));
 
-            if (!commit() || current is not null && !ReferenceEquals(history, current()) ||
-                !(redo ? history.CanRedo : history.CanUndo))
-                return false;
+            if (target == UndoTarget.Property)
+                return UndoPending(history, CommitCurrent);
 
-            // A field that normalizes to its original value must not undo a preceding independent edit.
-            if (target == UndoTarget.Property && before == history.CaptureCheckpoint())
+            var revision = history.Revision;
+
+            if (!CommitCurrent() || history.Revision != revision || !(redo ? history.CanRedo : history.CanUndo))
                 return false;
 
             if (redo)
@@ -69,5 +69,27 @@ internal static class UndoRedoPolicy
         {
             _dispatching = false;
         }
+    }
+
+    // Only the single new command created by this commit may be reversed.
+    // A model observer can run another command before the UI callback returns.
+    internal static bool UndoPending(EditHistory history, Func<bool> commit)
+    {
+        var expected = history.NextCheckpoint;
+        var revision = history.Revision;
+
+        if (!history.CanStartCommand || !commit() || !history.CanUndo)
+            return false;
+
+        if (history.Revision != revision + 1 || history.CaptureCheckpoint() != expected)
+        {
+            if (history.Revision != revision)
+                System.Diagnostics.Trace.TraceWarning("Skipped pending Undo because history changed during commit.");
+
+            return false;
+        }
+
+        history.Undo();
+        return true;
     }
 }

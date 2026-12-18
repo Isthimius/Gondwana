@@ -65,6 +65,60 @@ public sealed class UndoRedoPolicyTests
         Assert.True(history.IsDirty);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PendingPropertyUndoPreservesAnInterveningRename(bool prior)
+    {
+        using var history = new EditHistory();
+        string title = "audio";
+        string key = "sound";
+
+        if (prior)
+            history.Set("Rename", () => title, value => title = value, "ready");
+
+        history.Changed += Rename;
+
+        void Rename(object? sender, EventArgs args)
+        {
+            history.Changed -= Rename;
+            history.Set("Rename", () => title, value => title = value, "observer");
+        }
+
+        Assert.False(UndoRedoPolicy.Execute(history, false, UndoTarget.Property,
+            () => history.Set("Key", () => key, value => key = value, "track"), null, null));
+        Assert.Equal(("track", "observer"), (key, title));
+        Assert.False(history.CanRedo);
+        Assert.Equal("Rename", history.UndoDescription);
+        history.Undo();
+        Assert.Equal(prior ? "ready" : "audio", title);
+        history.Undo();
+        Assert.Equal("sound", key);
+        history.Redo();
+        history.Redo();
+        Assert.Equal(("track", "observer"), (key, title));
+    }
+
+    [Fact]
+    public void PendingUndoAfterReplayRequiresAFreshCommit()
+    {
+        using var history = new EditHistory();
+        int value = 0;
+        history.Set("First", () => value, next => value = next, 1);
+        history.Undo();
+        Assert.False(UndoRedoPolicy.UndoPending(history, () =>
+        {
+            history.Redo();
+            return true;
+        }));
+        Assert.Equal(1, value);
+        history.Undo();
+        Assert.True(UndoRedoPolicy.UndoPending(history,
+            () => history.Set("New", () => value, next => value = next, 2)));
+        Assert.Equal(0, value);
+        Assert.Equal("New", history.RedoDescription);
+    }
+
     [Fact]
     public void CommitCannotSwitchDocumentsOrReenterTheSameCommand()
     {

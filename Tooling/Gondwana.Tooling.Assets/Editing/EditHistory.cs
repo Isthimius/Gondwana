@@ -425,6 +425,10 @@ public sealed class EditHistory : IDisposable
         return _state;
     }
 
+    // New commands receive a fresh state even after undo has moved the cursor
+    // back. Replaying an old command cannot produce this checkpoint.
+    internal long NextCheckpoint => _nextState + 1;
+
     /// <summary>Marks the current state saved after persistence succeeds; retains undo/redo.</summary>
     public void MarkSaved() => AcceptCheckpoint(CaptureCheckpoint());
 

@@ -78,10 +78,16 @@ public sealed partial class AnimationEditorControl
         var previous = editor.Machine;
 
         // A valid draft becomes one redoable history entry. An incomplete draft has no model change to undo.
-        if (!editor.TryApply())
-            RefreshMachineTree(reloadEditor: true);
-        else if (!HasPendingEdits && !ReferenceEquals(previous, editor.Machine))
-            Document.History.Undo();
+        UndoRedoPolicy.UndoPending(Document.History, () =>
+        {
+            if (!editor.TryApply())
+            {
+                RefreshMachineTree(reloadEditor: true);
+                return false;
+            }
+
+            return !HasPendingEdits && !ReferenceEquals(previous, editor.Machine);
+        });
     }
 
     /// <summary>Raised when inline edits begin, are applied, or are reverted.</summary>
