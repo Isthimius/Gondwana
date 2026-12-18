@@ -442,6 +442,9 @@ public sealed class DockLayoutTests
 
         for (int i = 0; i < 3; i++)
         {
+            // An inactive owner can select a tab before DockPanelSuite receives
+            // the focus event that makes it the active document.
+            CompositionTests.ActivateTestOwner(studio);
             scene.Activate();
             Application.DoEvents();
             Assert.Same(scene, studio.Workspace.ActiveDocument);
@@ -452,6 +455,8 @@ public sealed class DockLayoutTests
             Assert.False(animation.IsDisposed);
             Assert.Equal(2, studio.Documents.Count);
             CheckSubscriptions(active: false);
+            Assert.Same(scene.Document.History, Field(menu, "_observed"));
+            CompositionTests.ActivateTestOwner(studio);
             animation.Activate();
             Application.DoEvents();
             Assert.Same(animation, studio.Workspace.ActiveDocument);
