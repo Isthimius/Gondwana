@@ -13,6 +13,89 @@ public sealed partial class AnimationEditorTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
+    public void EarlierObserverCanUndoOrReplaceAnApplyBeforeTheEditorReceivesIt(bool packed, bool undo) => RunSta(() =>
+    {
+        string directory = CreateTempDirectory();
+
+        try
+        {
+            using var document = CreateAnimationSourceDocument(directory, packed);
+            var original = document.ApplyMachine(null, Machine(0));
+            document.History.ResetSaved();
+            document.Changed += Intervene;
+            using var host = new Form { Opacity = 0, ShowInTaskbar = false, Size = new(1200, 800) };
+            using var editor = new AnimationEditorControl(document);
+            host.Controls.Add(editor);
+            host.Show();
+            editor.ShowPane("State machines");
+            var tree = Field<MachineStateTree>(editor, "_machineTree");
+            tree.SelectedNode = tree.Nodes["movement"]!.Nodes["States"]!.Nodes["idle"];
+            editor.ShowPane("Preview");
+            Application.DoEvents();
+            var machine = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
+            var transition = Assert.Single(Descendants<MachineTransitionEditor>(machine));
+            Field<DataGridView>(transition, "_conditions").Rows[0].Cells[2].Value = "2";
+            Assert.True(machine.TryApply());
+            Application.DoEvents();
+
+            var current = Assert.Single(document.StateMachines);
+            Assert.Equal(undo ? 0d : -2d, current.Transitions[0].Conditions[0].Value);
+            Assert.Equal(!undo, document.IsDirty);
+            Assert.False(editor.HasPendingEdits);
+            Assert.Same(current, tree.Nodes[0].Tag);
+            Assert.Same(current, Assert.Single(Descendants<MachineDefinitionEditor>(editor)).Machine);
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            Assert.Same(current, session.Machine);
+            var number = Assert.Single(session.Toolbar.Items.OfType<ToolStripControlHost>().Select(item => item.Control).OfType<NumericUpDown>());
+            number.Value = 1;
+            Assert.Single(session.Toolbar.Items.OfType<ToolStripButton>(), item => item.Text == "Evaluate").PerformClick();
+            Assert.Equal("idle", session.CurrentState);
+
+            void Intervene(object? sender, EventArgs args)
+            {
+                if (args is not AnimationDocument.MachineReplacement change || change.Previous != original)
+                    return;
+
+                document.Changed -= Intervene;
+
+                if (undo)
+                    document.History.Undo();
+                else
+                    document.ApplyMachine(change.Current, Machine(-2));
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+
+        static AnimationStateMachineDefinition Machine(double threshold) => new()
+        {
+            Key = "movement",
+            DefaultState = "idle",
+            States =
+            [
+                new() { Name = "idle", AnimationKey = "actor.walk" },
+                new() { Name = "hurt", AnimationKey = "actor.jump" }
+            ],
+            Parameters = [new() { Name = "Health", Kind = AnimationParameterKind.Number }],
+            Transitions =
+            [
+                new()
+                {
+                    From = "idle",
+                    To = "hurt",
+                    Conditions = [new() { Parameter = "Health", Comparison = AnimationComparison.LessOrEqual, Value = threshold }]
+                }
+            ]
+        };
+    });
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
     public void ApplyingPriorityThenConditionPreservesTheLivePaneAndPlayback(bool packed, bool paused) =>
         WithAnimationSources(packed, (editor, document) =>
         {

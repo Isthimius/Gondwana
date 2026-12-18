@@ -1484,8 +1484,11 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         if (replacement is not null)
         {
+            // An earlier Changed subscriber can undo or replace this edit before we
+            // receive it. Let the posted tree refresh resolve the live machine in
+            // that case instead of installing a retired evaluator.
             if (_previewSession is { } session && ReferenceEquals(session.Machine, replacement.Previous) &&
-                !session.TryUpdateAppliedMachine(replacement.Current))
+                (!Document.StateMachines.Contains(replacement.Current) || !session.TryUpdateAppliedMachine(replacement.Current)))
                 _incompatiblePreview = session;
 
             _machineEditor?.AcceptReplacement(replacement);
