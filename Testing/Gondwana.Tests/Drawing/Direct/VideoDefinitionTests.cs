@@ -41,8 +41,12 @@ public sealed class VideoDefinitionTests
         string path = Path.Combine(directory.Root, "media.gaf");
         var clip = new VideoResourceDefinition
         {
-            Key = "intro", SourceKind = VideoResourceSourceKind.PackedAsset,
-            AssetsFilePath = "media.gaf", AssetEntryName = "intro", PlaybackSpeed = 1.5f, IsLooping = true
+            Key = "intro",
+            SourceKind = VideoResourceSourceKind.PackedAsset,
+            AssetsFilePath = "media.gaf",
+            AssetEntryName = "intro",
+            PlaybackSpeed = 1.5f,
+            IsLooping = true
         };
         var json = Serializer.ToDocumentJson(new()
         {
@@ -77,7 +81,9 @@ public sealed class VideoDefinitionTests
     {
         var clip = new VideoResourceDefinition
         {
-            Key = "intro", SourceKind = VideoResourceSourceKind.Uri, SourceUri = "https://example.org/intro.mp4"
+            Key = "intro",
+            SourceKind = VideoResourceSourceKind.Uri,
+            SourceUri = "https://example.org/intro.mp4"
         };
         using var player = new FakeVideoPlayer();
         var source = VideoSource.FromResource(clip, AppContext.BaseDirectory);
