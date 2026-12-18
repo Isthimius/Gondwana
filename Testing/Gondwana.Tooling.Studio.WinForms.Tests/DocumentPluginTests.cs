@@ -318,8 +318,10 @@ public sealed partial class CompositionTests
         Assert.True(model.Dirty());
     });
 
-    [Fact]
-    public void DisabledPluginLosesGlobalCommandsButKeepsItsOpenEditor() => RunSta(directory =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DisabledPluginLosesGlobalCommandsButKeepsItsOpenEditor(bool throwOnDisable) => RunSta(directory =>
     {
         var pluginDirectory = CopyDocumentPlugin();
         string assembly = Directory.GetFiles(pluginDirectory, "*.dll").Single();
@@ -336,7 +338,22 @@ public sealed partial class CompositionTests
         Assert.Equal(1, clicks);
         var pane = studio.Workspace.Contents.OfType<DockContent>().Single(p => p.Text == "Contract fixture");
         Assert.True(pane.Enabled);
+        int notifications = 0;
+
+        if (throwOnDisable)
+        {
+            void RejectDisable(object? sender, EventArgs e)
+            {
+                notifications++;
+                throw new InvalidOperationException("Plugin failed while being disabled.");
+            }
+
+            item.EnabledChanged += RejectDisable;
+            pane.Controls[0].EnabledChanged += RejectDisable;
+        }
+
         studio.PluginHost.NotifyProjectOpened("throw");
+        Assert.Equal(throwOnDisable ? 2 : 0, notifications);
         Assert.False(item.Enabled);
         item.PerformClick();
         Assert.Equal(1, clicks);

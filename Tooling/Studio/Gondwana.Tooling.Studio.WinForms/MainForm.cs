@@ -1554,19 +1554,36 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     {
         var enabled = _plugins.Plugins.ToHashSet(ReferenceEqualityComparer.Instance);
 
-        foreach (var (owner, item) in _pluginItems)
+        // Each change can synchronously invoke a plugin's EnabledChanged or
+        // VisibleChanged handler. A failing handler must not strand the other commands.
+        foreach (var (owner, item) in _pluginItems.ToArray())
         {
             if (!enabled.Contains(owner))
-                item.Enabled = false;
+                TryDisable(() => item.Enabled = false);
         }
 
-        foreach (var (tool, owner) in _pluginTools)
+        foreach (var (tool, owner) in _pluginTools.ToArray())
         {
             if (enabled.Contains(owner))
                 continue;
 
-            tool.Enabled = false;
-            tool.Hide();
+            TryDisable(() => tool.Enabled = false);
+            TryDisable(tool.Hide);
+        }
+
+        void TryDisable(Action change)
+        {
+            if (_disposed)
+                return;
+
+            try
+            {
+                change();
+            }
+            catch (Exception error)
+            {
+                _output.Log($"Error: [Plugin] Disabling contribution failed: {error}");
+            }
         }
     }
 
