@@ -287,6 +287,10 @@ For new tabs, wire history, pending revision, external change notifications, dir
 4. Reopen or reconciliation failure reports that bytes were installed. Retry the same destination to **verify** the receipt. A mismatch requires recovery or a different destination. A verified earlier checkpoint may require another Save for newer changes. The receipt lasts for the open tab. An exception after ownership transfer cannot cause the transferred archive to be disposed by the worker. A competing writer can still win the interval between the last version check and filesystem replacement.
 5. `MainForm.SaveAndRefresh` supplies UI dispatch, dialogs, tab enumeration and index binding. It refreshes captions and source registrations for the returned set after the reader gate is released. `DocumentClose` independently verifies closure. Standalone GAF retains its locking workflow. Loose writers and third-party save delegates remain responsible for their own installation checks.
 
+During Save As, `StudioDocumentIndex` reserves the destination through adoption. A synchronous open can find the adopting tab once its live location changes. Opening the old path loads the original file. The reverse order matters too. A factory that is still opening a file holds that key against a competing Save As. For a loose definition, carry the destination version or absence selected before validation through the writer's installation check. For a whole GAF, the editor publishes the verified receipt hash with its adopted buffer. A generic workspace notification has no authority to change that hash.
+
+Save All completes browser refresh and checks the full tab set after the last commit. A plugin can change another tab even while reporting its dirty state. Finish with a check of membership and host revisions. Standalone shutdown review follows the form's veto handlers. It gives no future tab close permission. See `SaveReentrancyTests.cs`.
+
 ### Editing and painting
 
 | Operation | Refresh rule | Fall back when |
@@ -303,21 +307,25 @@ Only the initiating editor skips the notification for its own synchronous member
 ### Artwork and playback lifetime
 
 * `TilesheetPreview` owns decoded pixels and its catalog subscription. Independent `TilesheetSource` handles can share the same current resource and member. Dispose each handle. The last release retires the preview. A canvas or thumbnail consumer must release its binding before retiring its source. The selected frame and the active machine can be different consumers.
-* `MachinePreviewSession` stages a replacement and checks the request generation after loading. It keeps the current clip's sheets plus at most two inactive addresses. A superseded selection disposes its pending handles. Explicit reload clears the working set. A frame adapter must never retarget another frame just because it uses the same image.
-* Windows cache stamps include filesystem change time with a content fallback when unavailable. A stamp is a hint. A changed package requires SHA-256 equality for **each typed input** before borrowing a cached image. A write notification drops the reader and forces rechecking. Explicit `Invalidate` or `Clear` retires reuse even for identical content. Overrides have no disk proof across changes. The cross-platform catalog retains its existing metadata hints outside Windows. Save conflict checks use content.
+* `MachinePreviewSession` stages a replacement and checks the request generation after loading. It keeps the current clip's sheets plus at most two inactive addresses. A superseded selection disposes its pending handles. During explicit reload the GANI browser keeps old artwork paintable until the winning request publishes and refreshes its replacement or failure state. A frame adapter must never retarget another frame just because it uses the same image.
+* Windows cache stamps include filesystem change time with a content fallback when unavailable. A stamp is a hint. A changed package requires SHA-256 equality for **each typed input** before borrowing a cached image. After a write notification, an authenticated reader can supply its credential for noninteractive verification. Its old entries are unavailable. Recheck the published reader's own stamp after credential callbacks. Explicit `Invalidate` or `Clear` retires reuse even for identical content. A non-seekable override cannot prove the active decode's digest. The cross-platform catalog retains its existing metadata hints outside Windows. Save conflict checks use content.
 * `DependencyPreviewReload` uses the observed hash of a successful active decode and checks declared but unused images separately. It does not acknowledge corrupt, missing or superseded input. There is no shared playback clock or process-wide bitmap cache. GSPR, GSCN, secondary asset previews and audio still own their display or playback lifetimes. Keep their pixel, stream and teardown tests when changing invalidation.
 
 ### Commands, docks and extensions
 
 `UndoRedoPolicy` decides native keyboard handling, unavailable commands, draft, pending property or history. The editor filter supplies the native recipient. `UndoRedoMenu` uses the same decision for display, clicks and host fallback. The console remains separate. Preserve the redo branch when a draft is pending. A normalized no-op grid commit cannot undo an older model edit. `EditHistory` owns execution guards, transactions, compensation and checkpoints. Do not replay on a different history after a callback switches documents.
 
-`EditorDockWorkspace` owns inner panes, including hidden content. The host owns outer tabs and tools. `DockLayoutPersistence` owns stable snapshot observation, serialization and reset. Reset retains open tabs and restores the active document. Session restore reopens documents. A dock layout contains no document identity.
+Pending Undo may reverse only a single new checkpoint produced by the commit. An intervening rename leaves both edits intact. During Apply an earlier observer can also replace or undo the submitted machine before the editor receives its notification. Defer evaluator reconciliation to the posted tree refresh if the submitted machine is already gone.
+
+`EditorDockWorkspace` owns inner panes, including hidden content. Cleanup attempts each pane even after a sibling throws. The host owns outer tabs and tools. `DockLayoutPersistence` owns stable snapshot observation, serialization and reset. Reset retains open tabs, including tabs admitted during removal callbacks, and restores the active document. Session restore reopens documents. A dock layout contains no document identity.
 
 For a loose document extension, add a plugin project, `plugin.json`, an `IStudioDocumentPlugin` registration and a fresh editor factory. Use `DocumentPluginTests.cs` and `PluginHostTests.cs` as the contract example. GVID is a test fixture. Supply commit, dirty, validation, change, writer and release behavior. Register a unique extension through `StudioEditorRegistry`. For native packed support also review `BuiltInEditors.cs`, the definition interfaces, `AssetTypes`, dependency discovery, serialization and checkpoint acknowledgement.
 
 Packaged discovery checks manifest schema 1 and contract 2. Legacy flat DLLs lack a declared contract guarantee. Registration materializes contributions before admission. Only attach unowned UI. Retire menus and panels before disposing constructed plugins in reverse order, including disabled plugins. The host can isolate failed attachment and lifecycle callbacks. It cannot enforce version checks inside a writer, recover resources never handed over or contain every later event in third-party code.
 
-### Strict reassessment
+Keep menu and panel ownership linked to plugin admission. Disabling a plugin retires its global commands while existing document tabs remain saveable. Disposal stops discovery and new document admission. A failed diagnostic sink during teardown cannot interrupt the remaining releases.
+
+### Strict reassessment at the original Refactor II candidate
 
 | Dimension | Points | Change scenario and remaining boundary |
 | --- | ---: | --- |
