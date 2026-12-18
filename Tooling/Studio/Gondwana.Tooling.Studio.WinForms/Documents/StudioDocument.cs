@@ -69,8 +69,71 @@ public sealed class StudioDocument : IDisposable
     /// </remarks>
     public Func<DocumentSourceVersion?>? SourceVersion { get; init; }
     internal Func<string>? BaseDirectory { get; init; }
-    internal Func<string>? SourceSignature { get; init; }
-    internal Func<bool> ReloadPreviews { get; init; } = () => true;
+    internal Func<string>? SourceSignature { get; set; }
+    internal Func<bool> ReloadPreviews { get; set; } = () => true;
+    internal AssetLocation[] PreviewSources { get; private set; } = [];
+    internal Dictionary<AssetLocation, DocumentSourceVersion> LoadedPreviews { get; } =
+        new(DocumentSourceDependencies.Comparer);
+    private long _previewRevision;
+
+    /// <summary>Registers the complete set of physical inputs used by a plugin's preview.</summary>
+    /// <param name="sources">Absolute loose files or typed archive entries. Omit remote URIs and the document itself.</param>
+    /// <param name="loadedVersions">For already decoded media, supply the versions verified at load time.
+    /// Omit only for deferred inputs that have no displayed bytes.</param>
+    /// <param name="reload">Reload dependency previews on the UI thread. Return false to keep the old source versions.</param>
+    /// <remarks>
+    /// Call on the editor thread at open and when references change, including undo, redo and Save As.
+    /// Studio copies the locations, monitors them and offers Reload dependency previews without replacing the editor.
+    /// Use an empty collection to stop watching inputs. This does not mark the model dirty.
+    /// </remarks>
+    public void SetPreviewSources(IEnumerable<AssetLocation> sources, Func<bool> reload,
+        IReadOnlyDictionary<AssetLocation, DocumentSourceVersion>? loadedVersions = null)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (Kind is not null and not "plugin")
+            throw new InvalidOperationException("Built-in editors discover preview sources from their definitions.");
+
+        ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(reload);
+        var inputs = new HashSet<AssetLocation>(DocumentSourceDependencies.Comparer);
+
+        foreach (var source in sources)
+        {
+            ArgumentNullException.ThrowIfNull(source);
+            inputs.Add(source);
+        }
+
+        ReloadPreviews = reload;
+        bool changed = !inputs.SetEquals(PreviewSources);
+
+        foreach (var removed in LoadedPreviews.Keys.Where(key => !inputs.Contains(key)).ToArray())
+            LoadedPreviews.Remove(removed);
+
+        if (loadedVersions is not null)
+        {
+            foreach (var (source, version) in loadedVersions)
+            {
+                if (!inputs.Contains(source) ||
+                    (LoadedPreviews.GetValueOrDefault(source) ?? Subscriptions.Dependencies.GetValueOrDefault(source)) == version)
+                    continue;
+
+                LoadedPreviews[source] = version;
+                changed = true;
+            }
+        }
+
+        if (SourceSignature is not null && !changed)
+            return;
+
+        // Replace the snapshot so a worker already reading the previous set can finish safely.
+        PreviewSources = inputs.ToArray();
+        _previewRevision++;
+        string signature = _previewRevision.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        SourceSignature = () => signature;
+        NotifyChanged();
+    }
+
     internal Func<float?>? ReadZoom { get; set; }
     internal Action<float?>? RestoreZoom { get; set; }
     internal Func<string, (bool Committed, Exception? Error, string? Pane)>? CommitForSave { get; set; }

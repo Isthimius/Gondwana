@@ -257,6 +257,46 @@ The entry assembly may contain multiple concrete plugin types with public
 parameterless constructors. Their package metadata is shared; status rows name
 each implementation separately. Empty entry assemblies fail discovery.
 
+## Document editors and preview files
+
+Implement `IStudioDocumentPlugin` to register a loose-file editor in **File > New**
+and **Open**. Return one `StudioEditorRegistration` per extension. The factory
+receives the working directory and an absolute path, or null for a new document.
+Create a fresh `StudioDocument` for each tab. Studio disposes the editor and
+calls its release callback when the tab closes.
+
+An editor that previews external content can share Studio's existing file
+monitor. Pass every physical input to `SetPreviewSources` on the editor thread.
+For example, an editor can use one loose clip and one named entry in a GAF.
+
+```csharp
+document.SetPreviewSources(
+    [
+        new AssetLocation(AssetTypes.Video, clipPath),
+        new AssetLocation(AssetTypes.Video, packagePath, "intro.mp4")
+    ],
+    ReloadClips);
+```
+
+Use absolute paths, omit remote URLs and keep the document's own file under
+`SourceVersion`. Call the method when opening the document and whenever edits,
+Undo, Redo or Save As change the resolved inputs. Studio takes a snapshot.
+An empty collection removes the preview watches.
+
+For a deferred source with no decoded bytes the two-argument form above is sufficient.
+If an editor already displays media, pass a third argument, `loadedVersions`, keyed by
+the same locations. Capture each `DocumentSourceVersion` off the UI thread before
+decoding and verify it again after decoding. Publish only a matching pair of
+pixels and version. Studio checks that baseline when it installs the watch,
+including changes made between decoding and registration.
+
+A changed input marks the tab **[preview]**. **Reload dependency previews**
+calls the supplied function on the UI thread without replacing the document.
+Return true only after successfully loading the new content. On failure,
+return false so the user can retry against the previous accepted versions.
+The editor owns playback and resource disposal. Watching an entry in a GAF
+does not register a new packed document type or a Dependency Explorer parser.
+
 ## Dependency boundaries
 
 Keep private managed/native libraries and the matching entry `.deps.json` inside

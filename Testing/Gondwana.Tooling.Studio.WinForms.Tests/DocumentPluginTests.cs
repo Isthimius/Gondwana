@@ -305,6 +305,95 @@ public sealed partial class CompositionTests
         Assert.False(tab.Document.ContentStale);
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PluginPreviewTracksMediaIndependentlyOfDocumentEdits(bool packed) => RunSta(directory =>
+    {
+        string file = Path.Combine(directory, "sample.gvid");
+        string media = Path.Combine(directory, packed ? "media.gaf" : "clip.mp4");
+        var source = new AssetLocation(AssetTypes.Video, media, packed ? "clip.mp4" : null);
+        File.WriteAllText(file, "original");
+        WriteMedia(1);
+
+        using var studio = OpenPluginStudio(directory, CopyDocumentPlugin());
+        var tab = studio.OpenDocument(file);
+        var document = tab.Document;
+        bool decoded = false;
+        var inputs = new List<AssetLocation> { source, source };
+        var loaded = DocumentSourceVersion.Read(source);
+        WriteMedia(2);
+        document.SetPreviewSources(inputs, () => decoded,
+            new Dictionary<AssetLocation, DocumentSourceVersion> { [source] = loaded });
+        inputs.Clear();
+        WaitForWatches(2);
+        Assert.Equal(2, document.Sources.Count);
+        var watcher = document.Sources[source];
+        var accepted = document.Subscriptions.Dependencies[source];
+        Assert.Equal(loaded, accepted);
+        Assert.Equal(DocumentSourceStatus.Available, accepted.Status);
+        Assert.False(document.Dirty());
+
+        document.History!.MarkUntracked();
+        document.SetPreviewSources([source], () => decoded);
+        Application.DoEvents();
+        Assert.Same(watcher, document.Sources[source]);
+
+        VerifySources(studio);
+        Assert.True(document.PreviewStale);
+        Assert.False(document.ContentStale);
+        studio.ReloadPreviews(tab);
+        Assert.True(document.PreviewStale);
+        Assert.Equal(accepted, document.Subscriptions.Dependencies[source]);
+
+        var staleWatcher = document.Sources[source];
+        document.History.MarkUntracked();
+        Application.DoEvents();
+        Assert.Same(staleWatcher, document.Sources[source]);
+
+        decoded = true;
+        studio.ReloadPreviews(tab);
+        Assert.False(document.PreviewStale);
+        Assert.Equal(DocumentSourceVersion.Read(source), document.Subscriptions.Dependencies[source]);
+        Assert.True(document.Dirty());
+        Assert.Same(document, tab.Document);
+
+        WriteMedia(3);
+        VerifySources(studio);
+        Assert.True(document.PreviewStale);
+        document.SetPreviewSources([], () => true);
+        WaitForWatches(1);
+        Assert.False(document.PreviewStale);
+        Assert.Equal(file, Assert.Single(document.Sources.Keys).Path);
+
+        void WaitForWatches(int count)
+        {
+            var timeout = System.Diagnostics.Stopwatch.StartNew();
+
+            while (document.Sources.Count != count && timeout.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                Application.DoEvents();
+                Thread.Sleep(5);
+            }
+
+            Assert.Equal(count, document.Sources.Count);
+        }
+
+        void WriteMedia(byte value)
+        {
+            if (!packed)
+            {
+                File.WriteAllBytes(media, new byte[] { value });
+                return;
+            }
+
+            using var archive = AssetsFile.LoadOrCreate(media, null, false, register: false);
+            using var payload = new MemoryStream([value]);
+            archive.Add(AssetTypes.Video, "clip.mp4", payload);
+            archive.Save();
+        }
+    });
+
     [Fact]
     public void PluginSaveAsRejectsACompetingWriteDuringStaging() => RunSta(directory =>
     {

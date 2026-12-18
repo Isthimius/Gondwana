@@ -16,6 +16,7 @@ public sealed partial class MainForm
         AssetLocation Owner,
         AssetLocation? Primary,
         (AssetLocation Location, byte[] Bytes)[] Roots,
+        AssetLocation[] PreviewSources,
         bool ArchiveOwner,
         bool Complete,
         long Generation,
@@ -54,9 +55,24 @@ public sealed partial class MainForm
             // retry discovery outside the archive reader gate after it finishes.
             if (tab.Saves.Pending is { IsCompleted: false } saving)
                 _ = RefreshAfterSaveAsync(tab, saving);
+            else if (model.Kind == "plugin")
+                _ = RefreshPluginSourcesAsync(tab);
             else
                 RefreshSourceRegistrations(tab);
-        });
+        }, reuseStalePreview: model.Kind == "plugin");
+    }
+
+    private async Task RefreshPluginSourcesAsync(StudioDockDocument tab)
+    {
+        try
+        {
+            await RefreshSourceRegistrationsAsync(tab, CancellationToken.None);
+        }
+        catch (Exception error)
+        {
+            if (!_disposed && !tab.IsDisposed)
+                ReportError(error);
+        }
     }
 
     private async Task RefreshAfterSaveAsync(StudioDockDocument tab, Task<bool> saving)
@@ -110,10 +126,16 @@ public sealed partial class MainForm
             complete = false;
         }
 
+        var previous = model.Subscriptions.CaptureDependencies();
+
+        foreach (var (location, version) in model.LoadedPreviews)
+            previous[location] = version;
+
         return new(
             owner,
             primary,
             roots,
+            model.PreviewSources,
             model.Kind == "asset",
             complete,
             model.SourceGeneration,
@@ -122,7 +144,7 @@ public sealed partial class MainForm
             signature,
             model.ArchivePassword,
             model.ContentStale,
-            model.Subscriptions.CaptureDependencies(),
+            previous,
             refreshedPreviews?.ToDictionary(p => p.Key, p => p.Value, DocumentLocationComparer.Instance),
             new Dictionary<string, string?>(_archivePasswords, StringComparer.OrdinalIgnoreCase));
     }
@@ -135,7 +157,7 @@ public sealed partial class MainForm
     {
         var inventory = SourceInventory.Read(() => captured.Owner, () => captured.Roots, captured.ArchiveOwner,
             path => captured.Credentials.GetValueOrDefault(path), captured.Previous,
-            captured.RefreshedPreviews, captured.Complete, token);
+            captured.RefreshedPreviews, captured.Complete, token, captured.PreviewSources);
         var watchable = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
 
         foreach (var dependency in inventory.Versions.Keys)
@@ -235,6 +257,7 @@ public sealed partial class MainForm
         PreparedSourceRegistrations prepared)
     {
         var model = tab.Document;
+        model.LoadedPreviews.Clear();
         model.DependencyArchives.Clear();
 
         foreach (var location in prepared.Inventory.Versions.Keys)
