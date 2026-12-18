@@ -892,7 +892,7 @@ The tool resolves the config in this order, using built-in defaults if nothing i
 3. `gondwana-asset-types.json` next to the `gondwana` executable (the shipped default)
 4. **Built-in defaults** (always available — no config file required)
 
-The selected configuration overlays built-in defaults: omitted extensions retain their mappings. Explicit non-native overrides are supported; `--type` applies only to unknown extensions. Native extensions are reserved for `TilesheetDefinition` (`gts`), `AnimationDefinition` (`gani`), `SceneDefinition` (`gscn`), `SpriteDefinition` (`gspr`), and `AudioDefinition` (`gsnd`). Unknown enum names, malformed values, duplicate extensions/type keys, and conflicting native mappings fail clearly.
+The selected configuration overlays built-in defaults: omitted extensions retain their mappings. Explicit non-native overrides are supported; `--type` applies only to unknown extensions. Native extensions are reserved for `TilesheetDefinition` (`gts`), `AnimationDefinition` (`gani`), `SceneDefinition` (`gscn`), `SpriteDefinition` (`gspr`), `AudioDefinition` (`gsnd`), and `VideoDefinition` (`gvid`). Encoded movies such as MP4 retain the separate `Video` type. Unknown enum names, malformed values, duplicate extensions/type keys, and conflicting native mappings fail clearly.
 
 The JSON format is an object whose keys are `AssetTypes` names and whose values are arrays of
 file extensions (without a leading dot):

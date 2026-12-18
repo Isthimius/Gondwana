@@ -6,6 +6,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
+using Gondwana.Tooling.Studio.WinForms.Extensibility;
 using ICSharpCode.SharpZipLib;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
@@ -59,8 +60,30 @@ public sealed partial class DirectoryPanel : UserControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<string, string?> KnownArchivePassword { get; set; } = _ => null;
 
-    private static readonly (string Key, string Label, string Glyph, Color Color)[] Categories =
-        StudioFileTypeIcons.Categories;
+    private Dictionary<string, StudioDirectoryCategory> _pluginCategories = new(StringComparer.OrdinalIgnoreCase);
+    private (string Key, string Label, string Glyph, Color Color)[] _categories = StudioFileTypeIcons.Categories;
+
+    internal void SetPluginCategories(Dictionary<string, StudioDirectoryCategory> categories)
+    {
+        if (IsDisposed || Disposing || _pluginCategories.SequenceEqual(categories))
+        {
+            return;
+        }
+
+        _pluginCategories = categories;
+        _categories =
+        [
+            .. StudioFileTypeIcons.Categories.Where(item => item.Key != "misc"),
+            .. categories.Select(pair => (pair.Key, pair.Value.Label, "?", Color.SlateGray)),
+            StudioFileTypeIcons.Categories.Single(item => item.Key == "misc")
+        ];
+        _sizing.RefreshImages();
+
+        if (Tree.Nodes.Count != 0)
+        {
+            RefreshDirectory();
+        }
+    }
 
     internal TreeView Tree { get; } = new()
     {
@@ -609,7 +632,7 @@ public sealed partial class DirectoryPanel : UserControl
         if (node.Tag is not null || node.Parent?.Tag is not DirectoryInfo directory)
             return false;
 
-        var category = Categories.FirstOrDefault(item => item.Key == node.Name);
+        var category = _categories.FirstOrDefault(item => item.Key == node.Name);
 
         if (category.Key is null || !string.Equals(category.Label, node.Text, StringComparison.Ordinal))
             return false;
@@ -622,7 +645,7 @@ public sealed partial class DirectoryPanel : UserControl
             "gscn" => "Scene",
             "gspr" => "Sprite",
             "gsnd" => "Sound",
-            _ => null
+            _ => _pluginCategories.GetValueOrDefault(category.Key)?.ItemName
         };
 
         if (label is null)
@@ -693,7 +716,7 @@ public sealed partial class DirectoryPanel : UserControl
         node.SelectedImageKey = key;
     }
 
-    private static ImageList CreateImages(int pixels)
+    private ImageList CreateImages(int pixels)
     {
         var images = new ImageList { ImageSize = new Size(pixels, pixels), ColorDepth = ColorDepth.Depth32Bit };
 
@@ -712,7 +735,7 @@ public sealed partial class DirectoryPanel : UserControl
             AddSharedIcon(images, "directory", "icons8-folder.png");
             AddSharedIcon(images, "directory-open", "icons8-opened-folder.png");
 
-            foreach (var category in Categories)
+            foreach (var category in _categories)
                 AddIcon(
                     images,
                     category.Key,
@@ -737,7 +760,7 @@ public sealed partial class DirectoryPanel : UserControl
         _ = images.Handle;
     }
 
-    private static void AddIcon(
+    private void AddIcon(
         ImageList images,
         string key,
         string glyph,
@@ -747,7 +770,8 @@ public sealed partial class DirectoryPanel : UserControl
             images.ImageSize.Width,
             key,
             glyph,
-            color);
+            color,
+            _pluginCategories.GetValueOrDefault(key)?.AssetType);
 
         images.Images.Add(key, bitmap);
 

@@ -40,6 +40,7 @@ $ChangelogProjects = @(
     [pscustomobject]@{ Path = "Demos/Gondwana.RageToPro"; RootName = "Demos / Gondwana.RageToPro"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
     [pscustomobject]@{ Path = "Demos/Gondwana.SideScroller"; RootName = "Demos / Gondwana.SideScroller"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
     [pscustomobject]@{ Path = "Demos/Gondwana.SpaceDuel"; RootName = "Demos / Gondwana.SpaceDuel"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Demos/Gondwana.StarSiege"; RootName = "Demos / Gondwana.StarSiege"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
     [pscustomobject]@{ Path = "Demos/Gondwana.TheGreatPlop"; RootName = "Demos / Gondwana.TheGreatPlop"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
     [pscustomobject]@{ Path = "Demos/Gondwana.Torchlight"; RootName = "Demos / Gondwana.Torchlight"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
     [pscustomobject]@{ Path = "Demos/Gondwana.ZeldaPrototype"; RootName = "Demos / Gondwana.ZeldaPrototype"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
@@ -56,6 +57,7 @@ $ChangelogProjects = @(
     # tooling projects - individual changelogs and root changelog
     [pscustomobject]@{ Path = "Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics"; RootName = "Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics"; GenerateChangelog = $true; IncludeInRootChangelog = $true },
     [pscustomobject]@{ Path = "Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.ExternalImport"; RootName = "Tooling / Gondwana.Tooling.Studio.Plugin.ExternalImport"; GenerateChangelog = $true; IncludeInRootChangelog = $true },
+    [pscustomobject]@{ Path = "Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.Video"; RootName = "Tooling / Gondwana.Tooling.Studio.Plugin.Video"; GenerateChangelog = $true; IncludeInRootChangelog = $true },
     [pscustomobject]@{ Path = "Tooling/Gondwana.Tooling.Assets"; RootName = "Tooling / Gondwana.Tooling.Assets"; GenerateChangelog = $true; IncludeInRootChangelog = $true },
     [pscustomobject]@{ Path = "Tooling/Gondwana.Tooling.Importers"; RootName = "Tooling / Gondwana.Tooling.Importers"; GenerateChangelog = $true; IncludeInRootChangelog = $true },
     [pscustomobject]@{ Path = "Tooling/Gondwana.Cli"; RootName = "Tooling / Gondwana.Cli"; GenerateChangelog = $true; IncludeInRootChangelog = $true },

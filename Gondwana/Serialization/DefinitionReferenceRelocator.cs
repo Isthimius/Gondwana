@@ -4,6 +4,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Video.GVID;
 
 namespace Gondwana.Serialization;
 
@@ -440,6 +441,67 @@ public static class DefinitionReferenceRelocator
         }
 
         context.Complete(requireAllMappings);
+        return result;
+    }
+
+    /// <summary>Relocates references in every member of a video document.</summary>
+    /// <param name="document">The complete input document, never modified.</param>
+    /// <param name="sourceDocument">Its actual current physical location, used to resolve relative dependencies.</param>
+    /// <param name="destinationDocument">Its planned physical location, used to store portable dependencies.</param>
+    /// <param name="relocations">The batch of same-type physical mappings.</param>
+    /// <param name="requireAllMappings">Whether unused mappings fail. Disable when applying a project batch to individual documents.</param>
+    /// <returns>An independent document. Throws InvalidDataException for malformed references, ambiguous or missing mappings.</returns>
+    public static VideoDefinitionDocument Relocate(
+        VideoDefinitionDocument document,
+        AssetLocation sourceDocument,
+        AssetLocation destinationDocument,
+        IEnumerable<ReferenceRelocation> relocations,
+        bool requireAllMappings = true)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
+        var context = new RelocationContext(
+            AssetTypes.VideoDefinition,
+            sourceDocument,
+            destinationDocument,
+            relocations);
+
+        var result = VideoDefinitionSerializer.Instance.FromDocumentJson(VideoDefinitionSerializer.Instance.ToDocumentJson(document));
+
+        foreach (var member in result.Definitions)
+        {
+            foreach (var resource in member.Resources)
+            {
+                if (resource is null)
+                    throw new InvalidDataException($"Video '{member.Key}': null resource.");
+
+                if (resource.SourceKind == VideoResourceSourceKind.Uri)
+                    continue;
+
+                bool isPacked = resource.SourceKind == VideoResourceSourceKind.PackedAsset;
+                context.Rewrite(
+                    AssetTypes.Video,
+                    isPacked ? null : resource.FilePath,
+                    isPacked ? resource.AssetsFilePath : null,
+                    isPacked ? resource.AssetEntryName : null,
+                    (int)resource.SourceKind,
+                    $"Video '{member.Key}' :: Resource '{resource.Key}'",
+                    (
+                        file, archive, entry,
+                        packed) =>
+                    {
+                        resource.FilePath = file;
+                        resource.AssetsFilePath = archive;
+                        resource.AssetEntryName = entry;
+
+                        resource.SourceKind =
+                            packed ? VideoResourceSourceKind.PackedAsset : VideoResourceSourceKind.LooseFile;
+                    });
+            }
+        }
+
+        context.Complete(requireAllMappings);
+        result.BaseDirectory = Path.GetDirectoryName(destinationDocument.Path);
         return result;
     }
 

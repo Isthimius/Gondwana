@@ -310,6 +310,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         {
             _plugins.AttachHostServices(this);
             _plugins.RegisterEditors(_editors);
+            Browser.SetPluginCategories(_editors.DirectoryCategories);
             _plugins.DiscoveryChanged += PluginStatusChanged;
             AttachPlugins();
         }
@@ -1550,7 +1551,10 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         // A lifecycle callback can disable a plugin after it contributed editors.
         // Keep existing tabs alive so that the user can still save their changes.
         if (_editors.RemoveDisabled())
+        {
+            Browser.SetPluginCategories(_editors.DirectoryCategories);
             PopulateNewDocumentMenus();
+        }
 
         DisableInactiveContributions();
     }

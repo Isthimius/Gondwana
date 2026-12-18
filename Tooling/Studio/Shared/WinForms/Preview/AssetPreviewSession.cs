@@ -9,6 +9,7 @@ using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Sprites.Editing;
 using Gondwana.Tooling.Tilesheets.Sources;
+using Gondwana.Video.GVID;
 
 namespace Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 
@@ -73,6 +74,21 @@ internal sealed class AssetPreviewSession : IDisposable
                             ? sheet.Image?.FilePath
                             : $"{sheet.Image.AssetsFilePath ?? Path.GetFileName(Resource.Path)} :: {sheet.Image.AssetEntryName}";
                         content.Metadata = $"{sheet.Name} · {content.Image.Width} × {content.Image.Height}\n{imageSource}";
+                        break;
+                    case VideoDefinition video:
+                        var clip = selected as VideoResourceDefinition ?? video.Resources.FirstOrDefault()
+                            ?? throw new InvalidDataException("Definition contains no video clips.");
+
+                        if (clip.Validate().FirstOrDefault() is { } error)
+                            throw new InvalidDataException(error);
+
+                        content.Metadata = $"{video.Key} · {clip.Key}\nVolume {clip.Volume:0.##} · Speed {clip.PlaybackSpeed:0.##}× · Loop {clip.IsLooping}";
+
+                        if (clip.ResolveLocation(Resource.BaseDirectory) is { } location)
+                            content.Video = LocalVideo(new(location.Path, AssetTypes.Video, location.AssetEntryName), clip);
+                        else
+                            content.Metadata += "\nURI playback is unavailable in archive previews.";
+
                         break;
                     case AudioDefinition audio:
                         var sound = selected as AudioResourceDefinition ?? audio.Resources.FirstOrDefault()
@@ -409,18 +425,26 @@ internal sealed class AssetPreviewSession : IDisposable
         content.Metadata = $"{sprite.Key}\n{frame.Tilesheet} : {frame.RegionName} ({frame.XTile}, {frame.YTile})\n{region.TileSize.Width} × {region.TileSize.Height}";
     }
 
+    private VideoPreviewSource LocalVideo(AuthoringResource resource, VideoResourceDefinition? clip = null)
+    {
+        Stream OpenStream()
+        {
+            lock (_gate)
+            {
+                Check();
+                return _resolver.Open(resource, AssetTypes.Video);
+            }
+        }
+
+        return new(resource.EntryName ?? resource.Path, OpenStream, Volume: clip?.Volume,
+            Loop: clip?.IsLooping ?? false, Speed: clip?.PlaybackSpeed);
+    }
+
     private void LoadRaw(AssetPreviewContent content, AuthoringResource resource)
     {
         if (resource.AssetType == AssetTypes.Video)
         {
-            content.Video = new(resource.EntryName ?? resource.Path, () =>
-            {
-                lock (_gate)
-                {
-                    Check();
-                    return _resolver.Open(resource, AssetTypes.Video);
-                }
-            });
+            content.Video = LocalVideo(resource);
             return;
         }
 

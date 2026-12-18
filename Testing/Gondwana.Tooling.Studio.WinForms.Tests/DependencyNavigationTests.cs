@@ -364,7 +364,9 @@ public sealed partial class CompositionTests
         var otherArchive = NativeArchive(root, "other.gaf");
         var sprite = Path.Combine(root, "sprite.gspr");
         var sound = Path.Combine(root, "sound.gsnd");
-        var unknown = Path.Combine(root, "future.gvid");
+        var unknown = Path.Combine(root, "future.unknown");
+        var video = Path.Combine(root, "intro.gvid");
+        File.WriteAllText(video, """{"Definitions":[{"Key":"intro","Resources":[]}]}""");
         File.WriteAllText(sprite, NativeJson("gspr"));
         File.WriteAllText(sound, NativeJson("gsnd"));
         File.WriteAllText(unknown, "future format");
@@ -385,7 +387,7 @@ public sealed partial class CompositionTests
         var files = new[]
         {
             archive, Path.Combine(root, "world.gts"), Path.Combine(root, "water.gani"),
-            Path.Combine(root, "island.gscn"), sprite, sound, Path.Combine(root, "atlas.png"), unknown
+            Path.Combine(root, "island.gscn"), sprite, sound, Path.Combine(root, "atlas.png"), video, unknown
         };
         var targetIcon = panel.Controls.OfType<TableLayoutPanel>().Single().Controls
             .OfType<Label>().Single(label => label.ImageList is not null);

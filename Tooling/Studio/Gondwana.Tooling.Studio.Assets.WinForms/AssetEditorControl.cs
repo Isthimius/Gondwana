@@ -234,7 +234,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             if (e.RowIndex < 0 || _grid.Rows[e.RowIndex].DataBoundItem is not AssetRecord record)
                 return;
 
-            if (OpenDefinitionRequested is { } open && PackDefinitionDocument.IsNative(record.AssetType))
+            // Document plugins currently edit loose files. Export their packed metadata for editing.
+            if (OpenDefinitionRequested is { } open && record.AssetType != AssetTypes.VideoDefinition &&
+                PackDefinitionDocument.IsNative(record.AssetType))
             {
                 if (IsDirty || !File.Exists(FilePath))
                 {

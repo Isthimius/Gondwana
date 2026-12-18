@@ -30,7 +30,8 @@ internal sealed class AssetTypeMap
         ["gani"] = AssetTypes.AnimationDefinition,
         ["gscn"] = AssetTypes.SceneDefinition,
         ["gspr"] = AssetTypes.SpriteDefinition,
-        ["gsnd"] = AssetTypes.AudioDefinition
+        ["gsnd"] = AssetTypes.AudioDefinition,
+        ["gvid"] = AssetTypes.VideoDefinition
     };
 
     private AssetTypeMap(Dictionary<string, AssetTypes> map) => _map = map;

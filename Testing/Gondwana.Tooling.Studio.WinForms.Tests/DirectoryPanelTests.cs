@@ -3,6 +3,7 @@ using System.Reflection;
 using Gondwana.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
+using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
@@ -15,12 +16,12 @@ public sealed partial class CompositionTests
         var types = new[]
         {
             AssetTypes.TilesheetDefinition, AssetTypes.AnimationDefinition,
-            AssetTypes.SceneDefinition, AssetTypes.SpriteDefinition, AssetTypes.AudioDefinition,
+            AssetTypes.SceneDefinition, AssetTypes.SpriteDefinition, AssetTypes.AudioDefinition, AssetTypes.VideoDefinition,
             AssetTypes.Image, AssetTypes.Audio, AssetTypes.Video, AssetTypes.Font,
             AssetTypes.Svg, AssetTypes.Misc, (AssetTypes)999
         };
 
-        foreach (var extension in new[] { "gts", "gani", "gscn", "gspr", "gsnd", "txt" })
+        foreach (var extension in new[] { "gts", "gani", "gscn", "gspr", "gsnd", "gvid", "txt" })
         {
             File.WriteAllText(Path.Combine(directory, "z." + extension), "unchanged");
             File.WriteAllText(Path.Combine(directory, "A." + extension), "unchanged");
@@ -43,13 +44,17 @@ public sealed partial class CompositionTests
 
         var before = Directory.GetFiles(directory).ToDictionary(path => path, File.ReadAllBytes);
         var registered = AssetManager.Instance.GetAll().ToArray();
-        using var panel = new DirectoryPanel(_ => { });
+        var registry = new StudioEditorRegistry();
+        var editor = Assert.Single(new Gondwana.Tooling.Studio.Plugin.Video.VideoPlugin().GetEditors());
+        registry.Register(editor, () => true);
+        using var panel = new DirectoryPanel(_ => { }) { ResolveFormat = registry.Resolve };
+        panel.SetPluginCategories(registry.DirectoryCategories);
         panel.SetDirectory(directory);
         WaitForArchives(panel);
         var groups = panel.Tree.Nodes[0].Nodes;
         Assert.Equal(2, groups[0].Nodes.Count);
 
-        for (int group = 1; group < 7; group++)
+        for (int group = 1; group < groups.Count; group++)
         {
             Assert.Equal(new[] { "A.", "z." }, groups[group].Nodes.Cast<TreeNode>().Take(2).Select(n => n.Text[..2]));
             Assert.All(groups[group].Nodes.Cast<TreeNode>().Take(2), n => Assert.IsType<string>(n.Tag));
@@ -77,10 +82,10 @@ public sealed partial class CompositionTests
                     var identity = Assert.IsType<PackedAssetNodeIdentity>(node.Tag);
                     Assert.True(Path.IsPathFullyQualified(identity.ArchivePath));
 
-                    if (group < 6)
+                    if (groups[group].Name != "misc")
                         Assert.Equal(types[group - 1], identity.AssetType);
                     else
-                        Assert.DoesNotContain(identity.AssetType, types.Take(5));
+                        Assert.DoesNotContain(identity.AssetType, types.Take(6));
 
                     Assert.Equal(identity.EntryName, node.Text);
 
@@ -97,8 +102,12 @@ public sealed partial class CompositionTests
 
         Assert.Equal(4, groups[1].Nodes.Count);
         Assert.Equal(2, groups[1].Nodes[2].Nodes.Count);
-        Assert.Equal(4, groups[6].Nodes.Count);
-        Assert.Equal(7, groups[6].Nodes[2].Nodes.Count);
+        Assert.Equal("gvid", groups[6].Name);
+        Assert.Equal("Videos (.gvid)", groups[6].Text);
+        Assert.True(panel.PrepareCategoryMenu(groups[6]));
+        Assert.Equal("Add New Video", panel.CategoryMenu.Items[0].Text);
+        Assert.Equal(4, groups[7].Nodes.Count);
+        Assert.Equal(7, groups[7].Nodes[2].Nodes.Count);
 
         var sameNames = groups[1].Nodes.Cast<TreeNode>().Skip(2).SelectMany(n => n.Nodes.Cast<TreeNode>())
             .Select(node => (PackedAssetNodeIdentity)node.Tag!).Where(entry => entry.EntryName == "nested/same.gts")
@@ -106,6 +115,13 @@ public sealed partial class CompositionTests
 
         Assert.Equal(2, sameNames.Length);
         Assert.NotEqual(sameNames[0], sameNames[1]);
+        panel.SetPluginCategories(new());
+        WaitForArchives(panel);
+        Assert.Null(panel.Tree.Nodes[0].Nodes["gvid"]);
+        var misc = panel.Tree.Nodes[0].Nodes["misc"]!.Nodes.Cast<TreeNode>();
+        Assert.Contains(misc, node => node.Text == "A.gvid");
+        Assert.Contains(misc.SelectMany(node => node.Nodes.Cast<TreeNode>()),
+            node => node.Tag is PackedAssetNodeIdentity { AssetType: AssetTypes.VideoDefinition });
         Assert.Equal(registered, AssetManager.Instance.GetAll());
         Assert.Equal(before.Keys.Order(), Directory.GetFiles(directory).Order());
 
@@ -495,6 +511,7 @@ public sealed partial class CompositionTests
     [InlineData("icons8-nature.png")]
     [InlineData("icons8-small-icons.png")]
     [InlineData("icons8-video.png")]
+    [InlineData("icons8-movies-folder.png")]
     [InlineData(ToolingIconResources.SpriteFileName)]
     [InlineData("icons8-deployment.png")]
     [InlineData("icons8-sound.png")]

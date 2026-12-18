@@ -29,7 +29,7 @@ internal sealed class StudioDockDocument : DockContent
 
         try
         {
-            _tabIcon = StudioFileTypeIcons.CreateDocumentIcon(document.Extension);
+            _tabIcon = StudioFileTypeIcons.CreateDocumentIcon(document.Extension, document.PluginAssetType);
             Icon = _tabIcon;
             DockAreas = DockAreas.Document | DockAreas.Float;
             Controls.Add(document.Editor);

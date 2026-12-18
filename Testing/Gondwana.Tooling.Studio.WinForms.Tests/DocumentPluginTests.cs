@@ -33,14 +33,21 @@ public sealed partial class ContractFixturePlugin : IStudioDocumentPlugin, IStud
             throw new InvalidOperationException("Editor requires host services.");
 
         yield return new("gani", "Must not replace a built-in", OpenVideo);
-        yield return new("gvid", "Video / GVID", (directory, path) => VideoFactory(directory, path));
+        yield return new("gvid", "Video / GVID", (directory, path) => VideoFactory(directory, path))
+        {
+            DirectoryCategory = new("Videos (.gvid)", "Video", AssetTypes.VideoDefinition)
+        };
+        yield return new("story", "Story", OpenVideo)
+        {
+            DirectoryCategory = new("Stories (.story)", "Story")
+        };
     }
 
     private static StudioDocument OpenVideo(string directory, string? path) => CreateVideo(path);
 
     internal static StudioDocument CreateVideo(string? path, Action<string>? beforeInstall = null)
     {
-        var location = path is null ? null : new AssetLocation(AssetTypes.Misc, path);
+        var location = path is null ? null : new AssetLocation(AssetTypes.VideoDefinition, path);
         var accepted = location is null ? null : DocumentSourceVersion.Read(location);
         string title = path is null ? "" : File.ReadAllText(path);
 
@@ -66,7 +73,7 @@ public sealed partial class ContractFixturePlugin : IStudioDocumentPlugin, IStud
             Validate = () => [],
             Save = (destination, _) =>
             {
-                var target = new AssetLocation(AssetTypes.Misc, destination);
+                var target = new AssetLocation(AssetTypes.VideoDefinition, destination);
                 var expected = string.Equals(destination, path, StringComparison.OrdinalIgnoreCase)
                     ? accepted!
                     : DocumentSourceVersion.Read(target);
@@ -210,6 +217,10 @@ public sealed partial class CompositionTests
             Assert.IsType<AnimationEditorControl>(builtIn.Document.Editor);
             builtIn.Close();
             Assert.Equal("gvid", studio.Browser.ResolveFormat(path));
+            var videos = studio.Browser.Tree.Nodes[0].Nodes["gvid"]!;
+            Assert.True(studio.Browser.PrepareCategoryMenu(videos));
+            Assert.Equal("Add New Video", studio.Browser.CategoryMenu.Items[0].Text);
+            Assert.True(studio.Browser.Tree.ImageList!.Images.ContainsKey("gvid"));
             var tab = studio.NewDocument("gvid");
             original = tab.Document.Editor;
             history = Assert.IsType<EditHistory>(tab.Document.History);
@@ -272,7 +283,7 @@ public sealed partial class CompositionTests
         using var studio = OpenPluginStudio(directory, CopyDocumentPlugin());
         var tab = studio.OpenDocument(path);
         var accepted = tab.Document.AcceptedSource;
-        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.Misc, path)), accepted);
+        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.VideoDefinition, path)), accepted);
         var workspace = Assert.IsType<EditorDockWorkspace>(tab.Document.Editor);
         var pane = Assert.Single(workspace.DockPanel.Contents.OfType<DockContent>());
         int prompts = 0;
@@ -300,7 +311,7 @@ public sealed partial class CompositionTests
         Assert.Equal("local", File.ReadAllText(copy));
         Assert.False(tab.Document.Dirty());
         Assert.Equal(copy, tab.Document.Path());
-        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.Misc, copy)), tab.Document.AcceptedSource);
+        Assert.Equal(DocumentSourceVersion.Read(new AssetLocation(AssetTypes.VideoDefinition, copy)), tab.Document.AcceptedSource);
         VerifySources(studio);
         Assert.False(tab.Document.ContentStale);
     });
@@ -415,7 +426,14 @@ public sealed partial class CompositionTests
         var pluginDirectory = CopyDocumentPlugin();
         string assembly = Directory.GetFiles(pluginDirectory, "*.dll").Single();
         File.WriteAllText(Path.ChangeExtension(assembly, ".failure"), "global");
+        string story = Path.Combine(directory, "opening.STORY");
+        File.WriteAllText(story, "Once upon a time");
         using var studio = OpenPluginStudio(directory, pluginDirectory);
+        var stories = studio.Browser.Tree.Nodes[0].Nodes["story"]!;
+        Assert.Equal("Stories (.story)", stories.Text);
+        Assert.Equal(story, Assert.Single(stories.Nodes.Cast<TreeNode>()).Tag);
+        Assert.True(studio.Browser.PrepareCategoryMenu(stories));
+        Assert.Equal("Add New Story", studio.Browser.CategoryMenu.Items[0].Text);
         var document = studio.NewDocument("gvid");
         var text = Assert.Single(Descendants(document.Document.Editor).OfType<TextBox>());
         text.Text = "edited";
@@ -442,6 +460,10 @@ public sealed partial class CompositionTests
         }
 
         studio.PluginHost.NotifyProjectOpened("throw");
+        Assert.Null(studio.Browser.Tree.Nodes[0].Nodes["story"]);
+        Assert.Null(studio.Browser.Tree.Nodes[0].Nodes["gvid"]);
+        Assert.Contains(studio.Browser.Tree.Nodes[0].Nodes["misc"]!.Nodes.Cast<TreeNode>(),
+            node => Equals(node.Tag, story));
         Assert.Equal(throwOnDisable ? 2 : 0, notifications);
         Assert.False(item.Enabled);
         item.PerformClick();

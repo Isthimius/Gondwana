@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Gondwana.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
@@ -87,9 +88,10 @@ internal static class StudioFileTypeIcons
         int pixels,
         string key,
         string glyph,
-        Color color)
+        Color color,
+        AssetTypes? pluginType = null)
     {
-        string? fileName = ResourceFileFor(key);
+        string? fileName = pluginType is { } type ? AssetTypeIcons.FileName(type) : ResourceFileFor(key);
 
         return fileName is null
             ? CreateBitmap(pixels, glyph, color)
@@ -97,7 +99,7 @@ internal static class StudioFileTypeIcons
     }
 
     /// <summary>Creates an independent 16-pixel icon for a Studio document.</summary>
-    internal static Icon CreateDocumentIcon(string extension)
+    internal static Icon CreateDocumentIcon(string extension, AssetTypes? pluginType = null)
     {
         // Both .gaf and .zip documents use the assets icon.
         string key = extension.Equals("zip", StringComparison.OrdinalIgnoreCase) ? "gaf" : extension;
@@ -110,7 +112,8 @@ internal static class StudioFileTypeIcons
             16,
             category.Key,
             category.Glyph,
-            category.Color);
+            category.Color,
+            pluginType);
 
         IntPtr handle = bitmap.GetHicon();
 

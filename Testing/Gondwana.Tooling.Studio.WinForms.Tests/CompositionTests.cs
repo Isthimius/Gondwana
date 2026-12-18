@@ -537,11 +537,11 @@ public sealed partial class CompositionTests
 
         using var studio = Host(directory);
         var root = Assert.Single(studio.Browser.Tree.Nodes.Cast<TreeNode>());
-        Assert.Equal(8, root.Nodes.Count);
+        Assert.Equal(StudioFileTypeIcons.Categories.Length + 1, root.Nodes.Count);
         var folder = root.Nodes.Cast<TreeNode>().Single(node => node.Tag is DirectoryInfo);
         Assert.Null(Assert.Single(folder.Nodes.Cast<TreeNode>()).Tag);
         folder.Expand();
-        Assert.Equal(7, folder.Nodes.Count);
+        Assert.Equal(StudioFileTypeIcons.Categories.Length, folder.Nodes.Count);
         Assert.IsType<string>(Assert.Single(folder.Nodes[1].Nodes.Cast<TreeNode>()).Tag);
         studio.SetWorkingDirectory(Path.Combine(directory, "missing"));
         Assert.Contains("Cannot read directory", studio.Browser.Tree.Nodes[0].Nodes[0].Text);
@@ -554,7 +554,7 @@ public sealed partial class CompositionTests
         foreach (var name in new[]
                  {
                      "asset.GAF", "package.zip", "tiles.GTS", "animation.gani", "scene.gscn", "sprite.gspr",
-                     "sound.gsnd", "notes.txt", "README"
+                     "sound.gsnd", "intro.GVID", "notes.txt", "README"
                  })
             File.WriteAllText(Path.Combine(directory, name), "{}");
 
@@ -584,7 +584,8 @@ public sealed partial class CompositionTests
                 Assert.Equal(expectedKey, node.SelectedImageKey);
             });
 
-        Assert.Equal(9, root.Nodes.Cast<TreeNode>().Sum(node => node.Nodes.Count));
+        Assert.Contains(root.Nodes["misc"]!.Nodes.Cast<TreeNode>(), node => node.Text == "intro.GVID");
+        Assert.Equal(10, root.Nodes.Cast<TreeNode>().Sum(node => node.Nodes.Count));
         Assert.True(browser.Tree.ImageList!.Images.ContainsKey("gaf"));
         Assert.False(browser.PrepareFileMenu(root));
 
@@ -600,7 +601,7 @@ public sealed partial class CompositionTests
                 Assert.True(browser.PrepareFileMenu(file));
                 Assert.Same(file, browser.Tree.SelectedNode);
                 // Available reflects intended visibility even while the menu itself is hidden.
-                Assert.Equal(group.Text != "Misc", browser.FileMenu.Items[0].Available);
+                Assert.Equal(group.Name != "misc", browser.FileMenu.Items[0].Available);
 
                 Assert.Equal(
                     !file.Text.EndsWith(".gaf", StringComparison.OrdinalIgnoreCase),
@@ -610,7 +611,7 @@ public sealed partial class CompositionTests
 
         string? externalPath = null;
         browser.OpenExternal = path => externalPath = path;
-        var misc = root.Nodes[6].Nodes[0];
+        var misc = root.Nodes["misc"]!.Nodes[0];
         browser.PrepareFileMenu(misc);
         browser.FileMenu.Items[1].PerformClick();
         Assert.Equal(misc.Tag, externalPath);
@@ -627,7 +628,7 @@ public sealed partial class CompositionTests
         File.Delete((string)tiles.Tag!);
         panel.RefreshDirectory();
         Assert.Empty(panel.Tree.Nodes[0].Nodes[1].Nodes.Cast<TreeNode>());
-        Assert.Equal(7, panel.Tree.Nodes[0].Nodes.Count);
+        Assert.Equal(StudioFileTypeIcons.Categories.Length, panel.Tree.Nodes[0].Nodes.Count);
     });
 
     internal static void ActivateTestOwner(MainForm studio)

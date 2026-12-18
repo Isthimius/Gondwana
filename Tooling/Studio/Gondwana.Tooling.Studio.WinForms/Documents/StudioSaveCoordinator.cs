@@ -155,7 +155,7 @@ internal sealed class StudioSaveCoordinator(StudioDocument model)
         var packed = !saveAs && destination is null ? model.PackedLocation() : null;
         destination ??= packed?.Path ?? (saveAs || model.Path() is null ? choosePath(model) : model.Path());
 
-        AssetLocation Target(string path) => packed ?? new AssetLocation(StudioDocument.TypeFor(model.Extension), path);
+        AssetLocation Target(string path) => packed ?? new AssetLocation(model.DocumentType, path);
 
         var plan = DefinitionSave.Prepare(destination, path => packed is not null || model.AcceptsDestination(path),
             path => checkOwner(Target(path)), model.Validate, allowInvalid, model.Path(),

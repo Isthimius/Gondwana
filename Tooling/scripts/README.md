@@ -293,7 +293,9 @@ The existing `Test-ChangelogConfiguration.ps1` suite also runs these checks and 
 
 ### `Changelog-ProjectGroups.ps1` (support file)
 
-The single authoritative `$ChangelogProjects` array controls both generators and release staging. Existing library/tooling projects retain both outputs; `Build / Repository` remains root-only. Demos, tests, and other unlisted paths remain excluded.
+The single authoritative `$ChangelogProjects` array controls both generators and release staging. Existing library/tooling projects retain both outputs; `Build / Repository` remains root-only. Demos generate project changelogs only. Projects under `Testing/` are excluded. Shared Studio libraries use one root-only group.
+
+`Test-ChangelogConfiguration.ps1` checks C# projects in `Gondwana.sln` against the registry. CI runs it when the solution changes. Register the project folder even if you deliberately set both flags to `$false`.
 
 ```powershell
 [pscustomobject]@{

@@ -7,6 +7,7 @@ It brings the standalone editors together in one dockable, multi-document interf
 - **Tilesheets:** `.gts`
 - **Animations & State Machines** (`.gani`)
 - **Sound:** `.gsnd`
+- **Videos:** The Video Editor plugin contributes the `.gvid` folder and **Add New Video**. Without it, loose files and packed definitions appear under **Misc**. GAF can still preview and export packed definitions.
 - **Scenes:** `.gscn`
 - **Sprites:** `.gspr`
 

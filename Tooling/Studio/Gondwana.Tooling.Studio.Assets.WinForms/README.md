@@ -76,7 +76,7 @@ as callbacks instead of being hard-wired to `MainForm`.
 - **Replace** keeps the selected asset's type and name while replacing its stored
   contents from another file. This is byte replacement, not semantic import; it does not validate inbound relationships or repair removed logical members.
 - **Rename / Move…** reviews the search scope and inbound/outbound reference updates, then commits a recoverable disk transaction.
-- **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner; omitted dependencies stay packed. Save a dirty archive before exporting native definitions. Double-clicking a native definition in Studio opens its packed editor after the archive is saved; other rows and standalone double-clicks perform the same export. The source archive and dirty state are unchanged.
+- **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner; omitted dependencies stay packed. Save a dirty archive before exporting native definitions. Double-clicking a GVID exports it for editing in the Video plugin. Double-clicking a built-in definition in Studio opens its packed editor after the archive is saved; other rows and standalone double-clicks perform the same export. The source archive and dirty state are unchanged.
 - **Delete** reviews inbound references before committing removal; surviving references block deletion unless explicitly authorized.
 - **Refresh** rebuilds that document's grid from its currently loaded asset file and
   reapplies the current type and search filters.
@@ -235,12 +235,12 @@ Changes are saved after a short settling interval and flushed on disposal.
 The standalone Assets editor and Studio use the same `AssetEditorControl` workflow:
 
 1. Select one or more loose files in **Add / Import**.
-2. Review the proposed type and destination entry name for each file. Common media types are inferred individually. GTS, GANI, GSCN, GSPR, and GSND types are fixed to their native definition types; unknown files default to Misc and can be corrected.
+2. Review the proposed type and destination entry name for each file. Common media types are inferred individually. GTS, GANI, GSCN, GSPR, GSND, and GVID types are fixed to their native definition types; unknown files default to Misc and can be corrected.
 3. Choose **Import dependencies** to copy the known recursive dependency closure, or **Keep external references** to preserve dependencies outside the destination GAF. Explicitly selected files are still imported in either mode.
 4. Review additions, reused entries, physical reference transformations, and remaining external dependencies. **Import** applies the prepared plan; **Cancel** leaves the archive and dirty state unchanged.
 5. **Save** persists the changes. Import does not save automatically, move/delete source files, or change the borrowed archive instance or its password/encryption settings.
 
-Each native file remains one document containing all its logical members, in order. Member identities, animation assignments, scene relationships, and URI audio are preserved. References use the current destination GAF path; externally retained paths are rebased relative to its directory. Known dependencies in subdirectories retain paths relative to the first selected file's directory. Dependencies outside that directory use `dependencies/<AssetType>/<filename>`; resources copied from another GAF use `dependencies/<archive-name>/<entry-name>`. All names are shown in the preview.
+Each native file remains one document containing all its logical members, in order. Member identities, animation assignments, scene relationships, and audio and video URIs are preserved. References use the current destination GAF path; externally retained paths are rebased relative to its directory. Known dependencies in subdirectories retain paths relative to the first selected file's directory. Dependencies outside that directory use `dependencies/<AssetType>/<filename>`; resources copied from another GAF use `dependencies/<archive-name>/<entry-name>`. All names are shown in the preview.
 
 Existing entries are resolved against the current in-memory archive, including unsaved edits. Exact typed packed references can reuse existing members; logical-only references require a unique member among selected/current documents. A leaf resource at the planned exact typed entry is reused only when its bytes are identical. Reused native documents are checked recursively against their existing references; any external dependencies they already have remain external and appear in the preview, even with Import dependencies selected. Basename matches alone never establish equivalence. Missing/ambiguous sources and conflicting native documents fail clearly. Existing entries are never replaced by Add / Import; change the destination name or supply an explicit source. This workflow does not certify the safety of the separate existing **Replace** command.
 
@@ -354,7 +354,7 @@ order, with Zoom in, Zoom out and Fit. GSPR shows the selected sprite alone,
 using its authored frame or the first animation frame; it does not load the
 surrounding scene. Text previews remain bounded.
 
-Compact dropdowns appear for multiple logical definitions and for multiple GSND
+Compact dropdowns appear for multiple logical definitions and for multiple GSND or GVID
 resources or GSPR sprites. The first member/resource is selected initially.
 GANI shows its first frame immediately and provides Play, Pause and Stop/reset,
 with frame counts and the editor's duration and cycle traversal behavior.
@@ -376,6 +376,8 @@ and runs in the background; forward seeks retain synthesizer state, while
 backward seeks reconstruct it from the beginning and may take longer. Changing
 selection or stopping during a seek keeps that player paused and releases it
 when the decoder finishes, without resuming the retired preview.
+
+GVID metadata is stored as `VideoDefinition`. **Import dependencies** copies local clips into typed `Video` entries and rewrites the references. Select a definition and clip to preview local media with its volume, looping and speed defaults. URI clips remain external.
 
 Video entries use Gondwana.Video's VLC backend, with Play/Resume, Pause, Stop,
 seekable progress when the codec permits it, volume and independent Mute.

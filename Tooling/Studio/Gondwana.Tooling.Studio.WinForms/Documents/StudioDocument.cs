@@ -16,6 +16,8 @@ public sealed class StudioDocument : IDisposable
     /// <summary>The unparented editor control that fills the document tab.</summary>
     public required UserControl Editor { get; init; }
     internal string Kind { get; set; } = null!;
+    internal AssetTypes? PluginAssetType { get; set; }
+    internal AssetTypes DocumentType => PluginAssetType ?? TypeFor(Extension);
     internal string Extension { get; set; } = null!;
     internal string? SaveDirectoryHint { get; set; }
 
@@ -149,7 +151,7 @@ public sealed class StudioDocument : IDisposable
     internal HashSet<string> DependencyArchives { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     internal AssetLocation? Location => PackedLocation() ?? (Path() is { } path
-        ? new AssetLocation(TypeFor(Extension), System.IO.Path.GetFullPath(path))
+        ? new AssetLocation(DocumentType, System.IO.Path.GetFullPath(path))
         : null);
 
     internal bool AcceptsDestination(string destination) => Kind == "asset"
