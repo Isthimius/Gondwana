@@ -305,6 +305,70 @@ public sealed partial class CompositionTests
         Assert.False(tab.Document.ContentStale);
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PluginPreviewTracksMediaIndependentlyOfDocumentEdits(bool packed) => RunSta(directory =>
+    {
+        string file = Path.Combine(directory, "sample.gvid");
+        string media = Path.Combine(directory, packed ? "media.gaf" : "clip.mp4");
+        var source = new AssetLocation(AssetTypes.Video, media, packed ? "clip.mp4" : null);
+        File.WriteAllText(file, "original");
+        WriteMedia(1);
+
+        using var studio = OpenPluginStudio(directory, CopyDocumentPlugin());
+        var tab = studio.OpenDocument(file);
+        var document = tab.Document;
+        bool decoded = false;
+        var inputs = new List<AssetLocation> { source, source };
+        document.SetPreviewSources(inputs, () => decoded);
+        inputs.Clear();
+        Application.DoEvents();
+        Assert.Equal(2, document.Sources.Count);
+        var watcher = document.Sources[source];
+        var accepted = document.Subscriptions.Dependencies[source];
+        Assert.Equal(DocumentSourceStatus.Available, accepted.Status);
+        Assert.False(document.Dirty());
+
+        document.History!.MarkUntracked();
+        document.SetPreviewSources([source], () => decoded);
+        Application.DoEvents();
+        Assert.Same(watcher, document.Sources[source]);
+
+        WriteMedia(2);
+        VerifySources(studio);
+        Assert.True(document.PreviewStale);
+        Assert.False(document.ContentStale);
+        studio.ReloadPreviews(tab);
+        Assert.True(document.PreviewStale);
+        Assert.Equal(accepted, document.Subscriptions.Dependencies[source]);
+
+        decoded = true;
+        studio.ReloadPreviews(tab);
+        Assert.False(document.PreviewStale);
+        Assert.Equal(DocumentSourceVersion.Read(source), document.Subscriptions.Dependencies[source]);
+        Assert.True(document.Dirty());
+        Assert.Same(document, tab.Document);
+
+        document.SetPreviewSources([], () => true);
+        Application.DoEvents();
+        Assert.Equal(file, Assert.Single(document.Sources.Keys).Path);
+
+        void WriteMedia(byte value)
+        {
+            if (!packed)
+            {
+                File.WriteAllBytes(media, new byte[] { value });
+                return;
+            }
+
+            using var archive = AssetsFile.LoadOrCreate(media, null, false, register: false);
+            using var payload = new MemoryStream([value]);
+            archive.Add(AssetTypes.Video, "clip.mp4", payload);
+            archive.Save();
+        }
+    });
+
     [Fact]
     public void PluginSaveAsRejectsACompetingWriteDuringStaging() => RunSta(directory =>
     {
