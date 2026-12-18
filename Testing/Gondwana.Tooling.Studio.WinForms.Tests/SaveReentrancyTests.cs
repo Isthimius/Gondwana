@@ -352,34 +352,19 @@ public sealed partial class CompositionTests
         File.WriteAllText(path, NativeJson("gts"));
         using var studio = Host(root);
         var first = studio.OpenDocument(path);
-        var registry = (StudioEditorRegistry)typeof(MainForm).GetField("_editors",
-            BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(studio)!;
         int commits = 0;
-        registry.Register(new("review", "Review", (_, _) => new StudioDocument
+        RegisterReviewPlugin(studio, () => false, () =>
         {
-            Editor = new UserControl(),
-            Path = () => null,
-            Dirty = () => false,
-            CommitEdits = () =>
+            if (++commits == 3)
             {
-                if (++commits == 3)
-                {
-                    if (openTab)
-                        studio.NewDocument("gts");
-                    else
-                        Assert.IsType<TilesheetEditorControl>(first.Document.Editor).Document.RenameDefinition("late");
-                }
+                if (openTab)
+                    studio.NewDocument("gts");
+                else
+                    Assert.IsType<TilesheetEditorControl>(first.Document.Editor).Document.RenameDefinition("late");
+            }
 
-                return true;
-            },
-            Save = (_, _) => throw new InvalidOperationException(),
-            Validate = () => [],
-            PaneNames = [],
-            ShowPane = _ => false,
-            IsPaneVisible = _ => false,
-            ShowAllPanes = () => { },
-            ResetLayout = () => { }
-        }), () => true);
+            return true;
+        });
 
         studio.NewDocument("review");
         Assert.False(AwaitUi(studio.SaveAllDocuments()));
@@ -389,4 +374,61 @@ public sealed partial class CompositionTests
         Assert.Equal("first", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);
         Assert.False(first.CloseApproved);
     });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResumedShutdownRechecksAllTabsAfterTheLastPluginDirtyCallback(bool openTab) => RunSta(root =>
+    {
+        var path = Path.Combine(root, "first.gts");
+        File.WriteAllText(path, NativeJson("gts"));
+        using var studio = Host(root);
+        var first = studio.OpenDocument(path);
+        bool armed = false;
+        RegisterReviewPlugin(studio, Dirty, () => true);
+        studio.NewDocument("review");
+        Assert.True(AwaitUi(studio.ApproveShutdown()));
+        Assert.True(studio.ShutdownStillApproved());
+
+        armed = true;
+        Assert.False(studio.ShutdownStillApproved());
+        Assert.False(armed);
+        Assert.Equal(openTab ? 3 : 2, studio.Documents.Count);
+        Assert.Equal(!openTab, first.Document.Dirty());
+
+        bool Dirty()
+        {
+            if (!armed)
+                return false;
+
+            armed = false;
+
+            if (openTab)
+                studio.NewDocument("gts");
+            else
+                Assert.IsType<TilesheetEditorControl>(first.Document.Editor).Document.RenameDefinition("late");
+
+            return false;
+        }
+    });
+
+    private static void RegisterReviewPlugin(MainForm studio, Func<bool> dirty, Func<bool> commit)
+    {
+        var registry = (StudioEditorRegistry)typeof(MainForm).GetField("_editors",
+            BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(studio)!;
+        registry.Register(new("review", "Review", (_, _) => new StudioDocument
+        {
+            Editor = new UserControl(),
+            Path = () => null,
+            Dirty = dirty,
+            CommitEdits = commit,
+            Save = (_, _) => throw new InvalidOperationException(),
+            Validate = () => [],
+            PaneNames = [],
+            ShowPane = _ => false,
+            IsPaneVisible = _ => false,
+            ShowAllPanes = () => { },
+            ResetLayout = () => { }
+        }), () => true);
+    }
 }

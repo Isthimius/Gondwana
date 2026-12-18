@@ -1333,6 +1333,11 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     internal Task<bool> ConfirmClose(StudioDockDocument document) =>
         DocumentClose.ApproveAsync(() => [document.CloseReview], ReviewOnUi);
 
+    private DocumentClose[] CloseReviews() => _documents.Select(tab => tab.CloseReview).ToArray();
+
+    internal bool ShutdownStillApproved() =>
+        DocumentClose.IsBatchStillApproved(CloseReviews) && _documents.All(tab => tab.CloseApproved);
+
     internal async Task<bool> ApproveShutdown()
     {
         if (_workingDirectoryRefreshCancellation is { } refresh)
@@ -1348,7 +1353,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         await _commandConsole.StopAndWaitAsync();
 
         Task<bool> Review() => DocumentClose.ApproveAsync(
-            () => _documents.Select(tab => tab.CloseReview).ToArray(),
+            CloseReviews,
             ReviewOnUi,
             () =>
             {
@@ -1373,7 +1378,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (_shutdownApproved)
         {
             // The second FormClosing can run after a queued edit or another handler's cancellation.
-            e.Cancel = _documents.Any(tab => !tab.CloseApproved || !tab.CloseReview.StillApproved);
+            e.Cancel = !ShutdownStillApproved();
 
             if (!e.Cancel)
                 SaveSession();

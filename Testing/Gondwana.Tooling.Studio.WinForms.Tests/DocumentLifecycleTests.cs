@@ -74,6 +74,39 @@ public sealed class DocumentLifecycleTests
         Assert.False(first.StillApproved);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DiscardApprovalExpiresWhenDirtyNotifiesOrStartsASave(bool startSave)
+    {
+        int revision = 0;
+        Task<bool>? pending = null;
+        bool armed = false;
+        var tab = new DocumentClose(() => false, Dirty, () => true, () => DialogResult.No,
+            () => throw new InvalidOperationException(), notifications: () => revision, pending: () => pending);
+        Assert.True(tab.Approve());
+        Assert.True(tab.StillApproved);
+
+        armed = true;
+        Assert.False(tab.StillApproved);
+        Assert.False(armed);
+
+        bool Dirty()
+        {
+            if (!armed)
+                return true;
+
+            armed = false;
+
+            if (startSave)
+                pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously).Task;
+            else
+                revision++;
+
+            return true;
+        }
+    }
+
     [Fact]
     public async Task FinalCommitCannotAddATabOrEditAnAlreadyReviewedDocument()
     {

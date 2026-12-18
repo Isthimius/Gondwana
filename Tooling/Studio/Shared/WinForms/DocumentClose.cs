@@ -25,7 +25,14 @@ internal sealed class DocumentClose(
     private Revision? _reloading;
     private Revision? _approved;
 
-    internal bool StillApproved => !Blocked && Saving is null && _approved == Current;
+    internal bool StillApproved => Matches(_approved);
+
+    // Current reads the revision before Dirty, which can run plugin code.
+    private bool Matches(Revision? expected) =>
+        expected is { } reviewed && !Blocked && Saving is null && reviewed == Current && Unchanged(reviewed);
+
+    private bool Unchanged(Revision reviewed) =>
+        !Blocked && Saving is null && reviewed.Edits == Edits;
 
     internal bool Approve() => ApproveAsync(() => [this]).GetAwaiter().GetResult();
 
@@ -36,6 +43,23 @@ internal sealed class DocumentClose(
     internal static bool IsBatchClean(DocumentClose[] tabs, Func<DocumentClose[]> current,
         Action? restoreCommands = null) =>
         ReviewBatch(tabs, current, null, restoreCommands);
+
+    // Resuming shutdown must validate the original approvals without committing or prompting again.
+    internal static bool IsBatchStillApproved(Func<DocumentClose[]> current)
+    {
+        var tabs = current();
+        var reviewed = new Revision[tabs.Length];
+
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            if (tabs[i]._approved is not { } approved)
+                return false;
+
+            reviewed[i] = approved;
+        }
+
+        return RecheckBatch(tabs, current, reviewed);
+    }
 
     private static bool ReviewBatch(DocumentClose[] tabs, Func<DocumentClose[]> current, Revision?[]? discarded,
         Action? restoreCommands = null)
@@ -51,18 +75,32 @@ internal sealed class DocumentClose(
                 return false;
 
             reviewed[i] = discard ?? tab.Current;
+
+            if (!discard.HasValue && reviewed[i].Dirty)
+                return false;
         }
 
         // A later commit may have changed an earlier editor or opened a new tab.
-        if (!current().SequenceEqual(tabs))
+        if (!current().SequenceEqual(tabs) || !RecheckBatch(tabs, current, reviewed, restoreCommands))
             return false;
 
+        if (discarded is not null)
+        {
+            for (int i = 0; i < tabs.Length; i++)
+                tabs[i]._approved = reviewed[i];
+        }
+
+        return true;
+    }
+
+    private static bool RecheckBatch(DocumentClose[] tabs, Func<DocumentClose[]> current, Revision[] reviewed,
+        Action? restoreCommands = null)
+    {
         for (int i = 0; i < tabs.Length; i++)
         {
             var tab = tabs[i];
 
-            if (tab.Blocked || tab.Saving is not null || reviewed[i] != tab.Current ||
-                discarded?[i] is null && reviewed[i].Dirty)
+            if (tab.Blocked || tab.Saving is not null || reviewed[i] != tab.Current)
                 return false;
         }
 
@@ -74,23 +112,15 @@ internal sealed class DocumentClose(
 
         for (int i = 0; i < tabs.Length; i++)
         {
-            var tab = tabs[i];
-
-            if (tab.Blocked || tab.Saving is not null || reviewed[i].Edits != tab.Edits)
+            if (!tabs[i].Unchanged(reviewed[i]))
                 return false;
-        }
-
-        if (discarded is not null)
-        {
-            for (int i = 0; i < tabs.Length; i++)
-                tabs[i]._approved = reviewed[i];
         }
 
         return true;
     }
 
     // A password prompt or constructing the new editor can pump messages too.
-    internal bool CanReplace => !Blocked && Saving is null && _reloading == Current;
+    internal bool CanReplace => Matches(_reloading);
 
     internal bool Reload(Func<bool> discard, Func<bool> replace)
     {
@@ -150,7 +180,7 @@ internal sealed class DocumentClose(
         {
             case DialogResult.No:
                 discard = reviewed;
-                return !Blocked && Saving is null && reviewed == Current;
+                return Matches(reviewed);
             case DialogResult.Yes when !Blocked:
                 saving = Saving ?? save();
                 return true;
