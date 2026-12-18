@@ -201,11 +201,13 @@ jobs:
       - name: Verify Windows test results
         run: python .github/scripts/winforms.py verify
       - name: Report repository health test counts
-        if: github.event_name != 'pull_request'
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         continue-on-error: true
         run: |
-          sort -u results/*.log > warnings.log
-          python Tooling/scripts/repository-health/report.py --job winforms-editor-tests --tests results --msbuild warnings.log
+          if compgen -G 'results/*.log' > /dev/null; then
+            sort -u results/*.log > warnings.log
+          fi
+          python Tooling/scripts/repository-health/report.py --job winforms-editor-tests --tests results --msbuild warnings.log --windows-plan "$JOBS"
       - name: Require all Windows jobs
         if: ${{ !cancelled() }}
         run: test "${{ needs.changes.result }}" = success && test "${{ needs.windows-suite.result }}" = success

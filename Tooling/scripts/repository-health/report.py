@@ -93,17 +93,24 @@ def junit_counts(path):
     return result
 
 
-def test_reports(directory, job):
+def test_reports(directory, job, windows_plan=None):
     rows = {}
     for suite in SUITES.get(job, {}):
         folder = directory / suite
         files = sorted(folder.glob('*.xml' if suite == 'browser' else '*.trx'))
+        if windows_plan is not None:
+            # A single Studio shard must never be reported as the entire suite.
+            expected = {part['name'] + '.trx' for part in windows_plan if suite in part['suites']}
+            if {path.name for path in files} != expected:
+                continue
         if not files:
             continue
         try:
             totals = dict.fromkeys(COUNTS, 0)
             for path in files:
                 values = junit_counts(path) if suite == 'browser' else trx_counts(path)
+                if windows_plan is not None and not values['total']:
+                    raise ValueError('Empty Windows partition')
                 for key in COUNTS:
                     totals[key] += values[key]
             if not valid_counts(totals):
@@ -146,15 +153,18 @@ def main():
     parser.add_argument('--tests', type=Path)
     parser.add_argument('--msbuild', type=Path)
     parser.add_argument('--doxygen', type=Path)
+    parser.add_argument('--windows-plan', type=json.loads)
     args = parser.parse_args()
     payload = {
         'run': int(os.environ['GITHUB_RUN_ID']),
         'attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
         'job': args.job,
-        'tests': test_reports(args.tests, args.job) if args.tests else {},
+        'tests': test_reports(args.tests, args.job, args.windows_plan) if args.tests else {},
         'msbuild': msbuild_warnings(args.msbuild),
         'doxygen': doxygen_warnings(args.doxygen),
     }
+    if args.windows_plan is not None:
+        payload['selected'] = sorted({suite for part in args.windows_plan for suite in part['suites']})
     # One notice per job, no raw XML, warning messages, file paths or secrets.
     print('::notice title=Gondwana health report::' + MARKER +
           json.dumps(payload, separators=(',', ':'), ensure_ascii=True))

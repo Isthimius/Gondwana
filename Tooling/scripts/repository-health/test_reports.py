@@ -86,6 +86,38 @@ class ReportsTests(unittest.TestCase):
             write_fixture(0, '<UnitTestResult outcome="Inconclusive" />')
             self.assertEqual(trx_counts(trx), dict(expected, total=66, other=1))
 
+    def test_windows_matrix_requires_both_studio_results(self):
+        plan = [{'name': 'studio-composition', 'suites': ['studio']},
+                {'name': 'studio-other', 'suites': ['studio']}]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'studio').mkdir()
+            trx = ('<TestRun><ResultSummary><Counters total="5" passed="3" failed="1" '
+                   'notExecuted="1"/></ResultSummary></TestRun>')
+            (root / 'studio/studio-other.trx').write_text(trx)
+            self.assertEqual(test_reports(root, 'winforms-editor-tests', plan), {})
+            (root / 'studio/studio-composition.trx').write_text(trx)
+            self.assertEqual(test_reports(root, 'winforms-editor-tests', plan),
+                             {'studio': {k: v * 2 for k, v in COUNTS.items()}})
+
+    def test_failed_matrix_retains_complete_suites_and_warnings(self):
+        kind = 'winforms-editor-tests'
+        message = notice(kind=kind, tests={'scenes': COUNTS}, selected=['scenes', 'studio'],
+                         msbuild={'count': 1, 'codes': {'CS0168': 1}})
+
+        class Api:
+            def annotations(self, check):
+                return [{'annotation_level': 'notice', 'message': message}], True
+
+        for status in ('passed', 'failed'):
+            check = job(kind, [{'name': 'Verify Windows test results', 'status': status}])
+            details = summarize_job(Api(), {'id': 20, 'attempt': 2}, check)
+            rows = {row['suite']: row for row in details['tests']}
+            self.assertEqual(rows['scenes']['counts'], COUNTS)
+            self.assertEqual(rows['studio']['state'], 'unavailable')
+            self.assertEqual(rows['audio']['state'], 'not-run')
+            self.assertEqual(details['msbuild']['count'], 1)
+
     def test_report_identity_and_bounded_counts(self):
         run = {'id': 20, 'attempt': 2}
         self.assertEqual(parse_report(notice(), run, job())['tests'], {'core': COUNTS})
