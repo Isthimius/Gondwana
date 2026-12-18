@@ -47,7 +47,8 @@ internal sealed class MachinePreviewSession : IDisposable
     internal event Action? EvaluationChanged;
     internal event Action<AnimationDefinition>? CyclePaused;
 
-    internal TilesheetSource? FindFrameSource(string name) => _clipSheets.GetValueOrDefault(name) ?? _fallbackSource(name);
+    internal TilesheetSource? FindFrameSource(string name) =>
+        DisplayedCycle is null ? null : _clipSheets.GetValueOrDefault(name) ?? _fallbackSource(name);
 
     internal MachinePreviewSession(AnimationPreviewControl preview, AnimationStateMachineDefinition? machine,
         IReadOnlyDictionary<string, MachineCycle> cycles, AssetPackageCatalog packages, Func<string, TilesheetSource?> fallbackSource)
@@ -430,6 +431,9 @@ internal sealed class MachinePreviewSession : IDisposable
             if (_disposed || request != _sheetRequest)
                 return;
 
+            // A denied or unreadable declaration failed before the staged
+            // sheets replaced the old clip. Only the winning load may retire it.
+            ClearSheetCache();
             SourceLoadFailed = true;
             ShowUnavailable(ex.Message);
         }

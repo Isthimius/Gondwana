@@ -80,6 +80,74 @@ public sealed partial class AnimationEditorTests
             }
         });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ArtworkReloadCancellationRetiresTheMachineClipEvenWithASameNamedBrowserSheet(bool separateBrowser) =>
+        WithAnimationSources(true, (editor, document) =>
+        {
+            var walk = document.Definitions.Single(cycle => cycle.Key == "actor.walk");
+            var idle = document.Definitions.Single(cycle => cycle.Key == "actor.idle");
+            walk.ThrottleTime = 10;
+            idle.ThrottleTime = 10;
+
+            if (separateBrowser)
+            {
+                File.Copy(Path.Combine(document.BaseDirectory, "resources.gaf"), Path.Combine(document.BaseDirectory, "browser.gaf"));
+                walk.TilesheetSources[0].AssetsFilePath = "browser.gaf";
+            }
+
+            document.ApplyMachine(null, new()
+            {
+                Key = "movement",
+                DefaultState = "walk",
+                States = [new() { Name = "walk", AnimationKey = walk.Key }, new() { Name = "idle", AnimationKey = idle.Key }]
+            });
+            document.History.ResetSaved();
+            Application.DoEvents();
+            editor.ShowPane("State machines");
+            var tree = Field<TreeView>(editor, "_machineTree");
+            tree.SelectedNode = tree.Nodes["movement"]!.Nodes["States"]!.Nodes["walk"];
+            var session = Field<MachinePreviewSession>(editor, "_previewSession");
+            var canvas = Field<AnimationPreviewControl>(editor, "_preview");
+            var rows = Field<ListView>(editor, "_frames");
+            session.SelectState("idle");
+            Assert.Same(walk, document.Definition);
+            Assert.Same(idle, canvas.DisplayedAnimation);
+            var frame = Assert.Single(idle.Frames);
+            var playing = Assert.IsType<TilesheetSource>(session.FindFrameSource(frame.Tilesheet));
+            Assert.Equal(Color.Blue.ToArgb(), playing.Image!.GetPixel(0, 0).ToArgb());
+            ReplaceArtwork(document.BaseDirectory, corrupt: false);
+            int prompts = 0;
+            editor.SourcePackages.PasswordProvider = _ =>
+            {
+                prompts++;
+                Assert.NotNull(playing.Image);
+                Assert.Same(playing.Image, canvas.ResolveAnimationFrame(frame)!.Value.Image);
+                using var thumbnail = Assert.IsType<Bitmap>(rows.SmallImageList!.Images[rows.Items[0].ImageIndex]);
+                Assert.Equal(Color.Blue.ToArgb(), thumbnail.GetPixel(thumbnail.Width / 2, thumbnail.Height / 2).ToArgb());
+                return null;
+            };
+
+            editor.ReloadSources();
+            Assert.Equal(1, prompts);
+            Assert.False(editor.SourcesLoadedSuccessfully);
+            Assert.True(session.SourceLoadFailed);
+            Assert.Null(session.DisplayedCycle);
+            Assert.Null(playing.Image);
+            Assert.Null(session.FindFrameSource(frame.Tilesheet));
+            Assert.Null(canvas.ResolveAnimationFrame(frame));
+            Assert.Empty(rows.Items);
+            Assert.Empty(rows.SmallImageList!.Images);
+            editor.SourcePackages.PasswordProvider = _ => "secret";
+            editor.ReloadSources();
+            session.SelectState("idle");
+            Assert.True(editor.SourcesLoadedSuccessfully);
+            Assert.Same(idle, canvas.DisplayedAnimation);
+            Assert.Equal(Color.Blue.ToArgb(), canvas.ResolveAnimationFrame(frame)!.Value.Image.GetPixel(0, 0).ToArgb());
+            Assert.False(document.IsDirty);
+        });
+
     private static void ReplaceArtwork(string directory, bool corrupt)
     {
         string path = Path.Combine(directory, "resources.gaf");
