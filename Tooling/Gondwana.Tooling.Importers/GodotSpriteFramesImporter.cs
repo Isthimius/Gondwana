@@ -20,6 +20,7 @@ internal sealed class GodotSpriteFramesImporter(ImportPlan plan, string actor, b
 
     private readonly Dictionary<string, Sheet> _sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string Sheet, string Region)> _textures = new(StringComparer.Ordinal);
+    private Size? _frameSize;
 
     internal SpriteDefinition Build(GodotActorResourceFile scene, GodotResourceSection sprite, CancellationToken token)
     {
@@ -163,7 +164,7 @@ internal sealed class GodotSpriteFramesImporter(ImportPlan plan, string actor, b
         if (props.TryGetValue("margin", out var margin) && Geometry(margin, "Rect2", 4).Any(value => value != 0))
             throw new InvalidDataException("Bake AtlasTexture margins into the image before importing.");
 
-        return Cell(path, Get(props, "region"));
+        return Cell(path, props.GetValueOrDefault("region"));
     }
 
     private (string Sheet, string Region) Cell(string path, string? region)
@@ -181,7 +182,13 @@ internal sealed class GodotSpriteFramesImporter(ImportPlan plan, string actor, b
             _sheets.Add(path, sheet);
         }
 
-        var area = region is null ? new Rectangle(Point.Empty, sheet.Size) : TextureRegion(region, sheet.Size, "AtlasTexture");
+        var area = region is null ? new Rectangle(Point.Empty, sheet.Size) : TextureRegion(region, sheet.Size, "AtlasTexture", atlasDefaults: true);
+
+        // Sprite fixes its natural render size from the initial pose, even across cycle changes.
+        _frameSize ??= area.Size;
+        if (area.Size != _frameSize.Value)
+            throw new InvalidDataException("SpriteFrames must use a common frame size. Pad each image to the same canvas before importing.");
+
         if (!sheet.Regions.TryGetValue(area, out var name))
         {
             name = sheet.Regions.Count == 0 ? "default" : $"frame_{sheet.Regions.Count}";

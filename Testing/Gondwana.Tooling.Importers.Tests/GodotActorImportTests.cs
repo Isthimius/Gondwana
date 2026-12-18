@@ -37,7 +37,7 @@ public sealed class GodotActorImportTests : IDisposable
             region = Rect2(0, 0, 16, 16)
             [sub_resource type="AtlasTexture" id="right"]
             atlas = ExtResource("sheet")
-            region = Rect2(16, 0, 12, 14)
+            region = Rect2(16, 0, 16, 16)
             [sub_resource type="SpriteFrames" id="clips"]
             animations = [{
             "frames": [{"duration": 1.0, "texture": SubResource("left")},
@@ -73,7 +73,7 @@ public sealed class GodotActorImportTests : IDisposable
         Assert.Equal("actor4.idle", sprite.AnimationKey);
         Assert.Equal(2, sprite.AnimationSources.Count);
         Assert.Equal(walk.Frames[1].RegionName, sprite.Frame!.RegionName);
-        Assert.Equal(new Rectangle(16, 0, 12, 14), Assert.Single(sheet.Regions, r => r.Name == sprite.Frame!.RegionName).Area);
+        Assert.Equal(new Rectangle(16, 0, 16, 16), Assert.Single(sheet.Regions, r => r.Name == sprite.Frame!.RegionName).Area);
     }
 
     [Theory]
@@ -139,10 +139,13 @@ public sealed class GodotActorImportTests : IDisposable
         File.WriteAllText(request.SourcePath, $$"""
             [gd_scene format=3]
             [ext_resource type="Texture2D" path="res://cell.tres" id="image"]
-            [ext_resource type="Texture2D" path="res://atlas.png" id="whole"]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="sheet"]
+            [sub_resource type="AtlasTexture" id="second"]
+            atlas = ExtResource("sheet")
+            region = Rect2(16, 0, 12, 13)
             [sub_resource type="SpriteFrames" id="clips"]
             animations = [{"frames": [{"duration": 1, "texture": ExtResource("image")},
-                {"duration": 1, "texture": ExtResource("whole")}],
+                {"duration": 1, "texture": SubResource("second")}],
                 "loop": {{mode}}, "name": &"default", "speed": 6}]
             [node name="Actor" type="AnimatedSprite2D"]
             sprite_frames = SubResource("clips")
@@ -159,6 +162,40 @@ public sealed class GodotActorImportTests : IDisposable
         var sprite = Assert.Single(SpriteDefinitionSerializer.Instance.LoadDocument(Output(".gspr")).Definitions);
         Assert.False(sprite.StartAnimation);
         Assert.Equal(cycle.Key, sprite.AnimationKey);
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("region = Rect2(0, 0, 0, 0)", true)]
+    [InlineData("region = Rect2(0, 0, 12, 13)", false)]
+    public void AtlasDefaultsMatchWholeImageAndMixedSizesFailAnalysis(string region, bool valid)
+    {
+        var request = Request(4);
+        File.WriteAllText(request.SourcePath, $$"""
+            [gd_scene format=3]
+            [ext_resource type="Texture2D" path="res://atlas.png" id="sheet"]
+            [sub_resource type="AtlasTexture" id="atlas"]
+            atlas = ExtResource("sheet")
+            {{region}}
+            [sub_resource type="SpriteFrames" id="clips"]
+            animations = [{"frames": [{"texture": SubResource("atlas")}, {"texture": ExtResource("sheet")}],
+                "loop": true, "name": &"default", "speed": 6}]
+            [node name="Actor" type="AnimatedSprite2D"]
+            sprite_frames = SubResource("clips")
+            """);
+        var result = new GodotSceneImporter().Import(request);
+        Assert.Equal(valid, result.Analysis.CanImport);
+
+        if (!valid)
+        {
+            Assert.Contains(result.Analysis.Diagnostics, d => d.Message.Contains("common frame size"));
+            Assert.Empty(result.WrittenFiles);
+            Assert.False(Directory.Exists(request.OutputDirectory));
+            return;
+        }
+
+        var sheet = Assert.Single(TilesheetDefinitionSerializer.Instance.LoadAll(Path.Combine(request.OutputDirectory, "actor4.gts")));
+        Assert.Single(sheet.Regions);
     }
 
     [Theory]

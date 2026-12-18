@@ -210,7 +210,7 @@ Select the actor’s own `.tscn` in **External Asset Importer** or pass it to th
 
 ### AnimatedSprite and AnimatedSprite2D
 
-Select the scene containing a single animated sprite. Keep its embedded or external text `SpriteFrames` resource and image dependencies together. Each image becomes a member of the same GTS document. Each distinct atlas rectangle becomes a one-cell region, so clips can reuse artwork and mix frame sizes without repacking pixels.
+Select the scene containing a single animated sprite. Keep its embedded or external text `SpriteFrames` resource and image dependencies together. Each image becomes a member of the same GTS document. Each distinct atlas rectangle becomes a one-cell region, so clips can reuse artwork without repacking pixels. An omitted atlas region uses the whole image. Zero width or height uses the corresponding image dimension. All frames across the actor must share one size because the sprite retains its initial render dimensions. Pad smaller frames to a common canvas before importing.
 
 Open the GANI to inspect each named cycle. Boolean loop flags and numeric one-shot, repeating and ping-pong modes map to native cycle types. Godot 3 frames last one tick each. Godot 4 frame durations count ticks. The importer divides ticks by the animation FPS and the node’s positive `speed_scale`. For example, two ticks at 6 FPS and normal speed last one third of a second.
 

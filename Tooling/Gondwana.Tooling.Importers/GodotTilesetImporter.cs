@@ -584,9 +584,18 @@ public sealed class GodotTilesetImporter : ExternalAssetImporter
         return new(parts[0], parts[1]);
     }
 
-    internal static Rectangle TextureRegion(string value, Size imageSize, string label)
+    internal static Rectangle TextureRegion(string value, Size imageSize, string label, bool atlasDefaults = false)
     {
         var rect = Geometry(value, "Rect2", 4);
+        if (atlasDefaults)
+        {
+            if (rect[2] == 0)
+                rect[2] = imageSize.Width;
+
+            if (rect[3] == 0)
+                rect[3] = imageSize.Height;
+        }
+
         var area = new Rectangle(rect[0], rect[1], rect[2], rect[3]);
 
         if (area.X < 0 || area.Y < 0 || area.Width <= 0 || area.Height <= 0 ||
