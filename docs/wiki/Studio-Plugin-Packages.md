@@ -97,7 +97,7 @@ contents; obsolete files are not merged into it.
 to queue removal of that directory at startup. Saved activation preferences remain;
 reinstalling the same ID restores the previous enabled/disabled choice.
 
-Project Diagnostics and External Import are Studio-distributed packages. Their
+Project Diagnostics, External Import and Video are Studio-distributed packages. Their
 manifest IDs and standard deployment directory names are protected from package
 installation, replacement and removal. Use their activation checkboxes to disable
 them; Studio's own distribution process owns their files. This is a simple
@@ -218,6 +218,10 @@ plugins/
     Gondwana.Tooling.Studio.Plugin.ExternalImport.dll
     Gondwana.Tooling.Studio.Plugin.ExternalImport.deps.json
     Gondwana.Tooling.Importers.dll
+  Video/
+    plugin.json
+    Gondwana.Tooling.Studio.Plugin.Video.dll
+    Gondwana.Tooling.Studio.Plugin.Video.deps.json
 ```
 
 A version 1 manifest is a JSON object with these case-sensitive properties:

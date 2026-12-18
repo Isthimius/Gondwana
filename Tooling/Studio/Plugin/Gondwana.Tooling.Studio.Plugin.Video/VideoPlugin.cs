@@ -14,6 +14,21 @@ namespace Gondwana.Tooling.Studio.Plugin.Video;
 /// <summary>Contributes the GVID editor to Studio and the standalone video host.</summary>
 public sealed class VideoPlugin : IStudioDocumentPlugin
 {
+    /// <inheritdoc/>
+    public string Name => "Video Editor";
+
+    /// <inheritdoc/>
+    public void OnProjectOpened(string projectPath)
+    {
+        // Each document receives its own reference directory at open.
+    }
+
+    /// <inheritdoc/>
+    public void OnProjectClosed()
+    {
+        // The document tab owns the player and edit history.
+    }
+
     /// <summary>Registers loose GVID files.</summary>
     public IEnumerable<StudioEditorRegistration> GetEditors()
     {

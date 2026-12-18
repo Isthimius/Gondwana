@@ -70,7 +70,7 @@ foreach ($app in $apps) {
     }
 }
 
-# Both video-capable hosts must be independently deployable without a global VLC installation.
+# All video-capable hosts must be independently deployable without a global VLC installation.
 foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.Studio.Assets.WinForms', 'Gondwana.Tooling.Studio.Plugin.Video')) {
     foreach ($file in @('Gondwana.Video.dll', 'LibVLCSharp.dll', 'libvlc/COPYING.LIB', 'libvlc/NOTICE.md',
                         'libvlc/win-x64/libvlc.dll', 'libvlc/win-x64/libvlccore.dll',

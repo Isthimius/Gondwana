@@ -1,4 +1,5 @@
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Core.Extensibility;
 using Gondwana.Tooling.Studio.Plugin.Video;
 using Gondwana.Video.GVID;
 
@@ -9,6 +10,8 @@ public sealed partial class CompositionTests
     [Fact]
     public void VideoEditorSavesAndProtectsTheAcceptedFile() => RunSta(directory =>
     {
+        Assert.True(PluginPackageOperations.IsBundled("gondwana.video"));
+        Assert.True(PluginPackageOperations.IsBundled(null, Path.Combine(directory, "Video")));
         var registration = Assert.Single(new VideoPlugin().GetEditors());
         Assert.Equal("gvid", registration.Extension);
         using var doc = registration.Open(directory, null);

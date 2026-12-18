@@ -11,7 +11,7 @@ see the [Tooling overview](../README.md).
 
 ## Applications
 
-[**Gondwana Studio**](./Gondwana.Tooling.Studio.WinForms/README.md) combines six
+[**Gondwana Studio**](./Gondwana.Tooling.Studio.WinForms/README.md) combines six built-in
 hostable editors in a dockable, multi-document workspace, with working-directory
 navigation, save commands, dependency inspection, and optional plugins.
 The standalone applications use those **same editor controls**; there is no
@@ -24,11 +24,12 @@ second set of format-specific editors inside Studio.
 | GAF / ZIP | [Assets](./Gondwana.Tooling.Studio.Assets.WinForms/README.md) | Package contents, import/export, relocation, references, and encryption |
 | GTS | [Tilesheets](./Gondwana.Tooling.Studio.Tilesheets.WinForms/README.md) | Tilesheets, image regions, frames, and collision metadata |
 | GANI | [Animations & State Machines](./Gondwana.Tooling.Studio.Animations.WinForms/README.md) | Author tile and sprite animation cycles, edit sprite state machines, and preview transitions |
+| GVID | [Video](./Plugin/Gondwana.Tooling.Studio.Plugin.Video/README.md) | Optional editor for video sources and playback defaults |
 | GSND | [Audio](./Gondwana.Tooling.Studio.Audio.WinForms/README.md) | Sound definitions and source references |
 | GSCN | [Scenes](./Gondwana.Tooling.Studio.Scenes.WinForms/README.md) | Scenes, layers, placements, and authoring preview |
 | GSPR | [Sprites](./Gondwana.Tooling.Studio.Sprites.WinForms/README.md) | Sprite definitions, scene/layer and frame references |
 
-GTS, GANI, GSND, GSCN, and GSPR support multiple logical definitions per file.
+GTS, GANI, GSND, GVID, GSCN, and GSPR support multiple logical definitions per file.
 For exact editing behavior and limitations, consult each editor's README.
 
 ### Runtime Scene Viewer
@@ -55,7 +56,7 @@ as needed. See each project README for application-specific commands and options
 ## Windows release bundles
 
 Tagged GitHub Releases provide `Gondwana-<version>-binaries.zip`. Extract the
-**entire** archive. The eight published Windows applications appear as sibling
+**entire** archive. The nine published Windows applications appear as sibling
 directories beneath `Tooling/` in the release bundle:
 
 ```text
@@ -68,6 +69,8 @@ Tooling/
     plugins/
       ProjectDiagnostics/
       ExternalImport/
+      Video/
+  Gondwana.Tooling.Studio.Plugin.Video/
   Gondwana.Tooling.Studio.Assets.WinForms/
   Gondwana.Tooling.Studio.Animations.WinForms/
   Gondwana.Tooling.Studio.Audio.WinForms/
@@ -133,6 +136,7 @@ includes two optional extensions:
 
 | Plugin | Purpose |
 | --- | --- |
+| [Video](./Plugin/Gondwana.Tooling.Studio.Plugin.Video/README.md) | Adds the same GVID document editor used by the standalone video app |
 | [Project Diagnostics](./Plugin/Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics/README.md) | Read-only inspection of authored files, explicit references, and validation issues |
 | [External Asset Importer](./Plugin/Gondwana.Tooling.Studio.Plugin.ExternalImport/README.md) | Analyze and convert supported Tiled, Godot, and Aseprite content using the shared Importers library |
 

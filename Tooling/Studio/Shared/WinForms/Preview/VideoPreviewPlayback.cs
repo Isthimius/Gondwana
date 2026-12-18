@@ -76,7 +76,8 @@ internal sealed class VideoPreviewPlayback
 
     internal Task PlayAsync(float volume, bool muted) => ExecuteAsync(player =>
     {
-        player.Loop = false;
+        if (_source.Media is null)
+            player.Loop = false;
 
         if (player.CanControlAudio)
         {
