@@ -7,6 +7,9 @@ namespace Gondwana.Tooling.Assets;
 /// <summary>Cheap change detection at authoring cache boundaries. Never a save or conflict baseline.</summary>
 internal readonly record struct AuthoringFileStamp(long Length, long Written, long Created, long Changed, string? Digest)
 {
+    // Bound the extra work on the cache lookup path to a single small buffer.
+    private const int SmallFileLimit = 4096;
+
     internal static AuthoringFileStamp? Read(string path)
     {
         try
@@ -25,7 +28,15 @@ internal readonly record struct AuthoringFileStamp(long Length, long Written, lo
             long length = RandomAccess.GetLength(handle);
 
             if (GetFileInformationByHandleEx(handle, 0, out var info, Marshal.SizeOf<BasicInfo>()) && info.Changed != 0)
-                return new(length, info.Written, info.Created, info.Changed, null);
+            {
+                // Two rapid writes can share even the change time. Keep the digest alongside
+                // the timestamps so restoring LastWriteTime cannot hide a small replacement.
+                if (length > SmallFileLimit)
+                    return new(length, info.Written, info.Created, info.Changed, null);
+
+                using var small = new FileStream(handle, FileAccess.Read);
+                return new(length, info.Written, info.Created, info.Changed, Convert.ToHexString(SHA256.HashData(small)));
+            }
 
             // Some filesystems do not supply a change time. Avoid a false hit.
             using var stream = new FileStream(handle, FileAccess.Read);

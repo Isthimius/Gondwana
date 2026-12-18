@@ -9,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 $ToolingRoot = (Resolve-Path -LiteralPath $ToolingRoot).Path
 
 $apps = @(
+    @{ Folder = 'Gondwana.Tooling.Studio.Plugin.Video'; Exe = 'Gondwana.Tooling.Studio.Plugin.Video' }
     @{ Folder = 'Gondwana.Tooling.Studio.WinForms'; Exe = 'Gondwana.Tooling.Studio.WinForms' }
     @{ Folder = 'Gondwana.Tooling.Studio.Assets.WinForms'; Exe = 'Gondwana.Tooling.Studio.Assets.WinForms' }
     @{ Folder = 'Gondwana.Tooling.Studio.Animations.WinForms'; Exe = 'Gondwana.Tooling.Studio.Animations.WinForms' }
@@ -69,8 +70,8 @@ foreach ($app in $apps) {
     }
 }
 
-# Both video-capable hosts must be independently deployable without a global VLC installation.
-foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.Studio.Assets.WinForms')) {
+# All video-capable hosts must be independently deployable without a global VLC installation.
+foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.Studio.Assets.WinForms', 'Gondwana.Tooling.Studio.Plugin.Video')) {
     foreach ($file in @('Gondwana.Video.dll', 'LibVLCSharp.dll', 'libvlc/COPYING.LIB', 'libvlc/NOTICE.md',
                         'libvlc/win-x64/libvlc.dll', 'libvlc/win-x64/libvlccore.dll',
                         'libvlc/win-x64/plugins/codec/libavcodec_plugin.dll',
@@ -85,6 +86,9 @@ foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.
 
 $pluginFolder = Join-Path $ToolingRoot 'Gondwana.Tooling.Studio.WinForms/plugins'
 foreach ($file in @(
+    'Video/plugin.json',
+    'Video/Gondwana.Tooling.Studio.Plugin.Video.dll',
+    'Video/Gondwana.Tooling.Studio.Plugin.Video.deps.json',
     'ProjectDiagnostics/plugin.json',
     'ProjectDiagnostics/Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics.deps.json',
     'ProjectDiagnostics/Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics.dll',
@@ -99,7 +103,7 @@ foreach ($file in @(
     }
 }
 
-foreach ($package in @('ProjectDiagnostics', 'ExternalImport')) {
+foreach ($package in @('ProjectDiagnostics', 'ExternalImport', 'Video')) {
     $folder = Join-Path $pluginFolder $package
     $manifest = Get-Content -LiteralPath (Join-Path $folder 'plugin.json') -Raw | ConvertFrom-Json
     if ($manifest.schemaVersion -ne 1 -or $manifest.contractVersion -ne 2 -or
@@ -164,4 +168,4 @@ foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.
     }
 }
 
-Write-Host "Validated all eight self-contained Windows apps, Studio CLI and plugins, and Scene Viewer layout."
+Write-Host "Validated all nine self-contained Windows apps, Studio CLI and plugins, and Scene Viewer layout."

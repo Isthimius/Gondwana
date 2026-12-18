@@ -23,6 +23,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Plugin.Video" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Tilesheets.WinForms" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Tilesheets.WinForms.Tests" />
         <InternalsVisibleTo Include="Gondwana.Tooling.Studio.Assets.WinForms" />

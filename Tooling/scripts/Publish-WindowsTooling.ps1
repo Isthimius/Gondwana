@@ -1,4 +1,4 @@
-# Publish the eight Windows authoring/viewer applications in one consistent layout.
+# Publish the nine Windows authoring/viewer applications in one consistent layout.
 # Called by nightly packaging validation and tagged releases; keep this list authoritative for both.
 [CmdletBinding()]
 param(
@@ -13,6 +13,7 @@ if (-not [System.IO.Path]::IsPathRooted($OutputRoot)) {
 New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
 
 $tools = @(
+    @{ Name = 'Gondwana.Tooling.Studio.Plugin.Video'; Executable = 'Gondwana.Tooling.Studio.Plugin.Video.exe' }
     @{ Name = 'Gondwana.Tooling.Studio.WinForms'; Executable = 'Gondwana.Tooling.Studio.WinForms.exe' }
     @{ Name = 'Gondwana.Tooling.Studio.Assets.WinForms'; Executable = 'Gondwana.Tooling.Studio.Assets.WinForms.exe' }
     @{ Name = 'Gondwana.Tooling.Studio.Animations.WinForms'; Executable = 'Gondwana.Tooling.Studio.Animations.WinForms.exe' }
@@ -25,6 +26,9 @@ $tools = @(
 
 foreach ($tool in $tools) {
     $project = Join-Path $repositoryRoot "Tooling/Studio/$($tool.Name)/$($tool.Name).csproj"
+    if ($tool.Name -eq 'Gondwana.Tooling.Studio.Plugin.Video') {
+        $project = Join-Path $repositoryRoot "Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.Video/Gondwana.Tooling.Studio.Plugin.Video.csproj"
+    }
     $destination = Join-Path $OutputRoot $tool.Name
     Write-Host "Publishing $($tool.Name) (win-x64, self-contained) ..."
     & dotnet publish $project -c Release -r win-x64 --self-contained true -o $destination --nologo /p:EnableWindowsTargeting=true /p:PublishTrimmed=false
@@ -52,6 +56,7 @@ foreach ($notice in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
 # Plugins are intentionally external to Studio's single-file/hosting decisions.
 # They use the Studio assembly identity from the host, not private contract copies.
 $plugins = @(
+    @{ Name = 'Gondwana.Tooling.Studio.Plugin.Video'; Folder = 'Video'; Files = @('plugin.json', 'Gondwana.Tooling.Studio.Plugin.Video.dll', 'Gondwana.Tooling.Studio.Plugin.Video.deps.json') }
     @{ Name = 'Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics'; Folder = 'ProjectDiagnostics'; Files = @('plugin.json', 'Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics.dll', 'Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics.deps.json') }
     @{ Name = 'Gondwana.Tooling.Studio.Plugin.ExternalImport'; Folder = 'ExternalImport'; Files = @(
         'plugin.json',

@@ -4,12 +4,34 @@ using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 using Gondwana.Tooling.Tilesheets.Sources;
 using Gondwana.Video;
+using Gondwana.Video.GVID;
 using SkiaSharp.Views.Desktop;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed partial class CompositionTests
 {
+    [Fact]
+    public void VideoPreviewRetainsAuthoredDefaultsOnPlay() => RunSta(root =>
+    {
+        var clip = new VideoResourceDefinition
+        {
+            Key = "intro",
+            FilePath = "intro.mp4",
+            IsLooping = true,
+            Volume = 0.4f,
+            PlaybackSpeed = 1.5f
+        };
+        var fake = new PreviewVideoPlayer { ExpectedUri = new Uri(Path.Combine(root, clip.FilePath)) };
+        using var control = new VideoPreviewControl(() => fake);
+        control.Configure(new(clip.Key, null, VideoSource.FromResource(clip, root), clip.Volume));
+        FinishPreview(control.PlayAsync());
+        Assert.True(fake.Played);
+        Assert.True(fake.Loop);
+        Assert.Equal(clip.Volume, fake.Volume);
+        Assert.Equal(1.5, fake.Rate);
+    });
+
     [Fact]
     public void VideoPreviewDocumentSwitchDisposesAnActivePlayer() => RunSta(root =>
     {
@@ -257,7 +279,14 @@ public sealed partial class CompositionTests
         public event EventHandler? Ended;
         public event EventHandler<VideoStateChangedEventArgs>? StateChanged;
         public event EventHandler<VideoFrameReadyEventArgs>? FrameReady;
-        public void Open(Uri source) => throw new NotSupportedException("Preview must use resolved local streams.");
+        internal Uri? ExpectedUri { get; init; }
+        internal double Rate { get; private set; }
+
+        public void Open(Uri source)
+        {
+            if (source != ExpectedUri)
+                throw new NotSupportedException("Unexpected preview URI.");
+        }
 
         public void Open(Stream source, bool leaveOpen = false)
         {
@@ -294,7 +323,7 @@ public sealed partial class CompositionTests
             Position = position;
         }
 
-        public void SetRate(double rate) { }
+        public void SetRate(double rate) => Rate = rate;
 
         internal void Complete()
         {

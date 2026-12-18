@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "gondwana.video",
+  "name": "Video Editor",
+  "version": "1.0.0",
+  "entryAssembly": "Gondwana.Tooling.Studio.Plugin.Video.dll",
+  "contractVersion": 2,
+  "description": "Video Editor for Gondwana Studio",
+  "author": "Hidden Worlds Games"
+}

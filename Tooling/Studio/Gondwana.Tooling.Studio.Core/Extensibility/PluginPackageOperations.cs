@@ -76,8 +76,8 @@ public sealed class PluginPackageOperations : IDisposable
     }
 
     public static bool IsBundled(string? id, string? directory = null) =>
-        id is "gondwana.project-diagnostics" or "gondwana.external-import" ||
-        new[] { "ProjectDiagnostics", "ExternalImport" }.Contains(
+        id is "gondwana.project-diagnostics" or "gondwana.external-import" or "gondwana.video" ||
+        new[] { "ProjectDiagnostics", "ExternalImport", "Video" }.Contains(
             Path.GetFileName(directory),
             StringComparer.OrdinalIgnoreCase);
 
