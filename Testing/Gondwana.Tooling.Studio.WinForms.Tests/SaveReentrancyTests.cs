@@ -312,6 +312,40 @@ public sealed partial class CompositionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void SaveAllRechecksEditsWhenTheToolbarIsRestored(bool openTab) => RunSta(root =>
+    {
+        var path = Path.Combine(root, "first.gts");
+        File.WriteAllText(path, NativeJson("gts"));
+        using var studio = Host(root);
+        var first = studio.OpenDocument(path);
+        var button = studio.StudioToolbar.Items["SaveAll"]!;
+        Assert.True(button.Enabled);
+        button.EnabledChanged += EditOnRestore;
+        var saved = AwaitUi(studio.SaveAllDocuments());
+        Assert.True(button.Enabled);
+        Assert.Equal(openTab ? 2 : 1, studio.Documents.Count);
+        Assert.Equal(!openTab, first.Document.Dirty());
+        Assert.Equal(openTab ? "first" : "late", first.Document.SelectedMember);
+        Assert.Equal("first", TilesheetDefinitionSerializer.Instance.LoadAll(path)[0].Name);
+        Assert.False(saved);
+
+        void EditOnRestore(object? sender, EventArgs args)
+        {
+            if (!button.Enabled)
+                return;
+
+            button.EnabledChanged -= EditOnRestore;
+
+            if (openTab)
+                studio.NewDocument("gts");
+            else
+                Assert.IsType<TilesheetEditorControl>(first.Document.Editor).Document.RenameDefinition("late");
+        }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void SaveAllRechecksTheEntireBatchAfterTheLastPluginCommit(bool openTab) => RunSta(root =>
     {
         var path = Path.Combine(root, "first.gts");

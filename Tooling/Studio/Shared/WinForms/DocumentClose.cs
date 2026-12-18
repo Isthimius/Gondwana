@@ -33,10 +33,12 @@ internal sealed class DocumentClose(
         !Blocked && Saving is null && !dirty() && commit() && !Blocked && Saving is null && !dirty();
 
     // Save All shares the final close check without prompting or granting discard permission.
-    internal static bool IsBatchClean(DocumentClose[] tabs, Func<DocumentClose[]> current) =>
-        ReviewBatch(tabs, current, null);
+    internal static bool IsBatchClean(DocumentClose[] tabs, Func<DocumentClose[]> current,
+        Action? restoreCommands = null) =>
+        ReviewBatch(tabs, current, null, restoreCommands);
 
-    private static bool ReviewBatch(DocumentClose[] tabs, Func<DocumentClose[]> current, Revision?[]? discarded)
+    private static bool ReviewBatch(DocumentClose[] tabs, Func<DocumentClose[]> current, Revision?[]? discarded,
+        Action? restoreCommands = null)
     {
         var reviewed = new Revision[tabs.Length];
 
@@ -64,7 +66,9 @@ internal sealed class DocumentClose(
                 return false;
         }
 
-        // Dirty itself can call plugin code. Finish using only host-owned state.
+        // Both Dirty and re-enabling a command can call plugin code. Finish using only host-owned state.
+        restoreCommands?.Invoke();
+
         if (!current().SequenceEqual(tabs))
             return false;
 

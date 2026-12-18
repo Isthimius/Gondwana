@@ -190,10 +190,19 @@ public sealed partial class MainForm
             return false;
 
         _savingAll = true;
-        UpdateToolbarState();
+        bool restored = false;
+
+        void RestoreToolbar()
+        {
+            restored = true;
+            _savingAll = false;
+            UpdateToolbarState();
+        }
 
         try
         {
+            UpdateToolbarState();
+
             // A save may rebuild the browser directly or through the archive-reader gate.
             // Defer both paths until the batch completes, including partial saves and failures.
             var refreshBatch = Browser.DeferRefreshes();
@@ -221,7 +230,8 @@ public sealed partial class MainForm
 
             return await ReviewOnUi(() => DocumentClose.IsBatchClean(
                 tabs.Select(tab => tab.CloseReview).ToArray(),
-                () => _documents.Select(tab => tab.CloseReview).ToArray()));
+                () => _documents.Select(tab => tab.CloseReview).ToArray(),
+                RestoreToolbar));
         }
         catch (Exception ex)
         {
@@ -230,11 +240,8 @@ public sealed partial class MainForm
         }
         finally
         {
-            await RunSaveUiAsync(() =>
-            {
-                _savingAll = false;
-                UpdateToolbarState();
-            });
+            if (!restored)
+                await RunSaveUiAsync(RestoreToolbar);
         }
     }
 
