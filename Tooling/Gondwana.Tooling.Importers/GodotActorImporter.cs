@@ -53,12 +53,15 @@ internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOn
             }
             else
             {
-                var sprites = _nodes.Values.Where(node => Type(node) == SpriteType).ToArray();
+                string animatedType = godot3 ? "AnimatedSprite" : "AnimatedSprite2D";
+                var sprites = _nodes.Values.Where(node => Type(node) == SpriteType || Type(node) == animatedType).ToArray();
 
                 if (sprites.Length != 1)
-                    throw new InvalidDataException($"A static actor needs one {SpriteType}. Isolate the sprite to import.");
+                    throw new InvalidDataException($"Isolate one {SpriteType} or {animatedType} to import.");
 
-                template = CreateSprite(sprites[0]).Template;
+                template = Type(sprites[0]) == animatedType
+                    ? new GodotSpriteFramesImporter(plan, _name, godot3).Build(_scene, sprites[0], token)
+                    : CreateSprite(sprites[0]).Template;
             }
         }
 

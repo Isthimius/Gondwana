@@ -45,9 +45,11 @@ public sealed class GodotSceneImporter : ExternalAssetImporter
 
         if (!types.Contains("TileMap") && !types.Contains("TileMapLayer"))
         {
-            if (!types.Contains(godot3 ? "Sprite" : "Sprite2D") && !types.Contains("AnimationTree") && !types.Contains("AnimationPlayer"))
+            if (!types.Contains(godot3 ? "Sprite" : "Sprite2D") &&
+                !types.Contains(godot3 ? "AnimatedSprite" : "AnimatedSprite2D") &&
+                !types.Contains("AnimationTree") && !types.Contains("AnimationPlayer"))
                 throw new InvalidDataException(
-                    $"'{Path.GetFileName(source)}' has no importable sprite artwork or tile layers. Select a scene containing a Sprite/Sprite2D or a Godot 4 TileMap/TileMapLayer. Script-only and collision-only scenes have no artwork to convert.");
+                    $"'{Path.GetFileName(source)}' has no importable sprite artwork or tile layers. Select a scene containing a Sprite/Sprite2D, AnimatedSprite/AnimatedSprite2D or a Godot 4 TileMap/TileMapLayer. Script-only and collision-only scenes have no artwork to convert.");
 
             new GodotActorImporter(plan, source, sections, godot3).Build(token);
             return;

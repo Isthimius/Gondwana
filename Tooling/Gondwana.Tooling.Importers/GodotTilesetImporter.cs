@@ -563,7 +563,7 @@ public sealed class GodotTilesetImporter : ExternalAssetImporter
         return checked((int)number);
     }
 
-    private static int[] Geometry(string value, string kind, int count)
+    internal static int[] Geometry(string value, string kind, int count)
     {
         var match = Regex.Match(value, "^" + kind + @"\(\s*([^()]*)\s*\)$");
 
@@ -656,3 +656,4 @@ public sealed class GodotTilesetImporter : ExternalAssetImporter
         return Path.GetFullPath(dependency[6..], root?.FullName ?? directory);
     }
 }
+
