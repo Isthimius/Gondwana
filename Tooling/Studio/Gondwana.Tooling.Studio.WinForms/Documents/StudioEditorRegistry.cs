@@ -10,7 +10,7 @@ namespace Gondwana.Tooling.Studio.WinForms.Documents;
 internal sealed class StudioEditorRegistry
 {
     private sealed record Registration(string Format, string Kind, string Label, AssetTypes Type,
-        Func<EditorOpenRequest, StudioDocument> Open, Func<bool>? Enabled = null);
+        Func<EditorOpenRequest, StudioDocument> Open, Func<bool>? Enabled = null, StudioDirectoryCategory? Category = null);
 
     private static readonly Registration[] BuiltIns =
     [
@@ -29,6 +29,12 @@ internal sealed class StudioEditorRegistry
 
     internal IEnumerable<(string Format, string Label)> Menu => _entries.Values.Select(entry => (entry.Format, entry.Label));
 
+    internal Dictionary<string, StudioDirectoryCategory> DirectoryCategories =>
+        _entries.Values.Where(entry => entry.Category is not null)
+            .ToDictionary(entry => entry.Format, entry => entry.Category!, StringComparer.OrdinalIgnoreCase);
+
+    internal AssetTypes RegisteredType(string format) => _entries.GetValueOrDefault(format)?.Type ?? AssetTypes.Misc;
+
     internal string OpenFilter =>
         "Gondwana authoring files|*.gaf;*.zip;" + string.Join(";", Formats.Where(f => f != "gaf").Select(f => "*." + f)) +
         "|All files|*.*";
@@ -45,14 +51,34 @@ internal sealed class StudioEditorRegistry
             !format.All(char.IsAsciiLetterOrDigit) || _entries.ContainsKey(format))
             throw new ArgumentException($"Invalid or already registered editor extension '{editor.Extension}'.");
 
-        _entries.Add(format, new(format, "plugin", editor.Label, TypeFor(format), request =>
+        var category = editor.DirectoryCategory;
+
+        if (category is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(category.Label);
+            ArgumentException.ThrowIfNullOrWhiteSpace(category.ItemName);
+
+            if (format is "misc" or "directory" or "application")
+            {
+                throw new ArgumentException($"Reserved Working Directory key '{format}'.");
+            }
+
+            if (category.AssetType != AssetTypes.Misc &&
+                (AssetImportPlan.InferType("file." + format) != category.AssetType ||
+                 _entries.Values.Any(entry => entry.Type == category.AssetType)))
+            {
+                throw new ArgumentException($"Invalid or already registered asset type for '.{format}'.");
+            }
+        }
+
+        _entries.Add(format, new(format, "plugin", editor.Label, category?.AssetType ?? AssetTypes.Misc, request =>
         {
             if (!enabled())
                 throw new InvalidOperationException($"The plugin for '.{format}' is disabled.");
 
             return editor.Open(request.Directory, request.Path)
                 ?? throw new InvalidOperationException($"The plugin for '.{format}' returned no document.");
-        }, enabled));
+        }, enabled, category));
     }
 
     internal bool RemoveDisabled()
@@ -66,8 +92,7 @@ internal sealed class StudioEditorRegistry
     }
 
     internal static AssetTypes TypeFor(string format) =>
-        format == "gvid" ? AssetTypes.VideoDefinition :
-            BuiltIns.FirstOrDefault(e => e.Format == format)?.Type ?? AssetTypes.Misc;
+        BuiltIns.FirstOrDefault(e => e.Format == format)?.Type ?? AssetTypes.Misc;
 
     internal static string? FormatFor(AssetTypes type) =>
         type == AssetTypes.Misc ? null : BuiltIns.FirstOrDefault(e => e.Type == type)?.Format;
@@ -94,6 +119,7 @@ internal sealed class StudioEditorRegistry
 
         var result = registration.Open(new(directory, path, packages, password, encrypt, archive, entryName));
         result.Kind = registration.Kind;
+        result.PluginAssetType = registration.Category?.AssetType;
         result.Extension = registration.Format == "gaf" ? Path.GetExtension(path!).TrimStart('.') : registration.Format;
         result.SaveDirectoryHint = directory;
         return result;

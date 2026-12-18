@@ -33,7 +33,10 @@ public sealed class VideoPlugin : IStudioDocumentPlugin
     /// <summary>Registers loose GVID files.</summary>
     public IEnumerable<StudioEditorRegistration> GetEditors()
     {
-        yield return new("gvid", "Video / GVID…", Open);
+        yield return new("gvid", "Video / GVID…", Open)
+        {
+            DirectoryCategory = new("Videos (.gvid)", "Video", AssetTypes.VideoDefinition)
+        };
     }
 
     private sealed class DefinitionProperties(VideoDefinitionDocument model, VideoDefinition definition, EditHistory history)

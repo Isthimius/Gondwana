@@ -102,7 +102,7 @@ public sealed partial class MainForm
     {
         var primary = model.Location;
         var owner = primary ?? new AssetLocation(
-            StudioDocument.TypeFor(model.Extension),
+            model.DocumentType,
             Path.Combine(model.ReferenceDirectory, "Untitled." + model.Extension));
 
         (AssetLocation Location, byte[] Bytes)[] roots = [];

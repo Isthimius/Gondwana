@@ -308,7 +308,7 @@ public sealed partial class DirectoryPanel
             return null;
         }
 
-        var groups = Categories.ToDictionary(
+        var groups = _categories.ToDictionary(
             category => category.Key,
             category => new TreeNode(category.Label)
             {
@@ -317,7 +317,7 @@ public sealed partial class DirectoryPanel
                 SelectedImageKey = category.Key == "misc" ? "misc" : "directory"
             });
 
-        parent.Nodes.AddRange(Categories.Select(category => groups[category.Key]).ToArray());
+        parent.Nodes.AddRange(_categories.Select(category => groups[category.Key]).ToArray());
         return groups;
     }
 
@@ -339,9 +339,8 @@ public sealed partial class DirectoryPanel
 
     private static void AddFileNode(Dictionary<string, TreeNode> groups, string file)
     {
-        string key = Path.GetExtension(file).Equals(".gvid", StringComparison.OrdinalIgnoreCase)
-            ? "gvid"
-            : StudioDocument.FormatFor(file) ?? "misc";
+        string extension = Path.GetExtension(file).TrimStart('.').ToLowerInvariant();
+        string key = StudioDocument.FormatFor(file) ?? (groups.ContainsKey(extension) ? extension : "misc");
 
         groups[key].Nodes.Add(new TreeNode(Path.GetFileName(file))
         {
@@ -385,16 +384,12 @@ public sealed partial class DirectoryPanel
     {
         int completed = 0;
 
-        foreach (var group in entries.GroupBy(entry => entry.AssetType switch
-                 {
-                     AssetTypes.TilesheetDefinition => "gts",
-                     AssetTypes.AnimationDefinition => "gani",
-                     AssetTypes.SceneDefinition => "gscn",
-                     AssetTypes.SpriteDefinition => "gspr",
-                     AssetTypes.AudioDefinition => "gsnd",
-                     AssetTypes.VideoDefinition => "gvid",
-                     _ => "misc"
-                 }))
+        var packedGroups = _pluginCategories
+            .Where(pair => pair.Value.AssetType != AssetTypes.Misc && groups.ContainsKey(pair.Key))
+            .ToDictionary(pair => pair.Value.AssetType, pair => pair.Key);
+
+        foreach (var group in entries.GroupBy(entry =>
+                     StudioDocument.FormatFor(entry.AssetType) ?? packedGroups.GetValueOrDefault(entry.AssetType, "misc")))
         {
             TreeNode? archiveNode = null;
 

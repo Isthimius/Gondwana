@@ -3,6 +3,7 @@ using System.Reflection;
 using Gondwana.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
+using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
@@ -43,7 +44,11 @@ public sealed partial class CompositionTests
 
         var before = Directory.GetFiles(directory).ToDictionary(path => path, File.ReadAllBytes);
         var registered = AssetManager.Instance.GetAll().ToArray();
-        using var panel = new DirectoryPanel(_ => { });
+        var registry = new StudioEditorRegistry();
+        var editor = Assert.Single(new Gondwana.Tooling.Studio.Plugin.Video.VideoPlugin().GetEditors());
+        registry.Register(editor, () => true);
+        using var panel = new DirectoryPanel(_ => { }) { ResolveFormat = registry.Resolve };
+        panel.SetPluginCategories(registry.DirectoryCategories);
         panel.SetDirectory(directory);
         WaitForArchives(panel);
         var groups = panel.Tree.Nodes[0].Nodes;
@@ -98,7 +103,9 @@ public sealed partial class CompositionTests
         Assert.Equal(4, groups[1].Nodes.Count);
         Assert.Equal(2, groups[1].Nodes[2].Nodes.Count);
         Assert.Equal("gvid", groups[6].Name);
-        Assert.False(panel.PrepareCategoryMenu(groups[6]));
+        Assert.Equal("Videos (.gvid)", groups[6].Text);
+        Assert.True(panel.PrepareCategoryMenu(groups[6]));
+        Assert.Equal("Add New Video", panel.CategoryMenu.Items[0].Text);
         Assert.Equal(4, groups[7].Nodes.Count);
         Assert.Equal(7, groups[7].Nodes[2].Nodes.Count);
 
@@ -108,6 +115,13 @@ public sealed partial class CompositionTests
 
         Assert.Equal(2, sameNames.Length);
         Assert.NotEqual(sameNames[0], sameNames[1]);
+        panel.SetPluginCategories(new());
+        WaitForArchives(panel);
+        Assert.Null(panel.Tree.Nodes[0].Nodes["gvid"]);
+        var misc = panel.Tree.Nodes[0].Nodes["misc"]!.Nodes.Cast<TreeNode>();
+        Assert.Contains(misc, node => node.Text == "A.gvid");
+        Assert.Contains(misc.SelectMany(node => node.Nodes.Cast<TreeNode>()),
+            node => node.Tag is PackedAssetNodeIdentity { AssetType: AssetTypes.VideoDefinition });
         Assert.Equal(registered, AssetManager.Instance.GetAll());
         Assert.Equal(before.Keys.Order(), Directory.GetFiles(directory).Order());
 
@@ -552,7 +566,7 @@ public sealed partial class CompositionTests
                 panel.Tree.Font.SizeInPoints);
 
             Assert.True(panel.Tree.ItemHeight > panel.Tree.ImageList.ImageSize.Height);
-            Assert.Equal(11, panel.Tree.ImageList.Images.Count);
+            Assert.Equal(10, panel.Tree.ImageList.Images.Count);
             Assert.Equal("application", root.ImageKey);
             Assert.Equal("application", root.SelectedImageKey);
 

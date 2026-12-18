@@ -269,6 +269,23 @@ receives the working directory and an absolute path, or null for a new document.
 Create a fresh `StudioDocument` for each tab. Studio disposes the editor and
 calls its release callback when the tab closes.
 
+To add a virtual folder in each Working Directory node, set `DirectoryCategory`
+on the registration. Studio groups files by extension and uses the same factory
+for **Add New Story** and **File > New**.
+
+```csharp
+yield return new StudioEditorRegistration("story", "Story", OpenStory)
+{
+    DirectoryCategory = new("Stories (.story)", "Story")
+};
+```
+
+Omit the category to leave files in **Misc**. For an existing GAF asset type,
+the optional third argument selects matching packed entries and shared artwork.
+The Video Editor supplies `new("Videos (.gvid)", "Video", AssetTypes.VideoDefinition)`.
+Packed editing remains separate. Disabling the plugin moves files back to **Misc**
+and preserves open tabs. These folders never move files on disk.
+
 An editor that previews external content can share Studio's existing file
 monitor. Pass every physical input to `SetPreviewSources` on the editor thread.
 For example, an editor can use one loose clip and one named entry in a GAF.

@@ -33,7 +33,14 @@ public sealed partial class ContractFixturePlugin : IStudioDocumentPlugin, IStud
             throw new InvalidOperationException("Editor requires host services.");
 
         yield return new("gani", "Must not replace a built-in", OpenVideo);
-        yield return new("gvid", "Video / GVID", (directory, path) => VideoFactory(directory, path));
+        yield return new("gvid", "Video / GVID", (directory, path) => VideoFactory(directory, path))
+        {
+            DirectoryCategory = new("Videos (.gvid)", "Video", AssetTypes.VideoDefinition)
+        };
+        yield return new("story", "Story", OpenVideo)
+        {
+            DirectoryCategory = new("Stories (.story)", "Story")
+        };
     }
 
     private static StudioDocument OpenVideo(string directory, string? path) => CreateVideo(path);
@@ -213,7 +220,7 @@ public sealed partial class CompositionTests
             var videos = studio.Browser.Tree.Nodes[0].Nodes["gvid"]!;
             Assert.True(studio.Browser.PrepareCategoryMenu(videos));
             Assert.Equal("Add New Video", studio.Browser.CategoryMenu.Items[0].Text);
-            Assert.NotEqual(StudioFileTypeIcons.ResourceFileFor("gani"), StudioFileTypeIcons.ResourceFileFor("gvid"));
+            Assert.True(studio.Browser.Tree.ImageList!.Images.ContainsKey("gvid"));
             var tab = studio.NewDocument("gvid");
             original = tab.Document.Editor;
             history = Assert.IsType<EditHistory>(tab.Document.History);
@@ -419,7 +426,14 @@ public sealed partial class CompositionTests
         var pluginDirectory = CopyDocumentPlugin();
         string assembly = Directory.GetFiles(pluginDirectory, "*.dll").Single();
         File.WriteAllText(Path.ChangeExtension(assembly, ".failure"), "global");
+        string story = Path.Combine(directory, "opening.STORY");
+        File.WriteAllText(story, "Once upon a time");
         using var studio = OpenPluginStudio(directory, pluginDirectory);
+        var stories = studio.Browser.Tree.Nodes[0].Nodes["story"]!;
+        Assert.Equal("Stories (.story)", stories.Text);
+        Assert.Equal(story, Assert.Single(stories.Nodes.Cast<TreeNode>()).Tag);
+        Assert.True(studio.Browser.PrepareCategoryMenu(stories));
+        Assert.Equal("Add New Story", studio.Browser.CategoryMenu.Items[0].Text);
         var document = studio.NewDocument("gvid");
         var text = Assert.Single(Descendants(document.Document.Editor).OfType<TextBox>());
         text.Text = "edited";
@@ -446,6 +460,10 @@ public sealed partial class CompositionTests
         }
 
         studio.PluginHost.NotifyProjectOpened("throw");
+        Assert.Null(studio.Browser.Tree.Nodes[0].Nodes["story"]);
+        Assert.Null(studio.Browser.Tree.Nodes[0].Nodes["gvid"]);
+        Assert.Contains(studio.Browser.Tree.Nodes[0].Nodes["misc"]!.Nodes.Cast<TreeNode>(),
+            node => Equals(node.Tag, story));
         Assert.Equal(throwOnDisable ? 2 : 0, notifications);
         Assert.False(item.Enabled);
         item.PerformClick();

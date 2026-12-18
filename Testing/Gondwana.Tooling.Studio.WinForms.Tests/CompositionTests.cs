@@ -566,11 +566,11 @@ public sealed partial class CompositionTests
             new[]
             {
                 "Assets (.gaf)", "Tilesheets (.gts)", "Animations & State Machines (.gani)", "Scenes (.gscn)", "Sprites (.gspr)",
-                "Sound (.gsnd)", "Videos (.gvid)", "Misc"
+                "Sound (.gsnd)", "Misc"
             },
             root.Nodes.Cast<TreeNode>().Select(node => node.Text));
 
-        Assert.Equal(8, root.Nodes.Cast<TreeNode>().Select(node => node.Name).Distinct().Count());
+        Assert.Equal(7, root.Nodes.Cast<TreeNode>().Select(node => node.Name).Distinct().Count());
         Assert.Equal("application", root.ImageKey);
 
         Assert.All(
@@ -584,6 +584,7 @@ public sealed partial class CompositionTests
                 Assert.Equal(expectedKey, node.SelectedImageKey);
             });
 
+        Assert.Contains(root.Nodes["misc"]!.Nodes.Cast<TreeNode>(), node => node.Text == "intro.GVID");
         Assert.Equal(10, root.Nodes.Cast<TreeNode>().Sum(node => node.Nodes.Count));
         Assert.True(browser.Tree.ImageList!.Images.ContainsKey("gaf"));
         Assert.False(browser.PrepareFileMenu(root));
@@ -600,7 +601,7 @@ public sealed partial class CompositionTests
                 Assert.True(browser.PrepareFileMenu(file));
                 Assert.Same(file, browser.Tree.SelectedNode);
                 // Available reflects intended visibility even while the menu itself is hidden.
-                Assert.Equal(group.Name is not ("misc" or "gvid"), browser.FileMenu.Items[0].Available);
+                Assert.Equal(group.Name != "misc", browser.FileMenu.Items[0].Available);
 
                 Assert.Equal(
                     !file.Text.EndsWith(".gaf", StringComparison.OrdinalIgnoreCase),

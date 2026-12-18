@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Gondwana.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
@@ -17,7 +18,6 @@ internal static class StudioFileTypeIcons
         ("gscn", "Scenes (.gscn)", "S", Color.SeaGreen),
         ("gspr", "Sprites (.gspr)", "◆", Color.Coral),
         ("gsnd", "Sound (.gsnd)", "♪", Color.Teal),
-        ("gvid", "Videos (.gvid)", "V", Color.SteelBlue),
         ("misc", "Misc", "?", Color.SlateGray)
     ];
 
@@ -78,7 +78,7 @@ internal static class StudioFileTypeIcons
         return format switch
         {
             "gaf" => ToolingIconResources.GafFileName,
-            "gts" or "gani" or "gscn" or "gspr" or "gsnd" or "gvid" or "misc" => AssetTypeIcons.FileName(StudioDocument.TypeFor(format)),
+            "gts" or "gani" or "gscn" or "gspr" or "gsnd" or "misc" => AssetTypeIcons.FileName(StudioDocument.TypeFor(format)),
             _ => null
         };
     }
@@ -88,9 +88,10 @@ internal static class StudioFileTypeIcons
         int pixels,
         string key,
         string glyph,
-        Color color)
+        Color color,
+        AssetTypes? pluginType = null)
     {
-        string? fileName = ResourceFileFor(key);
+        string? fileName = pluginType is { } type ? AssetTypeIcons.FileName(type) : ResourceFileFor(key);
 
         return fileName is null
             ? CreateBitmap(pixels, glyph, color)
@@ -98,7 +99,7 @@ internal static class StudioFileTypeIcons
     }
 
     /// <summary>Creates an independent 16-pixel icon for a Studio document.</summary>
-    internal static Icon CreateDocumentIcon(string extension)
+    internal static Icon CreateDocumentIcon(string extension, AssetTypes? pluginType = null)
     {
         // Both .gaf and .zip documents use the assets icon.
         string key = extension.Equals("zip", StringComparison.OrdinalIgnoreCase) ? "gaf" : extension;
@@ -111,7 +112,8 @@ internal static class StudioFileTypeIcons
             16,
             category.Key,
             category.Glyph,
-            category.Color);
+            category.Color,
+            pluginType);
 
         IntPtr handle = bitmap.GetHicon();
 
