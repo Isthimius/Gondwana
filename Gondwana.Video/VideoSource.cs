@@ -1,4 +1,5 @@
 using Gondwana.Assets;
+using Gondwana.Video.GVID;
 
 namespace Gondwana.Video;
 
@@ -7,7 +8,55 @@ public sealed class VideoSource
 {
     private readonly Action<IVideoPlayer> _open;
     private VideoSource(Action<IVideoPlayer> open) => _open = open;
-    internal void Open(IVideoPlayer player) => _open(player);
+    internal float? InitialRate { get; private init; }
+
+    /// <summary>Opens the media and applies any authored defaults without starting playback.</summary>
+    public void Open(IVideoPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        _open(player);
+    }
+
+    /// <summary>Snapshots a GVID resource. Disk and archive access are deferred until Open.</summary>
+    /// <param name="resource">The selected clip and playback defaults.</param>
+    /// <param name="baseDirectory">Absolute directory containing the definition file or its archive.</param>
+    /// <param name="password">Optional password lookup by absolute archive path.</param>
+    public static VideoSource FromResource(VideoResourceDefinition resource, string baseDirectory,
+        Func<string, string?>? password = null)
+    {
+        ArgumentNullException.ThrowIfNull(resource);
+
+        if (resource.Validate().FirstOrDefault() is { } error)
+            throw new InvalidDataException(error);
+
+        var location = resource.ResolveLocation(baseDirectory);
+        var uri = location is null ? new Uri(resource.SourceUri!, UriKind.Absolute) : null;
+        var volume = resource.Volume;
+        var rate = resource.PlaybackSpeed;
+        var loop = resource.IsLooping;
+
+        return new VideoSource(player =>
+        {
+            if (location?.AssetEntryName is { } entry)
+            {
+                var secret = password?.Invoke(location.Path);
+                using var input = File.OpenRead(location.Path);
+                using var archive = AssetsFile.Load(input, secret, register: false, sourcePath: location.Path);
+                FromAsset(archive, entry).Open(player);
+            }
+            else
+                player.Open(uri ?? new Uri(location!.Path));
+
+            player.Loop = loop;
+            player.SetRate(rate);
+
+            if (player.CanControlAudio)
+                player.Volume = volume;
+        })
+        {
+            InitialRate = rate
+        };
+    }
 
     /// <summary>Creates a reusable URI source.</summary>
     /// <param name="source">The source.</param>

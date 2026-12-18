@@ -3,6 +3,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Video.GVID;
 
 namespace Gondwana;
 
@@ -25,4 +26,7 @@ public sealed class EngineSerializers
 
     /// <summary>Gets the audio serializer shared with independent authoring workflows.</summary>
     public AudioDefinitionSerializer Audio { get; } = AudioDefinitionSerializer.Instance;
+
+    /// <summary>Gets the video definition serializer. Reading metadata requires no video backend.</summary>
+    public VideoDefinitionSerializer Video { get; } = VideoDefinitionSerializer.Instance;
 }

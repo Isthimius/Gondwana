@@ -425,9 +425,13 @@ internal sealed class FakeVideoPlayer : IVideoPlayer
     /// <inheritdoc/>
     public event EventHandler<VideoFrameReadyEventArgs>? FrameReady;
 
+    /// <summary>Last URI received by the test backend.</summary>
+    public Uri? LastUri { get; private set; }
+
     /// <inheritdoc/>
     public void Open(Uri source)
     {
+        LastUri = source;
         _ownedStream?.Dispose();
         _ownedStream = null;
         OpenCount++;

@@ -328,6 +328,7 @@ public sealed class DirectVideo : DirectDrawingMovableBase
 
             HookPlayer();
             source.Open(_player);
+            _playbackRate = source.InitialRate ?? _playbackRate;
             _player.Play();
         }
         catch
@@ -353,6 +354,7 @@ public sealed class DirectVideo : DirectDrawingMovableBase
         ObjectDisposedException.ThrowIf(_videoDisposed, this);
         ArgumentNullException.ThrowIfNull(source);
         source.Open(_player);
+        _playbackRate = source.InitialRate ?? _playbackRate;
         _presenter.Update(); // Clear the prior source immediately on this engine thread.
         ForceRefresh();
         _player.Play();

@@ -44,6 +44,48 @@ references Video. Its own process cannot verify another application's native out
 a system-runtime probe is not proof that a published game is complete. Development
 setup no longer silently installs global VLC for this optional component.
 
+## GVID definitions
+
+A `.gvid` document contains named collections of clips. Core can read, validate
+and save the metadata without a decoder. Use `VideoSource.FromResource` in a
+desktop application that references Gondwana.Video. It snapshots the chosen
+clip. The drawing still owns placement, scaling, visibility and playback.
+
+```csharp
+using Gondwana.Video;
+using Gondwana.Video.GVID;
+
+var serializer = VideoDefinitionSerializer.Instance;
+var document = serializer.LoadDocument("movies.gvid");
+var collection = document.Definitions.Single(item => item.Key == "story");
+var intro = collection.Resources.Single(item => item.Key == "intro");
+var source = VideoSource.FromResource(intro, document.BaseDirectory!);
+video.Open(source); // Existing DirectVideo instance
+```
+
+Example document with a loose file relative to the document directory
+
+```json
+{
+  "Definitions": [
+    {
+      "Key": "story",
+      "Resources": [
+        { "Key": "intro", "SourceKind": "LooseFile", "FilePath": "clips/intro.mp4" }
+      ]
+    }
+  ]
+}
+```
+
+For `PackedAsset`, supply `AssetsFilePath` and `AssetEntryName`. Use
+`AssetTypes.Video` for media bytes and `AssetTypes.VideoDefinition` for
+metadata. The optional password callback receives the resolved archive path.
+For `Uri`, supply an absolute `SourceUri`. Volume defaults to 1 (when supported),
+playback speed to 1 and looping to false. Call `ValidateDocument` for diagnostics
+before playback. Save As rebases relative paths on a copy. Stream loads require
+a caller-supplied base directory to resolve local media.
+
 ## URI playback
 
 Create and control drawings on the engine/UI thread. The drawing owns its player,

@@ -59,5 +59,8 @@ public enum AssetTypes
     AudioDefinition = 10,
 
     /// <summary>Gondwana sprite collection definition (.gspr).</summary>
-    SpriteDefinition = 11
+    SpriteDefinition = 11,
+
+    /// <summary>Video definitions (.gvid). Encoded media uses <see cref="Video"/>.</summary>
+    VideoDefinition = 12
 }
