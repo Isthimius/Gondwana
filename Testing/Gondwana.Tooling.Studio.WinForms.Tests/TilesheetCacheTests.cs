@@ -326,6 +326,18 @@ public sealed class TilesheetCacheTests : IDisposable
     }
 
     [Fact]
+    public void SmallImageStampsDistinguishBytesEvenWithIdenticalMetadata()
+    {
+        string path = Path.Combine(_folder.FullName, "atlas.bmp");
+        File.WriteAllBytes(path, Pixels(Color.Red));
+        var before = AuthoringFileStamp.Read(path)!.Value;
+        File.WriteAllBytes(path, Pixels(Color.Blue));
+        var after = AuthoringFileStamp.Read(path)!.Value;
+        Assert.Equal(before.Length, after.Length);
+        Assert.NotEqual(before, before with { Digest = after.Digest });
+    }
+
+    [Fact]
     public void LooseSameStampReplacementAndInvalidationDuringDecodeRetireTheRightPixels()
     {
         string image = Path.Combine(_folder.FullName, "atlas.bmp");
