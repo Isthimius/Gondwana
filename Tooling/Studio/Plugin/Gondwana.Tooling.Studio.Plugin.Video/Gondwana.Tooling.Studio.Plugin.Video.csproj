@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\Gondwana.Tooling.Studio.WinForms\Gondwana.Tooling.Studio.WinForms.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Gondwana.Tooling.Studio.WinForms.Tests" />
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" PrivateAssets="all" />
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

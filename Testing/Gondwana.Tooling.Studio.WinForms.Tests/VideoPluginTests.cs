@@ -1,4 +1,5 @@
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Editing;
 using Gondwana.Tooling.Studio.Core.Extensibility;
 using Gondwana.Tooling.Studio.Plugin.Video;
 using Gondwana.Video.GVID;
@@ -7,6 +8,36 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed partial class CompositionTests
 {
+    [Fact]
+    public void UndoFirstVideoDefinitionRestoresAnEmptyTree() => RunSta(_ =>
+    {
+        var model = new VideoDefinitionDocument();
+        using var history = new EditHistory();
+        using var browser = new ClipBrowser(model, history);
+        browser.CreateControl();
+        browser.AddDefinition();
+        Assert.Single(model.Definitions);
+        history.Undo();
+        Assert.Empty(model.Definitions);
+        Assert.Null(browser.Selection);
+        Assert.False(history.IsDirty);
+        history.Redo();
+        Assert.Same(Assert.Single(model.Definitions), browser.Selection);
+    });
+
+    [Fact]
+    public void StandaloneVideoDoesNotStealNativeUndoOrRedoAccelerators() => RunSta(_ =>
+    {
+        using var window = new VideoWindow(null);
+        var edit = Assert.IsType<ToolStripMenuItem>(window.MainMenuStrip!.Items[1]);
+        var undo = Assert.IsType<ToolStripMenuItem>(edit.DropDownItems[0]);
+        var redo = Assert.IsType<ToolStripMenuItem>(edit.DropDownItems[1]);
+        Assert.Equal(Keys.None, undo.ShortcutKeys);
+        Assert.Equal(Keys.None, redo.ShortcutKeys);
+        Assert.False(undo.Enabled);
+        Assert.False(redo.Enabled);
+    });
+
     [Fact]
     public void VideoEditorSavesAndProtectsTheAcceptedFile() => RunSta(directory =>
     {

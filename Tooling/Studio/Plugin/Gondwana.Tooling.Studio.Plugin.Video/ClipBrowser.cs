@@ -84,7 +84,7 @@ internal sealed class ClipBrowser : UserControl
         return key;
     }
 
-    private void AddDefinition()
+    internal void AddDefinition()
     {
         var key = Unique("video", _model.Definitions.Select(item => item.Key));
         var definition = new VideoDefinition { Key = key };
@@ -153,7 +153,14 @@ internal sealed class ClipBrowser : UserControl
         {
             list.RemoveAt(index);
             node.Remove();
-            _tree.SelectedNode = parent ?? _tree.Nodes[Math.Max(0, index - 1)];
+            if (_tree.Nodes.Count == 0)
+            {
+                _tree.SelectedNode = null;
+                _remove.Enabled = false;
+                SelectionChanged?.Invoke();
+            }
+            else
+                _tree.SelectedNode = parent ?? _tree.Nodes[Math.Max(0, index - 1)];
         }
 
         if (adding)

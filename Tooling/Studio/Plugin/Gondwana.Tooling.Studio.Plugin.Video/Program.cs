@@ -1,3 +1,4 @@
+using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 
@@ -17,6 +18,7 @@ internal static class Program
 internal sealed class VideoWindow : Form
 {
     private const string Filter = "Gondwana video (*.gvid)|*.gvid";
+    private readonly UndoRedoMenu _undoRedo;
     private StudioDocument _document = null!;
 
     internal VideoWindow(string? path)
@@ -25,9 +27,10 @@ internal sealed class VideoWindow : Form
         Height = 720;
         var menu = new MenuStrip();
         var file = new ToolStripMenuItem("File");
-        var edit = new ToolStripMenuItem("Edit");
+        _undoRedo = new(() => _document?.History, () => _document?.CommitEdits() == true);
+        Disposed += (_, _) => _undoRedo.Dispose();
         menu.Items.Add(file);
-        menu.Items.Add(edit);
+        menu.Items.Add(_undoRedo.Menu);
         file.DropDownItems.Add(new ToolStripMenuItem("New", null, (_, _) => Open(null), Keys.Control | Keys.N));
         file.DropDownItems.Add(new ToolStripMenuItem("Open…", null, (_, _) =>
         {
@@ -38,16 +41,6 @@ internal sealed class VideoWindow : Form
         }, Keys.Control | Keys.O));
         file.DropDownItems.Add(new ToolStripMenuItem("Save", null, (_, _) => Save(false), Keys.Control | Keys.S));
         file.DropDownItems.Add("Save As…", null, (_, _) => Save(true));
-        edit.DropDownItems.Add(new ToolStripMenuItem("Undo", null, (_, _) =>
-        {
-            if (_document.CommitEdits() && _document.History!.CanUndo)
-                _document.History.Undo();
-        }, Keys.Control | Keys.Z));
-        edit.DropDownItems.Add(new ToolStripMenuItem("Redo", null, (_, _) =>
-        {
-            if (_document.CommitEdits() && _document.History!.CanRedo)
-                _document.History.Redo();
-        }, Keys.Control | Keys.Y));
         menu.Items.Add("Show all panes", null, (_, _) => _document.ShowAllPanes());
         MainMenuStrip = menu;
         Controls.Add(menu);
@@ -59,6 +52,9 @@ internal sealed class VideoWindow : Form
 
         FormClosing += (_, args) => args.Cancel = !CanClose();
     }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
+        _undoRedo?.TryShortcut(this, keyData) == true || base.ProcessCmdKey(ref msg, keyData);
 
     private bool CanClose()
     {
@@ -87,6 +83,7 @@ internal sealed class VideoWindow : Form
             var next = editor.Open(Environment.CurrentDirectory, path is null ? null : Path.GetFullPath(path));
             _document?.Dispose();
             _document = next;
+            _undoRedo.Refresh();
             Controls.Add(next.Editor);
             next.Editor.BringToFront();
             next.History!.Changed += (_, _) => UpdateCaption();

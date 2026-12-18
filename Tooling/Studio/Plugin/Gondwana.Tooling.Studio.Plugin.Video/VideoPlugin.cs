@@ -2,6 +2,7 @@ using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Tooling.Studio.WinForms.Extensibility;
@@ -162,6 +163,8 @@ public sealed class VideoPlugin : IStudioDocumentPlugin
                 document.NotifyChanged();
             }
 
+            var shortcuts = UndoRedoMenu.Route(workspace, () => document.History, document.CommitEdits);
+            workspace.Disposed += (_, _) => shortcuts.Dispose();
             clips.SelectionChanged += SelectionChanged;
             properties.PropertyValueChanged += (_, change) =>
             {
