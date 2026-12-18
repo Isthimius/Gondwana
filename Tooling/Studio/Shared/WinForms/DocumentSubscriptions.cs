@@ -31,9 +31,9 @@ internal sealed class DocumentSubscriptions : IDisposable
             .ToDictionary(pair => pair.Key, pair => pair.Value, DocumentSourceDependencies.Comparer);
 
     // A selection with an unchanged source signature must not cancel an in-flight registration read.
-    internal void Changed(SynchronizationContext ui, Func<string>? signature, Action refresh)
+    internal void Changed(SynchronizationContext ui, Func<string>? signature, Action refresh, bool reuseStalePreview = false)
     {
-        bool Current() => SourceInventory.IsCurrent(_registeredSignature, signature, Conflict.IsStale, PreviewStale);
+        bool Current() => SourceInventory.IsCurrent(_registeredSignature, signature, Conflict.IsStale, PreviewStale && !reuseStalePreview);
 
         if (_disposed || Current())
             return;
@@ -66,6 +66,9 @@ internal sealed class DocumentSubscriptions : IDisposable
         _monitorProblem = null;
         _monitoring = monitor is not null;
         Dependencies = inventory.Versions;
+
+        if (inventory.Complete && Dependencies.Count == 0)
+            PreviewStale = false;
 
         // A fresh watcher starts at the accepted bytes and cannot report a recovery that already occurred.
         if (primaryReverted)
