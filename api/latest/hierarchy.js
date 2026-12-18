@@ -404,6 +404,10 @@ var hierarchy =
       [ "Gondwana.WinForms.Rendering.WinFormBitmapRenderSurfaceControl", "classGondwana_1_1WinForms_1_1Rendering_1_1WinFormBitmapRenderSurfaceControl.html", null ],
       [ "Gondwana.WinForms.Rendering.WinFormGpuRenderSurfaceControl", "classGondwana_1_1WinForms_1_1Rendering_1_1WinFormGpuRenderSurfaceControl.html", null ]
     ] ],
+    [ "Gondwana.Video.GVID.VideoDefinition", "classGondwana_1_1Video_1_1GVID_1_1VideoDefinition.html", null ],
+    [ "Gondwana.Video.GVID.VideoDefinitionDocument", "classGondwana_1_1Video_1_1GVID_1_1VideoDefinitionDocument.html", null ],
+    [ "Gondwana.Video.GVID.VideoDefinitionSerializer", "classGondwana_1_1Video_1_1GVID_1_1VideoDefinitionSerializer.html", null ],
+    [ "Gondwana.Video.GVID.VideoResourceDefinition", "classGondwana_1_1Video_1_1GVID_1_1VideoResourceDefinition.html", null ],
     [ "Gondwana.Video.VideoSource", "classGondwana_1_1Video_1_1VideoSource.html", null ],
     [ "Gondwana.Rendering.Views.View", "classGondwana_1_1Rendering_1_1Views_1_1View.html", null ],
     [ "Gondwana.Rendering.Views.ViewManager", "classGondwana_1_1Rendering_1_1Views_1_1ViewManager.html", null ],

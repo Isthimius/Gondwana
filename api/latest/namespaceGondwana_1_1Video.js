@@ -1,10 +1,11 @@
 var namespaceGondwana_1_1Video =
 [
+    [ "GVID", "namespaceGondwana_1_1Video_1_1GVID.html", "namespaceGondwana_1_1Video_1_1GVID" ],
     [ "Widgets", "namespaceGondwana_1_1Video_1_1Widgets.html", "namespaceGondwana_1_1Video_1_1Widgets" ],
     [ "IVideoPlayer", "interfaceGondwana_1_1Video_1_1IVideoPlayer.html", "interfaceGondwana_1_1Video_1_1IVideoPlayer" ],
     [ "VideoFramePresenter", "classGondwana_1_1Video_1_1VideoFramePresenter.html", "classGondwana_1_1Video_1_1VideoFramePresenter" ],
     [ "VideoFrameReadyEventArgs", "classGondwana_1_1Video_1_1VideoFrameReadyEventArgs.html", "classGondwana_1_1Video_1_1VideoFrameReadyEventArgs" ],
-    [ "VideoSource", "classGondwana_1_1Video_1_1VideoSource.html", null ],
+    [ "VideoSource", "classGondwana_1_1Video_1_1VideoSource.html", "classGondwana_1_1Video_1_1VideoSource" ],
     [ "VideoStateChangedEventArgs", "classGondwana_1_1Video_1_1VideoStateChangedEventArgs.html", "classGondwana_1_1Video_1_1VideoStateChangedEventArgs" ],
     [ "VlcVideoPlayer", "classGondwana_1_1Video_1_1VlcVideoPlayer.html", "classGondwana_1_1Video_1_1VlcVideoPlayer" ],
     [ "VideoMetadataStatus", "namespaceGondwana_1_1Video.html#ab4fee478b3a0b01f9e591f7883c003f4", [
