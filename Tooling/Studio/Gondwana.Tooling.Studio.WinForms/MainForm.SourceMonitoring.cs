@@ -16,6 +16,7 @@ public sealed partial class MainForm
         AssetLocation Owner,
         AssetLocation? Primary,
         (AssetLocation Location, byte[] Bytes)[] Roots,
+        AssetLocation[] PreviewSources,
         bool ArchiveOwner,
         bool Complete,
         long Generation,
@@ -114,6 +115,7 @@ public sealed partial class MainForm
             owner,
             primary,
             roots,
+            model.PreviewSources,
             model.Kind == "asset",
             complete,
             model.SourceGeneration,
@@ -135,7 +137,7 @@ public sealed partial class MainForm
     {
         var inventory = SourceInventory.Read(() => captured.Owner, () => captured.Roots, captured.ArchiveOwner,
             path => captured.Credentials.GetValueOrDefault(path), captured.Previous,
-            captured.RefreshedPreviews, captured.Complete, token);
+            captured.RefreshedPreviews, captured.Complete, token, captured.PreviewSources);
         var watchable = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
 
         foreach (var dependency in inventory.Versions.Keys)

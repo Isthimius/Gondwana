@@ -23,7 +23,8 @@ internal sealed record SourceInventory(bool Complete, Dictionary<AssetLocation, 
         IReadOnlyDictionary<AssetLocation, DocumentSourceVersion> previous,
         IReadOnlyDictionary<AssetLocation, DocumentSourceVersion>? refreshed = null,
         bool complete = true,
-        CancellationToken token = default)
+        CancellationToken token = default,
+        IReadOnlyList<AssetLocation>? previewSources = null)
     {
         token.ThrowIfCancellationRequested();
         var comparer = DocumentSourceDependencies.Comparer;
@@ -34,8 +35,17 @@ internal sealed record SourceInventory(bool Complete, Dictionary<AssetLocation, 
         {
             if (complete)
             {
+                var document = owner();
+
+                // Plugins declare leaf inputs directly. Never parse a plugin file as a native definition.
+                if (previewSources is { Count: > 0 })
+                {
+                    observed.UnionWith(previewSources);
+                    observed.Remove(document);
+                }
+
                 foreach (var _ in DocumentSourceDependencies.Discover(
-                             owner(), roots(), archive, password, discovered, observed))
+                             document, roots(), archive, password, discovered, observed))
                     token.ThrowIfCancellationRequested();
             }
         }

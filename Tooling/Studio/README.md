@@ -143,6 +143,11 @@ take effect after restarting Studio. Bundled plugins may be disabled but are
 maintained by the Studio distribution. For package conventions and deployment,
 see [Studio Plugin Packages](../../docs/wiki/Studio-Plugin-Packages.md).
 
+Document editor plugins can register loose-file formats and
+[monitor preview inputs](../../docs/wiki/Studio-Plugin-Packages.md#document-editors-and-preview-files)
+through Studio's existing source monitor. A changed media file can be
+reloaded without discarding edits to the document that references it.
+
 ## Workspace preferences
 
 Studio and the standalone editors retain independent per-user dock layouts.
