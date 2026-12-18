@@ -118,7 +118,7 @@ public sealed class UndoRedoMenu : IDisposable
                 _pendingSource.PendingEditsChanged += Changed;
         }
 
-        var focus = ClassifyFocus(MenuFocus());
+        var focus = ClassifyFocus(MenuFocus(), out _);
         bool pending = editor?.HasPendingEdits == true;
         var undoTarget = UndoRedoPolicy.Target(current, false, false, focus, pending);
         var redoTarget = UndoRedoPolicy.Target(current, true, false, focus, pending);
@@ -141,9 +141,42 @@ public sealed class UndoRedoMenu : IDisposable
             return;
 
         var editor = _pendingEditor?.Invoke();
-        var target = UndoRedoPolicy.Target(history, redo, false, ClassifyFocus(MenuFocus()), editor?.HasPendingEdits == true);
-        UndoRedoPolicy.Execute(history, redo, target, _commit, editor, _history);
+        var focus = ClassifyFocus(MenuFocus(), out var grid);
+        var target = UndoRedoPolicy.Target(history, redo, false, focus, editor?.HasPendingEdits == true);
+        Func<bool> commit = target == UndoTarget.Property && grid is not null
+            ? () => CommitProperty(grid, history)
+            : _commit;
+        UndoRedoPolicy.Execute(history, redo, target, commit, editor, _history);
         Refresh();
+    }
+
+    // A modified textbox can still commit the original value. In that case a focus or
+    // validation handler may create the only history entry, which is not ours to undo.
+    private bool CommitProperty(PropertyGrid grid, EditHistory history)
+    {
+        var before = history.Revision;
+        long? propertyRevision = null;
+        void Committed(object? sender, PropertyValueChangedEventArgs args) => propertyRevision ??= history.Revision;
+
+        grid.PropertyValueChanged += Committed;
+
+        try
+        {
+            if (!_commit())
+                return false;
+
+            if (propertyRevision == history.Revision)
+                return true;
+
+            if (history.Revision != before)
+                System.Diagnostics.Trace.TraceWarning("Skipped pending Undo because history changed outside the property edit.");
+
+            return false;
+        }
+        finally
+        {
+            grid.PropertyValueChanged -= Committed;
+        }
     }
 
     private void Changed(object? sender, EventArgs e) => Refresh();
@@ -180,7 +213,7 @@ public sealed class UndoRedoMenu : IDisposable
 
         // The message filter has the native key recipient. Host overrides can only inspect current focus.
         var focus = target ?? FocusedControl(owner.FindForm() as Control ?? owner);
-        var route = UndoRedoPolicy.Target(history, redo, true, ClassifyFocus(focus), pendingEditor?.HasPendingEdits == true);
+        var route = UndoRedoPolicy.Target(history, redo, true, ClassifyFocus(focus, out _), pendingEditor?.HasPendingEdits == true);
 
         if (route == UndoTarget.Native)
             return false;
@@ -201,15 +234,20 @@ public sealed class UndoRedoMenu : IDisposable
         return focus;
     }
 
-    private static EditFocus ClassifyFocus(Control? focus)
+    private static EditFocus ClassifyFocus(Control? focus, out PropertyGrid? propertyGrid)
     {
+        propertyGrid = null;
+
         if (focus is TextBoxBase { ReadOnly: false } text)
         {
             // A PropertyGrid hosts a TextBox even when the selected value is not being edited.
             for (var parent = focus.Parent; parent is not null; parent = parent.Parent)
             {
-                if (parent is PropertyGrid)
+                if (parent is PropertyGrid grid)
+                {
+                    propertyGrid = grid;
                     return text.Modified ? EditFocus.PropertyText : EditFocus.Navigation;
+                }
             }
 
             return text.CanUndo ? EditFocus.Text : EditFocus.TextWithoutUndo;

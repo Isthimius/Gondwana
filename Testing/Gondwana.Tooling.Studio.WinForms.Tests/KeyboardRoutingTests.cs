@@ -312,6 +312,56 @@ public sealed partial class CompositionTests
         history.MarkSaved();
     });
 
+    [Theory]
+    [InlineData("sound")]
+    [InlineData("track")]
+    public void PendingPropertyUndoCannotReverseAValidationRename(string typed) => RunSta(root =>
+    {
+        using var studio = Host(root);
+        var tab = studio.NewDocument("gsnd");
+        var editor = Assert.IsType<AudioEditorControl>(tab.Document.Editor);
+        var document = editor.Document;
+        var resource = document.AddUri("sound", "https://example.test/sound.ogg");
+        Application.DoEvents();
+        Assert.Single(Descendants(editor).OfType<ListView>()).Items[0].Selected = true;
+        Assert.True(editor.ShowPane("Properties"));
+        document.History.ResetSaved();
+        Application.DoEvents();
+        var grid = Assert.Single(Descendants(editor).OfType<PropertyGrid>());
+        grid.SelectedGridItem = GridItems(grid).Single(item => item.PropertyDescriptor?.Name == "Key");
+        grid.Focus();
+        var input = Assert.Single(Descendants(grid).OfType<TextBox>(), text => text.Visible);
+        Assert.True(input.Focus());
+        Assert.Equal("sound", input.Text);
+        input.SelectAll();
+        ReplaceText(input.Handle, 0xC2, 1, typed);
+        Assert.True(input.Modified);
+        var edit = studio.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "&Edit");
+        edit.ShowDropDown();
+        Application.DoEvents();
+        var undo = edit.DropDownItems[0];
+        Assert.True(undo.Enabled);
+        Assert.Contains("pending edit", undo.Text);
+        Assert.False(document.History.CanUndo);
+        bool renamed = false;
+        grid.Validating += (_, _) =>
+        {
+            if (renamed)
+                return;
+
+            renamed = true;
+            document.RenameDefinition("observer");
+        };
+        undo.PerformClick();
+        edit.HideDropDown();
+        Application.DoEvents();
+        Assert.True(renamed);
+        Assert.Equal(typed, resource.Key);
+        Assert.Equal("observer", document.Definition.Key);
+        Assert.False(document.History.CanRedo);
+        Assert.Equal("Rename audio definition", document.History.UndoDescription);
+    });
+
     private static IEnumerable<GridItem> GridItems(PropertyGrid grid)
     {
         var root = grid.SelectedGridItem;
