@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-19T07:39:37+00:00",
+  "collected_at": "2026-12-19T08:39:48+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -7117,27 +7117,27 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 50459930637,
+        "id": 50461056384,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-19T07:28:26Z",
-        "updated_at": "2026-12-19T07:29:21Z",
-        "sha": "d90ca49eb5c3",
-        "duration_seconds": 55,
+        "created_at": "2026-12-19T07:40:57Z",
+        "updated_at": "2026-12-19T07:41:53Z",
+        "sha": "35b10cae3fbd",
+        "duration_seconds": 56,
         "status": "passed",
         "jobs": [
           {
-            "id": 155696970196,
+            "id": 155700514311,
             "name": "build",
             "status": "passed",
-            "check_id": 155696970196,
+            "check_id": 155700514311,
             "duration_seconds": 19,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 3
+                "duration_seconds": 1
               },
               {
                 "name": "Checkout",
@@ -7149,13 +7149,13 @@
                 "name": "Upload artifact",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 6
+                "duration_seconds": 9
               },
               {
                 "name": "Post Checkout",
                 "number": 6,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               },
               {
                 "name": "Complete job",
@@ -7166,10 +7166,37 @@
             ]
           },
           {
-            "id": 155697094997,
+            "id": 155700639745,
+            "name": "deploy",
+            "status": "passed",
+            "check_id": 155700639745,
+            "duration_seconds": 20,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Deploy to GitHub Pages",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 16
+              },
+              {
+                "name": "Complete job",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 155700639786,
             "name": "report-build-status",
             "status": "passed",
-            "check_id": 155697094997,
+            "check_id": 155700639786,
             "duration_seconds": 4,
             "steps": [
               {
@@ -7191,40 +7218,13 @@
                 "duration_seconds": 0
               }
             ]
-          },
-          {
-            "id": 155697095022,
-            "name": "deploy",
-            "status": "passed",
-            "check_id": 155697095022,
-            "duration_seconds": 17,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Deploy to GitHub Pages",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 14
-              },
-              {
-                "name": "Complete job",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
           }
         ],
         "jobs_complete": true,
         "diagnostics": {
           "jobs": [
             {
-              "id": 155696970196,
+              "id": 155700514311,
               "annotations_complete": true,
               "warning_annotations": 1,
               "failure_annotations": 0,
@@ -7249,7 +7249,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 155697094997,
+              "id": 155700639745,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -7261,7 +7261,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 155697095022,
+              "id": 155700639786,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -7290,13 +7290,13 @@
         }
       },
       "last_success": {
-        "id": 50459930637,
+        "id": 50461056384,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-19T07:28:26Z",
-        "updated_at": "2026-12-19T07:29:21Z",
-        "sha": "d90ca49eb5c3",
-        "duration_seconds": 55
+        "created_at": "2026-12-19T07:40:57Z",
+        "updated_at": "2026-12-19T07:41:53Z",
+        "sha": "35b10cae3fbd",
+        "duration_seconds": 56
       },
       "active": [],
       "active_count": 0,
@@ -7424,7 +7424,7 @@
         {
           "date": "2026-12-10",
           "status": "warning",
-          "count": 10,
+          "count": 8,
           "partial": true
         },
         {
@@ -7478,11 +7478,20 @@
         {
           "date": "2026-12-19",
           "status": "warning",
-          "count": 18,
+          "count": 20,
           "partial": false
         }
       ],
       "recent_failures": [
+        {
+          "id": 50461056062,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-19T07:40:56Z",
+          "updated_at": "2026-12-19T07:40:59Z",
+          "sha": "35b10cae3fbd",
+          "duration_seconds": 3
+        },
         {
           "id": 50459930598,
           "attempt": 1,
@@ -7500,15 +7509,6 @@
           "updated_at": "2026-12-19T06:41:52Z",
           "sha": "84b757f0f157",
           "duration_seconds": 3
-        },
-        {
-          "id": 50450218483,
-          "attempt": 1,
-          "event": "dynamic",
-          "created_at": "2026-12-19T05:41:43Z",
-          "updated_at": "2026-12-19T05:41:45Z",
-          "sha": "2961f09f7f50",
-          "duration_seconds": 2
         }
       ]
     },
@@ -12255,16 +12255,16 @@
       "stream": "pages",
       "kind": "annotations",
       "first_seen": "2026-12-08T22:39:41+00:00",
-      "occurrences": 254,
-      "last_seen": "2026-12-19T07:39:37+00:00",
+      "occurrences": 255,
+      "last_seen": "2026-12-19T08:39:48+00:00",
       "state": "open",
       "label": "GitHub Pages deployment — warning annotations",
-      "evidence": "50459930637:1",
+      "evidence": "50461056384:1",
       "run": {
-        "id": 50459930637,
+        "id": 50461056384,
         "attempt": 1
       },
-      "run_created_at": "2026-12-19T07:28:26Z",
+      "run_created_at": "2026-12-19T07:40:57Z",
       "count": 1,
       "resolved_at": null,
       "recovery_run": null,
