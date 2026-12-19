@@ -68,9 +68,12 @@ public sealed class GodotActorImportTests : IDisposable
               _data = {&"flash": SubResource("effect")}
               [node name="Root" type="Node2D"]
               [node name="Art" type="AnimatedSprite2D" parent="."]
+              unique_name_in_owner = true
               sprite_frames = SubResource("clips")
               animation = &"run"
               autoplay = "run"
+              [node name="Other" type="Node2D" parent="."]
+              unique_name_in_owner = true
               [node name="Effects" type="AnimationPlayer" parent="."]
               libraries = {&"": SubResource("lib")}
               autoplay = "flash"
@@ -86,6 +89,9 @@ public sealed class GodotActorImportTests : IDisposable
     [InlineData(4, "value", "Art:position")]
     [InlineData(4, "audio", "Sound")]
     [InlineData(4, "value", "Other:frame")]
+    [InlineData(4, "value", "../Other:frame")]
+    [InlineData(4, "value", "%Other:frame")]
+    [InlineData(4, "value", "/root/Other:frame")]
     public void AuxiliaryPlayerKeepsSpriteFramesAndReportsOmittedTrack(int version, string type, string path)
     {
         var request = MixedActor(version, type, path);
@@ -109,6 +115,7 @@ public sealed class GodotActorImportTests : IDisposable
     [InlineData(3, "value", "Art:frame")]
     [InlineData(3, "value", "Art:playing")]
     [InlineData(4, "value", "Art:frame")]
+    [InlineData(4, "value", "%Art:frame")]
     [InlineData(4, "value", "Art:animation")]
     [InlineData(4, "bezier", "Art:speed_scale")]
     [InlineData(4, "value", "Art:sprite_frames")]

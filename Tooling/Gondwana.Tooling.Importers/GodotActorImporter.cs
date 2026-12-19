@@ -98,7 +98,7 @@ internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOn
                 {
                     string property = path[(separator + 1)..].Split(':')[0];
                     if (property is "frame" or "frame_progress" or "animation" or "playing" or "speed_scale" or "frames" or "sprite_frames" &&
-                        JoinNode(JoinNode(playerPath, root), path[..separator]) == spritePath)
+                        AuxiliaryTarget(playerPath, root, path[..separator]) == spritePath)
                         throw new InvalidDataException($"AnimationPlayer clip '{name}' controls '{path}' on the animated sprite. " +
                             "Bake playback into SpriteFrames or disable the conflicting track before importing.");
                 }
@@ -107,6 +107,46 @@ internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOn
                     $"Imported SpriteFrames without AnimationPlayer clip '{name}' {type} track '{path}'.");
             }
         }
+    }
+
+    // Auxiliary tracks can point outside the imported actor. Do not relax JoinNode for imported tracks.
+    private string? AuxiliaryTarget(string playerPath, string root, string target)
+    {
+        if (root.StartsWith('/') || target.StartsWith('/'))
+            return null;
+
+        var parts = playerPath.Split('/', StringSplitOptions.RemoveEmptyEntries).ToList();
+        foreach (string part in root.Split('/').Concat(target.Split('/')))
+        {
+            if (part is "" or ".")
+                continue;
+
+            if (part == "..")
+            {
+                if (parts.Count == 0)
+                    return null;
+
+                parts.RemoveAt(parts.Count - 1);
+            }
+            else if (part.StartsWith('%'))
+            {
+                // A scene-unique name resolves from the owner, independent of the current parent.
+                var matches = _nodes.Where(pair => Get(pair.Value.Properties, "unique_name_in_owner", "false") == "true" &&
+                    Name(Get(pair.Value.Attributes, "name")) == part[1..]).ToArray();
+
+                if (matches.Length == 0)
+                    return null;
+
+                if (matches.Length > 1)
+                    throw new InvalidDataException($"Ambiguous scene-unique name '{part}' in AnimationPlayer target.");
+
+                parts = matches[0].Key.Split('/', StringSplitOptions.RemoveEmptyEntries).ToList();
+            }
+            else
+                parts.Add(part);
+        }
+
+        return string.Join('/', parts);
     }
 
     private SpriteDefinition ImportPlayer(string playerPath, GodotResourceSection player, GodotResourceSection? tree, CancellationToken token)
