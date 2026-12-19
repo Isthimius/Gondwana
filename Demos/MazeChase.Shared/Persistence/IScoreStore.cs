@@ -10,7 +10,7 @@ internal sealed class FileScores : IScoreStore
 {
     private readonly string _path = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Gondwana", "NectarRun", "scores.json");
+        "Gondwana", "MazeChase", "scores.json");
 
     public string? Read() => File.Exists(_path) ? File.ReadAllText(_path) : null;
 
