@@ -2,6 +2,8 @@
 
 Clear 240 dots and four power dots. Dodge four ghosts, turn the tables while they flash blue, and catch a wandering fruit before it disappears. Two players can trade turns on the same keyboard. Each player keeps a separate maze, level, score, life count and next award.
 
+<img src="docs/title.png" width="48%" alt="Maze Chase title screen with one and two player selections" /> <img src="docs/game.png" width="48%" alt="The imported maze in a two-player game with separate scores" />
+
 ## Run from the repository root
 
 Use the repository's .NET 10 SDK. The browser build also uses the WebAssembly tools workload.
@@ -76,7 +78,7 @@ The source was the supplied Godot 4.5 archive described in [ASSET-CREDITS.md](AS
 
 ## Code tour and verification
 
-[Host](Host/) connects the engine simulation event, splash, keyboard and gamepads to the shared game. [Content](Content/) loads native definitions from a buffered GAF. [Gameplay](Gameplay/) advances movement in 1/120-second steps and uses a shared shortest-path map, seeded randomness, Gondwana collision groups, profile masks and AABBs. [Presentation](Presentation/) updates the scene sprites and draws the menu and HUD in view coordinates. [Persistence](Persistence/) keeps high scores independent of the archive. WinForms uses the engine's NAudio backend, Blazor the browser backend, and Avalonia a small SDL audio backend implementing Gondwana's playback interfaces.
+[Host](Host/) connects the engine simulation event, splash, keyboard and gamepads to the shared game. [Content](Content/) loads native definitions from a buffered GAF. [Gameplay](Gameplay/) advances movement in 1/120-second steps and uses a shared shortest-path map, seeded randomness, Gondwana collision groups, profile masks and AABBs. [Presentation](Presentation/) updates the scene sprites and draws the menu and HUD in view coordinates. [Persistence](Persistence/) keeps high scores independent of the archive. Both desktop hosts use one SDL output device through Gondwana's playback interfaces. Blazor uses the engine's browser audio backend.
 
 The [demo tests](../../Testing/MazeChase.Tests/) cover player sessions, awards, movement, fruit, power-ups, storage, native references and runtime timing after a packed edit. On Windows, run the Studio save test with the following command.
 
@@ -84,4 +86,4 @@ The [demo tests](../../Testing/MazeChase.Tests/) cover player sessions, awards, 
 dotnet test Testing/Gondwana.Tooling.Studio.WinForms.Tests -c Release --filter FullyQualifiedName~MazeChasePacked
 ```
 
-The test uses a temporary copy. The scheduled demo job also compares the source bytes against each published archive.
+The test edits a tilesheet setting, a template nudge, the player placement, a sound volume and a frame duration in a temporary copy. It saves each document using Studio and checks all five values after reloading the archive. The scheduled demo job compares the source bytes against each published archive.
