@@ -21,7 +21,7 @@ internal sealed class GameWindow : Window
         Deactivated += (_, _) => _host?.Runtime.LostFocus();
 
         _renderSurface.HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch;
-        _renderSurface.VerticalAlignment   = global::Avalonia.Layout.VerticalAlignment.Stretch;
+        _renderSurface.VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Stretch;
 
         Content = _renderSurface;
     }
