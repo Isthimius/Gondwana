@@ -48,7 +48,15 @@ internal sealed class MazeRuntime(RenderSurfaceHostBase surface, IScoreStore sco
             _commands.Enqueue(key);
     }
 
-    internal void LostFocus() => _commands.Enqueue(Blur);
+    internal void LostFocus(bool stopPowerSoundImmediately = false)
+    {
+        _commands.Enqueue(Blur);
+
+        // Browser callbacks run on the game thread, but a hidden tab may never get
+        // another frame to process Blur. Desktop audio stays on the engine thread.
+        if (stopPowerSoundImmediately)
+            _content?.SetPowerSound(false);
+    }
 
     internal Scene Open()
     {
