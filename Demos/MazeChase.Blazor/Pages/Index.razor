@@ -1,0 +1,19 @@
+@page "/"
+@page "/index.html"
+@using Microsoft.Extensions.Logging
+@inject ILogger<Index> Logger
+
+<PageTitle>Maze Chase</PageTitle>
+
+<div class="game-container">
+    <GameRenderSurface/>
+</div>
+
+@code {
+
+    protected override void OnInitialized()
+    {
+        Logger.LogInformation("Game page initialized");
+    }
+
+}
