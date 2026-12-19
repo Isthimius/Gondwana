@@ -1,55 +1,22 @@
-Gondwana uses GitHub Actions and repository-level configuration to automate project maintenance, validation, documentation, synchronization, mirroring, and releases.
+Start with the event that prompted your question. A passing CI run confirms that the code compiled and the selected tests passed. **Package binaries** checks whether the Windows bundle contains the expected applications, assets, and runtimes.
 
-The main automation covers:
-
-- validating PR builds/tests separately from scheduled and release packaging
-- maintaining root and per-project changelogs
-- publishing development and release API documentation
-- synchronizing the GitHub Wiki with `docs/wiki`
-- labeling pull requests
-- formatting pull request titles and descriptions
-- mirroring the repository to secondary Git hosts
-- creating GitHub Releases
-- publishing packages to NuGet.org and GitHub Packages
-
-Most of the automation lives under:
-
-```text
-.github/
-├── labeler.yml
-├── release.yml
-├── ci-paths.yml
-└── workflows/
-    ├── changelog-weekly.yml
-    ├── ci-master.yml
-    ├── docs.yml
-    ├── format-pr-title.yml
-    ├── labeler.yml
-    ├── mirror-gitlab.yml
-    ├── mirror-sourceforge.yml
-    ├── mirror_bitbucket.yml
-    ├── mirror_codeberg.yml
-    ├── package-binaries.yml
-    ├── release.yml
-    ├── wiki-reconcile-weekly.yml
-    └── wiki-sync.yml
-```
-
-Files under `.github/workflows/` are **GitHub Actions workflows**: they define things GitHub actually runs.
-
-Files such as `.github/labeler.yml`, `.github/release.yml`, and `.github/ci-paths.yml` are **configuration files** consumed by workflows or by GitHub itself.
+The [workflow directory](https://github.com/Isthimius/Gondwana/tree/master/.github/workflows) contains the jobs GitHub runs. Three files one level above it control [CI suite selection](https://github.com/Isthimius/Gondwana/blob/master/.github/ci-paths.yml), [PR labels](https://github.com/Isthimius/Gondwana/blob/master/.github/labeler.yml), and [generated release-note categories](https://github.com/Isthimius/Gondwana/blob/master/.github/release.yml). The [workflow index](#workflow-index) links each task to its source.
 
 ---
 
 ## Contents
 
 - [Workflow overview](#workflow-overview)
+- [Scheduled runs](#scheduled-runs)
 - [CI — ci-master.yml](#ci--ci-masteryml)
 - [Package validation — package-binaries.yml](#package-validation--package-binariesyml)
 - [Changelog maintenance — changelog-weekly.yml](#changelog-maintenance--changelog-weeklyyml)
 - [Wiki synchronization — wiki-sync.yml](#wiki-synchronization--wiki-syncyml)
 - [Weekly Wiki reconciliation — wiki-reconcile-weekly.yml](#weekly-wiki-reconciliation--wiki-reconcile-weeklyyml)
 - [API documentation — docs.yml](#api-documentation--docsyml)
+- [PlantUML Wiki diagrams](#plantuml-wiki-diagrams)
+- [Project portal](#project-portal)
+- [Repository health](#repository-health)
 - [PR labels — labeler.yml](#pr-labels--labeleryml)
 - [PR title and description formatting](#pr-title-and-description-formatting)
 - [Repository mirrors](#repository-mirrors)
@@ -59,79 +26,36 @@ Files such as `.github/labeler.yml`, `.github/release.yml`, and `.github/ci-path
 - [Where configuration ends and GitHub begins](#where-configuration-ends-and-github-begins)
 - [Modifying a workflow](#modifying-a-workflow)
 - [Troubleshooting](#troubleshooting)
-- [Mental model](#mental-model)
+- [Workflow index](#workflow-index)
 
 ---
 
 # Workflow overview
 
-At a high level, Gondwana's repository automation looks like this:
+For a PR targeting `master`, GitHub evaluates each workflow independently. A single change can select several checks. For example, changing the bundle validator selects both CI and packaging. Editing only a Wiki article skips both.
 
 ```mermaid
 flowchart TD
-    PR[Pull Request] --> LABEL[Label PR]
-    PR --> FORMAT[Normalize PR metadata]
-    PR --> CI[Format + Build + Selective Tests]
-
-    MASTER[Push to master] --> CI
-    MASTER --> DOCS[Development API docs when relevant]
-    MASTER --> MIRRORS[Repository mirrors]
-    MASTER --> WIKIPUB[Publish docs/wiki changes to Wiki]
-
-    WIKIEDIT[Edit GitHub Wiki] --> GOLLUM[gollum event]
-    GOLLUM --> WIKIIMPORT[Import through automation/wiki-sync PR]
-    WIKIIMPORT --> MASTER
-
-    CHGWEEKLY[Monday 03:00 UTC] --> CHG[Refresh Unreleased changelogs]
-    CHG --> MASTER
-
-    WIKIWEEKLY[Monday 04:17 UTC] --> RECONCILE[Reconcile Wiki and docs/wiki drift]
-
-    NIGHTLY[Daily 2:15 AM Eastern] --> FULLCI[Full CI integration suite]
-    DAILY[Daily 12:30 PM Eastern] --> PKG[Validate NuGet packages + Windows binary bundle]
-
-    TAG[Push v* tag] --> RELEASE[Release preflight]
-    TAG --> MIRRORS
-    RELEASE --> VALIDATE[Run full CI for the tag]
-    VALIDATE --> SHARED[Run package-binaries.yml for tagged commit]
-    SHARED --> PUB[Publish validated release artifacts]
-    PUB --> GHREL[GitHub Release]
-    PUB --> NUGET[NuGet.org]
-    PUB --> GHPKG[GitHub Packages]
-    PUB --> STABLEAPI[/api/vX.Y.Z/ + /api/]
-
-    DOCS --> DEVAPI[/api/latest/]
+    PR["Pull request to master"] --> META["Label and format PR"]
+    PR --> FILES["Changed paths"]
+    FILES -->|Code or build inputs| CI["Build and selected tests"]
+    FILES -->|Packaging workflow or scripts| PKG["Validate bundle and create ZIP"]
+    FILES -->|Portal or health inputs| SITE["Validate affected site"]
 ```
 
-The workflows answer different questions.
+A branch push can also regenerate [PlantUML diagrams](#plantuml-wiki-diagrams) before the PR merges. On `master`, matching changes publish the Wiki, development API docs, portal, or health dashboard. The mirrors follow `master` and tags. A [release tag](#release-flow) starts its own full validation and publication sequence.
 
-**CI answers:**
+## Scheduled runs
 
-> Does the current code satisfy its formatting, build, and test checks?
+| Workflow | Scheduled time | What to expect |
+|---|---|---|
+| [Package binaries](#package-validation--package-binariesyml) | Daily at **12:30 AM Eastern** | Build packages and validate the Windows ZIP layout without uploading release artifacts |
+| [CI](#ci--ci-masteryml) | Daily at **2:15 AM Eastern** | Run all integration suites regardless of changed paths |
+| [Repository health](#repository-health) | Every hour at minute 37 UTC | Refresh the dashboard from Actions data |
+| [Changelog](#changelog-maintenance--changelog-weeklyyml) | Monday 03:00 UTC | Refresh `[Unreleased]` entries on `master` |
+| [Wiki reconciliation](#weekly-wiki-reconciliation--wiki-reconcile-weeklyyml) | Monday 04:17 UTC | Check for drift between the Wiki and repository |
 
-**Package validation answers:**
-
-> Can the current source produce NuGet packages and a correctly structured Windows binary release bundle?
-
-**Changelog automation answers:**
-
-> Are the derived `[Unreleased]` sections reasonably current without creating changelog churn after every merge?
-
-**Wiki synchronization answers:**
-
-> Do `docs/wiki` and the GitHub Wiki represent the same documentation while allowing either surface to be edited safely?
-
-**Docs automation answers:**
-
-> Can current development and tagged-release API documentation be generated and published?
-
-**PR automation answers:**
-
-> Can routine repository housekeeping happen consistently without manual work?
-
-**Release automation answers:**
-
-> Can a tagged version become an actual Gondwana release?
+The daily jobs use `America/New_York` and follow daylight saving time. The weekly jobs stay on UTC. The two daily runs start independently, so a failure in one does not prevent the other from running.
 
 ---
 
@@ -235,16 +159,14 @@ The **integration jobs are change-aware** for PRs and pushes to `master`:
 
 - `blazor-consumer` packs the engine and browser dependencies, installs the CLI/templates into an isolated consumer environment, generates a Blazor project, then performs Debug/Release builds, publishing, and Chromium smoke tests. It runs when a relevant engine, Blazor, browser-audio, CLI, template, CLI asset dependency, or build/test input changes. **Demo-only changes do not trigger this consumer job.**
 - `winforms-editor-tests` runs on PRs and `master` only when Studio editors, their tooling dependencies (assets/importers), or their test projects/fixtures change. It selects affected suites from Tilesheets, Animations, Audio, Scenes, Sprites, Scene Viewer, Studio, and Importers. The Windows matrix groups the standalone editors, Scenes with Scene Viewer and Importers, Studio composition tests, and all remaining Studio classes on separate runners. Each generates its own `Testing/SelectedWinFormsEditorTests.slnf`. CLI bundle validation runs independently when selected. Changes to the Windows planner or its tests exercise all five jobs. The aggregate check verifies the TRX files and combines both Studio partitions for Repository Health.
-- `demo-tests` runs independently when Spot, Platformer, or Slider demo sources/assets or their dedicated tests change. On PRs and `master`, it runs only the corresponding test project, `Testing/Spot.Tests`, `Testing/Platformer.Tests`, or `Testing/Slider.Tests`. **Nightly/manual/release runs also publish Slider.Blazor and Spot.Blazor** and verify that the published Spot startup icon matches its shared source; these extra demo WASM publishes do not run during ordinary PR/master validation. Demo tests are not part of the core `Gondwana.Tests` execution. Other demo projects have no dedicated test suite yet.
+- `demo-tests` selects the affected projects under `Testing/` for Spot, Platformer, Slider, Asteroids, and Adventure. Each has its own test project outside the core suite.
 - `changelog-tests` runs for changes affecting changelog scripts, release preparation, and related CI/release configuration.
 
-All path filters are maintained centrally in **`.github/ci-paths.yml`** and evaluated by the `changes` job using `dorny/paths-filter`. Studio composition tests cover changes to the referenced standalone editors and tooling plugins. Changes to shared Studio code or test infrastructure select all eight editor suites; standalone editor changes select their affected suite(s). Changes outside Studio tooling, such as engine/runtime code, build configuration, CI configuration, or demo asset fixtures, do **not** trigger this Windows test job on ordinary PRs or `master` pushes; the nightly full suite catches cross-project regressions.
+The `changes` job evaluates `.github/ci-paths.yml` using `dorny/paths-filter`. Shared Studio changes can select all eight suites. When adding a suite, update the filters and the Windows test planner in `.github/scripts/winforms.py` together.
 
-Newly added test suites or cross-project dependencies must be reflected in the filter file and the selector in `ci-master.yml`.
+**Full runs** include all five demo test projects, all eight Windows suites, Studio CLI validation, the Blazor consumer, and changelog integration tests. They also publish the Slider, Asteroids, Adventure, and Spot Blazor demos and compare the published Spot startup icon with its shared source. Those four browser publishes run only on the nightly, manual, and tagged-release paths.
 
-**Full integration coverage** runs nightly at 2:15 AM Eastern, through manual dispatch, and for a tagged release before packaging. Those modes run all three demo test projects **plus the two browser demo publishes and Spot icon check**, all eight Windows suites, Blazor consumer validation, and changelog integration tests, even if no matching paths changed. Slider's tests are isolated from core tests and run only when Slider files or tests change, or during full nightly/manual/release validation. The standalone weekly changelog workflow still validates changelog generation before writing generated files.
-
-The Linux build/test job and Windows editor-test job are separate CI jobs. The Linux job's broad sequence is:
+The Linux build job runs separately from the Windows matrix and follows this sequence.
 
 ```text
 Restore workloads and dependencies
@@ -258,7 +180,7 @@ Gondwana.Tests
 Browser helper tests
 ```
 
-**Ordinary PR CI and pushes to `master` do not build or upload the full release binary bundle.** The conditional Blazor consumer test packs selected NuGet dependencies as disposable test fixtures, but complete release packaging and `Gondwana-binaries` validation are reserved for the separate daily packaging workflow and tagged releases.
+The CI workflow leaves release packaging to [Package binaries](#package-validation--package-binariesyml). The Blazor consumer creates disposable NuGet packages for its own test.
 
 ---
 
@@ -274,11 +196,20 @@ This workflow owns NuGet/package creation and full Windows release-bundle valida
 
 ## Schedule and invocation
 
-The workflow runs on a **daily schedule at 12:30 PM America/New_York time**, and supports manual execution through **Actions → Package binaries → Run workflow**.
+| Trigger | Source and behavior |
+|---|---|
+| PR targeting `master` | Runs when the PR changes any of the three paths below |
+| Daily at **12:30 AM Eastern** | Validates current `master` |
+| **Actions → Package binaries → Run workflow** | Validates the selected ref |
+| `workflow_call` from `release.yml` | Validates the tagged commit after full CI succeeds |
 
-It is also reusable through `workflow_call` and is called by `release.yml` when a `v*` tag is pushed.
+The PR filter matches these exact paths.
 
-Scheduled runs validate current `master`; manually dispatched runs validate the selected ref, and release invocations validate the tagged source.
+- `.github/workflows/package-binaries.yml`
+- `Tooling/scripts/Publish-WindowsTooling.ps1`
+- `Tooling/scripts/Test-WindowsToolingBundle.ps1`
+
+An editor project change alone does not select packaging. To check its distributable output before merge, dispatch **Package binaries** on the branch.
 
 ## What packaging validates
 
@@ -287,17 +218,21 @@ The job:
 1. checks out the source with full history and sets up the SDK pinned by `global.json` (.NET 10)
 2. restores workloads and dependencies
 3. builds the solution in Release configuration
-4. runs `dotnet pack --no-build` to create NuGet packages in `nupkgs/`
-5. publishes selected engine libraries, Windows tooling (including Studio and the standalones), and demos
-6. stages the expected release directory layout
-7. runs `Test-WindowsToolingBundle.ps1` against the staged tooling
-8. creates `Gondwana-binaries.zip`
+4. pins template dependencies for prereleases in the disposable checkout and runs `dotnet pack --no-build` into `nupkgs/`
+5. publishes the engine libraries and demos, and runs `Publish-WindowsTooling.ps1 -OutputRoot release-assets/Tooling`
+6. stages the selected engine DLLs and demo folders alongside the tooling
+7. runs `Test-WindowsToolingBundle.ps1 -ToolingRoot release-assets/Tooling`
+8. zips the contents of `release-assets/` as `Gondwana-binaries.zip`
+
+The tooling publisher writes directly into the directory that gets validated and zipped. It owns the application list. The validator independently checks the required files. When [adding a deployable project](Adding-a-New-Deployable-Project), update both scripts for a new Windows application. The workflow needs no per-application copy command.
+
+Video illustrates why the distinction matters. The standalone editor ships in `Tooling/Gondwana.Tooling.Studio.Plugin.Video/`. Studio also loads the plugin from `Tooling/Gondwana.Tooling.Studio.WinForms/plugins/Video/`. The validator checks both layouts, including the standalone runtime and the plugin manifest.
 
 This checks **package generation and the distributable bundle**, not just compilation.
 
 ## Artifacts and release reuse
 
-Scheduled and manually dispatched validation runs **do not upload persistent binaries or NuGet artifacts**. They validate that the packaging process completes.
+PR, scheduled, and manual runs finish after ZIP creation. Only a caller that sets `upload_release_artifacts` requests uploads.
 
 When called from `release.yml`, the workflow receives `upload_release_artifacts: true` and uploads:
 
@@ -867,6 +802,59 @@ so they do not update the Pages branch concurrently.
 
 ---
 
+# PlantUML Wiki diagrams
+
+[plantuml-wiki-diagrams.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/plantuml-wiki-diagrams.yml) runs on branch pushes that change `Solution Items/documentation/**/*.puml`. It excludes `Solution Items/documentation/old/**`. Editing Markdown or an inline Mermaid diagram alone skips this workflow.
+
+The runner verifies the pinned PlantUML download and calls `Tooling/scripts/plantuml-wiki/render.py` to check syntax and render SVGs into `docs/wiki/diagrams/`.
+
+```mermaid
+flowchart TD
+    PUSH["PlantUML source push"] --> RENDER["Render and compare SVGs"]
+    RENDER -->|No changes| DONE["Pass"]
+    RENDER -->|Changed on feature branch| COMMIT["Commit SVGs to that branch"]
+    RENDER -->|Changed on master| FAIL["Fail the consistency check"]
+    COMMIT --> MERGE["Review and merge the PR"]
+    MERGE --> SYNC["Wiki sync publishes the SVGs"]
+```
+
+The branch push uses `WIKI_SYNC_TOKEN` so regular PR checks can run on the generated commit. On `master`, a mismatch requires a corrective PR. The check leaves the branch untouched.
+
+---
+
+# Project portal
+
+[project-portal.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/project-portal.yml) maintains the GitHub Pages landing page. Its path filters cover `docs/portal/**`, `docs/logo/gondwana-icon.png`, `Tooling/scripts/project-portal/**`, and the workflow itself.
+
+PRs run the Python publisher tests and Node theme tests. A matching push to `master` or a manual run on `master` checks out current `master`, repeats validation, runs `Tooling/scripts/project-portal/publish.sh`, and requests a Pages build. The publisher stages `index.html` and `portal-assets/` on `gh-pages`. The API and health publishers maintain their own paths.
+
+---
+
+# Repository health
+
+[repository-health.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/repository-health.yml) maintains the dashboard under `/health/`. PRs that touch `docs/health/**`, `Tooling/scripts/repository-health/**`, or the workflow itself run tests and syntax checks.
+
+The publication job runs from `master` on matching pushes, manual dispatch, and the hourly schedule. It also checks the source repository and outcome of monitored `workflow_run` events. These same-repository completions qualify for an earlier refresh.
+
+- Scheduled checks and Release runs
+- Push CI on `master`
+- Runs ending in `failure`, `timed_out`, `action_required`, or `startup_failure`
+
+A successful PR can therefore appear on the next hourly refresh. A skipped publication job on a completion event is often expected.
+
+```mermaid
+flowchart TD
+    REFRESH["Scheduled or eligible refresh"] --> READ["Read previous snapshot and Actions data"]
+    READ --> COLLECT["Build health snapshot"]
+    COLLECT --> PUBLISH["Publish health files to gh-pages"]
+    PUBLISH -->|Changed or manual| BUILD["Request Pages build"]
+    PUBLISH -->|Notifications enabled| ISSUES["Reconcile public issues"]
+```
+
+The publisher checks out trusted `master` and reads Actions metadata and diagnostics. It does not execute the triggering branch or consume its artifacts. After a successful publish job, the optional notification job reads the latest `health/snapshot.json` from `gh-pages`. Set the repository variable `HEALTH_ISSUE_NOTIFICATIONS` to `true` to enable public issue reconciliation. `HEALTH_ISSUE_ASSIGNEE` supplies an optional assignee.
+
+---
+
 # PR labels — `labeler.yml`
 
 There are two files called `labeler.yml`, and they have different jobs:
@@ -943,7 +931,7 @@ so a project does not receive a functional label merely because its generated ch
 
 Multiple labels are intentional. A Templates change, for example, may receive both a template-specific label and the broader tooling label. An Importers change similarly receives `gondwana-importers` and `tooling`.
 
-The Label PR workflow uses `pull_request_target` and reads the repository's
+The Label PR workflow handles `opened`, `synchronize`, `reopened`, `ready_for_review`, and `edited` events through `pull_request_target`. It reads the repository's
 base-branch label configuration. Its token has `pull-requests: write` to apply
 labels and `issues: write` so the labeler can create a missing project label on
 its first match. `sync-labels: false` keeps user-assigned labels intact.
@@ -963,14 +951,9 @@ File:
 
 This workflow provides Gondwana's AI-assisted PR metadata automation using GitHub Copilot CLI.
 
-It listens to `pull_request_target` events, but only runs when the pull request:
+The workflow handles `opened`, `reopened`, `synchronize`, and `edited` events through `pull_request_target` for PRs targeting `master`, including forks. It skips titles beginning with `docs: update changelog`.
 
-- targets `master`
-- originates from the same Gondwana repository
-
-The same-repository restriction is important because `pull_request_target` runs with base-repository permissions.
-
-Fork-provided content is therefore excluded from this automation.
+The first job reads PR metadata through the GitHub API without checking out or executing PR code. It invokes Copilot only for a title that needs formatting or a blank description. A separate job with PR write permission rechecks the live fields before editing. If someone supplied a conventional title or filled in the description while generation was running, the job preserves that field.
 
 ---
 
@@ -1019,8 +1002,8 @@ are already in the preferred form and do not need AI rewriting.
 
 Copilot receives limited branch context:
 
-- capped commit messages
-- capped `git diff --stat` output
+- first lines of commit messages and their short SHAs
+- changed filenames, status, and addition and deletion counts from the GitHub API
 
 The returned title is validated deterministically for type, scope shape, casing, length, and punctuation.
 
@@ -1047,9 +1030,7 @@ Current workflows include:
 .github/workflows/mirror-sourceforge.yml
 ```
 
-The mirror workflows run for relevant updates to `master` and tags, and they can also be dispatched manually.
-
-They push canonical GitHub history outward; development does not flow back from the mirrors into GitHub.
+Each mirror follows pushes to `master`, matching tag pushes, tag deletions, and manual dispatches. The delete handler ignores branch deletions. GitHub remains the source for all four mirrors.
 
 The intended model is:
 
@@ -1095,22 +1076,17 @@ The tag workflow performs preflight validation (including matching the tag to th
 
 ```mermaid
 flowchart TD
-    TAG[Push v* tag] --> PREFLIGHT[Validate version and release notes]
-    PREFLIGHT --> CI[Call full ci-master.yml suite for tag]
-    CI --> PKG[Call package-binaries.yml]
-    PKG --> BUNDLE[Build + Pack + Publish + Stage + Validate + ZIP]
-    BUNDLE --> UPLOAD[Upload validated ZIP + NuGet artifacts]
-    UPLOAD --> PUB[Release publication job]
-
-    PUB --> BRANCH[Create release/vVERSION branch]
-    PUB --> GHREL[GitHub Release with tagged changelog notes]
-    PUB --> NUGET[NuGet.org]
-    PUB --> GHPKG[GitHub Packages]
-    PUB --> CHECK{Stable tag?}
-    CHECK -->|Yes| DOXY[Generate stable API docs]
-    CHECK -->|No| SKIP[Leave stable API docs unchanged]
-    DOXY --> VERSIONED[/api/vX.Y.Z/]
-    DOXY --> STABLE[/api/]
+    TAG["Push v* tag"] --> PREFLIGHT["Check version and release notes"]
+    PREFLIGHT --> CI["Run full CI on the tag"]
+    CI --> PKG["Build, validate and upload artifacts"]
+    PKG --> PUB["Download and verify artifacts"]
+    PUB --> BRANCH["Update release branch"]
+    BRANCH --> GHREL["Create GitHub Release"]
+    GHREL --> NUGET["Publish to NuGet.org"]
+    NUGET --> GHPKG["Try GitHub Packages"]
+    GHPKG --> CHECK{"Stable tag?"}
+    CHECK -->|Yes| DOXY["Publish versioned and stable API docs"]
+    CHECK -->|No| SKIP["Keep stable API docs unchanged"]
 ```
 
 ---
@@ -1250,7 +1226,7 @@ Current categories include:
 - Audio
 - Gondwana.Hosting
 - Gondwana.Input.SDL2
-- Gondwana.Video
+- Gondwana.Video and Video.Widgets
 - Testing
 - Templates
 - Tooling
@@ -1327,7 +1303,9 @@ It is used for ordinary repository-scoped operations where its event behavior an
 - GitHub Packages
 - Pages build requests
 
-A workflow-generated push made with the default token generally does not start a new chain of workflows. That behavior is one reason some Gondwana automation uses dedicated tokens when downstream workflow triggering is part of the design.
+The portal, health, and API publication jobs request `contents: write` and `pages: write`. Health collection additionally requests `actions: read` and `checks: read`. Only the separate health notification job needs `issues: write` for operational issues.
+
+A push made with the default token generally does not start another workflow. The changelog and diagram publishers use dedicated credentials when the resulting commit needs to trigger downstream checks.
 
 ---
 
@@ -1359,7 +1337,7 @@ for authenticated Wiki Git access and repository branch/PR operations.
 
 It requires working Wiki write access plus repository Contents and Pull requests read/write capability.
 
-Credentials are passed through the environment and Git askpass rather than embedded in remote URLs or printed diagnostics.
+The PlantUML workflow also uses this token to push regenerated SVGs to a non-master branch. That step needs repository Contents write access. Checking SVGs on `master` requires no push.
 
 ---
 
@@ -1393,7 +1371,7 @@ copilot-requests: write
 
 because it invokes GitHub Copilot CLI.
 
-That permission is isolated to the workflow that uses it.
+Only the generation job receives this permission. The separate update job has `pull-requests: write` and never runs Copilot or PR code.
 
 ---
 
@@ -1536,9 +1514,17 @@ The regular CI build job does not perform full release packaging; the conditiona
 
 ## Packaging validation failures
 
-For `package-binaries.yml`, check the first failing restore, build, pack, publish, staging, or `Test-WindowsToolingBundle.ps1` step. Scheduled runs verify `master` without storing artifacts; tagged-release runs upload the validated ZIP and NuGet packages for publication.
+First identify whether publishing, bundle validation, or ZIP creation failed. For a missing executable, compare the publisher's output with the exact path in the validation error. A successful solution build alone cannot verify that layout.
 
-A failed scheduled run does not undo an already-merged PR. A failed packaging job during a tagged release blocks the dependent release publication job.
+From the repository root, use a fresh output directory to avoid picking up stale files from an earlier publish.
+
+```powershell
+$bundle = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+./Tooling/scripts/Publish-WindowsTooling.ps1 -OutputRoot $bundle
+./Tooling/scripts/Test-WindowsToolingBundle.ps1 -ToolingRoot $bundle
+```
+
+This reproduces the Windows tooling portion. For the complete package and ZIP checks, dispatch **Package binaries** on the affected ref. A failed tagged packaging run blocks release publication.
 
 ---
 
@@ -1597,6 +1583,17 @@ For an actual content conflict, decide which version should survive.
 Then either resolve the automation PR normally or use a manual authoritative sync direction when appropriate.
 
 The weekly reconciliation job should not be used as a conflict resolver; it intentionally follows the same conservative comparison rules.
+
+---
+
+## Diagram and Pages failures
+
+| Symptom | First checks |
+|---|---|
+| Missing generated SVGs | Check the source path and branch push, the renderer log, and the generated commit. For a failed push, check `WIKI_SYNC_TOKEN` and whether the branch moved. |
+| Portal changes missing | Verify the run targeted `master`, then check the portal publisher, `gh-pages` commit, and Pages build request. PR runs only validate. |
+| Dashboard appears stale | Compare `gh-pages:health/snapshot.json` with the latest eligible refresh. Check collection and publication separately from Pages deployment. |
+| No operational issue appeared | Check `HEALTH_ISSUE_NOTIFICATIONS`, the published findings, the `notify` job, and its issue permissions. |
 
 ---
 
@@ -1663,91 +1660,25 @@ Fix mirror automation on GitHub; do not make the mirror authoritative to work ar
 
 ---
 
-# Mental model
+# Workflow index
 
-The simplest reference table is:
-
-| Concern | Source |
+| Task | Workflow source |
 |---|---|
-| Does Gondwana build and test? | `.github/workflows/ci-master.yml` (suite selection in `.github/ci-paths.yml`) |
-| Can the NuGet packages and Windows release bundle be produced? | `.github/workflows/package-binaries.yml` |
-| Are `[Unreleased]` changelogs current? | `.github/workflows/changelog-weekly.yml` |
-| Do normal Wiki edits sync both ways? | `.github/workflows/wiki-sync.yml` |
-| Is Wiki/repository drift reconciled? | `.github/workflows/wiki-reconcile-weekly.yml` |
-| Are development API docs current? | `.github/workflows/docs.yml` |
-| What labels should a PR receive? | `.github/workflows/labeler.yml` + `.github/labeler.yml` |
-| Should PR metadata be normalized? | `.github/workflows/format-pr-title.yml` |
-| Are secondary Git hosts mirrored? | `.github/workflows/mirror-*.yml` and `mirror_*.yml` |
-| What happens when a version tag is pushed? | `.github/workflows/release.yml` |
-| How would GitHub categorize generated release notes? | `.github/release.yml` |
+| Build and test | [ci-master.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/ci-master.yml) |
+| Validate distributable packages | [package-binaries.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/package-binaries.yml) |
+| Refresh changelogs | [changelog-weekly.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/changelog-weekly.yml) |
+| Render Wiki diagrams | [plantuml-wiki-diagrams.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/plantuml-wiki-diagrams.yml) |
+| Refresh the health dashboard | [repository-health.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/repository-health.yml) |
+| Publish development API docs | [docs.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/docs.yml) |
+| Publish the landing page | [project-portal.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/project-portal.yml) |
+| Sync Wiki edits | [wiki-sync.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/wiki-sync.yml) |
+| Apply PR labels | [labeler.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/labeler.yml) |
+| Normalize PR metadata | [format-pr-title.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/format-pr-title.yml) |
+| Mirror to GitLab | [mirror-gitlab.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/mirror-gitlab.yml) |
+| Mirror to SourceForge | [mirror-sourceforge.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/mirror-sourceforge.yml) |
+| Mirror to Bitbucket | [mirror_bitbucket.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/mirror_bitbucket.yml) |
+| Mirror to Codeberg | [mirror_codeberg.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/mirror_codeberg.yml) |
+| Publish a tagged release | [release.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/release.yml) |
+| Reconcile Wiki drift | [wiki-reconcile-weekly.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/wiki-reconcile-weekly.yml) |
 
-Or, more compactly:
-
-```text
-Pull Request
-├── label it
-├── normalize metadata when needed
-└── build + selective integration tests for normal code changes
-
-Nightly at 2:15 AM Eastern
-└── full CI suite (including demo tests, Blazor consumer + all WinForms editors)
-
-master
-├── build + test normal code changes
-├── publish relevant development API docs
-├── publish docs/wiki changes to the GitHub Wiki
-└── mirror canonical history outward
-
-Daily at 12:30 PM Eastern
-└── validate NuGet packages and Windows release bundle
-    └── no uploaded artifacts on scheduled runs
-
-GitHub Wiki edit
-└── import through automation/wiki-sync PR
-      └── normal checks/review
-            └── master
-
-Sunday night / Monday UTC
-├── 03:00 UTC → refresh [Unreleased] changelogs
-│                └── guarded direct push to master
-└── 04:17 UTC → reconcile Wiki drift
-
-v* tag
-├── mirror tag outward
-└── validate version and release notes
-    └── run full CI suite for tagged commit
-        └── run reusable package-binaries.yml
-            └── publish validated artifacts
-            ├── create GitHub Release
-            ├── publish NuGet packages
-            ├── publish GitHub Packages
-            └── publish stable/versioned API docs
-```
-
-The changelog path between development and release is:
-
-```text
-commits on master
-      ↓
-weekly [Unreleased] refresh
-      ↓
-release.ps1
-      ↓
-versioned changelog section
-      ↓
-v* tag
-      ↓
-release.yml
-```
-
-The Wiki path is:
-
-```text
-repository article ──merge──> master ──event──> GitHub Wiki
-                                              ↑
-GitHub Wiki edit ──gollum──> automation PR ───┘
-```
-
-These files are not part of the Gondwana engine runtime.
-
-They are the machinery around the engine that keeps builds repeatable, pull requests organized, changelogs current, documentation synchronized, API references published, mirrors current, and releases reproducible.
+For a failed run, start with the first failing job in [Actions](https://github.com/Isthimius/Gondwana/actions). The [schedule](#scheduled-runs) tells you when the next automatic check is due. The [troubleshooting guide](#troubleshooting) explains which checks you can repeat locally.
