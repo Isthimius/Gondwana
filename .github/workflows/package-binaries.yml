@@ -2,6 +2,12 @@ name: Package binaries
 
 # Nightly verification of the exact Windows release layout, also reusable by tagged releases.
 on:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/package-binaries.yml'
+      - 'Tooling/scripts/Publish-WindowsTooling.ps1'
+      - 'Tooling/scripts/Test-WindowsToolingBundle.ps1'
   schedule:
     - cron: '30 0 * * *'
       timezone: 'America/New_York'
@@ -72,7 +78,6 @@ jobs:
           mkdir -p publish/Gondwana.Widgets
           mkdir -p publish/Gondwana.WinForms
           mkdir -p publish/Gondwana.WinForms.Hosting
-          mkdir -p publish/Tooling/Gondwana.Templates
           mkdir -p publish/Demos/Slider.WinForms
           mkdir -p publish/Demos/Spot.WinForms
 
@@ -89,9 +94,8 @@ jobs:
           dotnet publish Gondwana.WinForms/Gondwana.WinForms.csproj -c Release -o publish/Gondwana.WinForms --nologo /p:EnableWindowsTargeting=true
           dotnet publish Gondwana.WinForms.Hosting/Gondwana.WinForms.Hosting.csproj -c Release -o publish/Gondwana.WinForms.Hosting --nologo /p:EnableWindowsTargeting=true
 
-          # Apps/tools (full folders needed for assets)
-          # Shared self-contained publish plan for Studio, standalones, and Scene Viewer.
-          pwsh -NoProfile -File Tooling/scripts/Publish-WindowsTooling.ps1 -OutputRoot publish/Tooling
+          # Publish the complete tooling bundle directly into the layout validated and zipped below.
+          pwsh -NoProfile -File Tooling/scripts/Publish-WindowsTooling.ps1 -OutputRoot release-assets/Tooling
           dotnet publish Demos/Slider.WinForms/Slider.WinForms.csproj -c Release -o publish/Demos/Slider.WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
           dotnet publish Demos/Spot.WinForms/Spot.WinForms.csproj -c Release -o publish/Demos/Spot.WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
 
@@ -101,7 +105,6 @@ jobs:
       - name: Stage release assets
         shell: bash
         run: |
-          mkdir -p release-assets/Tooling
           mkdir -p release-assets/Demos
 
           # Engine DLLs (flat)
@@ -118,15 +121,7 @@ jobs:
           cp publish/Gondwana.WinForms/Gondwana.WinForms.dll release-assets/
           cp publish/Gondwana.WinForms.Hosting/Gondwana.WinForms.Hosting.dll release-assets/
 
-          # Apps/tools (FULL folders for assets/runtime)
-          cp -r publish/Tooling/Gondwana.Tooling.Studio.Assets.WinForms release-assets/Tooling/
-          cp -r publish/Tooling/Gondwana.Tooling.Studio.WinForms release-assets/Tooling/
-          cp -r publish/Tooling/Gondwana.Tooling.Studio.Animations.WinForms release-assets/Tooling/
-          cp -r publish/Tooling/Gondwana.Tooling.Studio.Audio.WinForms release-assets/Tooling/
-          cp -r publish/Tooling/Gondwana.Tooling.Studio.Scenes.WinForms release-assets/Tooling/
-          cp -r publish/Tooling/Gondwana.Tooling.Studio.SceneViewer.WinForms release-assets/Tooling/
-          cp -r publish/Tooling/Gondwana.Tooling.Studio.Sprites.WinForms release-assets/Tooling/
-          cp -r publish/Tooling/Gondwana.Tooling.Studio.Tilesheets.WinForms release-assets/Tooling/
+          # Demos
           cp -r publish/Demos/Slider.WinForms release-assets/Demos/
           cp -r publish/Demos/Spot.WinForms release-assets/Demos/
 
@@ -140,7 +135,7 @@ jobs:
           zip -r ../Gondwana-binaries.zip .
 
 
-      # Scheduled and manual validation do not need stored binary artifacts.
+      # PR, scheduled and manual validation do not need stored binary artifacts.
       # A tagged release downloads these exact validated outputs instead of rebuilding.
       - name: Upload validated release binaries
         if: ${{ inputs.upload_release_artifacts }}
