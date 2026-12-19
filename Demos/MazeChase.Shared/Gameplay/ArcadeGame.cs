@@ -21,6 +21,7 @@ internal sealed class ArcadeGame
     internal Playfield Field { get; private set; } = null!;
     internal Leaderboard Scores { get; }
     internal bool Muted { get; private set; }
+    internal bool PowerSoundActive => !Muted && Mode == Screen.Playing && Field.PowerLeft > 0;
     internal int Selection { get; private set; } = 1;
     internal string Initials { get; private set; } = "";
     internal long Best => Players.Aggregate(Scores.Best, (best, player) => Math.Max(best, player.Score));

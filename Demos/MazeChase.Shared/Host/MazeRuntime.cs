@@ -97,6 +97,7 @@ internal sealed class MazeRuntime(RenderSurfaceHostBase surface, IScoreStore sco
         }
 
         _game.Advance(elapsed);
+        _content.SetPowerSound(_game.PowerSoundActive);
         _presenter.Update(_game);
         _drawing?.Refresh();
     }
