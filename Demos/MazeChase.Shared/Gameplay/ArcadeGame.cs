@@ -66,7 +66,7 @@ internal sealed class ArcadeGame
 
     internal void Pause()
     {
-        if (Mode is Screen.Ready or Screen.Playing)
+        if (Mode is Screen.Ready or Screen.Playing or Screen.Defeated or Screen.Cleared)
         {
             _resume = Mode;
             Mode = Screen.Paused;

@@ -114,6 +114,62 @@ public sealed class GameTests
         Assert.NotEqual(position, game.Field.Hero.Position);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FocusLossFreezesTheCountdownToTheNextTurnOrLevel(bool clear)
+    {
+        var game = NewGame(Board(ghostCell: clear ? 52 : 31));
+        game.Start(2);
+
+        if (clear)
+        {
+            game.Current.Remaining.IntersectWith([30]);
+            game.Key('>');
+        }
+
+        game.Advance(Rules.Opening + 0.6);
+        var transition = clear ? Screen.Cleared : Screen.Defeated;
+        Assert.Equal(transition, game.Mode);
+        game.Pause();
+        game.Advance(10);
+        Assert.Equal(Screen.Paused, game.Mode);
+        Assert.Equal(0, game.Active);
+        Assert.Equal(1, game.Current.Level);
+        game.Key('P');
+        Assert.Equal(transition, game.Mode);
+        game.Advance(clear ? Rules.Clear : Rules.Defeat);
+        Assert.Equal(Screen.Ready, game.Mode);
+        Assert.Equal(clear ? 0 : 1, game.Active);
+        Assert.Equal(clear ? 2 : 1, game.Current.Level);
+    }
+
+    [Fact]
+    public void ContactPreservesOffCenterBoundsWhileMoving()
+    {
+        var board = Board(player: new Maze.Contact(1, 1, new(12, 0, 20, 32)));
+        var hero = new Walker("player", 29);
+        var ghost = new Walker("blinky", 30);
+        ghost.Leave(board, Heading.Left);
+        ghost.Advance(0.25);
+        Assert.True(board.Overlaps(hero, ghost));
+        ghost.Reverse();
+        ghost.Advance(0.15);
+        Assert.False(board.Overlaps(hero, ghost));
+    }
+
+    [Theory]
+    [InlineData(0, 4)]
+    [InlineData(4, 0)]
+    [InlineData(0, 0)]
+    public void EmptyContactsCannotHitAnActor(int width, int height)
+    {
+        var board = Board(player: new Maze.Contact(1, 1, new(14, 14, width, height)));
+        var hero = new Walker("player", 29);
+        var fruit = new Walker("fruit", 29);
+        Assert.False(board.Overlaps(hero, fruit));
+    }
+
     [Fact]
     public void PowerExpiresAndWarnsExactlyOnce()
     {
@@ -224,7 +280,7 @@ public sealed class GameTests
     private static ArcadeGame NewGame(Maze board) =>
         new(board, new Leaderboard(new TestStore()), new Random(42), _ => { });
 
-    private static Maze Board(int ghostCell = 52, bool power = false)
+    private static Maze Board(int ghostCell = 52, bool power = false, Maze.Contact? player = null)
     {
         var cells = Enumerable.Repeat(Cell.Wall, Maze.Width * Maze.Height).ToArray();
         Array.Fill(cells, Cell.Open, 29, 25);
@@ -234,7 +290,11 @@ public sealed class GameTests
         var starts = Rules.Ghosts.ToDictionary(key => key, _ => ghostCell);
         starts.Add("player", 29);
         starts.Add("fruit", 45);
-        var contacts = starts.Keys.ToDictionary(x => x, _ => new Maze.Contact(1, 1, new(20, 20)));
+        var contacts = starts.Keys.ToDictionary(x => x, _ => new Maze.Contact(1, 1, new(6, 6, 20, 20)));
+
+        if (player is { } contact)
+            contacts["player"] = contact;
+
         return new Maze(cells, starts, contacts);
     }
 }

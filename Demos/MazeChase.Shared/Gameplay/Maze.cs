@@ -1,3 +1,4 @@
+using System.Drawing;
 using System.Numerics;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Physics.Collisions;
@@ -93,7 +94,10 @@ internal sealed class Maze
 
             starts.Add(name, (int)position.X + Width * (int)position.Y);
             var collider = sprite.Collider ?? throw new InvalidDataException($"Missing collider on {name}.");
-            contacts.Add(name, new Contact(collider.CollisionGroup, collider.CollidesWith, sprite.CollisionArea.Size));
+            var anchor = Point.Round(layer.GridToWorldPx(new(position.X, position.Y)));
+            var bounds = sprite.CollisionArea;
+            bounds.Offset(-anchor.X, -anchor.Y);
+            contacts.Add(name, new Contact(collider.CollisionGroup, collider.CollidesWith, bounds));
         }
 
         return new Maze(cells, starts, contacts);
@@ -138,7 +142,7 @@ internal sealed class Maze
         var hero = _contacts["player"];
         var target = _contacts[other.Name];
 
-        if ((hero.Mask & target.Group) == 0 || (target.Mask & hero.Group) == 0)
+        if (hero.Empty || target.Empty || (hero.Mask & target.Group) == 0 || (target.Mask & hero.Group) == 0)
             return false;
 
         var offset = other.Position - player.Position;
@@ -149,15 +153,17 @@ internal sealed class Maze
         return hero.At(player.Position).Intersects(target.At(player.Position + offset));
     }
 
-    // Use the authored collider sizes and masks for every simulation substep, even
-    // when a host presents several substeps together.
-    internal readonly record struct Contact(int Group, int Mask, System.Drawing.Size Size)
+    // Keep the full authored bounds relative to the grid anchor. Insets, alignment
+    // and nudges can place the collider off center even on a square tile.
+    internal readonly record struct Contact(int Group, int Mask, Rectangle Bounds)
     {
+        internal bool Empty => Bounds.Width <= 0 || Bounds.Height <= 0;
+
         internal Aabb At(Vector2 position)
         {
-            var center = (position + new Vector2(0.5f)) * Pixels;
-            return new Aabb(center.X - Size.Width / 2f, center.Y - Size.Height / 2f,
-                center.X + Size.Width / 2f, center.Y + Size.Height / 2f);
+            var origin = position * Pixels;
+            return new Aabb(origin.X + Bounds.Left, origin.Y + Bounds.Top,
+                origin.X + Bounds.Right, origin.Y + Bounds.Bottom);
         }
     }
 }
