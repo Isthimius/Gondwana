@@ -41,6 +41,7 @@ blazor:
 # Job-level gate: Studio tooling changes only on PRs/master. Unrelated
 # engine/runtime/build changes are covered by the full nightly/manual/release run.
 winforms:
+  - 'Demos/MazeChase.Shared/assets/mazechase.gaf'
   - '.github/scripts/winforms*.py'
   - 'Tooling/Studio/**'
   - 'Tooling/Gondwana.Cli/**'
@@ -95,6 +96,7 @@ winforms_scene_viewer:
 
 # Studio references all standalone editors plus the plugin/asset/importer layers.
 winforms_studio:
+  - 'Demos/MazeChase.Shared/assets/mazechase.gaf'
   - 'Tooling/Studio/**'
   - 'Tooling/Gondwana.Cli/**'
   - 'Tooling/scripts/Publish-WindowsTooling.ps1'
@@ -126,6 +128,8 @@ winforms_importers:
 # its dedicated tests change. Engine/global changes are covered nightly.
 # Add a new filter and demo-tests step for future demo suites.
 demo:
+  - 'Demos/MazeChase.*/**'
+  - 'Testing/MazeChase.Tests/**'
   - 'Demos/Gondwana.Adventure.*/**'
   - 'Testing/Adventure.Tests/**'
   - 'Demos/Gondwana.Asteroids.*/**'
@@ -138,6 +142,10 @@ demo:
   - 'Demos/Slider.Blazor/**'
   - 'Demos/Slider.Shared/**'
   - 'Testing/Slider.Tests/**'
+
+demo_mazechase:
+  - 'Demos/MazeChase.*/**'
+  - 'Testing/MazeChase.Tests/**'
 
 demo_spot:
   - 'Demos/Spot.*/**'
