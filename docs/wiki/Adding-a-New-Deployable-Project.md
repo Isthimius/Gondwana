@@ -153,14 +153,12 @@ Nightly, manual, and tagged-release CI runs execute the **full** integration sui
 
 ### `.github/workflows/package-binaries.yml`
 
-The CI workflow no longer stages the full Windows binary ZIP. The **reusable packaging workflow** is the single place for NuGet package creation and release binary staging. It runs daily, can be dispatched manually, and is invoked by tagged releases **after full CI validation**.
+The CI workflow no longer stages the full Windows binary ZIP. The **reusable packaging workflow** is the single place for NuGet package creation and release binary staging. It runs daily and on pull requests to `master` that change the workflow, tooling publisher, or bundle validator. You can also run it manually. Tagged releases invoke it **after full CI validation**.
 
 If a new deployable project must appear in `Gondwana-binaries.zip`:
 
-1. Add its publish destination and `dotnet publish` command to **Publish projects** in `package-binaries.yml`.
-2. Add the matching DLL or application folder to **Stage release assets**.
-3. For tooling applications with runtime assets, add the project to the shared `Tooling/scripts/Publish-WindowsTooling.ps1` plan as appropriate.
-4. Update `Tooling/scripts/Test-WindowsToolingBundle.ps1` if the new binary is part of the required bundle contract.
+- **Windows tooling** — Add the application to `Tooling/scripts/Publish-WindowsTooling.ps1` and its required files to `Tooling/scripts/Test-WindowsToolingBundle.ps1`. The publisher writes directly to `release-assets/Tooling`, so no separate copy step is needed.
+- **Libraries and demos** — Add the publish destination and `dotnet publish` command to **Publish projects** in `package-binaries.yml`. Add the matching DLL or application folder to **Stage release assets**.
 
 Typical library example in the packaging workflow:
 
