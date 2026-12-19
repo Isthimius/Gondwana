@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>Gondwana.Demos.MazeChase</RootNamespace>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Gondwana.Widgets\Gondwana.Widgets.csproj" />
+        <ProjectReference Include="..\..\Gondwana\Gondwana.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="MazeChase.WinForms" />
+        <InternalsVisibleTo Include="MazeChase.Avalonia" />
+        <InternalsVisibleTo Include="MazeChase.Blazor" />
+        <InternalsVisibleTo Include="MazeChase.Tests" />
+    </ItemGroup>
+</Project>
