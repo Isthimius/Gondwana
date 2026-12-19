@@ -98,6 +98,7 @@ jobs:
       demo_slider: ${{ steps.filter.outputs.demo_slider }}
       demo_asteroids: ${{ steps.filter.outputs.demo_asteroids }}
       demo_adventure: ${{ steps.filter.outputs.demo_adventure }}
+      demo_mazechase: ${{ steps.filter.outputs.demo_mazechase }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -269,6 +270,14 @@ jobs:
           needs.changes.outputs.demo_adventure == 'true'
         run: dotnet test Testing/Adventure.Tests/Adventure.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/adventure"
 
+      - name: Maze Chase demo unit tests
+        if: >-
+          github.event_name == 'schedule' ||
+          github.event_name == 'workflow_dispatch' ||
+          github.ref_type == 'tag' ||
+          needs.changes.outputs.demo_mazechase == 'true'
+        run: dotnet test Testing/MazeChase.Tests/MazeChase.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/mazechase"
+
       # Demo-specific browser publish/asset checks belong with the demo suites,
       # not the general Blazor NuGet consumer validation. Keep expensive WASM
       # publishes nightly/manual/release-only; path-selected PRs run unit tests.
@@ -278,6 +287,27 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag'
         run: dotnet workload install wasm-tools
+
+      - name: Verify Maze Chase builds and publishes preserve the editable archive
+        if: >-
+          github.event_name == 'schedule' ||
+          github.event_name == 'workflow_dispatch' ||
+          github.ref_type == 'tag'
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=Demos/MazeChase.Shared/assets/mazechase.gaf
+          cp "$archive" "$RUNNER_TEMP/original.gaf"
+          for host in WinForms Avalonia Blazor; do
+            project="Demos/MazeChase.$host/MazeChase.$host.csproj"
+            output="$RUNNER_TEMP/maze-$host"
+            dotnet clean "$project" -c Release --nologo
+            dotnet build "$project" -c Release --nologo
+            dotnet publish "$project" -c Release --nologo -o "$output"
+            if [[ "$host" == Blazor ]]; then output="$output/wwwroot"; fi
+            cmp "$RUNNER_TEMP/original.gaf" "$archive"
+            cmp "$archive" "$output/assets/mazechase.gaf"
+          done
 
       - name: Publish Slider.Blazor WebAssembly demo
         if: >-

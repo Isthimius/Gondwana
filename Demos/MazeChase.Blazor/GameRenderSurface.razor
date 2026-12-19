@@ -1,0 +1,127 @@
+@using Microsoft.Extensions.Logging
+@using Microsoft.JSInterop
+@using Gondwana.Blazor.Rendering
+@implements IDisposable
+@inject ILogger<GameRenderSurface> Logger
+@inject IJSRuntime JsRuntime
+@inject HttpClient Http
+
+@* Update the logical dimensions below to match your game. They control both
+   browser fitting and Gondwana's one-time logical resolution. *@
+<div class="render-surface-container" style="@PresentationStyle">
+    <BlazorGpuRenderSurfaceComponent @ref="_renderSurface"/>
+
+    @if (_loading)
+    {
+        <div class="startup-loader startup-loader-overlay" role="status" aria-live="polite">
+            <div class="startup-card">
+                <div class="startup-mark">G</div>
+                <h1 class="startup-title">Maze Chase</h1>
+                <div class="startup-message">Preparing the game...</div>
+                <div class="startup-progress" aria-hidden="true">
+                    <div class="startup-progress-fill indeterminate"></div>
+                </div>
+                <div class="startup-percent manual">Loading assets and initializing engine</div>
+                <div class="startup-powered">Powered by Gondwana</div>
+            </div>
+        </div>
+    }
+    else if (_errorMessage is not null)
+    {
+        <div class="startup-loader startup-loader-overlay" role="alert">
+            <div class="startup-card">
+                <div class="startup-mark">G</div>
+                <h1 class="startup-title">Maze Chase</h1>
+                <div class="startup-message">@_errorMessage</div>
+                <div class="startup-powered">Powered by Gondwana</div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly string PresentationStyle =
+        $"width: min(100vw, calc(100vh * {MazeRuntime.Width} / {MazeRuntime.Height})); " +
+        $"width: min(100vw, calc(100dvh * {MazeRuntime.Width} / {MazeRuntime.Height})); " +
+        $"aspect-ratio: {MazeRuntime.Width} / {MazeRuntime.Height};";
+
+    private BlazorGpuRenderSurfaceComponent? _renderSurface;
+    private MazeHost? _host;
+    private readonly CancellationTokenSource _startupCancellation = new();
+    private bool _disposed;
+    private bool _loading = true;
+    private string? _errorMessage;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _renderSurface is null)
+            return;
+
+        try
+        {
+            var assets = await Http.GetByteArrayAsync("assets/mazechase.gaf", _startupCancellation.Token);
+
+            if (_disposed)
+                return;
+
+            _host = new MazeHost(_renderSurface, JsRuntime, assets);
+            _host.Initialize(logLevel: LogLevel.Warning);
+            _host.ConfigureLogicalResolution(MazeRuntime.Width, MazeRuntime.Height);
+            _callback = DotNetObjectReference.Create(this);
+            await JsRuntime.InvokeVoidAsync("mazeChase.watch", _callback);
+        }
+        catch (OperationCanceledException) when (_disposed)
+        {
+            // Navigating away cancels startup; do not initialize or update disposed UI.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to initialize Maze Chase");
+            if (_host is not null)
+            {
+                try
+                {
+                    _host.Dispose();
+                }
+                catch (Exception disposeException)
+                {
+                    Logger.LogWarning(disposeException, "Failed to clean up Maze Chase after initialization failure");
+                }
+            }
+
+            _host = null;
+            _errorMessage = "Unable to initialize the game. Check the browser console and reload.";
+        }
+        finally
+        {
+            _loading = false;
+            if (!_disposed)
+                StateHasChanged();
+        }
+    }
+
+    private DotNetObjectReference<GameRenderSurface>? _callback;
+
+    [JSInvokable]
+    public void LostFocus() => _host?.Runtime.LostFocus();
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
+        if (_callback is not null)
+        {
+            ((IJSInProcessRuntime)JsRuntime).InvokeVoid("mazeChase.stop");
+            _callback.Dispose();
+        }
+
+        _startupCancellation.Cancel();
+        _startupCancellation.Dispose();
+        _host?.Dispose();
+        _host = null;
+    }
+
+}
