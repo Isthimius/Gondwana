@@ -12,19 +12,12 @@ internal static class GodotActorClip
     {
         var tracks = new List<(string, string)>();
 
-        foreach (var (property, value) in clip.Properties.Where(p => p.Key.StartsWith("tracks/", StringComparison.Ordinal) && p.Key.EndsWith("/type", StringComparison.Ordinal)))
+        foreach (var (prefix, type, path) in EnabledTracks(clip))
         {
-            string prefix = property[..^4];
-
-            if (Get(clip.Properties, prefix + "enabled", "true") == "false")
-                continue;
-
-            string path = NodePath(Get(clip.Properties, prefix + "path"));
-
-            if (Name(value) == "value" && path.EndsWith(":frame", StringComparison.Ordinal))
+            if (type == "value" && path.EndsWith(":frame", StringComparison.Ordinal))
                 tracks.Add((prefix, JoinNode(playerRoot, path[..^6])));
             else
-                plan.Report(ExternalImportSeverity.Warning, "godot.actor.track", $"Animation '{key}' omits {Name(value)} track '{path}'.");
+                plan.Report(ExternalImportSeverity.Warning, "godot.actor.track", $"Animation '{key}' omits {type} track '{path}'.");
         }
 
         if (tracks.Count == 0)
@@ -34,6 +27,20 @@ internal static class GodotActorClip
             throw new InvalidDataException($"Animation '{key}' needs one enabled Sprite frame track, found {tracks.Count}.");
 
         return tracks[0];
+    }
+
+    internal static IEnumerable<(string Prefix, string Type, string Path)> EnabledTracks(GodotResourceSection clip)
+    {
+        foreach (var (property, value) in clip.Properties.Where(p => p.Key.StartsWith("tracks/", StringComparison.Ordinal) && p.Key.EndsWith("/type", StringComparison.Ordinal)))
+        {
+            string prefix = property[..^4];
+
+            if (Get(clip.Properties, prefix + "enabled", "true") == "false")
+                continue;
+
+            string path = NodePath(Get(clip.Properties, prefix + "path"));
+            yield return (prefix, Name(value), path);
+        }
     }
 
     internal static AnimationDefinition Convert(GodotResourceSection clip, string track, string key, string sheet,

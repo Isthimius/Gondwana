@@ -25,6 +25,111 @@ public sealed class GodotActorImportTests : IDisposable
 
     private ExternalImportRequest Request(int version) => new(Path.Combine(_root, $"actor{version}.tscn"), Path.Combine(_root, "out"));
 
+    private ExternalImportRequest MixedActor(int version, string type, string path)
+    {
+        var request = Request(version);
+        string scene = version == 3
+            ? """
+              [gd_scene format=2]
+              [ext_resource type="Texture" path="res://atlas.png" id=1]
+              [sub_resource type="SpriteFrames" id=1]
+              animations = [{"name": "run", "speed": 5, "loop": true, "frames": [ExtResource(1)]}]
+              [sub_resource type="Animation" id=2]
+              """
+            : """
+              [gd_scene format=3]
+              [ext_resource type="Texture2D" path="res://atlas.png" id="sheet"]
+              [sub_resource type="SpriteFrames" id="clips"]
+              animations = [{"name": &"run", "speed": 5, "loop": true, "frames": [{"duration": 1, "texture": ExtResource("sheet")}] }]
+              [sub_resource type="Animation" id="effect"]
+              """;
+        scene += $"""
+
+            tracks/0/type = "{type}"
+            tracks/0/path = NodePath("{path}")
+            tracks/1/type = "value"
+            tracks/1/path = NodePath("Art:frame")
+            tracks/1/enabled = false
+
+            """;
+        scene += version == 3
+            ? """
+              [node name="Root" type="Node2D"]
+              [node name="Art" type="AnimatedSprite" parent="."]
+              frames = SubResource(1)
+              animation = "run"
+              playing = true
+              [node name="Effects" type="AnimationPlayer" parent="."]
+              anims/flash = SubResource(2)
+              autoplay = "flash"
+              """
+            : """
+              [sub_resource type="AnimationLibrary" id="lib"]
+              _data = {&"flash": SubResource("effect")}
+              [node name="Root" type="Node2D"]
+              [node name="Art" type="AnimatedSprite2D" parent="."]
+              unique_name_in_owner = true
+              sprite_frames = SubResource("clips")
+              animation = &"run"
+              autoplay = "run"
+              [node name="Other" type="Node2D" parent="."]
+              unique_name_in_owner = true
+              [node name="Effects" type="AnimationPlayer" parent="."]
+              libraries = {&"": SubResource("lib")}
+              autoplay = "flash"
+              """;
+        File.WriteAllText(request.SourcePath, scene);
+        return request;
+    }
+
+    [Theory]
+    [InlineData(3, "value", "Art:modulate")]
+    [InlineData(4, "value", "Art:modulate")]
+    [InlineData(4, "bezier", "Art:self_modulate:a")]
+    [InlineData(4, "value", "Art:position")]
+    [InlineData(4, "audio", "Sound")]
+    [InlineData(4, "value", "Other:frame")]
+    [InlineData(4, "value", "../Other:frame")]
+    [InlineData(4, "value", "%Other:frame")]
+    [InlineData(4, "value", "/root/Other:frame")]
+    public void AuxiliaryPlayerKeepsSpriteFramesAndReportsOmittedTrack(int version, string type, string path)
+    {
+        var request = MixedActor(version, type, path);
+        var result = new GodotSceneImporter().Import(request);
+        Assert.True(result.Analysis.CanImport, string.Join(Environment.NewLine, result.Analysis.Diagnostics));
+        var warning = Assert.Single(result.Analysis.Diagnostics, d => d.Code == "godot.actor.track");
+        Assert.Equal(ExternalImportSeverity.Warning, warning.Severity);
+        Assert.Contains("flash", warning.Message);
+        Assert.Contains(path, warning.Message);
+        string Output(string extension) => Path.Combine(request.OutputDirectory, $"actor{version}" + extension);
+        var sheet = Assert.Single(TilesheetDefinitionSerializer.Instance.LoadAll(Output(".gts")));
+        var cycle = Assert.Single(AnimationDefinitionSerializer.Instance.LoadDocument(Output(".gani")).Definitions);
+        var sprite = Assert.Single(SpriteDefinitionSerializer.Instance.LoadDocument(Output(".gspr")).Definitions);
+        Assert.Equal($"actor{version}.run", cycle.Key);
+        Assert.Equal(sheet.Name, sprite.Frame!.Tilesheet);
+        Assert.Equal(cycle.Key, sprite.AnimationKey);
+        Assert.True(sprite.StartAnimation);
+    }
+
+    [Theory]
+    [InlineData(3, "value", "Art:frame")]
+    [InlineData(3, "value", "Art:playing")]
+    [InlineData(4, "value", "Art:frame")]
+    [InlineData(4, "value", "%Art:frame")]
+    [InlineData(4, "value", "Art:animation")]
+    [InlineData(4, "bezier", "Art:speed_scale")]
+    [InlineData(4, "value", "Art:sprite_frames")]
+    public void CompetingPlaybackTrackReportsClipAndTargetBeforeWriting(int version, string type, string path)
+    {
+        var request = MixedActor(version, type, path);
+        var result = new GodotSceneImporter().Import(request);
+        Assert.False(result.Analysis.CanImport);
+        Assert.Contains(result.Analysis.Diagnostics, d => d.Severity == ExternalImportSeverity.Error &&
+            d.Message.Contains("flash") && d.Message.Contains(path) && d.Message.Contains("SpriteFrames"));
+        Assert.Empty(result.WrittenFiles);
+        Assert.False(Directory.Exists(request.OutputDirectory));
+    }
+
     [Fact]
     public void AnimatedSprite2DUsesSavedAtlasPoseAndIndependentAutoplay()
     {

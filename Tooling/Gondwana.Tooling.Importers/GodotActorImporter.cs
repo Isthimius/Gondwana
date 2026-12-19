@@ -46,22 +46,27 @@ internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOn
             if (players.Length > 1)
                 throw new InvalidDataException("This actor has multiple AnimationPlayers. Isolate one actor or bind the intended player to an AnimationTree.");
 
-            if (players.Length == 1)
+            string animatedType = godot3 ? "AnimatedSprite" : "AnimatedSprite2D";
+            var sprites = _nodes.Where(pair => Type(pair.Value) == SpriteType || Type(pair.Value) == animatedType).ToArray();
+
+            if (sprites.Length == 1 && Type(sprites[0].Value) == animatedType)
+            {
+                if (players.Length == 1)
+                    CheckAuxiliaryPlayer(players[0].Key, players[0].Value, sprites[0].Key, token);
+
+                template = new GodotSpriteFramesImporter(plan, _name, godot3).Build(_scene, sprites[0].Value, token);
+            }
+            else if (players.Length == 1)
             {
                 var (path, player) = players[0];
                 template = ImportPlayer(path, player, null, token);
             }
             else
             {
-                string animatedType = godot3 ? "AnimatedSprite" : "AnimatedSprite2D";
-                var sprites = _nodes.Values.Where(node => Type(node) == SpriteType || Type(node) == animatedType).ToArray();
-
                 if (sprites.Length != 1)
                     throw new InvalidDataException($"Isolate one {SpriteType} or {animatedType} to import.");
 
-                template = Type(sprites[0]) == animatedType
-                    ? new GodotSpriteFramesImporter(plan, _name, godot3).Build(_scene, sprites[0], token)
-                    : CreateSprite(sprites[0]).Template;
+                template = CreateSprite(sprites[0].Value).Template;
             }
         }
 
@@ -70,6 +75,78 @@ internal sealed class GodotActorImporter(ImportPlan plan, string source, IReadOn
             trees.Length == 1
                 ? "Imported sprite artwork, state cycles and transitions. Scene transforms, scripts, gameplay nodes and travel routing are omitted. Call SetState for direct state changes."
                 : "Imported the sprite artwork. Scene transforms, scripts, gameplay, and collision nodes are omitted.");
+    }
+
+    private void CheckAuxiliaryPlayer(string playerPath, GodotResourceSection player, string spritePath, CancellationToken token)
+    {
+        string autoplay = Name(Get(player.Properties, "autoplay", "\"\""));
+        string root = NodePath(Get(player.Properties, "root_node", "NodePath(\"..\")"));
+
+        foreach (var (name, address) in PlayerAnimations(player))
+        {
+            token.ThrowIfCancellationRequested();
+
+            // Match standalone AnimationPlayer handling of the editor's reset pose.
+            if (name == "RESET" && autoplay != name)
+                continue;
+
+            var (_, clip) = address.File.Resolve(address.Reference, "Animation");
+            foreach (var (_, type, path) in GodotActorClip.EnabledTracks(clip))
+            {
+                int separator = path.IndexOf(':');
+                if (separator >= 0 && type is "value" or "bezier")
+                {
+                    string property = path[(separator + 1)..].Split(':')[0];
+                    if (property is "frame" or "frame_progress" or "animation" or "playing" or "speed_scale" or "frames" or "sprite_frames" &&
+                        AuxiliaryTarget(playerPath, root, path[..separator]) == spritePath)
+                        throw new InvalidDataException($"AnimationPlayer clip '{name}' controls '{path}' on the animated sprite. " +
+                            "Bake playback into SpriteFrames or disable the conflicting track before importing.");
+                }
+
+                plan.Report(ExternalImportSeverity.Warning, "godot.actor.track",
+                    $"Imported SpriteFrames without AnimationPlayer clip '{name}' {type} track '{path}'.");
+            }
+        }
+    }
+
+    // Auxiliary tracks can point outside the imported actor. Do not relax JoinNode for imported tracks.
+    private string? AuxiliaryTarget(string playerPath, string root, string target)
+    {
+        if (root.StartsWith('/') || target.StartsWith('/'))
+            return null;
+
+        var parts = playerPath.Split('/', StringSplitOptions.RemoveEmptyEntries).ToList();
+        foreach (string part in root.Split('/').Concat(target.Split('/')))
+        {
+            if (part is "" or ".")
+                continue;
+
+            if (part == "..")
+            {
+                if (parts.Count == 0)
+                    return null;
+
+                parts.RemoveAt(parts.Count - 1);
+            }
+            else if (part.StartsWith('%'))
+            {
+                // A scene-unique name resolves from the owner, independent of the current parent.
+                var matches = _nodes.Where(pair => Get(pair.Value.Properties, "unique_name_in_owner", "false") == "true" &&
+                    Name(Get(pair.Value.Attributes, "name")) == part[1..]).ToArray();
+
+                if (matches.Length == 0)
+                    return null;
+
+                if (matches.Length > 1)
+                    throw new InvalidDataException($"Ambiguous scene-unique name '{part}' in AnimationPlayer target.");
+
+                parts = matches[0].Key.Split('/', StringSplitOptions.RemoveEmptyEntries).ToList();
+            }
+            else
+                parts.Add(part);
+        }
+
+        return string.Join('/', parts);
     }
 
     private SpriteDefinition ImportPlayer(string playerPath, GodotResourceSection player, GodotResourceSection? tree, CancellationToken token)
