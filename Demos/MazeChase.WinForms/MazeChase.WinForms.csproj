@@ -19,6 +19,9 @@
         <ProjectReference Include="..\..\Gondwana\Gondwana.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <PackageReference Include="NAudio.Core" Version="2.3.0" />
+        <PackageReference Include="ppy.SDL2-CS" Version="1.0.82" />
+        <Compile Include="../MazeChase.Shared/Host/SdlAudio.cs" Link="SdlAudio.cs" />
         <None Include="../MazeChase.Shared/assets/mazechase.gaf" Link="assets/mazechase.gaf"
               CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>

@@ -1,7 +1,7 @@
 using Gondwana.Blazor.Hosting;
+using Gondwana.Blazor.Input.Keyboard;
 using Gondwana.Blazor.Rendering;
 using Gondwana.Scenes;
-using Gondwana.Blazor.Input.Keyboard;
 using Microsoft.JSInterop;
 
 namespace Gondwana.Demos.MazeChase;

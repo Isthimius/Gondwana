@@ -5,12 +5,11 @@ using static SDL2.SDL;
 
 namespace Gondwana.Demos.MazeChase;
 
-/// <summary>Plays the archive's WAV effects on the same SDL distribution as the desktop gamepad adapter.</summary>
+/// <summary>Mixes the packed WAV effects on one SDL output shared by all voices.</summary>
 internal sealed class SdlAudio : IAudioBackend, IDisposable
 {
     private const int Rate = 44100;
     private readonly SDL_AudioCallback _callback;
-    private readonly uint _device;
     private readonly List<Voice> _voices = [];
     private readonly Lock _gate = new();
     private readonly float[] _mix = new float[2048];
@@ -18,7 +17,33 @@ internal sealed class SdlAudio : IAudioBackend, IDisposable
 
     public string Name => "SDL stereo";
 
-    internal SdlAudio()
+    internal static SdlAudio? TryConfigure(Engine engine)
+    {
+        SdlAudio backend;
+
+        try
+        {
+            backend = new SdlAudio();
+        }
+        catch (Exception error) when (error is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            System.Diagnostics.Trace.TraceWarning("SDL audio unavailable: {0}", error.Message);
+            return null;
+        }
+
+        try
+        {
+            engine.Managers.AudioResources.ConfigureBackend(backend);
+            return backend;
+        }
+        catch
+        {
+            backend.Dispose();
+            throw;
+        }
+    }
+
+    private SdlAudio()
     {
         if (SDL_InitSubSystem(SDL_INIT_AUDIO) < 0)
             throw new InvalidOperationException(SDL_GetError());
@@ -33,16 +58,16 @@ internal sealed class SdlAudio : IAudioBackend, IDisposable
             callback = _callback
         };
 
-        _device = SDL_OpenAudioDevice(null, 0, ref spec, out _, 0);
-
-        if (_device == 0)
+        // This binding marshals a null device name as a string. Use SDL's default
+        // output entry point and request conversion to our fixed mixer format.
+        if (SDL_OpenAudio(ref spec, IntPtr.Zero) < 0)
         {
             string message = SDL_GetError();
             SDL_QuitSubSystem(SDL_INIT_AUDIO);
             throw new InvalidOperationException(message);
         }
 
-        SDL_PauseAudioDevice(_device, 0);
+        SDL_PauseAudio(0);
     }
 
     public IAudioPlaybackHandle CreateFromBytes(string key, byte[] data, string fileNameOrExtension,
@@ -112,7 +137,7 @@ internal sealed class SdlAudio : IAudioBackend, IDisposable
             return;
 
         _disposed = true;
-        SDL_CloseAudioDevice(_device);
+        SDL_CloseAudio();
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
         GC.KeepAlive(_callback);
     }

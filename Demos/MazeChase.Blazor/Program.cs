@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices.JavaScript;
 using Gondwana;
+using Gondwana.Demos.MazeChase;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using Gondwana.Demos.MazeChase;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");

@@ -1,13 +1,14 @@
+using Avalonia.Input;
 using Gondwana.Avalonia.Hosting;
 using Gondwana.Avalonia.Rendering;
-using Gondwana.Scenes;
-using Avalonia.Input;
 using Gondwana.Input.SDL2;
+using Gondwana.Scenes;
 
 namespace Gondwana.Demos.MazeChase;
 
 internal sealed class MazeHost : AvaloniaGpuGameHost
 {
+    private SdlAudio? _audio;
     internal MazeRuntime Runtime { get; }
 
     internal MazeHost(AvaloniaGpuRenderSurfaceControl surface)
@@ -16,25 +17,12 @@ internal sealed class MazeHost : AvaloniaGpuGameHost
         Runtime = new MazeRuntime(surface.Host, new FileScores());
     }
 
+    protected override void OnConfigurePlatform() => _audio = SdlAudio.TryConfigure(Engine);
+
     protected override void OnKeyboardAdapterInitialized() =>
         Runtime.ConnectKeys((int)Key.A,
             (int)Key.Left, (int)Key.Right, (int)Key.Up, (int)Key.Down,
             (int)Key.D1, (int)Key.D2, (int)Key.Enter, (int)Key.Escape, (int)Key.Back);
-
-    private SdlAudio? _audio;
-
-    protected override void OnConfigurePlatform()
-    {
-        try
-        {
-            _audio = new SdlAudio();
-            Engine.Managers.AudioResources.ConfigureBackend(_audio);
-        }
-        catch (Exception error) when (error is InvalidOperationException or DllNotFoundException)
-        {
-            System.Diagnostics.Trace.TraceWarning("Audio unavailable: {0}", error.Message);
-        }
-    }
 
     protected override void OnGamepadManagerInitialized()
     {

@@ -12,6 +12,8 @@
         <ProjectReference Include="..\..\Gondwana\Gondwana.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <!-- Desktop hosts link the mixer directly so native SDL stays out of WebAssembly. -->
+        <Compile Remove="Host/SdlAudio.cs" />
         <InternalsVisibleTo Include="MazeChase.WinForms" />
         <InternalsVisibleTo Include="MazeChase.Avalonia" />
         <InternalsVisibleTo Include="MazeChase.Blazor" />
