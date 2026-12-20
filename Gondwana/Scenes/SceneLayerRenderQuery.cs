@@ -11,6 +11,8 @@ namespace Gondwana.Scenes;
 /// </summary>
 internal static class SceneLayerRenderQuery
 {
+    private static readonly IComparer<IDrawable> Order = Comparer<IDrawable>.Create(CompareDrawables);
+
     /// <summary>Collects render candidates and optionally measures their ordering work.</summary>
     /// <param name="layer">The layer whose content is queried.</param>
     /// <param name="worldRect">The query rectangle in world pixels.</param>
@@ -68,7 +70,8 @@ internal static class SceneLayerRenderQuery
             list.Add(tile);
         }
 
-        bool hasNonGridDrawables = false;
+        int gridCount = list.Count;
+        bool gridFirst = renderTiles.IsRenderOrdered && uniformGridZOrder;
 
         // 2) Sprites
         var sprites = SpriteManager.Instance.GetSpritesInWorldRectRange(
@@ -87,7 +90,12 @@ internal static class SceneLayerRenderQuery
                 continue;
 
             list.Add(sprite);
-            hasNonGridDrawables = true;
+
+            // At equal Z the tile comparer puts fixed tiles ahead of sprites.
+            int spriteZ = sprite.ZOrder;
+
+            if (spriteZ < gridZOrder || (spriteZ == gridZOrder && sprite.IsPositionFixed))
+                gridFirst = false;
         }
 
         // 3) DirectDrawing instances
@@ -107,23 +115,21 @@ internal static class SceneLayerRenderQuery
                 continue;
 
             list.Add(drawing);
-            hasNonGridDrawables = true;
-        }
 
-        // Projection-specific render queries are emitted in fixed-tile depth order.
-        // Per-tile Z differences or geometry-changing transforms still fall back to
-        // verification/sort so the optimization cannot change rendering semantics.
-        bool gridOrderGuaranteed =
-            renderTiles.IsRenderOrdered &&
-            uniformGridZOrder;
+            // A drawing at equal Z uses the identity tie-breaker and can interleave.
+            if (drawing.ZOrder <= gridZOrder)
+                gridFirst = false;
+        }
 
         long sortStartTick = collectSortDiagnostics ? HighResTimer.GetCurrentTick() : 0;
 
-        if (hasNonGridDrawables)
+        if (gridFirst)
         {
-            list.Sort(CompareDrawables);
+            // The fixed prefix is already in projection depth order.
+            if (list.Count - gridCount > 1)
+                list.Sort(gridCount, list.Count - gridCount, Order);
         }
-        else if (!gridOrderGuaranteed && !IsSorted(list, CompareDrawables))
+        else if (list.Count != gridCount || !IsSorted(list, CompareDrawables))
         {
             list.Sort(CompareDrawables);
         }
