@@ -18,6 +18,12 @@ namespace Gondwana.Rendering.Backbuffers;
 /// cref="Snapshot"/> members to define specific rendering behavior.</remarks>
 public abstract class BackbufferBase : IDisposable
 {
+    private FixedGridCache? _gridCache;
+
+    internal int GridChunkBuilds => _gridCache?.BuildCount ?? 0;
+
+    internal void BeginGridFrame() => _gridCache?.BeginFrame();
+
     private int _width;
     private int _height;
 
@@ -331,6 +337,17 @@ public abstract class BackbufferBase : IDisposable
         Canvas.Save();
         Canvas.ClipRect(clipRect.ToSKRect());
 
+        // A custom backbuffer may implement its own DrawTileFrame behavior.
+        if ((recording is not null || GetType() == typeof(GpuBackbuffer)) &&
+            drawables is List<IDrawable> items &&
+            items.Count >= FixedGridCache.MinimumTileCount && items[0] is SceneLayerTile)
+        {
+            int drawn = (_gridCache ??= new FixedGridCache()).DrawPrefix(Canvas, view, items);
+
+            if (drawn > 0)
+                drawables = items.Skip(drawn);
+        }
+
         var tiles = new List<(Tile Tile, WrappedDrawable? Instance)>();
 
         foreach (var entry in drawables)
@@ -540,6 +557,7 @@ public abstract class BackbufferBase : IDisposable
     /// </remarks>
     public virtual void Dispose()
     {
+        _gridCache?.Dispose();
         _fillPaint.Dispose();
         FogPaint.Dispose();
         GridLinePaint.Dispose();

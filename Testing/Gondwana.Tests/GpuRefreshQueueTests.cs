@@ -1,5 +1,6 @@
 using System.Drawing;
 using Gondwana.Drawing;
+using Gondwana.Drawing.Sprites;
 using Gondwana.Rendering;
 using Gondwana.Rendering.Backbuffers;
 using Gondwana.Scenes;
@@ -183,6 +184,199 @@ public sealed class GpuRefreshQueueTests
         tile.CurrentFrame = default;
 
         Assert.Equal(2, tile.DrawLocationWorldReadCount);
+    }
+
+    [Fact]
+    public void LayerChangesInvalidateOnlyWhenValuesChangeAndKeepVisibleLayersSorted()
+    {
+        using var scene = new Scene();
+        var first = scene.AddLayer(4, 4);
+        var second = scene.AddLayer(4, 4);
+        first.ZOrder = 0;
+        second.ZOrder = 1;
+        var original = scene.VisibleSceneLayers;
+        int changes = 0;
+        first.VisibleChanged += _ => changes++;
+        first.ZOrderChanged += _ => changes++;
+        first.SceneLayerTileSizeChanged += _ => changes++;
+        first.WrappingChanged += _ => changes++;
+        first.ParallaxChanged += _ => changes++;
+        first.ShowGridLinesChanged += _ => changes++;
+        first.ShowCollisionBoxesChanged += _ => changes++;
+        scene.FullRefreshNeeded = false;
+        first.Visible = true;
+        first.ZOrder = 0;
+        first.SetTileSize(first.TileWidth, first.TileHeight);
+        first.WrapHorizontally = false;
+        first.WrapVertically = false;
+        first.Parallax = 1;
+        first.ShowGridLines = false;
+        first.ShowCollisionBoxes = false;
+        Assert.Equal(0, changes);
+        Assert.False(scene.FullRefreshNeeded);
+        Assert.Same(original, scene.VisibleSceneLayers);
+
+        first.ZOrder = 2;
+        Assert.Equal(new[] { second, first }, scene.VisibleSceneLayers);
+        Assert.True(scene.FullRefreshNeeded);
+        first.Visible = false;
+        first.Visible = false;
+        Assert.Same(second, Assert.Single(scene.VisibleSceneLayers));
+        Assert.Equal(2, changes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TileChangesSkipRedundantAndGpuOnlyDirtyBounds(bool gpu)
+    {
+        using var scene = new Scene();
+        var layer = scene.AddLayer(4, 4);
+        using var host = BindHost(scene, gpu);
+
+        using var tile = new CountingTile(layer);
+        tile.Visible = true;
+        tile.ZOrder = 2;
+        tile.EnableFog = true;
+        Assert.Equal(gpu ? 0 : 3, tile.DrawLocationWorldReadCount);
+        layer.RefreshQueue.ClearRefreshQueue();
+        tile.Visible = true;
+        tile.ZOrder = 2;
+        tile.EnableFog = true;
+        Assert.Equal(gpu ? 0 : 3, tile.DrawLocationWorldReadCount);
+        Assert.False(layer.RefreshQueue.IsDirty);
+        tile.Visible = false;
+        Assert.Equal(!gpu, layer.RefreshQueue.IsDirty);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SpriteChangesKeepNotificationsIndependentOfDirtyRegions(bool gpu)
+    {
+        using var scene = new Scene();
+        var layer = scene.AddLayer(4, 4);
+        using var host = BindHost(scene, gpu);
+        var sprite = SpriteManager.Instance.CreateSprite(layer, default);
+
+        try
+        {
+            sprite.RenderSize = new Size(12, 12);
+            sprite.ZOrder = 1;
+            sprite.Visible = true;
+            layer.RefreshQueue.ClearRefreshQueue();
+            int changes = 0;
+            sprite.VisualBoundsChanged += _ => changes++;
+            sprite.RenderSize = new Size(12, 12);
+            sprite.Visible = true;
+            sprite.ZOrder = 0;
+            sprite.NudgeX = 0;
+            Assert.Equal(0, changes);
+            Assert.False(layer.RefreshQueue.IsDirty);
+            sprite.NudgeX = 2;
+            sprite.NudgeX = 2;
+            Assert.Equal(1, changes);
+            Assert.Equal(!gpu, layer.RefreshQueue.IsDirty);
+            sprite.CurrentFrame = default;
+            Assert.Equal(2, changes);
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveImmediately(sprite);
+        }
+    }
+
+    [Fact]
+    public void LayerCacheIsCurrentInsideHandlersRegisteredBeforeAttachment()
+    {
+        using var scene = new Scene();
+        var other = scene.AddLayer(2, 2);
+        other.ZOrder = 1;
+        var layer = new SceneLayer(2, 2);
+        layer.ZOrderChanged += _ =>
+        {
+            Assert.Equal(new[] { other, layer }, scene.VisibleSceneLayers);
+            throw new InvalidOperationException("Test handler failure");
+        };
+        layer.VisibleChanged += _ => Assert.Same(other, Assert.Single(scene.VisibleSceneLayers));
+        scene.AddLayer(layer);
+        Assert.Same(layer, scene.VisibleSceneLayers[0]);
+        scene.FullRefreshNeeded = false;
+        Assert.Throws<InvalidOperationException>(() => layer.ZOrder = 2);
+        Assert.True(scene.FullRefreshNeeded);
+        Assert.Same(other, scene.VisibleSceneLayers[0]);
+        layer.Visible = false;
+        Assert.Same(other, Assert.Single(scene.VisibleSceneLayers));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MovingSpritePreservesEventsButOnlyBitmapHostsNeedDirtyBounds(bool gpu)
+    {
+        using var scene = new Scene();
+        var layer = scene.AddLayer(8, 8);
+        using var host = BindHost(scene, gpu);
+        var sprite = new CountingSprite(layer);
+
+        try
+        {
+            sprite.RenderSize = new Size(16, 16);
+            var before = sprite.VisualBoundsWorld;
+            layer.RefreshQueue.ClearRefreshQueue();
+            var moves = new List<(PointF From, PointF To)>();
+            sprite.SpriteMoved += args => moves.Add((args.oldPt, args.newPt));
+            int reads = sprite.Reads;
+            sprite.SetPosition(new(4, 3));
+            sprite.SetPosition(new(4, 3));
+            var end = new PointF(4, 3);
+            Assert.Equal(new[] { (PointF.Empty, end), (end, end) }, moves);
+
+            if (gpu)
+            {
+                Assert.Equal(reads, sprite.Reads);
+                Assert.False(layer.RefreshQueue.IsDirty);
+            }
+            else
+            {
+                var after = sprite.VisualBoundsWorld;
+                Assert.False(before.IntersectsWith(after));
+                Assert.Contains(layer.RefreshQueue.SnapshotWorldRects(),
+                    rect => rect.Contains(before) && rect.Contains(after));
+            }
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveImmediately(sprite);
+        }
+    }
+
+    private sealed class CountingSprite(SceneLayer layer) : Sprite(layer, default)
+    {
+        public int Reads { get; private set; }
+
+        public override Rectangle DrawLocationWorld
+        {
+            get
+            {
+                Reads++;
+                return base.DrawLocationWorld;
+            }
+        }
+    }
+
+    private static RenderSurfaceHostBase BindHost(Scene scene, bool gpu)
+    {
+        if (gpu)
+        {
+            var host = CreateGpuHost();
+            host.Bind(scene);
+            return host;
+        }
+
+        var bitmapHost = CreateBitmapHost();
+        bitmapHost.Bind(scene);
+        return bitmapHost;
     }
 
     private static RenderSurfaceHost<GpuBackbuffer> CreateGpuHost() =>

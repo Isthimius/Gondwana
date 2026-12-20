@@ -179,6 +179,12 @@ GPU cost is influenced primarily by:
 - MSAA sample count
 - driver, compositor, and VSync behavior
 
+For an ordered grid at a single Z level, the engine sorts only the sprites and drawings that follow it. If the drawables can interleave, the engine sorts the full list.
+
+At 1x zoom, WebGL and mixed desktop GPU recordings can reuse 16-cell strips of an orthogonal grid. Moving a sprite leaves the underlying strips intact. Changing a frame, hiding a tile, or removing artwork rebuilds the affected strip when it is next drawn. Each backbuffer retains up to 512 strips or 16 MiB of raster pixels, whichever comes first. The budget covers all layers and views in a frame. A layer that would exceed the remaining budget uses ordinary drawing so earlier layers keep their cached strips.
+
+The cache requires at least 32 leading fixed tiles, whole-pixel placement and room for the visible strips. Wrapping, animation on visible grid tiles, overhang, transforms, fog, grid lines and collision overlays retain ordinary rendering. Desktop recordings of tile-only layers keep the existing atlas path. No game code or asset changes are required.
+
 Dirty-region micro-optimization does not improve the GPU path because that path deliberately performs a full-viewport redraw. Concentrate instead on reducing the number or complexity of drawables, limiting expensive effects, and avoiding unnecessarily large render targets.
 
 ---

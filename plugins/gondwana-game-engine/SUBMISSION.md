@@ -1,6 +1,6 @@
 # Gondwana Plugin Submission Notes
 
-This file is a maintainer checklist for the initial public OpenAI Plugin Directory submission.
+This file is a maintainer checklist for public OpenAI Plugin Directory submissions.
 
 ## Submission type
 
@@ -11,8 +11,8 @@ The plugin does not require `.app.json` for this submission. The public MCP serv
 ## Public listing
 
 - **Plugin name:** Gondwana
-- **Version:** 0.1.1
-- **Developer identity:** Michael Adkins — verified Individual
+- **Version:** 0.1.2
+- **Developer identity:** Michael Adkins â€” verified Individual
 - **Plugin author:** Michael Adkins
 - **Subtitle:** Build and debug Gondwana games
 - **Long description:** Build, debug, and understand games made with the Gondwana C#/.NET game engine. The plugin uses Gondwana-specific workflows and read-only access to the current official repository, tests, demos, templates, and wiki so answers and generated code can be grounded in the engine's current public APIs.
@@ -171,6 +171,15 @@ Use:
 
 **Fixture/account:** None.
 
+### 6. Edit a game across hosts
+
+**Prompt** `Build a Gondwana game for Avalonia and Blazor with a tiled garden and an animated bee. Award 10 points and play a sound each time the bee collects pollen.`
+
+1. Check that the project has one source `assets/<GameName>.gaf` shared by both hosts. Open it in Studio and verify the native definitions resolve their media and references inside the archive.
+2. Change a bee animation frame duration in Studio, save and reopen. Rebuild both hosts and check that each uses the new timing. Confirm the edited source archive is unchanged by clean, build and publish.
+3. Ask `Double the points for collecting pollen.` Verify both hosts now award 20 points and retain the edited frame duration.
+4. Repeat the initial prompt in a fresh project with `Use loose files instead.` Verify the explicit choice is honored.
+
 ## Negative review test cases
 
 These prompts are intentionally adjacent to Gondwana's domain but should not cause the Gondwana plugin to be invoked.
@@ -226,7 +235,13 @@ These cases are not portal negative-trigger tests. They exercise requests that m
 - **Primary locale:** English (US)
 - **Allowed countries:** Allow all
 
-## Initial release notes
+## Release notes
+
+### 0.1.2
+
+New games default to a single Studio-editable GAF shared across hosts. Follow-up edits preserve existing content and the user's chosen layout.
+
+### Initial submission
 
 Initial public submission of the Gondwana plugin. It combines three Gondwana-specific skills with a public, read-only MCP server that exposes the current Gondwana repository and official wiki. The MCP server is hard-scoped to `Isthimius/Gondwana`, requires no end-user authentication, exposes no write tools, and returns structured results for repository and documentation lookups.
 

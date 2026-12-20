@@ -316,7 +316,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// Layers with lower z-order values are rendered first and appear behind layers with higher values.
     /// </para>
     /// <para>
-    /// Setting this property raises the <see cref="ZOrderChanged"/> event and typically triggers
+    /// Changing this property raises the <see cref="ZOrderChanged"/> event and typically triggers
     /// a full scene refresh to ensure correct layer ordering.
     /// </para>
     /// </remarks>
@@ -325,7 +325,11 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         get => _zOrder;
         set
         {
+            if (_zOrder == value)
+                return;
+
             _zOrder = value;
+            Scene?.InvalidateVisibleLayers();
             ZOrderChanged?.Invoke(this);
         }
     }
@@ -349,7 +353,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// <item><description>Values greater than 1.0 (e.g., 1.5) create a foreground effect, moving faster than the camera</description></item>
     /// </list>
     /// <para>
-    /// Setting this property raises the <see cref="ParallaxChanged"/> event and triggers a full scene refresh.
+    /// Changing this property raises the <see cref="ParallaxChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
     public float Parallax
@@ -357,6 +361,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         get { return _parallax; }
         set
         {
+            if (_parallax.Equals(value))
+                return;
+
             _parallax = value;
             ParallaxChanged?.Invoke(this);
         }
@@ -372,7 +379,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// affect how tiles are positioned and rendered within the layer's coordinate system.
     /// </para>
     /// <para>
-    /// Setting this property raises the <see cref="SceneLayerTileSizeChanged"/> event and triggers
+    /// Changing this property raises the <see cref="SceneLayerTileSizeChanged"/> event and triggers
     /// a full scene refresh. Consider using <see cref="SetTileSize"/> to update both width and
     /// height atomically with a single event.
     /// </para>
@@ -382,6 +389,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         get { return _tileHeight; }
         set
         {
+            if (_tileHeight == value)
+                return;
+
             _tileHeight = value;
             SceneLayerTileSizeChanged?.Invoke(this);
         }
@@ -397,7 +407,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// affect how tiles are positioned and rendered within the layer's coordinate system.
     /// </para>
     /// <para>
-    /// Setting this property raises the <see cref="SceneLayerTileSizeChanged"/> event and triggers
+    /// Changing this property raises the <see cref="SceneLayerTileSizeChanged"/> event and triggers
     /// a full scene refresh. Consider using <see cref="SetTileSize"/> to update both width and
     /// height atomically with a single event.
     /// </para>
@@ -407,6 +417,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         get { return _tileWidth; }
         set
         {
+            if (_tileWidth == value)
+                return;
+
             _tileWidth = value;
             SceneLayerTileSizeChanged?.Invoke(this);
         }
@@ -423,7 +436,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// without removing them from the scene.
     /// </para>
     /// <para>
-    /// Setting this property raises the <see cref="VisibleChanged"/> event, invalidates the
+    /// Changing this property raises the <see cref="VisibleChanged"/> event, invalidates the
     /// parent scene's visible layer cache, and triggers a full scene refresh.
     /// </para>
     /// </remarks>
@@ -432,7 +445,11 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         get { return _visible; }
         set
         {
+            if (_visible == value)
+                return;
+
             _visible = value;
+            Scene?.InvalidateVisibleLayers();
             VisibleChanged?.Invoke(this);
         }
     }
@@ -484,7 +501,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// wrap-around game worlds, and continuous map designs.
     /// </para>
     /// <para>
-    /// Setting this property raises the <see cref="WrappingChanged"/> event and triggers a full scene refresh.
+    /// Changing this property raises the <see cref="WrappingChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
     public bool WrapHorizontally
@@ -492,6 +509,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         get { return _wrapHoriz; }
         set
         {
+            if (_wrapHoriz == value)
+                return;
+
             _wrapHoriz = value;
             WrappingChanged?.Invoke(this);
         }
@@ -510,7 +530,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// wrap-around game worlds, and continuous map designs.
     /// </para>
     /// <para>
-    /// Setting this property raises the <see cref="WrappingChanged"/> event and triggers a full scene refresh.
+    /// Changing this property raises the <see cref="WrappingChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
     public bool WrapVertically
@@ -518,6 +538,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         get { return _wrapVerti; }
         set
         {
+            if (_wrapVerti == value)
+                return;
+
             _wrapVerti = value;
             WrappingChanged?.Invoke(this);
         }
@@ -535,7 +558,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// for aligning content, debugging tile positions, and verifying coordinate system behavior.
     /// </para>
     /// <para>
-    /// Setting this property raises the <see cref="ShowGridLinesChanged"/> event and triggers a full scene refresh.
+    /// Changing this property raises the <see cref="ShowGridLinesChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
     public bool ShowGridLines
@@ -543,6 +566,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         get { return showGridLines; }
         set
         {
+            if (showGridLines == value)
+                return;
+
             showGridLines = value;
             ShowGridLinesChanged?.Invoke(this);
         }
@@ -561,7 +587,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// boundaries, and tuning collision detection.
     /// </para>
     /// <para>
-    /// Setting this property raises the <see cref="ShowCollisionBoxesChanged"/> event and triggers a full scene refresh.
+    /// Changing this property raises the <see cref="ShowCollisionBoxesChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
     public bool ShowCollisionBoxes
@@ -569,6 +595,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         get { return showCollisionBoxes; }
         set
         {
+            if (showCollisionBoxes == value)
+                return;
+
             showCollisionBoxes = value;
             ShowCollisionBoxesChanged?.Invoke(this);
         }
@@ -590,7 +619,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// world pixel (0, 0).
     /// </para>
     /// <para>
-    /// Setting this property raises the <see cref="OriginPxChanged"/> event and triggers a full scene refresh.
+    /// Changing this property raises the <see cref="OriginPxChanged"/> event and triggers a full scene refresh.
     /// </para>
     /// </remarks>
     public Point OriginPx
@@ -616,6 +645,14 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// created when the scene is initialized and is used by the engine's collision resolution system.
     /// </remarks>
     public ColliderRegistry ColliderRegistry { get; private set; } = new();
+
+    /// <summary>
+    /// Enables automatic collision resolution after sprite movement. Defaults to true.
+    /// Turning it off suppresses overlap events and push-out but keeps colliders available
+    /// for explicit queries. This runtime setting is independent of layer visibility.
+    /// </summary>
+    [JsonIgnore]
+    public bool CollisionResolutionEnabled { get; set; } = true;
 
     internal CollisionResolver CollisionResolver { get; private set; } = null!;
 
@@ -680,6 +717,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// </remarks>
     public void SetTileSize(int newWidth, int newHeight)
     {
+        if (_tileWidth == newWidth && _tileHeight == newHeight)
+            return;
+
         _tileWidth = newWidth;
         _tileHeight = newHeight;
         SceneLayerTileSizeChanged?.Invoke(this);
