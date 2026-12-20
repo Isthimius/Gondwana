@@ -3,8 +3,11 @@ using System.Text.RegularExpressions;
 using Gondwana;
 using Gondwana.Assets;
 using Gondwana.Demos.MazeChase;
+using Gondwana.Drawing;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Physics.Collisions;
+using Gondwana.Rendering;
+using Gondwana.Rendering.Backbuffers;
 using SkiaSharp;
 
 namespace MazeChase.Tests;
@@ -110,6 +113,11 @@ public sealed class ArchiveTests
             var game = new ArcadeGame(content.Maze, new Leaderboard(new TestStore()), new Random(5), _ => { });
             var presenter = new ScenePresenter(content);
             game.Title();
+            presenter.Update(game);
+            int changes = 0;
+            content.Layer.VisibleChanged += _ => changes++;
+            presenter.Update(game);
+            Assert.Empty(content.Layer.ColliderRegistry.DynamicColliders);
 
             using var cabinet = new Cabinet(content);
             using var bitmap = new SKBitmap(MazeRuntime.Width, MazeRuntime.Height);
@@ -132,10 +140,58 @@ public sealed class ArchiveTests
             Assert.Equal(hero.Position, content.Actors["player"].GetPosition());
             Assert.True(content.Actors["blinky"].SetState("fright"));
             Assert.True(content.Actors["blinky"].SetState("flash"));
+            Assert.Empty(content.Layer.ColliderRegistry.DynamicColliders);
+            Assert.Equal(1, changes);
+            VerifyBrowserBoard(content, game);
         }
         finally
         {
             Directory.Delete(root, true);
+        }
+    }
+
+    private static void VerifyBrowserBoard(MazeContent content, ArcadeGame game)
+    {
+        using var host = new RenderSurfaceHost<GpuBackbuffer>(new Adapter());
+        using var buffer = host.Backbuffer;
+        host.Bind(content.Scene, false);
+        var tile = content.Layer[0, 0]!;
+        tile.Transform = TileTransform.Rotate90;
+        Assert.Null(BoardDrawing.TryCreate(host, content));
+        tile.Transform = TileTransform.Identity;
+
+        using var board = Assert.IsType<BoardDrawing>(BoardDrawing.TryCreate(host, content));
+        var presenter = new ScenePresenter(content, board);
+        game.Start(1);
+        presenter.Update(game);
+
+        foreach (var kind in new[] { Cell.Dot, Cell.Power })
+        {
+            int cell = content.Maze.Pickups.First(i => content.Maze.Cells[i] == kind);
+            int row = cell / Maze.Width;
+            int x = cell % Maze.Width * Maze.Pixels + Maze.Pixels / 2;
+            var other = board.GetRow((row + 1) % Maze.Height);
+            using var full = SKBitmap.FromImage(board.GetRow(row));
+            var color = full.GetPixel(x, Maze.Pixels / 2);
+            Assert.NotEqual(SKColors.Black, color);
+
+            game.Current.Remaining.Remove(cell);
+            presenter.Update(game);
+            using var eaten = SKBitmap.FromImage(board.GetRow(row));
+            Assert.Equal(SKColors.Black, eaten.GetPixel(x, Maze.Pixels / 2));
+            Assert.Same(other, board.GetRow((row + 1) % Maze.Height));
+
+            game.Start(2);
+            presenter.Update(game);
+            using var reset = SKBitmap.FromImage(board.GetRow(row));
+            Assert.Equal(color, reset.GetPixel(x, Maze.Pixels / 2));
+        }
+    }
+
+    private sealed class Adapter() : RenderSurfaceAdapterBase(MazeRuntime.Width, MazeRuntime.Height)
+    {
+        public override void Present(SKImage bufferImage, SKRectI bufferRect, SKRect destRect)
+        {
         }
     }
 }

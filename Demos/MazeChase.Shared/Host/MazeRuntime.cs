@@ -18,6 +18,7 @@ internal sealed class MazeRuntime(RenderSurfaceHostBase surface, IScoreStore sco
     private MazeContent _content = null!;
     private ArcadeGame _game = null!;
     private ScenePresenter _presenter = null!;
+    private BoardDrawing? _board;
     private ArcadeDrawing? _drawing;
     private SplashScreen? _splash;
     private const char Blur = '\u0001';
@@ -58,7 +59,6 @@ internal sealed class MazeRuntime(RenderSurfaceHostBase surface, IScoreStore sco
         _content = new MazeContent(stream);
         _content.Layer.Visible = false;
         _game = new ArcadeGame(_content.Maze, new Leaderboard(scores), new Random(), _content.Play);
-        _presenter = new ScenePresenter(_content);
         return _content.Scene;
     }
 
@@ -68,6 +68,8 @@ internal sealed class MazeRuntime(RenderSurfaceHostBase surface, IScoreStore sco
         surface.Backbuffer.ClearColor = global::SkiaSharp.SKColors.Black;
         view.Camera.WorldBoundsPx = new System.Drawing.RectangleF(0, 0, Width, Height);
         view.Camera.SnapTo(System.Drawing.PointF.Empty);
+        _board = OperatingSystem.IsBrowser() ? BoardDrawing.TryCreate(surface, _content) : null;
+        _presenter = new ScenePresenter(_content, _board);
         _drawing = new ArcadeDrawing(surface, view, _content, _game);
         using var logo = _content.Image("gondwana.jpg");
         _splash = SplashScreen.TryCreate(logo, surface, view, holdSec: 1.4f,
@@ -144,6 +146,7 @@ internal sealed class MazeRuntime(RenderSurfaceHostBase surface, IScoreStore sco
 
         _splash?.Dispose();
         _drawing?.Dispose();
+        _board?.Dispose();
         _content?.Dispose();
     }
 }
