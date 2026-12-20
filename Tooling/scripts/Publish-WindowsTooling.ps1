@@ -24,6 +24,8 @@ $tools = @(
     @{ Name = 'Gondwana.Tooling.Studio.Tilesheets.WinForms'; Executable = 'Gondwana.Tooling.Studio.Tilesheets.WinForms.exe' }
 )
 
+# Studio's development CLI reference strips publish properties, creating a second
+# parallel build of Gondwana.dll in the same obj directory. The bundle has its own CLI below.
 foreach ($tool in $tools) {
     $project = Join-Path $repositoryRoot "Tooling/Studio/$($tool.Name)/$($tool.Name).csproj"
     if ($tool.Name -eq 'Gondwana.Tooling.Studio.Plugin.Video') {
@@ -31,7 +33,7 @@ foreach ($tool in $tools) {
     }
     $destination = Join-Path $OutputRoot $tool.Name
     Write-Host "Publishing $($tool.Name) (win-x64, self-contained) ..."
-    & dotnet publish $project -c Release -r win-x64 --self-contained true -o $destination --nologo /p:EnableWindowsTargeting=true /p:PublishTrimmed=false
+    & dotnet publish $project -c Release -r win-x64 --self-contained true -o $destination --nologo /p:EnableWindowsTargeting=true /p:PublishTrimmed=false /p:BuildStudioDevelopmentCli=false
     if ($LASTEXITCODE -ne 0) {
         throw "Publish failed: $($tool.Name)"
     }
@@ -71,7 +73,7 @@ New-Item -ItemType Directory -Path $pluginDestination -Force | Out-Null
 foreach ($plugin in $plugins) {
     $project = Join-Path $repositoryRoot "Tooling/Studio/Plugin/$($plugin.Name)/$($plugin.Name).csproj"
     Write-Host "Building official Studio plugin $($plugin.Name) ..."
-    & dotnet build $project -c Release --nologo /p:EnableWindowsTargeting=true
+    & dotnet build $project -c Release --nologo /p:EnableWindowsTargeting=true /p:BuildStudioDevelopmentCli=false
     if ($LASTEXITCODE -ne 0) {
         throw "Plugin build failed: $($plugin.Name)"
     }
