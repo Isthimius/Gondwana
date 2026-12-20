@@ -617,6 +617,14 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// </remarks>
     public ColliderRegistry ColliderRegistry { get; private set; } = new();
 
+    /// <summary>
+    /// Enables automatic collision resolution after sprite movement. Defaults to true.
+    /// Turning it off suppresses overlap events and push-out but keeps colliders available
+    /// for explicit queries. This runtime setting is independent of layer visibility.
+    /// </summary>
+    [JsonIgnore]
+    public bool CollisionResolutionEnabled { get; set; } = true;
+
     internal CollisionResolver CollisionResolver { get; private set; } = null!;
 
     /// <summary>

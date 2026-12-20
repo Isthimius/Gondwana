@@ -187,6 +187,12 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
             if (usesDirtyRegionRendering)
                 SceneLayer.RefreshQueue.AddWorldRect(DrawLocationWorld);
 
+            // Advancing within one region preserves geometry. Frame-specific insets
+            // and changes to collider registration are handled separately below.
+            if (this is SceneLayerTile tile &&
+                (frame.Tilesheet != value.Tilesheet || frame.RegionName != value.RegionName))
+                tile.SceneLayer.ColliderRegistry.InvalidateStaticBounds(tile);
+
             frame = value;
 
             bool hasFrame = value.Tilesheet is not null;
@@ -302,7 +308,7 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
         get => _adjustCollisionArea;
         set
         {
-            _adjustCollisionArea = value;
+            SetCollisionInsets(value);
             _collisionAdjustExplicitlySet = true;
         }
     }
@@ -432,7 +438,18 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
     {
         // Deliberately bypass the public setter: following a frame should not mark
         // the adjustment as an explicit tile-level override.
-        _adjustCollisionArea = value.CollisionAdjust;
+        SetCollisionInsets(value.CollisionAdjust);
+    }
+
+    private void SetCollisionInsets(CollisionAdjust value)
+    {
+        if (_adjustCollisionArea.Equals(value))
+            return;
+
+        _adjustCollisionArea = value;
+
+        if (this is SceneLayerTile tile)
+            tile.SceneLayer.ColliderRegistry.InvalidateStaticBounds(tile);
     }
 
     private void SetCollisionTypeFromFrame(Frame value)
