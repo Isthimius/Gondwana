@@ -98,6 +98,7 @@ public class SceneLayerTile : Tile
 
             SceneLayer.RefreshQueue.AddWorldRect(DrawLocationWorld);
             _transform = value;
+            SceneLayer.ColliderRegistry.InvalidateStaticBounds(this);
 
             if (!ReferenceEquals(SceneLayer, SceneLayer.Empty))
                 SceneLayer.UpdateTransformedTile(this);

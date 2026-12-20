@@ -2,6 +2,10 @@ Gondwana’s collision system is scene-oriented and AABB-based.
 
 Each Scene owns collision groups, and each `SceneLayer` exposes a collider registry and a collision resolver.
 
+By default, Gondwana resolves collisions after movement on every layer, including invisible layers. Set `layer.CollisionResolutionEnabled = false` when the game handles contacts itself. This runtime switch stops automatic push-out and overlap events for that layer. Colliders stay registered, so explicit queries still work. Set the property back to `true` to resume automatic resolution.
+
+On larger non-wrapping layers, local queries use a spatial index for fixed tiles. Matching still uses live masks and exact world bounds in registry order. Custom colliders and moving sprites are tested directly. Wrapped layers retain translated seam queries.
+
 ---
 
 ## Collision groups and profiles

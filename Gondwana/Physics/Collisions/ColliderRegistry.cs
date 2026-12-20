@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Gondwana.Scenes;
 
 namespace Gondwana.Physics.Collisions;
 
@@ -8,7 +9,16 @@ namespace Gondwana.Physics.Collisions;
 /// </summary>
 public sealed class ColliderRegistry
 {
-    internal Gondwana.Scenes.SceneLayer? SceneLayer { get; set; }
+    internal SceneLayer? SceneLayer { get; set; }
+
+    private StaticTileIndex? _index;
+    private bool _usingCandidates;
+
+    internal void InvalidateStaticBounds(SceneLayerTile tile)
+    {
+        if (_index is not null && tile.Collider is { } collider && _static.Contains(collider))
+            _index = null;
+    }
 
     /// <summary>
     /// Queries canonical colliders with translated bounds for every overlapping wrapped instance.
@@ -41,23 +51,55 @@ public sealed class ColliderRegistry
             area.Width,
             area.Height);
 
-        foreach (var collider in _static.Concat(_dynamic))
+        // Keep wrapping and unbounded queries on the original exact traversal. A custom
+        // collider can issue a nested query while the outer query owns the scratch list.
+        var target = area;
+
+        if (!periodic && !_usingCandidates && layer is not null && _static.Count >= 32 &&
+            StaticTileIndex.TryGetRange(area, out var range))
+        {
+            if (_index is null || !_index.Matches(layer))
+                _index = new StaticTileIndex(layer, _static);
+
+            var index = _index;
+            _usingCandidates = true;
+
+            try
+            {
+                foreach (int ordinal in index.Candidates(range))
+                    Visit(index[ordinal]);
+            }
+            finally
+            {
+                _usingCandidates = false;
+            }
+        }
+        else
+        {
+            foreach (var collider in _static)
+                Visit(collider);
+        }
+
+        foreach (var collider in _dynamic)
+            Visit(collider);
+
+        void Visit(ICollider collider)
         {
             if (ReferenceEquals(collider, ignore) || (collider.CollisionGroup & collidesWithMask) == 0 ||
                 (layerMask & collider.CollidesWith) == 0)
-                continue;
+                return;
 
             var bounds = collider.BoundsWorldPx;
 
             if (bounds.Width <= 0 || bounds.Height <= 0)
-                continue;
+                return;
 
             if (!periodic)
             {
-                if (area.Intersects(bounds))
+                if (target.Intersects(bounds))
                     results.Add(new(collider, bounds));
 
-                continue;
+                return;
             }
 
             foreach (var offset in period.Offsets(
@@ -110,9 +152,14 @@ public sealed class ColliderRegistry
             throw new ArgumentNullException(nameof(collider));
 
         if (collider.IsStatic)
-            _static.Add(collider);
+        {
+            if (_static.Add(collider))
+                _index = null;
+        }
         else
+        {
             _dynamic.Add(collider);
+        }
     }
 
     /// <summary>
@@ -126,9 +173,14 @@ public sealed class ColliderRegistry
             return;
 
         if (collider.IsStatic)
-            _static.Remove(collider);
+        {
+            if (_static.Remove(collider))
+                _index = null;
+        }
         else
+        {
             _dynamic.Remove(collider);
+        }
     }
 
     /// <summary>

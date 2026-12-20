@@ -37,6 +37,9 @@ internal sealed class CollisionResolver
     /// </summary>
     internal void Resolve()
     {
+        if (_world.SceneLayer is { CollisionResolutionEnabled: false })
+            return;
+
         foreach (var mover in _world.DynamicColliders)
         {
             if (mover.Owner is not ICollisionMovableEntity movableOwner)
