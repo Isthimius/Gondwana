@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:16 UTC.
+As of: 2026-12-20 19:42:38 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,9 +10,10 @@ As of: 2026-12-14 03:20:16 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
 <li><a href="#documentation">Documentation</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
@@ -34,7 +35,7 @@ As of: 2026-12-14 03:20:16 UTC.
 <summary><a href="#v260---september-17-2026">v2.6.0</a></summary>
 <ul>
 <li><a href="#added-1">Added</a></li>
-<li><a href="#fixed">Fixed</a></li>
+<li><a href="#fixed-1">Fixed</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#documentation-1">Documentation</a></li>
 <li><a href="#ci">CI</a></li>
@@ -68,7 +69,7 @@ As of: 2026-12-14 03:20:16 UTC.
 <summary><a href="#v230---may-20-2026">v2.3.0</a></summary>
 <ul>
 <li><a href="#added-4">Added</a></li>
-<li><a href="#fixed-1">Fixed</a></li>
+<li><a href="#fixed-2">Fixed</a></li>
 </ul>
 </details>
 </li>
@@ -77,12 +78,17 @@ As of: 2026-12-14 03:20:16 UTC.
 <!-- generated-changelog-toc:end -->
 
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 
 ## Added
 - Add shared breakout demos for desktop and web ([#554](https://github.com/Isthimius/Gondwana/pull/554))
+
+
+
+## Fixed
+- Update Blazor and Avalonia dependencies and align Windows OpenGL startup ([#693](https://github.com/Isthimius/Gondwana/pull/693))
 
 
 

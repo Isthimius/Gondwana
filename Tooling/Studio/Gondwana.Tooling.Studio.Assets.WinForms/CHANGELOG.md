@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:41 UTC.
+As of: 2026-12-20 19:42:59 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -9,7 +9,7 @@ As of: 2026-12-14 03:20:41 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
@@ -93,7 +93,7 @@ As of: 2026-12-14 03:20:41 UTC.
 
 
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -106,6 +106,7 @@ As of: 2026-12-14 03:20:41 UTC.
 - Improve authoring UX and workspace responsiveness ([#653](https://github.com/Isthimius/Gondwana/pull/653))
 - Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
 - Add scene collision editors and improve inspectors and dependency browsing ([#662](https://github.com/Isthimius/Gondwana/pull/662))
+- **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
 
 
 
@@ -117,6 +118,8 @@ As of: 2026-12-14 03:20:41 UTC.
 ## Refactoring
 - **[BREAKING]** Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 - **[BREAKING]** Remove the GAF cursor asset type ([#660](https://github.com/Isthimius/Gondwana/pull/660))
+- Harden document editing and history recovery ([#673](https://github.com/Isthimius/Gondwana/pull/673))
+- Consolidate document lifecycle and keep GANI Apply responsive ([#674](https://github.com/Isthimius/Gondwana/pull/674))
 
 
 

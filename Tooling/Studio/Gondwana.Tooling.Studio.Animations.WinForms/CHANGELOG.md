@@ -1,6 +1,6 @@
 # Changelog
 
-As of: 2026-12-14 03:20:43 UTC.
+As of: 2026-12-20 19:43:00 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -8,7 +8,7 @@ As of: 2026-12-14 03:20:43 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added-1">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
@@ -62,7 +62,7 @@ As of: 2026-12-14 03:20:43 UTC.
 - Live nearest-neighbor animation preview with play, restart, step and zoom controls.
 - Structural validation plus loaded-GTS resolution warnings.
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -80,6 +80,10 @@ As of: 2026-12-14 03:20:43 UTC.
 - Improve authoring UX and workspace responsiveness ([#653](https://github.com/Isthimius/Gondwana/pull/653))
 - Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
 - Open source documents from editor trees ([#659](https://github.com/Isthimius/Gondwana/pull/659))
+- Add GANI state machines and per-sprite playback ([#664](https://github.com/Isthimius/Gondwana/pull/664))
+- Author and preview sprite state machines ([#666](https://github.com/Isthimius/Gondwana/pull/666))
+- Convert Godot 3 and 4 sprite animation state machines ([#667](https://github.com/Isthimius/Gondwana/pull/667))
+- **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
 
 
 
@@ -92,6 +96,8 @@ As of: 2026-12-14 03:20:43 UTC.
 - **[BREAKING]** Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 - **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
 - **[BREAKING]** Share GANI external sources across definitions and polish editor UX ([#661](https://github.com/Isthimius/Gondwana/pull/661))
+- Harden document editing and history recovery ([#673](https://github.com/Isthimius/Gondwana/pull/673))
+- Consolidate document lifecycle and keep GANI Apply responsive ([#674](https://github.com/Isthimius/Gondwana/pull/674))
 
 
 

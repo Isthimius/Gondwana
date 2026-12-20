@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:32 UTC.
+As of: 2026-12-20 19:42:55 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,9 +10,10 @@ As of: 2026-12-14 03:20:32 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
@@ -33,7 +34,7 @@ As of: 2026-12-14 03:20:32 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -41,6 +42,11 @@ As of: 2026-12-14 03:20:32 UTC.
 
 ## Added
 - Add shared breakout demos for desktop and web ([#554](https://github.com/Isthimius/Gondwana/pull/554))
+
+
+
+## Fixed
+- Update Blazor and Avalonia dependencies and align Windows OpenGL startup ([#693](https://github.com/Isthimius/Gondwana/pull/693))
 
 
 

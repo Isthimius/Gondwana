@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:45 UTC.
+As of: 2026-12-20 19:43:01 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,7 +10,7 @@ As of: 2026-12-14 03:20:45 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
@@ -68,7 +68,7 @@ As of: 2026-12-14 03:20:45 UTC.
 - Remove duplicate Studio editors and the deprecated Avalonia Studio prototype; retain shell/plugin infrastructure.
 - Add Windows composition tests covering nested ownership, saving, cancellation, encrypted assets, and disposal.
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -97,17 +97,23 @@ As of: 2026-12-14 03:20:45 UTC.
 - Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
 - Open source documents from editor trees ([#659](https://github.com/Isthimius/Gondwana/pull/659))
 - Add scene collision editors and improve inspectors and dependency browsing ([#662](https://github.com/Isthimius/Gondwana/pull/662))
+- **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
+- Let document plugins monitor and reload preview sources ([#675](https://github.com/Isthimius/Gondwana/pull/675))
 
 
 
 ## Fixed
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
 - Prevent redundant asset reloads during scene edits ([#611](https://github.com/Isthimius/Gondwana/pull/611))
+- Support multi-source GSCN drops and persistent scene tile IDs ([#670](https://github.com/Isthimius/Gondwana/pull/670))
+- Pin NuGet versions and document the Gondwana 2.7.0 upgrade ([#692](https://github.com/Isthimius/Gondwana/pull/692))
 
 
 
 ## Refactoring
 - **[BREAKING]** Share GANI external sources across definitions and polish editor UX ([#661](https://github.com/Isthimius/Gondwana/pull/661))
+- Harden document editing and history recovery ([#673](https://github.com/Isthimius/Gondwana/pull/673))
+- Consolidate document lifecycle and keep GANI Apply responsive ([#674](https://github.com/Isthimius/Gondwana/pull/674))
 
 
 

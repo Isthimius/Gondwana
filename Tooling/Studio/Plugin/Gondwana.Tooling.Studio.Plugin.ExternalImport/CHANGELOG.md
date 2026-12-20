@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:36 UTC.
+As of: 2026-12-20 19:42:57 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,9 +10,10 @@ As of: 2026-12-14 03:20:36 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
 <li><a href="#other-changes">Other Changes</a></li>
@@ -23,13 +24,19 @@ As of: 2026-12-14 03:20:36 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 
 ## Added
 - Import godot 4 tile scenes ([#543](https://github.com/Isthimius/Gondwana/pull/543))
 - Add manifest-based plugin packaging and discovery (#471, phase 1) ([#568](https://github.com/Isthimius/Gondwana/pull/568))
+- Convert Godot 3 and 4 sprite animation state machines ([#667](https://github.com/Isthimius/Gondwana/pull/667))
+
+
+
+## Fixed
+- Support multi-source GSCN drops and persistent scene tile IDs ([#670](https://github.com/Isthimius/Gondwana/pull/670))
 
 
 

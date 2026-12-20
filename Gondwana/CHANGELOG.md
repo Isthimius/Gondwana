@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:13 UTC.
+As of: 2026-12-20 19:42:36 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,10 +10,11 @@ As of: 2026-12-14 03:20:13 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased-1">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
+<li><a href="#performance">Performance</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
@@ -149,7 +150,7 @@ As of: 2026-12-14 03:20:13 UTC.
 - Allow authoring hosts to load detached asset packages without registering runtime assets; clean up packages after failed loads.
 
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -164,6 +165,12 @@ As of: 2026-12-14 03:20:13 UTC.
 - Improve authoring UX and workspace responsiveness ([#653](https://github.com/Isthimius/Gondwana/pull/653))
 - Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
 - Add scene collision editors and improve inspectors and dependency browsing ([#662](https://github.com/Isthimius/Gondwana/pull/662))
+- Add GANI state machines and per-sprite playback ([#664](https://github.com/Isthimius/Gondwana/pull/664))
+- Persist sprite state bindings and placement overrides ([#665](https://github.com/Isthimius/Gondwana/pull/665))
+- Author and preview sprite state machines ([#666](https://github.com/Isthimius/Gondwana/pull/666))
+- Convert Godot 3 and 4 sprite animation state machines ([#667](https://github.com/Isthimius/Gondwana/pull/667))
+- **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
+- Add GVID definitions and playback defaults ([#676](https://github.com/Isthimius/Gondwana/pull/676))
 
 
 
@@ -172,6 +179,14 @@ As of: 2026-12-14 03:20:13 UTC.
 - Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))
 - Correct TextBlock reveal and layout state ([#639](https://github.com/Isthimius/Gondwana/pull/639))
 - Scale collision insets to prevent Scene Viewer black screens ([#646](https://github.com/Isthimius/Gondwana/pull/646))
+- Support multi-source GSCN drops and persistent scene tile IDs ([#670](https://github.com/Isthimius/Gondwana/pull/670))
+
+
+
+## Performance
+- Index fixed tile colliders and add layer resolution control ([#688](https://github.com/Isthimius/Gondwana/pull/688))
+- Reuse static tile strips on GPU surfaces and reduce mixed-layer sorting ([#690](https://github.com/Isthimius/Gondwana/pull/690))
+- Skip unchanged properties and redundant GPU refresh work ([#687](https://github.com/Isthimius/Gondwana/pull/687))
 
 
 

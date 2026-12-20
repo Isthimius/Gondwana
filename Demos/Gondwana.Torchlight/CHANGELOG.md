@@ -1,4 +1,4 @@
-As of: 2026-12-14 03:20:30 UTC.
+As of: 2026-12-20 19:42:52 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -6,7 +6,7 @@ As of: 2026-12-14 03:20:30 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased-1">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#build">Build</a></li>
@@ -18,7 +18,7 @@ As of: 2026-12-14 03:20:30 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# Changelog — Gondwana Torchlight Dungeon
+# Changelog â€” Gondwana Torchlight Dungeon
 
 ## Unreleased
 
@@ -29,7 +29,7 @@ As of: 2026-12-14 03:20:30 UTC.
 - Add mouse wheel and Z/X/C camera zoom controls, preserving the player-centered follow camera.
 - Make the WinForms window resizable and maximizable with aspect-preserving GPU presentation scaling.
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 

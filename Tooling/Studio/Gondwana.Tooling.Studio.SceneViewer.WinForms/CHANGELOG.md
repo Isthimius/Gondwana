@@ -1,6 +1,6 @@
 # Changelog
 
-As of: 2026-12-14 03:20:48 UTC.
+As of: 2026-12-20 19:43:02 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -8,7 +8,7 @@ As of: 2026-12-14 03:20:48 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
@@ -49,7 +49,7 @@ As of: 2026-12-14 03:20:48 UTC.
 
 - Add the standalone runtime Scene Viewer with saved GSCN dependency loading, GPU rendering, camera controls, and shared GSCN editor integration.
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -58,6 +58,8 @@ As of: 2026-12-14 03:20:48 UTC.
 ## Added
 - Add visual sprite placement and editing ([#564](https://github.com/Isthimius/Gondwana/pull/564))
 - Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Persist sprite state bindings and placement overrides ([#665](https://github.com/Isthimius/Gondwana/pull/665))
+- **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
 
 
 

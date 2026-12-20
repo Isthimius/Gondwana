@@ -1,6 +1,6 @@
 # Changelog
 
-As of: 2026-12-14 03:20:44 UTC.
+As of: 2026-12-20 19:43:00 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -8,7 +8,7 @@ As of: 2026-12-14 03:20:44 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added-1">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
@@ -54,7 +54,7 @@ All notable changes to Gondwana.Tooling.Studio.Audio.WinForms are documented her
 - Add the standalone, hostable WinForms GSND audio-definition editor.
 - Add editor-local docking for resources, properties, and validation.
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -65,6 +65,7 @@ All notable changes to Gondwana.Tooling.Studio.Audio.WinForms are documented her
 - Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
 - Streamline GSPR authoring and unify resource browsers ([#645](https://github.com/Isthimius/Gondwana/pull/645))
 - Improve file workflows, sprite editing, and theme readability ([#650](https://github.com/Isthimius/Gondwana/pull/650))
+- **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
 
 
 
@@ -76,6 +77,8 @@ All notable changes to Gondwana.Tooling.Studio.Audio.WinForms are documented her
 ## Refactoring
 - **[BREAKING]** Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 - **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- Harden document editing and history recovery ([#673](https://github.com/Isthimius/Gondwana/pull/673))
+- Consolidate document lifecycle and keep GANI Apply responsive ([#674](https://github.com/Isthimius/Gondwana/pull/674))
 
 
 

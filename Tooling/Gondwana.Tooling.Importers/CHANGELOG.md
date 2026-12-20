@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:38 UTC.
+As of: 2026-12-20 19:42:58 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,9 +10,10 @@ As of: 2026-12-14 03:20:38 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
@@ -24,7 +25,7 @@ As of: 2026-12-14 03:20:38 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -36,6 +37,15 @@ As of: 2026-12-14 03:20:38 UTC.
 - Support embedded Tiled atlases and Aseprite reference layers ([#559](https://github.com/Isthimius/Gondwana/pull/559))
 - Convert Tiled chunked maps into finite GSCN layers ([#565](https://github.com/Isthimius/Gondwana/pull/565))
 - Preserve single-rectangle Tiled tile collisions in GTS/GSCN ([#566](https://github.com/Isthimius/Gondwana/pull/566))
+- Convert Godot 3 and 4 sprite animation state machines ([#667](https://github.com/Isthimius/Gondwana/pull/667))
+- Import Godot AnimatedSprite and AnimatedSprite2D actors ([#679](https://github.com/Isthimius/Gondwana/pull/679))
+
+
+
+## Fixed
+- Assign persistent GUIDs to imported scene tiles ([#669](https://github.com/Isthimius/Gondwana/pull/669))
+- Support multi-source GSCN drops and persistent scene tile IDs ([#670](https://github.com/Isthimius/Gondwana/pull/670))
+- Preserve SpriteFrames alongside auxiliary Godot AnimationPlayer tracks ([#683](https://github.com/Isthimius/Gondwana/pull/683))
 
 
 

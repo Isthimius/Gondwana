@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:39 UTC.
+As of: 2026-12-20 19:42:58 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -9,9 +9,10 @@ As of: 2026-12-14 03:20:39 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#documentation">Documentation</a></li>
 <li><a href="#build">Build</a></li>
@@ -25,7 +26,7 @@ As of: 2026-12-14 03:20:39 UTC.
 <summary><a href="#v262---november-03-2026">v2.6.2</a></summary>
 <ul>
 <li><a href="#added-1">Added</a></li>
-<li><a href="#fixed">Fixed</a></li>
+<li><a href="#fixed-1">Fixed</a></li>
 <li><a href="#refactoring-1">Refactoring</a></li>
 </ul>
 </details>
@@ -45,7 +46,7 @@ As of: 2026-12-14 03:20:39 UTC.
 <summary><a href="#v260---september-17-2026">v2.6.0</a></summary>
 <ul>
 <li><a href="#added-2">Added</a></li>
-<li><a href="#fixed-1">Fixed</a></li>
+<li><a href="#fixed-2">Fixed</a></li>
 <li><a href="#refactoring-3">Refactoring</a></li>
 <li><a href="#documentation-1">Documentation</a></li>
 <li><a href="#ci">CI</a></li>
@@ -60,7 +61,7 @@ As of: 2026-12-14 03:20:39 UTC.
 <summary><a href="#v250---july-09-2026">v2.5.0</a></summary>
 <ul>
 <li><a href="#added-3">Added</a></li>
-<li><a href="#fixed-2">Fixed</a></li>
+<li><a href="#fixed-3">Fixed</a></li>
 <li><a href="#refactoring-4">Refactoring</a></li>
 </ul>
 </details>
@@ -69,7 +70,7 @@ As of: 2026-12-14 03:20:39 UTC.
 <details>
 <summary><a href="#v243---june-16-2026">v2.4.3</a></summary>
 <ul>
-<li><a href="#fixed-3">Fixed</a></li>
+<li><a href="#fixed-4">Fixed</a></li>
 </ul>
 </details>
 </li>
@@ -79,7 +80,7 @@ As of: 2026-12-14 03:20:39 UTC.
 <details>
 <summary><a href="#v240---june-09-2026">v2.4.0</a></summary>
 <ul>
-<li><a href="#fixed-4">Fixed</a></li>
+<li><a href="#fixed-5">Fixed</a></li>
 <li><a href="#other-changes-1">Other Changes</a></li>
 </ul>
 </details>
@@ -90,7 +91,7 @@ As of: 2026-12-14 03:20:39 UTC.
 <ul>
 <li><a href="#added-4">Added</a></li>
 <li><a href="#changed">Changed</a></li>
-<li><a href="#fixed-5">Fixed</a></li>
+<li><a href="#fixed-6">Fixed</a></li>
 </ul>
 </details>
 </li>
@@ -99,7 +100,7 @@ As of: 2026-12-14 03:20:39 UTC.
 <!-- generated-changelog-toc:end -->
 
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -118,6 +119,14 @@ As of: 2026-12-14 03:20:39 UTC.
 - Refine editor UI, asset previews and document navigation ([#622](https://github.com/Isthimius/Gondwana/pull/622))
 - Improve dependency explorer drag-and-drop and archive discovery ([#651](https://github.com/Isthimius/Gondwana/pull/651))
 - Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
+- Persist sprite state bindings and placement overrides ([#665](https://github.com/Isthimius/Gondwana/pull/665))
+- Convert Godot 3 and 4 sprite animation state machines ([#667](https://github.com/Isthimius/Gondwana/pull/667))
+- **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
+
+
+
+## Fixed
+- Pin NuGet versions and document the Gondwana 2.7.0 upgrade ([#692](https://github.com/Isthimius/Gondwana/pull/692))
 
 
 

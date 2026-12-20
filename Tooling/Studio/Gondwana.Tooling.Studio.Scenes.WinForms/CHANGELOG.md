@@ -1,6 +1,6 @@
 # Changelog
 
-As of: 2026-12-14 03:20:47 UTC.
+As of: 2026-12-20 19:43:01 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -8,7 +8,7 @@ As of: 2026-12-14 03:20:47 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added-1">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
@@ -55,7 +55,7 @@ All notable changes to Gondwana.Tooling.Studio.Scenes.WinForms are documented he
 ### Added
 - Standalone and hostable WinForms editor for GSCN scene definitions.
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -74,6 +74,9 @@ All notable changes to Gondwana.Tooling.Studio.Scenes.WinForms are documented he
 - Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
 - Open source documents from editor trees ([#659](https://github.com/Isthimius/Gondwana/pull/659))
 - Add scene collision editors and improve inspectors and dependency browsing ([#662](https://github.com/Isthimius/Gondwana/pull/662))
+- Persist sprite state bindings and placement overrides ([#665](https://github.com/Isthimius/Gondwana/pull/665))
+- Author and preview sprite state machines ([#666](https://github.com/Isthimius/Gondwana/pull/666))
+- **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
 
 
 
@@ -81,12 +84,15 @@ All notable changes to Gondwana.Tooling.Studio.Scenes.WinForms are documented he
 - Refine menu and icon sizing ([#608](https://github.com/Isthimius/Gondwana/pull/608))
 - Scale tile overhang with scene layer grid size ([#609](https://github.com/Isthimius/Gondwana/pull/609))
 - Prevent redundant asset reloads during scene edits ([#611](https://github.com/Isthimius/Gondwana/pull/611))
+- Support multi-source GSCN drops and persistent scene tile IDs ([#670](https://github.com/Isthimius/Gondwana/pull/670))
 
 
 
 ## Refactoring
 - **[BREAKING]** Remove EngineState and legacy snapshot serialization ([#629](https://github.com/Isthimius/Gondwana/pull/629))
 - **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- Harden document editing and history recovery ([#673](https://github.com/Isthimius/Gondwana/pull/673))
+- Consolidate document lifecycle and keep GANI Apply responsive ([#674](https://github.com/Isthimius/Gondwana/pull/674))
 
 
 

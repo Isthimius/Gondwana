@@ -1,6 +1,6 @@
 # Changelog
 
-As of: 2026-12-14 03:20:23 UTC.
+As of: 2026-12-20 19:42:42 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -8,7 +8,7 @@ As of: 2026-12-14 03:20:23 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 </ul>
@@ -18,7 +18,7 @@ As of: 2026-12-14 03:20:23 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 

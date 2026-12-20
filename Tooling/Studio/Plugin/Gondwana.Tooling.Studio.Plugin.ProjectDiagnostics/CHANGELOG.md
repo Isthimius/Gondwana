@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:35 UTC.
+As of: 2026-12-20 19:42:57 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,7 +10,7 @@ As of: 2026-12-14 03:20:35 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
@@ -49,7 +49,7 @@ As of: 2026-12-14 03:20:35 UTC.
 - Add the optional Project Diagnostics Studio plugin with asynchronous authoring-file discovery, public-API validation, explicit reference inspection, a dockable panel, and Rescan commands.
 - Automatically deploy the plugin DLL on development builds and document the complete implementation as the Studio plugin reference.
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 > **WARNING: This release contains breaking changes.**
@@ -59,6 +59,7 @@ As of: 2026-12-14 03:20:35 UTC.
 - Add manifest-based plugin packaging and discovery (#471, phase 1) ([#568](https://github.com/Isthimius/Gondwana/pull/568))
 - Improve scene sprite editing and animation source selection ([#658](https://github.com/Isthimius/Gondwana/pull/658))
 - Add scene collision editors and improve inspectors and dependency browsing ([#662](https://github.com/Isthimius/Gondwana/pull/662))
+- **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
 
 
 

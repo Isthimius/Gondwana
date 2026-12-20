@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:44 UTC.
+As of: 2026-12-20 19:43:01 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,9 +10,10 @@ As of: 2026-12-14 03:20:44 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
+<li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
 </ul>
@@ -56,7 +57,7 @@ As of: 2026-12-14 03:20:44 UTC.
 
 - Retain plugin infrastructure and shell Output state while removing obsolete duplicate editor models and services with the deprecated Avalonia Studio prototype.
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 
@@ -71,6 +72,13 @@ As of: 2026-12-14 03:20:44 UTC.
 - Add metadata-driven command builder ([#619](https://github.com/Isthimius/Gondwana/pull/619))
 - Integrate command console with document safety and resource actions ([#620](https://github.com/Isthimius/Gondwana/pull/620))
 - Harden and polish the command console ([#621](https://github.com/Isthimius/Gondwana/pull/621))
+- Add the GVID editor plugin and standalone video tool ([#677](https://github.com/Isthimius/Gondwana/pull/677))
+
+
+
+## Refactoring
+- Harden document editing and history recovery ([#673](https://github.com/Isthimius/Gondwana/pull/673))
+- Consolidate document lifecycle and keep GANI Apply responsive ([#674](https://github.com/Isthimius/Gondwana/pull/674))
 
 
 

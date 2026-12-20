@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-14 03:20:20 UTC.
+As of: 2026-12-20 19:42:40 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,7 +10,7 @@ As of: 2026-12-14 03:20:20 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#build">Build</a></li>
@@ -70,12 +70,13 @@ As of: 2026-12-14 03:20:20 UTC.
 <!-- generated-changelog-toc:end -->
 
 
-# [Unreleased]
+# v2.7.0 - December 20, 2026
 
 
 
 ## Added
 - Add shared multimedia asset previews ([#623](https://github.com/Isthimius/Gondwana/pull/623))
+- Add GVID definitions and playback defaults ([#676](https://github.com/Isthimius/Gondwana/pull/676))
 
 
 
