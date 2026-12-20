@@ -40,6 +40,16 @@ After the template establishes the project shell, use demos as references for th
 
 If the user is extending an existing game, preserve its chosen host and structure. Use the matching template as the current-conventions reference, then consult demos for the requested feature.
 
+## Default to one Studio-editable archive
+
+For every new game or playable demo, deliver **one `assets/<GameName>.gaf`** by default. Apply this even when the user says nothing about packaging or the host template illustrates loose files. Honor explicit alternatives. Preserve an existing project's content layout unless the user requests a migration. Skip the archive for small instructional snippets or purely procedural examples with no authored content.
+
+1. Keep rules, input responses and procedural behavior in C#. Put editable content in native Studio definitions where applicable. Use `.gts` for tilesheets, `.gani` for animations and state machines, `.gspr` for sprite templates, `.gscn` for scenes and placements, `.gsnd` for sounds and `.gvid` for supported video.
+2. Use the public Gondwana serializers and `AssetsFile` to create the archive once. Pack the definitions and media together. Keep stable keys and authoring references to entries in that same archive so Studio can open and save them without loose source files.
+3. Have the game load the packed definitions and their dependencies at runtime. Let edits to authored values take effect without C# changes. Keep saves and scores separate. The game must run without Studio.
+4. Keep the authoritative archive in the game project. For multiple hosts, put it alongside the gameplay code in the shared project. Copy it to desktop output under `assets/` and stage a copy under Blazor `wwwroot/assets/` for download as needed. Never regenerate, overwrite or delete the source archive on build, clean, publish or startup.
+5. On follow-up changes, read the existing archive first and edit only the requested members. Preserve unrelated Studio edits. See `Demos/MazeChase.Shared/Content/MazeContent.cs` and the Maze Chase host projects for loading and staging examples.
+
 ## Choose the closest demo path
 
 After choosing the template baseline, prefer the nearest working Gondwana demo for feature-specific guidance:
@@ -76,7 +86,9 @@ For implementation requests, provide the smallest useful artifact that matches t
 - focused code snippets for small changes,
 - complete files for small self-contained examples,
 - an apply-ready patch when modifying an existing repository,
-- project boilerplate when creating a new game.
+- a runnable project for a new game. When it uses a GAF, include the archive, identify its source path and describe a Studio edit the user can try.
+
+If the environment cannot produce the binary archive, supply a separate, one-time creation command or utility that refuses to overwrite an existing file. Clearly identify the missing artifact and any unverified steps.
 
 Include tests when changing reusable engine behavior. Demo-only gameplay does not need to become a core test unless it exposes a reusable regression.
 
@@ -88,6 +100,7 @@ Before claiming an implementation is correct:
 2. check relevant tests,
 3. check the applicable template first, then the closest demo,
 4. account for lifecycle/ownership implications,
-5. build/test when the environment permits it.
+5. build/test when the environment permits it,
+6. for packed content, check that references resolve within the archive. In a temporary copy of the project, change one authored value (for example, a frame duration), save, reopen and rebuild. Verify the change reaches each requested host and the build leaves the edited source archive intact. Use Studio where available or the public serializers for a headless check. Report which checks ran.
 
 If verification cannot be performed, state what remains unverified rather than presenting guessed API usage as current Gondwana code.
