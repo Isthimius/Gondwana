@@ -133,16 +133,13 @@ try {
     $rootHistory = "# [v1.0.0] - 2000-01-01`r`n`r`nReleased root text — preserved.`r`n"
     $projectHistory = "# v1.0.0 - January 01, 2000`r`n`r`nReleased project text — preserved.`r`n"
     [IO.File]::WriteAllText("$fixture/CHANGELOG.md", "# Changelog`r`n`r`n$rootHistory")
-    New-Item LegacyBoth -ItemType Directory | Out-Null
-    Set-Content LegacyBoth/code.txt 'initial (old project path)'
     $metadata = '$ChangelogProjects = @(' + "`n"
     foreach ($name in @('Both', 'ProjectOnly', 'RootOnly', 'Neither')) {
         New-Item $name -ItemType Directory | Out-Null
         Set-Content "$name/code.txt" 'initial'
         $generate = $name -in @('Both', 'ProjectOnly')
         $include = $name -in @('Both', 'RootOnly')
-        $globs = if ($name -eq 'Both') { "'Both/**/*', 'LegacyBoth/**/*'" } else { "'$name/**/*'" }
-        $metadata += "[pscustomobject]@{ Path = '$name'; RootName = '$name'; GenerateChangelog = `$$generate; IncludeInRootChangelog = `$$include; IncludePaths = @($globs) }`n"
+        $metadata += "[pscustomobject]@{ Path = '$name'; RootName = '$name'; GenerateChangelog = `$$generate; IncludeInRootChangelog = `$$include }`n"
     }
     $metadata += ')'
     Set-Content Tooling/scripts/Changelog-ProjectGroups.ps1 $metadata
@@ -159,9 +156,6 @@ try {
         Invoke-TestGit add .
         Invoke-TestGit commit -qm "feat: update $name"
     }
-    Add-Content LegacyBoth/code.txt 'legacy change'
-    Invoke-TestGit add LegacyBoth/code.txt
-    Invoke-TestGit commit -qm 'fix: legacy Both path'
     Add-Content Both/code.txt 'breaking API'
     Invoke-TestGit add Both/code.txt
     Invoke-TestGit commit -qm 'refactor(core)!: replace Both API (#125)'
@@ -214,8 +208,6 @@ try {
         Assert (($content -match "(?m)^## $name\r?$") -eq ($name -in @('Both', 'RootOnly'))) "Wrong root output for $name"
     }
     Assert ($content.Contains('https://github.com/Isthimius/Gondwana/pull/123')) 'Missing PR link'
-    Assert ($content.Contains('Legacy Both path')) 'Root changelog lost pre-rename source path changes'
-    Assert ((Get-Content Both/CHANGELOG.md -Raw).Contains('Legacy Both path')) 'Project changelog lost pre-rename source path changes'
     Assert ($content.EndsWith($rootHistory)) 'Root released history changed'
     Assert ((Get-Content Both/CHANGELOG.md -Raw) -match '# v1.0.0') 'Bootstrap lost tagged history'
 

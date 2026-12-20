@@ -227,7 +227,7 @@ foreach ($group in $selectedGroups) {
         continue
     }
 
-    $includePaths = @($group.IncludePaths)
+    $includePath = "$project/**/*"
     $changelogPath = Join-Path $projectFolder "CHANGELOG.md"
     $existingContent = if (Test-Path $changelogPath) {
         Get-Content $changelogPath -Raw
@@ -249,17 +249,12 @@ foreach ($group in $selectedGroups) {
 
     Write-Host ""
     Write-Host "--- $project ---"
-    Write-Host "  include-path : $($includePaths -join ', ')"
+    Write-Host "  include-path : $includePath"
     Write-Host "  changelog    : $changelogPath"
     Write-Host "  mode         : $mode"
 
-    $baseCliffArgs = @("--config", $CliffConfigPath, "--repository", ".")
-    foreach ($includePath in $includePaths) {
-        # Keep each glob in the same argv token as the option. PowerShell expands
-        # a splatted bare glob into matching working-tree paths before invoking
-        # a native command, which prevents git-cliff from grouping commits by tag.
-        $baseCliffArgs += "--include-path=$includePath"
-    }
+    # Attach the glob to the option so PowerShell cannot expand it before git-cliff runs.
+    $baseCliffArgs = @("--config", $CliffConfigPath, "--repository", ".", "--include-path=$includePath")
 
     try {
         if ($changelogIsNew) {

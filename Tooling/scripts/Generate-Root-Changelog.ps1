@@ -91,7 +91,13 @@ function Get-ProjectBody {
     else {
         $arguments += $release.Arguments
     }
-    foreach ($includePath in $ProjectGroup.IncludePaths) {
+    $includePaths = if ($ProjectGroup.Path) {
+        "$($ProjectGroup.Path)/**/*"
+    }
+    else {
+        $ProjectGroup.IncludePaths
+    }
+    foreach ($includePath in $includePaths) {
         # Keep the glob attached to the option so PowerShell cannot expand it.
         $arguments += "--include-path=$includePath"
     }

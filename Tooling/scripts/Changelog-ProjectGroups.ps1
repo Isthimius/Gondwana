@@ -78,13 +78,12 @@ $ChangelogProjects = @(
     [pscustomobject]@{ Path = "Tooling/Studio/Gondwana.Tooling.Studio.Tilesheets.WinForms"; RootName = "Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms"; GenerateChangelog = $true; IncludeInRootChangelog = $true },
     
     # Shared Studio libraries have no individual changelogs, but belong in the root.
-    # The pre-reorganization source path is temporary through stable v2.7.0.
     [pscustomobject]@{
         Path = $null
         RootName = "Tooling / Studio Shared"
         GenerateChangelog = $false
         IncludeInRootChangelog = $true
-        IncludePaths = @("Tooling/Studio/Shared/**/*", "Tooling/Shared/**/*")
+        IncludePaths = @("Tooling/Studio/Shared/**/*")
     },
 
     # root-only areas - no individual changelogs, but included in root changelog
@@ -111,32 +110,3 @@ $ChangelogProjects = @(
         )
     }
 )
-
-# TEMPORARY v2.7.0 TRANSITION: retain old source folders when generating
-# historical and unreleased changelogs through the stable v2.7.0 release.
-# Remove these legacy paths AFTER v2.7.0 is released; leave current project paths.
-$ChangelogLegacyPaths = @{
-    "Demos/Slider.WinForms" = @("Demos/Slider")
-    "Tooling/Studio/Gondwana.Tooling.Studio.Assets.WinForms" = @("Tooling/Studio/Gondwana.Tooling.Assets.WinForms", "Tooling/Gondwana.Tooling.Assets.WinForms", "Tooling/Gondwana.Assets.WinForms")
-    "Tooling/Studio/Gondwana.Tooling.Studio.Animations.WinForms" = @("Tooling/Studio/Gondwana.Tooling.Animations.WinForms", "Tooling/Gondwana.Tooling.Animations.WinForms")
-    "Tooling/Studio/Gondwana.Tooling.Studio.Audio.WinForms" = @("Tooling/Studio/Gondwana.Tooling.Audio.WinForms", "Tooling/Gondwana.Tooling.Audio.WinForms")
-    "Tooling/Studio/Gondwana.Tooling.Studio.Scenes.WinForms" = @("Tooling/Studio/Gondwana.Tooling.Scenes.WinForms", "Tooling/Gondwana.Tooling.Scenes.WinForms")
-    "Tooling/Studio/Gondwana.Tooling.Studio.Sprites.WinForms" = @("Tooling/Studio/Gondwana.Tooling.Sprites.WinForms", "Tooling/Gondwana.Tooling.Sprites.WinForms")
-    "Tooling/Studio/Gondwana.Tooling.Studio.Tilesheets.WinForms" = @("Tooling/Studio/Gondwana.Tooling.Tilesheets.WinForms", "Tooling/Gondwana.Tooling.Tilesheets.WinForms")
-    "Tooling/Studio/Gondwana.Tooling.Studio.SceneViewer.WinForms" = @("Tooling/Studio/Gondwana.Tooling.SceneViewer.WinForms", "Tooling/Gondwana.Tooling.SceneViewer.WinForms")
-    "Tooling/Studio/Gondwana.Tooling.Studio.Core" = @("Tooling/Gondwana.Tooling.Studio.Core")
-    "Tooling/Studio/Gondwana.Tooling.Studio.WinForms" = @("Tooling/Gondwana.Tooling.Studio.WinForms")
-    "Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics" = @("Tooling/Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics")
-    "Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.ExternalImport" = @("Tooling/Gondwana.Tooling.Studio.Plugin.ExternalImport")
-}
-
-# The root and per-project generators share the same source-path coverage.
-foreach ($project in $ChangelogProjects) {
-    if ($project.Path) {
-        $includePaths = @("$($project.Path)/**/*")
-        if ($ChangelogLegacyPaths.ContainsKey($project.Path)) {
-            $includePaths += @($ChangelogLegacyPaths[$project.Path] | ForEach-Object { "$_/**/*" })
-        }
-        $project | Add-Member -NotePropertyName IncludePaths -NotePropertyValue $includePaths
-    }
-}
