@@ -35,8 +35,21 @@ Work on a branch. Use a feed that contains **all** the matching packages. For a 
 | --- | --- | --- |
 | Shared game library | `net10.0` | Check each host that references the library. |
 | WinForms | `net10.0-windows` | Keep `UseWindowsForms` enabled. |
-| Avalonia | `net10.0` | Replace `Avalonia.Desktop` `11.*` with `11.3.13`. |
+| Avalonia | `net10.0` | Replace `Avalonia.Desktop` `11.*` with `11.3.14`. If you reference `Avalonia.Themes.Fluent`, use the same patch. |
 | Blazor WebAssembly | `net10.0-browser` | Replace both `10.*` references with the same tested patch. The template uses `10.0.16` for `Microsoft.AspNetCore.Components.WebAssembly` and `Microsoft.AspNetCore.Components.WebAssembly.DevServer`. |
+
+### Existing Avalonia GPU games on Windows
+
+If your game uses `AvaloniaGpuRenderSurfaceControl`, check `BuildAvaloniaApp()` in `Program.cs`. Older templates used Avalonia's default Windows renderer, which can leave the game window blank and log `could not create a GRGlInterface`. Match the [Spot host](https://github.com/Isthimius/Gondwana/blob/master/Demos/Spot.Avalonia/Program.cs) by adding the following options after `.UsePlatformDetect()` and before `.LogToTrace()`. Bitmap games can keep the defaults.
+
+```csharp
+.With(
+    new Win32PlatformOptions
+    {
+        RenderingMode = [Win32RenderingMode.Wgl, Win32RenderingMode.AngleEgl],
+        CompositionMode = [Win32CompositionMode.RedirectionSurface]
+    })
+```
 
 ### Optional CLI and template updates
 

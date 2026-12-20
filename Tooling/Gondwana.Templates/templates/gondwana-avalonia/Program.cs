@@ -18,6 +18,15 @@ internal static class Program
     /// <returns>The resulting app builder.</returns>
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
-                     .UsePlatformDetect()
-                     .LogToTrace();
+            .UsePlatformDetect()
+//#if (UseGpuBackbuffer)
+            // Prefer native OpenGL on Windows so SkiaSharp can share the compositor's context.
+            .With(
+                new Win32PlatformOptions
+                {
+                    RenderingMode = [Win32RenderingMode.Wgl, Win32RenderingMode.AngleEgl],
+                    CompositionMode = [Win32CompositionMode.RedirectionSurface]
+                })
+//#endif
+            .LogToTrace();
 }
