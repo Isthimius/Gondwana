@@ -6,6 +6,7 @@
         <!-- Template packages carry content only — no compiled output needed -->
         <IncludeContentInPack>true</IncludeContentInPack>
         <IncludeBuildOutput>false</IncludeBuildOutput>
+        <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackGameTemplateProjects</TargetsForTfmSpecificContentInPackage>
         <ContentTargetFolders>content</ContentTargetFolders>
         <NoDefaultExcludes>true</NoDefaultExcludes>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -40,7 +41,8 @@
 			templates/**/bin/**;
 			templates/**/.vs/**;
 			templates/**/*.user;
-			templates/**/*.suo" />
+			templates/**/*.suo;
+			templates/**/MyGame.csproj" />
 	</ItemGroup>
 
     <ItemGroup>
@@ -48,5 +50,20 @@
 		<None Include="CHANGELOG.md" Pack="true" PackagePath="" />
         <None Include="..\..\gondwana-logo.png" Pack="true" PackagePath="" Link="gondwana-logo.png" />
     </ItemGroup>
+
+    <!-- Pin the copies shipped by every pack, including local packs and runs that skip the build.
+         Keep the templates usable directly from source without modifying the checkout. -->
+    <Target Name="PackGameTemplateProjects" DependsOnTargets="$(GetPackageVersionDependsOn)">
+        <ItemGroup>
+            <_GameProject Include="templates/*/MyGame.csproj" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_GameProject)" DestinationFiles="@(_GameProject->'$(IntermediateOutputPath)%(Identity)')" />
+        <XmlPoke XmlInputPath="$(IntermediateOutputPath)%(_GameProject.Identity)"
+                 Query="/Project/ItemGroup/PackageReference[@Include='Gondwana' or starts-with(@Include,'Gondwana.')]/@Version"
+                 Value="[$(PackageVersion)]" />
+        <ItemGroup>
+            <TfmSpecificPackageFile Include="$(IntermediateOutputPath)%(_GameProject.Identity)" PackagePath="content/%(_GameProject.Identity)" />
+        </ItemGroup>
+    </Target>
 
 </Project>

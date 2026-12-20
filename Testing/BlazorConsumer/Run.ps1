@@ -87,10 +87,14 @@ try {
         Run $cli @('new', 'blazor', 'Consumer', '-o', 'app')
         [xml] $projectXml = Get-Content app/Consumer.csproj
         if ($projectXml.Project.PropertyGroup.TargetFramework -ne 'net10.0-browser') { throw 'Wrong generated target framework' }
-        foreach ($reference in $projectXml.Project.ItemGroup.PackageReference) {
-            if ($reference.Include -like 'Gondwana*') { $reference.Version = "[$version]" }
+        # Test the distributed project as generated. Editing it here would hide a missing pin.
+        $references = @($projectXml.SelectNodes("/Project/ItemGroup/PackageReference[@Include='Gondwana' or starts-with(@Include,'Gondwana.')]"))
+        if (!$references.Count) { throw 'Generated project has no Gondwana references' }
+        foreach ($reference in $references) {
+            if ($reference.Version -cne "[$version]") {
+                throw "$($reference.Include) should use [$version], got $($reference.Version)"
+            }
         }
-        $projectXml.Save("$WorkRoot/app/Consumer.csproj")
         if (Test-Path app/wwwroot/gondwana-audio.js) { throw 'Audio must come from the package, not template source' }
         Run dotnet @('restore', 'app/Consumer.csproj', '--configfile', 'NuGet.Config', '-p:Configuration=Release')
         $nativeItems = & dotnet msbuild app/Consumer.csproj -getItem:NativeFileReference -getProperty:WasmBuildNative

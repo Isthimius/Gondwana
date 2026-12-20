@@ -85,6 +85,8 @@ and framework compatibility to the next normal NuGet restore. Only referenced
 Gondwana packages change. `--dry-run` prints each package's old/new version and
 owning file without writing anything.
 
+`check --fix` and `upgrade` preserve exact NuGet pins such as `[2.7.0]`. Plain versions stay plain. `add` uses an exact pin when the aligned references include one. Replace older floating versions such as `2.*` manually before editing packages with the CLI. See [Migrating to Gondwana 2.7.0](https://github.com/Isthimius/Gondwana/wiki/Migrating-to-Gondwana-2.7.0) for the framework and asset changes.
+
 Package edits support version attributes, `<Version>` children, simple shared
 version properties, `VersionOverride`, and straightforward central package
 management in the nearest `Directory.Packages.props`. Central edits affect every
@@ -93,7 +95,7 @@ preview. Whitespace, comments, BOM, and unrelated package references are preserv
 as far as XML serialization permits. No restore/build runs implicitly.
 
 For safety, edits refuse explicit MSBuild imports, conditional or duplicate
-Gondwana references, unresolved/ranged versions, Update-only package references,
+Gondwana references, unresolved versions and non-singleton ranges, Update-only package references,
 mixed source/package references, and properties also used by unrelated content.
 This is literal project inspection, not full MSBuild evaluation. Source-reference-only
 projects can be checked but must manage package versions in their source repository.
@@ -111,6 +113,8 @@ projects can be checked but must manage package versions in their source reposit
 `add` uses the existing aligned Gondwana version and makes no change if the
 feature is already referenced. It refuses to guess a version for non-Gondwana
 projects. It adds references only; application setup remains in your code.
+
+When a matching version already exists in `Directory.Packages.props`, `add` keeps that entry intact. If the game uses exact pins and the central entry specifies only a minimum, `add` sets a project-level `VersionOverride`. If overrides are disabled, pin the central entry manually before retrying.
 
 A normal `net10.0` Avalonia project is left unchanged by `add audio` or `add midi`.
 The command explains that no cross-platform desktop audio backend is automatically

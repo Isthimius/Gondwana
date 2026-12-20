@@ -51,8 +51,10 @@ Type `DEPLOY` only after reviewing the preview. The script runs the core tests, 
 
 Inspect **Actions → Release**: preflight must succeed, then the reusable full-CI `validation` job, then the `packaging` job before publication can begin. Verify the resulting GitHub Release, ZIP asset, and NuGet packages. Confirm the tag, package versions, and release-note body agree.
 
-- **Alpha/beta/RC:** GitHub marks it as a prerelease; the latest stable Release stays unchanged. Stable `/api/` documentation is not republished. All prerelease templates (including alpha, beta, RC, and preview) pin `Gondwana.*` dependencies to that exact prerelease package version.
+- **Alpha/beta/RC:** GitHub marks it as a prerelease; the latest stable Release stays unchanged. Stable `/api/` documentation is not republished.
 - **Stable:** GitHub marks it as a normal release and updates the immutable versioned API documentation and stable `/api/` redirect.
+
+For both stable and prerelease builds, verify that each generated project pins all Gondwana references to the exact template package version, including any suffix. The packaging job checks the archive with `Test-TemplatePackageReferences.ps1 -PackageDirectory ./nupkgs`. For the 2.7.0 release, link [the migration guide](Migrating-to-Gondwana-2.7.0) in the release notes so users of existing .NET 8 projects can find the recovery steps.
 
 To install a prerelease explicitly (the `2.6.2-beta.1` version below is an example, not a definitive or current release):
 

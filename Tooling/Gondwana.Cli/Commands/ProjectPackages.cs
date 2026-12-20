@@ -13,7 +13,11 @@ internal sealed class ProjectPackages
         string Name,
         XElement Reference,
         XObject? VersionNode,
-        string? Version);
+        string? VersionSpec)
+    {
+        public string? Version { get; } = SingleVersion(VersionSpec);
+        public bool IsPinned => Version != VersionSpec;
+    }
 
     private readonly Dictionary<string, XDocument> documents = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, byte[]> originals = new(StringComparer.OrdinalIgnoreCase);
@@ -223,6 +227,11 @@ internal sealed class ProjectPackages
 
     private static string? Value(XObject? node) => node is XAttribute a ? a.Value : (node as XElement)?.Value;
 
+    // Compare versions without the NuGet singleton brackets. Keep the original
+    // specification for edits and leave ranges, wildcards and expressions unresolved.
+    private static string? SingleVersion(string? value) =>
+        value is ['[', .., ']'] && ExactVersion(value[1..^1]) ? value[1..^1] : value;
+
     private XObject? ResolveProperty(XObject? node)
     {
         var value = Value(node);
@@ -238,7 +247,7 @@ internal sealed class ProjectPackages
         var candidates = Elements(match.Groups[1].Value).Where(e => e.Parent?.Name.LocalName == "PropertyGroup")
             .ToArray();
 
-        return candidates.Length == 1 && !Conditional(candidates[0]) && ExactVersion(candidates[0].Value)
+        return candidates.Length == 1 && !Conditional(candidates[0]) && ExactVersion(SingleVersion(candidates[0].Value))
             ? candidates[0]
             : null;
     }
@@ -256,7 +265,7 @@ internal sealed class ProjectPackages
             throw new InvalidOperationException(
                 "Gondwana package versions are not aligned and explicit. Run upgrade --version <version> or resolve versions manually first.");
 
-        return versions[0]!;
+        return Packages.Any(p => p.IsPinned) ? $"[{versions[0]}]" : versions[0]!;
     }
 
     /// <summary>
@@ -322,12 +331,13 @@ internal sealed class ProjectPackages
         foreach (var package in Packages.Where(p => p.Version != version))
         {
             var owner = documents.Single(d => d.Value == package.VersionNode!.Document).Key;
-            changes.Add($"{package.Name}: {package.Version} -> {version} ({owner})");
+            var updated = package.IsPinned ? $"[{version}]" : version;
+            changes.Add($"{package.Name}: {package.VersionSpec} -> {updated} ({owner})");
 
             if (package.VersionNode is XAttribute a)
-                a.Value = version;
+                a.Value = updated;
             else
-                ((XElement)package.VersionNode!).Value = version;
+                ((XElement)package.VersionNode!).Value = updated;
         }
 
         return changes;
@@ -400,18 +410,40 @@ internal sealed class ProjectPackages
                     e.Name.LocalName == "PackageVersion" && Name(e).Equals(name, StringComparison.OrdinalIgnoreCase))
                 .ToArray();
 
-            if (entries.Length > 0 && (entries.Length != 1 || Conditional(entries[0]) ||
-                                       Value(ResolveProperty(VersionNode(entries[0], "Version"))) != version))
-                throw new InvalidOperationException(
-                    $"Central version for {name} is ambiguous or differs from {version}; align it manually first.");
-
             if (entries.Length == 0)
+            {
                 AppendItem(
                     Central,
                     new XElement(
                         Central.Root!.Name.Namespace + "PackageVersion",
                         new XAttribute("Include", name),
                         new XAttribute("Version", version)));
+            }
+            else
+            {
+                var centralSpec = Value(ResolveProperty(VersionNode(entries[0], "Version")));
+                var centralVersion = SingleVersion(centralSpec);
+
+                if (entries.Length != 1 || Conditional(entries[0]) || centralSpec is null ||
+                    !string.Equals(centralVersion, SingleVersion(version), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        $"Central version for {name} is ambiguous or differs from {version}; align it manually first.");
+
+                // Keep a stricter central pin. If only this game is pinned, avoid changing other consumers.
+                if (version.StartsWith('[') && centralVersion == centralSpec)
+                {
+                    var overrides = Elements("CentralPackageVersionOverrideEnabled").ToArray();
+
+                    if (overrides.Length > 1 || overrides.Any(e =>
+                            Conditional(e) || !e.Value.Equals("true", StringComparison.OrdinalIgnoreCase)))
+                        throw new InvalidOperationException(
+                            $"Cannot safely override the central version for {name}. Pin it to {version} manually.");
+
+                    reference.Add(new XAttribute("VersionOverride", version));
+                }
+                else
+                    version = centralSpec;
+            }
         }
         else
             reference.Add(new XAttribute("Version", version));

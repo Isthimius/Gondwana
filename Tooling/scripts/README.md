@@ -153,8 +153,10 @@ Packs `Tooling/Gondwana.Templates` and reinstalls the exact freshly packed templ
 1. Packs `Tooling/Gondwana.Templates/Gondwana.Templates.csproj` into a local package feed.
 2. Detects the exact version that was just packed.
 3. Uninstalls the existing `Gondwana.Templates` package when present.
-4. Reinstalls that exact packed version using `dotnet new install Gondwana.Templates@<packed-version> --add-source <feed> --force` and a temporary `NUGET_PACKAGES` directory so the local package is chosen deterministically.
+4. Installs the archive directly with `dotnet new install <path-to-nupkg> --force` and a temporary `NUGET_PACKAGES` directory.
 5. Prints the installed template package version and the currently available Gondwana templates.
+
+The reinstall script packs only the templates. To restore a game generated from a local build, also pack the matching runtime and host projects from the same commit and configuration into a local feed. Include that feed and your usual third-party sources in the game’s NuGet configuration.
 
 **Prerequisites:**
 - .NET 10 SDK
@@ -412,15 +414,12 @@ Creates a new versioned release of Gondwana: updates the changelog, commits it, 
 # Target a different remote or branch
 .\release.ps1 -Remote upstream -RequiredBranch main
 ```
-### `Prepare-PrereleaseTemplates.ps1`
 
-Called by `package-binaries.yml` before `dotnet pack`. Stable packages retain `Gondwana.*` references at `2.*`; all SemVer prerelease templates (alpha, beta, RC, preview, etc.) rewrite those dependencies to the exact NBGV package version in the disposable packaging checkout (leaving Avalonia and Microsoft package references untouched). The source templates in Git are not changed.
+### `Test-TemplatePackageReferences.ps1`
 
-Validate this behavior with:
+Run `./Tooling/scripts/Test-TemplatePackageReferences.ps1` with the .NET 10 SDK to pack isolated stable and prerelease examples. Add `-PackageDirectory ./nupkgs` to check a directory containing one actual `Gondwana.Templates` package instead.
 
-```powershell
-./Tooling/scripts/Test-PrereleaseTemplateReferences.ps1
-```
+The template project sets exact Gondwana versions on intermediate copies during `dotnet pack`, including `--no-build`. The test reads each shipped project from the archive, checks its pins against the manifest version, and checks third-party versions against the source templates.
 
 **How-to:** See [How to Release Gondwana](../../docs/wiki/How-to-Release-Gondwana.md).
 

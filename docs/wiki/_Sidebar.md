@@ -4,6 +4,7 @@
 
 ### Introduction
 - [[Home]]
+- [[Migrating to Gondwana 2.7.0|Migrating-to-Gondwana-2.7.0]]
 - [[Make Your First Game in 30 Minutes]]
 - [[Engine Architecture Overview]]
 - [[Architecture Diagrams]]

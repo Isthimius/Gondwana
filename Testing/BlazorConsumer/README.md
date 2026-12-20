@@ -19,7 +19,8 @@ The test packs the six required runtime packages, CLI and distributed templates
 with the repository's pinned SDK 10, then selects SDK 10 with an independent `global.json`.
 It verifies `wasm-tools` is installed for that SDK, installs the local CLI and
 templates, generates `net10.0-browser` via `gondwana new blazor`,
-and pins every Gondwana reference to the actual packed NBGV version. An isolated
+and verifies every generated Gondwana reference already pins the packed NBGV version.
+It restores the generated project unchanged. An isolated
 NuGet cache and package source mapping prevent published Gondwana packages from
 satisfying the restore. Third-party dependencies come from NuGet.org.
 

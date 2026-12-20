@@ -12,14 +12,13 @@ Tooling/scripts/
 ├── Format-Code.ps1
 ├── Generate-Project-Changelogs.ps1
 ├── Generate-Root-Changelog.ps1
-├── Prepare-PrereleaseTemplates.ps1
 ├── Publish-WindowsTooling.ps1
 ├── Reinstall-Gondwana-Cli.ps1
 ├── Reinstall-Gondwana-Templates.ps1
 ├── Setup-Gondwana-Dev.ps1
 ├── Test-ChangelogConfiguration.ps1
 ├── Test-ChangelogTableOfContents.ps1
-├── Test-PrereleaseTemplateReferences.ps1
+├── Test-TemplatePackageReferences.ps1
 ├── Test-WindowsToolingBundle.ps1
 ├── release.ps1
 ├── api-docs/          # versioned Doxygen site and publication
@@ -71,7 +70,7 @@ Their purpose is to make repository operations repeatable instead of relying on 
 | Validate changelog configuration and generator behavior | `Test-ChangelogConfiguration.ps1` |
 | Prepare and start an official Gondwana release | `release.ps1` |
 | Validate and extract a tagged release's notes | `Extract-ReleaseNotes.ps1` |
-| Pin Gondwana template dependencies for prerelease packages | `Prepare-PrereleaseTemplates.ps1` |
+| Verify pinned dependencies in packaged templates | `Test-TemplatePackageReferences.ps1` |
 | Publish the self-contained Windows Studio/tools bundle | `Publish-WindowsTooling.ps1` |
 | Validate the staged Windows tooling bundle | `Test-WindowsToolingBundle.ps1` |
 | Build or publish versioned API documentation | `api-docs/` scripts |
@@ -95,7 +94,7 @@ CHANGELOG / RELEASE MANAGEMENT
 ├── Changelog-*.ps1 and Test-Changelog*.ps1
 ├── Generate-*-Changelog*.ps1
 ├── Extract-ReleaseNotes.ps1
-├── Prepare-PrereleaseTemplates.ps1
+├── Test-TemplatePackageReferences.ps1
 └── release.ps1
 
 BINARY DISTRIBUTION
@@ -278,6 +277,8 @@ Tooling/Gondwana.Templates
 ```
 
 without publishing a new template package.
+
+The reinstall script packs only the templates. To restore a game generated from a local build, also pack the matching runtime and host projects from the same commit and configuration into a local feed. Include that feed and your usual third-party sources in the game’s NuGet configuration.
 
 It:
 
@@ -594,7 +595,9 @@ Parameters:
 | `-CliffConfigPath` | `cliff.toml` | `git-cliff` configuration |
 | `-PreviewOnly` | off | Validate and preview without deployment |
 
-The release flow is intentionally conservative because a published NuGet package version is immutable. Beta/RC package templates are automatically pinned to matching beta/RC Gondwana dependencies before packaging; stable templates retain floating `2.*` references. The CI suite tests the beta → RC → stable changelog lifecycle and template dependency pinning.
+Published NuGet package versions are immutable. During `dotnet pack`, the template project pins each Gondwana reference to the package version in an intermediate copy. The source files stay untouched. This applies to stable, prerelease, and local packages.
+
+See [Migrating to Gondwana 2.7.0](Migrating-to-Gondwana-2.7.0) for existing games.
 
 For a short operational checklist, see [[How to Release Gondwana]].
 
@@ -603,7 +606,7 @@ For a short operational checklist, see [[How to Release Gondwana]].
 The release workflow relies on two additional helpers:
 
 - `Extract-ReleaseNotes.ps1` requires exactly one leading changelog section for the requested `-Tag` and rejects empty release notes. This validates the notes before branch mutation or package publication. Managed changelog header navigation is excluded from extracted notes.
-- `Prepare-PrereleaseTemplates.ps1` runs in `package-binaries.yml` before packaging. For **any** SemVer prerelease (alpha/beta/RC/preview), it pins `Gondwana.*` template dependencies to the exact NBGV package version in the disposable checkout; stable templates retain `2.*` dependencies. It leaves third-party references and committed template sources unchanged.
+- `Test-TemplatePackageReferences.ps1` checks all three projects in the template archive. It verifies exact Gondwana pins against the package manifest and checks that third-party versions match the source. CI exercises stable and prerelease packs. The packaging workflow checks its actual output.
 
 From the repository root, preview the first ten lines of the release notes using the tagged changelog. This works even when the working copy starts with `[Unreleased]`. If the tag is missing locally, run `git fetch origin tag v2.6.2` first.
 
@@ -621,10 +624,10 @@ try {
 }
 ```
 
-Run the prerelease template checks separately from the repository root.
+Run the stable and prerelease checks from the repository root. To validate an existing build instead, pass `-PackageDirectory ./nupkgs` with a directory containing one `Gondwana.Templates` package.
 
 ```powershell
-./Tooling/scripts/Test-PrereleaseTemplateReferences.ps1
+./Tooling/scripts/Test-TemplatePackageReferences.ps1
 ```
 
 Consult [[How to Release Gondwana]] for the full release procedure and [[GitHub Automation and Workflows]] for remote workflow execution.
@@ -900,7 +903,7 @@ The repository tooling falls into six complementary layers:
 
 3. CHANGELOG AND RELEASE MANAGEMENT
    Changelog-*.ps1; Generate-*.ps1; release.ps1
-   Extract-ReleaseNotes.ps1; Prepare-PrereleaseTemplates.ps1
+   Extract-ReleaseNotes.ps1; Test-TemplatePackageReferences.ps1
    └── assemble history, validate versions, and start releases
 
 4. BINARY DISTRIBUTION

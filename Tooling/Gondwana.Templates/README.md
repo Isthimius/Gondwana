@@ -12,6 +12,10 @@
 dotnet new install Gondwana.Templates
 ```
 
+Starting with 2.7.0, generated projects require the .NET 10 SDK. Each project pins its Gondwana dependencies to the installed template package version, such as `[2.7.0]` or `[2.7.0-rc.1]`. For a local build, include the matching runtime packages on a feed available to the generated project's restore.
+
+Installing templates leaves existing games unchanged. See [Migrating to Gondwana 2.7.0](https://github.com/Isthimius/Gondwana/wiki/Migrating-to-Gondwana-2.7.0) to upgrade a game or keep it on .NET 8.
+
 ## Available Templates
 
 | Template | Short name | Description |
@@ -32,7 +36,7 @@ dotnet run
 
 This scaffolds a ready-to-run WinForms project containing:
 
-- `MyGame.csproj` — targets `net10.0-windows` with the four Gondwana packages pre-referenced
+- `MyGame.csproj` — targets `net10.0-windows` with the five Gondwana packages pre-referenced
 - `Program.cs` — `[STAThread]` WinForms entry point
 - `GameWindow.cs` — `Form` wired to the engine lifecycle (`OnLoad` → host, `OnShown` → `Initialize`, `OnFormClosed` → `Dispose`)
 - `MyGameHost.cs` — `WinFormsGameHost` subclass (or `WinFormsGpuGameHost` with `--Backbuffer gpu`) with `// TODO` override stubs for loading tilesheets, building the scene, and handling keyboard input
