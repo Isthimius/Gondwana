@@ -286,6 +286,85 @@ public sealed class GpuRefreshQueueTests
         }
     }
 
+    [Fact]
+    public void LayerCacheIsCurrentInsideHandlersRegisteredBeforeAttachment()
+    {
+        using var scene = new Scene();
+        var other = scene.AddLayer(2, 2);
+        other.ZOrder = 1;
+        var layer = new SceneLayer(2, 2);
+        layer.ZOrderChanged += _ =>
+        {
+            Assert.Equal(new[] { other, layer }, scene.VisibleSceneLayers);
+            throw new InvalidOperationException("Test handler failure");
+        };
+        layer.VisibleChanged += _ => Assert.Same(other, Assert.Single(scene.VisibleSceneLayers));
+        scene.AddLayer(layer);
+        Assert.Same(layer, scene.VisibleSceneLayers[0]);
+        scene.FullRefreshNeeded = false;
+        Assert.Throws<InvalidOperationException>(() => layer.ZOrder = 2);
+        Assert.True(scene.FullRefreshNeeded);
+        Assert.Same(other, scene.VisibleSceneLayers[0]);
+        layer.Visible = false;
+        Assert.Same(other, Assert.Single(scene.VisibleSceneLayers));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MovingSpritePreservesEventsButOnlyBitmapHostsNeedDirtyBounds(bool gpu)
+    {
+        using var scene = new Scene();
+        var layer = scene.AddLayer(8, 8);
+        using var host = BindHost(scene, gpu);
+        var sprite = new CountingSprite(layer);
+
+        try
+        {
+            sprite.RenderSize = new Size(16, 16);
+            var before = sprite.VisualBoundsWorld;
+            layer.RefreshQueue.ClearRefreshQueue();
+            var moves = new List<(PointF From, PointF To)>();
+            sprite.SpriteMoved += args => moves.Add((args.oldPt, args.newPt));
+            int reads = sprite.Reads;
+            sprite.SetPosition(new(4, 3));
+            sprite.SetPosition(new(4, 3));
+            var end = new PointF(4, 3);
+            Assert.Equal(new[] { (PointF.Empty, end), (end, end) }, moves);
+
+            if (gpu)
+            {
+                Assert.Equal(reads, sprite.Reads);
+                Assert.False(layer.RefreshQueue.IsDirty);
+            }
+            else
+            {
+                var after = sprite.VisualBoundsWorld;
+                Assert.False(before.IntersectsWith(after));
+                Assert.Contains(layer.RefreshQueue.SnapshotWorldRects(),
+                    rect => rect.Contains(before) && rect.Contains(after));
+            }
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveImmediately(sprite);
+        }
+    }
+
+    private sealed class CountingSprite(SceneLayer layer) : Sprite(layer, default)
+    {
+        public int Reads { get; private set; }
+
+        public override Rectangle DrawLocationWorld
+        {
+            get
+            {
+                Reads++;
+                return base.DrawLocationWorld;
+            }
+        }
+    }
+
     private static RenderSurfaceHostBase BindHost(Scene scene, bool gpu)
     {
         if (gpu)

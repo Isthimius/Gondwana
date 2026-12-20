@@ -329,6 +329,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
                 return;
 
             _zOrder = value;
+            Scene?.InvalidateVisibleLayers();
             ZOrderChanged?.Invoke(this);
         }
     }
@@ -448,6 +449,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
                 return;
 
             _visible = value;
+            Scene?.InvalidateVisibleLayers();
             VisibleChanged?.Invoke(this);
         }
     }
