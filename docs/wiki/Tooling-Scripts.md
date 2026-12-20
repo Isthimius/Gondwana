@@ -377,7 +377,7 @@ GenerateChangelog = $true
 
 The optional `-Projects` parameter is a **selection of configured project paths**. It is no longer an escape hatch for arbitrary unregistered folders. Unknown paths are rejected and disabled project-changelog entries are not generated.
 
-For a project with no changelog yet, the script can bootstrap its complete history from Git tags plus the current untagged range.
+When a project’s `CHANGELOG.md` is missing, the script builds it from Git tags and the current untagged range using only the project’s **current directory** (`Path`). Commits that touched only former directories are excluded. To recover published entries from before a move or rename, restore the file from Git and refresh it.
 
 For an existing changelog, **stable release history** is authoritative. The generator replaces temporary `[Unreleased]`, `-alpha`, `-beta`, and `-rc` sections, including stale duplicates. It regenerates the range since the previous stable tag even when intermediate prerelease tags exist.
 
