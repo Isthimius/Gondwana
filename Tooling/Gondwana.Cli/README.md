@@ -114,6 +114,8 @@ projects can be checked but must manage package versions in their source reposit
 feature is already referenced. It refuses to guess a version for non-Gondwana
 projects. It adds references only; application setup remains in your code.
 
+When a matching version already exists in `Directory.Packages.props`, `add` keeps that entry intact. If the game uses exact pins and the central entry specifies only a minimum, `add` sets a project-level `VersionOverride`. If overrides are disabled, pin the central entry manually before retrying.
+
 A normal `net10.0` Avalonia project is left unchanged by `add audio` or `add midi`.
 The command explains that no cross-platform desktop audio backend is automatically
 selected. Explicitly choose/configure a compatible backend; the CLI never makes

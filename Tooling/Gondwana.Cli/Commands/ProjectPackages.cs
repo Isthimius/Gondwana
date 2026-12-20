@@ -410,18 +410,40 @@ internal sealed class ProjectPackages
                     e.Name.LocalName == "PackageVersion" && Name(e).Equals(name, StringComparison.OrdinalIgnoreCase))
                 .ToArray();
 
-            if (entries.Length > 0 && (entries.Length != 1 || Conditional(entries[0]) ||
-                                       Value(ResolveProperty(VersionNode(entries[0], "Version"))) != version))
-                throw new InvalidOperationException(
-                    $"Central version for {name} is ambiguous or differs from {version}; align it manually first.");
-
             if (entries.Length == 0)
+            {
                 AppendItem(
                     Central,
                     new XElement(
                         Central.Root!.Name.Namespace + "PackageVersion",
                         new XAttribute("Include", name),
                         new XAttribute("Version", version)));
+            }
+            else
+            {
+                var centralSpec = Value(ResolveProperty(VersionNode(entries[0], "Version")));
+                var centralVersion = SingleVersion(centralSpec);
+
+                if (entries.Length != 1 || Conditional(entries[0]) || centralSpec is null ||
+                    !string.Equals(centralVersion, SingleVersion(version), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        $"Central version for {name} is ambiguous or differs from {version}; align it manually first.");
+
+                // Keep a stricter central pin. If only this game is pinned, avoid changing other consumers.
+                if (version.StartsWith('[') && centralVersion == centralSpec)
+                {
+                    var overrides = Elements("CentralPackageVersionOverrideEnabled").ToArray();
+
+                    if (overrides.Length > 1 || overrides.Any(e =>
+                            Conditional(e) || !e.Value.Equals("true", StringComparison.OrdinalIgnoreCase)))
+                        throw new InvalidOperationException(
+                            $"Cannot safely override the central version for {name}. Pin it to {version} manually.");
+
+                    reference.Add(new XAttribute("VersionOverride", version));
+                }
+                else
+                    version = centralSpec;
+            }
         }
         else
             reference.Add(new XAttribute("Version", version));

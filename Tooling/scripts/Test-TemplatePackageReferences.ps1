@@ -52,9 +52,18 @@ function Test-TemplatePackage([string]$directory, [string]$expectedVersion) {
                 throw "Incomplete package references in $path."
             }
 
-            foreach ($reference in $references) {
-                $id = $reference.Include
-                $original = $source.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$id']")
+            if ($platform -eq 'blazor') {
+                $web = 'Microsoft.AspNetCore.Components.WebAssembly'
+                $runtime = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$web']")
+                $server = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$web.DevServer']")
+                if (!$runtime.Version -or $runtime.Version -cne $server.Version) {
+                    throw "Blazor WebAssembly and DevServer must use the same patch in $path."
+                }
+            }
+
+            foreach ($original in $source.SelectNodes('/Project/ItemGroup/PackageReference')) {
+                $id = $original.Include
+                $reference = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$id']")
                 if (!$original.Version -or $original.Version.Contains('*')) {
                     throw "Missing or floating $id in source $path."
                 }

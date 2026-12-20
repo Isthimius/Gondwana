@@ -328,6 +328,9 @@ public sealed class ProjectDevelopmentTests : IDisposable
         Assert.All(XDocument.Load(path).Descendants("PackageReference"), p => Assert.Null(p.Attribute("Version")));
     }
 
+    /// <summary>
+    /// Project commands recognize and retain exact template package versions.
+    /// </summary>
     [Fact]
     public void TemplatePins_SurviveCheckAddAndUpgrade()
     {
@@ -350,6 +353,9 @@ public sealed class ProjectDevelopmentTests : IDisposable
         Assert.Contains("Include=\"Other\" Version=\"1.0.0\"", File.ReadAllText(path));
     }
 
+    /// <summary>
+    /// Upgrades keep the pin on the shared property that owns the version.
+    /// </summary>
     [Fact]
     public void Upgrade_PreservesPinOnSharedVersionProperty()
     {
@@ -392,6 +398,65 @@ public sealed class ProjectDevelopmentTests : IDisposable
                 path));
 
         Assert.Equal(before, File.ReadAllBytes(path));
+    }
+
+    /// <summary>
+    /// Adding an existing central package keeps the stricter of the matching constraints local to the game.
+    /// </summary>
+    [Theory]
+    [InlineData("2.7.0", "[2.7.0]", null)]
+    [InlineData("[2.7.0]", "2.7.0", "[2.7.0]")]
+    [InlineData("[2.7.0]", "[2.7.0]", null)]
+    public void Add_RespectsExistingCentralPins(string core, string widgets, string? expectedOverride)
+    {
+        var path = Project("""<PackageReference Include="Gondwana" />""");
+        var central = Path.Combine(root, "Directory.Packages.props");
+        File.WriteAllText(central, $"""
+            <Project>
+              <PropertyGroup>
+                <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageVersion Include="Gondwana" Version="{core}" />
+                <PackageVersion Include="Gondwana.Widgets" Version="{widgets}" />
+              </ItemGroup>
+            </Project>
+            """);
+        var before = File.ReadAllBytes(central);
+
+        Assert.Equal(0, Run("add", "widgets", "-p", path));
+        var added = new ProjectPackages(path).Packages.Single(p => p.Name == "Gondwana.Widgets");
+        Assert.Equal("[2.7.0]", added.VersionSpec);
+        Assert.Equal(expectedOverride, added.Reference.Attribute("VersionOverride")?.Value);
+        Assert.Equal(before, File.ReadAllBytes(central));
+    }
+
+    /// <summary>
+    /// A project cannot silently lose its pin when central policy forbids package overrides.
+    /// </summary>
+    [Fact]
+    public void Add_RefusesToWeakenPinWhenCentralOverridesAreDisabled()
+    {
+        var path = Project("""<PackageReference Include="Gondwana" />""");
+        var central = Path.Combine(root, "Directory.Packages.props");
+        File.WriteAllText(central, """
+            <Project>
+              <PropertyGroup>
+                <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+                <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageVersion Include="Gondwana" Version="[2.7.0]" />
+                <PackageVersion Include="Gondwana.Widgets" Version="2.7.0" />
+              </ItemGroup>
+            </Project>
+            """);
+        var beforeProject = File.ReadAllBytes(path);
+        var beforeCentral = File.ReadAllBytes(central);
+
+        Assert.Equal(1, Run("add", "widgets", "-p", path));
+        Assert.Equal(beforeProject, File.ReadAllBytes(path));
+        Assert.Equal(beforeCentral, File.ReadAllBytes(central));
     }
 
     /// <summary>

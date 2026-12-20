@@ -36,7 +36,7 @@ Work on a branch. Use a feed that contains **all** the matching packages. For a 
 | Shared game library | `net10.0` | Check each host that references the library. |
 | WinForms | `net10.0-windows` | Keep `UseWindowsForms` enabled. |
 | Avalonia | `net10.0` | Replace `Avalonia.Desktop` `11.*` with `11.3.13`. |
-| Blazor WebAssembly | `net10.0-browser` | Keep `Microsoft.AspNetCore.Components.WebAssembly` and its `.DevServer` package aligned. The template uses `10.0.14` for both. |
+| Blazor WebAssembly | `net10.0-browser` | Replace both `10.*` references with the same tested patch. The template uses `10.0.16` for `Microsoft.AspNetCore.Components.WebAssembly` and `Microsoft.AspNetCore.Components.WebAssembly.DevServer`. |
 
 ### Optional CLI and template updates
 

@@ -202,6 +202,8 @@ Adds a supported feature package using the project's existing aligned Gondwana v
 
 The command makes no changes if the requested feature is already referenced. It also avoids making assumptions when it cannot safely determine which package or version to use.
 
+When a matching version already exists in `Directory.Packages.props`, `add` keeps that entry intact. If the game uses exact pins and the central entry specifies only a minimum, `add` sets a project-level `VersionOverride`. If overrides are disabled, pin the central entry manually before retrying.
+
 For a standard cross-platform Avalonia project targeting `net10.0`, `add audio` and `add midi` do not automatically add a desktop audio backend. Instead, the CLI explains that a compatible backend must be selected explicitly and leaves the project unchanged.
 
 The CLI will not retarget an Avalonia project to Windows automatically. Windows-specific NAudio or MIDI packages are selected automatically only when all of the project's target frameworks are Windows targets.
