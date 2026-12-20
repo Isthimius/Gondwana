@@ -8,8 +8,8 @@
     <RootNamespace>Gondwana.Demos.Breakout</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.13" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.14" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.14" />
     <ProjectReference Include="..\Gondwana.Breakout.Shared\Gondwana.Breakout.Shared.csproj" />
     <ProjectReference Include="..\..\Gondwana.Avalonia\Gondwana.Avalonia.csproj" />
     <ProjectReference Include="..\..\Gondwana.Avalonia.Hosting\Gondwana.Avalonia.Hosting.csproj" />

@@ -19,7 +19,7 @@
             Avalonia.Desktop provides the AppBuilder.UsePlatformDetect() bootstrapper
             for Windows, macOS, and Linux desktop targets.
         -->
-        <PackageReference Include="Avalonia.Desktop" Version="11.3.13" />
+        <PackageReference Include="Avalonia.Desktop" Version="11.3.14" />
     </ItemGroup>
 
     <!--
