@@ -189,15 +189,15 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     public void SetPosition(Vector2 pos)
     {
         PointF oldCoord = _sceneLayerCoordinates;
-        Rectangle oldDraw = VisualBoundsWorld;
-
+        var oldDraw = DirtyBounds();
         _sceneLayerCoordinates = new PointF(pos.X, pos.Y);
 
-        Rectangle newDraw = VisualBoundsWorld;
-        Rectangle movementWorldRect = Rectangle.Union(oldDraw, newDraw);
-        movementWorldRect.Inflate(5, 5);
-
-        _sceneLayer.RefreshQueue.AddWorldRect(movementWorldRect);
+        if (oldDraw.HasValue)
+        {
+            Rectangle movementWorldRect = Rectangle.Union(oldDraw.Value, VisualBoundsWorld);
+            movementWorldRect.Inflate(5, 5);
+            _sceneLayer.RefreshQueue.AddWorldRect(movementWorldRect);
+        }
 
         SpriteMoved?.Invoke(
             new SpriteMovedEventArgs(this, oldCoord, _sceneLayerCoordinates));
@@ -227,9 +227,9 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
             if (_rotation.Equals(normalized))
                 return;
 
-            Rectangle oldBounds = VisualBoundsWorld;
+            var oldBounds = DirtyBounds();
             _rotation = normalized;
-            InvalidateVisualChange(oldBounds, VisualBoundsWorld);
+            InvalidateVisualChange(oldBounds);
         }
     }
 
@@ -328,9 +328,9 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
         get => base.CurrentFrame;
         set
         {
-            Rectangle oldBounds = VisualBoundsWorld;
+            var oldBounds = DirtyBounds();
             base.CurrentFrame = value;
-            InvalidateVisualChange(oldBounds, VisualBoundsWorld);
+            InvalidateVisualChange(oldBounds);
         }
     }
 
@@ -340,8 +340,13 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
         get => visible;
         set
         {
+            if (visible == value)
+                return;
+
             visible = value;
-            _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
+
+            if (_sceneLayer.Scene?.UsesDirtyRegionRendering != false)
+                _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
         }
     }
 
@@ -351,19 +356,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     public HorizontalAlignment HorizAlign
     {
         get => _horizAlign;
-        set
-        {
-            if (_sceneLayer != null)
-            {
-                var oldRect = VisualBoundsWorld;
-                _horizAlign = value;
-                InvalidateVisualChange(oldRect, VisualBoundsWorld);
-            }
-            else
-            {
-                _horizAlign = value;
-            }
-        }
+        set => SetVisualProperty(ref _horizAlign, value);
     }
 
     /// <summary>
@@ -372,19 +365,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     public VerticalAlignment VertAlign
     {
         get => _vertAlign;
-        set
-        {
-            if (_sceneLayer != null)
-            {
-                var oldRect = VisualBoundsWorld;
-                _vertAlign = value;
-                InvalidateVisualChange(oldRect, VisualBoundsWorld);
-            }
-            else
-            {
-                _vertAlign = value;
-            }
-        }
+        set => SetVisualProperty(ref _vertAlign, value);
     }
 
     /// <summary>
@@ -393,19 +374,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     public int NudgeX
     {
         get => _nudgeX;
-        set
-        {
-            if (_sceneLayer != null)
-            {
-                var oldRect = VisualBoundsWorld;
-                _nudgeX = value;
-                InvalidateVisualChange(oldRect, VisualBoundsWorld);
-            }
-            else
-            {
-                _nudgeX = value;
-            }
-        }
+        set => SetVisualProperty(ref _nudgeX, value);
     }
 
     /// <summary>
@@ -414,19 +383,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     public int NudgeY
     {
         get => _nudgeY;
-        set
-        {
-            if (_sceneLayer != null)
-            {
-                var oldRect = VisualBoundsWorld;
-                _nudgeY = value;
-                InvalidateVisualChange(oldRect, VisualBoundsWorld);
-            }
-            else
-            {
-                _nudgeY = value;
-            }
-        }
+        set => SetVisualProperty(ref _nudgeY, value);
     }
 
     /// <summary>
@@ -435,19 +392,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     public Size RenderSize
     {
         get => _renderSize;
-        set
-        {
-            if (_sceneLayer != null)
-            {
-                var oldRect = VisualBoundsWorld;
-                _renderSize = value;
-                InvalidateVisualChange(oldRect, VisualBoundsWorld);
-            }
-            else
-            {
-                _renderSize = value;
-            }
-        }
+        set => SetVisualProperty(ref _renderSize, value);
     }
 
     /// <inheritdoc/>
@@ -507,8 +452,15 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
         get => zOrder;
         set
         {
-            zOrder = Math.Max(1, value);
-            _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
+            value = Math.Max(1, value);
+
+            if (zOrder == value)
+                return;
+
+            zOrder = value;
+
+            if (_sceneLayer.Scene?.UsesDirtyRegionRendering != false)
+                _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
         }
     }
 
@@ -589,11 +541,35 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
             throw new AggregateException("Sprite disposal callbacks failed.", errors);
     }
 
-    private void InvalidateVisualChange(Rectangle oldBounds, Rectangle newBounds)
+    // GPU surfaces redraw the viewport, but subscribers still need actual visual changes.
+    private Rectangle? DirtyBounds() =>
+        _sceneLayer.Scene?.UsesDirtyRegionRendering == false ? null : VisualBoundsWorld;
+
+    private void SetVisualProperty<T>(ref T fieldValue, T value)
     {
-        Rectangle dirtyBounds = Rectangle.Union(oldBounds, newBounds);
-        dirtyBounds.Inflate(2, 2);
-        _sceneLayer.RefreshQueue.AddWorldRect(dirtyBounds);
+        if (EqualityComparer<T>.Default.Equals(fieldValue, value))
+            return;
+
+        if (_sceneLayer is null)
+        {
+            fieldValue = value;
+            return;
+        }
+
+        var oldBounds = DirtyBounds();
+        fieldValue = value;
+        InvalidateVisualChange(oldBounds);
+    }
+
+    private void InvalidateVisualChange(Rectangle? oldBounds)
+    {
+        if (oldBounds.HasValue)
+        {
+            Rectangle dirtyBounds = Rectangle.Union(oldBounds.Value, VisualBoundsWorld);
+            dirtyBounds.Inflate(2, 2);
+            _sceneLayer.RefreshQueue.AddWorldRect(dirtyBounds);
+        }
+
         VisualBoundsChanged?.Invoke(this);
     }
 

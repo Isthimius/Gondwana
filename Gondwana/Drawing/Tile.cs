@@ -119,8 +119,13 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
         get => visible;
         set
         {
+            if (visible == value)
+                return;
+
             visible = value;
-            SceneLayer.RefreshQueue.AddWorldRect(DrawLocationWorld);
+
+            if (SceneLayer.Scene?.UsesDirtyRegionRendering != false)
+                SceneLayer.RefreshQueue.AddWorldRect(DrawLocationWorld);
         }
     }
 
@@ -132,8 +137,13 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
         get => zOrder;
         set
         {
+            if (zOrder == value)
+                return;
+
             zOrder = value;
-            SceneLayer.RefreshQueue.AddWorldRect(DrawLocationWorld);
+
+            if (SceneLayer.Scene?.UsesDirtyRegionRendering != false)
+                SceneLayer.RefreshQueue.AddWorldRect(DrawLocationWorld);
         }
     }
 
@@ -263,8 +273,13 @@ public abstract class Tile : IDrawable, ICollisionEntity, IComparable<Tile>, IDi
         get => enableFog;
         set
         {
+            if (enableFog == value)
+                return;
+
             enableFog = value;
-            SceneLayer.RefreshQueue.AddWorldRect(DrawLocationWorld);
+
+            if (SceneLayer.Scene?.UsesDirtyRegionRendering != false)
+                SceneLayer.RefreshQueue.AddWorldRect(DrawLocationWorld);
         }
     }
 

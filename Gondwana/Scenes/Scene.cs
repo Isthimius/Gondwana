@@ -597,12 +597,10 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
         SpriteManager.Instance.RefreshCollisionProfiles(sceneLayer);
 
         sceneLayer.Disposing += sceneLayerDisposing;
-        sceneLayer.VisibleChanged += visChgDel;
         sceneLayer.SceneLayerTileSizeChanged += sceneLayerTileSizeDel;
         sceneLayer.WrappingChanged += wrappingDel;
         sceneLayer.ShowGridLinesChanged += gridLinesShowChanged;
         sceneLayer.ShowCollisionBoxesChanged += showCollisionBoxesChanged;
-        sceneLayer.ZOrderChanged += zOrderChangedDel;
         sceneLayer.ParallaxChanged += parallaxChangedDel;
         sceneLayer.OriginPxChanged += originPxChangedDel;
 
@@ -638,12 +636,10 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
         sceneLayer.Scene = null;
 
         sceneLayer.Disposing -= sceneLayerDisposing;
-        sceneLayer.VisibleChanged -= visChgDel;
         sceneLayer.SceneLayerTileSizeChanged -= sceneLayerTileSizeDel;
         sceneLayer.WrappingChanged -= wrappingDel;
         sceneLayer.ShowGridLinesChanged -= gridLinesShowChanged;
         sceneLayer.ShowCollisionBoxesChanged -= showCollisionBoxesChanged;
-        sceneLayer.ZOrderChanged -= zOrderChangedDel;
         sceneLayer.ParallaxChanged -= parallaxChangedDel;
         sceneLayer.OriginPxChanged -= originPxChangedDel;
 
@@ -666,29 +662,25 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     #region handle SceneLayer events
 
     private Action<SceneLayer> sceneLayerDisposing;
-    private Action<SceneLayer> visChgDel;
     private Action<SceneLayer> sceneLayerTileSizeDel;
     private Action<SceneLayer> wrappingDel;
     private Action<SceneLayer> gridLinesShowChanged;
     private Action<SceneLayer> showCollisionBoxesChanged;
-    private Action<SceneLayer> zOrderChangedDel;
     private Action<SceneLayer> parallaxChangedDel;
     private Action<SceneLayer> originPxChangedDel;
 
     private void SetSceneLayerEventDelegates()
     {
         sceneLayerDisposing = (sceneLayer) => RemoveLayer(sceneLayer);
-        visChgDel = (sceneLayer) => _SceneLayerVisibleChanged();
         sceneLayerTileSizeDel = (sceneLayer) => _SceneLayerTileSizeChanged();
         wrappingDel = (sceneLayer) => _SceneLayerWrappingChanged();
         gridLinesShowChanged = (sceneLayer) => _SceneLayerGridLinesShowChanged();
         showCollisionBoxesChanged = (sceneLayer) => _SceneLayerShowCollisionBoxChanged();
-        zOrderChangedDel = (sceneLayer) => _SceneLayerZOrderChanged();
         parallaxChangedDel = (sceneLayer) => _SceneLayerParallaxChanged();
         originPxChangedDel = (sceneLayer) => _SceneLayerZeroPixelChanged();
     }
 
-    private void _SceneLayerVisibleChanged()
+    internal void InvalidateVisibleLayers()
     {
         _visibleSortedDirty = true;
         FullRefreshNeeded = true;
@@ -701,8 +693,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     private void _SceneLayerGridLinesShowChanged() => FullRefreshNeeded = true;
 
     private void _SceneLayerShowCollisionBoxChanged() => FullRefreshNeeded = true;
-
-    private void _SceneLayerZOrderChanged() => FullRefreshNeeded = true;
 
     private void _SceneLayerParallaxChanged() => FullRefreshNeeded = true;
 
