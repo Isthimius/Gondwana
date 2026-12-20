@@ -157,7 +157,7 @@ CI always checks whitespace and selected style diagnostics, builds the solution 
 
 The **integration jobs are change-aware** for PRs and pushes to `master`:
 
-- `blazor-consumer` packs the engine and browser dependencies, installs the CLI/templates into an isolated consumer environment, generates a Blazor project, then performs Debug/Release builds, publishing, and Chromium smoke tests. It runs when a relevant engine, Blazor, browser-audio, CLI, template, CLI asset dependency, or build/test input changes. **Demo-only changes do not trigger this consumer job.**
+- `blazor-consumer` checks stable and prerelease template packages, packs the engine and browser dependencies, installs the CLI and templates in isolation, then builds, publishes, and smoke-tests the generated Blazor project in Chromium. The generated package references are checked and used as shipped. It runs when a relevant engine, Blazor, browser-audio, CLI, template, CLI asset dependency, or build/test input changes. **Demo-only changes do not trigger this consumer job.**
 - `winforms-editor-tests` runs on PRs and `master` only when Studio editors, their tooling dependencies (assets/importers), or their test projects/fixtures change. It selects affected suites from Tilesheets, Animations, Audio, Scenes, Sprites, Scene Viewer, Studio, and Importers. The Windows matrix groups the standalone editors, Scenes with Scene Viewer and Importers, Studio composition tests, and all remaining Studio classes on separate runners. Each generates its own `Testing/SelectedWinFormsEditorTests.slnf`. CLI bundle validation runs independently when selected. Changes to the Windows planner or its tests exercise all five jobs. The aggregate check verifies the TRX files and combines both Studio partitions for Repository Health.
 - `demo-tests` selects the affected projects under `Testing/` for Spot, Platformer, Slider, Asteroids, and Adventure. Each has its own test project outside the core suite.
 - `changelog-tests` runs for changes affecting changelog scripts, release preparation, and related CI/release configuration.
@@ -198,14 +198,16 @@ This workflow owns NuGet/package creation and full Windows release-bundle valida
 
 | Trigger | Source and behavior |
 |---|---|
-| PR targeting `master` | Runs when the PR changes any of the three paths below |
+| PR targeting `master` | Runs when the PR changes any of the paths below |
 | Daily at **12:30 AM Eastern** | Validates current `master` |
 | **Actions → Package binaries → Run workflow** | Validates the selected ref |
 | `workflow_call` from `release.yml` | Validates the tagged commit after full CI succeeds |
 
-The PR filter matches these exact paths.
+The PR filter matches these paths.
 
 - `.github/workflows/package-binaries.yml`
+- `Tooling/Gondwana.Templates/**`
+- `Tooling/scripts/Test-TemplatePackageReferences.ps1`
 - `Tooling/scripts/Publish-WindowsTooling.ps1`
 - `Tooling/scripts/Test-WindowsToolingBundle.ps1`
 
@@ -218,7 +220,7 @@ The job:
 1. checks out the source with full history and sets up the SDK pinned by `global.json` (.NET 10)
 2. restores workloads and dependencies
 3. builds the solution in Release configuration
-4. pins template dependencies for prereleases in the disposable checkout and runs `dotnet pack --no-build` into `nupkgs/`
+4. runs `dotnet pack --no-build` into `nupkgs/` and verifies all three packaged project templates against the template manifest version
 5. publishes the engine libraries and demos, and runs `Publish-WindowsTooling.ps1 -OutputRoot release-assets/Tooling`
 6. stages the selected engine DLLs and demo folders alongside the tooling
 7. runs `Test-WindowsToolingBundle.ps1 -ToolingRoot release-assets/Tooling`
@@ -1175,7 +1177,9 @@ GitHub Packages publication is treated as best effort: failures produce warnings
 
 ## Prerelease metadata and templates
 
-A tag such as `v2.6.2-beta.1` produces a GitHub Release marked **prerelease**, without becoming the latest stable release. The workflow appends exact-version installation commands to its release notes. For any SemVer prerelease (alpha, beta, RC, preview, etc.), `package-binaries.yml` invokes `Prepare-PrereleaseTemplates.ps1` using the NBGV package version: in the disposable checkout, it pins only `Gondwana.*` references in the three templates, leaving third-party packages alone. Stable templates continue to use `2.*`. Release-version validation and prerelease-to-stable changelog transition tests protect this flow in CI.
+A tag such as `v2.6.2-beta.1` produces a GitHub Release marked **prerelease**, without becoming the latest stable release. The workflow appends exact-version installation commands to its release notes.
+
+For stable and prerelease builds, `Gondwana.Templates.csproj` writes exact Gondwana references such as `[2.7.0]` to intermediate copies of all three projects while packing. The source files and third-party versions stay unchanged. CI runs `Test-TemplatePackageReferences.ps1` on isolated stable and prerelease examples. Packaging runs the same check against the actual archive before publication.
 
 The local orchestrator refuses to replace any existing local or remote tag. Publishing a later beta requires a new SemVer version, such as `2.6.2-beta.2`.
 

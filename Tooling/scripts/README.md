@@ -386,9 +386,12 @@ Creates a new versioned release of Gondwana: updates the changelog, commits it, 
 # Target a different remote or branch
 .\release.ps1 -Remote upstream -RequiredBranch main
 ```
-### `Prepare-PrereleaseTemplates.ps1`
 
-Called by `package-binaries.yml` before `dotnet pack`. Stable packages retain `Gondwana.*` references at `2.*`; all SemVer prerelease templates (alpha, beta, RC, preview, etc.) rewrite those dependencies to the exact NBGV package version in the disposable packaging checkout (leaving Avalonia and Microsoft package references untouched). The source templates in Git are not changed. Run `Test-PrereleaseTemplateReferences.ps1` to validate this behavior.
+### `Test-TemplatePackageReferences.ps1`
+
+Run `./Tooling/scripts/Test-TemplatePackageReferences.ps1` with the .NET 10 SDK to pack isolated stable and prerelease examples. Add `-PackageDirectory ./nupkgs` to check a directory containing one actual `Gondwana.Templates` package instead.
+
+The template project sets exact Gondwana versions on intermediate copies during `dotnet pack`, including `--no-build`. The test reads each shipped project from the archive, checks its pins against the manifest version, and checks third-party versions against the source templates.
 
 **How-to:** See [How to Release Gondwana](../../docs/wiki/How-to-Release-Gondwana.md).
 

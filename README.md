@@ -45,6 +45,8 @@ cd MyFirstGame
 dotnet run
 ```
 
+Upgrading a 2.6.x project or seeing `NU1202` on .NET 8? See [Migrating to Gondwana 2.7.0](docs/wiki/Migrating-to-Gondwana-2.7.0.md) for safe version pins and the .NET 10 upgrade steps.
+
 For a guided introduction, see **[Make Your First Game in 30 Minutes with Gondwana](https://github.com/Isthimius/Gondwana/wiki/Make-Your-First-Game-in-30-Minutes)**.
 
 > [!NOTE]

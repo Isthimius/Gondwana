@@ -553,7 +553,9 @@ Parameters:
 | `-CliffConfigPath` | `cliff.toml` | `git-cliff` configuration |
 | `-PreviewOnly` | off | Validate and preview without deployment |
 
-The release flow is intentionally conservative because a published NuGet package version is immutable. Beta/RC package templates are automatically pinned to matching beta/RC Gondwana dependencies before packaging; stable templates retain floating `2.*` references. The CI suite tests the beta → RC → stable changelog lifecycle and template dependency pinning.
+Published NuGet package versions are immutable. During `dotnet pack`, the template project pins each Gondwana reference to the package version in an intermediate copy. The source files stay untouched. This applies to stable, prerelease, and local packages.
+
+Run `./Tooling/scripts/Test-TemplatePackageReferences.ps1` to check isolated stable and prerelease packs, or pass `-PackageDirectory ./nupkgs` to inspect the release output. See [Migrating to Gondwana 2.7.0](Migrating-to-Gondwana-2.7.0) for existing projects.
 
 For a short operational checklist, see [[How to Release Gondwana]].
 

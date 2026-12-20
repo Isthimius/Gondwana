@@ -166,9 +166,11 @@ Upgrades all referenced Gondwana packages as a coordinated family. It changes pa
 
 Without `--version`, the command queries NuGet.org and chooses the newest stable version available for every referenced Gondwana package. It refuses an automatic downgrade or a change away from a prerelease track. Passing `--version` works offline; the next normal NuGet restore determines whether that version is available and compatible.
 
+`check --fix` and `upgrade` preserve exact NuGet pins such as `[2.7.0]`. Plain versions stay plain. `add` uses an exact pin when the aligned references include one. Replace older floating versions such as `2.*` manually before editing packages with the CLI. See [Migrating to Gondwana 2.7.0](Migrating-to-Gondwana-2.7.0) for the framework and asset changes.
+
 The command supports ordinary version attributes, `<Version>` children, simple shared version properties, `VersionOverride`, and straightforward central package management in the nearest `Directory.Packages.props`. A central edit can affect every project that consumes that entry, so its file path is shown in the preview.
 
-For safety, ambiguous or nonliteral MSBuild arrangements are refused rather than guessed. These include explicit imports, conditional or duplicate Gondwana references, unresolved/ranged versions, `Update`-only references, mixed source/package references, and shared properties also used by unrelated content.
+For safety, ambiguous or nonliteral MSBuild arrangements are refused rather than guessed. These include explicit imports, conditional or duplicate Gondwana references, unresolved versions and non-singleton ranges, `Update`-only references, mixed source/package references, and shared properties also used by unrelated content.
 
 **Examples**
 
