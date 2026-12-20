@@ -678,17 +678,17 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     private void SetSceneLayerEventDelegates()
     {
         sceneLayerDisposing = (sceneLayer) => RemoveLayer(sceneLayer);
-        visChgDel = (sceneLayer) => _SceneLayerVisibleChanged();
+        visChgDel = (sceneLayer) => InvalidateVisibleLayers();
         sceneLayerTileSizeDel = (sceneLayer) => _SceneLayerTileSizeChanged();
         wrappingDel = (sceneLayer) => _SceneLayerWrappingChanged();
         gridLinesShowChanged = (sceneLayer) => _SceneLayerGridLinesShowChanged();
         showCollisionBoxesChanged = (sceneLayer) => _SceneLayerShowCollisionBoxChanged();
-        zOrderChangedDel = (sceneLayer) => _SceneLayerZOrderChanged();
+        zOrderChangedDel = (sceneLayer) => InvalidateVisibleLayers();
         parallaxChangedDel = (sceneLayer) => _SceneLayerParallaxChanged();
         originPxChangedDel = (sceneLayer) => _SceneLayerZeroPixelChanged();
     }
 
-    private void _SceneLayerVisibleChanged()
+    private void InvalidateVisibleLayers()
     {
         _visibleSortedDirty = true;
         FullRefreshNeeded = true;
@@ -701,8 +701,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     private void _SceneLayerGridLinesShowChanged() => FullRefreshNeeded = true;
 
     private void _SceneLayerShowCollisionBoxChanged() => FullRefreshNeeded = true;
-
-    private void _SceneLayerZOrderChanged() => FullRefreshNeeded = true;
 
     private void _SceneLayerParallaxChanged() => FullRefreshNeeded = true;
 
