@@ -22,6 +22,8 @@ public abstract class BackbufferBase : IDisposable
 
     internal int GridChunkBuilds => _gridCache?.BuildCount ?? 0;
 
+    internal void BeginGridFrame() => _gridCache?.BeginFrame();
+
     private int _width;
     private int _height;
 

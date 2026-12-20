@@ -47,6 +47,7 @@ public sealed partial class RenderSurfaceHost<TBackbuffer>
     private void RenderToBackbufferGpuFull(long tick, BackbufferBase? destination = null)
     {
         var target = destination ?? Backbuffer;
+        target.BeginGridFrame();
         long telemetryGeneration = Telemetry?.BeginSample() ?? 0;
         bool legacyDiagnostics = GpuRenderFrameDiagnosticsCalculated is not null;
         bool collectDiagnostics = legacyDiagnostics || telemetryGeneration != 0;

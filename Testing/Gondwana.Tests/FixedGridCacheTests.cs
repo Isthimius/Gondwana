@@ -123,6 +123,42 @@ public sealed class FixedGridCacheTests : IDisposable
     }
 
     [Fact]
+    public void UnchangedLayersExceedingCombinedBudgetDoNotEvictEachOtherEveryFrame()
+    {
+        // Each grid needs 36 strips of 256 KiB. Only one fits in the 16 MiB cache.
+        var first = _scene.AddLayer(32, 18, 64, 64);
+        var second = _scene.AddLayer(32, 18, 64, 64);
+
+        foreach (SceneLayerTile cell in first)
+            cell.CurrentFrame = _sheet.GetFrame(0, 0);
+
+        foreach (SceneLayerTile cell in second)
+            cell.CurrentFrame = _sheet.GetFrame(2, 0);
+
+        var bounds = new Rectangle(0, 0, 2048, 1152);
+        var back = first.GetDrawablesInWorldRect(bounds);
+        var front = second.GetDrawablesInWorldRect(bounds);
+        var expected = Render(_reference, front.ToArray());
+
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Target.BeginGridFrame();
+            Target.DrawDrawables(_view, back, Clip);
+            Target.DrawDrawables(_view, front, Clip);
+            Assert.Equal(expected, Pixels(Target));
+            Assert.Equal(36, Target.GridChunkBuilds);
+        }
+
+        // Once the first grid is gone its entries can be evicted.
+        Target.BeginGridFrame();
+        Target.DrawDrawables(_view, front, Clip);
+        Assert.Equal(72, Target.GridChunkBuilds);
+        Target.BeginGridFrame();
+        Target.DrawDrawables(_view, front, Clip);
+        Assert.Equal(72, Target.GridChunkBuilds);
+    }
+
+    [Fact]
     public void OversizedWorkingSetFallsBackBeforeBuildingAnyStrips()
     {
         // Eight 4096 x 256 strips would need 32 MiB of cached pixels.

@@ -18,7 +18,7 @@ internal sealed class FixedGridCache : IDisposable
     private const int MaxEntries = 512;
     private const int MaxBytes = 16 * 1024 * 1024;
 
-    private readonly record struct Key(Guid Layer, int X, int Y, int Width, int Height);
+    private readonly record struct Key(Guid ViewId, Guid Layer, int X, int Y, int Width, int Height);
 
     private sealed record Chunk(SKImage Image, SKImage?[] Sources)
     {
@@ -27,10 +27,19 @@ internal sealed class FixedGridCache : IDisposable
 
     private readonly Dictionary<Key, Chunk> _chunks = [];
     private readonly Queue<Key> _order = [];
+    private readonly HashSet<Key> _reserved = [];
+    private readonly List<Key> _strips = [];
+    private int _reservedBytes;
     private readonly SKImage?[] _sources = new SKImage?[Columns];
     private int _bytes;
 
     internal int BuildCount { get; private set; }
+
+    internal void BeginFrame()
+    {
+        _reserved.Clear();
+        _reservedBytes = 0;
+    }
 
     internal int DrawPrefix(SKCanvas canvas, View view, List<IDrawable> items)
     {
@@ -51,18 +60,16 @@ internal sealed class FixedGridCache : IDisposable
             origin.Left != MathF.Round(origin.Left) || origin.Top != MathF.Round(origin.Top))
             return 0;
 
-        int count = EligiblePrefix(items, layer, width * Columns * height * 4);
+        int count = ReservePrefix(items, layer, view.Id, width, height);
 
-        if (count < MinimumTileCount)
+        if (count == 0)
             return 0;
 
         int i = 0;
 
-        while (i < count)
+        foreach (var key in _strips)
         {
             int start = i;
-            var first = ((SceneLayerTile)items[i]).GridCoordinatesAbs;
-            int left = first.X - first.X % Columns;
             Array.Clear(_sources);
 
             while (i < count)
@@ -70,14 +77,13 @@ internal sealed class FixedGridCache : IDisposable
                 var tile = (SceneLayerTile)items[i];
                 var cell = tile.GridCoordinatesAbs;
 
-                if (cell.Y != first.Y || cell.X >= left + Columns)
+                if (cell.Y != key.Y || cell.X >= key.X + Columns)
                     break;
 
-                _sources[cell.X - left] = tile.CurrentFrame.SkImage;
+                _sources[cell.X - key.X] = tile.CurrentFrame.SkImage;
                 i++;
             }
 
-            var key = new Key(layer.TileIdSeed, left, first.Y, width, height);
             var chunk = GetChunk(key);
 
             if (chunk is null)
@@ -87,17 +93,21 @@ internal sealed class FixedGridCache : IDisposable
                 return start;
             }
 
-            canvas.DrawImage(chunk.Image, origin.Left + left * width, origin.Top + first.Y * height);
+            canvas.DrawImage(chunk.Image, origin.Left + key.X * width, origin.Top + key.Y * height);
         }
 
         Array.Clear(_sources);
         return count;
     }
 
-    private static int EligiblePrefix(List<IDrawable> items, SceneLayer layer, int bytesPerChunk)
+    private int ReservePrefix(List<IDrawable> items, SceneLayer layer, Guid viewId, int width, int height)
     {
+        // Each view can clip a strip differently. Reserve the whole prefix before
+        // drawing, keeping earlier layers and views resident until the next frame.
+        _strips.Clear();
+        int bytes = width * Columns * height * 4;
+        int available = Math.Min(MaxEntries - _reserved.Count, (MaxBytes - _reservedBytes) / bytes);
         int count = 0;
-        int chunks = 0;
         int previousX = -1;
         int previousY = -1;
 
@@ -115,15 +125,32 @@ internal sealed class FixedGridCache : IDisposable
 
             if (cell.Y != previousY || cell.X / Columns != previousX / Columns)
             {
-                chunks++;
+                int left = cell.X - cell.X % Columns;
+                var key = new Key(viewId, layer.TileIdSeed, left, cell.Y, width, height);
 
-                if (chunks > MaxEntries || chunks > MaxBytes / bytesPerChunk)
-                    return 0;
+                if (!_reserved.Contains(key))
+                {
+                    if (available == 0)
+                        return 0;
+
+                    available--;
+                }
+
+                _strips.Add(key);
             }
 
             previousX = cell.X;
             previousY = cell.Y;
             count++;
+        }
+
+        if (count < MinimumTileCount)
+            return 0;
+
+        foreach (var key in _strips)
+        {
+            if (_reserved.Add(key))
+                _reservedBytes += bytes;
         }
 
         return count;
@@ -145,6 +172,15 @@ internal sealed class FixedGridCache : IDisposable
             while (_chunks.Count >= MaxEntries || _bytes + bytes > MaxBytes)
             {
                 var oldest = _order.Dequeue();
+
+                // The incoming strip is already in the reservation, so any
+                // excess must include an unreserved entry from an older frame.
+                if (_reserved.Contains(oldest))
+                {
+                    _order.Enqueue(oldest);
+                    continue;
+                }
+
                 var evicted = _chunks[oldest];
                 _chunks.Remove(oldest);
                 _bytes -= evicted.Bytes;
@@ -201,6 +237,8 @@ internal sealed class FixedGridCache : IDisposable
 
         _chunks.Clear();
         _order.Clear();
+        _strips.Clear();
+        BeginFrame();
         Array.Clear(_sources);
         _bytes = 0;
     }
