@@ -103,7 +103,7 @@
     private DotNetObjectReference<GameRenderSurface>? _callback;
 
     [JSInvokable]
-    public void LostFocus() => _host?.Runtime.LostFocus();
+    public void LostFocus() => _host?.Runtime.LostFocus(stopPowerSoundImmediately: true);
 
     public void Dispose()
     {

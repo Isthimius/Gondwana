@@ -126,16 +126,18 @@ internal sealed class Playfield
             foreach (var ghost in Enemies)
                 ghost.Reverse();
 
-            Reward(Rules.Power, "pacman_scatter", false);
+            Reward(Rules.Power);
         }
         else
-            Reward(Rules.Dot, "pacman_move", false);
+            Reward(Rules.Dot, "pacman_move");
     }
 
-    private void Reward(int points, string sound, bool popup)
+    private void Reward(int points, string? sound = null, bool popup = false)
     {
         int lives = _player.Award(points);
-        _sound(sound);
+
+        if (sound is not null)
+            _sound(sound);
 
         if (lives != 0)
         {

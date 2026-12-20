@@ -1,6 +1,6 @@
 window.mazeChase = (() => {
     let receiver;
-    const blur = () => receiver?.invokeMethodAsync("LostFocus");
+    const blur = () => receiver?.invokeMethod("LostFocus");
     const visibility = () => { if (document.hidden) blur(); };
     return {
         watch(callback) {

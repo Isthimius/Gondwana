@@ -13,6 +13,7 @@ internal sealed class MazeContent : IDisposable
     internal const string Archive = "mazechase.gaf";
     private readonly AssetsFile _archive;
     private readonly Dictionary<string, AudioResource> _sounds = [];
+    private bool _powerSoundActive;
     internal Scene Scene { get; }
     internal SceneLayer Layer => Scene[0]!;
     internal Dictionary<string, Sprite> Actors { get; }
@@ -83,10 +84,28 @@ internal sealed class MazeContent : IDisposable
         }
     }
 
+    // The packed cue loops on the audio backend. Refreshing the timer keeps the same voice.
+    internal void SetPowerSound(bool active)
+    {
+        const string key = "pacman_scatter";
+
+        if (active == _powerSoundActive)
+            return;
+
+        if (active)
+            Play(key);
+        else if (_sounds.TryGetValue(key, out var clip))
+            clip.Stop();
+
+        _powerSoundActive = active;
+    }
+
     internal void Silence()
     {
         foreach (var clip in _sounds.Values)
             clip.Stop();
+
+        _powerSoundActive = false;
     }
 
     // Runtime scene, sprite, tilesheet and audio registrations belong to the engine.

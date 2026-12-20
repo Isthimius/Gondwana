@@ -193,7 +193,51 @@ public sealed class GameTests
 
         Assert.Equal(0, field.PowerLeft);
         Assert.Single(sounds, x => x == "warning");
-        Assert.Single(sounds, x => x == "pacman_scatter");
+        Assert.DoesNotContain("pacman_scatter", sounds);
+    }
+
+    [Fact]
+    public void PowerSoundFollowsPlayThroughPauseMuteWarningAndExpiry()
+    {
+        var game = NewGame(Board(power: true));
+        Assert.False(game.PowerSoundActive);
+        game.Start(1);
+
+        foreach (var enemy in game.Field.Enemies)
+            enemy.Waiting = 100;
+
+        game.Key('>');
+        game.Advance(Rules.Opening + 0.2);
+        Assert.True(game.PowerSoundActive);
+        game.Key('<');
+        game.Pause();
+        Assert.False(game.PowerSoundActive);
+        game.Advance(10);
+        game.Key('P');
+        Assert.True(game.PowerSoundActive);
+        game.Key('M');
+        Assert.False(game.PowerSoundActive);
+        game.Key('M');
+        Assert.True(game.PowerSoundActive);
+        game.Advance(game.Field.PowerLeft - Rules.Warning / 2);
+        Assert.True(game.PowerSoundActive);
+        game.Advance(game.Field.PowerLeft + Rules.Tick);
+        Assert.Equal(Screen.Playing, game.Mode);
+        Assert.False(game.PowerSoundActive);
+    }
+
+    [Fact]
+    public void ClearingTheBoardStopsPowerSoundWithTimeRemaining()
+    {
+        var game = NewGame(Board(power: true));
+        game.Start(1);
+        game.Key('>');
+        game.Advance(Rules.Opening + 0.2);
+        Assert.True(game.PowerSoundActive);
+        game.Advance(3);
+        Assert.Equal(Screen.Cleared, game.Mode);
+        Assert.True(game.Field.PowerLeft > 0);
+        Assert.False(game.PowerSoundActive);
     }
 
     [Fact]

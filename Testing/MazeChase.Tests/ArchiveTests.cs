@@ -59,6 +59,7 @@ public sealed class ArchiveTests
         {
             var resource = Assert.Single(sounds.Resources, sound => sound.Key == name);
             Assert.Contains(entries, e => e.AssetType == AssetTypes.Audio && e.AssetName == resource.AssetEntryName);
+            Assert.Equal(name == "pacman_scatter", resource.IsLooping);
         }
 
         var sheets = serializers.Tilesheets.LoadAll(archive, "arcade.gts");
