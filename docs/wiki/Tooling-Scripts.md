@@ -1,29 +1,32 @@
-Gondwana includes repository-maintenance tooling for developer setup, local code formatting, local CLI/template iteration, changelog generation, release orchestration, API documentation publishing, and Wiki synchronization.
+Gondwana includes repository-maintenance tooling for development setup, local package iteration, formatting, changelog/release management, Windows binary packaging, API and Wiki documentation, PlantUML diagrams, project-site publication, and public CI health reporting.
 
 Most of it lives under:
 
 ```text
 Tooling/scripts/
+├── Changelog-Common.ps1
+├── Changelog-MarkdownHeadings.ps1
 ├── Changelog-ProjectGroups.ps1
+├── Changelog-TableOfContents.ps1
+├── Extract-ReleaseNotes.ps1
 ├── Format-Code.ps1
 ├── Generate-Project-Changelogs.ps1
 ├── Generate-Root-Changelog.ps1
+├── Prepare-PrereleaseTemplates.ps1
+├── Publish-WindowsTooling.ps1
 ├── Reinstall-Gondwana-Cli.ps1
 ├── Reinstall-Gondwana-Templates.ps1
 ├── Setup-Gondwana-Dev.ps1
 ├── Test-ChangelogConfiguration.ps1
+├── Test-ChangelogTableOfContents.ps1
+├── Test-PrereleaseTemplateReferences.ps1
+├── Test-WindowsToolingBundle.ps1
 ├── release.ps1
-├── api-docs/
-│   ├── build.py
-│   ├── install-doxygen.sh
-│   ├── publish.py
-│   ├── publish.sh
-│   ├── source_filter.py
-│   └── validation/test scripts
-└── wiki-sync/
-    ├── baseline.json
-    ├── sync.py
-    └── test_sync.py
+├── api-docs/          # versioned Doxygen site and publication
+├── plantuml-wiki/     # render .puml sources into Wiki SVGs
+├── project-portal/    # GitHub Pages landing page
+├── repository-health/ # public Actions health dashboard
+└── wiki-sync/         # bidirectional GitHub Wiki synchronization
 ```
 
 These are **maintainer and contributor tools**. They are not part of the Gondwana runtime and are not required by games that consume Gondwana through NuGet.
@@ -42,7 +45,12 @@ Their purpose is to make repository operations repeatable instead of relying on 
 - [Reinstall-Gondwana-Templates.ps1](#reinstall-gondwana-templatesps1)
 - [Changelog tooling](#changelog-tooling)
 - [release.ps1](#releaseps1)
+- [Release supporting scripts](#release-supporting-scripts)
+- [Windows tooling packaging](#windows-tooling-packaging)
 - [API documentation tooling](#api-documentation-tooling)
+- [Project portal publication](#project-portal-publication)
+- [Repository health tooling](#repository-health-tooling)
+- [PlantUML Wiki diagram tooling](#plantuml-wiki-diagram-tooling)
 - [Wiki synchronization tooling](#wiki-synchronization-tooling)
 - [Safety and failure behavior](#safety-and-failure-behavior)
 - [Mental model](#mental-model)
@@ -62,13 +70,20 @@ Their purpose is to make repository operations repeatable instead of relying on 
 | Configure which projects generate which changelog outputs | `Changelog-ProjectGroups.ps1` |
 | Validate changelog configuration and generator behavior | `Test-ChangelogConfiguration.ps1` |
 | Prepare and start an official Gondwana release | `release.ps1` |
+| Validate and extract a tagged release's notes | `Extract-ReleaseNotes.ps1` |
+| Pin Gondwana template dependencies for prerelease packages | `Prepare-PrereleaseTemplates.ps1` |
+| Publish the self-contained Windows Studio/tools bundle | `Publish-WindowsTooling.ps1` |
+| Validate the staged Windows tooling bundle | `Test-WindowsToolingBundle.ps1` |
 | Build or publish versioned API documentation | `api-docs/` scripts |
+| Publish the project landing page | `project-portal/` scripts |
+| Build the public CI health dashboard | `repository-health/` scripts |
+| Render PlantUML sources into GitHub Wiki SVGs | `plantuml-wiki/render.py` |
 | Synchronize `docs/wiki` with the GitHub Wiki | `wiki-sync/sync.py` |
 
 A useful distinction is:
 
 ```text
-DEVELOPMENT ENVIRONMENT
+DEVELOPMENT SETUP
 └── Setup-Gondwana-Dev.ps1
 
 LOCAL ITERATION
@@ -77,20 +92,29 @@ LOCAL ITERATION
 └── Reinstall-Gondwana-Templates.ps1
 
 CHANGELOG / RELEASE MANAGEMENT
-├── Changelog-ProjectGroups.ps1
-├── Generate-Root-Changelog.ps1
-├── Generate-Project-Changelogs.ps1
-├── Test-ChangelogConfiguration.ps1
+├── Changelog-*.ps1 and Test-Changelog*.ps1
+├── Generate-*-Changelog*.ps1
+├── Extract-ReleaseNotes.ps1
+├── Prepare-PrereleaseTemplates.ps1
 └── release.ps1
 
-DOCUMENTATION AUTOMATION
+BINARY DISTRIBUTION
+├── Publish-WindowsTooling.ps1
+└── Test-WindowsToolingBundle.ps1
+
+DOCUMENTATION
 ├── api-docs/
+├── plantuml-wiki/
 └── wiki-sync/
+
+WEBSITE AND CI HEALTH
+├── project-portal/
+└── repository-health/
 ```
 
 `Changelog-ProjectGroups.ps1` is configuration and is normally dot-sourced by the changelog tooling rather than run directly.
 
-The `api-docs/` and `wiki-sync/` scripts are primarily workflow implementation details. They can be run locally for validation, but normal publication and synchronization are performed by GitHub Actions.
+The `api-docs/`, `plantuml-wiki/`, `wiki-sync/`, `project-portal/`, and `repository-health/` scripts are primarily workflow implementation details. They can be run locally for validation; normal publication and synchronization are performed by GitHub Actions. The Windows tooling packaging scripts also run in CI and can be invoked manually for release-layout verification. For schedules, triggers, and permissions, see [[GitHub Automation and Workflows]].
 
 ---
 
@@ -112,7 +136,7 @@ The maintainer PowerShell scripts resolve the repository root from their own loc
 
 The general PowerShell requirement is **PowerShell 5.1 or later**. The isolated changelog integration suite is intended to run under **PowerShell 7**.
 
-Python tooling under `api-docs/` requires Python 3; `wiki-sync/` requires Python 3.11+. The API-documentation validation suite also uses Node.js for browser-facing JavaScript tests and Doxygen 1.14.0 for the real documentation build smoke test.
+Python tooling under `api-docs/`, `project-portal/`, `repository-health/`, and `plantuml-wiki/` requires Python 3; `wiki-sync/` requires Python 3.11+. Some browser-facing checks use Node.js. The API documentation smoke build uses pinned Doxygen 1.14.0; Wiki diagram rendering uses pinned PlantUML 1.2026.8 and Java 21. Packaging and validation of Windows tooling use PowerShell and a compatible .NET 10 SDK.
 
 ---
 
@@ -214,11 +238,12 @@ without publishing a new NuGet package first.
 
 It:
 
-1. packs `Gondwana.Cli` into a local package feed
-2. uninstalls the currently installed global tool when present
-3. reinstalls the freshly packed package from that local source
-4. removes the existing `gondwana.cli` entry from the active NuGet package cache before reinstalling so the just-built package is selected even when the package version has not changed
-5. displays `gondwana --version` when available in the current shell
+1. removes stale `Gondwana.Cli.*.nupkg` files from the selected local feed before packing, so an older branch's higher-sorting prerelease version cannot be selected
+2. packs `Gondwana.Cli` into that feed and identifies the exact version produced
+3. uninstalls the currently installed global tool, when present
+4. removes the `gondwana.cli` directory from the active NuGet package cache to prevent same-version cache reuse
+5. installs the exact packed version with `dotnet tool install --global` using `--version`, `--add-source`, and `--ignore-failed-sources`; verifies that the installed version matches
+6. displays `gondwana --version` when available in the current shell
 
 That explicit package-cache removal matters during development because repeatedly rebuilding the same package version with different contents violates the normal assumption that a NuGet package ID/version pair is immutable.
 
@@ -303,7 +328,7 @@ project CHANGELOG.md files
     └── package/project-specific histories
 ```
 
-The changelog configuration and generators were refactored so that one metadata file now controls both output types.
+The changelog configuration and generators share one metadata source for both output types. `Changelog-Common.ps1`, `Changelog-MarkdownHeadings.ps1`, and `Changelog-TableOfContents.ps1` provide common section parsing, heading handling, and generated navigation; they are sourced by other scripts rather than run as standalone commands.
 
 ## `Changelog-ProjectGroups.ps1`
 
@@ -391,6 +416,14 @@ Parameters:
 
 The script writes through temporary files and reports project failures after processing, avoiding destruction of existing changelogs when `git-cliff` fails.
 
+Both generators now also:
+
+- mark generated breaking-change entries with `[BREAKING]` and add a scoped warning under the new release heading when Conventional Commit markers or `BREAKING CHANGE:` footers indicate a breaking change
+- maintain an `As of: YYYY-MM-DD HH:mm:ss UTC.` timestamp when content changes, without producing timestamp-only commits on identical refreshes
+- generate a collapsible, linked **Release ToC** in the changelog header, including release children (root project groups or project change categories), while keeping stable release history and manually authored header notes intact
+
+The root generator's no-op behavior remains authoritative: an empty root-visible range does not rewrite the file just to update navigation or a timestamp.
+
 ## `Generate-Root-Changelog.ps1`
 
 The root generator produces the leading grouped section of the repository-level `CHANGELOG.md`.
@@ -453,6 +486,14 @@ It creates isolated temporary Git history and exercises, among other things:
 - root no-op behavior when only excluded changes exist
 
 The weekly changelog workflow runs this suite before touching the repository's real changelogs.
+
+`Test-ChangelogTableOfContents.ps1` is the focused PowerShell 7 regression suite for navigation generation, GitHub-style anchors, duplicate headings, managed markers, and preserving released history:
+
+```powershell
+./Tooling/scripts/Test-ChangelogTableOfContents.ps1
+```
+
+The integration suite above also exercises this focused suite. See the [scripts README](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/README.md) for its full coverage.
 
 ## Weekly changelog refresh
 
@@ -557,6 +598,56 @@ The release flow is intentionally conservative because a published NuGet package
 
 For a short operational checklist, see [[How to Release Gondwana]].
 
+# Release supporting scripts
+
+The release workflow relies on two additional helpers:
+
+- `Extract-ReleaseNotes.ps1` requires exactly one leading changelog section for the requested `-Tag` and rejects empty release notes. This validates the notes before branch mutation or package publication. Managed changelog header navigation is excluded from extracted notes.
+- `Prepare-PrereleaseTemplates.ps1` runs in `package-binaries.yml` before packaging. For **any** SemVer prerelease (alpha/beta/RC/preview), it pins `Gondwana.*` template dependencies to the exact NBGV package version in the disposable checkout; stable templates retain `2.*` dependencies. It leaves third-party references and committed template sources unchanged.
+
+From the repository root, preview the first ten lines of the release notes using the tagged changelog. This works even when the working copy starts with `[Unreleased]`. If the tag is missing locally, run `git fetch origin tag v2.6.2` first.
+
+```powershell
+$changelog = (New-TemporaryFile).FullName
+$notes = (New-TemporaryFile).FullName
+try {
+    git show v2.6.2:CHANGELOG.md | Set-Content -LiteralPath $changelog -Encoding utf8
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read CHANGELOG.md from v2.6.2.' }
+
+    ./Tooling/scripts/Extract-ReleaseNotes.ps1 -Tag v2.6.2 -ChangelogPath $changelog -OutputPath $notes
+    Get-Content -LiteralPath $notes -Encoding utf8 -TotalCount 10
+} finally {
+    Remove-Item -LiteralPath $changelog, $notes
+}
+```
+
+Run the prerelease template checks separately from the repository root.
+
+```powershell
+./Tooling/scripts/Test-PrereleaseTemplateReferences.ps1
+```
+
+Consult [[How to Release Gondwana]] for the full release procedure and [[GitHub Automation and Workflows]] for remote workflow execution.
+
+---
+
+# Windows tooling packaging
+
+`Publish-WindowsTooling.ps1` produces the self-contained `win-x64` Studio/editor/viewer distribution used by nightly package validation and tagged releases. The central list contains nine Windows application outputs, including the video-tool application, plus the standalone Studio-bundled Gondwana CLI.
+
+The publisher also builds and stages the official **Video**, **ProjectDiagnostics**, and **ExternalImport** plugins under Studio's `plugins/` directory. Plugins use the host's contracts rather than private copies.
+
+`Test-WindowsToolingBundle.ps1` validates the **actual staged files**, not just whether `dotnet publish` returned success. It checks apphosts and .NET runtime files, license/icon resources, video native dependencies, plugin manifests and dependencies, and compatibility between the Studio version and bundled CLI. On Windows it can additionally exercise the CLI apphost; CI can verify the cross-published PE layout on Linux.
+
+Local example from the repository root (requires the appropriate .NET SDK/workloads and PowerShell):
+
+```powershell
+./Tooling/scripts/Publish-WindowsTooling.ps1 -OutputRoot publish/Tooling
+./Tooling/scripts/Test-WindowsToolingBundle.ps1 -ToolingRoot publish/Tooling
+```
+
+The `package-binaries.yml` workflow uses `-OutputRoot release-assets/Tooling` so the same validated layout becomes part of `Gondwana-binaries.zip`. The resulting binaries are **not** a prerequisite for consuming Gondwana through NuGet.
+
 ---
 
 # API documentation tooling
@@ -643,9 +734,59 @@ python3 -m unittest discover -s Tooling/scripts/api-docs -p 'test_*.py' -v
 node --check docs/doxy/api-versions.js
 bash -n Tooling/scripts/api-docs/publish.sh
 python3 Tooling/scripts/api-docs/build.py \
-    --version 'Development (master) - 2.6.0-test' \
+    --version 'Development (master) - local-validation' \
     --output /tmp/gondwana-api-build
 ```
+
+---
+
+# Project portal publication
+
+`Tooling/scripts/project-portal/` publishes the lightweight GitHub Pages landing page at [isthimius.github.io/Gondwana](https://isthimius.github.io/Gondwana/). Source files live in `docs/portal/` and `docs/logo/`.
+
+The `project-portal.yml` workflow validates relevant PRs and publishes relevant `master` changes or manually dispatched runs. Publication updates only `index.html` and `portal-assets/` on `gh-pages`; it does not replace the API documentation tree or health dashboard. The publisher uses a disposable worktree and retries ordinary concurrent publication.
+
+Local validation:
+
+```sh
+python3 -m unittest discover -s Tooling/scripts/project-portal -p 'test_*.py' -v
+```
+
+For manual preview instructions, consult [project-portal/README.md](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/project-portal/README.md).
+
+---
+
+# Repository health tooling
+
+`Tooling/scripts/repository-health/` collects GitHub Actions metadata and builds the public [Repository health dashboard](https://isthimius.github.io/Gondwana/health/). It separates scheduled/full CI, PR CI, packaging, maintenance, documentation, mirrors, release and other workflow streams. It reports meaningful completed results, active runs, declared test counts, and persistent public operational findings.
+
+The dashboard is **not** a code-coverage report or a private security-alert report. Public snapshots exclude sensitive alerts, raw logs, actors, branch names, and PR titles.
+
+`repository-health.yml` runs hourly, on relevant `master` changes, and after selected workflow completions. Its scoped publisher owns only `health/` on `gh-pages` and never replaces the portal or immutable API snapshots. Optional issue notifications for persistent operational failures are off by default; see the [repository-health README](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/repository-health/README.md) for safe opt-in and local token instructions.
+
+Local validation from the repository root:
+
+```sh
+python3 -m unittest discover -s Tooling/scripts/repository-health -p 'test_*.py' -v
+node --check docs/health/dashboard.js
+bash -n Tooling/scripts/repository-health/publish.sh
+```
+
+---
+
+# PlantUML Wiki diagram tooling
+
+The canonical source diagrams are `Solution Items/documentation/*.puml`; the generated SVGs are `docs/wiki/diagrams/*.svg`. Archived `old/` source diagrams are excluded.
+
+`plantuml-wiki-diagrams.yml` runs **only** on branch pushes that change active `.puml` files. It renders and commits changed SVGs on same-repository feature branches, allowing normal CI and Wiki synchronization after merge. On `master`, it validates that committed SVGs match source rather than writing directly to the protected branch. PlantUML is pinned to `1.2026.8` with checksum validation and Java 21 in CI.
+
+Local rendering (with Java, the pinned JAR and optionally Graphviz):
+
+```sh
+python3 Tooling/scripts/plantuml-wiki/render.py --jar /path/to/plantuml-1.2026.8.jar
+```
+
+Edit the `.puml` source, not the generated SVG. See [plantuml-wiki/README.md](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/plantuml-wiki/README.md) for fork and credential limitations.
 
 ---
 
@@ -738,84 +879,56 @@ In particular:
 - use `-PreviewOnly` before a real release
 - changelog automation refuses to overwrite a moved `master`
 - API publication preserves immutable release snapshots
+- Windows packaging validates the staged distribution, bundled plugins, and CLI before release reuse
+- project portal and repository health publishers stage only their owned `gh-pages` paths, with conflict-aware retries
 - Wiki synchronization fails on ambiguous two-sided edits rather than choosing one silently
 
 ---
 
 # Mental model
 
-The repository tooling now falls into four main layers:
+The repository tooling falls into six complementary layers:
 
 ```text
-DEVELOPMENT ENVIRONMENT
-└── Setup-Gondwana-Dev.ps1
-        prepares the machine
+1. DEVELOPMENT ENVIRONMENT
+   Setup-Gondwana-Dev.ps1
+   └── bootstrap the SDK, tools, and optional dependencies
 
-LOCAL ITERATION
-├── Format-Code.ps1
-├── Reinstall-Gondwana-Cli.ps1
-└── Reinstall-Gondwana-Templates.ps1
-        test unpublished local packages
+2. LOCAL ITERATION
+   Format-Code.ps1; Reinstall-Gondwana-*.ps1
+   └── format source and test unpublished local packages
 
-CHANGELOG / RELEASE MANAGEMENT
-├── Changelog-ProjectGroups.ps1
-│       defines independent project/root changelog policy
-├── Generate-Root-Changelog.ps1
-│       maintains repository-wide history
-├── Generate-Project-Changelogs.ps1
-│       maintains project-specific history
-├── Test-ChangelogConfiguration.ps1
-│       protects generator/configuration behavior
-└── release.ps1
-        freezes current history into a version and starts deployment
+3. CHANGELOG AND RELEASE MANAGEMENT
+   Changelog-*.ps1; Generate-*.ps1; release.ps1
+   Extract-ReleaseNotes.ps1; Prepare-PrereleaseTemplates.ps1
+   └── assemble history, validate versions, and start releases
 
-DOCUMENTATION AUTOMATION
-├── api-docs/
-│       builds and publishes versioned API documentation
-└── wiki-sync/
-        keeps docs/wiki and the GitHub Wiki synchronized
+4. BINARY DISTRIBUTION
+   Publish-WindowsTooling.ps1; Test-WindowsToolingBundle.ps1
+   └── build and validate the Windows distribution as shipped
+
+5. DOCUMENTATION AUTOMATION
+   api-docs/; plantuml-wiki/; wiki-sync/
+   └── publish API docs, maintain diagrams, reconcile Wiki text
+
+6. PUBLIC WEBSITE AND CI HEALTH
+   project-portal/; repository-health/
+   └── maintain the project landing page and health dashboard
 ```
 
-Around those scripts, GitHub Actions supplies the automation boundaries:
+GitHub Actions invokes the appropriate tooling at the boundaries:
 
 ```text
-Sunday night / manual dispatch
-        ↓
-changelog-weekly.yml
-        ↓
-validate + refresh [Unreleased]
-
-relevant master API changes
-        ↓
-docs.yml
-        ↓
-publish /api/latest/
-
-repository or Wiki documentation changes
-        ↓
-wiki-sync.yml
-        ↓
-bidirectional Wiki synchronization
-
-weekly Wiki safety net
-        ↓
-wiki-reconcile-weekly.yml
-        ↓
-full-tree reconciliation
-
-release tag
-        ↓
-release.yml
-        ↓
-packages + stable API documentation
+weekly/manual changelog refresh  → changelog-weekly.yml
+nightly/manual binary validation → package-binaries.yml
+development API publication      → docs.yml
+Wiki/diagram changes             → wiki-sync.yml / plantuml-wiki-diagrams.yml
+missed Wiki sync reconciliation  → wiki-reconcile-weekly.yml
+portal updates                   → project-portal.yml
+health data publication          → repository-health.yml
+release tag                      → release.yml (reuses packaging)
 ```
 
-The key distinction is:
+For exact workflow triggers, schedules, permission boundaries, and troubleshooting, consult [[GitHub Automation and Workflows]]. For command-level examples and prerequisites, consult [Tooling/scripts/README.md](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/README.md).
 
-> **Setup** prepares the developer.  
-> **Reinstall** scripts support unpublished local iteration.  
-> **Changelog** tooling derives development and release history from Git using shared metadata.  
-> **Release** freezes that history into a version and starts publication.  
-> **Documentation automation** keeps API and Wiki documentation synchronized and publishable.
-
-None of these tools are required to run a Gondwana game. They exist to make development, release engineering, and documentation maintenance predictable and repeatable.
+None of these scripts is required to run a Gondwana game. They exist to make development, release engineering, documentation, and operational reporting repeatable.
