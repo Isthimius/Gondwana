@@ -10,15 +10,12 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <!--
-            These versions track the latest Gondwana 2.x releases.
-            Run 'dotnet add package Gondwana' to update to a newer major version.
-        -->
-        <PackageReference Include="Gondwana" Version="2.*" />
-        <PackageReference Include="Gondwana.Hosting" Version="2.*" />
-        <PackageReference Include="Gondwana.WinForms" Version="2.*" />
-        <PackageReference Include="Gondwana.WinForms.Hosting" Version="2.*" />
-        <PackageReference Include="Gondwana.Widgets" Version="2.*" />
+        <!-- Keep Gondwana packages aligned. Use gondwana upgrade to change versions together. -->
+        <PackageReference Include="Gondwana" Version="[2.7.0]" />
+        <PackageReference Include="Gondwana.Hosting" Version="[2.7.0]" />
+        <PackageReference Include="Gondwana.WinForms" Version="[2.7.0]" />
+        <PackageReference Include="Gondwana.WinForms.Hosting" Version="[2.7.0]" />
+        <PackageReference Include="Gondwana.Widgets" Version="[2.7.0]" />
     </ItemGroup>
 
     <!--

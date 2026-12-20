@@ -328,6 +328,39 @@ public sealed class ProjectDevelopmentTests : IDisposable
         Assert.All(XDocument.Load(path).Descendants("PackageReference"), p => Assert.Null(p.Attribute("Version")));
     }
 
+    [Fact]
+    public void TemplatePins_SurviveCheckAddAndUpgrade()
+    {
+        var path = Project("""
+            <PackageReference Include="Gondwana" Version="[2.7.0]" />
+            <PackageReference Include="Gondwana.Hosting" Version="[2.6.2]" />
+            <PackageReference Include="Other" Version="1.0.0" />
+            """);
+
+        Assert.Equal(0, Run("check", "--fix", "-p", path));
+        Assert.Equal(0, Run("add", "widgets", "-p", path));
+        var project = new ProjectPackages(path);
+        Assert.Equal(3, project.Packages.Count);
+        Assert.All(project.Packages, p => Assert.Equal("[2.7.0]", p.VersionSpec));
+        Assert.DoesNotContain(ProjectHealth.Inspect(project),
+            d => d.Label == "Package versions" && d.Status != "OK");
+
+        Assert.Equal(0, Run("upgrade", "--version", "2.7.1-rc.1", "-p", path));
+        Assert.All(new ProjectPackages(path).Packages, p => Assert.Equal("[2.7.1-rc.1]", p.VersionSpec));
+        Assert.Contains("Include=\"Other\" Version=\"1.0.0\"", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void Upgrade_PreservesPinOnSharedVersionProperty()
+    {
+        var path = Project(
+            """<PackageReference Include="Gondwana" Version="$(GondwanaVersion)" />""",
+            "<GondwanaVersion>[2.7.0-rc.1]</GondwanaVersion>");
+
+        Assert.Equal(0, Run("upgrade", "--version", "2.7.0", "-p", path));
+        Assert.Contains("<GondwanaVersion>[2.7.0]</GondwanaVersion>", File.ReadAllText(path));
+    }
+
     /// <summary>
     /// Verifies upgrade rejects ambiguity without mutation.
     /// </summary>
@@ -335,6 +368,8 @@ public sealed class ProjectDevelopmentTests : IDisposable
     /// <param name="properties">The properties value for this test case.</param>
     [Theory]
     [InlineData("<PackageReference Include=\"Gondwana\" Version=\"2.*\" />", "")]
+    [InlineData("<PackageReference Include=\"Gondwana\" Version=\"[2.6.2,2.7.0]\" />", "")]
+    [InlineData("<PackageReference Include=\"Gondwana\" Version=\"[2.*]\" />", "")]
     [InlineData("<PackageReference Include=\"Gondwana\" Version=\"2.5.2\" Condition=\"'$(X)' == 'true'\" />", "")]
     [InlineData(
         "<PackageReference Include=\"Gondwana\" Version=\"$(V)\" /><PackageReference Include=\"Other\" Version=\"$(V)\" />",

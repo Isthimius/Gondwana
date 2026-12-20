@@ -42,7 +42,7 @@ internal static class ProjectHealth
                 : string.Join(", ", names));
 
         foreach (var package in project.Packages)
-            Report(package.Name, "OK", package.Version ?? "Version unresolved/imported");
+            Report(package.Name, "OK", package.VersionSpec ?? "Version unresolved/imported");
 
         foreach (var limitation in project.Limitations)
             Report("Project structure", "Warning", limitation);

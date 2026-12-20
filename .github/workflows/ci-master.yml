@@ -55,6 +55,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify stable and prerelease game template packages
+        shell: pwsh
+        run: ./Tooling/scripts/Test-TemplatePackageReferences.ps1
       - name: Install .NET 10 WebAssembly workload
         working-directory: ${{ runner.temp }}
         run: |
@@ -133,7 +136,6 @@ jobs:
         shell: pwsh
         run: |
           ./Tooling/scripts/Test-ChangelogConfiguration.ps1
-          ./Tooling/scripts/Test-PrereleaseTemplateReferences.ps1
 
   windows-suite:
     needs: changes
