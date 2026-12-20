@@ -1,9 +1,10 @@
 using System.Numerics;
+using Gondwana.Drawing;
 using Gondwana.Drawing.Sprites;
 
 namespace Gondwana.Demos.MazeChase;
 
-internal sealed class ScenePresenter(MazeContent content)
+internal sealed class ScenePresenter(MazeContent content, BoardDrawing? board = null)
 {
     private PlayerSession? _previous;
     private int _remaining = -1;
@@ -11,9 +12,12 @@ internal sealed class ScenePresenter(MazeContent content)
     internal void Update(ArcadeGame game)
     {
         var layer = content.Layer;
-        layer.Visible = game.Mode is not (Screen.Title or Screen.Splash or Screen.Initials or Screen.Scores);
+        bool visible = game.Mode is not (Screen.Title or Screen.Splash or Screen.Initials or Screen.Scores);
 
-        if (!layer.Visible)
+        if (layer.Visible != visible)
+            layer.Visible = visible;
+
+        if (!visible)
             return;
 
         var session = game.Current;
@@ -22,7 +26,14 @@ internal sealed class ScenePresenter(MazeContent content)
         if (_previous != session || session.Remaining.Count != _remaining)
         {
             foreach (int cell in content.Maze.Pickups)
-                layer[cell % Maze.Width, cell / Maze.Width]!.Visible = session.Remaining.Contains(cell);
+            {
+                bool remaining = session.Remaining.Contains(cell);
+
+                if (board is null)
+                    SetVisible(layer[cell % Maze.Width, cell / Maze.Width]!, remaining);
+                else
+                    board.SetPickup(cell, remaining);
+            }
 
             _previous = session;
             _remaining = session.Remaining.Count;
@@ -50,7 +61,7 @@ internal sealed class ScenePresenter(MazeContent content)
             };
 
             Pose(body, enemy.Position, state);
-            body.Visible = enemy.Waiting <= 0 || field.PowerLeft <= 0;
+            SetVisible(body, enemy.Waiting <= 0 || field.PowerLeft <= 0);
             Pose(eyes, enemy.Position, enemy.Direction switch
             {
                 Heading.Up => "eyes.up",
@@ -61,10 +72,16 @@ internal sealed class ScenePresenter(MazeContent content)
         }
 
         var fruit = content.Actors["fruit"];
-        fruit.Visible = field.Fruit is not null;
+        SetVisible(fruit, field.Fruit is not null);
 
         if (field.Fruit is not null)
             Pose(fruit, field.Fruit.Position, Rules.Fruit[field.Variety]);
+    }
+
+    private static void SetVisible(Tile tile, bool visible)
+    {
+        if (tile.Visible != visible)
+            tile.Visible = visible;
     }
 
     private static void Pose(Sprite sprite, Vector2 position, string state)

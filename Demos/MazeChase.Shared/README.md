@@ -55,6 +55,8 @@ Players earn one extra life at 10,000, 20,000, 40,000, 80,000 and every 40,000 t
 
 The archive in Shared is the authoritative source. Desktop builds copy it to `assets/`. Blazor stages a disposable copy under `wwwroot/assets/` for development and publish. Editing a staged copy will lose that edit on the next copy. Builds, clean and publish never author the Shared archive. Score files and browser storage are independent of game assets.
 
+Blazor builds a row cache from the packed maze at runtime. Eating a dot refreshes just its row. Edits such as rotated tiles, tile animations or mixed tile depths automatically use the regular scene renderer. All hosts read actor masks and bounds from the archive before handing collision checks to the maze simulation.
+
 | Entry | Editing contract |
 | --- | --- |
 | `arcade.gts` | Named regions in the packed PNGs. Preserve keys referenced by frames. |

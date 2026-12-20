@@ -36,6 +36,15 @@ internal sealed class MazeContent : IDisposable
             Actors = engine.Managers.Sprites.AllSprites.Where(s => s.SceneLayer == Layer)
                 .ToDictionary(s => s.Nickname!, StringComparer.OrdinalIgnoreCase);
             Maze = Maze.Read(Layer, Actors);
+
+            // Maze has captured the authored contact masks and bounds. Playfield resolves
+            // movement and contacts itself, so the visual sprites need no second physics pass.
+            foreach (var actor in Actors.Values)
+            {
+                actor.CollisionTypeByFrame = false;
+                actor.CollisionsEnabled = false;
+            }
+
             var sounds = serializers.Audio.Load(_archive, "sound.gsnd");
 
             if (engine.Managers.AudioResources.IsBackendConfigured)

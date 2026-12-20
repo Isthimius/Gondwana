@@ -19,6 +19,8 @@ internal sealed partial class Cabinet : IDisposable
     private readonly SKPaint _paint = new() { IsAntialias = false };
     private readonly Dictionary<uint, SKColorFilter> _tints = [];
     private readonly Dictionary<string, SKImage> _art = [];
+    private readonly List<(string Text, uint Color, SKImage Image)> _lines = [];
+    private int _line;
     private readonly MazeContent _content;
     private SKCanvas _canvas = null!;
 
@@ -40,6 +42,28 @@ internal sealed partial class Cabinet : IDisposable
 
     private void Text(string value, int center, int top, int size, uint color)
     {
+        if (value.Length == 0)
+            return;
+
+        // Keep one native-resolution strip per display slot, never a history of scores.
+        if (_line == _lines.Count)
+            _lines.Add((value, color, RenderLine(value, color)));
+        else if (_lines[_line].Text != value || _lines[_line].Color != color)
+        {
+            _lines[_line].Image.Dispose();
+            _lines[_line] = (value, color, RenderLine(value, color));
+        }
+
+        var image = _lines[_line++].Image;
+        int width = image.Width * size;
+        _canvas.DrawImage(image, SKRect.Create(center - width / 2, top, width, 7 * size), SKSamplingOptions.Default);
+    }
+
+    private SKImage RenderLine(string value, uint color)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(value.Length * 6 - 1, 7));
+        surface.Canvas.Clear(SKColors.Transparent);
+
         if (!_tints.TryGetValue(color, out var tint))
         {
             tint = SKColorFilter.CreateBlendMode(new SKColor(color), SKBlendMode.SrcIn);
@@ -48,20 +72,21 @@ internal sealed partial class Cabinet : IDisposable
 
         _paint.Color = SKColors.White;
         _paint.ColorFilter = tint;
-        int x = center - (value.Length * 6 - 1) * size / 2;
+        int x = 0;
 
         foreach (char letter in value)
         {
             int u = Alphabet.IndexOf(letter, StringComparison.Ordinal) * 6;
 
             if (u >= 0 && letter != ' ')
-                _canvas.DrawImage(_art["letters"], new SKRect(u, 0, u + 5, 7),
-                    new SKRect(x, top, x + 5 * size, top + 7 * size), SKSamplingOptions.Default, _paint);
+                surface.Canvas.DrawImage(_art["letters"], new SKRect(u, 0, u + 5, 7),
+                    SKRect.Create(x, 0, 5, 7), SKSamplingOptions.Default, _paint);
 
-            x += size * 6;
+            x += 6;
         }
 
         _paint.ColorFilter = null;
+        return surface.Snapshot();
     }
 
     private void Icon(string image, int column, int x, int y, int size, int row = 0)
@@ -74,6 +99,7 @@ internal sealed partial class Cabinet : IDisposable
     internal void Draw(SKCanvas canvas, ArcadeGame game)
     {
         _canvas = canvas;
+        _line = 0;
 
         switch (game.Mode)
         {
@@ -209,6 +235,10 @@ internal sealed partial class Cabinet : IDisposable
         foreach (var tint in _tints.Values)
             tint.Dispose();
 
+        foreach (var line in _lines)
+            line.Image.Dispose();
+
+        _lines.Clear();
         _art.Clear();
         _tints.Clear();
     }
