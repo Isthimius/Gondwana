@@ -7,6 +7,7 @@ using Gondwana.Input.Keyboard;
 using Gondwana.Rendering;
 using Gondwana.Rendering.Views;
 using Gondwana.Scenes;
+using Gondwana.Timers;
 using Gondwana.Widgets;
 using Gondwana.Widgets.Controls;
 using Gondwana.Widgets.Dialogs;
@@ -274,27 +275,54 @@ public sealed class WidgetsTests : IDisposable
         Assert.Equal(1.25, textBox.InitialKeyRepeatDelaySeconds);
         Assert.Equal(0.05, textBox.RepeatedKeyIntervalSeconds);
 
-        textBox.InitialKeyRepeatDelaySeconds = 0.05;
-        textBox.RepeatedKeyIntervalSeconds = 0.05;
+        textBox.InitialKeyRepeatDelaySeconds = 0.5;
+        textBox.RepeatedKeyIntervalSeconds = 0.25;
+
+        // Start at a nonzero tick because zero denotes an event without a timestamp.
+        static long TickAt(int elapsedMilliseconds) =>
+            HighResTimer.TicksPerSecond + elapsedMilliseconds * HighResTimer.TicksPerSecond / 1000;
+
+        DispatchKeyboard(textBox, 65, KeyAction.Pressed, tick: TickAt(0));
+        Assert.Equal("a", textBox.Text);
+
+        DispatchKeyboard(textBox, 65, KeyAction.Repeated, tick: TickAt(499));
+        Assert.Equal("a", textBox.Text);
+
+        DispatchKeyboard(textBox, 65, KeyAction.Repeated, tick: TickAt(500));
+        Assert.Equal("aa", textBox.Text);
+
+        DispatchKeyboard(textBox, 65, KeyAction.Repeated, tick: TickAt(749));
+        Assert.Equal("aa", textBox.Text);
+
+        DispatchKeyboard(textBox, 65, KeyAction.Repeated, tick: TickAt(750));
+        Assert.Equal("aaa", textBox.Text);
+    }
+
+    /// <summary>
+    /// Verifies key repeat still works when the keyboard router omits timestamps.
+    /// </summary>
+    [Fact]
+    public void TextBoxWidget_RepeatsWithoutEventTimestampsWhenDelaysAreZero()
+    {
+        using var host = new TestRenderSurfaceHost();
+        View view = AddView(host);
+
+        using var textBox = new TextBoxWidget(
+            host,
+            view,
+            new Rectangle(
+                10,
+                20,
+                220,
+                32))
+        {
+            InitialKeyRepeatDelaySeconds = 0,
+            RepeatedKeyIntervalSeconds = 0
+        };
 
         DispatchKeyboard(textBox, 65, KeyAction.Pressed);
-        Assert.Equal("a", textBox.Text);
-
-        DispatchKeyboard(textBox, 65, KeyAction.Repeated);
-        Assert.Equal("a", textBox.Text);
-
-        Thread.Sleep(TimeSpan.FromMilliseconds(70));
-
         DispatchKeyboard(textBox, 65, KeyAction.Repeated);
         Assert.Equal("aa", textBox.Text);
-
-        DispatchKeyboard(textBox, 65, KeyAction.Repeated);
-        Assert.Equal("aa", textBox.Text);
-
-        Thread.Sleep(TimeSpan.FromMilliseconds(70));
-
-        DispatchKeyboard(textBox, 65, KeyAction.Repeated);
-        Assert.Equal("aaa", textBox.Text);
     }
 
     /// <summary>
@@ -618,7 +646,8 @@ public sealed class WidgetsTests : IDisposable
         WidgetBase widget,
         int key,
         KeyAction keyAction = KeyAction.Pressed,
-        KeyboardModifierState modifiers = KeyboardModifierState.None)
+        KeyboardModifierState modifiers = KeyboardModifierState.None,
+        long tick = 0)
     {
         typeof(WidgetBase)
             .GetMethod("DispatchKeyboardInput", BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -629,7 +658,8 @@ public sealed class WidgetsTests : IDisposable
                         widget,
                         key,
                         keyAction,
-                        modifiers)
+                        modifiers,
+                        tick)
                 ]);
     }
 
