@@ -605,10 +605,25 @@ The release workflow relies on two additional helpers:
 - `Extract-ReleaseNotes.ps1` requires exactly one leading changelog section for the requested `-Tag` and rejects empty release notes. This validates the notes before branch mutation or package publication. Managed changelog header navigation is excluded from extracted notes.
 - `Prepare-PrereleaseTemplates.ps1` runs in `package-binaries.yml` before packaging. For **any** SemVer prerelease (alpha/beta/RC/preview), it pins `Gondwana.*` template dependencies to the exact NBGV package version in the disposable checkout; stable templates retain `2.*` dependencies. It leaves third-party references and committed template sources unchanged.
 
-Useful validation commands from the repository root:
+From the repository root, preview the first ten lines of the release notes using the tagged changelog. This works even when the working copy starts with `[Unreleased]`. If the tag is missing locally, run `git fetch origin tag v2.6.2` first.
 
 ```powershell
-./Tooling/scripts/Extract-ReleaseNotes.ps1 -Tag v2.6.2
+$changelog = (New-TemporaryFile).FullName
+$notes = (New-TemporaryFile).FullName
+try {
+    git show v2.6.2:CHANGELOG.md | Set-Content -LiteralPath $changelog -Encoding utf8
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read CHANGELOG.md from v2.6.2.' }
+
+    ./Tooling/scripts/Extract-ReleaseNotes.ps1 -Tag v2.6.2 -ChangelogPath $changelog -OutputPath $notes
+    Get-Content -LiteralPath $notes -Encoding utf8 -TotalCount 10
+} finally {
+    Remove-Item -LiteralPath $changelog, $notes
+}
+```
+
+Run the prerelease template checks separately from the repository root.
+
+```powershell
 ./Tooling/scripts/Test-PrereleaseTemplateReferences.ps1
 ```
 
@@ -719,7 +734,7 @@ python3 -m unittest discover -s Tooling/scripts/api-docs -p 'test_*.py' -v
 node --check docs/doxy/api-versions.js
 bash -n Tooling/scripts/api-docs/publish.sh
 python3 Tooling/scripts/api-docs/build.py \
-    --version 'Development (master) - local validation' \
+    --version 'Development (master) - local-validation' \
     --output /tmp/gondwana-api-build
 ```
 

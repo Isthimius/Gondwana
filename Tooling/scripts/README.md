@@ -349,8 +349,20 @@ It creates temporary Git history and exercises all four combinations, missing-fi
 
 The release workflow calls this before changing the release branch or publishing packages. It requires exactly one section matching `-Tag`, requires that section to lead the changelog, and rejects notes without release entries. Bracketed and legacy headings are supported for stable and prerelease tags, including `v2.6.2-beta.1` and `v2.6.2-rc.1`. This prevents a retry from silently publishing an incomplete or wrong version's notes.
 
+From the repository root, preview the first ten lines of the release notes using the tagged changelog. This works even when the working copy starts with `[Unreleased]`. If the tag is missing locally, run `git fetch origin tag v2.6.2` first.
+
 ```powershell
-./Tooling/scripts/Extract-ReleaseNotes.ps1 -Tag v2.6.2
+$changelog = (New-TemporaryFile).FullName
+$notes = (New-TemporaryFile).FullName
+try {
+    git show v2.6.2:CHANGELOG.md | Set-Content -LiteralPath $changelog -Encoding utf8
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read CHANGELOG.md from v2.6.2.' }
+
+    ./Tooling/scripts/Extract-ReleaseNotes.ps1 -Tag v2.6.2 -ChangelogPath $changelog -OutputPath $notes
+    Get-Content -LiteralPath $notes -Encoding utf8 -TotalCount 10
+} finally {
+    Remove-Item -LiteralPath $changelog, $notes
+}
 ```
 
 `-ChangelogPath` and `-OutputPath` default to `CHANGELOG.md` and `RELEASE_NOTES.md`, relative to the current working directory. `Changelog-Common.ps1` provides shared section parsing and release-range selection for these scripts. The generated **Release ToC** belongs to the changelog header and is excluded from extracted release notes.
