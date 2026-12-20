@@ -1,5 +1,7 @@
 var NAVTREEINDEX26 =
 {
+"classGondwana_1_1Widgets_1_1WidgetPointerEventArgs.html#a1c0fe295b25edeefe197292170177d80":[1,0,0,17,16,8],
+"classGondwana_1_1Widgets_1_1WidgetPointerEventArgs.html#a24fbfa7d888cde830d5850683e3143b9":[0,0,0,20,16,3],
 "classGondwana_1_1Widgets_1_1WidgetPointerEventArgs.html#a24fbfa7d888cde830d5850683e3143b9":[1,0,0,17,16,3],
 "classGondwana_1_1Widgets_1_1WidgetPointerEventArgs.html#a261ab462d3082f58a1f762b78e11620f":[0,0,0,20,16,0],
 "classGondwana_1_1Widgets_1_1WidgetPointerEventArgs.html#a261ab462d3082f58a1f762b78e11620f":[1,0,0,17,16,0],
@@ -247,7 +249,5 @@ var NAVTREEINDEX26 =
 "functions_prop_p.html":[1,3,4,15],
 "functions_prop_r.html":[1,3,4,16],
 "functions_prop_s.html":[1,3,4,17],
-"functions_prop_t.html":[1,3,4,18],
-"functions_prop_u.html":[1,3,4,19],
-"functions_prop_v.html":[1,3,4,20]
+"functions_prop_t.html":[1,3,4,18]
 };
