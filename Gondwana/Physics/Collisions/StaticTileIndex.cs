@@ -96,8 +96,10 @@ internal sealed class StaticTileIndex
 
     internal List<int> Candidates(Rectangle range)
     {
+        if (_buckets.Count == 0)
+            return _always;
+
         _candidates.Clear();
-        _candidates.AddRange(_always);
 
         for (int y = range.Top; y < range.Bottom; y++)
         {
@@ -108,6 +110,11 @@ internal sealed class StaticTileIndex
             }
         }
 
+        // Custom and oversized colliders already follow registry order.
+        if (_candidates.Count == 0)
+            return _always;
+
+        _candidates.AddRange(_always);
         _candidates.Sort();
         int count = 0;
 

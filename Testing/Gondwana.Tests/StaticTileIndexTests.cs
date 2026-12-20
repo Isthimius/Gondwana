@@ -11,6 +11,24 @@ namespace Gondwana.Tests;
 public sealed class StaticTileIndexTests
 {
     [Fact]
+    public void EntirelyCustomStaticSetRetainsLiveBoundsAndOrder()
+    {
+        using var scene = new Scene();
+        var layer = scene.AddLayer(1, 1);
+        var area = new Aabb(0, 0, 64, 64);
+        var custom = new Box(new Rectangle(90, 0, 8, 8), true);
+        layer.ColliderRegistry.Register(custom);
+
+        for (int i = 0; i < 40; i++)
+            layer.ColliderRegistry.Register(new Box(new Rectangle(i, 0, 8, 8), true));
+
+        Check(layer, area);
+        custom.TranslateWorldPx(-90, 0);
+        Check(layer, area);
+        Check(layer, area, custom);
+    }
+
+    [Fact]
     public void LocalQueriesPreserveRegistryOrderMasksAndExactBoundsAfterEdits()
     {
         using var scene = new Scene();
