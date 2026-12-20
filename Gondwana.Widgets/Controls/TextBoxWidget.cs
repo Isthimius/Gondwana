@@ -487,7 +487,7 @@ public sealed class TextBoxWidget : WidgetBase
         if (args.KeyAction is not KeyAction.Pressed and not KeyAction.Repeated)
             return;
 
-        long currentTick = HighResTimer.GetCurrentTick();
+        long currentTick = args.Tick > 0 ? args.Tick : HighResTimer.GetCurrentTick();
 
         if (args.KeyAction == KeyAction.Pressed)
         {
