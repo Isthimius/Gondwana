@@ -678,9 +678,8 @@ grid membership, not overlapping screen-space image bounds. Copy/paste, Select
 All, line tools and custom patterns are not provided. Cross-editor drag-and-drop
 (#525) and external content monitoring (#465) remain separate work.
 
-For legacy GSCN documents without source metadata, the editor may recover an
-unambiguous matching GTS/GANI from the GSCN's own directory. Recovery is
-non-recursive and never chooses among multiple matches.
+When a scene lacks source metadata, add the GTS or GANI source explicitly.
+Opening the scene does not bind nearby files by logical name.
 
 ## In short
 

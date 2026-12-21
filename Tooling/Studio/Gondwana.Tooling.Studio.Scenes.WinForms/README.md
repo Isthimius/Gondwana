@@ -252,14 +252,8 @@ a different source with the same logical name. Missing packed dependencies produ
 warnings instead of falling back to loose duplicates. Host-requested source reloads
 refresh loaded definitions and images without changing source metadata or dirty state.
 
-For older GSCN files that have logical references but no authoring-source
-metadata, the editor performs conservative same-directory recovery:
-
-- search is not recursive;
-- a source is recovered only when exactly one same-directory GTS/GANI definition
-  has the required logical name/key;
-- ambiguous matches produce a warning instead of guessing;
-- recovered source metadata marks the document dirty so saving migrates it.
+Add missing GTS and GANI sources explicitly. Opening a scene leaves undeclared
+references unresolved, even if a matching file exists in the same directory.
 
 ## Preview
 

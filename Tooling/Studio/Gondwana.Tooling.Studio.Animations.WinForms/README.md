@@ -32,9 +32,8 @@ The **State machines** pane lists each machine with the cycles used by its state
 - **Add from GAF…** in Tilesheets selects an exact typed GTS entry and an
   individual logical member. Packed images, including images in that same archive,
   feed the frame thumbnails and previews. Conflicting logical source names are rejected.
-- Reopening a GANI automatically reloads its recorded loose or packed GTS sources. Legacy GANI
-  files without source metadata can recover exactly one matching sibling GTS by logical
-  tilesheet name and are then marked dirty so the dependency is persisted on save.
+- Reopening a GANI automatically reloads its recorded loose or packed GTS sources. Add missing
+  sources explicitly. The editor does not infer references from nearby files.
 - The **Tilesheets** browser is shared with GSCN and shows a tree of tilesheets and regions. Select a region
   to browse its frames in a continuous, wrapping thumbnail grid beneath the tree.
   Thumbnails load on demand and are labeled with their zero-based region index.

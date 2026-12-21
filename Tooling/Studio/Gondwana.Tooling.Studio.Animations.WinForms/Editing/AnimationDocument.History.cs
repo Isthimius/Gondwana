@@ -12,17 +12,6 @@ public sealed partial class AnimationDocument : IDefinitionDocument<AnimationDef
     string IDefinitionDocument<AnimationDefinition>.SourceReferenceSignature() =>
         _sourceRevision.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    // Loading legacy files used to mark the inferred dependency dirty. Preserve
-    // that migration behavior without manufacturing an authoring undo operation.
-    internal void RecoverLooseTilesheetSource(string tilesheet, string path)
-    {
-        Definition.TilesheetSources.Add(
-            AnimationTilesheetSourceDefinition.Loose(tilesheet, MakeReferencePath(path, BaseDirectory)));
-
-        RememberReferenceOrigins();
-        History.MarkUntracked();
-    }
-
     private void AddMembers(IReadOnlyList<AnimationDefinition> members, string description)
     {
         var selected = Definition;

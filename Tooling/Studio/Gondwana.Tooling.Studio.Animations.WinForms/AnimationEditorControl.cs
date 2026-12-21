@@ -229,10 +229,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
         LoadDefinitionTilesheetSources();
 
-        // Legacy inference is an initial-load migration, never a member refresh.
-        if (Document.PackedLocation is null && Document.Definitions.Count != 0)
-            RecoverLegacySources();
-
         Document.Changed += DocumentChanged;
 
         _definitionBar = new DefinitionSelectionBar<AnimationDefinition>(
@@ -501,26 +497,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         bool Current() => !IsDisposed && !Disposing && request == _browserRequest && ReferenceEquals(Definition, cycle);
     }
 
-    private void RecoverLegacySources()
-    {
-        var explicitTilesheets = new HashSet<string>(
-            (Definition.TilesheetSources ?? [])
-            .Where(source => !string.IsNullOrWhiteSpace(source.Tilesheet))
-            .Select(source => source.Tilesheet),
-            StringComparer.Ordinal);
-
-        foreach (var tilesheet in Definition.Frames
-                     .Select(frame => frame.Tilesheet)
-                     .Where(name => !string.IsNullOrWhiteSpace(name))
-                     .Distinct(StringComparer.Ordinal))
-        {
-            if (FindSource(tilesheet) is not null || explicitTilesheets.Contains(tilesheet))
-                continue;
-
-            TryRecoverLegacyLooseSource(tilesheet);
-        }
-    }
-
     private void LoadLooseDefinitionSource(
         AnimationTilesheetSourceDefinition sourceReference,
         List<TilesheetSource> pending,
@@ -558,97 +534,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         {
             diagnostics.Add(
                 $"WARNING: Could not load GTS source for tilesheet '{sourceReference.Tilesheet}': {ex.Message}");
-        }
-    }
-
-    private void TryRecoverLegacyLooseSource(string tilesheet)
-    {
-        List<string> matches = [];
-
-        try
-        {
-            foreach (var path in Directory.EnumerateFiles(
-                             Document.BaseDirectory,
-                             "*",
-                             SearchOption.TopDirectoryOnly)
-                         .Where(path =>
-                             Path.GetExtension(path).Equals(
-                                 ".gts",
-                                 StringComparison.OrdinalIgnoreCase)))
-            {
-                try
-                {
-                    var definition =
-                        TilesheetDefinitionSerializer.Instance.Load(path, tilesheet);
-
-                    if (string.Equals(
-                            definition.Name,
-                            tilesheet,
-                            StringComparison.Ordinal))
-                    {
-                        matches.Add(path);
-                    }
-                }
-                catch (Exception ex) when (
-                    ex is IOException or
-                        InvalidDataException or
-                        ArgumentException or
-                        UnauthorizedAccessException or
-                        NotSupportedException)
-                {
-                    // A neighboring unrelated GTS should not prevent opening
-                    // a legacy GANI document.
-                }
-            }
-        }
-        catch (Exception ex) when (
-            ex is IOException or
-                UnauthorizedAccessException)
-        {
-            _sourceDiagnostics.Add(
-                $"WARNING: Could not inspect '{Document.BaseDirectory}' for legacy GTS dependencies: {ex.Message}");
-
-            return;
-        }
-
-        if (matches.Count == 0)
-            return;
-
-        if (matches.Count > 1)
-        {
-            _sourceDiagnostics.Add(
-                $"WARNING: Legacy GANI references tilesheet '{tilesheet}', but multiple matching GTS files exist beside the GANI. Add the intended source explicitly.");
-
-            return;
-        }
-
-        try
-        {
-            string path = matches[0];
-
-            if (AddTilesheetSourceCore(
-                    path,
-                    persistReference: false,
-                    expectedTilesheet: tilesheet))
-            {
-                Document.RecoverLooseTilesheetSource(
-                    tilesheet,
-                    path);
-
-                _sourceDiagnostics.Add(
-                    $"INFO: Recovered legacy tilesheet source '{tilesheet}' from '{Path.GetFileName(path)}'. Save the GANI to persist this dependency.");
-            }
-        }
-        catch (Exception ex) when (
-            ex is IOException or
-                InvalidDataException or
-                ArgumentException or
-                UnauthorizedAccessException or
-                InvalidOperationException or
-                NotSupportedException)
-        {
-            _sourceDiagnostics.Add(
-                $"WARNING: Could not recover legacy GTS source for tilesheet '{tilesheet}': {ex.Message}");
         }
     }
 
@@ -1552,14 +1437,6 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
 
                     DisplayValidation();
                     return;
-                }
-
-                if (!Document.IsDirty)
-                {
-                    _sourceDiagnostics.RemoveAll(message =>
-                        message.StartsWith(
-                            "INFO: Recovered legacy tilesheet source",
-                            StringComparison.Ordinal));
                 }
 
                 if (!ReferenceEquals(_historyDefinition, Definition) || !_historySources.SequenceEqual(SheetReferences()))

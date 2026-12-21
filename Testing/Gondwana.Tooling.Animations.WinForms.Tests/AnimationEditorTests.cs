@@ -377,10 +377,10 @@ public sealed partial class AnimationEditorTests
         });
 
     /// <summary>
-    /// Verifies legacy gani recovers matching sibling gts and marks document for migration.
+    /// Opening an animation leaves undeclared sibling tilesheets unbound.
     /// </summary>
     [Fact]
-    public void LegacyGani_RecoversMatchingSiblingGtsAndMarksDocumentForMigration() =>
+    public void OpeningAnimationDoesNotInferSourcesOrDirtyTheDocument() =>
         RunSta(() =>
         {
             string directory = CreateTempDirectory();
@@ -417,23 +417,9 @@ public sealed partial class AnimationEditorTests
                     new AnimationEditorControl(document);
 
                 var tree = Field<TreeView>(editor, "_sourceTree");
-                Assert.Single(tree.Nodes);
-
-                var recovered = Assert.Single(
-                    document.Definition.TilesheetSources);
-
-                Assert.Equal("test-sheet", recovered.Tilesheet);
-                Assert.Equal("sheet.gts", recovered.GtsPath);
-                Assert.True(document.IsDirty);
-
-                var validation = Field<RichTextBox>(
-                    editor,
-                    "_validation");
-
-                Assert.Contains(
-                    "Recovered legacy tilesheet source",
-                    validation.Text,
-                    StringComparison.Ordinal);
+                Assert.Empty(tree.Nodes);
+                Assert.Empty(document.Definition.TilesheetSources);
+                Assert.False(document.IsDirty);
             }
             finally
             {
@@ -645,10 +631,10 @@ public sealed partial class AnimationEditorTests
         });
 
     /// <summary>
-    /// Verifies reloading sources does not recover a removed legacy reference.
+    /// Verifies reloading sources does not recover a removed reference.
     /// </summary>
     [Fact]
-    public void ReloadSources_DoesNotRecoverRemovedLegacyReference() =>
+    public void ReloadSources_DoesNotRecoverRemovedReference() =>
         RunSta(() =>
         {
             string directory = CreateTempDirectory();
