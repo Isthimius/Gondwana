@@ -12,24 +12,14 @@ public sealed partial class CompositionTests
     [InlineData(NavigationIconSize.Small)]
     [InlineData(NavigationIconSize.Medium)]
     [InlineData(NavigationIconSize.Large)]
-    public void NavigationPreferenceMigratesStudioAndIsSharedAcrossApplicationIds(NavigationIconSize size)
+    public void NavigationPreferenceIsSharedAcrossApplicationIds(NavigationIconSize size)
     {
         var root = (string)AppContext.GetData("Gondwana.Tooling.SettingsRoot")!;
-        // Exercise Studio's actual assembly name as well as the configured test-host scope.
-        AppContext.SetData("Gondwana.Tooling.ApplicationId", null);
-
-        var legacy = Path.Combine(
-            root,
-            "Gondwana.Studio.WinForms",
-            "Studio",
-            "directory-icon-size.txt");
-
-        Directory.CreateDirectory(Path.GetDirectoryName(legacy)!);
-        File.WriteAllText(legacy, size.ToString());
         var studio = new NavigationPreferenceStore();
+        Assert.Null(studio.Read());
+        Assert.True(studio.Write(size));
         Assert.Equal(size, studio.Read());
         Assert.Equal(size.ToString(), File.ReadAllText(studio.FilePath));
-        File.WriteAllText(legacy, "Small"); // The migrated preference takes precedence.
 
         foreach (var app in new[] { "Assets", "Tilesheets", "Animations", "Audio", "Scenes", "Sprites", "Studio" })
         {
@@ -43,42 +33,15 @@ public sealed partial class CompositionTests
     }
 
     [Fact]
-    public void ConfiguredStudioScopeMigratesAndInvalidSharedPreferenceDoesNotResurrectLegacy()
+    public void InvalidSharedPreferencesUseControlDefaults()
     {
-        var root = (string)AppContext.GetData("Gondwana.Tooling.SettingsRoot")!;
-
-        var legacy = Path.Combine(
-            root,
-            "test-host",
-            "Studio",
-            "directory-icon-size.txt");
-
-        Directory.CreateDirectory(Path.GetDirectoryName(legacy)!);
-        File.WriteAllText(legacy, "Large");
         var store = new NavigationPreferenceStore();
-        Assert.Equal(NavigationIconSize.Large, store.Read());
+        Directory.CreateDirectory(Path.GetDirectoryName(store.FilePath)!);
         File.WriteAllText(store.FilePath, "128");
         Assert.Null(store.Read());
         File.WriteAllText(store.FilePath, new string('x', 5000));
         Assert.Null(store.Read());
         Assert.Throws<ArgumentOutOfRangeException>(() => store.Write((NavigationIconSize)128));
-    }
-
-    [Fact]
-    public void DelayedMigrationReadsTheWinningExplicitChoiceWithoutOverwritingIt()
-    {
-        var messages = new List<string>();
-        var migrating = new NavigationPreferenceStore(report: messages.Add);
-        Assert.False(File.Exists(migrating.FilePath));
-        // The migration has already read legacy Large, then another application saves Small.
-        var explicitWriter = new NavigationPreferenceStore();
-        Assert.True(explicitWriter.Write(NavigationIconSize.Small));
-        Assert.Equal(NavigationIconSize.Small, migrating.Migrate(NavigationIconSize.Large));
-        Assert.Equal("Small", File.ReadAllText(migrating.FilePath));
-        Assert.Empty(messages); // Losing a migration race is expected, not a persistence error.
-        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(migrating.FilePath)!, "*.tmp"));
-        Assert.True(explicitWriter.Write(NavigationIconSize.Medium));
-        Assert.Equal(NavigationIconSize.Medium, migrating.Read()); // Explicit changes still replace earlier choices.
     }
 
     [Theory]

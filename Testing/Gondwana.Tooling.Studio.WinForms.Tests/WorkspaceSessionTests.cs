@@ -196,6 +196,17 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void StartupRestoresTheSavedDirectoryOnlyWhileItExists() => RunSta(directory =>
+    {
+        var store = new WorkspaceSessionStore(_ => { });
+        string folder = Directory.CreateDirectory(Path.Combine(directory, "project")).FullName;
+        Assert.True(store.Write(new() { WorkingDirectory = folder }));
+        Assert.Equal(folder, new WorkspaceSessionController(startEmpty: false).InitialWorkingDirectory());
+        Directory.Delete(folder);
+        Assert.Equal(Environment.CurrentDirectory, new WorkspaceSessionController(startEmpty: false).InitialWorkingDirectory());
+    });
+
+    [Fact]
     public void ExplicitEmptyStartupBypassesDirectoryAndDocumentsAndCaptureExcludesUntitled() => RunSta(directory =>
     {
         var store = new WorkspaceSessionStore(_ => { });
@@ -206,7 +217,7 @@ public sealed partial class CompositionTests
                 new() { WorkingDirectory = directory, Documents = [WorkspaceSessionDocument.FromPath(path)!] }));
 
         var controller = new WorkspaceSessionController(startEmpty: true);
-        Assert.Equal(Environment.CurrentDirectory, controller.InitialWorkingDirectory(directory));
+        Assert.Equal(Environment.CurrentDirectory, controller.InitialWorkingDirectory());
 
         controller.Restore(
             ["gts"],

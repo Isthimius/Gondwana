@@ -9,11 +9,6 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
-        // Keep the existing per-user settings directory across the assembly rename.
-        // This preserves docking, workspace sessions, and disabled-plugin choices.
-        if (AppContext.GetData(DockLayoutStore.ApplicationSetting) is null)
-            AppContext.SetData(DockLayoutStore.ApplicationSetting, "Gondwana.Studio.WinForms");
-
         ApplicationConfiguration.Initialize();
         ToolingAppearance.Initialize();
         ResourceAddress? source;

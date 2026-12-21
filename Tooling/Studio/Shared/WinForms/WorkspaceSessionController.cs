@@ -8,7 +8,6 @@ public sealed class WorkspaceSessionController
 {
     private readonly List<string> _startupMessages = [];
     private readonly WorkspaceSessionStore _store;
-    private readonly bool _hadSession;
     private WorkspaceSession _session;
     private Action<string>? _reportPersistenceError;
     private bool _restored;
@@ -18,7 +17,6 @@ public sealed class WorkspaceSessionController
     public WorkspaceSessionController(bool? startEmpty = null)
     {
         _store = new(ReportPersistenceError);
-        _hadSession = File.Exists(_store.FilePath);
         _session = _store.Read();
 
         StartEmpty = (startEmpty ?? (Environment.GetCommandLineArgs().Contains(
@@ -33,12 +31,12 @@ public sealed class WorkspaceSessionController
         }
     }
 
-    public string InitialWorkingDirectory(string? legacyDirectory = null)
+    public string InitialWorkingDirectory()
     {
         if (StartEmpty || !_session.RestoreOnStartup)
             return Environment.CurrentDirectory;
 
-        string? directory = _hadSession ? _session.WorkingDirectory : legacyDirectory;
+        string? directory = _session.WorkingDirectory;
         return directory is not null && Directory.Exists(directory) ? directory : Environment.CurrentDirectory;
     }
 

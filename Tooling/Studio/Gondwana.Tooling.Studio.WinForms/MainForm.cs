@@ -80,7 +80,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     private readonly ToolStripMenuItem _view = new("&View");
     private readonly DockLayoutPersistence _layout;
     private readonly WorkspaceSessionController _session = new();
-    private readonly ProjectFolderStore _projectFolder = new();
 
     private bool _disposed;
     private bool _shutdownPending;
@@ -317,7 +316,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         PopulateNewDocumentMenus();
         _layout.Start();
-        SetWorkingDirectory(_session.InitialWorkingDirectory(_projectFolder.Read()));
+        SetWorkingDirectory(_session.InitialWorkingDirectory());
         Shown += (_, _) => StartWorkspaceLoading();
         ToolingAppearance.Apply(this);
 
@@ -778,9 +777,6 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         _workingDirectory = path;
         _plugins.NotifyProjectOpened(path);
         _output.Log($"Info: Working directory: {path}");
-
-        if (Directory.Exists(path))
-            _projectFolder.Write(path);
     }
 
     private string? _workingDirectory;
