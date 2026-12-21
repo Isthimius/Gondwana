@@ -103,13 +103,15 @@ public sealed partial class AnimationEditorTests
 
         try
         {
-            CreateGts(directory);
+            string gtsPath = CreateGts(directory);
             using var document = AnimationDocument.Create(directory);
             var original = document.Definition;
+            original.TilesheetSources.Add(new() { Tilesheet = "test-sheet", GtsPath = Path.GetFileName(gtsPath) });
             string originalName = original.Key;
             document.AddFrame(new() { Tilesheet = "test-sheet", RegionName = "walk" });
             document.AddDefinition();
             document.SelectDefinition(original);
+            document.History.Clear();
             using var host = new Form { Opacity = 0, ShowInTaskbar = false, Size = new Size(1200, 800) };
             using var editor = new AnimationEditorControl(document);
             host.Controls.Add(editor);
