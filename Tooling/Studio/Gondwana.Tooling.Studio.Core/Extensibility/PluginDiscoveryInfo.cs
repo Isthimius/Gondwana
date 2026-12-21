@@ -30,7 +30,6 @@ public sealed record PluginDiscoveryInfo(
     string? Version,
     string SourceDirectory,
     string? EntryAssembly,
-    bool IsLegacy,
     PluginCompatibility Compatibility,
     PluginLoadStatus Status,
     string? Diagnostic,
@@ -39,7 +38,7 @@ public sealed record PluginDiscoveryInfo(
     public string? Description { get; init; }
     public string? Author { get; init; }
 
-    /// <summary>Canonical activation key; redundant legacy copies share their packaged implementation's key.</summary>
+    /// <summary>Manifest ID shared by all implementations in the package.</summary>
     public string? PreferenceId { get; init; }
 
     public bool? EnabledAtStartup { get; init; }

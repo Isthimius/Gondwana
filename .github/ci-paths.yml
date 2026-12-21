@@ -104,6 +104,7 @@ winforms_studio:
   - 'Tooling/Gondwana.Tooling.Assets/**'
   - 'Tooling/Gondwana.Tooling.Importers/**'
   - 'Testing/Gondwana.Tooling.Studio.WinForms.Tests/**'
+  - 'Testing/Gondwana.Tooling.Studio.Plugin.ContractFixture/**'
   - 'Testing/Gondwana.Tooling.Importers.Tests/Fixtures/**'
 
 # Publish and execute the actual Windows bundle only for CLI/bundle inputs.

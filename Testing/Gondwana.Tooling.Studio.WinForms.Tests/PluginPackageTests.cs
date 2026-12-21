@@ -70,7 +70,6 @@ public sealed partial class PluginPackageTests
         var row = Assert.Single(before);
         Assert.Equal("sample.one", row.Id);
         Assert.Equal("1.0.0", row.Version);
-        Assert.False(row.IsLegacy);
         Assert.Equal(PluginCompatibility.Compatible, row.Compatibility);
         host.DiscoverAndLoad(_root);
         Assert.Same(plugin, Assert.Single(host.Plugins));
@@ -82,30 +81,16 @@ public sealed partial class PluginPackageTests
     }
 
     [Fact]
-    public void LegacyMetadataIsUnknownAndPackagedCopyWins()
+    public void OnlyManifestPackagesAreDiscovered()
     {
         var entry = Package("one", "sample.one");
         File.Copy(entry, Path.Combine(_root, Path.GetFileName(entry)));
+        Compile(Path.Combine(_root, "Other.dll"), PluginSource("Other"));
         var host = new Host(_ => { });
+        host.DiscoverAndLoad(_root);
         host.DiscoverAndLoad(_root);
         Assert.Single(host.Plugins);
-        var legacy = Assert.Single(host.Discovery, row => row.IsLegacy);
-        Assert.StartsWith("legacy:", legacy.Id);
-        Assert.Null(legacy.Version);
-        Assert.Equal(PluginCompatibility.Unknown, legacy.Compatibility);
-        Assert.Equal(PluginLoadStatus.Conflict, legacy.Status);
-    }
-
-    [Fact]
-    public void LegacyFlatPluginStillLoadsOnce()
-    {
-        Directory.CreateDirectory(_root);
-        Compile(Path.Combine(_root, "Legacy.dll"), PluginSource("Legacy"));
-        var host = new Host(_ => { });
-        host.DiscoverAndLoad(_root);
-        host.DiscoverAndLoad(_root);
-        Assert.Equal("Fixture", Assert.Single(host.Plugins).Name);
-        Assert.True(Assert.Single(host.Discovery).IsLegacy);
+        Assert.Equal("sample.one", Assert.Single(host.Discovery).Id);
     }
 
     [Fact]
@@ -532,22 +517,6 @@ public sealed partial class PluginPackageTests
         Assert.All(host.Discovery, row => Assert.Equal(PluginLoadStatus.Loaded, row.Status));
     }
 
-    [Fact]
-    public void LegacyDependencyLibrariesAreNotReportedAsFailedPlugins()
-    {
-        Directory.CreateDirectory(_root);
-        var dependency = Path.Combine(_root, "LegacyHelper.dll");
-        Compile(dependency, "public static class Helper { public static string Value => \"legacy-helper\"; }");
-        Compile(Path.Combine(_root, "Legacy.dll"), PluginSource("Legacy", "Helper.Value"), dependency);
-        var messages = new List<string>();
-        var host = new Host(messages.Add);
-        host.DiscoverAndLoad(_root);
-        host.DiscoverAndLoad(_root);
-        Assert.Equal("legacy-helper", Assert.Single(host.Plugins).Name);
-        Assert.Equal(PluginLoadStatus.Loaded, Assert.Single(host.Discovery).Status);
-        Assert.DoesNotContain(messages, message => message.StartsWith("Error:", StringComparison.Ordinal));
-    }
-
     private static void WriteDeps(string path, Dictionary<string, object> libraries)
         => File.WriteAllText(
             path,
@@ -593,7 +562,7 @@ public sealed partial class PluginPackageTests
         return entry;
     }
 
-    private static void Manifest(string directory, string id, string entry)
+    internal static void Manifest(string directory, string id, string entry)
         => File.WriteAllText(
             Path.Combine(directory, "plugin.json"),
             JsonSerializer.Serialize(

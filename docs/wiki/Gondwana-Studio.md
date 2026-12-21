@@ -465,15 +465,13 @@ normal dock-layout persistence. Install local ZIP/directory packages with **Inst
 Plugin…**, replace third-party packages with **Update from File…**, or queue
 **Uninstall…**. Review and confirm each operation; pending changes apply before
 discovery on the next startup after all Studio instances exit. The manager shows
-pending operations and allows cancellation. Bundled plugins are disable-only;
-legacy flat DLLs remain manually deployed.
+pending operations and allows cancellation. Bundled plugins are disable-only.
 
 Studio can discover optional plugins from its `plugins/` directory at startup.
 
 Plugins can contribute global panels and menu items and can receive working-directory lifecycle notifications. They do not replace Studio's six built-in editors.
 
-Studio loads manifest-based package directories and continues to support legacy
-flat DLL plugins. Invalid packages and compatibility/load failures are retained
+Studio loads only package directories with a valid `plugin.json`. Invalid packages and compatibility/load failures are retained
 in a structured discovery snapshot and logged to Output. See [[Studio Plugin Packages|Studio-Plugin-Packages]] for manifests, dependency boundaries, duplicate
 precedence, manual deployment and trusted-code expectations.
 

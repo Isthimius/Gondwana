@@ -10,126 +10,15 @@ using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
-// Loaded by the real plugin discovery path. The test-only format contains one editable text value.
-public sealed partial class ContractFixturePlugin : IStudioDocumentPlugin, IStudioPluginHostServicesAware, IDisposable
-{
-    private IStudioPluginHostServices? _services;
-    public Func<string, string?, StudioDocument> VideoFactory { get; set; } = OpenVideo;
-    public Action<IStudioPluginHostServices>? OnRelease { get; set; }
-
-    public void AttachHostServices(IStudioPluginHostServices services) => _services = services;
-
-    public void Dispose()
-    {
-        if (_services is not null)
-            OnRelease?.Invoke(_services);
-
-        _services = null;
-    }
-
-    public IEnumerable<StudioEditorRegistration> GetEditors()
-    {
-        if (_services is null)
-            throw new InvalidOperationException("Editor requires host services.");
-
-        yield return new("gani", "Must not replace a built-in", OpenVideo);
-        yield return new("gvid", "Video / GVID", (directory, path) => VideoFactory(directory, path))
-        {
-            DirectoryCategory = new("Videos (.gvid)", "Video", AssetTypes.VideoDefinition)
-        };
-        yield return new("story", "Story", OpenVideo)
-        {
-            DirectoryCategory = new("Stories (.story)", "Story")
-        };
-    }
-
-    private static StudioDocument OpenVideo(string directory, string? path) => CreateVideo(path);
-
-    internal static StudioDocument CreateVideo(string? path, Action<string>? beforeInstall = null)
-    {
-        var location = path is null ? null : new AssetLocation(AssetTypes.VideoDefinition, path);
-        var accepted = location is null ? null : DocumentSourceVersion.Read(location);
-        string title = path is null ? "" : File.ReadAllText(path);
-
-        if (location is not null)
-            DocumentSourceSave.Verify(location, accepted!);
-
-        var workspace = new EditorDockWorkspace("test.gvid");
-        var value = new TextBox { Dock = DockStyle.Fill, Text = title };
-        var pane = workspace.AddPane("video", "Video", value);
-        workspace.Place(pane, () => pane.Show(workspace.DockPanel, DockState.Document));
-        workspace.InitializeLayout();
-        var history = new EditHistory(initiallySaved: path is not null);
-
-        var document = new StudioDocument
-        {
-            Editor = workspace,
-            Path = () => path,
-            SourceVersion = () => accepted,
-            History = history,
-            Release = history.Dispose,
-            Dirty = () => history.IsDirty,
-            CommitEdits = () => true,
-            Validate = () => [],
-            Save = (destination, _) =>
-            {
-                var target = new AssetLocation(AssetTypes.VideoDefinition, destination);
-                var expected = string.Equals(destination, path, StringComparison.OrdinalIgnoreCase)
-                    ? accepted!
-                    : DocumentSourceVersion.Read(target);
-
-                accepted = DocumentSourceSave.Save(target, expected, check =>
-                {
-                    string staged = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
-
-                    try
-                    {
-                        File.WriteAllText(staged, title);
-                        beforeInstall?.Invoke(destination);
-                        check(staged);
-
-                        if (expected.Status == DocumentSourceStatus.Available)
-                            File.Replace(staged, destination, null);
-                        else
-                            File.Move(staged, destination);
-                    }
-                    finally
-                    {
-                        File.Delete(staged);
-                    }
-                });
-
-                path = destination;
-                history.MarkSaved();
-            },
-            PaneNames = workspace.PaneTitles,
-            ShowPane = workspace.ShowPane,
-            IsPaneVisible = workspace.IsPaneVisible,
-            ShowAllPanes = workspace.ShowAllPanes,
-            ResetLayout = workspace.ResetLayout
-        };
-
-        value.TextChanged += (_, _) => history.Set("Edit title", () => title, text => title = text, value.Text);
-        history.Changed += (_, _) =>
-        {
-            if (value.Text != title)
-                value.Text = title;
-
-            document.NotifyChanged();
-        };
-
-        return document;
-    }
-}
-
 public sealed partial class CompositionTests
 {
-    private static string CopyDocumentPlugin()
+    internal static string CopyDocumentPlugin()
     {
         var pluginDirectory = Path.Combine(AppContext.BaseDirectory, "plugin-fixtures", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(pluginDirectory);
+        var package = Directory.CreateDirectory(Path.Combine(pluginDirectory, "contract")).FullName;
         string assembly = typeof(ContractFixturePlugin).Assembly.Location;
-        File.Copy(assembly, Path.Combine(pluginDirectory, Path.GetFileName(assembly)));
+        File.Copy(assembly, Path.Combine(package, Path.GetFileName(assembly)));
+        PluginPackageTests.Manifest(package, "fixture.contract", Path.GetFileName(assembly));
         return pluginDirectory;
     }
 
@@ -181,7 +70,7 @@ public sealed partial class CompositionTests
     public void FailedContributionsReleaseReturnedControlsAndLeaveEditorAndLayoutUsable(string failure) => RunSta(directory =>
     {
         var pluginDirectory = CopyDocumentPlugin();
-        var assembly = Directory.GetFiles(pluginDirectory, "*.dll").Single();
+        var assembly = Directory.GetFiles(pluginDirectory, "*.dll", SearchOption.AllDirectories).Single();
         File.WriteAllText(Path.ChangeExtension(assembly, ".failure"), failure);
         using var studio = OpenPluginStudio(directory, pluginDirectory);
         var plugin = Assert.Single(studio.PluginHost.Plugins);
@@ -424,7 +313,7 @@ public sealed partial class CompositionTests
     public void DisabledPluginLosesGlobalCommandsButKeepsItsOpenEditor(bool throwOnDisable) => RunSta(directory =>
     {
         var pluginDirectory = CopyDocumentPlugin();
-        string assembly = Directory.GetFiles(pluginDirectory, "*.dll").Single();
+        string assembly = Directory.GetFiles(pluginDirectory, "*.dll", SearchOption.AllDirectories).Single();
         File.WriteAllText(Path.ChangeExtension(assembly, ".failure"), "global");
         string story = Path.Combine(directory, "opening.STORY");
         File.WriteAllText(story, "Once upon a time");

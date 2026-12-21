@@ -258,7 +258,7 @@ internal sealed partial class PluginManagerPanel
         var id = SelectedPackageId;
         var pending = _operations?.Operations.FirstOrDefault(o => o.PluginId == id);
 
-        var managed = available && id is not null && records is { Length: > 0 } && records.All(r => !r.IsLegacy) &&
+        var managed = available && id is not null && records is { Length: > 0 } &&
                       records.Select(r => r.SourceDirectory).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1 &&
                       !PluginPackageOperations.IsBundled(id, records[0].SourceDirectory);
 

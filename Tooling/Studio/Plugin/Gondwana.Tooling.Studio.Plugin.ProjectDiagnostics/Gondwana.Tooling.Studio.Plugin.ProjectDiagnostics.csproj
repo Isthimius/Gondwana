@@ -20,7 +20,5 @@
       <Output TaskParameter="TargetOutputs" ItemName="StudioTarget" />
     </MSBuild>
     <Copy SourceFiles="$(TargetPath);$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)plugin.json" DestinationFolder="@(StudioTarget->'%(RootDir)%(Directory)plugins/ProjectDiagnostics')" SkipUnchangedFiles="true" />
-    <!-- Remove only this bundled plugin's obsolete flat deployment. -->
-    <Delete Files="@(StudioTarget->'%(RootDir)%(Directory)plugins/$(AssemblyName).dll');@(StudioTarget->'%(RootDir)%(Directory)plugins/$(AssemblyName).deps.json')" />
   </Target>
 </Project>

@@ -17,7 +17,7 @@ public class StudioPluginHost : IDisposable
     private readonly Assembly[] _sharedContracts;
     private IReadOnlyDictionary<string, Assembly>? _sharedAssemblies;
     private readonly Dictionary<string, List<PluginDiscoveryInfo>> _discovery = new(PluginPackagePaths.Comparer);
-    private readonly Dictionary<string, string> _implementations = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _implementations = new(StringComparer.Ordinal);
     private readonly Func<string, bool> _isEnabled;
     private readonly Dictionary<string, bool> _startupChoices = new(StringComparer.Ordinal);
 
@@ -84,11 +84,11 @@ public class StudioPluginHost : IDisposable
     public void DiscoverAndLoad()
         => DiscoverAndLoad(Path.Combine(AppContext.BaseDirectory, "plugins"));
 
-    /// <summary>Discovers immediate package directories, followed by legacy top-level DLLs.</summary>
-    /// <param name="pluginDir">Root containing packages and optional legacy DLLs.</param>
+    /// <summary>Discovers manifest packages in immediate child directories.</summary>
+    /// <param name="pluginDir">Root containing plugin packages.</param>
     /// <remarks>
     /// Call on the UI thread. Sources are attempted once per host; restart after changing files.
-    /// Packages precede legacy copies, with ordinal source ordering. All colliding explicit IDs
+    /// Packages load in ordinal directory order. All colliding explicit IDs
     /// are rejected before activation. A later collision disables the earlier instance without unloading it.
     /// </remarks>
     public void DiscoverAndLoad(string pluginDir)
@@ -123,7 +123,7 @@ public class StudioPluginHost : IDisposable
             }
 
             var conflicts = _discovery.SelectMany(pair => pair.Value.Select(info => (Source: pair.Key, Info: info)))
-                .Where(row => !row.Info.IsLegacy && row.Info.Id is not null)
+                .Where(row => row.Info.Id is not null)
                 .GroupBy(row => row.Info.Id, StringComparer.Ordinal)
                 .Where(group => group.Select(row => row.Source).Distinct(PluginPackagePaths.Comparer).Count() > 1)
                 .ToArray();
@@ -162,31 +162,6 @@ public class StudioPluginHost : IDisposable
                 if (_disposed)
                     return;
             }
-
-            foreach (var dll in Directory.GetFiles(pluginDir)
-                         .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                         .Order(StringComparer.Ordinal))
-            {
-                if (_discovery.ContainsKey(dll))
-                    continue;
-
-                var info = new PluginDiscoveryInfo(
-                    null,
-                    null,
-                    null,
-                    pluginDir,
-                    dll,
-                    true,
-                    PluginCompatibility.Unknown,
-                    PluginLoadStatus.Loaded,
-                    null);
-
-                _discovery.Add(dll, [info]);
-                LoadAssemblyPlugins(dll, info);
-
-                if (_disposed)
-                    return;
-            }
         }
         catch (Exception ex)
         {
@@ -196,7 +171,6 @@ public class StudioPluginHost : IDisposable
                 null,
                 pluginDir,
                 null,
-                false,
                 PluginCompatibility.Unknown,
                 PluginLoadStatus.InvalidPackage,
                 $"Cannot discover plugins: {ex}");
@@ -230,7 +204,6 @@ public class StudioPluginHost : IDisposable
             null,
             directory,
             null,
-            false,
             PluginCompatibility.Unknown,
             PluginLoadStatus.InvalidPackage,
             null);
@@ -411,7 +384,7 @@ public class StudioPluginHost : IDisposable
 
         try
         {
-            var loadContext = new PluginLoadContext(dllPath, _sharedAssemblies!, info.IsLegacy);
+            var loadContext = new PluginLoadContext(dllPath, _sharedAssemblies!);
             var assembly = loadContext.LoadFromAssemblyPath(dllPath);
 
             var pluginTypes = assembly.GetTypes()
@@ -426,28 +399,19 @@ public class StudioPluginHost : IDisposable
                 var identity =
                     $"{assembly.GetName().Name!.ToUpperInvariant()}:{Convert.ToHexString(assembly.GetName().GetPublicKeyToken() ?? [])}:{type.FullName}";
 
-                var row = info with { Id = info.Id ?? $"legacy:{identity}", Implementation = type.FullName };
+                var row = info with { Implementation = type.FullName };
 
-                if (_implementations.TryGetValue(identity, out var existingKey))
+                if (!_implementations.Add(identity))
                 {
-                    row = StartupChoice(row, info.IsLegacy ? existingKey : row.Id);
-
                     row = row with
                     {
                         Status = PluginLoadStatus.Conflict,
                         Diagnostic =
-                        $"Implementation '{identity}' was already discovered. Packages precede legacy DLLs; restart after removing redundant copies."
+                        $"Implementation '{identity}' was already discovered. Restart after removing redundant copies."
                     };
                 }
                 else
                 {
-                    row = StartupChoice(row, row.Id);
-
-                    if (_disposed)
-                        return;
-
-                    _implementations.Add(identity, row.PreferenceId!);
-
                     if (row.EnabledAtStartup == false)
                     {
                         rows.Add(
@@ -507,7 +471,7 @@ public class StudioPluginHost : IDisposable
                     LogResult(row);
             }
 
-            if (rows.Count == 0 && !info.IsLegacy)
+            if (rows.Count == 0)
             {
                 rows.Add(
                     info with

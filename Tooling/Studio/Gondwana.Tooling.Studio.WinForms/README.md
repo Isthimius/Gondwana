@@ -347,8 +347,7 @@ normal dock-layout persistence. Install local ZIP/directory packages with **Inst
 Plugin…**, replace third-party packages with **Update from File…**, or queue
 **Uninstall…**. Review and confirm each operation; pending changes apply before
 discovery on the next startup after all Studio instances exit. The manager shows
-pending operations and allows cancellation. Bundled plugins are disable-only;
-legacy flat DLLs remain manually deployed.
+pending operations and allows cancellation. Bundled plugins are disable-only.
 
 Studio's six editors are built in. Optional plugins can add tools to the
 workspace:
@@ -360,7 +359,7 @@ workspace:
 
 Each plugin's README explains how to build, deploy, and use it. Studio runs
 without either plugin. See [plugin package conventions](../../../docs/wiki/Studio-Plugin-Packages.md)
-for manifests, legacy compatibility, dependency boundaries, and structured status.
+for manifests, dependency boundaries, and structured status.
 
 ## Development
 

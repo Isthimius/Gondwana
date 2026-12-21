@@ -92,7 +92,7 @@ internal sealed partial class PluginManagerPanel : UserControl
         {
             Grid.Rows.Clear();
 
-            // Package implementations and redundant legacy records share one activation choice.
+            // Package implementations share one activation choice.
             foreach (var group in _host.Discovery.GroupBy(
                          row => row.PreferenceId ?? $"source:{row.SourceDirectory}:{row.EntryAssembly}",
                          StringComparer.Ordinal))
@@ -113,7 +113,7 @@ internal sealed partial class PluginManagerPanel : UserControl
                     string.Join("; ", records.Select(row => StatusText(row.Status)).Distinct()),
                     next,
                     string.Join("; ", records.Select(row => row.Compatibility.ToString()).Distinct()),
-                    string.Join(" + ", records.Select(row => row.IsLegacy ? "Legacy" : "Packaged").Distinct()));
+                    string.Join(" + ", records.Select(row => Path.GetFileName(row.SourceDirectory)).Distinct()));
 
                 Grid.Rows[index].Tag = records;
             }
@@ -201,7 +201,6 @@ internal sealed partial class PluginManagerPanel : UserControl
                     details.AppendLine($"Author: {row.Author ?? "Unknown"}");
                     details.AppendLine($"Current state: {StatusText(row.Status)}");
                     details.AppendLine($"Compatibility: {row.Compatibility}");
-                    details.AppendLine($"Source: {(row.IsLegacy ? "Legacy flat DLL" : "Manifest package")}");
                     details.AppendLine($"Location: {row.SourceDirectory}");
                     details.AppendLine($"Entry assembly: {row.EntryAssembly ?? "Unknown"}");
                     details.AppendLine($"Implementation: {row.Implementation ?? "Not inspected"}");
@@ -230,7 +229,7 @@ internal sealed partial class PluginManagerPanel : UserControl
             }
 
             details.AppendLine(
-                "Package management: legacy flat DLLs are inspection/activation-only. Bundled Studio plugins are protected; disabling remains available.");
+                "Package management: Bundled Studio plugins are protected; disabling remains available.");
 
             DetailsBox.Text = details.ToString();
         }

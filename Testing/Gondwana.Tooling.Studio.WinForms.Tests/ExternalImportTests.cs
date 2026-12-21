@@ -57,7 +57,6 @@ public sealed class ExternalImportTests
             host.Discovery,
             row =>
             {
-                Assert.False(row.IsLegacy);
                 Assert.Equal(PluginCompatibility.Compatible, row.Compatibility);
                 Assert.Equal(PluginLoadStatus.Loaded, row.Status);
                 Assert.Equal("1.0.0", row.Version);
