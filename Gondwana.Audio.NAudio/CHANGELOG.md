@@ -1,12 +1,13 @@
 # Changelog
 
-As of: 2026-12-21 10:19:46 UTC.
+All notable changes to `Gondwana.Audio.NAudio` are recorded here by the repository changelog workflow.
+
+As of: 2026-12-21 17:20:35 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
-<li><a href="#unreleased">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -25,25 +26,26 @@ As of: 2026-12-21 10:19:46 UTC.
 </ul>
 </details>
 </li>
-<li><a href="#v260---september-17-2026">v2.6.0</a></li>
+<li>
+<details>
+<summary><a href="#v260---september-17-2026">v2.6.0</a></summary>
+<ul>
+<li><a href="#refactoring">Refactoring</a></li>
+</ul>
+</details>
+</li>
 </ul>
 </details>
 <!-- generated-changelog-toc:end -->
 
-All notable changes to `Gondwana.Audio.NAudio` are recorded here by the repository changelog workflow.
-
-# [Unreleased]
-
 # v2.7.0 - December 20, 2026
 
-
-
 ## Build
+
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
-
-
 ## Maintenance
+
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
 - Centralize versioning and upgrade NuGet packages ([#605](https://github.com/Isthimius/Gondwana/pull/605))
 
@@ -51,9 +53,12 @@ All notable changes to `Gondwana.Audio.NAudio` are recorded here by the reposito
 
 # v2.6.1 - October 08, 2026
 
-
-
 ## Maintenance
+
 - Add formatting and analyzer enforcement ([#398](https://github.com/Isthimius/Gondwana/pull/398))
 
 # v2.6.0 - September 17, 2026
+
+## Refactoring
+
+- Separate portable contracts from platform backends ([#352](https://github.com/Isthimius/Gondwana/pull/352))

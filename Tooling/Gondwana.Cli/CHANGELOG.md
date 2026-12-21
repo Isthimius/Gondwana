@@ -1,13 +1,13 @@
 # Changelog
+
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-21 10:19:53 UTC.
+As of: 2026-12-21 17:20:35 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
-<li><a href="#unreleased">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -18,7 +18,6 @@ As of: 2026-12-21 10:19:53 UTC.
 <li><a href="#documentation">Documentation</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
-<li><a href="#refactor">Refactor</a></li>
 </ul>
 </details>
 </li>
@@ -36,6 +35,8 @@ As of: 2026-12-21 10:19:53 UTC.
 <details>
 <summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
 <ul>
+<li><a href="#added-2">Added</a></li>
+<li><a href="#fixed-2">Fixed</a></li>
 <li><a href="#refactoring-2">Refactoring</a></li>
 <li><a href="#maintenance-1">Maintenance</a></li>
 <li><a href="#other-changes">Other Changes</a></li>
@@ -46,24 +47,28 @@ As of: 2026-12-21 10:19:53 UTC.
 <details>
 <summary><a href="#v260---september-17-2026">v2.6.0</a></summary>
 <ul>
-<li><a href="#added-2">Added</a></li>
-<li><a href="#fixed-2">Fixed</a></li>
+<li><a href="#added-3">Added</a></li>
 <li><a href="#refactoring-3">Refactoring</a></li>
-<li><a href="#documentation-1">Documentation</a></li>
-<li><a href="#ci">CI</a></li>
-<li><a href="#maintenance-2">Maintenance</a></li>
 </ul>
 </details>
 </li>
 <li><a href="#v252---july-26-2026">v2.5.2</a></li>
-<li><a href="#v251---july-19-2026">v2.5.1</a></li>
+<li>
+<details>
+<summary><a href="#v251---july-19-2026">v2.5.1</a></summary>
+<ul>
+<li><a href="#maintenance-2">Maintenance</a></li>
+</ul>
+</details>
+</li>
 <li>
 <details>
 <summary><a href="#v250---july-09-2026">v2.5.0</a></summary>
 <ul>
-<li><a href="#added-3">Added</a></li>
+<li><a href="#added-4">Added</a></li>
 <li><a href="#fixed-3">Fixed</a></li>
 <li><a href="#refactoring-4">Refactoring</a></li>
+<li><a href="#maintenance-3">Maintenance</a></li>
 </ul>
 </details>
 </li>
@@ -90,7 +95,7 @@ As of: 2026-12-21 10:19:53 UTC.
 <details>
 <summary><a href="#v230---may-20-2026">v2.3.0</a></summary>
 <ul>
-<li><a href="#added-4">Added</a></li>
+<li><a href="#added-5">Added</a></li>
 <li><a href="#changed">Changed</a></li>
 <li><a href="#fixed-6">Fixed</a></li>
 </ul>
@@ -100,16 +105,12 @@ As of: 2026-12-21 10:19:53 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-
-# [Unreleased]
-
 # v2.7.0 - December 20, 2026
-
 
 > **WARNING: This release contains breaking changes.**
 
-
 ## Added
+
 - Expose external asset importers ([#610](https://github.com/Isthimius/Gondwana/pull/610))
 - Add individual asset management and reference inspection ([#612](https://github.com/Isthimius/Gondwana/pull/612))
 - Inspect and validate native definition documents ([#613](https://github.com/Isthimius/Gondwana/pull/613))
@@ -125,44 +126,37 @@ As of: 2026-12-21 10:19:53 UTC.
 - Persist sprite state bindings and placement overrides ([#665](https://github.com/Isthimius/Gondwana/pull/665))
 - Convert Godot 3 and 4 sprite animation state machines ([#667](https://github.com/Isthimius/Gondwana/pull/667))
 - **[BREAKING]** Remove next-cycle chaining and polish Studio state machine authoring ([#668](https://github.com/Isthimius/Gondwana/pull/668))
-
-
+- Integrate GVID with GAF and Working Directory and check changelog registration ([#678](https://github.com/Isthimius/Gondwana/pull/678))
 
 ## Fixed
+
 - Pin NuGet versions and document the Gondwana 2.7.0 upgrade ([#692](https://github.com/Isthimius/Gondwana/pull/692))
 
-
-
 ## Refactoring
+
+- Rename studio projects and namespaces ([#577](https://github.com/Isthimius/Gondwana/pull/577))
 - **[BREAKING]** Introduce EngineSerializers facade ([#630](https://github.com/Isthimius/Gondwana/pull/630))
+- **[BREAKING]** Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 - **[BREAKING]** Remove the GAF cursor asset type ([#660](https://github.com/Isthimius/Gondwana/pull/660))
 - **[BREAKING]** Share GANI external sources across definitions and polish editor UX ([#661](https://github.com/Isthimius/Gondwana/pull/661))
 
-
-
 ## Documentation
+
 - Audit nested README accuracy and correct documentation drift ([#552](https://github.com/Isthimius/Gondwana/pull/552))
 
-
-
 ## Build
+
 - Migrate solution and tooling to .net 10 ([#573](https://github.com/Isthimius/Gondwana/pull/573))
 
-
-
 ## Maintenance
+
 - Standardize C# code generation formatting ([#597](https://github.com/Isthimius/Gondwana/pull/597))
-
-
-
-## Refactor
-- **[BREAKING]** Separate sprite definitions from scene placements ([#644](https://github.com/Isthimius/Gondwana/pull/644))
 
 # v2.6.2 - November 03, 2026
 
-
-
 ## Added
+
+- Generalize Spot responsive sizing and template startup experience ([#447](https://github.com/Isthimius/Gondwana/pull/447))
 - Support multiple definitions per asset file ([#452](https://github.com/Isthimius/Gondwana/pull/452))
 - Pack semantic dependencies in native definitions ([#456](https://github.com/Isthimius/Gondwana/pull/456))
 - Add semantic asset unpack and selective export ([#458](https://github.com/Isthimius/Gondwana/pull/458))
@@ -173,141 +167,105 @@ As of: 2026-12-21 10:19:53 UTC.
 - Show installed version in template listing ([#540](https://github.com/Isthimius/Gondwana/pull/540))
 - Preflight blazor scaffolding prerequisites ([#541](https://github.com/Isthimius/Gondwana/pull/541))
 
-
-
 ## Fixed
+
 - Improve Butler authentication guidance for itch deployments ([#446](https://github.com/Isthimius/Gondwana/pull/446))
-
-
+- Validate .NET 10 Blazor templates with clean NuGet consumers ([#534](https://github.com/Isthimius/Gondwana/pull/534))
 
 ## Refactoring
+
 - Consolidate asset tooling workflows and docs ([#462](https://github.com/Isthimius/Gondwana/pull/462))
 
 # v2.6.1 - October 08, 2026
 
+## Added
 
+- Add optional draggable VideoWidget bridge ([#397](https://github.com/Isthimius/Gondwana/pull/397))
+
+## Fixed
+
+- Stabilize native playback and GAF integration ([#391](https://github.com/Isthimius/Gondwana/pull/391))
 
 ## Refactoring
+
 - Share game core and rebuild Blazor host ([#407](https://github.com/Isthimius/Gondwana/pull/407))
 
-
-
 ## Maintenance
+
 - Add formatting and analyzer enforcement ([#398](https://github.com/Isthimius/Gondwana/pull/398))
 
-
-
 ## Other Changes
+
 - Add xml comments to public and protected memebers
 
 # v2.6.0 - September 17, 2026
 
-
-
 ## Added
+
 - Add WebGL GPU rendering path ([#307](https://github.com/Isthimius/Gondwana/pull/307))
 - Align blazor tooling with webgl workflow ([#311](https://github.com/Isthimius/Gondwana/pull/311))
 - Add guarded api history rebuild and validation ([#325](https://github.com/Isthimius/Gondwana/pull/325))
-
-
-
-## Fixed
-- Repair Linux API history encoding and pin Doxygen ([#328](https://github.com/Isthimius/Gondwana/pull/328))
-
-
+- Add project health, package management, asset validation, and serving ([#332](https://github.com/Isthimius/Gondwana/pull/332))
 
 ## Refactoring
+
 - Unify blazor detection, workload checks, and return values ([#250](https://github.com/Isthimius/Gondwana/pull/250))
-
-
-
-## Documentation
-- Add release notes and gitlab and bitbucket mirrors ([#327](https://github.com/Isthimius/Gondwana/pull/327))
-- Clarify skia and skia sharp license ([#330](https://github.com/Isthimius/Gondwana/pull/330))
-
-
-
-## CI
-- Add gitlab mirror workflow ([#326](https://github.com/Isthimius/Gondwana/pull/326))
-
-
-
-## Maintenance
-- Remove one-time job ([#329](https://github.com/Isthimius/Gondwana/pull/329))
+- Separate portable contracts from platform backends ([#352](https://github.com/Isthimius/Gondwana/pull/352))
 
 # v2.5.2 - July 26, 2026
 
-
-
-
 # v2.5.1 - July 19, 2026
 
+## Maintenance
 
-
+- Standardize README and csproj across projects ([#236](https://github.com/Isthimius/Gondwana/pull/236))
 
 # v2.5.0 - July 09, 2026
 
-
-
 ## Added
+
 - Add Spot.Blazor WebAssembly demo
 - Gondwana run blazor auto-launches the browser when the dev server is ready
 - Enhance blazor deploy with destination mirrors
 
-
-
 ## Fixed
+
 - Handle .slnx solutions created by .NET 9+ SDK
 - Gondwana new always creates .sln (not .slnx) regardless of SDK version
 
-
-
 ## Refactoring
+
 - Clean up blazor template and README
 
+## Maintenance
 
-
+- Clean up Blazor-only WebAssembly references ([#232](https://github.com/Isthimius/Gondwana/pull/232))
 
 # v2.4.3 - June 16, 2026
 
-
-
 ## Fixed
+
 - Fix browser run serving directory listing instead of game
 - Restore SpotAvalonia desktop splash and about dialog
 
-
-
-
 # v2.4.2 - June 11, 2026
-
-
-
 
 # v2.4.1 - June 09, 2026
 
-
-
-
 # v2.4.0 - June 09, 2026
 
-
-
 ## Fixed
+
 - Locate correct index.html serve root for gondwana run
 - Handle index under wwwroot in run serve
 
-
-
 ## Other Changes
+
 - Fix `gondwana publish` desktop argument handling (`MSB1001 --project`) and align docs
 - Automate butler installation via itch.io broth CDN
 - Debugging gondwana doctor error
 - Improve `gondwana doctor` dependency reporting for LibVLC and Gondwana Templates
 - Align generated GameHost filename with derived host class name
-
-
-
 
 # v2.3.0 - May 20, 2026
 
