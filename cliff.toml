@@ -7,30 +7,28 @@ header = """
 # Changelog
 
 All notable changes to this project will be documented in this file.
-
 """
 body = """
 {% if version %}\
 # v{{ version | trim_start_matches(pat="v") }} - {{ timestamp | date(format="%B %d, %Y") }}
-{% else %}\
+{% elif commits | length > 0 %}\
 # [Unreleased]
 {% endif %}
-
 {% if commits | filter(attribute="breaking", value=true) | length > 0 -%}
 > **WARNING: This release contains breaking changes.**
 
 {% endif -%}
 {% set open_pr_number = get_env(name="CHANGELOG_PR_NUMBER", default="") -%}
 {% set open_pr_commits = get_env(name="CHANGELOG_PR_COMMITS", default="") -%}
-{% for group, commits in commits | group_by(attribute="group") %}
+{% for group, commits in commits | group_by(attribute="group") -%}
 ## {{ group | striptags | trim | upper_first }}
+
 {% for commit in commits -%}
 {% set first_line = commit.message | split(pat="\n") | first | trim | upper_first -%}
 {% set commit_marker = "|" ~ commit.id ~ "|" -%}
 - {% if commit.breaking %}**[BREAKING]** {% endif %}{{ first_line }}{% if open_pr_number != "" and commit_marker in open_pr_commits and "github.com/Isthimius/Gondwana/pull/" not in first_line %} ([#{{ open_pr_number }}](https://github.com/Isthimius/Gondwana/pull/{{ open_pr_number }})){% endif %}
 {% endfor %}
-
-{% endfor %}
+{% endfor -%}
 """
 trim = false
 postprocessors = []
@@ -56,12 +54,15 @@ commit_preprocessors = [
     { pattern = "(?m)^Signed-off-by:.*\r?\n?", replace = "" },
 ]
 
-# Group conventional commits first. Anything else falls through to Other Changes.
+# Message rules see the full commit, including its body and rewritten PR link.
+# Only skip generated subjects or an explicit marker in the subject or on a
+# line of its own. Protected breaking commits must still reach their group.
 commit_parsers = [
     { message = "^docs\\(wiki\\):", skip = true },
-    { message = "(?i)changelog", skip = true },
-    { message = "(?i)\\[skip release notes\\]", skip = true },
-    { message = "^docs: update changelog", skip = true },
+    { message = '(?i)^(?:docs|chore): update changelog for v?\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?(?: \(\[#\d+\]\(https://github\.com/Isthimius/Gondwana/pull/\d+\)\))?(?:\r?\n|$)', skip = true },
+    { message = '(?i)^docs: (?:update|refresh) unreleased changelogs(?: \(\[#\d+\]\(https://github\.com/Isthimius/Gondwana/pull/\d+\)\))?(?:\r?\n|$)', skip = true },
+    { message = '(?i)^[^\r\n]*\[skip release notes\]', skip = true, continue = true },
+    { message = '(?im)^[ \t]*\[skip release notes\][ \t]*\r?$', skip = true, continue = true },
     { message = "^Potential fix for pull request finding$", skip = true },
     { message = "^feat", group = "<!-- 0 -->Added" },
     { message = "^fix", group = "<!-- 1 -->Fixed" },

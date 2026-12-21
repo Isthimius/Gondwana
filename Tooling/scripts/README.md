@@ -189,6 +189,10 @@ Generates a `CHANGELOG.md` for each library project using [`git-cliff`](https://
 
 PR provenance is handled by the shared `cliff.toml` configuration. Squash-merged commits already contain GitHub's `(#NNN)` suffix, which is converted directly into a link to the originating PR. The weekly refresh runs only against merged `master` history, so normal scheduled and manual generation requires no GitHub API access and leaves direct, non-PR commits unlinked. `CHANGELOG_PR_NUMBER` and `CHANGELOG_PR_COMMITS` remain supported for isolated preview/test scenarios involving commits that have not yet been squash-merged.
 
+Both generators ignore edits to `CHANGELOG.md` when deciding which projects a commit affects. A change to a generator and ten generated files appears under the generator's group alone. A commit that also changes a project's code still appears in that project's notes. During initial generation the script keeps release tags on commits that changed only changelogs so earlier changes stay under the correct version.
+
+The word “changelog” in a commit title or body has no special meaning by itself. The filters recognize automated release and refresh subjects. To omit an ordinary commit, put `[skip release notes]` in its subject or on a separate line in the body. Quoting it within a sentence in the body leaves the entry visible. Breaking changes remain protected.
+
 Breaking changes are detected from Conventional Commit `!` markers (for example, a squash-merged `refactor(core)!: change API`) or `BREAKING CHANGE:` footers. Newly generated release and Unreleased sections receive one warning below the heading and a **[BREAKING]** prefix on each affected entry. The root changelog consolidates warnings from its included project groups into one release-level warning; project changelogs warn only for breaking commits that touch their included paths. Existing released history and version selection remain unchanged.
 
 Both generators add an `As of: YYYY-MM-DD HH:mm:ss UTC.` timestamp below the file's introductory paragraph. It records when that changelog's content was generated, updates when the content changes, and stays unchanged on an identical rerun so a scheduled refresh does not create timestamp-only commits. Navigation is refreshed before this comparison, and timestamp handling ignores literal examples in code, comments, and raw HTML. Preview output includes the proposed timestamp without writing it; section-only release notes omit the file header. Manually maintained header notes and released history are preserved, and an empty root-visible range remains a complete no-op.
@@ -197,13 +201,15 @@ Both generators add an `As of: YYYY-MM-DD HH:mm:ss UTC.` timestamp below the fil
 1. Loads `Changelog-ProjectGroups.ps1` and selects entries with `GenerateChangelog = $true` (optionally narrowed by `-Projects`).
 2. Filters each project's history with `git-cliff --include-path "Project/**/*"`.
 3. If a project has no `CHANGELOG.md`, bootstraps history from stable Git tags, ignoring prerelease tags as permanent boundaries.
-4. For an existing changelog, discards temporary `[Unreleased]` and `-alpha`/`-beta`/`-rc` sections and regenerates from the preceding reachable stable tag. Without `-Tag`, the new section is `[Unreleased]`; with `-Tag`, the new section uses the requested stable or prerelease version. Earlier stable history remains authoritative.
+4. For an existing changelog, replaces temporary `[Unreleased]` and prerelease sections using commits since the preceding reachable stable tag. Without `-Tag`, only projects with new entries get an `[Unreleased]` section and link. With `-Tag`, the new section uses the requested version even if the project has no entries. Earlier stable history remains authoritative.
 5. Refreshes the collapsed **Release ToC** header navigation for every generated project changelog, including bootstrap and preview output. Releases expand to their H2 change categories.
 6. Writes through a temporary file so a failed `git-cliff` run does not destroy the existing changelog, and reports all project failures at the end.
 
 > A single commit that touches multiple projects will appear in each matching project changelog — correct behaviour for a monorepo.
 >
 > Released history in an existing project changelog is treated as authoritative and is not regenerated during normal refreshes. The repository's canonical release history remains the root `CHANGELOG.md`, which includes changes from root-enabled projects and areas.
+>
+> The generators own `# [Unreleased]`. If a manual heading such as `## Unreleased` appears in the header, generation stops for that file to protect its notes. Move those notes to the appropriate release and remove the manual heading before rerunning. Use commit messages for upcoming changes.
 
 **Prerequisites:**
 - [`git-cliff`](https://git-cliff.org/) on `PATH` — install with `winget install --id orhun.git-cliff`.

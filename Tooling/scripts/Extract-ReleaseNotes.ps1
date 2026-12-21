@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 
 if ($Tag -cnotmatch $ChangelogTagPattern) { throw "Invalid release tag '$Tag'." }
 $content = Get-Content -LiteralPath $ChangelogPath -Raw
-$headings = [regex]::Matches($content, $ChangelogHeadingPattern)
+$headings = @(Get-ChangelogReleaseHeadings -Content $content)
 $matching = @($headings | Where-Object { $_.Groups['Version'].Value.TrimStart('v') -eq $Tag.TrimStart('v') })
 if ($matching.Count -ne 1) {
     throw "Expected exactly one changelog section for '$Tag'; found $($matching.Count)."

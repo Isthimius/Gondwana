@@ -12,18 +12,19 @@ function Set-ChangelogTableOfContents {
     }
 
     $firstRelease = $headings | Where-Object { $_.Level -eq 1 -and $releaseMatches.ContainsKey($_.Index) } | Select-Object -First 1
-    if ($null -eq $firstRelease) {
+    if ($null -eq $firstRelease -and $tocMarkers.Count -eq 0) {
         return $Content
     }
 
     # The managed block belongs only to the header. Released text, including any
     # examples containing these markers, stays byte-for-byte authoritative.
-    $prefix = $Content.Substring(0, $firstRelease.Index)
+    $boundary = if ($null -eq $firstRelease) { $Content.Length } else { $firstRelease.Index }
+    $prefix = $Content.Substring(0, $boundary)
     $originalPrefix = $prefix
-    $body = $Content.Substring($firstRelease.Index)
+    $body = $Content.Substring($boundary)
     $markerOffsets = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($marker in $tocMarkers) {
-        if ($marker.Index -lt $firstRelease.Index) { [void]$markerOffsets.Add($marker.Index) }
+        if ($marker.Index -lt $boundary) { [void]$markerOffsets.Add($marker.Index) }
     }
     $blockPattern = '(?ms)^<!-- generated-changelog-toc:start -->[ \t]*\r?\n.*?(?<End>^<!-- generated-changelog-toc:end -->)[ \t]*(?=\r?$)'
     $managedBlocks = @([regex]::Matches($prefix, $blockPattern) | Where-Object {
@@ -38,6 +39,12 @@ function Set-ChangelogTableOfContents {
     }
     for ($index = $managedBlocks.Count - 1; $index -ge 0; $index--) {
         $prefix = $prefix.Remove($managedBlocks[$index].Index, $managedBlocks[$index].Length)
+    }
+
+    # Removing the only (empty) Unreleased section also removes its navigation.
+    if ($null -eq $firstRelease) {
+        $newLine = if ($Content.Contains("`r`n")) { "`r`n" } else { "`n" }
+        return $prefix.TrimEnd() + $newLine
     }
 
     # Recompute against the document without the old ToC. Every real heading

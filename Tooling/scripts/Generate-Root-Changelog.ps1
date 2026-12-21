@@ -83,6 +83,7 @@ function Get-ProjectBody {
     $arguments = @(
         "--config", $CliffConfigPath,
         "--repository", ".",
+        "--exclude-path=**/CHANGELOG.md",
         "--strip", "header"
     )
     if ($Tag) {
@@ -183,12 +184,11 @@ function Join-RootChangelog {
         [Parameter(Mandatory = $true)][string]$CurrentSection
     )
 
-    $matches = [regex]::Matches($ExistingContent, $ChangelogHeadingPattern)
-    if ($matches.Count -eq 0) {
+    $parts = Split-ChangelogContent -Content $ExistingContent -Tag $Tag
+    if ($parts.Prefix.Length -eq $ExistingContent.Length) {
         throw "No root changelog release heading was found in '$ChangelogPath'."
     }
 
-    $parts = Split-ChangelogContent -Content $ExistingContent -Tag $Tag
     $prefix = $parts.Prefix
     $releasedHistory = $parts.ReleasedHistory
 
