@@ -1,5 +1,3 @@
-# Migrating to Gondwana 2.7.0
-
 **If a .NET 8 game suddenly fails to restore with `NU1202`, pin all of its Gondwana packages to `[2.6.2]` first.** You can keep shipping that build while you plan the .NET 10 migration.
 
 ## Why an unchanged game can break
