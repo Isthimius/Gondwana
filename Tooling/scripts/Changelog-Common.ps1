@@ -114,10 +114,32 @@ function Get-ChangelogRelease {
     }
 }
 
+function Get-ChangelogReleaseHeadings {
+    param([AllowEmptyString()][string]$Content, [switch]$ValidatePrefix)
+
+    # Use the same Markdown boundaries as navigation. Examples in fences,
+    # comments and HTML blocks must never become editable release sections.
+    $releases = @{}
+    foreach ($match in [regex]::Matches($Content, $ChangelogHeadingPattern)) {
+        $releases[$match.Index] = $match
+    }
+
+    $inPrefix = $true
+    foreach ($heading in Get-ChangelogMarkdownHeadings -Content $Content) {
+        if ($heading.Level -eq 1 -and $releases.ContainsKey($heading.Index)) {
+            $inPrefix = $false
+            $releases[$heading.Index]
+        }
+        elseif ($ValidatePrefix -and $inPrefix -and $heading.Text -in @('Unreleased', '[Unreleased]')) {
+            throw 'A manual Unreleased heading precedes the generated releases. Move its notes to the appropriate release before regenerating. Only # [Unreleased] is generated.'
+        }
+    }
+}
+
 function Split-ChangelogContent {
     param([AllowEmptyString()][string]$Content, [string]$Tag)
 
-    $headings = [regex]::Matches($Content, $ChangelogHeadingPattern)
+    $headings = @(Get-ChangelogReleaseHeadings -Content $Content -ValidatePrefix)
     if ($headings.Count -eq 0) {
         return [pscustomobject]@{ Prefix = $Content; ReleasedHistory = '' }
     }

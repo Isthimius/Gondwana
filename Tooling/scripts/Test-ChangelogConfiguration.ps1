@@ -97,10 +97,12 @@ foreach ($newLine in @("`n", "`r`n")) {
     )) {
         $example = @(
             $literal.Start, 'As of: 2000-01-01 00:00:00 UTC.', $intro,
-            '# Changelog', '# [Unreleased]', $literal.End, '', ''
+            '# Changelog', '## Unreleased', '# [Unreleased]', $literal.End, '', ''
         ) -join $newLine
         foreach ($realAnchor in @($intro, '# Changelog', 'Maintainer notes.')) {
             $source = $example + $realAnchor + $newLine + $newLine + $releaseBody
+            $parts = Split-ChangelogContent -Content $source
+            Assert ($parts.Prefix.Contains($example)) 'A literal release heading split the changelog prefix'
             $withToc = Set-ChangelogTableOfContents -Content $source
             $stamped = Set-ChangelogAsOf -ExistingContent $source -Content $withToc -AsOfUtc ([DateTimeOffset]'2026-12-10T13:15:00Z')
             Assert ($stamped.Contains($example)) 'Combined metadata changed a literal header example'
@@ -154,20 +156,34 @@ try {
     foreach ($name in @('Both', 'ProjectOnly', 'RootOnly', 'Neither')) {
         Add-Content "$name/code.txt" 'changed'
         Invoke-TestGit add .
-        Invoke-TestGit commit -qm "feat: update $name"
+        Invoke-TestGit commit -q -m "feat: update $name" -m 'No CHANGELOG.md edits.'
     }
     Add-Content Both/code.txt 'breaking API'
     Invoke-TestGit add Both/code.txt
-    Invoke-TestGit commit -qm 'refactor(core)!: replace Both API (#125)'
+    Invoke-TestGit commit -q -m 'refactor(core)!: replace Both API (#125)' -m 'Updated the Unreleased changelog.'
     Add-Content Both/code.txt 'breaking behavior'
     Invoke-TestGit add Both/code.txt
     Invoke-TestGit commit -qm 'fix!: remove legacy Both behavior'
     Add-Content RootOnly/code.txt 'breaking protocol'
     Invoke-TestGit add RootOnly/code.txt
-    Invoke-TestGit commit -q -m 'feat: replace root protocol' -m 'BREAKING CHANGE: old protocol removed'
+    Invoke-TestGit commit -q -m 'feat: replace root protocol' -m 'Changelog tests passed.' -m 'BREAKING CHANGE: old protocol removed'
     Add-Content Both/code.txt 'ordinary punctuation'
     Invoke-TestGit add Both/code.txt
-    Invoke-TestGit commit -qm 'fix: keep existing API!'
+    Invoke-TestGit commit -q -m 'fix: keep existing API!' -m 'Document the [skip release notes] marker.'
+    Add-Content Both/code.txt 'marked in body'
+    Invoke-TestGit add Both/code.txt
+    Invoke-TestGit commit -q -m 'fix: hidden change in body' -m '[SKIP RELEASE NOTES]'
+    foreach ($subject in @(
+        'feat: add changelog navigation (#126)',
+        'docs: update changelog for v2.0.0',
+        'chore: update CHANGELOG for v2.0.0-beta.1',
+        'docs: update unreleased changelogs (#300)',
+        'fix: hidden change [skip release notes]'
+    )) {
+        Add-Content Both/code.txt $subject
+        Invoke-TestGit add Both/code.txt
+        Invoke-TestGit commit -qm $subject
+    }
     $env:CHANGELOG_PR_NUMBER = '123'
     $env:CHANGELOG_PR_COMMITS = '|' + ((& git rev-list v1.0.0..HEAD) -join '|') + '|'
     $root = './Tooling/scripts/Generate-Root-Changelog.ps1'
@@ -185,6 +201,11 @@ try {
     $bothContent = Get-Content Both/CHANGELOG.md -Raw
     foreach ($generated in @($content, $bothContent)) {
         Assert ($generated -match '(?m)^As of: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC\.\r?$') 'Generated root or bootstrapped project is missing its timestamp'
+        Assert ($generated.Contains('Add changelog navigation ([#126](https://github.com/Isthimius/Gondwana/pull/126))')) 'A feature mentioning changelog in its title was skipped'
+        Assert ($generated -notmatch 'Update changelog for v2\.0\.0|Update unreleased changelogs|Hidden change') 'Automated or explicitly skipped commit leaked into release notes'
+        Assert ($generated -cnotmatch '(?m)^#{2,3} (Feat|Refactor)\r?$') 'Breaking change with changelog in its body used a raw commit type'
+        Assert ($generated -cmatch '(?m)^#{2,3} Refactoring\r?\n\r?\n- \*\*\[BREAKING\]\*\* Replace Both API') 'Wrong category or spacing for breaking refactor'
+        Assert ($generated -notmatch '(?:\r?\n){3,}') 'Generated content has consecutive blank lines'
     }
     Assert-BreakingSection $content 3
     Assert-BreakingSection $bothContent 2
@@ -229,6 +250,14 @@ try {
     }
 
     # Existing custom history is authoritative, including CRLF and punctuation.
+    foreach ($heading in @('## Unreleased', '# Unreleased', '## [Unreleased]')) {
+        $manual = "# Changelog`n`n$heading`n`n- Manual note`n`n# [Unreleased]`n`n$projectHistory"
+        [IO.File]::WriteAllText("$fixture/Both/CHANGELOG.md", $manual)
+        $rejected = $false
+        try { & $projects -Projects Both 3>$null } catch { $rejected = $true }
+        Assert $rejected "Generator accepted a duplicate $heading in the prefix"
+        Assert ((Get-Content Both/CHANGELOG.md -Raw) -ceq $manual) 'Rejected project refresh altered manual release notes'
+    }
     [IO.File]::WriteAllText("$fixture/Both/CHANGELOG.md", "# Changelog`r`n`r`n## Historical implementation notes`r`n`r`n- Manual note preserved`r`n`r`n# [Unreleased]`r`n`r`nStale`r`n`r`n$projectHistory")
     & $projects
     Assert ((Get-Content Both/CHANGELOG.md -Raw).EndsWith($projectHistory)) 'Project released history changed'
@@ -284,6 +313,7 @@ try {
 
     # Reproduce 2.6.0: an existing tag plus a later fix and duplicate headings.
     Add-Content Both/code.txt 'retry fix'
+    Add-Content Both/CHANGELOG.md 'A mixed commit must keep its code change.'
     Invoke-TestGit add .
     Invoke-TestGit commit -qm 'fix: retry Both (#124)'
     [IO.File]::WriteAllText("$fixture/CHANGELOG.md", "# Changelog`r`n`r`n# [v2.0.0] - 2000-01-02`r`n`r`n- Retry only`r`n`r`n" + $taggedRoot.Substring($taggedRoot.IndexOf('# [v2.0.0]')))
@@ -370,6 +400,12 @@ try {
     Invoke-TestGit commit -qm 'docs: checkpoint v3 release [skip release notes]'
     Invoke-TestGit tag v3.0.0
 
+    # An edit confined to a project's generated output must not create a new
+    # entry in the root or the project. The retry above covers a mixed commit.
+    Add-Content Both/CHANGELOG.md 'Corrected historical text'
+    Invoke-TestGit add Both/CHANGELOG.md
+    Invoke-TestGit commit -qm 'docs: correct historical text'
+
     # Each excluded-only change must no-op independently, even with stale Unreleased.
     foreach ($name in @('ProjectOnly', 'Neither')) {
         Add-Content "$name/code.txt" 'excluded change'
@@ -385,6 +421,31 @@ try {
         Assert ($section.Count -eq 0) 'Empty root returned release text'
         Assert ([Convert]::ToBase64String([IO.File]::ReadAllBytes("$fixture/CHANGELOG.md")) -ceq $before) 'Empty root changed bytes'
     }
+    # Both has no changes since v3.0.0. Refresh must remove an empty placeholder
+    # and its link, and full-history bootstrap must not create them either.
+    $history = $preReleaseProject.Substring($preReleaseProject.IndexOf('# v3.0.0'))
+    $stale = Set-ChangelogTableOfContents -Content "# Changelog`n`n# [Unreleased]`n`n$history"
+    [IO.File]::WriteAllText("$fixture/Both/CHANGELOG.md", $stale)
+    foreach ($mode in @('refresh', 'bootstrap')) {
+        if ($mode -eq 'bootstrap') { Remove-Item Both/CHANGELOG.md }
+        & $projects -Projects Both
+        $empty = Get-Content Both/CHANGELOG.md -Raw
+        Assert ($empty -notmatch 'Unreleased') "Empty $mode retained the Unreleased heading or link"
+        Assert ($empty.Contains('# v3.0.0') -and $empty.Contains('Pre-release feature')) "Empty $mode lost released history"
+        if ($mode -eq 'refresh') {
+            Assert ($empty.EndsWith($history, [StringComparison]::Ordinal)) 'Removing an empty section altered released history'
+        }
+        & $projects -Projects Both
+        Assert ((Get-Content Both/CHANGELOG.md -Raw) -ceq $empty) "Empty $mode was not idempotent"
+    }
+
+    $onlyPlaceholder = Set-ChangelogTableOfContents -Content "# Changelog`n`nMaintained notes.`n`n# [Unreleased]`n"
+    [IO.File]::WriteAllText("$fixture/Both/CHANGELOG.md", $onlyPlaceholder)
+    & $projects -Projects Both
+    $headerOnly = Get-Content Both/CHANGELOG.md -Raw
+    Assert-NoChangelogToc $headerOnly 'Removing the only empty section left dangling navigation'
+    Assert ($headerOnly.Contains('Maintained notes.') -and $headerOnly -notmatch 'Unreleased') 'Removing the last section damaged the header'
+
     # Prereleases are replaceable snapshots, based on the last stable tag.
     [IO.File]::WriteAllText("$fixture/CHANGELOG.md", $preReleaseRoot)
     [IO.File]::WriteAllText("$fixture/Both/CHANGELOG.md", $preReleaseProject)

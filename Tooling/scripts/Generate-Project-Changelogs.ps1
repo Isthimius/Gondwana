@@ -19,7 +19,7 @@
         Git tag.
       - With -Tag, the full range after the previous version is written under
         that tag, replacing any existing section for the same version on retries.
-      - Without -Tag, current unreleased commits are written under [Unreleased].
+      - Without -Tag, [Unreleased] is present only when there are entries.
 
 .PARAMETER Tag
     Stable version tag to generate or retry (e.g. "v1.2.3").
@@ -116,6 +116,10 @@ function Join-ChangelogContent {
     # Prefix and released history come from the existing changelog and are
     # deliberately appended without trimming or normalization. Only the
     # generated section and the boundaries around it are derived state.
+    if ([string]::IsNullOrWhiteSpace($CurrentSection)) {
+        return $Prefix + $ReleasedHistory
+    }
+
     $result = $Prefix
     if (-not [string]::IsNullOrEmpty($result)) {
         if ($result.EndsWith($newLine + $newLine)) {
@@ -129,7 +133,7 @@ function Join-ChangelogContent {
         }
     }
 
-    $result += $CurrentSection.Trim()
+    $result += ($CurrentSection.Trim() -replace "`r?`n", $newLine)
 
     if (-not [string]::IsNullOrEmpty($ReleasedHistory)) {
         $result += $newLine + $newLine + $ReleasedHistory
@@ -160,6 +164,24 @@ function Normalize-GeneratedContent {
     )
 
     return ($normalized + $newLine)
+}
+
+function Get-BootstrapSkips {
+    param([string]$Project)
+
+    # Excluding CHANGELOG.md from the path filter would also remove the
+    # commits carrying stable tags. Leave them in the walk to establish
+    # release boundaries, then suppress only their notes-only entries.
+    $changelog = "$Project/CHANGELOG.md"
+    $notes = @(git -C $repoRoot rev-list HEAD -- $changelog)
+    if ($LASTEXITCODE -ne 0) { throw "Failed to read history for '$changelog'." }
+    if ($notes.Count -eq 0) { return }
+
+    $changes = @(git -C $repoRoot rev-list HEAD -- "$Project/" ":(exclude)$changelog")
+    if ($LASTEXITCODE -ne 0) { throw "Failed to read history for '$Project'." }
+    foreach ($id in $notes) {
+        if ($id -notin $changes) { "--skip-commit=$id" }
+    }
 }
 
 function Invoke-GitCliffToContent {
@@ -258,9 +280,7 @@ foreach ($group in $selectedGroups) {
 
     try {
         if ($changelogIsNew) {
-            # For bootstrap, git-cliff already has exactly the required behavior:
-            # full tagged history plus [Unreleased], or the supplied -Tag.
-            $cliffArgs = @($baseCliffArgs)
+            $cliffArgs = @($baseCliffArgs) + @(Get-BootstrapSkips -Project $project)
             if ($Tag) {
                 $cliffArgs += $release.Arguments
             }
@@ -277,7 +297,7 @@ foreach ($group in $selectedGroups) {
             # other released section, including its original formatting.
             $existingParts = Split-ChangelogContent -Content $existingContent -Tag $Tag
 
-            $cliffArgs = @($baseCliffArgs) + @("--strip", "header")
+            $cliffArgs = @($baseCliffArgs) + @("--strip", "header", "--exclude-path=**/CHANGELOG.md")
             $rangeArguments = @()
             if ($Tag) {
                 $cliffArgs += $release.SectionArguments
@@ -289,7 +309,9 @@ foreach ($group in $selectedGroups) {
             }
 
             $currentSection = Invoke-GitCliffToContent -Arguments $cliffArgs -Project $project -RangeArguments $rangeArguments
-            if ([string]::IsNullOrWhiteSpace($currentSection)) {
+            # The template omits empty Unreleased sections. A requested tag
+            # must always produce a version heading, even without entries.
+            if ($Tag -and [string]::IsNullOrWhiteSpace($currentSection)) {
                 throw "git-cliff did not generate a current changelog section for project '$project'."
             }
 
