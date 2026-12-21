@@ -1,5 +1,4 @@
 using System.Numerics;
-using Gondwana.Drawing.Collisions;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Physics.Collisions;
 using Gondwana.Scenes;
@@ -10,8 +9,6 @@ namespace Gondwana.ZeldaPrototype;
 
 internal sealed partial class ZeldaGameHost
 {
-    private readonly Dictionary<SceneLayerTile, ICollider> _fixedTileColliders = [];
-
     private void BuildWorld()
     {
         FillGround();
@@ -143,40 +140,12 @@ internal sealed partial class ZeldaGameHost
         SceneLayerTile tile = _objectLayer[x, y]!;
         tile.CurrentFrame = GameArt.GetFrame(frame);
 
-        ICollider collider = GetOrCreateFixedTileCollider(tile);
+        var collider = tile.Collider ?? throw new InvalidOperationException("The object layer requires fixed tile colliders.");
         collider.CollisionGroup = _objectLayer.CollisionGroups.WorldStatic;
         collider.CollidesWith = _objectLayer.CollisionGroups.Actors;
         collider.ResponseType = CollisionResponseType.Solid;
-        SetFixedTileCollisionEnabled(tile, enabled: true);
+        tile.CollisionsEnabled = true;
         return tile;
-    }
-
-    private ICollider GetOrCreateFixedTileCollider(SceneLayerTile tile)
-    {
-        if (_fixedTileColliders.TryGetValue(tile, out ICollider? collider))
-            return collider;
-
-        // Gondwana 2.5.2 creates an internal fixed-tile collider but does not
-        // expose it through Tile.Collider. Current source does. Creating a public
-        // TileCollider only for the older package keeps both paths playable.
-        collider = tile.Collider ?? new TileCollider(
-            tile,
-            collisionGroup: CollisionMasks.None,
-            collidesWith: CollisionMasks.None);
-
-        _fixedTileColliders.Add(tile, collider);
-        return collider;
-    }
-
-    private void SetFixedTileCollisionEnabled(SceneLayerTile tile, bool enabled)
-    {
-        if (!_fixedTileColliders.TryGetValue(tile, out ICollider? collider))
-            return;
-
-        if (enabled)
-            _objectLayer.ColliderRegistry.Register(collider);
-        else
-            _objectLayer.ColliderRegistry.Unregister(collider);
     }
 
     private void CreateWorldSprites()
