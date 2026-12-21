@@ -562,7 +562,7 @@ public sealed partial class PluginPackageTests
         return entry;
     }
 
-    internal static void Manifest(string directory, string id, string entry)
+    internal static void Manifest(string directory, string id, string entry, string name = "Fixture package")
         => File.WriteAllText(
             Path.Combine(directory, "plugin.json"),
             JsonSerializer.Serialize(
@@ -570,7 +570,7 @@ public sealed partial class PluginPackageTests
                 {
                     schemaVersion = 1,
                     id,
-                    name = "Fixture package",
+                    name,
                     version = "1.0.0",
                     entryAssembly = entry,
                     contractVersion = PluginManifest.SupportedContractVersion

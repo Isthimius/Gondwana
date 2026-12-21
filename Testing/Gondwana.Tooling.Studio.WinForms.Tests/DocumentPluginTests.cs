@@ -5,7 +5,6 @@ using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Core.Extensibility;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Documents;
-using Gondwana.Tooling.Studio.WinForms.Extensibility;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
@@ -18,7 +17,7 @@ public sealed partial class CompositionTests
         var package = Directory.CreateDirectory(Path.Combine(pluginDirectory, "contract")).FullName;
         string assembly = typeof(ContractFixturePlugin).Assembly.Location;
         File.Copy(assembly, Path.Combine(package, Path.GetFileName(assembly)));
-        PluginPackageTests.Manifest(package, "fixture.contract", Path.GetFileName(assembly));
+        PluginPackageTests.Manifest(package, "fixture.contract", Path.GetFileName(assembly), "Contract fixture");
         return pluginDirectory;
     }
 

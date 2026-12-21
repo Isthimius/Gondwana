@@ -52,6 +52,7 @@ winforms:
   - 'Tooling/Gondwana.Tooling.Importers/**'
   # Changes to these test projects or their shared fixtures are direct test inputs.
   - 'Testing/Gondwana.Tooling.*.Tests/**'
+  - 'Testing/Gondwana.Tooling.Studio.Plugin.ContractFixture/**'
   - 'Testing/Shared/**'
   - 'Testing/WinFormsEditorTests.slnf'
 
