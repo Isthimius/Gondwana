@@ -24,17 +24,12 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({headless:true, executablePath:process.env.CHROMIUM_EXECUTABLE});
   try {
     const page = await browser.newPage();
-    // Historical migration fixtures may still have the legacy root redirect.
-    // Current sites have a portal with a stable API link instead.
-    const hasPortal = fs.existsSync(path.join(site, 'portal-assets/site.css'));
     const nojs = await browser.newContext({javaScriptEnabled:false});
     const fallback = await nojs.newPage();
     for (const browserPage of [page, fallback]) {
       await browserPage.goto(base);
-      if (hasPortal) {
-        await browserPage.getByRole('heading', {name:'Gondwana Game Engine'}).waitFor();
-        await browserPage.getByRole('link', {name:'Stable API reference', exact:true}).click();
-      }
+      await browserPage.getByRole('heading', {name:'Gondwana Game Engine'}).waitFor();
+      await browserPage.getByRole('link', {name:'Stable API reference', exact:true}).click();
       await browserPage.waitForURL(base + 'api/' + stable + '/');
       await browserPage.goto(base + 'api/');
       await browserPage.waitForURL(base + 'api/' + stable + '/');
@@ -61,8 +56,11 @@ const server = http.createServer((req, res) => {
         }
       }
     }
-    // Switch in both directions through the requested oldest/middle/newest/dev.
-    const route = ['v2.1.0', 'v2.3.0', 'v2.5.2', 'latest', 'v2.1.0'];
+    // Exercise the published archive without pinning the test to migration-era tags.
+    const releases = manifest.releases;
+    const oldest = releases.at(-1);
+    const middle = releases[Math.floor(releases.length / 2)];
+    const route = [...new Set([oldest, middle, stable]), 'latest', oldest];
     for (let i=0; i<route.length-1; ++i) {
       const from=route[i], to=route[i+1];
       const common = pages.get(from).files.find(n=>pages.get(to).files.includes(n) && /(?:_scene|_1Scene)\.html$/.test(n));
