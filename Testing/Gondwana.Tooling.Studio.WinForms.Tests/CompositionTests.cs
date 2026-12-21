@@ -495,8 +495,14 @@ public sealed partial class CompositionTests
     {
         string project = Directory.CreateDirectory(Path.Combine(directory, "project")).FullName;
 
-        using (var studio = new MainForm(loadPlugins: false))
+        using (var studio = new MainForm(loadPlugins: false) { Opacity = 0, ShowInTaskbar = false })
+        {
+            studio.Show();
+            Assert.True(AwaitUi(studio.StartupTask));
             studio.SetWorkingDirectory(project);
+            studio.Close();
+            Assert.True(studio.IsDisposed);
+        }
 
         using (var reopened = new MainForm(loadPlugins: false))
             Assert.Equal(project, reopened.Browser.WorkingDirectory);
