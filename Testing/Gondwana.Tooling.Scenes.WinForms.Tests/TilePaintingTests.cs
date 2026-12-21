@@ -13,6 +13,34 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms.Tests;
 public sealed partial class SceneEditorTests
 {
     [Fact]
+    public void OpeningSceneLeavesUndeclaredSiblingTilesheetUnbound() => WithPaintingEditor((
+        editor, preview, source,
+        root) =>
+    {
+        var document = editor.Document;
+        SelectPaintFrame(source);
+        Tool(editor, "Paint").PerformClick();
+
+        ClickCell(
+            preview,
+            document.Definition.Layers[0],
+            2,
+            3);
+
+        var tile = Assert.Single(document.Definition.Layers[0].Tiles);
+        Assert.Equal("terrain", tile.Frame!.Tilesheet);
+        document.Definition.TilesheetSources.Clear();
+        string path = Path.Combine(root, "missing-source.gscn");
+        document.Save(path, allowInvalid: true);
+
+        using var reopened = SceneDocument.Open(path);
+        Assert.Empty(reopened.Definition.TilesheetSources);
+        using var reopenedEditor = new SceneEditorControl(reopened);
+        Assert.Empty(reopened.Definition.TilesheetSources);
+        Assert.False(reopened.IsDirty);
+    });
+
+    [Fact]
     public void PaintAndEraseUseSparseHistoryAndPreserveMetadata() => WithPaintingEditor((
         editor, preview, source,
         root) =>
