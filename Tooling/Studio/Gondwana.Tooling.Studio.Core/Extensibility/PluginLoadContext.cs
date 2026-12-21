@@ -8,16 +8,14 @@ internal sealed class PluginLoadContext : AssemblyLoadContext
     private readonly AssemblyDependencyResolver _resolver;
     private readonly IReadOnlyDictionary<string, Assembly> _shared;
     private readonly string _directory;
-    private readonly bool _legacy;
     private static readonly HashSet<string> FrameworkAssemblies = FrameworkAssemblyCatalog.ReadRuntime();
 
-    internal PluginLoadContext(string entry, IReadOnlyDictionary<string, Assembly> shared, bool legacy)
+    internal PluginLoadContext(string entry, IReadOnlyDictionary<string, Assembly> shared)
         : base($"studio-plugin:{entry}", isCollectible: false)
     {
         _resolver = new AssemblyDependencyResolver(entry);
         _directory = Path.GetDirectoryName(entry)!;
         _shared = shared;
-        _legacy = legacy;
     }
 
     internal static Dictionary<string, Assembly> GetSharedAssemblies(IEnumerable<Assembly> contracts)
@@ -86,7 +84,7 @@ internal sealed class PluginLoadContext : AssemblyLoadContext
         if (FrameworkAssemblies.Contains(assemblyName.Name!))
             return null;
 
-        if (!_legacy && IsReserved(assemblyName.Name!, _shared))
+        if (IsReserved(assemblyName.Name!, _shared))
             throw new FileLoadException($"Host does not supply required shared assembly '{assemblyName.Name}'.");
 
         var path = _resolver.ResolveAssemblyToPath(assemblyName);
@@ -100,10 +98,7 @@ internal sealed class PluginLoadContext : AssemblyLoadContext
         }
 
         if (path is not null)
-            return LoadFromAssemblyPath(_legacy ? path : PluginPackagePaths.RequireContained(_directory, path));
-
-        if (_legacy)
-            return null;
+            return LoadFromAssemblyPath(PluginPackagePaths.RequireContained(_directory, path));
 
         throw new FileNotFoundException(
             $"Private dependency '{assemblyName}' is missing from package '{_directory}'. Deploy it and its .deps.json, then restart Studio.");
@@ -114,10 +109,7 @@ internal sealed class PluginLoadContext : AssemblyLoadContext
         var path = _resolver.ResolveUnmanagedDllToPath(unmanagedDllName);
 
         if (path is not null)
-            return LoadUnmanagedDllFromPath(_legacy ? path : PluginPackagePaths.RequireContained(_directory, path));
-
-        if (_legacy)
-            return IntPtr.Zero;
+            return LoadUnmanagedDllFromPath(PluginPackagePaths.RequireContained(_directory, path));
 
         throw new DllNotFoundException(
             $"Native dependency '{unmanagedDllName}' is missing from package '{_directory}'.");

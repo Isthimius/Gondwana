@@ -123,15 +123,14 @@ failures in its panel and observes abandoned task faults through `Trace`.
 
 ## Discovery and dependency identity
 
-At startup the host discovers manifest-based packages, then legacy top-level DLLs.
+At startup the host discovers manifest-based packages.
 This package has no private libraries: Studio supplies its engine and contract
 dependencies. Its `plugin.json` declares schema 1, contract 2, and a package
-SemVer version independent of the engine release. The build removes obsolete
-flat copies of this plugin's entry DLL and dependency metadata.
+SemVer version independent of the engine release.
 
 See [Studio plugin packages](../../../../docs/wiki/Studio-Plugin-Packages.md) for the
 manifest schema, shared/private dependency rules, duplicate precedence,
-read-only discovery snapshots, failure handling and manual legacy deployment.
+read-only discovery snapshots, failure handling and manual package deployment.
 Load contexts provide dependency isolation, not a security sandbox; install only
 trusted plugins. Plugin Manager supports reviewed local package operations for third-party packages; there is no hot reload.
 
@@ -157,8 +156,7 @@ public sealed class ExamplePlugin : IStudioPlugin
 ```
 
 Create a package directory containing its DLL and `plugin.json` beneath Studio's
-`plugins/` directory, then restart Studio. Flat DLL deployment remains supported
-for legacy plugins, with unknown version/compatibility metadata.
+`plugins/` directory, then restart Studio.
 Use this project's plugin, scanner and panel as the full working example.
 
 ## Tests and intentional limits

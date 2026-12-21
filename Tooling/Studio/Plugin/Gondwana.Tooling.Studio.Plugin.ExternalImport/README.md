@@ -22,7 +22,7 @@ Close Studio before rebuilding a loaded DLL. Discovery occurs at startup; use
 without affecting Studio's native editors.
 
 The manifest declares schema 1, contract 2, and an independent SemVer package
-version. The build removes obsolete flat entrypoint copies. See
+version. See
 [Studio plugin packages](../../../../docs/wiki/Studio-Plugin-Packages.md) for the
 manifest schema, compatibility, dependency isolation, discovery diagnostics and
 legacy support. Install only trusted plugins; load contexts are not a sandbox.

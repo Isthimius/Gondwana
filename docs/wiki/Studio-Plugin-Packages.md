@@ -13,11 +13,10 @@ fails. Its position and visibility follow normal workspace layout persistence;
 closing it hides it, and either menu can reopen it.
 
 The list shows name, version, current state, next-startup preference, compatibility,
-and packaged/legacy source. Select a row for manifest description and author,
+and package directory. Select a row for manifest description and author,
 stable ID, entry assembly, locations, implementation records, and complete
-selectable/copyable diagnostics. Missing legacy metadata is shown as unavailable.
-Multiple implementations in one package share one row and activation choice;
-redundant legacy copies use the same preference identity as their packaged source.
+selectable/copyable diagnostics.
+Multiple implementations in one package share one row and activation choice.
 
 Change **Enabled at next startup** to save immediately. Loaded instances, menus,
 panels and lifecycle participation remain unchanged until Studio is closed and
@@ -54,9 +53,7 @@ only explicit disables:
 }
 ```
 
-Packaged plugins use manifest IDs. Legacy IDs use assembly simple name, public-key
-token and full implementation type, independent of installation path and display
-name. Preferences for missing plugins are retained for reinstallation. New plugins
+Studio keys preferences by manifest ID. Preferences for missing plugins are retained for reinstallation. New plugins
 are enabled by default. Writes flush a temporary sibling file before atomically
 replacing the settings file; a failed save leaves the requested choice unchanged
 and reports the error in the manager and Output. A sibling `.lock` file coordinates
@@ -101,10 +98,7 @@ Project Diagnostics, External Import and Video are Studio-distributed packages. 
 manifest IDs and standard deployment directory names are protected from package
 installation, replacement and removal. Use their activation checkboxes to disable
 them; Studio's own distribution process owns their files. This is a simple
-protection policy, not cryptographic publisher verification. Legacy flat DLLs
-remain supported for discovery and activation preferences, but these package
-file-management actions require manifests. Legacy deployment remains manual while
-Studio is stopped.
+protection policy, not cryptographic publisher verification.
 
 ### Pending changes and progress
 
@@ -205,7 +199,7 @@ security or complete compatibility.
 ## Package layout and manifest
 
 Each immediate child directory is one package. A missing `plugin.json` is an
-invalid package, not an invitation to scan its DLLs as legacy plugins.
+invalid package. Studio ignores loose DLLs in the plugins root.
 
 ```text
 plugins/
@@ -349,37 +343,27 @@ are rejected, even links pointing inside the package. This deliberately conserva
 rule avoids escaping links and recursion cycles. Unreadable directories, invalid
 JSON, missing entrypoints, and unsupported contracts remain visible as failures.
 
-## Deterministic discovery and legacy compatibility
+## Deterministic discovery
 
 1. Inspect all immediate package directories in ordinal path order.
 2. Reject **all** packages claiming the same explicit ID before constructing any
    of them. Invalid/incompatible packages with readable IDs also participate.
-3. Activate eligible packages in ordinal order, then inspect top-level DLLs in
-   ordinal order as legacy sources.
+3. Activate eligible packages in ordinal order.
 4. Identify implementations by case-normalized assembly simple name, public-key token, and case-sensitive full
    type name, ignoring assembly version. Only the first attempted implementation
-   is eligible. Packages therefore precede legacy copies; two differently named
-   packages containing the same implementation use the first ordinal source.
-
-Legacy flat DLLs continue to use the original default-context dependency fallback
-and shared contract identity, including when private contract copies exist beside
-them. Legacy discovery derives `legacy:<assembly>:<public-key-token>:<type>` IDs;
-manifest version and compatibility are **unknown**, not guessed. Legacy dependency DLLs with no plugin types are ignored rather than reported
-as failed plugins. Legacy names
-come from `IStudioPlugin.Name` after successful construction.
+   is eligible.
 
 Discovery is additive, but every source is attempted only once per host. Correcting
 files requires a restart. A new explicit-ID collision found by a subsequent call
 disables earlier instances and marks both sources conflicting; it cannot undo
 code already executed. There is no unloading or reloading. Deploy a complete
-set before startup. Built-in deployment removes obsolete flat entrypoint copies;
-redundant legacy copies are also prevented from activating twice by the host.
+set before startup.
 
 ## Diagnostics and trust
 
 `StudioPluginHost.Discovery` returns a read-only snapshot of immutable
 `PluginDiscoveryInfo` rows: ID, name, known version, source directory, entrypoint,
-legacy flag, compatibility, implementation, status and diagnostic. Statuses are
+compatibility, implementation, status and diagnostic. Statuses are
 `Loaded`, `Incompatible`, `InvalidPackage`, `FailedToLoad`, `Conflict`, and
 `Disabled` (after a lifecycle failure), and `UserDisabled` (startup preference). A failed constructor does not stop other
 types or packages. Load/type-inspection failures reject that entry assembly.

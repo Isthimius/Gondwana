@@ -95,7 +95,7 @@ public sealed partial class PluginPackageTests
     });
 
     [Fact]
-    public void ManagerProtectsBundledAndLegacyRowsAndAllowsManagedActions() => OnSta(() =>
+    public void ManagerProtectsBundledRowsAndAllowsManagedActions() => OnSta(() =>
     {
         InstallFixture();
 
@@ -103,7 +103,6 @@ public sealed partial class PluginPackageTests
             SourcePackage("bundled", "gondwana.project-diagnostics"),
             Path.Combine(InstallRoot, "ProjectDiagnostics"));
 
-        Compile(Path.Combine(InstallRoot, "Legacy.dll"), PluginSource("Legacy"));
         using var operations = Operations();
         operations.StartSession();
         var host = new Host(_ => { });
@@ -124,10 +123,6 @@ public sealed partial class PluginPackageTests
         Assert.False(panel.UpdateButton.Enabled);
         Assert.False(panel.RemoveButton.Enabled);
         Assert.True(panel.EnabledChoice.Enabled);
-        Select(panel, host.Discovery.Single(r => r.IsLegacy).PreferenceId!);
-        Assert.False(panel.UpdateButton.Enabled);
-        Assert.False(panel.RemoveButton.Enabled);
-        Assert.Contains("legacy flat DLLs", panel.DetailsBox.Text);
     });
 
     [Fact]

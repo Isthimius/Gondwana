@@ -155,19 +155,21 @@ public sealed partial class PluginPackageTests
     }
 
     [Fact]
-    public void DisabledPackageReservesImplementationsAgainstLegacyCopies()
+    public void DisabledPackageReservesImplementationsAgainstDuplicatePackages()
     {
         var entry = Package(
             "one",
             "sample.one",
             source: PluginSource("One", constructor: "throw new System.Exception(\"must not construct\");"));
 
-        File.Copy(entry, Path.Combine(_root, Path.GetFileName(entry)));
+        var second = Directory.CreateDirectory(Path.Combine(_root, "two")).FullName;
+        File.Copy(entry, Path.Combine(second, Path.GetFileName(entry)));
+        Manifest(second, "sample.two", Path.GetFileName(entry));
         var host = new Host(_ => { }, id => id != "sample.one");
         host.DiscoverAndLoad(_root);
         Assert.Empty(host.Plugins);
         Assert.Equal(2, host.Discovery.Count);
-        Assert.All(host.Discovery, row => Assert.Equal("sample.one", row.PreferenceId));
+        Assert.Equal(["sample.one", "sample.two"], host.Discovery.Select(row => row.PreferenceId).Order());
         Assert.Contains(host.Discovery, row => row.Status == PluginLoadStatus.UserDisabled);
         Assert.Contains(host.Discovery, row => row.Status == PluginLoadStatus.Conflict);
         Assert.DoesNotContain(host.Discovery, row => row.Status == PluginLoadStatus.FailedToLoad);
@@ -193,26 +195,28 @@ public sealed partial class PluginPackageTests
     }
 
     [Fact]
-    public void LegacyPreferenceSurvivesMovingInstallation()
+    public void PackagePreferenceSurvivesMovingInstallation()
     {
         var first = Path.Combine(_root, "first");
         var second = Path.Combine(_root, "second");
+        var entry = Package("original", "sample.moving");
         Directory.CreateDirectory(first);
-        Directory.CreateDirectory(second);
-        Compile(Path.Combine(first, "Legacy.dll"), PluginSource("Legacy"));
+        Directory.Move(Path.GetDirectoryName(entry)!, Path.Combine(first, "original"));
         var host = new Host(_ => { });
         host.DiscoverAndLoad(first);
         var id = Assert.Single(host.Discovery).PreferenceId!;
         var preferences = new PluginPreferences(Path.Combine(_root, "preferences.json"), _ => { });
         preferences.TrySetEnabled(id, false, out _);
-        File.Copy(Path.Combine(first, "Legacy.dll"), Path.Combine(second, "Renamed.dll"));
+        var moved = Directory.CreateDirectory(Path.Combine(second, "renamed")).FullName;
+        File.Copy(Path.Combine(first, "original", Path.GetFileName(entry)), Path.Combine(moved, "Renamed.dll"));
+        Manifest(moved, "sample.moving", "Renamed.dll");
         var reloaded = new PluginPreferences(preferences.FilePath, _ => { });
         var next = new Host(_ => { }, reloaded.WasEnabledAtStartup);
         next.DiscoverAndLoad(second);
         var row = Assert.Single(next.Discovery);
         Assert.Equal(id, row.PreferenceId);
         Assert.Equal(PluginLoadStatus.UserDisabled, row.Status);
-        Assert.Null(row.DisplayName); // No call into Name before construction.
+        Assert.Equal("Fixture package", row.DisplayName);
         Assert.Empty(next.Plugins);
     }
 

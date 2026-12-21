@@ -52,6 +52,7 @@ winforms:
   - 'Tooling/Gondwana.Tooling.Importers/**'
   # Changes to these test projects or their shared fixtures are direct test inputs.
   - 'Testing/Gondwana.Tooling.*.Tests/**'
+  - 'Testing/Gondwana.Tooling.Studio.Plugin.ContractFixture/**'
   - 'Testing/Shared/**'
   - 'Testing/WinFormsEditorTests.slnf'
 
@@ -104,6 +105,7 @@ winforms_studio:
   - 'Tooling/Gondwana.Tooling.Assets/**'
   - 'Tooling/Gondwana.Tooling.Importers/**'
   - 'Testing/Gondwana.Tooling.Studio.WinForms.Tests/**'
+  - 'Testing/Gondwana.Tooling.Studio.Plugin.ContractFixture/**'
   - 'Testing/Gondwana.Tooling.Importers.Tests/Fixtures/**'
 
 # Publish and execute the actual Windows bundle only for CLI/bundle inputs.

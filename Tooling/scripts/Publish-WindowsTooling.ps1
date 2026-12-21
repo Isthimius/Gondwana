@@ -87,10 +87,6 @@ foreach ($plugin in $plugins) {
             throw "Plugin output is missing: $source"
         }
         Copy-Item -LiteralPath $source -Destination $packageDestination -Force
-        if ($file -ne 'plugin.json') {
-            $legacy = Join-Path $pluginDestination $file
-            if (Test-Path -LiteralPath $legacy -PathType Leaf) { Remove-Item -LiteralPath $legacy -Force }
-        }
     }
 }
 
