@@ -500,7 +500,7 @@ internal sealed partial class ZeldaGameHost
         foreach (var tile in _gateTiles)
         {
             tile.Visible = !open;
-            SetFixedTileCollisionEnabled(tile, enabled: !open);
+            tile.CollisionsEnabled = !open;
         }
     }
 

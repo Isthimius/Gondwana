@@ -46,7 +46,7 @@ dotnet restore
 dotnet run --project Demos/Gondwana.ZeldaPrototype/Gondwana.ZeldaPrototype.csproj
 ```
 
-Inside this repository, the project automatically references the neighboring Gondwana source projects. When the demo is copied outside a Gondwana checkout, it falls back to the `2.*` NuGet packages, as in the WinForms template.
+Inside this repository, the project automatically references the neighboring Gondwana source projects. When the demo is copied outside a Gondwana checkout, it falls back to the `2.7.0` NuGet packages, as in the WinForms template.
 
 To build a standalone copy against a separate checkout, supply `GondwanaSourceRoot` from the demo's directory:
 
@@ -111,10 +111,10 @@ Gondwana.ZeldaPrototype/
 
 - The ground is a separate visual `SceneLayer`.
 - Blocking tiles and movable actors deliberately share one gameplay `SceneLayer`, because the current collision registry/resolver is layer-scoped.
-- A narrow fixed-tile compatibility shim covers the public 2.5.2 package's hidden collider field; current source uses its normal public collider.
+- Fixed objects use the engine-provided `Tile.Collider`. Doors toggle `Tile.CollisionsEnabled` when they open or close.
 - Sprites move in fractional grid units. Gondwana derives world-pixel drawing and collision rectangles.
 - HUD, title, dialogue, inventory, and pause interfaces are view-bound `DirectRectangle` and `TextBlock` objects, so camera movement does not move them.
-- Health bars use world-bound `DirectRectangle` primitives and follow their target sprites automatically. This keeps the default build compatible with the public `2.*` packages while using the same current-source drawing APIs.
+- Health bars use world-bound `DirectRectangle` primitives and follow their target sprites automatically. This keeps the default build compatible with the public `2.7.0` packages while using the same current-source drawing APIs.
 - Save data uses a small game-specific DTO. `Engine.ValueBag` is runtime-only metadata. Native serializers persist content definitions; the game owns progress and reconstruction rules.
 
 ## Prototype limits
