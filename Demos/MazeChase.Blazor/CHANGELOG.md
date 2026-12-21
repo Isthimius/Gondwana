@@ -2,13 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-21 10:19:51 UTC.
+As of: 2026-12-21 17:20:35 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
-<li><a href="#unreleased">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -22,17 +21,13 @@ As of: 2026-12-21 10:19:51 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
-
 # v2.7.0 - December 20, 2026
 
-
-
 ## Added
+
 - Add cross-platform Maze Chase with Studio-editable Godot assets ([#684](https://github.com/Isthimius/Gondwana/pull/684))
 
-
-
 ## Fixed
+
 - Loop Maze Chase power audio until the effect expires ([#685](https://github.com/Isthimius/Gondwana/pull/685))
 - Update Blazor and Avalonia dependencies and align Windows OpenGL startup ([#693](https://github.com/Isthimius/Gondwana/pull/693))

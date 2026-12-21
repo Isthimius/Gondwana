@@ -1,12 +1,11 @@
 # Changelog
 
-As of: 2026-12-21 10:19:49 UTC.
+As of: 2026-12-21 17:20:35 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
-<li><a href="#unreleased">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -19,12 +18,9 @@ As of: 2026-12-21 10:19:49 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
-
 # v2.7.0 - December 20, 2026
 
-
-
 ## Added
+
 - Add cross-platform Asteroids arcade game ([#599](https://github.com/Isthimius/Gondwana/pull/599))
 - Add arcade-style audio to Asteroids ([#604](https://github.com/Isthimius/Gondwana/pull/604))
