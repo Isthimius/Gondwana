@@ -100,7 +100,7 @@ See **[Gondwana Studio](Tooling/Studio/Gondwana.Tooling.Studio.WinForms)** for d
 - 📜 **[Release History](https://github.com/Isthimius/Gondwana/blob/master/CHANGELOG.md)**
 - 🩺 **[Repository Health Dashboard](https://isthimius.github.io/Gondwana/health/)**
 - ✅ **[Latest CI Run](https://github.com/Isthimius/Gondwana/actions/workflows/ci-master.yml)**
-- 📣 **[What’s New in Gondwana 2.6.1](https://github.com/Isthimius/Gondwana/discussions/473)**
+- 📣 **[Gondwana v2.7.0 — Maze Chase, Studio, and the move to .NET 10](https://github.com/Isthimius/Gondwana/discussions/701)**
 
 ---
 
