@@ -675,15 +675,8 @@ It:
 
 - generates the Doxygen header and injects Gondwana's API-version selector
 - keeps documentation configuration and presentation assets tied to the current tooling checkout even when source comes from a historical tag
-- treats UTF-8 as the default source encoding
-- uses `source_filter.py` for supported transcoding of legacy Windows-1252 C# files without rewriting the source snapshots
+- requires UTF-8 source files, including when rebuilding historical snapshots
 - validates generated HTML as strict UTF-8 before publication
-
-### `source_filter.py`
-
-Acts as Doxygen's supported `INPUT_FILTER` for legacy source encodings.
-
-Valid UTF-8 passes through unchanged; Windows-1252 input is transcoded to UTF-8 on stdout.
 
 ### `install-doxygen.sh`
 

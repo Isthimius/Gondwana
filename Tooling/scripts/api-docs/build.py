@@ -1,8 +1,6 @@
 """Build API HTML with the installed Doxygen's supported header template."""
 import argparse
-import os
 import re
-import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -18,34 +16,8 @@ def read_html(path):
     except UnicodeDecodeError as error:
         raise ValueError(
             f'Invalid UTF-8 in generated HTML {path} at byte {error.start}: '
-            f'{error.reason}. Check the Doxygen version and source input filter.'
+            f'{error.reason}. Check the Doxygen version and source encoding.'
         ) from error
-
-
-def source_encodings(source_root):
-    # Doxygen 1.14.0 lowercases INPUT_FILE_ENCODING patterns, but compares
-    # case-sensitively on Linux. Mixed-case paths therefore miss the override.
-    # Use its supported input filter instead; exact tag snapshots stay intact.
-    legacy = False
-    for directory, _, names in os.walk(source_root):
-        for name in names:
-            if not name.endswith('.cs'):
-                continue
-            path = Path(directory) / name
-            data = path.read_bytes()
-            try:
-                data.decode('utf-8')
-            except UnicodeDecodeError:
-                data.decode('cp1252')  # Fail if this supported fallback is invalid too.
-                print('Doxygen input filter Windows-1252: ' + str(path), flush=True)
-                legacy = True
-    if not legacy:
-        return ''
-    args = [sys.executable, '-S', str(Path(__file__).with_name('source_filter.py'))]
-    command = subprocess.list2cmdline(args) if os.name == 'nt' else shlex.join(args)
-    command = command.replace('\\', '\\\\').replace('"', '\\"')
-    return ('\nINPUT_ENCODING = UTF-8\nINPUT_FILE_ENCODING =\n'
-            f'INPUT_FILTER = "{command}"\nFILTER_SOURCE_FILES = YES\n')
 
 
 def build(version, output, source_root=ROOT):
@@ -64,7 +36,6 @@ def build(version, output, source_root=ROOT):
     # Resolve only input against the tag. All configuration/presentation stays
     # relative to the current tooling checkout's docs/doxy directory.
     config += f'INPUT = "{source_root.as_posix()}"\nSTRIP_FROM_PATH = "{source_root.as_posix()}"\n'
-    config += source_encodings(source_root)
     warnings = output / 'health-warnings.log'
     # Keep diagnostics out of the generated HTML tree. Count warning records
     # reliably even when Doxygen includes multiline messages.
