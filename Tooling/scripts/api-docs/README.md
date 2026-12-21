@@ -65,7 +65,8 @@ python3 -m unittest discover -s Tooling/scripts/api-docs -p 'test_*.py' -v
 node --check docs/doxy/api-versions.js
 # With Playwright and Chromium installed:
 node Tooling/scripts/api-docs/test-selector.cjs
-node Tooling/scripts/api-docs/test-site.cjs /tmp/archive/site
+# Use a complete Pages checkout with the project portal, stable releases and latest.
+node Tooling/scripts/api-docs/test-site.cjs /tmp/pages
 bash -n Tooling/scripts/api-docs/publish.sh
 python3 Tooling/scripts/api-docs/build.py --version 'Development (master) - 2.6.0-test' --output /tmp/gondwana-api-build
 ```
