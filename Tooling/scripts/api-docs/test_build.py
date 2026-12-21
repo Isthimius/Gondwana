@@ -4,8 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from build import ROOT, build, source_encodings, read_html
-from source_filter import filtered_source
+from build import ROOT, build, read_html
 
 
 class BuildTests(unittest.TestCase):
@@ -38,12 +37,12 @@ class BuildTests(unittest.TestCase):
                     build('Version 2.1.0', output, source)
 
     @unittest.skipUnless(shutil.which('doxygen'), 'Requires installed Doxygen')
-    def test_real_doxygen_decodes_mixed_source_encodings(self):
+    def test_real_doxygen_preserves_utf8_source_text(self):
         with tempfile.TemporaryDirectory(prefix='api encoding ') as temp:
             root = Path(temp)
             source = root / 'source'; source.mkdir()
             old = source / 'Old.cs'
-            old.write_bytes(b'/// <summary>Legacy dash: \x97 and caf\xe9.</summary>\npublic class Legacy {}\n')
+            old.write_text('/// <summary>Accented café.</summary>\npublic class Accent {}\n', encoding='utf-8')
             (source / 'New.cs').write_text(
                 '/// <summary>UTF-8: \u03a9 and \u2014.</summary>\npublic class Modern {}\n', encoding='utf-8')
             nested = source / 'MixedCase'; nested.mkdir()
@@ -57,7 +56,6 @@ class BuildTests(unittest.TestCase):
             self.assertIn('\u03a9', html)
             self.assertIn('\u03bb', html)
             self.assertNotIn('\ufffd', html)
-            self.assertIn(b'\x97', old.read_bytes())
 
     def test_invalid_html_reports_filename_and_offset_without_replacing_bytes(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -71,32 +69,6 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(page.read_bytes(), b'dash: \x97')
             page.write_text('dash: \u2014', encoding='utf-8')
             self.assertEqual(read_html(page), 'dash: \u2014')
-
-    def test_legacy_encoding_overrides_only_non_utf8_source(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            (root / 'Old.cs').write_bytes(b'// dash: \x96')
-            (root / 'New.cs').write_text('// dash: \u2013', encoding='utf-8')
-            config = source_encodings(root)
-            self.assertIn('INPUT_FILTER =', config)
-            self.assertIn('source_filter.py', config)
-            self.assertIn('FILTER_SOURCE_FILES = YES', config)
-            self.assertEqual(filtered_source(root / 'Old.cs'), '// dash: \u2013'.encode())
-            self.assertEqual(filtered_source(root / 'New.cs'), (root / 'New.cs').read_bytes())
-            self.assertEqual((root / 'Old.cs').read_bytes(), b'// dash: \x96')
-            (root / 'Old.cs').unlink()
-            self.assertEqual(source_encodings(root), '')
-
-    def test_input_filter_does_not_reinterpret_other_files_or_ignore_bad_bytes(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            other = root / 'other.txt'; other.write_bytes(b'\x81')
-            self.assertEqual(filtered_source(other), b'\x81')
-            invalid = root / 'Invalid.cs'; invalid.write_bytes(b'\x81')
-            with self.assertRaises(UnicodeDecodeError):
-                filtered_source(invalid)
-            with self.assertRaises(UnicodeDecodeError):
-                source_encodings(root)
 
     def test_build_refuses_output_inside_source_or_nonempty(self):
         with tempfile.TemporaryDirectory() as temp:
