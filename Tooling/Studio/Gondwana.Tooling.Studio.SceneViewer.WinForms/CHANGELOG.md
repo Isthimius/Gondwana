@@ -1,11 +1,12 @@
 # Changelog
 
-As of: 2026-12-20 19:43:02 UTC.
+As of: 2026-12-21 10:19:55 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
+<li><a href="#unreleased">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -48,6 +49,8 @@ As of: 2026-12-20 19:43:02 UTC.
 - Discover adjacent loose and packed GTS/GANI/GSPR definitions with deterministic loose-first resolution, authored fallback, and current-scene sprite materialization ([#438](https://github.com/Isthimius/Gondwana/pull/438)).
 
 - Add the standalone runtime Scene Viewer with saved GSCN dependency loading, GPU rendering, camera controls, and shared GSCN editor integration.
+
+# [Unreleased]
 
 # v2.7.0 - December 20, 2026
 

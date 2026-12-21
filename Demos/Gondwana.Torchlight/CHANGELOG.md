@@ -1,9 +1,10 @@
-As of: 2026-12-20 19:42:52 UTC.
+As of: 2026-12-21 10:19:51 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
+<li><a href="#unreleased-1">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -28,6 +29,8 @@ As of: 2026-12-20 19:42:52 UTC.
 - Show a live GPU presentation FPS counter in the HUD using the runtime profiler.
 - Add mouse wheel and Z/X/C camera zoom controls, preserving the player-centered follow camera.
 - Make the WinForms window resizable and maximizable with aspect-preserving GPU presentation scaling.
+
+# [Unreleased]
 
 # v2.7.0 - December 20, 2026
 

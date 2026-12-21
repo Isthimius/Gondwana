@@ -2,12 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-20 19:42:36 UTC.
+As of: 2026-12-21 10:19:45 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
+<li><a href="#unreleased-1">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -149,6 +150,8 @@ As of: 2026-12-20 19:42:36 UTC.
 
 - Allow authoring hosts to load detached asset packages without registering runtime assets; clean up packages after failed loads.
 
+
+# [Unreleased]
 
 # v2.7.0 - December 20, 2026
 

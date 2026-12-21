@@ -1,6 +1,6 @@
 # Changelog
 
-As of: 2026-12-20 19:43:00 UTC.
+As of: 2026-12-21 10:19:54 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -8,11 +8,19 @@ As of: 2026-12-20 19:43:00 UTC.
 <ul>
 <li>
 <details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#refactoring">Refactoring</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added-1">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
-<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#refactoring-1">Refactoring</a></li>
 <li><a href="#documentation">Documentation</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
@@ -61,6 +69,13 @@ As of: 2026-12-20 19:43:00 UTC.
 - Animation property editing for key, timing, cycle behavior and next-cycle identity.
 - Live nearest-neighbor animation preview with play, restart, step and zoom controls.
 - Structural validation plus loaded-GTS resolution warnings.
+
+# [Unreleased]
+
+
+
+## Refactoring
+- Stop inferring scene and animation sources from neighboring files ([#702](https://github.com/Isthimius/Gondwana/pull/702))
 
 # v2.7.0 - December 20, 2026
 

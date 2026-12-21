@@ -1,11 +1,12 @@
 # Changelog
 
-As of: 2026-12-20 19:43:00 UTC.
+As of: 2026-12-21 10:19:54 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
+<li><a href="#unreleased">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -53,6 +54,8 @@ All notable changes to Gondwana.Tooling.Studio.Audio.WinForms are documented her
 ### Added
 - Add the standalone, hostable WinForms GSND audio-definition editor.
 - Add editor-local docking for resources, properties, and validation.
+
+# [Unreleased]
 
 # v2.7.0 - December 20, 2026
 

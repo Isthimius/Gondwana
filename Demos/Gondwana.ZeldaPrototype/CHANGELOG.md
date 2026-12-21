@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-20 19:42:52 UTC.
+As of: 2026-12-21 10:19:51 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,9 +10,17 @@ As of: 2026-12-20 19:42:52 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
+<summary><a href="#unreleased">Unreleased</a></summary>
 <ul>
 <li><a href="#refactoring">Refactoring</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
+<ul>
+<li><a href="#refactoring-1">Refactoring</a></li>
 <li><a href="#documentation">Documentation</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
@@ -24,7 +32,7 @@ As of: 2026-12-20 19:42:52 UTC.
 <details>
 <summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
 <ul>
-<li><a href="#refactoring-1">Refactoring</a></li>
+<li><a href="#refactoring-2">Refactoring</a></li>
 <li><a href="#maintenance-1">Maintenance</a></li>
 <li><a href="#other-changes">Other Changes</a></li>
 </ul>
@@ -43,6 +51,13 @@ As of: 2026-12-20 19:42:52 UTC.
 </ul>
 </details>
 <!-- generated-changelog-toc:end -->
+
+# [Unreleased]
+
+
+
+## Refactoring
+- Use engine fixed tile colliders in the Zelda prototype ([#696](https://github.com/Isthimius/Gondwana/pull/696))
 
 # v2.7.0 - December 20, 2026
 

@@ -2,12 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-20 19:42:41 UTC.
+As of: 2026-12-21 10:19:48 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
+<li><a href="#unreleased">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -74,6 +75,8 @@ As of: 2026-12-20 19:42:41 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
+
+# [Unreleased]
 
 # v2.7.0 - December 20, 2026
 

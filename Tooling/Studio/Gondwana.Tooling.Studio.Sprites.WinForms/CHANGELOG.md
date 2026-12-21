@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-20 19:43:02 UTC.
+As of: 2026-12-21 10:19:55 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,11 +10,19 @@ As of: 2026-12-20 19:43:02 UTC.
 <ul>
 <li>
 <details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#refactoring">Refactoring</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
-<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#refactoring-1">Refactoring</a></li>
 <li><a href="#documentation">Documentation</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
@@ -30,7 +38,7 @@ As of: 2026-12-20 19:43:02 UTC.
 <ul>
 <li><a href="#added-1">Added</a></li>
 <li><a href="#fixed-1">Fixed</a></li>
-<li><a href="#refactoring-1">Refactoring</a></li>
+<li><a href="#refactoring-2">Refactoring</a></li>
 <li><a href="#documentation-1">Documentation</a></li>
 </ul>
 </details>
@@ -47,6 +55,13 @@ As of: 2026-12-20 19:43:02 UTC.
 </ul>
 </details>
 <!-- generated-changelog-toc:end -->
+
+# [Unreleased]
+
+
+
+## Refactoring
+- Use current application settings and workspace sessions ([#698](https://github.com/Isthimius/Gondwana/pull/698))
 
 # v2.7.0 - December 20, 2026
 

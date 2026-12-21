@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-20 19:43:01 UTC.
+As of: 2026-12-21 10:19:54 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,10 +10,18 @@ As of: 2026-12-20 19:43:01 UTC.
 <ul>
 <li>
 <details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#refactoring">Refactoring</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
-<li><a href="#refactoring">Refactoring</a></li>
+<li><a href="#refactoring-1">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
 </ul>
@@ -56,6 +64,15 @@ As of: 2026-12-20 19:43:01 UTC.
 - Resolve shared Studio plugin contract assemblies from the host before private dependencies, preserving interface identity; allow explicit discovery directories for host integration tests.
 
 - Retain plugin infrastructure and shell Output state while removing obsolete duplicate editor models and services with the deprecated Avalonia Studio prototype.
+
+# [Unreleased]
+
+
+> **WARNING: This release contains breaking changes.**
+
+
+## Refactoring
+- **[BREAKING]** Require manifest packages for plugin discovery ([#699](https://github.com/Isthimius/Gondwana/pull/699))
 
 # v2.7.0 - December 20, 2026
 

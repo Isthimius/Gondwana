@@ -2,12 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-20 19:43:02 UTC.
+As of: 2026-12-21 10:19:55 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
+<li><a href="#unreleased">Unreleased</a></li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -70,6 +71,8 @@ As of: 2026-12-20 19:43:02 UTC.
 - Refactor the tilesheet editor and project-source browser into hostable WinForms controls for future Gondwana Studio composition.
 - Keep DockPanelSuite document/window behavior in thin standalone-app wrappers.
 
+
+# [Unreleased]
 
 # v2.7.0 - December 20, 2026
 
