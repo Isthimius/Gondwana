@@ -59,7 +59,7 @@ commit_preprocessors = [
 # line of its own. Protected breaking commits must still reach their group.
 commit_parsers = [
     { message = "^docs\\(wiki\\):", skip = true },
-    { message = '(?i)^(?:docs|chore): update changelog for v?\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?(?:\r?\n|$)', skip = true },
+    { message = '(?i)^(?:docs|chore): update changelog for v?\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?(?: \(\[#\d+\]\(https://github\.com/Isthimius/Gondwana/pull/\d+\)\))?(?:\r?\n|$)', skip = true },
     { message = '(?i)^docs: (?:update|refresh) unreleased changelogs(?: \(\[#\d+\]\(https://github\.com/Isthimius/Gondwana/pull/\d+\)\))?(?:\r?\n|$)', skip = true },
     { message = '(?i)^[^\r\n]*\[skip release notes\]', skip = true, continue = true },
     { message = '(?im)^[ \t]*\[skip release notes\][ \t]*\r?$', skip = true, continue = true },

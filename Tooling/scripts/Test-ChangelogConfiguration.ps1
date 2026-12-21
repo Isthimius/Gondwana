@@ -176,6 +176,8 @@ try {
     foreach ($subject in @(
         'feat: add changelog navigation (#126)',
         'docs: update changelog for v2.0.0',
+        'docs: update changelog for v2.0.0 (#700)',
+        'chore: update CHANGELOG for v2.0.0-rc.1 (#701)',
         'chore: update CHANGELOG for v2.0.0-beta.1',
         'docs: update unreleased changelogs (#300)',
         'fix: hidden change [skip release notes]'
