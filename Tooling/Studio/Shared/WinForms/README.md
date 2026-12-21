@@ -16,9 +16,7 @@ any editor or shell**:
 - `Gondwana.Tooling.ApplicationId`: a stable application directory name.
 
 Ordinary hosts need no configuration: `Assembly.GetEntryAssembly()` keeps Studio
-independent from each standalone executable. Studio sets its application ID to
-`Gondwana.Studio.WinForms` at process startup to preserve existing docking,
-workspace-session, and plugin preferences across the executable rename.
+independent from each standalone executable.
 The shared xUnit isolation attribute sets both values before every WinForms
 test, using a unique temporary root. The
 store also accepts explicit root/application arguments for isolated use.
@@ -89,10 +87,7 @@ copies after lazy loading; resizing never reloads definitions, archives, or node
 
 The preference is `%LOCALAPPDATA%/Hidden Worlds Games/Gondwana/Tooling/navigation-icon-size.txt`,
 independent of the entry application. The settings-root override still applies.
-On first use it migrates Studio's previous
-`Gondwana.Studio.WinForms/Studio/directory-icon-size.txt` (or its configured
-application scope). The original is retained as a backup; the shared preference
-then takes precedence. With no valid saved preference, all registered Studio and
+With no valid saved preference, all registered Studio and
 standalone navigation trees use Small (16 logical pixels, 9-point font), matching
 the Icon Size menu. The fallback does not write a preference file. Embedding hosts
 may explicitly pass `defaultSize: null` to preserve their original control defaults.
@@ -185,7 +180,7 @@ redistributed license notices, and the bundle check verifies native plugins.
 
 `AnimationKeyConverter` reads logical choices through `IAnimationKeySource`. It includes null and unresolved current assignments, deduplicates case-insensitively, and reversibly quotes keys that would collide with the null display label.
 
-`Overlays/` owns the common overlay kinds, color settings (including the existing GTS filename and legacy fallback), legend rows and menu/color-dialog interaction. GTS and GSPR supply their own applicable geometry and visibility. Sprite authoring opts into overlays; asset previews keep their original presentation. None of these preferences is serialized into native content.
+`Overlays/` owns the common overlay kinds, color settings, legend rows and menu/color-dialog interaction. GTS and GSPR supply their own applicable geometry and visibility. Sprite authoring opts into overlays; asset previews keep their original presentation. None of these preferences is serialized into native content.
 
 Disabled legend checkboxes paint their full background before drawing their glyph
 and text, preventing stale pixels when the dropdown repaints. Rows and their
