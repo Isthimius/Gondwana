@@ -30,7 +30,10 @@ public class AnimatorEventArgs : EventArgs
     public AnimationStopReason? StopReason { get; }
 
     internal AnimatorEventArgs(Tile tile, Animator animator, AnimationStopReason reason)
-        : this(tile, animator) => StopReason = reason;
+        : this(tile, animator)
+    {
+        StopReason = reason;
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AnimatorEventArgs"/> class with the specified tile and animator.
