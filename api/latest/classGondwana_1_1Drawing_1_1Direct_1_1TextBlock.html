@@ -185,7 +185,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:afc25b305d945a9afbe7f13794157d34f" id="r_afc25b305d945a9afbe7f13794157d34f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afc25b305d945a9afbe7f13794157d34f">StartTypewriter</a> (float charsPerSecond, int? maxChars=null, bool enablePauses=true, float longPauseSec=0.25f, float shortPauseSec=0.10f)</td></tr>
 <tr class="memdesc:afc25b305d945a9afbe7f13794157d34f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Begins a character-by-character reveal (typewriter effect).  <br /></td></tr>
 <tr class="memitem:a797de89011a6192c61e35f4fcd08da25" id="r_a797de89011a6192c61e35f4fcd08da25"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a797de89011a6192c61e35f4fcd08da25">StartWordReveal</a> (float wordsPerSecond, bool enablePauses=true, float longPauseSec=0.25f, float shortPauseSec=0.10f)</td></tr>
-<tr class="memdesc:a797de89011a6192c61e35f4fcd08da25"><td class="mdescLeft">&#160;</td><td class="mdescRight">Begins a word-by-word reveal. Words are detected by <code>\S+\s*</code> and include their trailing whitespace/punctuation.  <br /></td></tr>
+<tr class="memdesc:a797de89011a6192c61e35f4fcd08da25"><td class="mdescLeft">&#160;</td><td class="mdescRight">Begins a word-by-word reveal. Each word consists of consecutive non-whitespace characters and any whitespace that follows them.  <br /></td></tr>
 <tr class="memitem:ac35883d7f587e076cbf559f2ca5643f6" id="r_ac35883d7f587e076cbf559f2ca5643f6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac35883d7f587e076cbf559f2ca5643f6">SetPunctuationPauses</a> (bool enabled, float longPauseSec=0.25f, float shortPauseSec=0.10f)</td></tr>
 <tr class="memdesc:ac35883d7f587e076cbf559f2ca5643f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Configures punctuation pause behavior used by the current or next reveal animation.  <br /></td></tr>
 <tr class="memitem:aa13990987a3e6641cca331d69b1295f2" id="r_aa13990987a3e6641cca331d69b1295f2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html">TextBlock</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa13990987a3e6641cca331d69b1295f2">RevealSetCount</a> (int charCount)</td></tr>
@@ -452,7 +452,7 @@ Additional Inherited Members</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00196">196</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00197">197</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -780,7 +780,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00127">127</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00128">128</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -802,7 +802,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Stops any active reveal animation and shows the full text immediately. </p>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00140">140</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00141">141</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1038,7 +1038,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00114">114</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00115">115</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1225,7 +1225,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Begins a word-by-word reveal. Words are detected by <code>\S+\s*</code> and include their trailing whitespace/punctuation. </p>
+<p>Begins a word-by-word reveal. Each word consists of consecutive non-whitespace characters and any whitespace that follows them. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">wordsPerSecond</td><td>Words per second to reveal.</td></tr>
@@ -1237,7 +1237,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The current <a class="el" href="classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html" title="A retained-mode text drawable with wrapping, multi-line ( ) support, horizontal/vertical alignment,...">TextBlock</a> for chaining.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00084">84</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00085">85</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1666,7 +1666,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets a value indicating whether punctuation pauses are enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00185">185</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00186">186</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1822,7 +1822,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the long punctuation pause duration (seconds) used for '.', '!', '?'. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00188">188</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00189">189</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -1848,7 +1848,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the short punctuation pause duration (seconds) used for ',', ';', ':'. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00191">191</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00192">192</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -2056,7 +2056,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the active text reveal mode. </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00179">179</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00180">180</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>
@@ -2082,7 +2082,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the configured reveal rate (characters/sec or words/sec depending on mode). </p>
 
-<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00182">182</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TextBlock_8Reveal_8cs_source.html#l00183">183</a> of file <a class="el" href="TextBlock_8Reveal_8cs_source.html">TextBlock.Reveal.cs</a>.</p>
 
 </div>
 </div>

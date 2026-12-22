@@ -2,7 +2,7 @@ var classGondwana_1_1Rendering_1_1RenderSurfaceHost_1_g =
 [
     [ "Bind", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#ad2eee4bd5139d89c515b2d79463f2f03", null ],
     [ "Dispose", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#a79f88c27799c59b82709dbe3994e0d6c", null ],
-    [ "RenderSurfaceHost", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#a6df1d4dbd2be4ad06f17518294425948", null ],
+    [ "RenderSurfaceHost", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#a762f971b23556a90ad1fcf1cd7f2695a", null ],
     [ "RequestLogicalResolution", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#a75809b0425766f1d1763e78082759d3a", null ],
     [ "CollectDiagnostics", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#a1b53d11ecc74a479a7c80b2557c7a63e", null ],
     [ "DrawableCount", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#a679dd55f59651d548994e9e1e11505cb", null ],
