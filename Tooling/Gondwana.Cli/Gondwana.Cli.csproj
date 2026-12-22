@@ -47,12 +47,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- Default asset-type mapping; shipped alongside the executable -->
-        <Content Include="gondwana-asset-types.json">
+        <!-- PackAsTool already includes the publish output alongside the executable. -->
+        <None Update="gondwana-asset-types.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-            <Pack>true</Pack>
-            <PackagePath>tools/net10.0/any/</PackagePath>
-        </Content>
+            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </None>
     </ItemGroup>
 
   <ItemGroup><ProjectReference Include="../Gondwana.Tooling.Assets/Gondwana.Tooling.Assets.csproj" /></ItemGroup>

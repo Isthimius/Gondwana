@@ -592,8 +592,9 @@ public sealed partial class InteractionTests
         host.Show();
         Application.DoEvents();
 
-        var bar = Assert.Single(editor.Controls.OfType<ToolStrip>()
-            .Where(strip => strip.GetType().Name.StartsWith("DefinitionSelectionBar", StringComparison.Ordinal)));
+        var bar = Assert.Single(
+            editor.Controls.OfType<ToolStrip>(),
+            strip => strip.GetType().Name.StartsWith("DefinitionSelectionBar", StringComparison.Ordinal));
 
         Assert.Equal("Definition", bar.Items[0].Text);
         var selector = Assert.IsType<ToolStripComboBox>(bar.Items[1]);

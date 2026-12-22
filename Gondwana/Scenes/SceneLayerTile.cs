@@ -159,7 +159,7 @@ public class SceneLayerTile : Tile
 
         try
         {
-            canvas.Concat(ref matrix);
+            canvas.Concat(in matrix);
 
             base.Draw(
                 backbuffer,

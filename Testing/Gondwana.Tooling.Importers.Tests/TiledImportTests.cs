@@ -1105,7 +1105,7 @@ public sealed class TiledImportTests : IDisposable
 
         Assert.Equal(TileCollisionType.Blocking, Assert.Single(region.Frames).CollisionType);
         var scene = SceneDefinitionSerializer.Instance.Load(Path.Combine(request.OutputDirectory, "oversized.gscn"));
-        var nativeTile = Assert.Single(scene.Layers[0].Tiles.Where(t => t.X == 0 && t.Y == 0));
+        var nativeTile = Assert.Single(scene.Layers[0].Tiles, t => t.X == 0 && t.Y == 0);
         Assert.Equal(TileCollisionType.Blocking, nativeTile.CollisionType);
 
         Assert.Equal(

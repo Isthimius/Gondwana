@@ -13,6 +13,7 @@ public static class DefinitionImport
     /// <param name="identity">Reads a logical identity.</param>
     /// <param name="rename">Assigns a collision-free identity.</param>
     /// <param name="fallback">The default identity for an unnamed legacy singleton.</param>
+    /// <param name="comparer">The comparer for detecting name collisions. Defaults to <see cref="StringComparer.Ordinal"/>.</param>
     /// <returns>The prepared batch, empty when canceled or unselected.</returns>
 #pragma warning disable S107
     public static List<T> Prepare<T>(

@@ -605,7 +605,7 @@ public sealed partial class CompositionTests
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         grid.CurrentCell = row.Cells["Name"];
         doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
-        var child = Assert.Single(studio.Documents.Where(document => document != parent));
+        var child = Assert.Single(studio.Documents, document => document != parent);
         Assert.True(DocumentLocationComparer.Instance.Equals(location, child.Document.PackedLocation()));
         Assert.Equal(format, child.Document.Extension);
         Assert.Same(child, studio.ActiveDocument);

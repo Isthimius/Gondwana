@@ -25,7 +25,7 @@ namespace Gondwana;
 /// <para>
 /// Typical usage involves calling <see cref="Initialize"/> to configure the engine,
 /// then <see cref="Start(SynchronizationContext)"/> to begin the main loop, and finally
-/// <see cref="Stop"/> followed by <see cref="Dispose"/> for cleanup.
+/// <see cref="Stop"/> followed by <see cref="Dispose()"/> for cleanup.
 /// </para>
 /// </remarks>
 public sealed class Engine : IDisposable
@@ -719,7 +719,7 @@ public sealed class Engine : IDisposable
     /// input pollers, etc.) to remain intact for later reuse or inspection.
     /// </para>
     /// <para>
-    /// To fully clean up and release all managed resources, call <see cref="Dispose"/> after
+    /// To fully clean up and release all managed resources, call <see cref="Dispose()"/> after
     /// stopping the engine.
     /// </para>
     /// <para>
@@ -972,7 +972,7 @@ public sealed class Engine : IDisposable
     /// <summary>
     /// Gets a value indicating whether the engine has been disposed.
     /// </summary>
-    /// <value><c>true</c> if <see cref="Dispose"/> has completed; otherwise, <c>false</c>.</value>
+    /// <value><c>true</c> if <see cref="Dispose()"/> has completed; otherwise, <c>false</c>.</value>
     /// <remarks>
     /// Once this property is <c>true</c>, the engine instance should not be used further.
     /// All managed resources have been released and subsystems have been shut down.
@@ -984,7 +984,7 @@ public sealed class Engine : IDisposable
     /// </summary>
     /// <value><c>true</c> if disposal is in progress; otherwise, <c>false</c>.</value>
     /// <remarks>
-    /// This property is set to <c>true</c> at the start of <see cref="Dispose"/> and can be
+    /// This property is set to <c>true</c> at the start of <see cref="Dispose()"/> and can be
     /// used by subsystems to detect when cleanup is underway.
     /// </remarks>
     public bool IsDisposing { get; private set; }

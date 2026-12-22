@@ -45,6 +45,15 @@ try {
         $template = $zip.GetEntry('content/templates/gondwana-blazor/MyGame.csproj')
         if (!$template) { throw 'Distributed template project missing' }
     } finally { $zip.Dispose() }
+    $zip = [IO.Compression.ZipFile]::OpenRead("$feed/Gondwana.Cli.$version.nupkg")
+    try {
+        $maps = @($zip.Entries | Where-Object Name -eq 'gondwana-asset-types.json')
+        $cliAssembly = $zip.Entries | Where-Object FullName -clike 'tools/*/any/Gondwana.Cli.dll'
+        if (!$cliAssembly -or $maps.Count -ne 1 -or
+            $maps[0].FullName -cne $cliAssembly.FullName.Replace('Gondwana.Cli.dll', 'gondwana-asset-types.json')) {
+            throw 'Expected one asset type map beside the packaged CLI executable'
+        }
+    } finally { $zip.Dispose() }
     $zip = [IO.Compression.ZipFile]::OpenRead("$feed/Gondwana.Audio.Browser.$version.nupkg")
     try {
         if (!$zip.GetEntry('staticwebassets/gondwana-audio.js')) { throw 'Packaged static web asset missing' }
