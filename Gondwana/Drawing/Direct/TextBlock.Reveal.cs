@@ -74,7 +74,8 @@ public partial class TextBlock
     }
 
     /// <summary>
-    /// Begins a word-by-word reveal. Words are detected by <c>\S+\s*</c> and include their trailing whitespace/punctuation.
+    /// Begins a word-by-word reveal. Each word consists of consecutive non-whitespace characters
+    /// and any whitespace that follows them.
     /// </summary>
     /// <param name="wordsPerSecond">Words per second to reveal.</param>
     /// <param name="enablePauses">True to add punctuation pauses during reveal; false for uniform pacing.</param>

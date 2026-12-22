@@ -99,7 +99,10 @@ public sealed partial class RenderSurfaceHost<TBackbuffer> : RenderSurfaceHostBa
     /// </remarks>
     public event Action<SKCanvas>? RenderBackbufferPostScene;
 
-    private RenderSurfaceHost() : base() => _viewManager = new ViewManager(this);
+    private RenderSurfaceHost() : base()
+    {
+        _viewManager = new ViewManager(this);
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RenderSurfaceHost{TBackbuffer}"/> class with the specified render surface adapter.
