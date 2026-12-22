@@ -361,7 +361,7 @@ $(function(){initNavTree('RecordingBackbuffer_8cs_source.html','',''); });
 <div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span>        <span class="keywordflow">if</span> (!snapOrthogonalEdges)</div>
 <div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span>        {</div>
 <div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>            var worldToScreen = screen.CreateWorldToScreenMatrix();</div>
-<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>            Canvas.Concat(ref worldToScreen);</div>
+<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>            Canvas.Concat(in worldToScreen);</div>
 <div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span>        }</div>
 <div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span> </div>
 <div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span>        <span class="keywordflow">try</span></div>
@@ -472,7 +472,7 @@ $(function(){initNavTree('RecordingBackbuffer_8cs_source.html','',''); });
 <div class="line"><a id="l00378" name="l00378"></a><span class="lineno">  378</span>                    <span class="keywordflow">if</span> (!worldSpaceActive)</div>
 <div class="line"><a id="l00379" name="l00379"></a><span class="lineno">  379</span>                    {</div>
 <div class="line"><a id="l00380" name="l00380"></a><span class="lineno">  380</span>                        Canvas.Save();</div>
-<div class="line"><a id="l00381" name="l00381"></a><span class="lineno">  381</span>                        Canvas.Concat(ref worldToScreen);</div>
+<div class="line"><a id="l00381" name="l00381"></a><span class="lineno">  381</span>                        Canvas.Concat(in worldToScreen);</div>
 <div class="line"><a id="l00382" name="l00382"></a><span class="lineno">  382</span>                        worldSpaceActive = <span class="keyword">true</span>;</div>
 <div class="line"><a id="l00383" name="l00383"></a><span class="lineno">  383</span>                    }</div>
 <div class="line"><a id="l00384" name="l00384"></a><span class="lineno">  384</span> </div>

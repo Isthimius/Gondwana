@@ -252,7 +252,7 @@ Enumerations</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Maps browser <code>KeyboardEvent.code</code> values to stable integer key codes used by <a class="el" href="classGondwana_1_1Blazor_1_1Input_1_1Keyboard_1_1BlazorKeyboardAdapter.html" title="Keyboard adapter for Blazor applications that feeds the Gondwana KeyboardEventPoller by translating b...">BlazorKeyboardAdapter</a> and the <a class="el" href="namespaceGondwana.html">Gondwana</a> <code>KeyboardEventPoller</code>. </p>
-<p>Enum member names exactly match the browser <code>KeyboardEvent.code</code> strings (e.g. <code>KeyA</code>, <code>ArrowLeft</code>, <code>Space</code>) so that Enum.TryParse&lt;T&gt; can be used to convert browser codes directly to key codes without an explicit lookup table. Pass a member name or its integer value to <code>KeyboardEventPoller.StartMonitoringKey</code>. </p>
+<p>Enum member names exactly match the browser <code>KeyboardEvent.code</code> strings (e.g. <code>KeyA</code>, <code>ArrowLeft</code>, <code>Space</code>) so that Enum.TryParse&lt;TEnum&gt;(string, bool, out TEnum) can be used to convert browser codes directly to key codes without an explicit lookup table. Pass a member name or its integer value to <code>KeyboardEventPoller.StartMonitoringKey</code>. </p>
 <table class="fieldtable">
 <tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a74784c083c30984df5eb879b70d87864a6adf97f83acf6453d4a6a4b1070f3754" name="a74784c083c30984df5eb879b70d87864a6adf97f83acf6453d4a6a4b1070f3754"></a>None&#160;</td><td class="fielddoc"><p>No key / unknown. </p>
 </td></tr>

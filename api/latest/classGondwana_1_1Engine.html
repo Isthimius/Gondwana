@@ -200,7 +200,7 @@ Events</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Represents the core game engine singleton responsible for managing the main update loop, input systems, rendering, timing, and subsystem coordination. </p>
 <p>The <a class="el" href="classGondwana_1_1Engine.html" title="Represents the core game engine singleton responsible for managing the main update loop,...">Engine</a> class is implemented as a thread-safe singleton and provides centralized access to all major engine subsystems including input polling, scene management, rendering, and collision detection. </p>
-<p>Typical usage involves calling <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a> to configure the engine, then <a class="el" href="#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Start(SynchronizationContext)</a> to begin the main loop, and finally <a class="el" href="#ac7d30da86dbc3b9533d5753330e4b87f" title="Stops the Engine main loop and halts all ongoing processing.">Stop</a> followed by <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose</a> for cleanup. </p>
+<p>Typical usage involves calling <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a> to configure the engine, then <a class="el" href="#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Start(SynchronizationContext)</a> to begin the main loop, and finally <a class="el" href="#ac7d30da86dbc3b9533d5753330e4b87f" title="Stops the Engine main loop and halts all ongoing processing.">Stop</a> followed by <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> for cleanup. </p>
 
 <p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00031">31</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
@@ -535,7 +535,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Stops the <a class="el" href="classGondwana_1_1Engine.html" title="Represents the core game engine singleton responsible for managing the main update loop,...">Engine</a> main loop and halts all ongoing processing. </p>
 <p>This method cleanly terminates the engine's background execution cycle started by <a class="el" href="#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Start(SynchronizationContext)</a>. It sets <a class="el" href="#a792f37da86d34e4777fa59a91964ab28" title="Gets a value indicating whether the engine&#39;s main loop is currently executing.">IsRunning</a> to <code>false</code>, signaling the loop in Cycle to exit on the next iteration. </p>
 <p><b><a class="el" href="#ac7d30da86dbc3b9533d5753330e4b87f" title="Stops the Engine main loop and halts all ongoing processing.">Stop()</a></b> does not immediately dispose of resources or clear state. It simply halts ongoing updates and rendering, allowing the engine's subsystems (timers, surfaces, input pollers, etc.) to remain intact for later reuse or inspection. </p>
-<p>To fully clean up and release all managed resources, call <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose</a> after stopping the engine. </p>
+<p>To fully clean up and release all managed resources, call <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> after stopping the engine. </p>
 <p>This method is thread-safe and may be called from any thread. </p>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#adb629909790987f304bc63413290160d" title="Starts the Engine using the current thread&#39;s SynchronizationContext.">Start()</a>, Cycle, <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a>, <a class="el" href="#a792f37da86d34e4777fa59a91964ab28" title="Gets a value indicating whether the engine&#39;s main loop is currently executing.">IsRunning</a></dd></dl>
 
@@ -790,7 +790,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 </div><div class="memdoc">
 
 <p>Gets a value indicating whether the engine has been disposed. </p>
-<p><code>true</code> if <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose</a> has completed; otherwise, <code>false</code>.</p>
+<p><code>true</code> if <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> has completed; otherwise, <code>false</code>.</p>
 <p>Once this property is <code>true</code>, the engine instance should not be used further. All managed resources have been released and subsystems have been shut down. </p>
 
 <p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00980">980</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
@@ -819,7 +819,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 
 <p>Gets a value indicating whether the engine is currently executing its disposal sequence. </p>
 <p><code>true</code> if disposal is in progress; otherwise, <code>false</code>.</p>
-<p>This property is set to <code>true</code> at the start of <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose</a> and can be used by subsystems to detect when cleanup is underway. </p>
+<p>This property is set to <code>true</code> at the start of <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> and can be used by subsystems to detect when cleanup is underway. </p>
 
 <p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00990">990</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
