@@ -33,6 +33,7 @@ package "Tooling / authoring" {
   [Gondwana.Templates] as Templates
   [Gondwana.Tooling.Studio.WinForms] as Studio
   [Standalone editors\nGTS / GANI / GSCN / GSPR / GSND / GAF] as Editors
+  [Video plugin / standalone GVID editor] as VideoEditor
   [Gondwana.Tooling.Importers] as Importers
   [Gondwana.Mcp] as MCP
 }
@@ -64,7 +65,8 @@ VideoWidgets --> Widgets
 
 CLI ..> Templates : scaffolds / manages
 Studio ..> Editors : shared tooling
-Studio ..> Importers : imports
+Studio ..> VideoEditor : loads plugin
+Studio ..> Importers : ExternalImport plugin
 MCP ..> Core : engine guidance / tooling
 
 note right of Studio
