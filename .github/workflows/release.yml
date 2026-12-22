@@ -14,12 +14,12 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout (full history for NBGV)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -73,12 +73,12 @@ jobs:
       VERSION: ${{ needs.preflight.outputs.version }}
     steps:
       - name: Checkout tagged commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -109,12 +109,12 @@ jobs:
           Add-Content -Path RELEASE_NOTES.md -Value ("`n" + $notes)
 
       - name: Download validated binaries
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: Gondwana-binaries
 
       - name: Download validated NuGet packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: Gondwana-nupkgs
           path: nupkgs
@@ -139,7 +139,7 @@ jobs:
       # GitHub Release
       # ---------------------------
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: Gondwana ${{ env.VERSION }}
           tag_name: ${{ github.ref_name }}
@@ -209,7 +209,7 @@ jobs:
       pages: write
     steps:
       - name: Checkout tagged source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0

@@ -46,15 +46,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Verify stable and prerelease game template packages
         shell: pwsh
         run: ./Tooling/scripts/Test-TemplatePackageReferences.ps1
@@ -72,7 +73,7 @@ jobs:
         run: ./Testing/BlazorConsumer/Run.ps1 -WorkRoot '${{ runner.temp }}/blazor-consumer'
       - name: Upload consumer diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blazor-consumer-diagnostics
           path: |
@@ -103,10 +104,10 @@ jobs:
       demo_adventure: ${{ steps.filter.outputs.demo_adventure }}
       demo_mazechase: ${{ steps.filter.outputs.demo_mazechase }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         # The caller's tag event is also a push; only diff actual master pushes.
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
@@ -127,7 +128,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || needs.changes.outputs.changelog == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install git-cliff
@@ -149,10 +150,10 @@ jobs:
     env:
       PARTITION: ${{ toJSON(matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: Select affected WinForms editor suites
@@ -177,7 +178,7 @@ jobs:
           ./Tooling/scripts/Publish-WindowsTooling.ps1 -OutputRoot $output
           ./Tooling/scripts/Test-WindowsToolingBundle.ps1 -ToolingRoot $output
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && matrix.name != 'studio-cli' }}
         with:
           name: windows-results-${{ matrix.name }}
@@ -195,8 +196,8 @@ jobs:
     env:
       JOBS: ${{ needs.changes.outputs.windows }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: windows-results-*
           merge-multiple: true
@@ -226,10 +227,10 @@ jobs:
       needs.changes.outputs.demo == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # Nerdbank.GitVersioning needs full history to compute version height.
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: Spot demo unit tests
@@ -355,12 +356,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -388,9 +389,10 @@ jobs:
         run: dotnet test --configuration Release --no-build --no-restore --nologo /p:EnableWindowsTargeting=true Testing/Gondwana.Tests/Gondwana.Tests.csproj --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/core"
 
       - name: Setup Node for browser presentation tests
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
+          package-manager-cache: false
 
       - name: Browser helper tests
         shell: bash
