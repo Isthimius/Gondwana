@@ -75,7 +75,8 @@ Do not assume the CPU bitmap and GPU paths use the same invalidation or presenta
 
 ## Collection ownership and animation
 
-- **Engine Architecture Overview** — independent managers, facade properties and static API migration.
+- **Engine Architecture Overview** — runtime ownership, game loop, rendering and manager access.
+- **Migrating to Gondwana 2.7.0** — replacements for global static APIs.
 - **Timers and Engine Timing** — TimerManager ownership, clock domains and callback replacement.
 - **Assets Files** — registered versus detached archive ownership.
 

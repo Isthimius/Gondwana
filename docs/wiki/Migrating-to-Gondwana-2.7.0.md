@@ -74,10 +74,31 @@ Try a copy of your game assets first. A successful build cannot detect a changed
 | If your game uses… | Migration action |
 | --- | --- |
 | `EngineState`, `Engine.State`, or `StateFiles` | Export needed progress using the old build. Store progress in a [game-owned save model](Game-State-Files). `Engine.Instance.ValueBag` holds runtime metadata only. |
-| Standalone serializers or runtime registries | Use [native content serializers](Native-Content-Serialization) through `Engine.Instance.Serializers` and runtime managers through `Engine.Instance.Managers`. Update imports to match the current API. |
+| Standalone serializers or runtime registries | Use [native content serializers](Native-Content-Serialization) through `Engine.Instance.Serializers` and runtime managers through `Engine.Instance.Managers`. See the [API mappings](#migrating-global-static-apis) and update imports. |
 | Sprite definitions or inline scene sprites | Put reusable configuration in [GSPR sprite templates](GSPR-Files). Reference the `TemplateKey` from each [GSCN placement](GSCN-Files) and keep position and instance overrides in the scene. Load the templates before the scene. |
 | Animation chaining | Replace `NextCycleKey` with explicit playback logic or sprite state transitions. Put external `AnimationSources` at the [GANI document](GANI-Files) level. Test the transitions in play. |
 | GAF cursor entries | Extract `Cursor_` entries using the old CLI or a ZIP tool and repack them as `Misc`. Update any custom asset type map as described in [Assets Files](Assets-Files). |
+
+### Migrating global static APIs
+
+If your game calls the global methods on runtime types, use the corresponding manager in 2.7.0. The examples below use `var managers = Engine.Instance.Managers;`. Tools can access the [same managers directly](Engine-Architecture-Overview#runtime-objects-managers-serializers-and-engine) without starting the engine.
+
+| Previous API | Replacement |
+| --- | --- |
+| `Scene.GetSceneByID(id)` | `managers.Scenes.Get(id)` |
+| `Scene.GetAllSceneIDs()` / `Scene.GetAllScenes()` | `managers.Scenes.GetIDs()` / `managers.Scenes.GetAll()` |
+| `Scene.ClearAllScenes()` | `managers.Scenes.Clear()` |
+| `Cycle.Count` / `Cycle.GetAnimationCycleKeys()` | `managers.Animations.CycleCount` / `managers.Animations.GetCycleKeys()` |
+| `Cycle.GetAnimationCycles()` | `managers.Animations.GetCycles()` (canonical references) |
+| `Cycle.GetAnimationCycle(key)` | `managers.Animations.GetCycle(key)` (playback clone, or null) |
+| `Cycle.ClearAnimationCycle(key)` / `Cycle.ClearAllAnimationCycles()` | `managers.Animations.RemoveCycle(key)` / `managers.Animations.ClearCycles()` |
+| `Tile.TilesAnimating` / `Tile.ActiveAnimationCount` | `managers.Animations.AnimatingTiles` / `managers.Animations.ActiveAnimationCount` |
+| `AssetsFile.AllAssetsFiles` / `AssetsFile.ClearAll()` | `managers.Assets.GetAll()` / `managers.Assets.Clear()` |
+| `Timer.Add`, `Get`, `Remove`, `Count`, `TimerIDs`, `PausedAll` | Same members on `managers.Timers` |
+| `Timer.ClearAll()` | `managers.Timers.Clear()` |
+| `RenderSurfaceHostRegistry.All` | `managers.RenderSurfaces.All` |
+
+Keep calls to `new Scene()`, `Scene.Empty`, `new Cycle(...)`, `Cycle.Clone()`, animator playback methods and individual disposal. `AssetsFile.LoadOrCreate`, `Load` and `Validate` are also available. Use `managers.Assets.LoadOrCreate(...)` for a registered archive or pass `register: false` to the corresponding `AssetsFile` factory for an independently owned archive.
 
 ### Studio builds after 2.7.0
 

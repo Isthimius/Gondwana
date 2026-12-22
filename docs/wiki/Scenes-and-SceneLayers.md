@@ -73,7 +73,7 @@ and `Count` excludes Scene.Empty. Access retains the engine-thread contract.
 `Clear()` disposes registered scenes. Scene disposal releases render binding and detaches
 layers; it does not dispose those detached layers. Owners must dispose retained layers to
 dispose their grid tiles and unregister their animations. Independent tools use
-`SceneManager.Instance`. See [[Engine Architecture Overview]] for the API migration table.
+`SceneManager.Instance`. See [[Engine Architecture Overview]] for the relationship between managers and scene-local collections.
 
 ## Drawable queries and local ownership
 

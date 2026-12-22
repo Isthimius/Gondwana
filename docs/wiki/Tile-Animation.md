@@ -440,4 +440,4 @@ playback clone or null. Cycle identities remain case-insensitive.
 animators manage active membership through start, stop and disposal. Cursor/boundary traversal
 preserves callback removal and reentry behavior without per-update copying; new or restarted
 registrations wait until the next pass. Both registries retain engine-thread access. See
-[[Engine Architecture Overview]] for the static API migration table.
+[[Engine Architecture Overview]] for how animation fits into the simulation loop.

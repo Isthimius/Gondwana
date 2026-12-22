@@ -2,8 +2,6 @@ This document explains how a Gondwana game starts, runs, raises events, and shut
 
 This document covers the public runtime events exposed by the core `Gondwana` package and the lifecycle hooks in `Gondwana.Hosting` / `IEnginePlugin` that frame them.
 
-> **Version note:** `GameHostBase` adopted this hosting model in 2.5.0. The descriptions below reflect the current runtime, including desktop GPU snapshots and browser timer-driven scheduling.
-
 ---
 
 ## Contents
@@ -58,7 +56,7 @@ The host keeps startup and shutdown in a predictable order.
 | `BeforeBackgroundTasksExecute` / `AfterBackgroundTasksExecute` | Engine thread | Same thread as `Tick()` |
 | `BeforeFrameRender` / `AfterFrameRender` | Engine thread | Same thread as `Tick()` |
 | `RenderBackbufferPostScene` / `IEnginePlugin.OnPostRenderCanvas` | Engine thread (bitmap and desktop GPU snapshot recording) | Tick thread (bitmap); `SKGLView` paint callback (browser WebGL) |
-| `CPSCalculated` *(legacy, obsolete `GOND0001`)* | Posted to `UiDispatcher` | Posted to `UiDispatcher` |
+| `CPSCalculated` *(obsolete `GOND0001`)* | Posted to `UiDispatcher` | Posted to `UiDispatcher` |
 | `Disposing` / `Disposed` on `Engine` | Posted to `UiDispatcher` when available | Posted to `UiDispatcher` when available |
 
 ### Important nuance: initialization events can be inline or dispatched
@@ -155,7 +153,7 @@ That means derived hosts should not rearrange the lifecycle by overriding broad 
 
 ### Why the host does content setup before `Engine.Initialize`
 
-This is intentional in the current implementation. A host can construct scenes, views, sprites, direct drawings, and other game objects before the engine loop starts. `Engine.Initialize()` applies the configuration store and any supplied input adapters. Restore player progress separately through your [game save model](Game-State-Files).
+The host creates scenes, views, sprites and direct drawings before the engine loop starts. Game code can load definitions through [[Native Content Serialization]] without initializing the engine. `Engine.Initialize()` applies the configuration store and any supplied input adapters. Restore player progress separately through your [game save model](Game-State-Files).
 
 ---
 
@@ -259,7 +257,7 @@ Cycle()
        → IEnginePlugin.OnPostFrameRender
   → [if CPS sampling is enabled]
        → CalculateCPS
-            → Engine.CPSCalculated (legacy compatibility event; posted to UI dispatcher)
+            → Engine.CPSCalculated (posted to UI dispatcher)
   → IEnginePlugin.OnPostCycle
 ```
 
@@ -315,7 +313,7 @@ protected override void UnhookEvents()
 }
 ```
 
-The event is an `Action<double>`. The desktop loop supplies elapsed cycle time; timer-driven mode supplies the fixed duration of each simulation step. A render-only tick raises no simulation event; a catch-up tick raises one per step. It runs after scheduled native gamepad polling but before plugin pre-cycle hooks, pre-cycle timers, and input poller events. Use cached input state or react to input events when the newly polled keyboard/mouse/touch events are required. It is synchronous, not a UI-dispatched notification. The parameterless background events remain unchanged for phase-specific work.
+The event is an `Action<double>`. The desktop loop supplies elapsed cycle time; timer-driven mode supplies the fixed duration of each simulation step. A render-only tick raises no simulation event; a catch-up tick raises one per step. It runs after scheduled native gamepad polling but before plugin pre-cycle hooks, pre-cycle timers, and input poller events. Use cached input state or react to input events when the newly polled keyboard/mouse/touch events are required. It is synchronous, not a UI-dispatched notification. Use the parameterless background events for work at the start or end of the background phase.
 
 ### Foreground phase details
 
@@ -324,6 +322,7 @@ The foreground phase is throttled by `EngineConfiguration.TargetFPS` unless that
 During this phase Gondwana:
 
 - raises `BeforeFrameRender`
+- advances the effects on each render surface
 - updates retained direct drawings
 - records and publishes immutable desktop GPU snapshots (latest completed frame wins)
 - renders/presents non-GL backbuffers
@@ -339,7 +338,7 @@ These hooks track foreground production cadence, not completed GPU presentation:
 
 ### CPS/FPS sampling
 
-`CPSCalculated` is a legacy compatibility event and is warning-only obsolete under `GOND0001`. It is still raised when the legacy `Configuration.SamplingTimeForCPS > 0` interval elapses. New diagnostics should use `Engine.Profiler`. The compatibility payload includes:
+Use `Engine.Profiler` for [[Runtime Telemetry]]. `CPSCalculated` is marked obsolete with warning `GOND0001`. When `Configuration.SamplingTimeForCPS` is positive, the engine raises the event at the configured sampling interval. Its payload includes:
 
 - gross cycle count / CPS
 - net foreground production count / Engine FPS
@@ -352,7 +351,7 @@ These hooks track foreground production cadence, not completed GPU presentation:
 
 A `RenderSurfaceHost<TBackbuffer>` sits between a scene, a `ViewManager`, a backbuffer, and a platform adapter.
 
-Desktop GPU render events run during engine snapshot recording, using CPU resources and a recording canvas. The later platform GL callback replays the latest completed commands; intermediate snapshots may be dropped. Browser WebGL instead renders a due Scene frame synchronously in its `SKGLView` paint callback. Bitmap dirty-region behavior is unchanged. See [[GL Rendering Path]] for callback details.
+Desktop GPU render events run during engine snapshot recording, using CPU resources and a recording canvas. The platform GL callback replays the latest completed commands and can skip intermediate snapshots. Browser WebGL renders a due scene frame synchronously in its `SKGLView` paint callback. Bitmap surfaces use [[Dirty Regions and Refresh Queues]]. See [[GL Rendering Path]] and [[WebGL Rendering Path]] for GPU callback details.
 
 Typical bitmap render-surface flow:
 
@@ -437,6 +436,8 @@ Host cleanup hooks run only after `Engine.StopAndWait()` has waited for the back
 
 ### Shutdown rules to remember
 
+- The application owns render hosts and detached archives. Dispose them when finished.
+- Scene disposal detaches layers. Dispose retained layers to release their tiles. Tile disposal and the deferred sprite sweep remove active animations. See [[Engine Architecture Overview]] for the ownership model.
 - `Stop()` does **not** dispose resources.
 - `Dispose()` does **not** restart the singleton; after disposal, treat the engine as finished for the process lifetime.
 - `GameHostBase` does not use a finalizer; explicit disposal is the supported shutdown path.
@@ -499,7 +500,7 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 | `Engine.AfterBackgroundTasksExecute` | At the end of each background phase | Engine thread |
 | `Engine.BeforeFrameRender` | Right before foreground/render work | Engine thread |
 | `Engine.AfterFrameRender` | Right after foreground/render work | Engine thread |
-| `Engine.CPSCalculated` *(legacy / obsolete `GOND0001`)* | When compatibility CPS/FPS sampling is computed | UI dispatcher |
+| `Engine.CPSCalculated` *(obsolete `GOND0001`)* | When compatibility CPS/FPS sampling is computed | UI dispatcher |
 | `Engine.Disposing` | When explicit engine disposal starts | UI dispatcher if available |
 | `Engine.Disposed` | After explicit engine disposal completes | UI dispatcher if available |
 
@@ -626,7 +627,7 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 | Observe engine initialization completion | `Engine.InitializationComplete` |
 | Advance gameplay using simulation time | `Engine.SimulationUpdating` |
 | Run logic every cycle, even if a frame is skipped | `BeforeBackgroundTasksExecute` / `AfterBackgroundTasksExecute` or plugin cycle hooks |
-| Run logic only when a frame is actually rendered | `BeforeFrameRender` / `AfterFrameRender` |
+| Run logic at the start or end of foreground work | `BeforeFrameRender` / `AfterFrameRender` |
 | Draw post-scene effects onto a specific surface's canvas | `RenderSurfaceHost.RenderBackbufferPostScene` |
 | Draw post-scene effects onto every surface's canvas from a plugin | `IEnginePlugin.OnPostRenderCanvas` |
 | React to keyboard/mouse/touch/gamepad input | Input poller events |
@@ -660,11 +661,14 @@ UI Thread
 
 Engine Thread (normal mode)
   └─ Cycle()
+       ├─ gamepad refresh when due → SimulationUpdating
        ├─ plugins pre-cycle
        ├─ background work + input + movement + collisions
        ├─ optional frame render
        │    ├─ BeforeFrameRender
-       │    ├─ RenderToBackbuffer (CPU surfaces) → RenderBackbufferPostScene
+       │    ├─ update effects and direct drawings
+       │    ├─ record desktop GPU snapshots
+       │    ├─ render and present bitmap surfaces
        │    └─ AfterFrameRender
        ├─ optional CPS sample
        └─ plugins post-cycle
@@ -696,24 +700,4 @@ Shutdown
        └─ OnDisposed
 ```
 
-That is the Gondwana lifecycle in practice: **host composes**, **engine cycles**, **events signal phase changes**, and **disposal shuts the whole graph down in order**.
-
-Native content conversion and persistence are available through `Engine.Instance.Serializers`
-(`Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio`). Managers own live resources.
-Independent authoring code uses each definition serializer's `.Instance` directly; serializer
-access does not require engine initialization. See [Native Content Serialization](https://github.com/Isthimius/Gondwana/wiki/Native-Content-Serialization).
-
-## Manager coordination and cleanup
-
-Engine coordinates managers explicitly. Background order remains pre-cycle timers, input,
-animations, sprite movement, scene-layer collisions, then cameras. Foreground work retains
-effects, direct drawing, GPU snapshots, bitmap rendering/presentation and frame events before
-post-cycle timers. EngineManagers provides access only.
-
-Cleanup still clears timers, registered archives, tilesheets, canonical cycles, scenes, sprites
-(deferred), audio resources and Engine.ValueBag in that order. Hosts and detached archives
-remain independently owned. Scene disposal detaches layers; retained layers still require
-individual disposal to release their tiles. Tile/layer disposal and the sprite sweep remove
-active animations through their normal lifecycle; canonical cleanup does not blindly erase
-active membership. These existing lifetime responsibilities are unchanged. See
-[[Engine Architecture Overview]] for ownership and API migration.
+The host sets up the game and coordinates shutdown. The engine advances gameplay on simulation steps and prepares frames at the foreground cadence. Each platform presents those frames through its own adapter.

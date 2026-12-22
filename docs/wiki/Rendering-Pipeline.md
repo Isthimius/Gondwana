@@ -274,8 +274,6 @@ Relevant source files include:
 `Engine.Instance.Managers.RenderSurfaces` and `RenderSurfaceHostRegistry.Instance` expose the
 same independent singleton. Construction registers hosts and disposal unregisters them. `All`
 is a cached read-only membership snapshot in registration order; reads allocate nothing.
-The existing lock and snapshot publication on membership changes are preserved.
+The registry publishes a new snapshot under its registration lock when a host joins or leaves.
 
-Hosts retain their disposal ownership; Engine shutdown does not bulk-dispose them. GPU snapshot
-production, presentation, synchronization and bitmap dirty regions are unchanged. See
-[[Engine Architecture Overview]] for migration.
+The application owns the render hosts and disposes them independently of engine shutdown. See [[Engine Architecture Overview]] for runtime ownership.

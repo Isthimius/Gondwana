@@ -341,6 +341,7 @@ Bind an `AnimationStateMachine` to a sprite to give it named states. The definit
 ### Creating and playing a repeating animation
 
 ```csharp
+using Gondwana.Drawing;
 using Gondwana.Drawing.Animation;
 
 var walkFrames = new FrameSequence(new List<Frame>
@@ -354,6 +355,8 @@ var walkFrames = new FrameSequence(new List<Frame>
     SequenceCycleType = CycleType.Repeating
 };
 
+walkFrames.SetDurationSeconds(1, 0.15);
+
 var walkCycle = new Cycle(
     sequence: walkFrames,
     throttleTime: 0.10,
@@ -362,7 +365,7 @@ var walkCycle = new Cycle(
 player.TileAnimator.StartAnimation("player.walk");
 ```
 
-`throttleTime` supplies the default duration in seconds. A frame’s `DurationSeconds` override takes precedence.
+`throttleTime` sets the default to 0.10 seconds. `walkFrames.SetDurationSeconds(1, 0.15)` holds the second occurrence in the sequence for 0.15 seconds. Other occurrences of the same `Frame` keep their own timing. Pass `null` to clear the override. In a [[GANI file|GANI-Files]], the corresponding property is `AnimationFrameDefinition.DurationSeconds`.
 
 The available sequence patterns are:
 
