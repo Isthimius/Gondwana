@@ -267,7 +267,7 @@ internal sealed class RecordingBackbuffer : BackbufferBase
         if (!snapOrthogonalEdges)
         {
             var worldToScreen = screen.CreateWorldToScreenMatrix();
-            Canvas.Concat(ref worldToScreen);
+            Canvas.Concat(in worldToScreen);
         }
 
         try
@@ -378,7 +378,7 @@ internal sealed class RecordingBackbuffer : BackbufferBase
                     if (!worldSpaceActive)
                     {
                         Canvas.Save();
-                        Canvas.Concat(ref worldToScreen);
+                        Canvas.Concat(in worldToScreen);
                         worldSpaceActive = true;
                     }
 

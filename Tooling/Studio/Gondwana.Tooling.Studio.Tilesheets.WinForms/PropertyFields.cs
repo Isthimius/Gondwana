@@ -261,6 +261,7 @@ internal sealed class PropertyFields : CustomTypeDescriptor
     /// </summary>
     /// <param name="document">The document displayed or edited by the control.</param>
     /// <param name="changed">The callback invoked when a property changes.</param>
+    /// <param name="imageSize">The source image dimensions in pixels, or <c>null</c> if unavailable.</param>
     /// <returns>The property descriptors for the tilesheet definition.</returns>
     public static PropertyFields Definition(
         TilesheetDocument document,

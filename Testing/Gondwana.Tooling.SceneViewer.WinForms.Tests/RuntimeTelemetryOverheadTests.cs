@@ -27,9 +27,9 @@ public sealed class RuntimeTelemetryOverheadTests(ITestOutputHelper output)
             .GetProperty("SamplingTimeForCPS")?
             .SetValue(engine.Configuration, 0d);
 
-        var cycle = (Action<long, double, bool, long, double, bool>)typeof(Engine)
+        var cycle = typeof(Engine)
             .GetMethod("RunSimulationCycle", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .CreateDelegate(typeof(Action<long, double, bool, long, double, bool>), engine);
+            .CreateDelegate<Action<long, double, bool, long, double, bool>>(engine);
 
         IDisposable? request = null;
 

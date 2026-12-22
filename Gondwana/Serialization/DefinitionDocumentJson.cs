@@ -68,6 +68,7 @@ internal static class DefinitionDocumentJson
     /// <param name="read">The format-specific singleton reader.</param>
     /// <param name="identity">The logical identity accessor.</param>
     /// <param name="legacy">Optional legacy normalization.</param>
+    /// <param name="identityComparer">The comparer used to detect duplicate identities. Defaults to <see cref="StringComparer.Ordinal"/>.</param>
     /// <returns>All members in document order.</returns>
     internal static List<T> Read<T>(
         string json,
@@ -124,11 +125,12 @@ internal static class DefinitionDocumentJson
         }
     }
 
-    /// <summary>Checks structural integrity and ordinal logical identity uniqueness.</summary>
+    /// <summary>Checks structural integrity and uniqueness of logical identities.</summary>
     /// <typeparam name="T">The definition type.</typeparam>
     /// <param name="definitions">The members.</param>
     /// <param name="identity">The identity accessor.</param>
     /// <param name="allowUnnamedSingleton">Whether historical singleton data may omit its identity.</param>
+    /// <param name="identityComparer">The comparer used to detect duplicate identities. Defaults to <see cref="StringComparer.Ordinal"/>.</param>
     internal static void Check<T>(
         IReadOnlyList<T>? definitions,
         Func<T, string> identity,
@@ -158,6 +160,7 @@ internal static class DefinitionDocumentJson
     /// <param name="definitions">The members.</param>
     /// <param name="identity">The identity accessor.</param>
     /// <param name="key">The requested identity, or null for singleton compatibility.</param>
+    /// <param name="identityComparer">The comparer for matching the requested identity. Defaults to <see cref="StringComparer.Ordinal"/>.</param>
     /// <returns>The selected member.</returns>
     internal static T Select<T>(
         IReadOnlyList<T> definitions,

@@ -297,7 +297,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// <value>The <see cref="Gondwana.Scenes.Scene"/> that owns this layer, or <c>null</c> if the layer is not attached to a scene.</value>
     /// <remarks>
     /// This property is set automatically when the layer is added to a scene via
-    /// <see cref="Scene.AddLayer"/> and cleared when the layer is removed. The scene reference
+    /// <see cref="Scene.AddLayer(SceneLayer)"/> and cleared when the layer is removed. The scene reference
     /// provides access to scene-level resources such as the collision world.
     /// </remarks>
     public Scene Scene { get; internal set; }

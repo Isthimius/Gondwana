@@ -6,7 +6,7 @@ namespace Gondwana.Blazor.Input.Keyboard;
 /// </summary>
 /// <remarks>
 /// Enum member names exactly match the browser <c>KeyboardEvent.code</c> strings (e.g.
-/// <c>KeyA</c>, <c>ArrowLeft</c>, <c>Space</c>) so that <see cref="Enum.TryParse{T}"/>
+/// <c>KeyA</c>, <c>ArrowLeft</c>, <c>Space</c>) so that <see cref="Enum.TryParse{TEnum}(string, bool, out TEnum)"/>
 /// can be used to convert browser codes directly to key codes without an explicit lookup table.
 /// Pass a member name or its integer value to
 /// <c>KeyboardEventPoller.StartMonitoringKey</c>.

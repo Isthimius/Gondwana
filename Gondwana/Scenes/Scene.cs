@@ -81,7 +81,7 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// <remarks>
     /// The constructor creates a new scene with a unique ID, initializes the collision world,
     /// and registers the scene in the global scene collection. The scene is ready to have
-    /// layers added via <see cref="AddLayer"/> or other methods.
+    /// layers added via <see cref="AddLayer(SceneLayer)"/> or other methods.
     /// </remarks>
     public Scene()
     {

@@ -67,7 +67,7 @@ public sealed class AssetsFileEntry : IEquatable<AssetsFileEntry>
             Engine.Logger.LogWarning(
                 "Invalid asset type: {AssetType}. Valid types are: {ValidTypes}.",
                 parts[0],
-                string.Join(", ", Enum.GetNames(typeof(AssetTypes))));
+                string.Join(", ", Enum.GetNames<AssetTypes>()));
 
             return null;
         }

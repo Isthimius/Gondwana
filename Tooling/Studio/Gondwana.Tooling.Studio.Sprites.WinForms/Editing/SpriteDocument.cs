@@ -183,9 +183,9 @@ public sealed partial class SpriteDocument
         before.Record(History, "Change tilesheet sources");
     }
 
-    /// <summary>Replaces matching scene source entries in the selected definition and marks the document dirty.</summary>
-    /// <param name="id">Logical scene ID, matched using case-sensitive comparison.</param>
-    /// <param name="path">Loose GSCN file path; normalized against the process current directory and stored relative to the document.</param>
+    /// <summary>Sets the loose animation source for the selected sprite definition.</summary>
+    /// <param name="key">The animation key, matched without regard to case.</param>
+    /// <param name="path">The GANI file path, resolved against the current directory and stored relative to the document.</param>
     /// <remarks>Does not load the dependency or verify that its logical member exists.</remarks>
     public void SetLooseAnimationSource(string key, string path)
     {

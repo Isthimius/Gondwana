@@ -26,8 +26,9 @@ public sealed partial class SceneEditorTests
             Application.DoEvents();
 
             var splitter = Assert.Single(browser.Controls.OfType<Splitter>());
-            var strip = Assert.Single(browser.Controls.Cast<Control>()
-                .Where(control => control.AccessibleName == "Animation frames in cycle order"));
+            var strip = Assert.Single(
+                browser.Controls.Cast<Control>(),
+                control => control.AccessibleName == "Animation frames in cycle order");
 
             Assert.Equal(DockStyle.Top, splitter.Dock);
             Assert.Equal(DockStyle.Top, browser.SourceTree.Dock);

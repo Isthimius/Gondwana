@@ -123,7 +123,7 @@ public sealed class MouseEventPoller : IDisposable
         Adapter = adapter;
         Configuration = mouseEventConfiguration;
 
-        foreach (MouseButton button in Enum.GetValues(typeof(MouseButton)))
+        foreach (MouseButton button in Enum.GetValues<MouseButton>())
         {
             if (button != MouseButton.None)
                 _buttonStates[button] = new MouseButtonState();

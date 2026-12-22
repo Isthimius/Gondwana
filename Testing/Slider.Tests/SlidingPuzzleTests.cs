@@ -281,7 +281,7 @@ public sealed class SliderPersistenceTests
                 DateTime.UtcNow));
 
         Assert.Equal(10, results.Count(s => s.Columns == 3));
-        Assert.Single(results.Where(s => s.Columns == 4));
+        Assert.Single(results, s => s.Columns == 4);
     }
 }
 
