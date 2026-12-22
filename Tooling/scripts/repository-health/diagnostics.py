@@ -8,6 +8,18 @@ from classify import timestamp
 from report import CODE, COUNTS, MARKER, SUITES, valid_count, valid_counts
 
 
+# A job name alone does not imply instrumentation. GitHub Pages also runs "build".
+CI_JOBS = tuple(SUITES)
+REPORT_KINDS = (*CI_JOBS, 'docs', 'api-docs')
+REPORT_JOBS = {
+    'nightly-ci': CI_JOBS,
+    'master-ci': CI_JOBS,
+    'manual-ci': CI_JOBS,
+    'release': (*CI_JOBS, 'api-docs'),
+    'docs': ('docs',),
+}
+
+
 def job_kind(name):
     return name.rsplit(' / ', 1)[-1]
 
@@ -20,7 +32,7 @@ def parse_report(message, run, job):
         kind = job_kind(job['name'])
         if (not isinstance(raw, dict) or raw.get('run') != run['id']
                 or raw.get('attempt') != run['attempt'] or raw.get('job') != kind
-                or kind not in (*SUITES, 'docs', 'api-docs')):
+                or kind not in REPORT_KINDS):
             return None
         tests = raw.get('tests')
         if not isinstance(tests, dict) or not set(tests) <= set(SUITES.get(kind, {})):
@@ -67,11 +79,13 @@ def warning_report_state(field, kind, steps, job_status):
     return 'unavailable'
 
 
-def summarize_job(api, run, job):
+def summarize_job(api, run, job, *, report_jobs=REPORT_KINDS):
     result = {'annotations_complete': False, 'warning_annotations': None,
               'failure_annotations': None, 'warning_codes': {},
               'tests': [], 'msbuild': None, 'doxygen': None}
     kind = job_kind(job['name'])
+    if kind not in report_jobs:
+        kind = None
     steps = {step['name']: step['status'] for step in job['steps']}
     for field in WARNING_REPORT_STEPS:
         result[field + '_state'] = warning_report_state(field, kind, steps, job['status'])
@@ -99,7 +113,7 @@ def summarize_job(api, run, job):
                 codes[match.group(1)] += 1
         elif level == 'failure':
             failures += 1
-        elif level == 'notice':
+        elif level == 'notice' and kind is not None:
             report = parse_report(annotation.get('message'), run, job)
             if report is not None:
                 reports.append(report)
@@ -127,11 +141,11 @@ def summarize_job(api, run, job):
     return result
 
 
-def summarize_run(api, run):
+def summarize_run(api, run, *, report_jobs=REPORT_KINDS):
     jobs = []
     for job in run['jobs']:
         # No private security queries; this function receives only normal CI jobs.
-        details = summarize_job(api, run, job)
+        details = summarize_job(api, run, job, report_jobs=report_jobs)
         jobs.append({'id': job['id'], **details})
     relevant = [job for job, meta in zip(jobs, run['jobs']) if meta['status'] != 'skipped']
     complete = run['jobs_complete'] and bool(relevant) and all(
@@ -157,6 +171,20 @@ def summarize_run(api, run):
     }
 
 
+def cached_jobs_match(jobs, details, report_jobs):
+    cached = details.get('jobs', [])
+    if [job['id'] for job in jobs] != [job['id'] for job in cached]:
+        return False
+    # Recollect older summaries that inferred reports from a shared job name.
+    for job, summary in zip(jobs, cached):
+        if job_kind(job['name']) in report_jobs:
+            continue
+        if summary.get('tests') or any(summary.get(field + '_state') != 'not-applicable'
+                                       for field in WARNING_REPORT_STEPS):
+            return False
+    return True
+
+
 def enrich(api, snapshot, previous):
     prior = {row['key']: row for row in (previous or {}).get('streams', [])}
     cache = {}
@@ -169,10 +197,12 @@ def enrich(api, snapshot, previous):
                 or not run.get('trusted_diagnostics')):
             continue
         old = prior.get(stream['key'], {}).get('latest') or {}
-        key = (run['id'], run['attempt'])
+        report_jobs = REPORT_JOBS.get(stream['key'], ())
+        attempt = (run['id'], run['attempt'])
+        key = (attempt, report_jobs)
         details = old.get('diagnostics')
         # Retry incomplete data, but reuse finished immutable attempt results.
-        if (old.get('id'), old.get('attempt')) == key and details and details.get('annotations_complete'):
+        if (old.get('id'), old.get('attempt')) == attempt and details and details.get('annotations_complete'):
             # Allow recent missing reports to arrive after the workflow finishes.
             collected = timestamp(snapshot.get('collected_at'))
             finished = timestamp(run.get('updated_at'))
@@ -182,10 +212,10 @@ def enrich(api, snapshot, previous):
             warnings_missing = details.get('unavailable_warning_reports')
             reports_complete = details.get('unavailable_suites') == 0 and warnings_missing == 0
             if warnings_missing is not None and (reports_complete or settled):
-                if [job['id'] for job in run['jobs']] == [job['id'] for job in old.get('jobs', [])]:
+                if cached_jobs_match(run['jobs'], details, report_jobs):
                     cache[key] = details
         if key not in cache:
-            cache[key] = summarize_run(api, run)
+            cache[key] = summarize_run(api, run, report_jobs=report_jobs)
         run['diagnostics'] = cache[key]
     # Provenance is useful internally, but branch/repository names are not published.
     for stream in snapshot['streams']:
