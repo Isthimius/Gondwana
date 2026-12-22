@@ -119,7 +119,7 @@ Although Gondwana contains Windows-targeting projects, CI builds from Linux usin
 /p:EnableWindowsTargeting=true
 ```
 
-This allows Windows-targeted assemblies to be built from Linux. The workflows install the SDK pinned by `global.json` (.NET 10 for Gondwana 2.7.0). The separate WinForms tooling interaction test job runs on `windows-latest`. The Blazor NuGet consumer job uses `ubuntu-24.04` with the matching .NET 10 `wasm-tools` workload and Playwright/Chromium.
+This allows Windows-targeted assemblies to be built from Linux. The workflows install the SDK pinned by `global.json` (.NET 10 for Gondwana 2.7.0). The `windows-suite` matrix runs on `windows-latest`. The `winforms-editor-tests` job verifies its results on Ubuntu. The Blazor NuGet consumer job uses `ubuntu-24.04` with the matching .NET 10 `wasm-tools` workload and Playwright/Chromium.
 
 ---
 
@@ -158,13 +158,13 @@ CI always checks whitespace and selected style diagnostics, builds the solution 
 The **integration jobs are change-aware** for PRs and pushes to `master`:
 
 - `blazor-consumer` checks stable and prerelease template packages, packs the engine and browser dependencies, installs the CLI and templates in isolation, then builds, publishes, and smoke-tests the generated Blazor project in Chromium. The generated package references are checked and used as shipped. It runs when a relevant engine, Blazor, browser-audio, CLI, template, CLI asset dependency, or build/test input changes. **Demo-only changes do not trigger this consumer job.**
-- `winforms-editor-tests` runs on PRs and `master` only when Studio editors, their tooling dependencies (assets/importers), or their test projects/fixtures change. It selects affected suites from Tilesheets, Animations, Audio, Scenes, Sprites, Scene Viewer, Studio, and Importers. The Windows matrix groups the standalone editors, Scenes with Scene Viewer and Importers, Studio composition tests, and all remaining Studio classes on separate runners. Each generates its own `Testing/SelectedWinFormsEditorTests.slnf`. CLI bundle validation runs independently when selected. Changes to the Windows planner or its tests exercise all five jobs. The aggregate check verifies the TRX files and combines both Studio partitions for Repository Health.
-- `demo-tests` selects the affected projects under `Testing/` for Spot, Platformer, Slider, Asteroids, and Adventure. Each has its own test project outside the core suite.
+- `windows-suite` uses the Windows planner on PRs and pushes to `master`. Inputs include Studio, assets and importers, the CLI, Windows bundle scripts, the Maze Chase archive, the planner and relevant tests and fixtures. It selects affected suites from Tilesheets, Animations, Audio, Scenes, Sprites, Scene Viewer, Studio, and Importers. The Windows matrix groups the standalone editors, Scenes with Scene Viewer and Importers, Studio composition tests, and all remaining Studio classes on separate runners. Each generates its own `Testing/SelectedWinFormsEditorTests.slnf`. CLI bundle validation runs independently when selected. Changes to the Windows planner or its tests exercise all five jobs. The `winforms-editor-tests` aggregate check verifies the TRX files and combines both Studio partitions for Repository Health.
+- `demo-tests` selects the affected projects under `Testing/` for Spot, Platformer, Slider, Asteroids, Adventure and Maze Chase. Each has its own test project outside the core suite.
 - `changelog-tests` runs for changes affecting changelog scripts, release preparation, and related CI/release configuration.
 
 The `changes` job evaluates `.github/ci-paths.yml` using `dorny/paths-filter`. Shared Studio changes can select all eight suites. When adding a suite, update the filters and the Windows test planner in `.github/scripts/winforms.py` together.
 
-**Full runs** include all five demo test projects, all eight Windows suites, Studio CLI validation, the Blazor consumer, and changelog integration tests. They also publish the Slider, Asteroids, Adventure, and Spot Blazor demos and compare the published Spot startup icon with its shared source. Those four browser publishes run only on the nightly, manual, and tagged-release paths.
+**Full runs** include all six demo test projects, all eight Windows suites, Studio CLI validation, the Blazor consumer, and changelog integration tests. They also publish the Slider, Asteroids, Adventure, and Spot Blazor demos and compare the published Spot startup icon with its shared source. Full runs also clean, build and publish Maze Chase for WinForms, Avalonia and Blazor. They compare the source and published `assets/mazechase.gaf` against the original archive, checking under `wwwroot` for Blazor. These demo publish checks run only on nightly, manual and tagged-release paths.
 
 The Linux build job runs separately from the Windows matrix and follows this sequence.
 
@@ -304,6 +304,8 @@ The workflow:
 12. verifies that `master` has not moved
 13. pushes the commit directly to `master` with a force-with-lease guard
 
+The generators preserve the introduction and published stable sections. A handwritten `Unreleased` heading before the generated releases stops regeneration so the maintainer can move those notes. Treat the generated `# [Unreleased]` section as replaceable. See [[Tooling Scripts]].
+
 The generated commit is:
 
 ```text
@@ -393,9 +395,9 @@ For example:
 - engine projects can have both a project changelog and root entry
 - demos can have project changelogs without appearing in the root changelog
 - repository/build areas can appear only in the root changelog
-- omitted areas can generate neither
+- registered projects with both flags disabled appear in neither changelog
 
-This is the central place to update when a new deployable project should participate in changelog generation.
+Register new solution projects even when both flags are off. `Test-ChangelogConfiguration.ps1` checks coverage, skips `Testing/` and accepts the shared Studio libraries as a single root-only group.
 
 ---
 

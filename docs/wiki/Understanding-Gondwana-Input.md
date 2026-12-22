@@ -190,7 +190,7 @@ The final consumer can be:
 - a widget
 - a game-specific input-binding layer
 
-Game code normally subscribes to the poller exposed through `Engine.Input`.
+In host examples, `Engine` refers to the `GameHostBase.Engine` property. Outside a host, access the same pollers through `Engine.Instance.Input`.
 
 ---
 
@@ -425,7 +425,7 @@ The event exposes the configured display value through:
 e.KeyConfig.Key
 ```
 
-When no display name is supplied, the poller falls back to the numeric code converted to text. Therefore, supply a display name when handlers need human-readable key identity.
+If you omit the display name, the poller stores the numeric key code as text. Keep that default for keys shared with widgets. A game-only handler can use a descriptive name.
 
 ## Modifier keys
 
@@ -566,7 +566,7 @@ The poller raises an event when at least one of these is true:
 
 - a button changed state
 - the pointer moved and movement tracking is enabled
-- the wheel produced a nonzero changed delta
+- the wheel produced a nonzero accumulated delta, even when it matches the last one
 - any button remains held
 
 This supports clicks, drags, hover tracking, and continuous held-button behavior through one payload.
@@ -586,7 +586,7 @@ Set `trackMouseMovement: false` when hover or free pointer movement is not neede
 
 ## Coordinates
 
-Mouse positions are client or render-surface coordinates supplied by the platform adapter.
+The built-in render-surface adapters report logical backbuffer coordinates. The examples below use a desktop host. In Blazor use `RenderSurfaceHost` in place of `RenderSurface.Host`.
 
 For world interaction, convert through a `View`:
 
@@ -642,7 +642,7 @@ Concrete managers include:
 
 Assigning a manager through `Engine.Input.GamepadManager` performs one initial discovery/state refresh and initializes `GamepadEventPoller` against its adapter collection.
 
-The legacy combined `Update()` member remains as a compatibility path for older custom managers. New manager implementations should implement the split operations.
+Implement both split operations in new managers. The interface also requires the obsolete `Update()` method. Older managers can inherit a no-op `UpdateConnections()` and the default `Poll()` that calls `Update()`.
 
 ## Gamepad adapter
 
@@ -703,7 +703,7 @@ This is useful for:
 - held acceleration
 - repeated inventory scrolling
 
-For a one-shot action, guard it in game code or use a sufficiently deliberate binding strategy.
+For one action per press, compare successive `PressedButtons` samples. The [[Gamepad Input Quick Start]] shows how to reset the previous state after release.
 
 ## Analog state is polled directly
 
@@ -713,12 +713,14 @@ Sticks and triggers are continuous state rather than discrete button events.
 var stick = adapter.LeftStick?
     .WithDeadzone(0.20f);
 
-if (stick is { } left && left.IsEngaged())
-{
-    player.Movement.SetVelocity(
-        new Vector2(left.X, -left.Y));
-}
+var velocity = stick is { } left
+    ? new Vector2(left.X, -left.Y)
+    : Vector2.Zero;
+
+player.Movement.SetVelocity(velocity);
 ```
+
+This example assumes a stick with positive Y pointing up and an integrated movement controller. Setting zero velocity when the stick returns to center stops the player.
 
 `GamepadStickState` provides:
 
@@ -842,15 +844,13 @@ During movement throttling, `TouchEventPoller.ActiveTouches` reflects the poller
 
 ## Pause semantics
 
-Pausing or stopping touch input creates a new logical contact boundary.
-
-The poller:
+On a poll while paused or stopped, the poller performs three operations.
 
 - drains transient queues
 - clears active-contact state
 - resets gesture recognizers
 
-That prevents a contact that began before a modal pause from unexpectedly completing a gesture after input resumes.
+`StopMonitoringTouch()` also clears active state immediately. If you toggle `IsPaused` on and off between polls, the poller never observes the pause.
 
 ---
 
@@ -954,7 +954,7 @@ Interpretation:
 | `TotalScale > 1` | Gesture is larger than its starting distance |
 | `TotalScale < 1` | Gesture is smaller than its starting distance |
 
-When a third contact appears, two-contact pinch updates pause and the baseline is safely re-established when exactly two contacts remain.
+A third contact ends the current pinch. When the contact count returns to two, a new pinch begins with a fresh baseline.
 
 ---
 
@@ -1059,8 +1059,8 @@ Typical hooks are:
 ```csharp
 OnKeyboardAdapterInitialized()
 OnMouseAdapterInitialized()
-OnGamepadManagerInitialized()   // WinForms
-OnConfigureGamepads()           // Avalonia / Blazor
+OnGamepadManagerInitialized()   // WinForms and Avalonia GPU
+OnConfigureGamepads()           // Avalonia bitmap and Blazor
 OnTouchAdapterInitialized()
 ```
 
@@ -1070,6 +1070,8 @@ Use these hooks to:
 - register keys or buttons
 - tune recognizers
 - start or reconfigure monitoring
+
+Only the WinForms hosts set up a gamepad manager by default. The Avalonia GPU hook still runs even if no manager has been selected. The built-in hosts also call `InitializeWidgetInput` at the end of input setup, which replaces the mouse configuration. Apply custom mouse settings after that step.
 
 Use `UnhookEvents()` to detach custom handlers.
 
@@ -1090,7 +1092,7 @@ protected override void UnhookEvents()
 }
 ```
 
-`GameHostBase.Dispose()` invokes `UnhookEvents()` before stopping and disposing the engine.
+During normal shutdown, `GameHostBase.Dispose()` stops the engine and waits for the loop to finish, calls `OnDisposing()`, disposes the widget router, calls `UnhookEvents()`, then disposes the engine.
 
 ---
 
@@ -1106,7 +1108,8 @@ The adapters record state in forms that can be safely consumed by the engine thr
 - snapshot collections
 - concurrent queues for touch transitions
 - accumulated wheel values
-- immutable event payloads
+
+Copy values you need to retain across polls. For example, `MouseEventArgs.ButtonStates` is a read-only view of the poller's live dictionary, and a gamepad adapter refreshes its pressed-button collection in place.
 
 The pollers are called from the engine cycle and raise game-facing input events there.
 
@@ -1247,7 +1250,7 @@ Use stop/unregister when a binding is no longer part of the active game mode.
 - mouse
 - touch
 
-The host initializes it after input adapters are available.
+The built-in hosts initialize it after input adapters are available. Call `Show()` on a top-level widget to register it. The router accepts keyboard events only when `KeyConfig.Key` parses as an integer, so leave `displayName` unset for widget keys. See [[Widgets Overview]] for a working registration example.
 
 The router adds widget-specific concerns:
 
@@ -1271,7 +1274,7 @@ The key design question is ownership:
 
 > Decide whether the widget, the world, or a game-level controller owns a particular gesture.
 
-Avoid letting two consumers independently execute the same action unless that overlap is intentional.
+For a single gameplay action shared by mouse and touch, subscribe to `WidgetInputRouter.UnhandledPrimaryAction`. It fires on a left press or recognized single-finger tap in a view when no widget claimed the action. Raw poller subscriptions still receive input independently.
 
 ---
 
@@ -1325,7 +1328,7 @@ Gondwana does not force one action-binding architecture because the right model 
 
 ## Forgetting to initialize the platform adapter
 
-A poller property is `null` until its adapter has been initialized.
+Check the keyboard, mouse and touch pollers for `null`. The gamepad poller can exist without a manager, so check `Engine.Input.GamepadManager` and its connected adapters separately.
 
 Use the platform host hooks or explicit extension methods.
 
@@ -1337,7 +1340,7 @@ Mouse and touch need an active configuration.
 
 Gamepad requires per-controller, per-button registration.
 
-## Omitting the keyboard display name
+## Choosing the wrong keyboard identity
 
 This:
 
@@ -1347,7 +1350,7 @@ keyboard.StartMonitoringKey((int)Keys.A);
 
 uses the numeric key code converted to a string as the event's key identity.
 
-This is easier to consume:
+Use the numeric identity for widgets. A game handler that compares names such as `nameof(Keys.A)` needs the corresponding display name.
 
 ```csharp
 keyboard.StartMonitoringKey(
@@ -1359,7 +1362,7 @@ keyboard.StartMonitoringKey(
 
 It can repeat while held.
 
-Use throttling or game-level edge tracking for one-shot actions.
+Throttling slows repeats. For a single action per press, detect the transition from released to pressed in your game code.
 
 ## Assuming gamepad button names are universal
 
@@ -1404,10 +1407,10 @@ Check:
 
 ## The key name is a number
 
-Supply `displayName`:
+Keep that default for widget input. For a game-only binding, supply `displayName`.
 
 ```csharp
-StartMonitoringKey(
+keyboard.StartMonitoringKey(
     (int)Keys.A,
     nameof(Keys.A));
 ```
@@ -1468,7 +1471,7 @@ Do this only when duplicate mouse and touch input is not a problem.
 
 ## Tap also becomes swipe
 
-Tune the competing thresholds:
+The built-in tap recognizer suppresses a tap that qualifies as a swipe. Check for a second subscription to raw touch events or a separately created recognizer. To change how contacts are classified, tune the competing thresholds.
 
 ```csharp
 touch.TapRecognizer.MaxTapMovementPixels = 15;

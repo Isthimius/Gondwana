@@ -25,10 +25,10 @@ Backend implementations plug into that model through:
 - `IAudioPlaybackHandle` — implements playback operations for one resource
 - `AudioPlaybackState` — backend-neutral `Stopped`, `Playing`, and `Paused` state
 
-Game code normally works with `AudioResourceManager` and `AudioResource`, not the backend interfaces directly.
+After configuring a backend, use `AudioResourceManager` to load a track and control it through the returned `AudioResource`. This example uses a local file on Windows.
 
 ```csharp
-var music = Engine.Managers.AudioResources.LoadFromFile(
+var music = Engine.Instance.Managers.AudioResources.LoadFromFile(
     "theme",
     "assets/theme.ogg");
 
@@ -50,12 +50,17 @@ An audio backend must be configured before loading audio.
 ### Windows / NAudio
 
 ```csharp
+using Gondwana;
+
 Engine.Instance.UseNAudio();
 ```
 
 WinForms hosting configures the NAudio backend through its platform setup. Existing direct WinForms code may continue to use:
 
 ```csharp
+using Gondwana;
+using Gondwana.WinForms;
+
 Engine.Instance.InitializeWinFormsAudioFormats();
 ```
 
@@ -70,7 +75,7 @@ Engine.Instance.UseBrowserAudio();
 Browser audio is then available through the normal manager:
 
 ```csharp
-var music = Engine.Managers.AudioResources.LoadFromUri(
+var music = Engine.Instance.Managers.AudioResources.LoadFromUri(
     "theme",
     "assets/theme.mp3");
 ```
@@ -134,17 +139,18 @@ The source forms supported by a backend can differ even though playback controls
 
 ### Files and streams
 
-Desktop backends such as NAudio support file and stream loading:
+For a loose file on Windows, use NAudio with a local path.
 
 ```csharp
-var sound = Engine.Managers.AudioResources.LoadFromFile(
+var sound = Engine.Instance.Managers.AudioResources.LoadFromFile(
     "laser",
     "assets/laser.wav");
 ```
 
+Both NAudio and Browser Audio accept a readable stream. For example, given a stream named `stream` containing MP3 bytes, pass the format hint along with the stream.
+
 ```csharp
-using var stream = File.OpenRead("assets/theme.mp3");
-var music = Engine.Managers.AudioResources.LoadFromStream(
+var music = Engine.Instance.Managers.AudioResources.LoadFromStream(
     "theme",
     stream,
     ".mp3");
@@ -152,14 +158,20 @@ var music = Engine.Managers.AudioResources.LoadFromStream(
 
 ### Engine asset files
 
-Audio entries in an `AssetsFile` can be loaded through `LoadFromEngineAssetsFile` when the configured backend supports byte/stream sources.
+With NAudio or Browser Audio configured, use an open `AssetsFile` to load raw `AssetTypes.Audio` entries. The manager uses each entry name as its key and skips keys it already has.
+
+```csharp
+var clips = Engine.Instance.Managers.AudioResources.LoadFromEngineAssetsFile(assetsFile);
+```
+
+For authored keys and playback settings, load the [[GSND definition|GSND-Files]] instead. The [Maze Chase content loader](https://github.com/Isthimius/Gondwana/blob/master/Demos/MazeChase.Shared/Content/MazeContent.cs) registers a streamed archive with a source path, reads `sound.gsnd` and materializes its resources through `Engine.Instance.Serializers.Audio`.
 
 ### URIs
 
 URI-capable backends such as Browser Audio use:
 
 ```csharp
-var music = Engine.Managers.AudioResources.LoadFromUri(
+var music = Engine.Instance.Managers.AudioResources.LoadFromUri(
     "theme",
     "assets/theme.mp3");
 ```
@@ -173,9 +185,9 @@ Browser-relative paths are resolved by the browser application.
 Loaded resources are keyed by name.
 
 ```csharp
-var audio = Engine.Managers.AudioResources;
+var audio = Engine.Instance.Managers.AudioResources;
 
-if (audio.TryGet("theme", out var theme))
+if (audio.TryGet("theme", out var theme) && theme is not null)
     theme.Play();
 
 audio.Unload("theme");
@@ -215,7 +227,9 @@ Both supplied backends raise completion for natural, non-looping playback. Brows
 
 The core package intentionally does not silently choose an audio backend. Loading audio without one configured throws an actionable exception.
 
-This keeps platform selection explicit and prevents the core engine from acquiring a hidden dependency on a specific desktop or browser implementation.
+Check `Engine.Instance.Managers.AudioResources.IsBackendConfigured` before loading optional audio. To change backends, unload all resources first. The manager rejects replacement while tracks remain loaded.
+
+Avalonia hosts choose their own backend. For example, the [Maze Chase Avalonia host](https://github.com/Isthimius/Gondwana/blob/master/Demos/MazeChase.Avalonia/MazeHost.cs) registers a [demo-specific SDL audio implementation](https://github.com/Isthimius/Gondwana/blob/master/Demos/MazeChase.Shared/Host/SdlAudio.cs) when available. The `Gondwana.Input.SDL2` package handles controllers and provides no audio backend.
 
 See also:
 

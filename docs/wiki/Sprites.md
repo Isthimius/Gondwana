@@ -318,7 +318,7 @@ The frame supplies:
 sprite.RenderSize = sprite.CurrentFrame.TileSize; // natural size
 ```
 
-For the full source-image model, regions, margins, padding, overhang, provenance, and `.gts` persistence, see [[Tilesheets]] and [[.gts Files]].
+For the full source-image model, regions, margins, padding, overhang, provenance, and `.gts` persistence, see [[Tilesheets]] and [[.gts Files|GTS-Files]].
 
 ---
 
@@ -362,7 +362,7 @@ var walkCycle = new Cycle(
 player.TileAnimator.StartAnimation("player.walk");
 ```
 
-`throttleTime` is the number of seconds between frame transitions.
+`throttleTime` supplies the default duration in seconds. A frame’s `DurationSeconds` override takes precedence.
 
 The available sequence patterns are:
 
@@ -473,7 +473,7 @@ The controller evaluates movement modes in this order:
 2. scripted movement
 3. integrated velocity and acceleration
 
-Only one mode owns a given movement update. See [[MovementController]] for the complete API and mode interactions.
+Only one mode owns a given movement update. See [[Movement and Controllers]] for the complete API and mode interactions.
 
 ### Sprite movement events
 
@@ -857,6 +857,7 @@ The main sprite-related events are:
 | `SpriteManager.SpriteCreated` | A sprite is created or cloned |
 | `Sprite.SpriteMoved` | `SetPosition` changes the grid position |
 | `Sprite.Disposing` | Deferred disposal is swept by the manager |
+| `Sprite.StateChanged` | The sprite accepts a different logical state, before transition clips play |
 | `Animator.Started` | Animation playback begins |
 | `Animator.Cycled` | The animator advances a frame |
 | `Animator.Stopped` | Animation playback stops |
@@ -1044,11 +1045,11 @@ If you remember only one distinction, remember this one:
 ## Where to read next
 
 - [[Tilesheets]] — source images, regions, frames, sizing, margins, and overhang
-- [[.gts Files]] — serializing tilesheet layout and provenance
+- [[.gts Files|GTS-Files]] — serializing tilesheet layout and provenance
 - [[Tile Animation]] — the shared `Tile` animation model for sprites and fixed grid tiles
 - [[Coordinate Spaces]] — grid, world, screen, and projection spaces
 - [[Using Views and Cameras]] — cameras, viewports, zoom, and screen projection
-- [[MovementController]] — follow, scripted, and integrated movement
+- [[Movement and Controllers]] — follow, scripted, and integrated movement
 - [[DirectDrawing]] — engine-managed visuals that are not sprites or layer tiles
 - [[Rendering Order and Z-Order]] — layer, drawable, view, and overlay ordering
 - [[Dirty Regions and Refresh Queues]] — bitmap dirty-region invalidation

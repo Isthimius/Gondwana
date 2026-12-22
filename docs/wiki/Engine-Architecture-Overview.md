@@ -3,7 +3,7 @@ A recommended reading order for getting up to speed on the Gondwana engine codeb
 For audio, start with [[Audio]] and `Gondwana/Audio`: the core owns
 `AudioResourceManager`, `AudioResource`, and backend-neutral playback contracts.
 `Gondwana.Audio.NAudio` supplies Windows playback and reader registration;
-`Gondwana.Audio.Browser` supplies browser URI playback through the same model.
+`Gondwana.Audio.Browser` supports URI and in-memory playback, including media loaded from a GAF.
 `Gondwana.Audio.Midi` extends the Windows NAudio backend. Core has no NAudio dependency.
 
 ---
@@ -20,19 +20,19 @@ The engine orchestrates work through manager and serializer facades. Their subsy
 
 ## ⚡ Optional: Automated Dev Setup (Windows / PowerShell)
 
-If you're on Windows and want to get everything installed in one shot, run the [setup script](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/Setup-Gondwana-Dev.ps1) from anywhere inside the cloned repository:
+If you're on Windows and want to get everything installed in one shot, run the [setup script](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/Setup-Gondwana-Dev.ps1) from the root of the cloned repository:
 
 ```powershell
 # Gondwana 2.7.0 setup verifies/installs the required .NET 10 SDK,
 # restores/builds the solution, installs CLI/templates, and checks optional
-# WASM tooling and native dependencies (SDL2, LibVLC).
+# WASM tooling and SDL2. It also explains app-local LibVLC deployment.
 .\Tooling\scripts\Setup-Gondwana-Dev.ps1
 
-# Core-only — skips the WASM workload, SDL2, and LibVLC checks
+# Core-only — skip WASM, SDL2, LibVLC guidance, git-cliff and butler
 .\Tooling\scripts\Setup-Gondwana-Dev.ps1 -SkipOptional
 ```
 
-The script is idempotent — safe to re-run at any time. It ends with `gondwana doctor` to confirm your environment is healthy.
+The script is idempotent — safe to re-run at any time. It finishes with `gondwana doctor` when the command is available.
 
 For optional contributor-side C# formatting, run `./Tooling/scripts/Format-Code.ps1 -All` or select individual files with `-Files`. This uses JetBrains CleanupCode and installs it on demand rather than as part of developer setup. See [Tooling Scripts](Tooling-Scripts#format-codeps1).
 
@@ -71,7 +71,7 @@ A thorough explanation of the engine lifecycle is available at [[Gondwana Engine
 
 ## 3. Read a Real Demo End-to-End
 
-**`Demos/Spot.WinForms/Hosts/SpotGameHost.cs`** + **`Demos/Spot.WinForms/GameWindow.cs`** — This is the most complete working game in the repo. Read the `SpotGameHost` partials to see how a real game wires up assets, scene layers, tilesheets, sprites, audio, input, widgets, and particle systems. The host subclasses `WinFormsGpuGameHost`, so you also see the Windows GPU adapter in practice.
+**`Demos/Spot.WinForms/Hosts/SpotGameHost.cs`** + **`Demos/Spot.WinForms/GameWindow.cs`** — Read the `SpotGameHost` partials and `Demos/Spot.Shared/` to see how a real game wires up assets, scene layers, tilesheets, sprites, audio, input, widgets, and particle systems. The host subclasses `WinFormsGpuGameHost`, so you also see the Windows GPU adapter in practice.
 
 ## 4. Understand the Core Engine Loop
 
@@ -79,7 +79,7 @@ A thorough explanation of the engine lifecycle is available at [[Gondwana Engine
 
 > **Concurrency note:** `Engine.Start` runs the main loop (`Cycle` / `DoForegroundTasks`) on a background `Task`, not the UI thread.
 
-## 5. Understand the Rendering Model (3 files, in order)
+## 5. Understand the Rendering Model
 
 1. **`Gondwana/Rendering/RefreshQueue.cs`** — The bitmap rendering path's dirty-region tracking. Scene changes can enqueue world-pixel rectangles here; GPU backbuffers instead redraw the full view.
 
@@ -112,11 +112,12 @@ GameHostBase
   └─ Engine (singleton, loop)
        ├─ Scene
        │    └─ SceneLayer (grid + parallax + RefreshQueue)
-       │         └─ SceneLayerTile → Sprite → Tilesheet frame
-       ├─ ViewManager
+       │         ├─ SceneLayerTile → Frame
+       │         └─ Sprite → Frame
+       ├─ RenderSurfaceHost → ViewManager
        │    └─ View (Camera + Viewport)  ← world↔screen math lives here
        ├─ DirectDrawingManager           ← HUD/overlays (not in scene grid)
-       ├─ Input (Keyboard / Mouse / Gamepad)
+       ├─ Input (Keyboard / Mouse / Gamepad / Touch)
        └─ Timers / Collisions / Animations
 ```
 
@@ -129,8 +130,9 @@ GameHostBase
 
 ### Native serialization access
 
-`Engine.Instance.Serializers` exposes the five stateless native definition serializer
-singletons. Managers own live resources; serializers convert and persist definitions.
+`Engine.Instance.Serializers` exposes six definition serializers through `Tilesheets`,
+`Animations`, `Scenes`, `Sprites`, `Audio` and `Video`. Core reads and writes GVID clip
+metadata. Desktop playback uses the optional `Gondwana.Video` package. Managers own live resources.
 Independent authoring tools use each serializer's `.Instance` without initializing Engine.
 See [[Native Content Serialization]] for runtime and authoring examples.
 
@@ -149,6 +151,12 @@ managers retain their identities. Managers remain process-wide, not per-Engine r
 | Registered archives | `Managers.Assets` | `AssetManager.Instance` |
 | Timers and global pause | `Managers.Timers` | `TimerManager.Instance` |
 | Render hosts | `Managers.RenderSurfaces` | `RenderSurfaceHostRegistry.Instance` |
+| Audio resources | `Managers.AudioResources` | `AudioResourceManager.Instance` |
+| Direct drawings | `Managers.DirectDrawings` | `DirectDrawingManager.Instance` |
+| Fonts | `Managers.Fonts` | `FontManager.Instance` |
+| Sprite templates and instances | `Managers.Sprites` | `SpriteManager.Instance` |
+| Tilesheets | `Managers.Tilesheets` | `TilesheetRegistry.Instance` |
+| SVG resources | `Managers.SvgResources` | `SvgResourceManager.Instance` |
 
 Runtime objects retain individual state, behavior and disposal. Scene-local layers and
 collision registries stay scene-owned. Serializers own definition conversion, persistence,

@@ -91,6 +91,7 @@ The image pixels are normally stored somewhere else. A `.gts` file points to a l
 - [Saving runtime tilesheets](#saving-runtime-tilesheets)
 - [Bitmap and stream-backed tilesheets](#bitmap-and-stream-backed-tilesheets)
 - [Collision inheritance](#collision-inheritance)
+- [Inter-tile spacing and trailing margins](#inter-tile-spacing-and-trailing-margins)
 - [Common mistakes](#common-mistakes)
 
 ## The serialization model
@@ -130,7 +131,7 @@ Each `TilesheetRegionDefinition` stores:
 - `TilePadding`
 - `RegionMargin`
 - `Overhang`
-- the region-default `CollisionAdjust`
+- the region defaults for `CollisionAdjust` and `CollisionType`
 - zero-based frame coordinates and optional frame collision overrides
 
 For an explanation of the geometry properties, see **[[Tilesheets]]**.
@@ -358,12 +359,11 @@ The GTS entry must be stored with `AssetTypes.TilesheetDefinition`. The logical 
 
 The serializer follows these rules:
 
-- `Load(filePath)` stamps `LooseDefinitionFile` when the JSON currently has `Source.None`.
-- Loading a definition entry through `LoadFromDefinitionAsset` stamps `PackedDefinitionFile` with the `.gaf` path and entry name.
+- Loading a loose file uses its actual path, overriding stale saved paths. A `Generated` marker is preserved, while the load stamp still records the real path.
+- Loading a typed GTS entry uses the archive’s `SourcePath` and entry name. An anonymous archive has no persistent path, so the source kind is `None`.
 - `FromTilesheet(...)` creates a definition marked `Generated`.
 - `Load(Stream)` cannot infer a physical origin, so it preserves the serialized source and otherwise leaves it as `None`.
-- Saving a `TilesheetDefinition` whose source is `None` writes a loose-file source into the saved clone without mutating the caller's in-memory object.
-- An already-explicit source is preserved when saving a definition.
+- `Save`, `SaveAll`, `SaveDocument` and `ToDocumentJson` omit redundant physical `Source` paths. They retain the `Generated` marker. A raw `ToJson(definition)` can still include source metadata.
 
 This makes provenance useful to editors and tooling: they can distinguish “loaded from here” from “created in memory,” even when both definitions reference the same image.
 
@@ -383,18 +383,9 @@ TilesheetDefinitionSerializer.Instance.Save(
 
 For a file-backed tilesheet, this writes the definition and normally records the image path relative to the destination `.gts` file. It does not copy or duplicate the existing source image.
 
-For an `AssetsFile`-backed tilesheet, the definition records the assets-file path and image entry name.
+For an image in a named `AssetsFile`, the definition records the archive path and image entry name. If the archive has no `SourcePath`, the runtime save writes a companion PNG instead.
 
-Path behavior is controlled by the optional argument:
-
-```csharp
-TilesheetDefinitionSerializer.Instance.Save(
-    "Content/Tilesheets/terrain.gts",
-    terrain,
-    makePathsRelative: false);
-```
-
-`makePathsRelative` defaults to `true` for `Save(filePath, tilesheet)`. Stored path separators are normalized to `/`, which keeps generated JSON stable across Windows and Unix-like systems.
+`Save(filePath, tilesheet)` defaults to `makePathsRelative: true` when capturing the runtime sheet. Even with `false`, the document writer rebases absolute image and archive paths against the destination directory where possible. To inspect a captured path before the document is written, use `FromTilesheet`.
 
 ### Definition and JSON conversion
 
@@ -479,7 +470,9 @@ public CollisionAdjust? CollisionAdjust { get; set; }
 | `CollisionAdjust` absent | Inherit `TilesheetRegionDefinition.CollisionAdjust`. |
 | `CollisionAdjust` present | Create an explicit frame override. |
 
-The runtime serializer writes every valid frame coordinate. Inherited frames omit the nullable adjustment; overridden frames include it. Therefore, changing the region default after loading updates only inheriting frames.
+The runtime serializer writes every valid frame coordinate. Inherited frames omit the nullable adjustment; overridden frames include it. Changing the region default after loading updates only inheriting frames.
+
+`CollisionType` follows the same rule independently. An omitted frame type inherits the region’s type. An explicit `TileCollisionType.None` disables collision for that frame, even when the region is blocking. See [per-frame overrides](Tilesheets#per-frame-collision-overrides).
 
 Older `.gts` files without `Frames` or collision metadata remain valid. Missing collections are treated as empty, and missing collision values use their zero-value defaults.
 
@@ -495,7 +488,7 @@ Older `.gts` files without `Frames` or collision metadata remain valid. Missing 
 | A frame stops following region collision changes | Its GTS frame entry contains an explicit `CollisionAdjust`; clear the runtime override before saving if inheritance is intended. |
 | Moving a loose `.gts` breaks its image path | Move its relative loose image with it, or update the image reference. |
 | The runtime name differs from the packed entry name | Expected: `TilesheetDefinition.Name` is the logical name; the asset entry is only storage addressing. |
-| Paths look different on Windows after serialization | Generated GTS paths deliberately use `/` for cross-platform stability. |
+| Paths look different on Windows after serialization | Runtime capture normalizes separators to `/`. Document rebasing can produce platform-specific separators. |
 
 ## In short
 
@@ -508,6 +501,7 @@ Older `.gts` files without `Frames` or collision metadata remain valid. Missing 
 7. Load through `TilesheetRegistry` when you want a registered runtime tilesheet; load through `TilesheetDefinitionSerializer` when a tool only needs the definition.
 
 That is the complete practical model: the `.gts` says what the tilesheet is, provenance says where that definition came from, and the image reference says where its pixels live.
+
 ## Inter-tile spacing and trailing margins
 
 Use `TilePadding.Right` and `TilePadding.Bottom` for spacing between atlas cells,

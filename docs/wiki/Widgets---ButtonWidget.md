@@ -21,9 +21,11 @@ startButton.Clicked += () =>
 {
     StartGame();
 };
+
+startButton.Show();
 ```
 
-The button can receive focus and can be activated with the primary pointer button, **Enter**, or **Space**.
+Call `Show()` after the host starts its widget router so clicks reach the button. A focused button also responds to **Enter** and **Space** (virtual-key codes 13 and 32). Register those keys with the keyboard poller as described in [[Widgets Overview]].
 
 ## Styling
 
@@ -61,6 +63,8 @@ var worldButton = new ButtonWidget(
     sceneLayer,
     new Rectangle(200, 120, 140, 36),
     "Open");
+
+worldButton.Show();
 ```
 
 Use the **View** form for normal screen-space UI. Use the **SceneLayer** form when the control should live in world coordinates and move with that layer.

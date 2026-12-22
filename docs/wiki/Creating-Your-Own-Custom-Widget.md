@@ -73,7 +73,7 @@ using System.Drawing;
 using System.Numerics;
 ```
 
-Your application must also initialize widget input for its render-surface host. The official Gondwana hosting adapters normally handle this integration. Calling `Show()` registers the widget with the input router attached to that host.
+Your application must also initialize widget input for its render-surface host. The official Gondwana hosting adapters normally handle this integration. Calling `Show()` registers the widget with the input router attached to that host. For keyboard input, call `StartMonitoringKey` without a display name so the router receives a numeric key code. The counter below expects Enter and Space as virtual-key codes 13 and 32. See [[Widgets Overview]] for setup.
 
 ---
 
@@ -666,13 +666,15 @@ protected override void OnFocusLost()
 }
 ```
 
-The dispatch sequence is:
+Keyboard input, focus changes and pointer enter, leave, down, move and up events follow this sequence.
 
 ```text
 Process... hook
 On... hook
 Public event
 ```
+
+Clicks first pass through `ShouldDispatchPointerClick`. If accepted, they go to `OnPointerClick` and then `PointerClick`. Wheel input goes directly to `OnMouseWheel` and then `MouseWheel`.
 
 The `Process...` hooks exist for reusable base-class behavior. Application and custom-widget behavior should normally be implemented in the `On...` hooks.
 
@@ -698,6 +700,7 @@ protected override void OnPointerClick(
 ```text
 View
 ScreenPositionPx
+WrappedOffsetWorldPx
 Button
 ClickCount
 DeltaPx
@@ -847,7 +850,7 @@ public sealed class ToolbarWidget : ContainerWidget
             bounds.Location,
             "toolbar")
     {
-        SaveButton = AddChild(
+        SaveButton = Add(
             new ButtonWidget(
                 renderSurfaceHost,
                 view,
@@ -862,7 +865,7 @@ public sealed class ToolbarWidget : ContainerWidget
                 8,
                 8));
 
-        CancelButton = AddChild(
+        CancelButton = Add(
             new ButtonWidget(
                 renderSurfaceHost,
                 view,
@@ -890,9 +893,7 @@ public sealed class ToolbarWidget : ContainerWidget
 }
 ```
 
-Use `AddChild(...)`, rather than calling the inherited `Add(...)` directly, for widget children. `AddChild(...)` installs the container-specific lifecycle and keyboard-bubbling behavior.
-
-Use the inherited `Add(...)` for non-widget direct-drawing children.
+In a `ContainerWidget` subclass, the protected `Add(widget, localOffsetPx)` overload returns the child. The public `Add(child)` overload preserves the current offset and returns the composite. Both paths connect widget children to the container lifecycle and bubble unhandled keyboard events to the parent.
 
 ---
 
@@ -1077,7 +1078,7 @@ For container widgets, children are activated after their parent so interactive 
 
 ## Ownership and Disposal
 
-A widget owns children added through `Add(...)` or `AddChild(...)`.
+A widget owns children added through `Add(...)` until they are detached.
 
 Dispose the top-level widget when it is no longer needed:
 
@@ -1137,17 +1138,13 @@ A child may have only one composite parent.
 
 Remove it from the old parent before reparenting it.
 
-### Using `Add(...)` for child widgets in a container
+### Confusing absolute positions and local offsets
 
-Use:
+Inside a container subclass, use `Add(childWidget)` when the child is already positioned. Use the two-argument overload when the position is relative to the container anchor.
 
 ```csharp
-AddChild(
-    childWidget,
-    localOffset);
+Add(childWidget, new Vector2(8, 12));
 ```
-
-This ensures lifecycle propagation and keyboard bubbling are configured.
 
 ### Enabling focus but not keyboard input
 
@@ -1160,7 +1157,7 @@ IsKeyboardInputEnabled = true;
 
 ### Confusing `Activate()` with Z-order
 
-`Activate()` changes input priority. It does not automatically change visual Z-order.
+`WidgetBase.Activate()` changes input priority. A subclass can also adjust drawing order. For example, [[DialogBox|Widgets---DialogBox]] raises its entire visual tree when activated.
 
 ### Consuming input without setting `Handled`
 
@@ -1194,7 +1191,7 @@ Before considering a custom widget complete, verify that:
 - [ ] Consumed events set `Handled`.
 - [ ] `Show()` is called before interaction is expected.
 - [ ] `Activate()` is used when the widget should lead overlapping input.
-- [ ] Child widgets are attached through `AddChild(...)`.
+- [ ] Child widgets are attached through `Add(...)`.
 - [ ] Disposal occurs at the top-level ownership boundary.
 - [ ] View and scene-layer constructors are both provided when the widget should support both coordinate spaces.
 

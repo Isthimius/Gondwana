@@ -11,6 +11,7 @@ The most important thing to understand is that Gondwana loads configuration **du
 - [The three configuration pieces](#the-three-configuration-pieces)
 - [Loading configuration](#loading-configuration)
 - [The JSON file](#the-json-file)
+- [Platform-specific configuration stores](#platform-specific-configuration-stores)
 - [Initialization order](#initialization-order)
 - [Using `GameHostBase`](#using-gamehostbase)
 - [Using `Engine` directly](#using-engine-directly)
@@ -75,6 +76,11 @@ The outer JSON property must be named `EngineConfig`, because that is the sectio
 ```json
 {
   "EngineConfig": {
+    "RenderScale": 1.0,
+    "RenderScalingFilter": "Linear",
+    "TimerDrivenSimulationRate": 120,
+    "MaxTimerDrivenSimulationSteps": 8,
+    "StartInitializationWaitTimeout": 30.0,
     "TargetFPS": 60,
     "VSync": true,
     "MsaaSampleCount": 1,
@@ -201,15 +207,23 @@ engine.Start();
 
 | Setting | Default | Behavior |
 | --- | ---: | --- |
+| `RenderScale` | `1.0` | Sets logical resolution from the adapter size. Use a finite positive scale. Values above one enable supersampling. |
+| `RenderScalingFilter` | `Linear` | Filters the finished backbuffer during presentation. Choose `NearestNeighbor` for unfiltered pixels. |
 | `TargetFPS` | `60` | Limits foreground rendering. `0` means no upper limit. Negative values are clamped to `0`. |
-| `VSync` | `true` | Enables vertical synchronization on GPU backbuffers. CPU bitmap backbuffers ignore it. |
+| `VSync` | `true` | Requests vertical synchronization on the WinForms GL control. |
 | `MsaaSampleCount` | `1` | Selects GPU multisample anti-aliasing. `1` disables MSAA; values below `1` are clamped to `1`. |
 
 `TargetFPS` affects both rendering paths. The engine loop reads it when deciding whether foreground rendering is due, and its setter also updates registered `GpuBackbuffer` instances.
 
-`VSync` is GPU-only. Changes are propagated to registered GPU backbuffers and applied lazily during a later paint callback.
+The engine propagates `VSync` to registered GPU backbuffers. WinForms applies it during GL paint. Avalonia delegates timing to its compositor and WebGL follows browser scheduling. Bitmap surfaces ignore this setting.
 
 `MsaaSampleCount` is also GPU-only. Changing it updates the requested value and schedules the active GPU render target for recreation on the next owning GL/WebGL callback. No resize is required. Unsupported sample counts fall back to `1`; `GpuBackbuffer.ActualMsaaSampleCount` reports the sample count used by the active surface.
+
+### Simulation and startup
+
+Timer-driven hosts such as Blazor can run several simulation updates in one render callback. With the defaults, `TimerDrivenSimulationRate` sets a 120 Hz simulation and `MaxTimerDrivenSimulationSteps` limits catch-up to eight updates per tick. Both settings have a minimum of one. A delayed tick discards excess accumulated time. Desktop background cycles use elapsed time.
+
+`StartInitializationWaitTimeout` defaults to 30 seconds. It limits the wait in `Engine.Start` when another thread is already initializing the engine. See [Configuration Settings](Configuration-Settings#simulation-and-startup) for bounds and timing.
 
 ### Performance sampling
 
@@ -399,8 +413,11 @@ Some configuration properties are read continuously or propagate changes. Others
 
 | Setting group | Runtime behavior |
 | --- | --- |
+| `RenderScale`, `RenderScalingFilter` | A scale change requests a new logical resolution for each surface. A filter change invalidates presentation. |
+| Timer-driven settings | Read on subsequent `Tick()` calls. |
+| `StartInitializationWaitTimeout` | Used when entering the wait for initialization on another thread. |
 | `TargetFPS` | Takes effect without restarting and updates registered GPU backbuffers. |
-| `VSync` | Propagates to GPU backbuffers; applied on a later GPU paint. |
+| `VSync` | WinForms applies the request on a later GL paint. |
 | `MsaaSampleCount` | Stores and propagates the request; the GPU render target is recreated automatically on the next owning GL/WebGL callback. |
 | `SamplingTimeForCPS` | Legacy compatibility value read by the old CPS/FPS sampler; prefer `Engine.Profiler`. |
 | Gamepad refresh frequencies | Read continuously by the simulation/input scheduler; runtime changes affect the next due calculation. |
@@ -482,7 +499,7 @@ The current frame finishes on the existing surface. The next owning GL/WebGL cal
 
 ### A runtime change is gone after restarting
 
-Enable `autoSaveConfig` when initializing the engine or host, and dispose it cleanly. If autosave is intentionally disabled, save the intended value through an owned `EngineConfigurationFile` or another deliberate persistence path.
+Enable `autoSaveConfig` when initializing the engine or host, and dispose it cleanly. With autosave disabled, call `Engine.Instance.SaveConfiguration()` after initialization to save the current settings through the active store.
 
 ---
 

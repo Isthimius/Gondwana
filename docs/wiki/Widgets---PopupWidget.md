@@ -12,6 +12,7 @@ A popup can live in either view coordinates or scene-layer world coordinates.
 ```csharp
 using System.Drawing;
 using System.Numerics;
+using Gondwana.Widgets;
 using Gondwana.Widgets.Overlays;
 using SkiaSharp;
 

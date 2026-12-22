@@ -14,6 +14,7 @@ The standalone editors are not reduced copies of Gondwana Studio. Their reusable
 | GSND | `Gondwana.Tooling.Studio.Audio.WinForms` | Author portable sound definitions and source metadata. |
 | GSCN | `Gondwana.Tooling.Studio.Scenes.WinForms` | Author scenes, SceneLayers, sparse tile placements, GTS/GANI sources, and scene preview. |
 | GSPR | `Gondwana.Tooling.Studio.Sprites.WinForms` | Author reusable sprite templates with artwork and animation references. |
+| GVID | `Gondwana.Tooling.Studio.Plugin.Video` | Edit loose [video definitions](Native-Content-Serialization#video-definitions-gvid), select clips and preview playback. |
 
 Run a tool from the repository root with the normal `dotnet run --project ...` command. For example:
 
@@ -21,11 +22,17 @@ Run a tool from the repository root with the normal `dotnet run --project ...` c
 dotnet run --project Tooling/Studio/Gondwana.Tooling.Studio.Tilesheets.WinForms -c Release
 ```
 
-Replace the project name with the editor you want to run.
+For one of the six built-in Studio formats, replace the project name with the editor you want to run. The [Video Editor](Gondwana-Studio#video-editor) is also a standalone application. Its project lives under `Plugin/`.
+
+```console
+dotnet run --project Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.Video -c Release
+```
+
+The standalone Video window opens one loose GVID at a time and supports New, Open, Save, Save As, Undo and Redo. Pass a file path as its first application argument to open it on startup. Use Studio for workspace sessions and automatic media monitoring. The shared shell features below apply to the other six editors.
 
 ## About and third-party artwork
 
-Each of the six standalone editors exposes **Help → About** with the same
+Each standalone editor for a built-in format exposes **Help → About** with the same
 third-party artwork credits as Studio. Published tooling includes
 `THIRD-PARTY-NOTICES.md` and the Oxygen notice and license files.
 See the [repository notices](https://github.com/Isthimius/Gondwana/blob/master/THIRD-PARTY-NOTICES.md).
@@ -105,7 +112,7 @@ These preferences affect only UI layout. They do not alter native definitions or
 
 ## Navigation sizing
 
-All six standalone editors and Studio provide **View → Icon Size → Small / Medium / Large**.
+Studio and the standalone editors for its six built-in formats provide **View → Icon Size → Small / Medium / Large**.
 Small uses 16-pixel icons and 9-point text; Medium uses 32-pixel icons and 11-point
 text; Large uses 48-pixel icons and 13-point text. Icon dimensions and navigation
 row heights adapt to display DPI.
@@ -115,10 +122,10 @@ It preserves tree selection and expanded nodes. Editor canvases, property grids,
 editing grids/lists, toolbars, and document tabs retain their existing sizing.
 Trees without icons remain text-only.
 
-One per-user preference is shared by Studio and all six standalone editors.
-Studio's previous Working Directory choice is migrated automatically. Existing
-defaults remain until a preference is saved. Newly opened tools use that preference;
-already running tools pick up another tool's choice when activated or when opening
+Studio and the six standalone editors for built-in formats share `navigation-icon-size.txt` in the per-user Tooling directory.
+On current `master`, a missing or invalid preference leaves control defaults in effect. The 2.7.0 release could also import the former Studio setting.
+
+Newly opened tools read the shared preference. Running tools pick up another tool's choice when activated or when opening
 the Icon Size submenu. Resetting a docking layout does not reset this preference.
 
 ## Scene Viewer
@@ -141,7 +148,7 @@ The viewer:
 
 - validates and materializes the saved GSCN;
 - resolves authored GTS/GANI dependencies;
-- discovers applicable adjacent GSPR definitions according to the viewer's documented resolution rules;
+- resolves explicit GSPR template sources and searches neighboring GSPR files and GAF entries when no source is specified
 - uses the WinForms GPU host;
 - runs real animation playback and Gondwana rendering;
 - supports camera movement and zoom;
@@ -180,7 +187,7 @@ The content model is the same either way.
 
 ## Workspace sessions
 
-Each standalone authoring editor restores its own working directory, saved file
+The standalone editors for the six built-in formats restore their own working directory, saved file
 tabs, and active document. **File > Restore workspace on startup** controls this
 preference. Use **Start empty on next launch**, hold Shift while launching, or
 pass `--empty-workspace` for an empty startup. Missing or invalid files are skipped
@@ -190,7 +197,7 @@ shared save/close, privacy, and recovery behavior.
 
 ## External content changes
 
-All six standalone WinForms editors use the same source-version and filesystem
+The standalone editors for the six built-in formats use the same source-version and filesystem
 monitoring contracts as Studio. Watchers cover open documents and their explicit
 local dependencies, including references in unselected logical definitions and
 exact typed GAF entries. They do not recursively watch the workspace, and remote
@@ -227,8 +234,7 @@ and history. It does not adopt Studio's archive Save As behavior.
 
 Dependency preview refresh works while the primary document is dirty. It uses the
 existing format-specific preview loaders without replacing the document or its
-history. GSND refreshes its existing media validation; this feature does not add
-an audio playback engine. GAF container changes remain distinct from changes to a
+history. GSND refreshes media validation and the selected resource’s audio preview. GAF container changes remain distinct from changes to a
 specific typed dependency entry. An archive editor owns the whole GAF, so an
 external change anywhere in that primary archive requires reload/conflict handling.
 

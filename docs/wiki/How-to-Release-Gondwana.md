@@ -25,7 +25,7 @@ Never reuse a published version. Older Git tags, GitHub Releases, and NuGet pack
 - Confirm the **2:15 AM Eastern full CI run** has passed recently (or run `CI (master)` manually for comprehensive coverage).
 - Confirm the daily `package-binaries.yml` validation (or run it manually via Actions).
 - Verify release-specific behavior such as Blazor template/native asset packaging when relevant.
-- Install Git, .NET SDK, `nbgv` (`dotnet tool install -g nbgv`), and `git-cliff` (`winget install --id orhun.git-cliff`).
+- Install Git, the .NET 10 SDK selected by `global.json`, `nbgv` (`dotnet tool install -g nbgv`), and `git-cliff` (`winget install --id orhun.git-cliff`).
 - On `master`, inspect `nbgv get-version -v NuGetPackageVersion`; it must match the intended version exactly.
 
 ## 3. Preview and publish
@@ -45,7 +45,7 @@ Check the generated release notes and version tag. When correct:
 .\Tooling\scripts\release.ps1
 ```
 
-Type `DEPLOY` only after reviewing the preview. The script runs the core tests, regenerates changelogs, commits them, creates the version tag, and atomically pushes the release commit and tag. GitHub Actions then runs the **full CI suite on the tagged commit** (including Blazor NuGet/browser and all WinForms editor tests), validates release packages/binaries, and publishes only after those prerequisites pass.
+Type `DEPLOY` only after reviewing the preview. The script runs the core tests and checks for an existing tag before asking for confirmation. Preview warns about a duplicate tag. A real release stops. After confirmation the script regenerates the changelogs, commits any changes, creates the version tag and atomically pushes the branch and tag. GitHub Actions then runs the **full CI suite on the tagged commit** (including Blazor NuGet/browser and all WinForms editor tests), validates release packages/binaries, and publishes only after those prerequisites pass.
 
 ## 4. Verify publication
 
@@ -54,7 +54,7 @@ Inspect **Actions → Release**: preflight must succeed, then the reusable full-
 - **Alpha/beta/RC:** GitHub marks it as a prerelease; the latest stable Release stays unchanged. Stable `/api/` documentation is not republished.
 - **Stable:** GitHub marks it as a normal release and updates the immutable versioned API documentation and stable `/api/` redirect.
 
-For both stable and prerelease builds, verify that each generated project pins all Gondwana references to the exact template package version, including any suffix. The packaging job checks the archive with `Test-TemplatePackageReferences.ps1 -PackageDirectory ./nupkgs`. For the 2.7.0 release, link [the migration guide](Migrating-to-Gondwana-2.7.0) in the release notes so users of existing .NET 8 projects can find the recovery steps.
+For both stable and prerelease builds, verify that each generated project pins all Gondwana references to the exact template package version, including any suffix. The packaging job checks the archive with `Test-TemplatePackageReferences.ps1 -PackageDirectory ./nupkgs`. For games moving from .NET 8 to the 2.7 line, see [Migrating to Gondwana 2.7.0](Migrating-to-Gondwana-2.7.0).
 
 To install a prerelease explicitly (the `2.6.2-beta.1` version below is an example, not a definitive or current release):
 
@@ -72,7 +72,7 @@ gondwana templates install --prerelease
 gondwana templates install --version 2.6.2-beta.1
 ```
 
-The first option allows the latest NuGet prerelease to be selected; the second pins the package and is preferable for repeatable beta validation. The underlying installer uses the `::` version separator for .NET SDK 8–10 compatibility (SDK 9.0.200 and later also support `@`). The `gondwana templates install` command without options remains stable-only. Both switches work on SDK 8–10 and cannot be combined. For generated prerelease projects, keep the matching pinned prerelease package references until intentionally upgrading.
+The first option allows the latest NuGet prerelease to be selected; the second pins the package and is preferable for repeatable beta validation. The 2.7 CLI targets .NET 10. Running `gondwana templates install` without options selects stable releases. Choose either `--prerelease` or `--version`. For generated prerelease projects, keep the matching pinned prerelease package references until intentionally upgrading.
 
 ## Changelog policy
 

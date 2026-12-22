@@ -83,7 +83,7 @@ It:
 
 The platform hosts translate native input into Gondwana input events. Widgets themselves do not need to know whether they are running under WinForms, Avalonia, or Blazor.
 
-The normal `GameHostBase` initialization path creates and starts the widget input router automatically, so most Gondwana games do **not** need to create one manually.
+The built-in WinForms, Avalonia and Blazor hosts call `InitializeWidgetInput` after configuring device adapters. Call `Show()` on each top-level widget after the router starts. This registers it for input and propagates the show operation to its children. `Activate()` changes input priority when widgets overlap.
 
 If you are implementing a custom host, you can create the router using whatever input pollers that host provides:
 
@@ -100,6 +100,25 @@ widgetInputRouter.Start();
 ```
 
 An input poller can be `null` when that input source is not available.
+
+### Keyboard input and focus
+
+The router listens to keys your game registers with the keyboard poller. For example, to activate a focused button from a WinForms game host, register Enter and Space.
+
+```csharp
+protected override void OnKeyboardAdapterInitialized()
+{
+    if (Engine.Input.KeyboardEventPoller is not { } keyboard)
+        return;
+
+    keyboard.StartMonitoringKey((int)System.Windows.Forms.Keys.Enter);
+    keyboard.StartMonitoringKey((int)System.Windows.Forms.Keys.Space);
+}
+```
+
+Leave `displayName` unset for keys that widgets need. The router parses `KeyConfig.Key` as an integer and skips names such as `"Enter"`. A later registration for the same code replaces the earlier one.
+
+The focused widget gets the first chance to handle a key. When platform codes differ from the virtual-key codes a widget expects, map them with `WidgetInputRouter.KeyboardCodeMapper` or configure the control to use the host codes. See [[TextBoxWidget|Widgets---TextBoxWidget]] for Blazor text entry.
 
 ### Mouse clicks and touch taps on gameplay
 
@@ -118,15 +137,9 @@ private WidgetInputRouter? _gameInput;
 protected override void OnSceneGraphCreated()
 {
     _gameInput = WidgetInputRouter;
+
     if (_gameInput is not null)
         _gameInput.UnhandledPrimaryAction += OnPrimaryAction;
-}
-
-protected override void OnTouchAdapterInitialized()
-{
-    // Custom hosts must start touch polling after configuring an adapter.
-    // Built-in Avalonia/Blazor hosts already do this, as does an opted-in WinForms host.
-    Engine.Input.TouchEventPoller?.StartMonitoringTouch();
 }
 
 private void OnPrimaryAction(PrimaryPointerActionEventArgs e)
@@ -140,19 +153,20 @@ protected override void UnhookEvents()
 {
     if (_gameInput is not null)
         _gameInput.UnhandledPrimaryAction -= OnPrimaryAction;
+
     _gameInput = null;
 }
 ```
 
 Keep the router reference for cleanup: `GameHostBase.Dispose()` disposes
 its router before calling `UnhookEvents()`. `GameHostBase.InitializeWidgetInput`
-starts mouse monitoring; Avalonia/Blazor game hosts also initialize touch.
+starts mouse monitoring. Avalonia and Blazor game hosts also initialize touch.
 WinForms GameHosts opt into native touch with
 `protected override bool EnableNativeTouch => true;`.
-Custom hosts must initialize a touch adapter and call
-`StartMonitoringTouch()` explicitly. The event **does not
-automatically select sprites**; games use the logical position and reported
-view to hit-test tiles, sprites, or objects. Game-specific rules such as
+In a custom host, assign `Engine.Input.TouchAdapter` before starting the router.
+The resulting poller has a default configuration. Call `StartMonitoringTouch()`
+to change it or restart monitoring after a stop. Games use the logical
+position and reported view to hit-test tiles, sprites, or objects. Game-specific rules such as
 turn ownership or modal state remain the game's responsibility. WinForms now
 uses native `WM_TOUCH` contact input in addition to mouse input; promoted
 touch-to-mouse compatibility messages are filtered to prevent duplicate
@@ -209,7 +223,7 @@ Interactive text that opens an external absolute URI through a platform-provided
 
 ### [[LabelWidget|Widgets---LabelWidget]]
 
-A retained-mode, non-interactive text widget for captions, headings, status displays, instructions, and other interface text.
+A read-only text widget for captions, headings, status displays and instructions. Optional scrolling enables wheel and scrollbar input.
 
 ### [[ListBoxWidget|Widgets---ListBoxWidget]]
 
@@ -316,12 +330,11 @@ Display and layout widgets such as:
 * `ProgressBarWidget`
 * `HealthBarWidget`
 * `NameTagWidget`
-* `ProfilerWidget`
 * `TooltipWidget`
 * `PopupWidget`
 * `StackPanelWidget`
 
-do not normally require direct input.
+do not normally require direct input. A scrollable label and the profiler's metric selector use pointer input when enabled.
 
 ---
 
@@ -339,9 +352,9 @@ Then import the widget namespace or the namespace containing the widget family y
 using Gondwana.Widgets;
 using Gondwana.Widgets.Controls;
 using Gondwana.Widgets.Dialogs;
-using Gondwana.Widgets.Dialogue;
 using Gondwana.Widgets.Hud;
 using Gondwana.Widgets.Layout;
+using Gondwana.Widgets.Menus;
 using Gondwana.Widgets.Overlays;
 ```
 
@@ -351,7 +364,7 @@ using Gondwana.Widgets.Overlays;
 
 Start with the individual widget pages above for normal game development.
 
-For lower-level details about the shared widget system, see:
+To build a control from scratch, follow [[Creating Your Own Custom Widget]]. The core implementation lives in these files.
 
 * `Gondwana.Widgets/WidgetBase.cs`
 * `Gondwana.Widgets/ContainerWidget.cs`

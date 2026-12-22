@@ -56,7 +56,7 @@ For explanations and examples, see [[Collision Groups and Profiles]].
 
 ## Native content serialization
 
-The five independent serializers, six native formats, runtime capture/materialization, and shared authoring definitions.
+The six [definition serializers](Native-Content-Serialization) handle GTS, GANI, GSCN, GSPR, GSND and GVID. The [GAF archive](Assets-Files) can package those documents with their media.
 
 [![Native content serialization](diagrams/native-content-serialization-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/native-content-serialization-diagram.svg)
 

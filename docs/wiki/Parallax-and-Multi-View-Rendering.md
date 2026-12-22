@@ -1,45 +1,44 @@
-Parallax in Gondwana is not a special effect bolted onto the renderer. It is a first-class property of `SceneLayer`.
+`SceneLayer.Parallax` sets how much a camera movement shifts that layer on screen. A layer shares its parallax setting across views. Each view applies its own camera and zoom.
 
-Each layer has a Parallax factor:
-- &lt; 1 moves slower than the camera
-- = 1 moves normally
-- &gt; 1 moves faster than the camera
+For example, use a slower scroll for the distant landscape behind the player.
 
-Because view transforms apply parallax during world-to-screen conversion, the effect naturally falls out of the normal render path.
+```csharp
+mountains.Parallax = 0.5f;
+gameplay.Parallax = 1f;
+```
+
+When the camera moves 100 world pixels to the right, the mountains move 50 screen pixels to the left at zoom 1. The gameplay layer moves 100. At zoom 2 those distances double. A factor above 1 makes a nearby foreground scroll faster. A factor of 0 removes camera motion, but the layer still responds to zoom. For a HUD that stays the same size, use a view-bound [[DirectDrawing]].
 
 ---
 
 ## Multi-view rendering
-A RenderSurfaceHost can own multiple views. Each one can have:
-- its own camera
-- its own viewport rectangle
-- its own zoom
-- its own z-order
 
-This supports:
-- split-screen
-- minimaps
-- picture-in-picture
-- layered overlay views
+After binding the scene, give each player a separate camera. This example replaces the existing view layout with a vertical split.
+
+```csharp
+host.ViewManager.ConfigureVerticalSplit(leftZoom: 1f, rightZoom: 2f);
+
+var left = host.ViewManager.Views[0];
+var right = host.ViewManager.Views[1];
+
+left.Camera.FollowCentered(playerOne);
+right.Camera.FollowCentered(playerTwo);
+```
+
+Use the view under the pointer and the layer being picked. For example, if a click falls inside the right viewport, `right.ScreenPxToGrid(gameplay, screenPx)` accounts for the right camera, zoom and gameplay parallax. Pass absolute logical screen coordinates. See [[Coordinate Spaces]] for raw platform input.
 
 ---
 
 ## Overlap behavior
-Views are rendered in ascending ZOrder. Higher views can clip lower ones where their viewport rectangles overlap.
 
-That gives Gondwana deterministic compositing even when views share screen space.
-
----
-
-## Key insight
-Parallax is layer-relative.
-Multi-view is render-surface-relative.
-
-Those are different axes of composition, and Gondwana supports both at once.
+A minimap or picture-in-picture view can overlap the main view. Give the inset a higher `ZOrder` when calling `AddView`. By default, its rectangle clips the views below it. While a view has a fade, reveal or offset applied, the renderer also draws the underlying views so they can show through. See [[Using the Effects System]].
 
 ---
 
 ## Where to read next
+
+- [[Using Views and Cameras]] covers custom layouts, picture-in-picture and camera controls.
+- [[Rendering Order and Z-Order]] explains how view order relates to layers and sprites.
 - [`Gondwana/Scenes/SceneLayer.cs`](https://isthimius.github.io/Gondwana/api/latest/SceneLayer_8cs_source.html)
 - [`Gondwana/Rendering/Views/View.cs`](https://isthimius.github.io/Gondwana/api/latest/View_8cs_source.html)
 - [`Gondwana/Rendering/Views/ViewManager.cs`](https://isthimius.github.io/Gondwana/api/latest/ViewManager_8cs_source.html)

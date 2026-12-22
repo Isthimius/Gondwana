@@ -1,5 +1,3 @@
-<!-- Revision: 2026-08-04 · seven systems · packed IsometricAxial · ObliqueRight and ObliqueLeft -->
-
 Gondwana currently provides seven coordinate systems supporting different tile map geometry.
 
 A coordinate system defines how a `SceneLayer` interprets its grid:
@@ -58,6 +56,7 @@ The interface is deliberately `internal`: game code normally works through `Scen
 ```csharp
 PointF worldPx = groundLayer.GridToWorldPx(new PointF(4, 7));
 PointF grid = groundLayer.WorldPxToGrid(worldPx);
+PointF continuous = groundLayer.WorldPxToContinuousGrid(worldPx);
 
 SceneLayerTile? tile = groundLayer[4, 7];
 SceneLayerTile? neighbor = tile is null
@@ -67,13 +66,16 @@ SceneLayerTile? neighbor = tile is null
 PointF wrapped = groundLayer.WrapGrid(new PointF(-1, 7));
 ```
 
-Internally, the interface provides eight operations.
+Use `WorldPxToGrid` for cell picking. Use `WorldPxToContinuousGrid` when you need a fractional position on a hex layer, such as motion between cell anchors. The internal interface also supplies rendering and wrapping helpers.
 
 | Member | Responsibility |
 | --- | --- |
 | `GetAnchorPixelAtSceneLayerCoordinates` | Converts a grid position to the projection-defined world-pixel anchor used to place the tile. For a rectangle this is its top-left corner; for an isometric diamond it is its top vertex. |
 | `GetSceneLayerCoordinatesAtPixel` | Converts a world-pixel position back to grid coordinates. Orthogonal, isometric, and oblique systems can return fractional coordinates. The hex systems resolve the containing or nearest hex and return integer-valued coordinates in a `PointF`. |
-| `GetSceneLayerTilesInPixelRange` | Finds tiles whose rendered bounds intersect a world-pixel rectangle. Rendering and dirty-region logic use this to gather candidate tiles efficiently. |
+| `GetContinuousGridAtPixel` | Maps a world position to a continuous grid position, including between hex anchors. |
+| `GetSceneLayerTilesInPixelRange` | Finds tiles intersecting a world-pixel rectangle. |
+| `GetSceneLayerTilesForRendering` | Gathers render candidates and reports whether traversal already follows render order. |
+| `GetWrapPeriod` | Derives the layer’s repeat vectors for wrapped rendering and queries. |
 | `GetPixelRangeForTile` | Returns one tile's world-pixel bounding rectangle. |
 | `GetPixelRangeForTileList` | Returns the union of the world-pixel bounds for several tiles. |
 | `GetAdjacentSceneLayerTile` | Applies the topology's neighbor rules. Square-derived systems can expose eight directions; hex systems expose six. |

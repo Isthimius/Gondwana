@@ -1,6 +1,6 @@
 # Reference relocation
 
-`DefinitionReferenceRelocator` is a UI-independent transformation API for complete GTS, GANI, GSCN, GSPR, and GSND documents. It returns an independent document and does not write files, open archives, move assets, or change runtime registries.
+`DefinitionReferenceRelocator` is a UI-independent transformation API for complete GTS, GANI, GSCN, GSPR, GSND and GVID documents. It returns an independent document and does not write files, open archives, move assets, or change runtime registries.
 
 ## Physical endpoints and logical members
 
@@ -9,8 +9,8 @@
 All four transitions are supported: loose to loose, loose to packed, packed to loose, and packed to packed. The transformer updates the existing source model's path, entry name, and storage kind together. Logical selectors remain unchanged, including tilesheet names, animation keys, scene IDs, sprite layer IDs, and frame coordinates.
 
 ```csharp
-using Gondwana;
 using Gondwana.Assets;
+using Gondwana.Serialization;
 using Gondwana.Drawing.Tilesheets.GTS;
 
 var sourcePath = Path.GetFullPath("Content/terrain.gts");
@@ -39,7 +39,8 @@ Each format has a typed `Relocate` overload. All members are cloned and retained
 | --- | --- |
 | GTS | Images, including implicit images in the containing GAF |
 | GSND | Loose and packed audio; URI sources are left unchanged |
-| GANI | GTS sources |
+| GVID | Loose and packed video. URI sources stay unchanged. |
+| GANI | GTS sources and document-level external GANI sources |
 | GSCN | GTS, GANI, and GSPR sources |
 | GSPR | GTS and GANI sources |
 
@@ -60,13 +61,15 @@ Dependency paths resolve against the physical document's directory, or the conta
 Authoring dependency locations, serialized self-origin metadata, and runtime provenance have separate roles:
 
 - Source records retain their logical selector plus their physical dependency location.
-- Canonical `ToDocumentJson`, `SaveDocument`, `SaveAll`, and singleton `Save` omit redundant loose/packed root `Source` locations. Generated authoring markers retain their existing behavior. Raw member `ToJson` remains a compatibility projection and can include legacy source metadata.
+- For formats with `Source` metadata, canonical `ToDocumentJson`, `SaveDocument`, `SaveAll`, and singleton `Save` omit redundant loose/packed root `Source` locations. Generated authoring markers retain their existing behavior. Raw member `ToJson` remains a compatibility projection and can include legacy source metadata.
 - Loading reconstructs physical source information from the actual file or GAF. Historical absolute dependency and source paths remain readable; stale persisted self locations do not override the actual loaded location. GTS retains its historical Generated authoring marker, while its load stamp records the actual source.
 - Transformed copies have destination authoring metadata but no load stamp. Only reloading committed content establishes runtime provenance that records the new physical source. Member-specific baselines and logical member identities remain unchanged in that mechanism.
 
 For unstamped authoring definitions, Save As can use fully qualified source metadata as a base; relative self-origin metadata is not resolved against the process working directory.
 
-All five serializers perform atomic file replacement using the final destination for reference calculations. Their internal staging filenames are never serialized. Standalone editors and Studio use that same save path. Save As retains every member and does not mutate input definitions.
+GVID tracks its base directory on the document. Relocation sets it to the destination directory without persisting that directory in JSON.
+
+All six definition serializers perform atomic file replacement using the final destination for reference calculations. Their internal staging filenames are never serialized. Standalone editors and Studio use that same save path. Save As retains every member and does not mutate input definitions.
 
 ## Shared tooling and safety
 

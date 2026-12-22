@@ -34,28 +34,30 @@ Start monitoring
 Inspect position, buttons, wheel, and modifiers
 ```
 
-In a Gondwana game host:
+In a built-in platform host, subscribe in `OnMouseAdapterInitialized()`. These examples use the desktop `RenderSurface.Host` property. In a Blazor game host, use `RenderSurfaceHost` for the same view lookups.
 
 ```csharp
 protected override void OnMouseAdapterInitialized()
 {
     var mouse = Engine.Input.MouseEventPoller;
+
     if (mouse is null)
         return;
 
     mouse.MouseEvent += OnMouseEvent;
-
-    mouse.StartMonitoringMouse(
-        trackMouseMovement: true);
 }
 ```
+
+The built-in hosts then call `InitializeWidgetInput`, which calls `StartMonitoringMouse(trackMouseMovement: true)` and replaces any earlier mouse configuration. Apply custom throttling or movement settings afterward, for example in `OnSceneGraphCreated()`.
 
 ---
 
 # Show a Left Mouse Click
 
 ```csharp
+using System.Drawing;
 using Gondwana.Input.Mouse;
+using MouseEventArgs = Gondwana.Input.Mouse.MouseEventArgs;
 ```
 
 ```csharp
@@ -430,8 +432,8 @@ mouse.StartMonitoringMouse(
 That is expected while a button remains held. Use:
 
 ```csharp
-JustPressed
-JustReleased
+e.LeftButtonJustPressed
+e.LeftButtonJustReleased
 ```
 
 for edge-only behavior.

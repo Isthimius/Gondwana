@@ -351,13 +351,13 @@ When diagnosing a cycle-rate drop, compare the same scene with selected collisio
 - `0` means no upper limit
 - negative values are clamped to `0`
 
-`TargetFPS` is not a fixed update rate. Background engine cycles continue independently between foreground frames. Lowering `TargetFPS` can reduce rendering work, but it does not automatically throttle all simulation work or guarantee proportionally lower CPU usage.
+`TargetFPS` is not a fixed update rate. Desktop background cycles continue between foreground frames. In timer-driven mode, [simulation rate and catch-up limits](Configuration-Settings#simulation-and-startup) control the number of updates per tick. Lowering `TargetFPS` can reduce rendering work, but it does not automatically throttle all simulation work or guarantee proportionally lower CPU usage.
 
 Do not set `TargetFPS` to `0` merely to chase the highest displayed number. Unbounded foreground rendering can waste CPU or GPU time without producing a visible benefit.
 
 ### VSync
 
-`EngineConfiguration.VSync` applies to GPU backbuffers. When enabled, presentation is synchronized to the display and actual GPU FPS may be capped by the monitor's refresh rate.
+The WinForms GL adapter applies `EngineConfiguration.VSync` to the control on paint. Avalonia uses its compositor and WebGL uses browser scheduling. Turning off `VSync` in those two hosts cannot remove the presentation limit.
 
 If foreground production is near 120/s but presentation remains near 60/s on a 60 Hz display, that can be normal VSync behavior rather than a rendering defect.
 

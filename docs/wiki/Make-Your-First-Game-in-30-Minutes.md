@@ -51,7 +51,7 @@ Concepts covered:
 
 - Windows (this guide uses WinForms)
 - .NET 10 SDK
-- Visual Studio 2022 **or** the .NET CLI
+- The .NET CLI or a Visual Studio version that supports .NET 10
 - An image for your sprite's Tilesheet. For this guide you can use [Spot defaults tilesheet](images/spot_defaults.png).
 
 ---
@@ -258,7 +258,7 @@ Everything else can stay empty (or removed).
 
 ## Step 6 — Fill in `WandererHost.cs`
 
-Open `WandererHost.cs`.
+Open `WandererHost.cs`. Replace the matching methods in the generated class as you go. Keep only one copy of each override and of `OnKeyDown`.
 
 The generated host already includes several `using` statements. Add any of these that are missing:
 
@@ -507,8 +507,9 @@ GameHostBase
   └─ Engine
        ├─ Scene
        │    └─ SceneLayer
-       │         └─ SceneLayerTile → Sprite → Tilesheet frame
-       ├─ ViewManager
+       │         ├─ SceneLayerTile → Frame
+       │         └─ Sprite → Frame
+       ├─ RenderSurfaceHost → ViewManager
        │    └─ View
        ├─ DirectDrawingManager
        └─ Input
@@ -532,7 +533,7 @@ On bitmap backbuffers, Gondwana's dirty-region queue limits CPU redraws. On this
 ## Further reading
 
 - **Engine Architecture Overview** — [GitHub Wiki](https://github.com/Isthimius/Gondwana/wiki/Engine-Architecture-Overview)
-- **API reference** — https://isthimius.github.io/Gondwana/
+- [Stable API reference](https://isthimius.github.io/Gondwana/api/)
 
 </details>
 
@@ -779,12 +780,15 @@ The component maintains an 800×600 logical resolution by default (the `LogicalW
 
 Initialize                             fixed
   → OnInitializing                     ↪ virtual
+  → ConfigureLogging                   fixed
   → ConfigurePlatform                  fixed
         → OnConfigurePlatform          ↪ virtual
   → ConfigureInput                     fixed
         → OnKeyboardAdapterInitialized ↪ virtual
         → OnMouseAdapterInitialized    ↪ virtual
+        → OnConfigureGamepads          ↪ virtual
         → OnTouchAdapterInitialized    ↪ virtual
+        → OnInputConfigured            fixed (platform host)
   → LoadContent                        fixed
         → LoadAssets                   ↪ virtual
         → LoadTilesheets               ↪ virtual
@@ -823,7 +827,7 @@ Everything else can stay as generated.
 <a id="blazor-step-6"></a>
 ## Step 6 — Fill in `WandererHost.cs`
 
-Open `WandererHost.cs`.
+Open `WandererHost.cs`. Replace the matching methods in the generated class as you go. Keep only one copy of each override and of `OnKeyDown`.
 
 The generated host already includes several `using` statements. Add any of these that are missing:
 
@@ -1121,8 +1125,9 @@ GameHostBase
   └─ Engine
        ├─ Scene
        │    └─ SceneLayer
-       │         └─ SceneLayerTile → Sprite → Tilesheet frame
-       ├─ ViewManager
+       │         ├─ SceneLayerTile → Frame
+       │         └─ Sprite → Frame
+       ├─ RenderSurfaceHost → ViewManager
        │    └─ View
        ├─ DirectDrawingManager
        └─ Input
@@ -1149,7 +1154,7 @@ The GPU renderer runs inside the WebGL canvas. The browser's canvas and viewport
 - **Engine Architecture Overview** — [GitHub Wiki](https://github.com/Isthimius/Gondwana/wiki/Engine-Architecture-Overview)
 - **Blazor rendering and input guide** — [Gondwana.Blazor README](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Blazor/README.md)
 - **Blazor template** — [Gondwana.Templates](https://github.com/Isthimius/Gondwana/tree/master/Tooling/Gondwana.Templates/templates/gondwana-blazor)
-- **API reference** — https://isthimius.github.io/Gondwana/
+- [Stable API reference](https://isthimius.github.io/Gondwana/api/)
 
 </details>
 

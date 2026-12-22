@@ -6,7 +6,7 @@ engine initialization. Both paths expose the same stateless serializer.
 
 ## Runtime and authoring boundaries
 
-`TilesheetSources` locate definitions for editors. They are optional authoring metadata,
+Each cycle’s `TilesheetSources` and the document’s `AnimationSources` locate definitions for editors. They are optional authoring metadata,
 not instructions to load runtime dependencies. The application must register the required
 runtime resources before materialization; logical identities and required runtime properties
 are still validated and resolved normally.
@@ -44,7 +44,7 @@ for comparison semantics, physical resolution, and loading order.
 ## Definition documents and logical members
 
 One physical `.gani` file holds animation cycles in `Definitions` and can also hold sprite state machines in `StateMachines`. A machine-only document can reference cycles from another GANI.
-Every member has a unique, non-empty `Key`; animation identity comparison is case-insensitive.
+Cycles and machines each have their own set of non-empty, case-insensitive keys. A cycle and a machine may share a key.
 The document location (loose path, or GAF path plus typed entry name) is independent
 of that logical identity.
 
@@ -67,7 +67,7 @@ var selected = AnimationDefinitionSerializer.Instance.Load("content.gani", "seco
 var definitions = AnimationDefinitionSerializer.Instance.LoadAll("content.gani");
 var document = AnimationDefinitionSerializer.Instance.LoadDocument("content.gani");
 AnimationDefinitionSerializer.Instance.SaveDocument("copy.gani", document);
-// For a cycle-only document:
+// For cycles without state machines or shared external references:
 AnimationDefinitionSerializer.Instance.SaveAll("cycles.gani", definitions);
 
 var packed = AnimationDefinitionSerializer.Instance.Load(assetsFile, "content.gani", "second");
@@ -82,8 +82,7 @@ and mixed singleton/envelope objects. Authoring drafts may be structurally valid
 incomplete; runtime materialization runs the format validator.
 
 Existing singleton JSON without an envelope continues to load. `Load(path)` and other
-singleton convenience APIs require exactly one member and fail clearly on empty or
-multi-member documents. `Save(path, definition)` writes a canonical one-member envelope.
+singleton cycle APIs require exactly one cycle when no key is supplied. `LoadAll` returns only cycles, even if the document also contains machines. `Save(path, definition)` writes a canonical one-member envelope.
 `ToJson(definition)` retains the single-definition JSON projection for existing callers;
 use `ToDocumentJson(document)` for canonical document JSON. Singleton JSON examples
 below remain supported and can also be placed inside the envelope.
@@ -92,8 +91,8 @@ The editor's **Definition** toolbar selects, adds, duplicates, removes, and rena
 Saving writes every member, and Save As rebases references for every member without
 modifying unrelated content. At least one member remains in an editable session.
 
-Use `AnimationDefinitionSerializer.Instance.LoadAllCycles` to materialize every member.
-The loader registers the document’s cycles before resolving its sprite state machines.
+Use `AnimationDefinitionSerializer.Instance.LoadAllCycles` to register cycles and then machines.
+It returns only the cycles, so a machine-only document returns an empty list even after successful registration. Retrieve a machine with `AnimationManager.Instance.GetStateMachine(key)`. `LoadCycle` alone does not register machines.
 
 Load-all operations roll back newly created runtime content if a member fails.
 For physical packaging, export, move, and deletion workflows, see [Assets Files](Assets-Files). These operations preserve logical member identities; [Reference Relocation](Reference-Relocation) describes scope and safety guarantees.

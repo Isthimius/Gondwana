@@ -29,6 +29,9 @@ var fullscreen = new RadioButtonWidget(
     new Rectangle(40, 74, 220, 28),
     "Fullscreen",
     displayModeGroup);
+
+windowed.Show();
+fullscreen.Show();
 ```
 
 Selecting one button automatically clears the other:

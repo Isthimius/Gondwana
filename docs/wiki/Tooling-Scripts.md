@@ -168,14 +168,14 @@ The script currently performs thirteen setup or verification steps:
 7. installs or updates `Gondwana.Templates`, while retaining a newer already-installed local version instead of forcing a downgrade
 8. installs/updates the optional .NET 10 `wasm-tools` workload in an isolated SDK 10 context for `net10.0-browser` development
 9. checks for SDL2 native binaries and prints guidance if they are missing
-10. checks for LibVLC and can install VLC through `winget` on Windows
+10. explains how to deploy native LibVLC with the desktop application. Setup leaves global VLC installations alone
 11. verifies `git-cliff` and can install/update it through `winget` on Windows
 12. installs `butler` from itch.io's Broth CDN when missing and adds its install directory to the current shell's `PATH`
 13. runs `gondwana doctor` when the command is available
 
 Steps 8 through 12 are optional-development dependencies and can be skipped together. The repository's `global.json` selects .NET 10 for the solution and desktop development. A compatible .NET 10 SDK is mandatory at step 2; an installed SDK that does not satisfy `global.json` must be updated. Workload checks run under an isolated .NET 10 SDK context. Step 8 separately verifies the browser toolchain, and `gondwana doctor` uses the repository-selected SDK.
 
-**Gondwana 2.7.0:** Setup now enforces the .NET 10 SDK; only the browser `wasm-tools` workload remains optional.
+**Gondwana 2.7.0** requires the .NET 10 SDK even with `-SkipOptional`. The browser workload and the other checks in steps 8–12 are optional.
 
 ## Parameters
 
@@ -381,13 +381,15 @@ When a project’s `CHANGELOG.md` is missing, the script builds it from Git tags
 
 For an existing changelog, **stable release history** is authoritative. The generator replaces temporary `[Unreleased]`, `-alpha`, `-beta`, and `-rc` sections, including stale duplicates. It regenerates the range since the previous stable tag even when intermediate prerelease tags exist.
 
+Keep permanent notes outside the generated `# [Unreleased]` section. A manual `Unreleased` heading in the introduction causes the generator to stop and ask you to move the notes. Review them before removing that heading. The root and project generators share this check.
+
 Without `-Tag`, current commits are generated under:
 
 ```markdown
 # [Unreleased]
 ```
 
-With `-Tag vX.Y.Z` or `-Tag vX.Y.Z-beta.1`, the current range is written under that release version instead. The next prerelease replaces the preceding temporary section.
+With `-Tag vX.Y.Z` or `-Tag vX.Y.Z-beta.1`, the current range is written under that release version instead. The next prerelease replaces the preceding temporary section. Both changelog generators treat a matching version as a retry and can replace its section. Use `-PreviewOnly` when experimenting with tags.
 
 Useful commands:
 
@@ -402,8 +404,8 @@ Useful commands:
 .\Tooling\scripts\Generate-Project-Changelogs.ps1 `
     -Projects @("Gondwana", "Gondwana.WinForms")
 
-# Freeze current changes into a release section
-.\Tooling\scripts\Generate-Project-Changelogs.ps1 -Tag v2.6.0
+# Preview a release section using an illustrative version
+.\Tooling\scripts\Generate-Project-Changelogs.ps1 -Tag v2.7.1 -PreviewOnly
 ```
 
 Parameters:
@@ -450,8 +452,8 @@ Useful commands:
 # Preview the complete resulting root changelog
 .\Tooling\scripts\Generate-Root-Changelog.ps1 -PreviewOnly
 
-# Freeze the current grouped range into a release section
-.\Tooling\scripts\Generate-Root-Changelog.ps1 -Tag v2.6.0
+# Preview a grouped release section using an illustrative version
+.\Tooling\scripts\Generate-Root-Changelog.ps1 -Tag v2.7.1 -PreviewOnly
 ```
 
 Parameters:
@@ -552,13 +554,13 @@ The script:
 1. verifies the repository is clean, on the required branch, and synchronized with the remote
 2. runs the Gondwana unit tests and stops on failure
 3. resolves the version with Nerdbank.GitVersioning (`nbgv`)
-4. generates a root release-notes preview with `git-cliff`
-5. requires explicit deployment confirmation for a real release
-6. runs `Generate-Root-Changelog.ps1 -Tag vX.Y.Z[-prerelease]`
-7. runs `Generate-Project-Changelogs.ps1 -Tag vX.Y.Z[-prerelease]`
-8. commits enabled changelog outputs
-9. verifies that the NBGV version did not unexpectedly change after the changelog commit
-10. refuses duplicate local or remote tags, then creates the new immutable version tag
+4. checks for duplicate local or remote tags. A real release stops on a duplicate. Preview mode warns and continues
+5. generates a root release-notes preview with `git-cliff` and exits here for `-PreviewOnly`
+6. requires explicit deployment confirmation for a real release
+7. runs `Generate-Root-Changelog.ps1 -Tag vX.Y.Z[-prerelease]`
+8. runs `Generate-Project-Changelogs.ps1 -Tag vX.Y.Z[-prerelease]`
+9. commits changed changelogs, if any, and checks that the commit did not change the NBGV version
+10. creates the new immutable version tag
 11. atomically pushes the branch and tag so neither remote ref is updated unless both updates succeed
 
 After the tag arrives, `.github/workflows/release.yml` performs the remote build and publication, including package publishing. Only stable releases publish versioned API documentation; alpha/beta/RC releases are marked prerelease and retain the existing stable API docs.
@@ -731,7 +733,7 @@ node --check docs/doxy/api-versions.js
 bash -n Tooling/scripts/api-docs/publish.sh
 python3 Tooling/scripts/api-docs/build.py \
     --version 'Development (master) - local-validation' \
-    --output /tmp/gondwana-api-build
+    --output "$(mktemp -d)"
 ```
 
 ---

@@ -2,7 +2,7 @@ Gondwana asset files provide a simple way to bundle game resources into a single
 
 ## Physical content and operations
 
-A loose file is one physical resource. A GAF/ZIP is a typed container whose entry identity combines `AssetTypes` and the entry name. A native definition entry or loose definition file is a document containing one or more logical members: GTS `Name`, GANI `Key`, GSCN `ID`, and GSPR/GSND `Key`. Renaming a file or entry does not rename those members. A selector such as `AnimationKey` chooses a member, not a filename.
+A loose file is one physical resource. A GAF/ZIP is a typed container whose entry identity combines `AssetTypes` and the entry name. A native definition entry or loose definition file is a document containing one or more logical members: GTS `Name`, GSCN `ID`, or GANI/GSPR/GSND/GVID `Key`. Renaming a file or entry does not rename those members. A selector such as `AnimationKey` chooses a member, not a filename.
 
 | Operation | Source retained? | Reference behavior | Persistence |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ This page owns the workflow overview. [Reference Relocation](Reference-Relocatio
 
 ## Multi-definition documents
 
-A typed GTS, GANI, GSCN, GSND, or GSPR entry stores one definition **document**. Its `Definitions` array may contain multiple logical members. The archive entry name identifies the physical document, and Name (GTS), Key (GANI/GSND/GSPR), or ID (GSCN) identifies the member. Existing singleton entries remain readable. `AssetsFile` storage, adding, and extraction semantics are unchanged; those low-level operations do not relocate references. The CLI semantic packing workflow described below performs reference transformation before adding entries.
+A typed GTS, GANI, GSCN, GSND, GSPR or GVID entry stores one definition **document**. Its `Definitions` array may contain multiple logical members. GANI also supports a `StateMachines` array, including documents with machines and no local cycles. Existing singleton entries remain readable. `AssetsFile` storage, adding, and extraction semantics are unchanged; those low-level operations do not relocate references. The CLI semantic packing workflow described below performs reference transformation before adding entries.
 
 
 An `AssetsFile` is intentionally not a complicated virtual filesystem or content database.
@@ -124,7 +124,8 @@ The current `AssetTypes` categories are:
 | `SceneDefinition` | Gondwana `.gscn` scene definitions |
 | `AnimationDefinition` | Gondwana `.gani` animation definitions |
 | `AudioDefinition` | Gondwana `.gsnd` sound collections |
-| `SpriteDefinition` | Gondwana `.gspr` sprite collections (numeric value 11) |
+| `SpriteDefinition` | Gondwana `.gspr` sprite templates (numeric value 11) |
+| `VideoDefinition` | [GVID clip metadata](Native-Content-Serialization#video-definitions-gvid) (numeric value 12). The encoded media uses `Video`. |
 
 Files ending in `.cur` or `.ani` are packed as `Misc` by default. To migrate an older GAF containing `Cursor_` entries, extract those files with a ZIP tool or the previous CLI and repack them as `Misc`. Preserve their entry names, choosing a new name if a `Misc` entry already uses one. Remove the `Cursor` key from any custom `gondwana-asset-types.json`.
 
@@ -145,6 +146,7 @@ var video = new Gondwana.Drawing.Direct.DirectVideo(
 {
     Stretch = Gondwana.Drawing.Direct.StretchMode.Uniform
 };
+video.Play();
 ```
 
 The source obtains a fresh `AssetTypes.Video` stream when opened, and the player
@@ -229,7 +231,7 @@ assets.Add(
 assets.Save();
 ```
 
-The `.gaf` extension is a Gondwana convention rather than a requirement of the underlying `AssetsFile` implementation. Tooling also accepts names such as `.assets`.
+`AssetsFile` itself accepts other filenames. Use `.gaf` or `.zip` so the shared tooling recognizes the file as an archive.
 
 ---
 
@@ -446,8 +448,9 @@ SvgResource
 Audio follows the same basic pattern:
 
 Configure a byte-capable audio backend before loading packed audio. The Windows
-`Gondwana.Audio.NAudio` backend supports these entries; `Gondwana.Audio.Browser`
-currently loads URI-addressable browser assets with `LoadFromUri` instead.
+`Gondwana.Audio.NAudio` and browser `Gondwana.Audio.Browser` backends both accept packed bytes.
+Keep the file extension or supply a [GSND format hint](GSND-Files#packed-gaf-audio) so the backend can identify the format.
+Browser audio also supports URI sources through `LoadFromUri`.
 
 ```text
 AssetsFile
@@ -481,7 +484,7 @@ The asset system does not attempt to replace those higher-level systems.
 
 ## Definition origins
 
-A GAF can contain native definitions and media. Packed definition provenance records
+A GAF can contain native definitions and media. For GTS, GANI, GSCN, GSPR and GSND, packed definition provenance records
 `AssetsFilePath`, exact `AssetEntryName`, and logical member identity. The entry's typed
 category must match the definition format; a definition origin is distinct from its media.
 
@@ -513,13 +516,13 @@ music.gaf
 
 Each is an independent asset collection.
 
-Loaded `AssetsFile` instances are registered globally through:
+By default, loading an archive registers it with `AssetManager`. Inspect the registered archives with the following call.
 
 ```csharp
-Engine.Instance.Managers.Assets.GetAll()
+var archives = Engine.Instance.Managers.Assets.GetAll();
 ```
 
-and disposing an asset file removes it from that collection.
+Disposing an asset file removes it from that collection. Pass `register: false` to the appropriate load overload for an independent archive.
 
 This makes it possible to organize assets according to the needs of the application rather than imposing one universal package layout.
 
@@ -571,7 +574,7 @@ Content/
 
 The asset tooling also supports operations such as inspecting and extracting bundle contents.
 
-`Gondwana.Assets.WinForms` provides a graphical development tool for creating and managing asset files.
+`Gondwana.Tooling.Studio.Assets.WinForms` provides a graphical development tool for creating and managing asset files.
 
 These tools operate on the same `AssetsFile` format used by the engine at runtime.
 
@@ -642,13 +645,13 @@ That separation keeps asset packaging independent from rendering, audio, tileshe
 - [`Gondwana/Audio/AudioResourceManager.cs`](https://isthimius.github.io/Gondwana/api/latest/AudioResourceManager_8cs_source.html)
 - [`Gondwana/Drawing/SvgResourceManager.cs`](https://isthimius.github.io/Gondwana/api/latest/SvgResourceManager_8cs_source.html)
 - [`Tooling/Gondwana.Cli/Commands/Assets/`](https://github.com/Isthimius/Gondwana/tree/master/Tooling/Gondwana.Cli/Commands/Assets)
-- [`Tooling/Gondwana.Assets.WinForms/`](https://github.com/Isthimius/Gondwana/tree/master/Tooling/Gondwana.Assets.WinForms)
+- [`Tooling/Studio/Gondwana.Tooling.Studio.Assets.WinForms/`](https://github.com/Isthimius/Gondwana/tree/master/Tooling/Studio/Gondwana.Tooling.Studio.Assets.WinForms)
 
 ### Semantic packing
 
-`gondwana assets pack` (also `gondwana pack`) automatically recognizes `.gts`, `.gani`, `.gscn`, `.gspr`, and `.gsnd` as their corresponding definition asset types. It reads every member through the Core serializers and writes one canonical document per input file. It does not split members or change their logical identities.
+`gondwana assets pack` (also `gondwana pack`) automatically recognizes `.gts`, `.gani`, `.gscn`, `.gspr`, `.gsnd` and `.gvid` as their corresponding definition asset types. It reads every member through the Core serializers and writes one canonical document per input file. It does not split members or change their logical identities.
 
-Before writing, packing resolves image/audio resources and GTS/GANI/GSCN dependencies across the complete inventory. Explicit authoring sources select a physical document and logical member. When source metadata is absent, a unique matching logical member in the final inventory supplies it; ambiguous matches fail. Physical references are transformed through `DefinitionReferenceRelocator`. URI audio resources remain unchanged.
+Before writing, packing resolves image, audio and video resources and native definition dependencies across the complete inventory. Explicit authoring sources select a physical document and logical member. When source metadata is absent, a unique matching logical member in the final inventory supplies it; ambiguous matches fail. Physical references are transformed through `DefinitionReferenceRelocator`. Audio and video URIs remain unchanged.
 
 By default dependencies must be in the planned package. Use `--allow-external` only when deliberately retaining existing loose files or external GAF dependencies. Explicit external targets must exist, and referenced typed entries and logical members are checked. This option does not search for unspecified external dependencies or recursively package external documents. External GAFs use the supplied password. External paths are rebased relative to the final output where possible. Binary media are not decoded during preflight.
 
@@ -673,9 +676,9 @@ gondwana assets unpack game.gaf Extracted --overwrite --password secret
 
 `--entry` matches an exact GAF entry name, case-insensitively; it does not match basenames. If the name occurs in several types, supply `--type`. No match is an error. A type filter without matches exports nothing.
 
-When both a definition and its dependency are selected, the dependency becomes a loose reference relative to the exported document. For example, `Tilesheets/terrain.gts` can reference `../Images/terrain.png`. Dependencies not selected remain packed in the original archive, with its path rebased relative to the new document. This includes GTS images whose source archive was previously implicit. References to external loose files or other GAFs retain their original targets and are rebased. URI audio is unchanged; audio format hints are retained, including for extensionless exported files.
+When both a definition and its dependency are selected, the dependency becomes a loose reference relative to the exported document. For example, `Tilesheets/terrain.gts` can reference `../Images/terrain.png`. Dependencies not selected remain packed in the original archive, with its path rebased relative to the new document. This includes GTS images whose source archive was previously implicit. References to external loose files or other GAFs retain their original targets and are rebased. Audio and video URIs remain unchanged. Export preserves audio format hints, including for extensionless files.
 
-The archive is validated and the selected documents' immediate dependency targets and logical members are checked before writing. External archives use the supplied password. Export does not download URIs or recursively export/audit external dependency graphs. Core applications must still load required archives and register dependent tilesheets, animation cycles, and scenes in their usual order; exporting does not change runtime initialization requirements.
+The archive is validated and the selected documents' immediate dependency targets and logical members are checked before writing. External archives use the supplied password. Export does not download URIs or recursively export/audit external dependency graphs. Core applications must still load required archives and register tilesheets, cycles, state machines and sprite templates before loading dependent scenes.
 
 All destinations are checked before staging. Unsafe paths, symlink/junction ancestry, case-insensitive destination collisions, file/directory conflicts, and attempts to overwrite the source GAF are rejected. Existing output requires `--overwrite`. Prepared files are staged, and replaced files are backed up during the multi-file commit. On an ordinary failure or cancellation, completed writes are rolled back and transaction files are cleaned up. If rollback fails, the error identifies retained recovery files.
 
@@ -683,19 +686,19 @@ Multi-file export is **not globally atomic**: a crash, power loss, disk failure,
 
 ### Export in the Assets editor
 
-**Export** exports one complete typed entry to the chosen loose filename. Double-clicking a native definition in Studio opens its packed editor, just as in the Working Directory; double-clicking other entries, or any entry in the standalone Assets editor, performs export. Native definitions use the same semantic export planner as CLI unpack: all members survive, outgoing references are rebased, and dependencies not exported remain in their original archives. Leaf resources keep their bytes. Save a dirty archive before exporting native definitions so retained packed dependencies exist in the saved source. Export leaves the source archive and dirty state unchanged and does not require a subsequent Save. A partial export still needs its referenced archives.
+**Export** exports one complete typed entry to the chosen loose filename. In Studio’s Assets grid, double-click a saved GTS, GANI, GSCN, GSPR or GSND entry to edit it in place. Double-clicking a GVID or any other entry opens the export workflow. In the standalone Assets editor, double-click always exports. Native definitions use the same semantic export planner as CLI unpack: all members survive, outgoing references are rebased, and dependencies not exported remain in their original archives. Leaf resources keep their bytes. Save a dirty archive before exporting native definitions so retained packed dependencies exist in the saved source. Export leaves the source archive and dirty state unchanged and does not require a subsequent Save. A partial export still needs its referenced archives.
 
 ## Semantic GAF Add / Import
 
 The standalone Assets editor and Studio use the same `AssetEditorControl` workflow:
 
 1. Select one or more loose files in **Add / Import**.
-2. Review the proposed type and destination entry name for each file. Common media types are inferred individually. GTS, GANI, GSCN, GSPR, and GSND types are fixed to their native definition types; unknown files default to Misc and can be corrected.
+2. Review the proposed type and destination entry name for each file. Common media types are inferred individually. The editor assigns fixed native types to GTS, GANI, GSCN, GSPR, GSND and GVID. Unknown files default to Misc and can be corrected.
 3. Choose **Import dependencies** to copy the known recursive dependency closure, or **Keep external references** to preserve dependencies outside the destination GAF. Explicitly selected files are still imported in either mode.
 4. Review additions, reused entries, physical reference transformations, and remaining external dependencies. **Import** applies the prepared plan; **Cancel** leaves the archive and dirty state unchanged.
 5. **Save** persists the changes. Import does not save automatically, move/delete source files, or change the borrowed archive instance or its password/encryption settings.
 
-Each native file remains one document containing all its logical members, in order. Member identities, animation assignments, scene relationships, and URI audio are preserved. References use the current destination GAF path; externally retained paths are rebased relative to its directory. Known dependencies in subdirectories retain paths relative to the first selected file's directory. Dependencies outside that directory use `dependencies/<AssetType>/<filename>`; resources copied from another GAF use `dependencies/<archive-name>/<entry-name>`. All names are shown in the preview.
+Each native file remains one document containing all its logical members, in order. Member identities, animation assignments, scene relationships, audio URIs and video URIs are preserved. References use the current destination GAF path; externally retained paths are rebased relative to its directory. Known dependencies in subdirectories retain paths relative to the first selected file's directory. Dependencies outside that directory use `dependencies/<AssetType>/<filename>`; resources copied from another GAF use `dependencies/<archive-name>/<entry-name>`. All names are shown in the preview.
 
 Existing entries are resolved against the current in-memory archive, including unsaved edits. Exact typed packed references can reuse existing members; logical-only references require a unique member among selected/current documents. A leaf resource at the planned exact typed entry is reused only when its bytes are identical. Reused native documents are checked recursively against their existing references; any external dependencies they already have remain external and appear in the preview, even with Import dependencies selected. Basename matches alone never establish equivalence. Missing/ambiguous sources and conflicting native documents fail clearly. Existing entries are never replaced by Add / Import; change the destination name or supply an explicit source. This workflow does not certify the safety of the separate existing **Replace** command.
 
@@ -709,7 +712,7 @@ Add / Import remains copy behavior. Reference-aware Move and portable Save As ar
 
 `Gondwana.Tooling.Assets.AssetRelocationPlan` coordinates true moves. It uses the existing typed dependency handlers for discovery and Core's `DefinitionReferenceRelocator` for all rewrites. `DefinitionReferenceDiscovery.Scan(scope, credentials)` exposes referring document, member, exact typed target, logical selector, and format-specific reference path; `FindInbound(location)` can be reused independently.
 
-A scope is either one GAF or a directory inspected recursively. Directory scans inspect all five native definition formats and `.gaf`/`.zip` archives, excluding `bin`, `obj`, `.git`, `.vs`, and `node_modules`. Explicit source documents and source/destination archives are also inspected. Known external dependencies are validated but their inbound references are not claimed as scanned. Unreadable archives, wrong passwords, malformed documents, missing dependencies, ambiguous logical selectors, and links/junctions cause preflight failure. Each archive has its own credential; there is no shared-password assumption. Logical-only sources must have a unique candidate in the inspected inventory. No basename matching or arbitrary C# rewriting occurs. URI audio references retain their original values.
+A scope is either one GAF or a directory inspected recursively. Directory scans inspect all six native definition formats and `.gaf`/`.zip` archives, excluding `bin`, `obj`, `.git`, `.vs`, and `node_modules`. Explicit source documents and source/destination archives are also inspected. Known external dependencies are validated but their inbound references are not claimed as scanned. Unreadable archives, wrong passwords, malformed documents, missing dependencies, ambiguous logical selectors, and links/junctions cause preflight failure. Each archive has its own credential; there is no shared-password assumption. Logical-only sources must have a unique candidate in the inspected inventory. No basename matching or arbitrary C# rewriting occurs. Audio and video URIs retain their original values.
 
 Supported operations include loose-file rename/move, loose-to-GAF, GAF-to-loose, cross-GAF moves, packed entry rename/path changes, and whole-GAF moves/renames. Native documents retain every logical member, order, names/keys/IDs, and non-location metadata. One document remains one file or typed entry. Inbound references follow exact physical mappings and moved documents rebase outbound references, including references to resources that stay external. Whole-GAF moves map all entries, preserve encryption and untouched binary bytes, and rebase both internal and external references. Case-only changes, swaps/overlapping source-destination identities, and overwriting existing destinations are rejected.
 
@@ -839,17 +842,17 @@ shutdown, and confirmed Reload document remain available.
 
 The GAF **Preview** pane is the same in Studio and the standalone Assets editor.
 Select an entry to preview raw images/icons, a GTS source image with its alpha
-mask, raw audio, GSND resources, video, GANI animation, a static GSCN scene, or a
+mask, raw audio, GSND resources, raw video, GVID clips, GANI animation, a static GSCN scene, or a
 representative GSPR frame. GTS does not draw editor grids or region outlines;
 GSCN uses authored visibility, projection, positioning, transforms and layer
-order, with Zoom in, Zoom out and Fit. GSPR shows the selected sprite alone,
+order, with Zoom in, Zoom out and Fit. GSPR shows the selected template alone,
 using its authored frame or the first animation frame; it does not load the
 surrounding scene. Text previews remain bounded.
 
 Compact dropdowns appear for multiple logical definitions and for multiple GSND
-resources or GSPR sprites. The first member/resource is selected initially.
-GANI shows its first frame immediately and provides Play, Pause and Stop/reset,
-with frame counts and the editor's duration and cycle traversal behavior.
+resources or GVID clips. The first member/resource is selected initially.
+GANI cycles show their first frame immediately and provide Play, Pause and Stop/reset.
+A state machine shows its default state and counts of states and transitions.
 
 Audio uses the shared NAudio audition control also used by the GSND editor.
 Play loads the resource and duration, Pause/Resume retains the position, Stop
@@ -872,9 +875,10 @@ when the decoder finishes, without resuming the retired preview.
 Video entries use Gondwana.Video's VLC backend, with Play/Resume, Pause, Stop,
 seekable progress when the codec permits it, volume and independent Mute.
 Selection does not open the decoder or start playback; duration and dimensions
-appear after Play. Frames fit proportionally, playback does not loop, and Play
-after the end restarts the clip. Streams come from the current in-memory GAF,
-including unsaved replacements, without extracting media. The Windows Studio
+appear after Play. Frames fit proportionally. Raw clips play once. A GVID clip uses
+its authored volume, playback speed and looping setting. Press Play after the end
+to restart it. For entries in the open GAF, the preview reads the current in-memory
+bytes, including unsaved replacements, without extracting media. The Windows Studio
 and standalone GAF distributions bundle LibVLC 3.0.24 and its codec plugins;
 keep the `libvlc` directory beside the application. No VLC installation is needed.
 Unsupported or damaged media reports an inline error; codec and seek support

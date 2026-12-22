@@ -29,6 +29,8 @@ stack
         host, view, new Rectangle(0, 0, 200, 38), "Options"))
     .AddWidget(new ButtonWidget(
         host, view, new Rectangle(0, 0, 200, 38), "Quit"));
+
+stack.Show();
 ```
 
 The stack determines child offsets from their sizes; the original absolute positions are not used as spacing between children.

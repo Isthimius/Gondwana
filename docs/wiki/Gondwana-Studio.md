@@ -151,8 +151,8 @@ may reset.
 **File > Reload dependency previews** is independent of primary document reload.
 It refreshes the existing image/source previews and invalidates package caches,
 including when the primary document is dirty. It does not discard edits or clear
-history. GSND local media changes invalidate the resource view/validation; Studio
-does not add an audio playback or remote-download system.
+history. For GSND the command refreshes the selected resource’s [audio preview](GSND-Files#audio-preview)
+and validation. Select **Play** to start playback.
 
 GAF monitoring distinguishes the physical archive from each exact typed entry.
 Changing another entry does not conflict with an unchanged packed definition.
@@ -181,7 +181,7 @@ Document-source monitoring does not replace content in a running game or Scene V
 ## Undo and redo
 
 **Edit > Undo** / **Ctrl+Z** and **Edit > Redo** / **Ctrl+Y** operate on the
-active GAF/ZIP, GTS, GSCN, GANI, GSPR, or GSND document in both Studio and the standalone editors.
+active GAF/ZIP, GTS, GSCN, GANI, GSPR, GSND or loose GVID document in Studio and the standalone editors.
 Ctrl+Shift+Z also redoes. Textboxes and property-grid fields with pending text edits retain local
 text undo. Commit the value before using keyboard document history; menu commands
 commit valid pending property edits first. Non-editing grid values, trees, lists,
@@ -240,6 +240,8 @@ Studio hosts six built-in editors:
 | GSND | `AudioEditorControl` |
 | GSCN | `SceneEditorControl` |
 | GSPR | `SpriteEditorControl` |
+
+The bundled [Video Editor](#video-editor) plugin adds loose GVID editing. Its **Videos (.gvid)** group appears in the Working Directory when the plugin is enabled.
 
 The editor controls and their document models remain authoritative. Studio's document adapter routes shell commands into those existing APIs; it does not maintain duplicate format models or serializers.
 
@@ -304,8 +306,9 @@ the session so a refresh can reveal its entries.
 Double-click or choose **Open** for a packed GTS, GANI, GSCN, GSPR, or GSND to edit
 it in its normal editor. Reopening the same typed entry activates its existing
 tab. Loose duplicates and identical entries in other archives remain independent.
-Unsupported binary entries have no Open command; packed entries cannot use Open
-External. No extraction is required.
+These five formats need no extraction. Packed entries cannot use Open External.
+
+For packed GVID, use the Assets editor to preview or export the definition. The Video Editor opens loose files only.
 
 **Save** validates and serializes the complete document, including every logical
 member, and replaces only that typed entry. Studio stages and validates the GAF
@@ -352,7 +355,7 @@ activates an existing editor or uses the normal editor factory and authenticatio
 workflow. It never reloads or saves a dirty editor. When a field cannot be selected,
 Studio selects the nearest supported member and displays the reference path.
 
-The scan covers saved GTS, GANI, GSCN, GSPR, and GSND content in the current working
+The scan covers saved GTS, GANI, GSCN, GSPR, GSND and GVID content in the current working
 directory, including packed definitions. It reuses the asset tooling's discovery
 rules, exclusions, and safety checks. Background scans are cancelled on workspace
 changes or shutdown; stale results cannot overwrite a newer scan. Completed
@@ -389,7 +392,7 @@ resource address and the assignment rules of the destination editor.
 
 ## Resource drag and drop
 
-Drag a loose GTS, GANI, or GSCN file or a typed packed entry from **Working
+Drag a loose GTS, GANI, GSPR or GSCN file or a typed packed entry from **Working
 directory**. **Dependency Explorer** resource rows can also start a drag and
 retain any recorded definition member. Arrange the source and destination
 panes so both are visible.
@@ -404,15 +407,15 @@ the standalone editors.
 | GTS tilesheet | GANI, GSCN, and GSPR **Tilesheets** source panes |
 | Selected GTS frame | GANI frame sequence, GSCN scene or selection preview, GSPR **Template preview** |
 | GANI animation | GSCN/GSPR **Animations** source panes, GSCN scene or selection preview, GSPR **Template preview** |
-| GSPR template | GSCN scene layer |
-| Any of these three | **Dependency Explorer** inspection and **Command Console** command drafting |
+| GSPR template | GSCN **Sprites** pane to import a source, or **Scene preview** to place a sprite |
+| Any of these resources | **Dependency Explorer** inspection and **Command Console** command drafting |
 
 Source-pane drops import the definition without assigning a frame or animation.
 The GTS handle carries the selected frame for assignment targets; a tilesheet with
 no selected frame remains usable as a source. For resource-browser drags, Studio
 asks for any missing member, frame, or layer on release. Canceling the picker
 leaves the destination unchanged. Command Console drops prepare a command without
-executing it. GSPR drops create independent scene-owned placements.
+executing it. Dropping a template into **Scene preview** creates an independent scene-owned placement.
 
 ## Docking model
 
@@ -469,11 +472,22 @@ pending operations and allows cancellation. Bundled plugins are disable-only.
 
 Studio can discover optional plugins from its `plugins/` directory at startup.
 
-Plugins can contribute global panels and menu items and can receive working-directory lifecycle notifications. They do not replace Studio's six built-in editors.
+Plugins can contribute global panels, menu items, loose-file editors and Working Directory categories. They can also receive working-directory lifecycle notifications. They do not replace Studio's six built-in editors.
 
 Studio loads only package directories with a valid `plugin.json`. Invalid packages and compatibility/load failures are retained
 in a structured discovery snapshot and logged to Output. See [[Studio Plugin Packages|Studio-Plugin-Packages]] for manifests, dependency boundaries, duplicate
 precedence, manual deployment and trusted-code expectations.
+
+### Video Editor
+
+Choose **File → New → Video / GVID…**, open a loose `.gvid`, or right-click **Videos (.gvid)** and choose **Add New Video**. If that group is missing, check the Video Editor in **Plugins → Manage Plugins…** and restart Studio after enabling it. Without the plugin, the Working Directory lists loose and packed GVID entries under **Misc**.
+
+1. Select a definition in **Videos** and edit its key in **Properties**. Use **+ Definition** for another group of clips.
+2. Choose **Browse…** to add local files. For a clip in an unencrypted GAF, choose **+ Clip**, set `SourceKind` to `PackedAsset`, and enter `AssetsFilePath` and `AssetEntryName`.
+3. Select the clip and set `Volume` (0–1), `PlaybackSpeed` (a positive multiplier) and `IsLooping`. Press **Play** to test it. Seeking, muting and adjusting preview volume leave the saved settings alone.
+4. Save the definition. To bundle its media, use [Add / Import](#semantic-gaf-add--import) in the Assets editor and choose **Import dependencies**.
+
+Studio watches local preview inputs. The Video Editor also accepts an absolute URI for a trusted source. The [GAF preview](Assets-Files#asset-previews) plays local media only. See [GVID metadata and runtime loading](Native-Content-Serialization#video-definitions-gvid).
 
 ### Project Diagnostics
 
@@ -483,11 +497,11 @@ Its role is cross-cutting project inspection rather than content editing.
 
 ### External Asset Importer
 
-The External Asset Importer plugin converts supported foreign authoring formats into native Gondwana files. Current providers cover:
+The External Asset Importer plugin converts the following source formats into native Gondwana files.
 
-- Godot 3.x and 4.x TileSets;
-- Tiled TSX/TMX;
-- Aseprite ASE/ASEPRITE.
+- Godot 3.x and 4.x TileSets and sprite actors, including animated sprites, plus Godot 4 tile scenes
+- Tiled TSX/TMX
+- Aseprite ASE/ASEPRITE
 
 The importer analyzes before writing, reports diagnostics, stages output, and validates native definitions. See [[External Asset Importing]] for the detailed support matrix.
 
@@ -499,7 +513,7 @@ Select a destination layer and a template, click **Place**, then click **Scene p
 
 The reusable GSCN editor includes **View Scene**, so the command is available in Studio as well as the standalone Scene editor.
 
-It launches `Gondwana.Tooling.Studio.SceneViewer.WinForms` as a separate process after ensuring the document is saved. The viewer then loads the saved GSCN into the real Gondwana runtime.
+It launches `Gondwana.Tooling.Studio.SceneViewer.WinForms` as a separate process. Save new or modified loose scenes first. For [packed scenes](#packed-definition-documents), Studio gives the viewer a temporary snapshot that includes unsaved edits.
 
 This is intentionally separate from the editable Scene Preview:
 
@@ -538,12 +552,12 @@ The deprecated Avalonia Studio prototype and its duplicate editor stack have bee
 The standalone Assets editor and Studio use the same `AssetEditorControl` workflow:
 
 1. Select one or more loose files in **Add / Import**.
-2. Review the proposed type and destination entry name for each file. Common media types are inferred individually. GTS, GANI, GSCN, GSPR, and GSND types are fixed to their native definition types; unknown files default to Misc and can be corrected.
+2. Review the proposed type and destination entry name for each file. Common media types are inferred individually. The editor assigns fixed native types to GTS, GANI, GSCN, GSPR, GSND and GVID. Unknown files default to Misc and can be corrected.
 3. Choose **Import dependencies** to copy the known recursive dependency closure, or **Keep external references** to preserve dependencies outside the destination GAF. Explicitly selected files are still imported in either mode.
 4. Review additions, reused entries, physical reference transformations, and remaining external dependencies. **Import** applies the prepared plan; **Cancel** leaves the archive and dirty state unchanged.
 5. **Save** persists the changes. Import does not save automatically, move/delete source files, or change the borrowed archive instance or its password/encryption settings.
 
-Each native file remains one document containing all its logical members, in order. Member identities, animation assignments, scene relationships, and URI audio are preserved. References use the current destination GAF path; externally retained paths are rebased relative to its directory. Known dependencies in subdirectories retain paths relative to the first selected file's directory. Dependencies outside that directory use `dependencies/<AssetType>/<filename>`; resources copied from another GAF use `dependencies/<archive-name>/<entry-name>`. All names are shown in the preview.
+Each native file remains one document containing all its logical members, in order. Member identities, animation assignments, scene relationships, audio URIs and video URIs are preserved. References use the current destination GAF path; externally retained paths are rebased relative to its directory. Known dependencies in subdirectories retain paths relative to the first selected file's directory. Dependencies outside that directory use `dependencies/<AssetType>/<filename>`; resources copied from another GAF use `dependencies/<archive-name>/<entry-name>`. All names are shown in the preview.
 
 Existing entries are resolved against the current in-memory archive, including unsaved edits. Exact typed packed references can reuse existing members; logical-only references require a unique member among selected/current documents. A leaf resource at the planned exact typed entry is reused only when its bytes are identical. Reused native documents are checked recursively against their existing references; any external dependencies they already have remain external and appear in the preview, even with Import dependencies selected. Basename matches alone never establish equivalence. Missing/ambiguous sources and conflicting native documents fail clearly. Existing entries are never replaced by Add / Import; change the destination name or supply an explicit source. This workflow does not certify the safety of the separate existing **Replace** command.
 
@@ -578,8 +592,7 @@ See [Reference Relocation](Reference-Relocation#shared-tooling-and-safety) for s
 Studio restores its last working directory, open saved files, tab order, and active
 document. The standalone editors maintain independent sessions. Session metadata
 is stored per application in `workspace-session.json` beside the `Docking` folder.
-Existing Studio project-folder preferences serve as a fallback before the first
-session is saved.
+On current `master`, Studio uses the process’s current directory if there is no valid saved working directory or restoration is disabled. The 2.7.0 release also checked an older project-folder preference before the first session was saved.
 
 Use **File > Restore workspace on startup** to opt out. **File > Start empty on
 next launch**, holding Shift while launching, or passing `--empty-workspace`
@@ -596,11 +609,12 @@ Canceling exit preserves the prior session. Unsaved edits, untitled documents,
 passwords, archive bytes, gameplay saves, and editor-local selection/view state are
 not persisted. Packed documents restore using archive path, stored asset type,
 and exact entry name, including the active packed tab. Missing entries are skipped
-with diagnostics while unrelated documents continue restoring. Existing loose-only
-workspace preferences remain compatible.
+with diagnostics while unrelated documents continue restoring.
 
 
-GAF persistence and replay safeguards: normal standalone Save uses the same
+## GAF persistence and replay safeguards
+
+Normal standalone Save uses the same
 version-checked, encrypted sibling staging as Studio; it never invalidates the
 live archive buffer on a failed write. Retained native payloads track only their
 own physical dependencies. Save As updates those targets from the copied
@@ -622,16 +636,17 @@ Edit menu always targets the active document; scene edits do not affect other ta
 ## GAF multimedia previews
 
 The GAF Preview pane now displays raw images/icons, GTS source images with alpha
-masking, raw audio and GSND playback, GANI animation, static GSCN scenes, and
-representative GSPR frames. Compact selectors choose logical definitions and
-GSND resources. Audio never starts on selection; GANI provides
+masking, raw audio and GSND playback, raw video and GVID clips, GANI animation,
+static GSCN scenes, and representative GSPR frames. Compact selectors choose
+logical definitions, GSND resources and GVID clips. Audio never starts on selection; GANI provides
 Play/Pause/Stop and GSCN provides zoom and Fit. GSND's own Preview pane shares
 the audio player. Video uses Gondwana.Video with explicitly started Play/Resume,
 Pause, Stop, seek where supported, volume and independent Mute. Frames fit the
 pane, and metadata appears after Play; selection never starts decoding. Windows
 Studio and GAF bundles include the native LibVLC runtime and codec plugins in
 `libvlc`; keep that directory alongside the application. No separate VLC install
-is needed. Video accepts local packed streams; there is no URI playback input.
+is needed. The archive preview accepts local files and packed streams. It applies
+GVID volume, speed and looping settings and leaves URI sources unopened.
 Raw and GSND MIDI resources (`.mid`/`.midi`) use Gondwana.Audio.Midi's embedded
 General MIDI SoundFont. MIDI ends at its authored duration; seeking runs in the
 background, with backward seeks potentially taking longer to reconstruct sound.

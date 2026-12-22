@@ -38,7 +38,7 @@ Two important rules shape everything else:
 - **Normal mode:** `Engine.Start(SynchronizationContext)` runs the main `Cycle()` loop on a background task.
 - **Timer-driven mode:** `Engine.StartTimerDriven(SynchronizationContext)` does not create a background task; the caller must drive the engine by calling `Tick()`.
 
-In 2.5.0, the hosting design is intentionally stricter:
+The host keeps startup and shutdown in a predictable order.
 
 - **Lifecycle orchestration methods** are non-virtual where possible.
 - **Derived games and platform hosts** customize behavior through focused hooks such as `LoadAssets`, `CreateInitialScene`, `OnSceneGraphCreated`, `OnSceneBound`, `StartEngineCore`, and `StopEngineCore`.
@@ -101,7 +101,7 @@ Initialize()
        → CreateSceneGraph
             → CreateInitialScene
             → CreateInitialViews
-       → OnSceneGraphCreated
+            → OnSceneGraphCreated
        → BindScene
        → OnSceneBound
        → InitializeSceneObjects
@@ -128,7 +128,7 @@ Initialize()
 | `OnSceneGraphCreated` | Runs after `CreateInitialScene` / `CreateInitialViews`, but before the scene is bound. Use this for game-model setup that depends on the scene graph existing. |
 | `BindScene` | Attaches the current scene to the render surface host. Platform hosts normally own this step. |
 | `OnSceneBound` | Runs after binding, but before sprites/direct drawings are created. Use this for setup that needs a bound render surface. |
-| `InitializeEngine` | Loads engine configuration/state and raises engine initialization events. |
+| `InitializeEngine` | Loads engine configuration and raises engine initialization events. |
 | `OnEngineInitialized` | Runs after engine initialization but before the engine loop starts. |
 | `StartEngine` | Captures or creates the required `SynchronizationContext`, then delegates to `StartEngineCore`. |
 | `StartEngineCore` | Platform-specific engine start implementation. Default uses `Engine.Start(syncContext)`. Blazor overrides this for timer-driven mode. |
@@ -155,7 +155,7 @@ That means derived hosts should not rearrange the lifecycle by overriding broad 
 
 ### Why the host does content setup before `Engine.Initialize`
 
-This is intentional in the current implementation. A host can construct scenes, views, sprites, direct drawings, and other game objects before the engine loop starts. `Engine.Initialize()` is the point where engine configuration/state loading and input poller initialization are finalized.
+This is intentional in the current implementation. A host can construct scenes, views, sprites, direct drawings, and other game objects before the engine loop starts. `Engine.Initialize()` applies the configuration store and any supplied input adapters. Restore player progress separately through your [game save model](Game-State-Files).
 
 ---
 
@@ -165,7 +165,7 @@ When `Engine.Initialize(...)` runs, the ordered flow is:
 
 1. Return immediately if the engine is already initialized or currently initializing.
 2. Raise `PreInitialization`.
-3. Load `EngineConfiguration` from disk.
+3. Read the supplied configuration store, or use the JSON file and defaults. See [[Engine Configuration]].
 4. Apply logging mode.
 5. Initialize keyboard and mouse pollers if adapters were supplied.
 6. Store the touch adapter if supplied, and replace the gamepad manager only when a non-null manager was supplied. A manager already installed by a platform host is preserved.
@@ -179,7 +179,7 @@ When `Engine.Initialize(...)` runs, the ordered flow is:
 | Order | Event / hook | Notes |
 | --- | --- | --- |
 | 1 | `Engine.PreInitialization` | Earliest public engine event. |
-| 2 | `Engine.PostInitialization` | Raised after config/state/input setup completes. |
+| 2 | `Engine.PostInitialization` | Raised after configuration and input setup completes. |
 | 3 | `IEnginePlugin.OnInitialize` | Plugin hook, not a C# event. |
 | 4 | `Engine.InitializationComplete` | Final initialization signal. |
 
@@ -201,7 +201,7 @@ Platform hosts may override `StartEngineCore` when the engine must use a differe
 
 1. Return if already running.
 2. Create `UiDispatcher` from the supplied `SynchronizationContext`.
-3. Ensure initialization has completed (wait, or initialize now).
+3. Initialize if needed. When another thread is initializing the engine, wait up to `Configuration.StartInitializationWaitTimeout` seconds (default 30). A timeout or failed initialization throws `InvalidOperationException`.
 4. Mark `IsRunning = true`.
 5. Capture start/sampling ticks.
 6. Launch the engine loop on a background task.
@@ -265,7 +265,7 @@ Cycle()
 
 ### Runtime collection ownership
 
-The simulation loop asks Tile to advance its private animation membership. Callback
+The simulation loop calls `Managers.Animations.Update` to advance active tile and sprite playback. Callback
 additions and re-registrations wait for the next animation pass; removals take effect
 immediately. See [[Tile Animation]] for catch-up and restart semantics.
 
@@ -357,14 +357,14 @@ Desktop GPU render events run during engine snapshot recording, using CPU resour
 Typical bitmap render-surface flow:
 
 1. A platform host creates or receives the render surface adapter/control/component.
-2. `GameHostBase.CreateSceneGraph()` creates the initial `Scene` and views.
+2. `GameHostBase.CreateSceneGraph()` creates the initial `Scene` and calls `CreateInitialViews()`. The templates leave this hook empty.
 3. The platform host's `BindScene()` implementation calls `Bind(scene)` on the render surface host.
-4. `Bind(scene)` attaches the scene and raises `BindToScene`.
-5. `GameHostBase.OnSceneBound()` runs after binding.
+4. `Bind(scene)` attaches the scene, creates a default full-surface view if needed, and raises `BindToScene`.
+5. Configure [custom layouts](Game-Hosts-and-Application-Startup#onscenebound) in `OnSceneBound()` so new cameras use the bound scene.
 6. `ViewManager` manages one or more `View` instances.
 7. When a frame is rendered, `RenderSurfaceHost` raises `RenderBackbufferBegin`.
-8. If the scene is clean, it raises `RenderBackbufferNoOp` and returns.
-9. Otherwise it redraws dirty content, raises `RenderBackbufferPostScene` (and invokes `IEnginePlugin.OnPostRenderCanvas` on all plugins), then raises `RenderBackbufferEnd`.
+8. A clean, unchanged scene can raise `RenderBackbufferNoOp` and skip drawing. A pass that draws scene content raises `RenderBackbufferPostScene` and invokes `IEnginePlugin.OnPostRenderCanvas`.
+9. The host raises `RenderBackbufferEnd` after either path.
 10. Adapter resize changes raise `RenderSurfaceAdapterBase.Resized`.
 
 View-related lifecycle signals:
@@ -390,6 +390,7 @@ GameHostBase.Dispose()
   → [if engine initialized]
        → Engine.StopAndWait()
   → OnDisposing
+  → Dispose the widget input router, if present
   → UnhookEvents
   → [if engine initialized]
        → DisposeEngine
@@ -425,14 +426,14 @@ Host cleanup hooks run only after `Engine.StopAndWait()` has waited for the back
 
 1. Mark `IsDisposing = true`.
 2. Call `Stop()`.
-3. Wait for the cycle task to exit.
-4. Raise `Disposing`.
-5. Stop keyboard, mouse, touch, and gamepad monitoring.
-6. Flush async logs if configured.
-7. Clear timers.
-8. Clear engine state.
+3. Wait for the cycle task to exit. If the engine thread itself requests disposal during a running cycle, defer managed cleanup until the task finishes.
+4. Raise or post `Disposing`.
+5. Dispose the profiler and stop input monitoring.
+6. Dispose the configuration store, saving settings when autosave is enabled.
+7. Stop asynchronous logging, flushing queued entries if configured.
+8. Clear timers, registered archives, tilesheets, animation cycles, scenes and sprites. Dispose managed audio resources and clear `ValueBag`.
 9. Mark `IsDisposed = true`.
-10. Raise `Disposed`.
+10. Raise or post `Disposed`.
 
 ### Shutdown rules to remember
 
@@ -464,12 +465,12 @@ A good rule of thumb:
 
 ### Platform host convention
 
-Platform-specific host base classes should generally seal their required overrides and expose smaller hooks:
+For example, `WinFormsGameHostBase` installs the adapter before invoking the game hook. The following excerpt belongs to the platform host. Game code overrides only `OnKeyboardAdapterInitialized`.
 
 ```csharp
 protected sealed override void ConfigureKeyboard()
 {
-    Engine.InitializePlatformKeyboardAdapter(RenderSurface);
+    Engine.Instance.InitializeWinFormsKeyboardAdapter(_renderSurface);
     OnKeyboardAdapterInitialized();
 }
 
@@ -491,7 +492,7 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 | Event | Raised when | Typical thread |
 | --- | --- | --- |
 | `Engine.PreInitialization` | Immediately before engine initialization work begins | Calling thread or UI dispatcher |
-| `Engine.PostInitialization` | After config/state/input setup completes | Calling thread or UI dispatcher |
+| `Engine.PostInitialization` | After configuration and input setup completes | Calling thread or UI dispatcher |
 | `Engine.InitializationComplete` | At the end of successful initialization | Calling thread or UI dispatcher |
 | `Engine.SimulationUpdating` | Once per simulation cycle, before plugin pre-cycle hooks; receives delta seconds | Engine thread / Tick thread |
 | `Engine.BeforeBackgroundTasksExecute` | At the start of each background phase | Engine thread |
@@ -528,6 +529,8 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 | `TouchEventPoller.TouchEvent` | A gesture recognizer emits tap/swipe/pinch output | Consolidated gesture stream |
 | `TapGestureRecognizer.Tapped` | A qualifying tap completes | Single-finger tap recognizer |
 | `SwipeGestureRecognizer.Swiped` | A qualifying swipe completes | Single-finger swipe recognizer |
+| `PinchGestureRecognizer.PinchStarted` | Two contacts establish a pinch | Establishes the initial distance |
+| `PinchGestureRecognizer.PinchEnded` | A pinch ends or is interrupted | Ends tracking of the current pair |
 | `PinchGestureRecognizer.PinchUpdated` | Distance between two active touches changes | Emits incremental pinch/spread updates |
 
 ### 10.4 Scene, layer, view, and render-surface events
@@ -550,8 +553,10 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 | `ViewManager.ViewRemoved` | A view is removed from a render surface | Render surface marks scene for refresh |
 | `Viewport.TargetRectChanged` | A viewport rectangle changes | Resize or move of the viewport |
 | `Viewport.ZoomChanged` | A viewport zoom changes | Can force a full refresh |
-| `RenderSurfaceAdapterBase.Resized` | The platform render surface changes size | Backbuffer recreation usually follows |
+| `RenderSurfaceAdapterBase.Resized` | The platform render surface changes size | Refit the presentation. An established logical backbuffer normally keeps its size. See [[Backbuffers]]. |
 | `RenderSurfaceHost.BindToScene` | A render surface binds to a scene | Includes old/new scene info |
+| `RenderSurfaceHost.GpuRenderFrameDiagnosticsCalculated` | A GPU frame produces diagnostics for a subscriber | Per-frame render measurements |
+| `RenderSurfaceHostBase.GpuRenderSynchronizationDiagnosticsCalculated` | A subscribed GPU render or snapshot operation reports synchronization timings | See [[Runtime Telemetry]] |
 | `RenderSurfaceHost.RenderBackbufferBegin` | A backbuffer render starts | Render-surface level render hook |
 | `RenderSurfaceHost.RenderBackbufferEnd` | A backbuffer render finishes | Render-surface level render hook |
 | `RenderSurfaceHost.RenderBackbufferPostScene` | All scene content for the frame has been drawn; canvas is ready for post-scene effects | Fires before `RenderBackbufferEnd`; not raised when frame is skipped or surface has no views. On CPU/bitmap surfaces using dirty-rectangle presentation (`RedrawDirtyRectangleOnly`), post-scene drawing that changes pixels outside the tracked dirty rect may not be presented; expand the dirty region or disable dirty-rect presentation for full-surface effects. |
@@ -563,6 +568,8 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 | --- | --- | --- |
 | `SpriteManager.SpriteCreated` | A new sprite is created | Raised by `CreateSprite` |
 | `Sprite.SpriteMoved` | A sprite changes position | Movement/location event |
+| `Sprite.StateChanged` | The sprite accepts a different logical state, including an automatic transition | Carries the previous and current states. Transition clips play after notification. See [[Sprites]]. |
+| `Sprite.VisualBoundsChanged` | The drawable bounds change | Useful for tracking a sprite’s visible extent |
 | `Sprite.Disposing` | A sprite begins disposing | Cleanup hook |
 | `Sprite.ResizeComplete` | A resize/pulse leg completes or is cancelled | Covers both explicit resize and pulse behavior |
 | `MovementController.ScriptedMovementStarted` | A scripted movement begins | Tween / `MoveTo` / `MoveToward` start |
@@ -575,6 +582,11 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 
 | Event | Raised when | Notes |
 | --- | --- | --- |
+| `DisplayEffect.Completed` | An effect reaches its requested duration | See [[Using the Effects System]] |
+| `DisplayEffect.Cancelled` | An effect is cancelled or replaced | Separate from completion |
+| `DirectLightLayer.LightAdded` | The owner has added a light | Supplies the light |
+| `DirectLightLayer.LightRemoving` | The owner is about to remove and dispose a light | Detach observers here |
+| `DirectRadialLight.Changed` | Center, radius, base intensity or effective flicker intensity changes | Synchronizes tracked [darkness overlays](Direct-Lighting-and-Darkness) |
 | `DirectDrawingBase.Disposing` | A direct drawing starts disposing | Base direct-drawing cleanup event |
 | `DirectDrawingBase.FadeToCompleted` | A fade transition reaches its target opacity | Raised on the completion frame |
 | `DirectComposite.Disposing` | A direct composite starts disposing | Composite-specific cleanup event |
@@ -609,7 +621,7 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 | Run work immediately after the engine starts | `OnEngineStarted` |
 | Run work after full host initialization | `OnInitialized` |
 | Unhook event subscriptions before engine disposal | `UnhookEvents` |
-| Run cleanup before host disposal work starts | `OnDisposing` |
+| Release game resources after the host has stopped the engine | `OnDisposing` |
 | Run cleanup after host disposal work completes | `OnDisposed` |
 | Observe engine initialization completion | `Engine.InitializationComplete` |
 | Advance gameplay using simulation time | `Engine.SimulationUpdating` |
@@ -678,6 +690,7 @@ Shutdown
        ├─ StopEngine → StopEngineCore
        ├─ Engine.StopAndWait
        ├─ OnDisposing
+       ├─ Dispose the widget input router, if present
        ├─ UnhookEvents
        ├─ DisposeEngine
        └─ OnDisposed

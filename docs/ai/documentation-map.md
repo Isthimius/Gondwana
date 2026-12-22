@@ -17,10 +17,14 @@ The page titles below match the wiki's current organization. Navigate or search 
 Start with:
 
 - **Home**
-- **Make Your First Game in 1 Hour**
+- **Make Your First Game in 30 Minutes**
+- **Migrating to Gondwana 2.7.0**
 - **Engine Architecture Overview**
+- **Architecture Diagrams**
+- **Game Hosts and Application Startup**
 - **Gondwana Engine Lifecycle**
 - **Gondwana CLI Cheatsheet**
+- **Using Gondwana with ChatGPT and Codex**
 
 Use these first when the question is broad: project structure, engine lifecycle, what owns what, or how a Gondwana game is normally assembled.
 
@@ -29,8 +33,9 @@ Use these first when the question is broad: project structure, engine lifecycle,
 Relevant pages include:
 
 - **Assets Files**
+- **Reference Relocation**
 - **Tilesheets**
-  - **.gts Files**
+  - **GTS Files**
 - **Scenes and SceneLayers**
   - **GSCN Files** for layer-owned GSPR template placements and overrides
   - **Coordinate Spaces**
@@ -44,8 +49,9 @@ Relevant pages include:
 - **DirectDrawing**
   - **Particles**
   - **ImageInstanceLayer**
-  - **Widgets**
-    - **Creating Your Own Custom Widget**
+  - **Direct Lighting and Darkness**
+- **Widgets Overview**
+  - **Creating Your Own Custom Widget**
 - **Game State Files**
 - **Logging**
 
@@ -55,10 +61,12 @@ Use these for ownership, coordinate semantics, scene composition, asset/frame be
 
 Relevant pages include:
 
+- **Rendering Order and Z-Order**
 - **Backbuffers**
   - **Dirty Regions and Refresh Queues**
 - **Rendering Pipeline**
   - **GL Rendering Path**
+  - **WebGL Rendering Path**
   - **Bitmap Rendering Path**
 
 When a rendering question crosses multiple areas, also consult **Coordinate Spaces**, **Views, Cameras, and Viewports**, and **Understanding Skia Rendering in Gondwana**.
@@ -85,7 +93,10 @@ Do not assume the CPU bitmap and GPU paths use the same invalidation or presenta
 
 Relevant pages include:
 
+- **Tile Animation**
+  - **GANI Files** for animations and sprite state machines
 - **Audio**
+  - **GSND Files**
   - **Audio - NAudio**
   - **Audio - Browser Audio**
 
@@ -98,11 +109,21 @@ Relevant pages include:
   - **Gamepad Input Quick Start**
   - **Touch Input Quick Start**
 - **Collision Detection**
-- **Timing and Ticks**
+  - **Collision Groups and Profiles**
+- **Timers and Engine Timing**
+- **Using the Effects System**
 - **Engine Configuration**
   - **Configuration Settings**
 
 For behavior-sensitive work, pair these pages with searches in `Testing/Gondwana.Tests/`.
+
+## Studio and Desktop Tools
+
+- **Studio and Desktop Tools**
+- **Gondwana Studio** for editing assets and previewing video definitions
+- **Studio Plugin Packages**
+- **Standalone Desktop Tools**
+- **External Asset Importing**
 
 ## Advanced Topics
 
@@ -113,9 +134,12 @@ Relevant pages include:
 - **Custom Platform Adapters and Render Surfaces**
 - **Performance Tuning**
 - **Debugging and Instrumentation**
+- **Runtime Telemetry**
 - **Adding a New Deployable Project**
+- **How to Release Gondwana**
 - **GitHub Automation and Workflows**
 - **Tooling Scripts**
+- **Gondwana MCP Service — Setup, Deployment, and Maintenance Guide**
 
 Use these for implementation and operational details that sit below ordinary game-facing usage.
 
@@ -141,13 +165,13 @@ Use **current source and tests** when you need to answer:
 If a public-facing answer depends on an exact API signature, verify it against current source even if the wiki shows an example.
 
 Native content conversion and persistence are available through `Engine.Instance.Serializers`
-(`Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio`). Managers own live resources.
+(`Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio`, `Video`). Managers own live resources.
 Independent authoring code uses each definition serializer's `.Instance` directly; serializer
 access does not require engine initialization. See [Native Content Serialization](https://github.com/Isthimius/Gondwana/wiki/Native-Content-Serialization).
 
 ## Architecture diagram routes
 
-- [Architecture Diagrams](../wiki/Architecture-Diagrams.md) — human-facing gallery of all eleven active diagrams.
+- [Architecture Diagrams](../wiki/Architecture-Diagrams.md) — human-facing gallery of all active diagrams.
 - [PlantUML sources](../../Solution%20Items/documentation/) — authoritative top-level `.puml` files; `old/` is historical.
 - [Generated SVGs](../wiki/diagrams/) — render with the existing `Tooling/scripts/plantuml-wiki/render.py`; do not hand-edit.
 - [Runtime registry ownership](../../Solution%20Items/documentation/runtime-registry-ownership-diagram.puml) — independent manager singletons, membership and scene-local ownership.

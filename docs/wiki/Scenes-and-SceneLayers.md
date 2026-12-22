@@ -1,4 +1,4 @@
-A Scene is Gondwana’s top-level world container. It owns a set of SceneLayer instances, tracks global collision groups, and acts as the unit a render surface binds to when the engine draws a frame.
+A Scene is Gondwana’s top-level world container. It owns a set of SceneLayer instances, owns its own collision groups and profiles, and acts as the unit a render surface binds to when the engine draws a frame.
 
 A SceneLayer is where most playable world content actually lives. Each layer has:
 - its own tile grid
@@ -13,7 +13,7 @@ This is one of Gondwana’s most important architectural foundations: the engine
 ---
 
 ## Why that matters
-Because each SceneLayer tracks refresh state independently, Gondwana can redraw only the layers and world regions that changed. That makes layered backgrounds, gameplay layers, collision-debug overlays, and HUD-style scene content practical without forcing a full-frame redraw every cycle.
+The bitmap renderer uses each layer’s refresh queue to redraw changed regions and the content behind them. Wrapping or view effects can require full composition. Desktop GL and browser WebGL compose complete views for each new scene frame. See [[Dirty Regions and Refresh Queues]] and [[Rendering Pipeline]].
 
 ---
 

@@ -76,7 +76,7 @@ goblinTemplate.CollisionsEnabled = true;
 goblinSprite.SetCollisionProfile("Enemy");
 ~~~
 
-A profile can reuse a built-in group, and a custom group need not have a same-named profile. Creating a group does not automatically amend other profiles' CollidesWith lists.
+Define the masks before creating colliders. If you change the Actor profile after creating an actor, reapply it with `player.SetCollisionProfile(CollisionProfileNames.Actor)` to refresh that collider's masks. A profile can reuse a built-in group, and a custom group need not have a same-named profile. Creating a group does not automatically amend other profiles' CollidesWith lists.
 
 ## Runtime behavior
 

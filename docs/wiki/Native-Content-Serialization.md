@@ -8,9 +8,10 @@ lifecycle; managers and registries own live resources; applications own gameplay
 | GAF | Typed asset archive, including media and definitions | `AssetsFile` creation, loading, entry streams, and saving |
 | GTS | Tilesheet media and region layout | `TilesheetDefinitionSerializer`, `TilesheetRegistry` |
 | GANI | Animations & State Machines (cycles for tiles and sprites, state machines for sprites) | `AnimationDefinitionSerializer` |
-| GSCN | Scene layers, tiles, and collision definitions | `SceneDefinitionSerializer` |
+| GSCN | Scene layers, tiles, sprite placements and collision definitions | `SceneDefinitionSerializer` |
 | GSPR | Reusable sprite template defaults, artwork, animation and collisions | `SpriteDefinitionSerializer` |
 | GSND | Audio sources and portable playback settings | `AudioDefinitionSerializer`, `AudioResourceManager` |
+| [GVID](#video-definitions-gvid) | Named video clips, media sources and playback defaults | `VideoDefinitionSerializer` in Core, `VideoSource` in `Gondwana.Video` |
 
 ## Content flow
 
@@ -40,17 +41,15 @@ require Engine initialization. GTS runtime conveniences delegate to TilesheetReg
 its existing ownership, member selection, provenance and rollback rules remain unchanged.
 There is no new GTS stream materializer or GAF serializer.
 
-The invocation syntax is a breaking change. Before:
-
-```csharp
-SceneDefinitionSerializer.Save(path, scene);
-```
-
-After:
+**Migrating to 2.7.0.** Replace the former static call `SceneDefinitionSerializer.Save(path, scene)` with either of the following instance calls.
 
 ```csharp
 SceneDefinitionSerializer.Instance.Save(path, scene);
-// Game code can use the same instance through the facade:
+```
+
+In game code, the engine exposes that same instance.
+
+```csharp
 Engine.Instance.Serializers.Scenes.Save(path, scene);
 ```
 
@@ -62,7 +61,7 @@ Native definition serializers separate content from runtime orchestration:
 |---|---|
 | Runtime definition data | Object properties, geometry, frames, collisions, playback settings |
 | Logical dependencies | Registered tilesheet/region names, cycle keys, sprite template keys |
-| Required physical dependencies | GTS image media; GSND file, packed, or URI media |
+| Required physical dependencies | GTS image media and GSND/GVID file, packed or URI media |
 | Optional authoring metadata | GANI/GSCN/GSPR source collections used by palettes and tooling |
 | Definition provenance | Actual input location, member identity, and optional fidelity baselines |
 | Document infrastructure | Envelope parsing, member selection, identity checks, atomic persistence and rebasing |
@@ -78,7 +77,7 @@ document structure are never suppressed. Source existence checks stay in context
 Capture overloads on `FromCycle`, `FromScene`, and `FromTemplate`, and their runtime `Save` and
 `ToJson` conveniences, accept `includeAuthoringReferences: false`. This skips source-fidelity
 comparisons and authoring dependency traversal without changing the runtime object or its
-logical dependencies. Defaults preserve prior capture behavior. GTS and GSND do not expose
+logical dependencies. Defaults preserve prior capture behavior. GTS, GSND and GVID do not expose
 this flag because their physical media references are required.
 
 Runtime loading/materialization overloads accept `trackProvenance: false`. The lightweight
@@ -108,8 +107,7 @@ materialization and do not establish new source-fidelity evidence.
 
 Applications remain responsible for loading dependencies: archives/media and tilesheets first,
 then animation cycles, sprite state machines, sprite templates, and scenes. Multi-definition
-materializers retain their existing rollback rules. GAF remains the same typed asset container;
-its compression, encryption, entry addressing, and asset-type values are unchanged.
+materializers retain their existing rollback rules. The [Maze Chase content loader](https://github.com/Isthimius/Gondwana/blob/master/Demos/MazeChase.Shared/Content/MazeContent.cs) shows this order with a single Studio-editable GAF.
 
 ## Materialization and collection ownership
 
@@ -177,6 +175,35 @@ physical identity; a claimed `Source` value does not establish one.
 GAF remains the existing archive format, with its existing entry categories, media,
 compression, and encryption. Applications explicitly manage archives and credentials.
 Saving a definition does not automatically package it or its dependencies into a GAF.
+
+## Video definitions (GVID)
+
+Each `.gvid` document contains named collections of clips. Definition keys are case-sensitive within the document, and clip keys are case-sensitive within a definition. Core can read and validate these settings without loading a video backend.
+
+| `SourceKind` | Required fields |
+| --- | --- |
+| `LooseFile` | `FilePath` |
+| `PackedAsset` | `AssetsFilePath` and the exact `AssetEntryName` of a `Video` entry |
+| `Uri` | An absolute `SourceUri` supported by the backend |
+
+For example, to prepare the `intro` clip in the `opening` definition for desktop playback, reference `Gondwana.Video` and use the following code.
+
+```csharp
+using System.Linq;
+using Gondwana;
+using Gondwana.Video;
+
+var document = Engine.Instance.Serializers.Video.LoadDocument("content/movies.gvid");
+var opening = document.Definitions.Single(item => item.Key == "opening");
+var clip = opening.Resources.Single(item => item.Key == "intro");
+var source = VideoSource.FromResource(clip, document.BaseDirectory!);
+```
+
+For packed metadata, use `LoadDocument(assets, "movies.gvid")`. The serializer reads the `VideoDefinition` entry. The encoded clip uses a separate `Video` entry. A file or named archive supplies the base directory for relative media paths. For an anonymous stream, pass the intended absolute directory to `FromResource` yourself.
+
+Pass `source` to [DirectVideo](Assets-Files#playing-a-gaf-video-on-desktop) and call `Play()`. Opening the source applies the clip’s volume, playback speed and looping settings. For packed clips, `FromResource` reopens the archive from disk on each open and accepts a password lookup callback. Use `VideoSource.FromAsset` for raw media in an already open, memory-backed GAF.
+
+`SaveDocument` writes metadata and rebases relative file and archive paths when the original base directory is known. It does not copy the media. See the [Studio video editor](Gondwana-Studio#video-editor) for authoring and preview.
 
 ## Provenance and authoring fidelity
 

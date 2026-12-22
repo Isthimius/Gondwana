@@ -32,7 +32,7 @@ The repository CI and release workflows build and pack the solution. Keeping dep
 After adding the project, verify a normal solution build with Windows targeting enabled when the solution contains Windows projects:
 
 ```sh
-dotnet restore /p:EnableWindowsTargeting=true
+dotnet restore /p:Configuration=Release /p:EnableWindowsTargeting=true
 dotnet build -c Release --no-restore /p:EnableWindowsTargeting=true
 ```
 
@@ -153,7 +153,7 @@ Nightly, manual, and tagged-release CI runs execute the **full** integration sui
 
 ### `.github/workflows/package-binaries.yml`
 
-The CI workflow no longer stages the full Windows binary ZIP. The **reusable packaging workflow** is the single place for NuGet package creation and release binary staging. It runs daily and on pull requests to `master` that change the workflow, tooling publisher, or bundle validator. You can also run it manually. Tagged releases invoke it **after full CI validation**.
+The CI workflow no longer stages the full Windows binary ZIP. The **reusable packaging workflow** is the single place for NuGet package creation and release binary staging. It runs daily and on pull requests to `master` that touch the workflow, `Tooling/Gondwana.Templates/**`, `Test-TemplatePackageReferences.ps1`, `Publish-WindowsTooling.ps1` or `Test-WindowsToolingBundle.ps1`. You can also run it manually. Tagged releases invoke it **after full CI validation**.
 
 If a new deployable project must appear in `Gondwana-binaries.zip`:
 
@@ -262,7 +262,7 @@ Usually no edit is required. The purpose of this step is to avoid adding package
 Before considering the project deployable, verify at least:
 
 ```sh
-dotnet restore /p:EnableWindowsTargeting=true
+dotnet restore /p:Configuration=Release /p:EnableWindowsTargeting=true
 dotnet build -c Release --no-restore /p:EnableWindowsTargeting=true
 dotnet pack -c Release --no-build /p:EnableWindowsTargeting=true
 ```

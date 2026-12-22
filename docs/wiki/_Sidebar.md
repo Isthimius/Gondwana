@@ -104,7 +104,7 @@
   - [[ConversationBox|Widgets---ConversationBox]]
   - [[DialogBox|Widgets---DialogBox]] — base class for custom dialogs
 
-- <strong>Hud</strong>
+- <strong>HUD</strong>
   - [[HealthBarWidget|Widgets---HealthBarWidget]]
   - [[NameTagWidget|Widgets---NameTagWidget]]
   - [[ProfilerWidget|Widgets---ProfilerWidget]]
@@ -129,7 +129,7 @@
 
 - [[Studio & Desktop Tools|Studio-and-Desktop-Tools]]
 - [[Gondwana Studio]]
-    - [[Studio Plugin Packages]]
+  - [[Studio Plugin Packages]]
 - [[Standalone Desktop Tools]]
   - [Scene Viewer](Standalone-Desktop-Tools#scene-viewer)
 - <strong>Content Editors</strong>
@@ -139,6 +139,7 @@
   - [[GSND|GSND-Files]]
   - [[GSCN|GSCN-Files]]
   - [[GSPR|GSPR-Files]]
+  - [GVID — Video plugin](Gondwana-Studio#video-editor)
 - [[External Asset Importing]]
 
 </details>
@@ -161,4 +162,5 @@
 </details>
 
 ### Reference
-- [API Reference (Doxygen)](https://isthimius.github.io/Gondwana/)
+- [API Reference (stable)](https://isthimius.github.io/Gondwana/api/)
+- [API Reference (master)](https://isthimius.github.io/Gondwana/api/latest/)
