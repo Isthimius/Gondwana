@@ -29,7 +29,12 @@ try {
         # Pack the runtime libraries under the repository's pinned .NET 10 SDK.
         foreach ($project in @('Gondwana', 'Gondwana.Widgets', 'Gondwana.Hosting', 'Gondwana.Blazor', 'Gondwana.Blazor.Hosting', 'Gondwana.Audio.Browser', 'Tooling/Gondwana.Templates', 'Tooling/Gondwana.Cli')) {
             $name = Split-Path $project -Leaf
-            Run dotnet @('pack', "$project/$name.csproj", '-c', 'Release', '-o', $feed.FullName, '--nologo')
+            $packArgs = @('pack', "$project/$name.csproj", '-c', 'Release', '-o', $feed.FullName, '--nologo')
+            if ($name -eq 'Gondwana.Cli') {
+                # NuGet can skip a duplicate input and still leave a valid-looking package.
+                $packArgs += '-warnaserror:NU5118'
+            }
+            Run dotnet $packArgs
         }
     } finally { Pop-Location }
 
