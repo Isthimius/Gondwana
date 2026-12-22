@@ -156,7 +156,7 @@ https://github.com/Isthimius/Gondwana/blob/master/Tooling/Gondwana.Mcp/Services/
 - Wiki search
 - In-memory wiki caching
 
-Unlike repository source reads, wiki content has an in-memory cache. The default cache duration is currently 15 minutes.
+The wiki tools read the published GitHub wiki and cache it for 15 minutes by default. To review a pending documentation change, use `read_repository_file` on `docs/wiki/<slug>.md` at the PR head. After merge, check [Wiki sync](GitHub-Automation-and-Workflows#wiki-synchronization--wiki-syncyml) before diagnosing a stale cached article.
 
 File:
 
@@ -330,7 +330,7 @@ The production service uses:
 Tooling/Gondwana.Mcp/Dockerfile
 ```
 
-**Gondwana 2.7.0:** The Dockerfile now builds with the pinned .NET 10.0.401 SDK image and runs on ASP.NET Core 10. Rebuild and validate the container before deploying this update to Render.
+**Gondwana 2.7.0:** The Dockerfile builds with the pinned .NET 10.0.401 SDK image and runs on ASP.NET Core 10.
 
 ### Build stage
 
@@ -368,6 +368,7 @@ The container configures:
 
 ```text
 ASPNETCORE_URLS=http://+:8080
+DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE=false
 ```
 
 and starts:
@@ -1106,7 +1107,7 @@ openWorldHint:   false
 
 ### 6. Repository freshness
 
-Make a repository read against a known file on `master` and confirm the returned commit/content matches the current repository.
+Call `get_repository_info` and compare `headSha` with the tip of `master`. Pass that exact commit as `ref` to `read_repository_file` for a known file and check its contents. The file response’s `sha` identifies the file blob. It can stay the same across many commits.
 
 ### 7. Search authentication
 

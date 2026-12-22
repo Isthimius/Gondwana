@@ -22,6 +22,8 @@ musicCheckBox.CheckedChanged += isChecked =>
 {
     audioSettings.MusicEnabled = isChecked;
 };
+
+musicCheckBox.Show();
 ```
 
 The widget toggles when clicked or when **Space** is pressed while it has focus.

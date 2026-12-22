@@ -37,7 +37,7 @@ The main types are:
 | --- | --- |
 | `Frame` | Identifies one drawable frame from a tilesheet region |
 | `FrameSequence` | Holds the ordered frames and the sequence pattern |
-| `Cycle` | Gives a sequence its timing, key, and follow-on behavior |
+| `Cycle` | Gives a sequence its default timing, key and hide-on-end setting |
 | `Animator` | Holds playback state for one `Tile` |
 | `Tile` | Owns `CurrentFrame`, which is what actually changes on screen |
 
@@ -92,7 +92,7 @@ protected override void LoadAnimationCycles()
 }
 ```
 
-`throttleTime` is the number of seconds between frame transitions.
+`throttleTime` is the default duration of each frame in seconds. Override one occurrence with `waterFrames.SetDurationSeconds(1, 0.30)` before constructing the cycle. Pass `null` to restore the default.
 
 `CycleType` controls how the sequence advances:
 
@@ -127,10 +127,10 @@ world.torch
 ## Editing sequences and inspecting cycles
 
 `Engine.Instance.Managers.Animations.GetCycle(key)` returns a playback clone with independent cursor and timing
-state. Keys are case-insensitive. `GetAnimationCycles()` returns a **detached mutable list**
+state. Keys are case-insensitive. `GetCycles()` returns a **detached mutable list**
 of the registered canonical objects; changing that list does not change registration.
-`GetAnimationCycleKeys()` likewise returns detached keys. Construction registers or replaces
-a cycle, and `ClearAnimationCycle` / `ClearAllAnimationCycles` remove registrations. Disposing
+`GetCycleKeys()` likewise returns detached keys. Constructing a cycle registers or replaces it.
+`RemoveCycle(key)` removes one cycle. `ClearCycles()` clears both cycles and state machines. Disposing
 an older replacement or a playback clone cannot remove a newer canonical registration.
 
 `FrameSequence.FrameList` is a cached read-only snapshot. Use `AddFrame`, `RemoveFrame` and
@@ -183,6 +183,7 @@ Cycle water =
 The runtime cycle is registered under the GANI definition's `Key`, so ordinary animator code does not change:
 
 ```csharp
+waterTile.EnableAnimator = true;
 waterTile.TileAnimator.StartAnimation("world.water");
 ```
 
@@ -254,6 +255,7 @@ var movement = new AnimationStateMachine(new AnimationStateMachineDefinition
 var animations = AnimationManager.Instance;
 animations.RegisterStateMachine(movement);
 var rooster = SpriteManager.Instance.CreateSprite(layer, riseFrame);
+rooster.Visible = true;
 rooster.BindStateMachine(animations.GetStateMachine("rooster.movement"));
 rooster.SetState("Walk");
 ```
@@ -438,4 +440,4 @@ playback clone or null. Cycle identities remain case-insensitive.
 animators manage active membership through start, stop and disposal. Cursor/boundary traversal
 preserves callback removal and reentry behavior without per-update copying; new or restarted
 registrations wait until the next pass. Both registries retain engine-thread access. See
-[[Engine Architecture Overview]] for the static API migration table.
+[[Engine Architecture Overview]] for how animation fits into the simulation loop.

@@ -57,7 +57,7 @@ They are not tied at one global depth of 10. Each belongs to a different orderin
 
 ## 1. Views are ordered first
 
-A render surface can contain one or more `View` objects. `ViewManager` keeps them sorted by `View.ZOrder`:
+A render surface can contain one or more `View` objects. `ViewManager.AddView` sorts the list by `View.ZOrder`, breaking ties by view ID. Assigning `ZOrder` on an existing view does not itself re-sort the list. Set the intended order when constructing the layout.
 
 ```csharp
 host.ViewManager.AddView(
@@ -135,7 +135,7 @@ For each visible world region on a layer, Gondwana gathers the participating dra
 - sprites on the layer
 - `DirectDrawingMode.SceneLayer` DirectDrawings on the layer
 
-It merges them into one list and sorts that list before drawing.
+The normal query merges these objects and orders them before drawing. Eligible fixed grids can use ordered traversal or batching to avoid sorting the full list.
 
 The first comparison is always the drawable's `ZOrder`:
 
@@ -155,7 +155,7 @@ nameTagDrawing.ZOrder = 20;
 
 Within that layer, the shadow is considered before the actors and the name-tag drawing later.
 
-A newly created `Sprite` starts with `ZOrder = 1`. That is a default, not a minimum enforced by the property.
+The default sprite Z-order is `1`. Templates and scene placement overrides can supply a different initial value.
 
 Fixed `SceneLayerTile` objects normally use their grid-tile Z-order of `0`.
 
@@ -272,16 +272,11 @@ Widgets built on DirectDrawing ultimately participate in these same drawing rule
 
 ## Post-scene drawing happens later still
 
-`RenderSurfaceHost.RenderBackbufferPostScene` and engine plugin post-render hooks execute after the normal scene content has been drawn to the backbuffer for the frame.
+`RenderBackbufferPostScene` and `IEnginePlugin.OnPostRenderCanvas` follow scene and overlay drawing commands. Desktop GL runs these hooks on the engine's recording canvas before replay. Use the supplied canvas with CPU resources. Reading GPU pixels or relying on a current GL context there will fail. See [[GL Rendering Path]].
 
 They are not ordinary Z-ordered drawables.
 
-Use post-scene hooks for genuine post-processing or final-canvas work such as:
-
-- color grading
-- vignettes
-- bloom composites
-- specialized debug annotations
+Use post-scene hooks for final-canvas work such as a vignette or specialized debug annotations.
 
 Do not use a post-scene callback merely to avoid understanding the normal layer/drawable hierarchy. If an object is normal game or UI content, it generally belongs in a SceneLayer or View drawing stage.
 

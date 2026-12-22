@@ -33,15 +33,22 @@ In Studio or the standalone GSPR tool, open **Animations → Sprite states…**.
 
 A template with `AnimationStateMachineKey` uses the registered machine to resolve its states and animations. Register any external cycles, then the machine, then the template. A machine binding and a standalone `AnimationKey` are mutually exclusive.
 
+The [GANI example](GANI-Files#optional-sprite-state-machines) leaves `Idle` without a cycle. Give the rooster a visible starting frame from `rooster.gts` so it appears before it starts moving.
+
 ```json
 {
-  "Key": "rooster",
-  "AnimationStateMachineKey": "rooster.movement",
-  "CurrentState": "Idle",
-  "StartAnimation": true,
-  "AnimationSources": [
-    { "AnimationKey": "rooster.movement", "IsStateMachine": true, "GaniPath": "movement.gani" }
-  ]
+  "Definitions": [{
+    "Key": "rooster",
+    "Visible": true,
+    "Frame": { "Tilesheet": "rooster", "RegionName": "default", "XTile": 0, "YTile": 0 },
+    "TilesheetSources": [{ "Tilesheet": "rooster", "GtsPath": "rooster.gts" }],
+    "AnimationStateMachineKey": "rooster.movement",
+    "CurrentState": "Idle",
+    "StartAnimation": true,
+    "AnimationSources": [
+      { "AnimationKey": "rooster.movement", "IsStateMachine": true, "GaniPath": "movement.gani" }
+    ]
+  }]
 }
 ```
 
@@ -49,15 +56,16 @@ A template with `AnimationStateMachineKey` uses the registered machine to resolv
 
 ### Loading hand-authored files in game code
 
-You can write these JSON documents in a text editor or generate them with the Core serializers' `SaveDocument` methods. Once the tilesheets are registered, load the files in dependency order. In this example, `movement.gani` contains the machine and the cycles it uses.
+You can write these JSON documents in a text editor or generate them with the Core serializers' `SaveDocument` methods. Load the files in dependency order. In this example, `movement.gani` contains the machine and the cycles it uses.
 
 ```csharp
+TilesheetRegistry.Instance.LoadFromDefinitionFile("rooster.gts");
 AnimationDefinitionSerializer.Instance.LoadAllCycles("movement.gani");
 SpriteDefinitionSerializer.Instance.LoadAllTemplates("roosters.gspr");
 using var farm = SceneDefinitionSerializer.Instance.LoadScene("farm.gscn");
 ```
 
-If the machine uses cycles from another GANI, load that file first. The same serializers accept an open `AssetsFile` and an entry name when loading from a GAF. At runtime the logical keys connect the definitions. The source paths are optional authoring metadata.
+If the machine uses cycles from another GANI, load that file after the tilesheets and before `movement.gani`. The same serializers accept an open `AssetsFile` and an entry name when loading from a GAF. At runtime the logical keys connect the definitions. The source paths are optional authoring metadata.
 
 ## Authoring in Studio and standalone GSPR
 
@@ -91,4 +99,4 @@ The **Overlays** dropdown uses the GTS legend, visibility toggles, color swatche
 
 The GSPR editor's **Tilesheets** pane accepts loose and packed GTS drops from the Working Directory as source imports, without assigning a frame. Drop loose or packed GANI onto **Animations** to import without assigning. Drop a GTS frame or GANI animation onto **Template preview** to assign it to the selected definition. Select and save the template, then use **Drag template** on its preview toolbar to drag it onto a layer in the GSCN scene preview, or add it to the scene editor’s **Sprites** pane and use **Place**, then click the destination. Each placement belongs to that scene layer. The scene stores its own overrides, coordinates, and optional ID and nickname. See [[GSCN Files|GSCN-Files#visual-sprite-placement]].
 
-The placed-sprite GSPR format and its live-sprite serializer APIs were removed in this breaking change. Author reusable definitions in GSPR and compose scenes in GSCN.
+The old placed-sprite GSPR format and its live-sprite serializer APIs are no longer supported. Author reusable definitions in GSPR and compose scenes in GSCN.

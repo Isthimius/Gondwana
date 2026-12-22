@@ -2,7 +2,7 @@
 
 ## Why an unchanged game can break
 
-The 2.6.2 WinForms and Avalonia templates generated .NET 8 projects with `Version="2.*"`. A fresh restore can select 2.7.0 as soon as that stable version is available on your feeds. NuGet then reports that the selected packages require .NET 10. Installing a newer SDK alone leaves the project's target framework unchanged.
+The 2.6.2 WinForms and Avalonia templates generated .NET 8 projects with `Version="2.*"`. A fresh restore can now select 2.7.0 or another later 2.x release from your feeds. NuGet then reports that the selected packages require .NET 10. Installing a newer SDK alone leaves the project's target framework unchanged.
 
 Starting with 2.7.0, each template package pins all direct Gondwana dependencies to its own version, including the prerelease suffix when present. In [NuGet version syntax](https://learn.microsoft.com/nuget/concepts/package-versioning#version-ranges), `[2.7.0]` requires that exact version. A bare `2.7.0` sets a minimum. **Updating the installed templates only affects new projects.**
 
@@ -23,7 +23,7 @@ If you maintain an older 2.6.x game, use the last working version available for 
 
 ## Move to 2.7.0
 
-Work on a branch. Use a feed that contains **all** the matching packages. For a prerelease or local build, substitute its full version throughout. The examples assume the stable 2.7.0 packages are available.
+Work on a branch. Use a feed that contains **all** the matching packages. The examples target the 2.7.0 release. For a prerelease or local build, substitute its full version throughout.
 
 1. Install the .NET 10 SDK on developer machines and CI. Check `dotnet --version` in the project directory and update any SDK selection in `global.json`. For browser builds, run `dotnet workload install wasm-tools` with that SDK.
 2. Retarget shared game code and each host. The published 2.6.2 Blazor template already targets .NET 10.
@@ -74,10 +74,35 @@ Try a copy of your game assets first. A successful build cannot detect a changed
 | If your game uses… | Migration action |
 | --- | --- |
 | `EngineState`, `Engine.State`, or `StateFiles` | Export needed progress using the old build. Store progress in a [game-owned save model](Game-State-Files). `Engine.Instance.ValueBag` holds runtime metadata only. |
-| Standalone serializers or runtime registries | Use [native content serializers](Native-Content-Serialization) through `Engine.Instance.Serializers` and runtime managers through `Engine.Instance.Managers`. Update imports to match the current API. |
+| Standalone serializers or runtime registries | Use [native content serializers](Native-Content-Serialization) through `Engine.Instance.Serializers` and runtime managers through `Engine.Instance.Managers`. See the [API mappings](#migrating-global-static-apis) and update imports. |
 | Sprite definitions or inline scene sprites | Put reusable configuration in [GSPR sprite templates](GSPR-Files). Reference the `TemplateKey` from each [GSCN placement](GSCN-Files) and keep position and instance overrides in the scene. Load the templates before the scene. |
 | Animation chaining | Replace `NextCycleKey` with explicit playback logic or sprite state transitions. Put external `AnimationSources` at the [GANI document](GANI-Files) level. Test the transitions in play. |
 | GAF cursor entries | Extract `Cursor_` entries using the old CLI or a ZIP tool and repack them as `Misc`. Update any custom asset type map as described in [Assets Files](Assets-Files). |
+
+### Migrating global static APIs
+
+If your game calls the global methods on runtime types, use the corresponding manager in 2.7.0. The examples below use `var managers = Engine.Instance.Managers;`. Tools can access the [same managers directly](Engine-Architecture-Overview#runtime-objects-managers-serializers-and-engine) without starting the engine.
+
+| Previous API | Replacement |
+| --- | --- |
+| `Scene.GetSceneByID(id)` | `managers.Scenes.Get(id)` |
+| `Scene.GetAllSceneIDs()` / `Scene.GetAllScenes()` | `managers.Scenes.GetIDs()` / `managers.Scenes.GetAll()` |
+| `Scene.ClearAllScenes()` | `managers.Scenes.Clear()` |
+| `Cycle.Count` / `Cycle.GetAnimationCycleKeys()` | `managers.Animations.CycleCount` / `managers.Animations.GetCycleKeys()` |
+| `Cycle.GetAnimationCycles()` | `managers.Animations.GetCycles()` (canonical references) |
+| `Cycle.GetAnimationCycle(key)` | `managers.Animations.GetCycle(key)` (playback clone, or null) |
+| `Cycle.ClearAnimationCycle(key)` / `Cycle.ClearAllAnimationCycles()` | `managers.Animations.RemoveCycle(key)` / `managers.Animations.ClearCycles()` |
+| `Tile.TilesAnimating` / `Tile.ActiveAnimationCount` | `managers.Animations.AnimatingTiles` / `managers.Animations.ActiveAnimationCount` |
+| `AssetsFile.AllAssetsFiles` / `AssetsFile.ClearAll()` | `managers.Assets.GetAll()` / `managers.Assets.Clear()` |
+| `Timer.Add`, `Get`, `Remove`, `Count`, `TimerIDs`, `PausedAll` | Same members on `managers.Timers` |
+| `Timer.ClearAll()` | `managers.Timers.Clear()` |
+| `RenderSurfaceHostRegistry.All` | `managers.RenderSurfaces.All` |
+
+Keep calls to `new Scene()`, `Scene.Empty`, `new Cycle(...)`, `Cycle.Clone()`, animator playback methods and individual disposal. `AssetsFile.LoadOrCreate`, `Load` and `Validate` are also available. Use `managers.Assets.LoadOrCreate(...)` for a registered archive or pass `register: false` to the corresponding `AssetsFile` factory for an independently owned archive.
+
+### Studio builds after 2.7.0
+
+If you build Studio from current `master`, deploy [plugin packages](Studio-Plugin-Packages#package-layout-and-manifest) with a `plugin.json` in each package directory. The 2.7.0 release also discovered loose plugin DLLs. Current Studio uses the `Gondwana.Tooling.Studio.WinForms` settings directory, so check plugin activation, layout and workspace preferences after switching builds. This change does not modify your authored assets.
 
 ## Verify the result
 

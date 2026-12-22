@@ -11,6 +11,7 @@ Use it for inventories, save slots, option lists, server lists, character choice
 
 ```csharp
 using System.Drawing;
+using System.Linq;
 using Gondwana.Widgets.Controls;
 
 var saves = new ListBoxWidget(
@@ -33,6 +34,8 @@ saves.SelectionCommitted += index =>
 {
     LoadSave(index);
 };
+
+saves.Show();
 ```
 
 `SelectedIndexChanged` means the current selection moved. `SelectionCommitted` means the user explicitly chose the current row, such as by clicking it or pressing **Enter**.
@@ -65,6 +68,7 @@ saves.ClearItems();
 ## Selection and scrolling
 
 ```csharp
+saves.SetItems(Enumerable.Range(1, 12).Select(i => $"Slot {i}"));
 saves.ItemHeight = 28;
 saves.SelectedIndex = 5;
 

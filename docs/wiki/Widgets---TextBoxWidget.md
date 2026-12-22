@@ -30,9 +30,11 @@ playerName.Submitted += text =>
 {
     BeginGame(text);
 };
+
+playerName.Show();
 ```
 
-By default, **Enter** submits the current text.
+By default, **Enter** submits the current text. The keyboard poller must monitor both editing and printable keys. See [[Widgets Overview]] for setup.
 
 ## Editing from code
 
@@ -77,13 +79,23 @@ playerName.SubmitKey = mySubmitKey;
 playerName.BackspaceKey = myBackspaceKey;
 ```
 
-For Blazor hosts, use the built-in helper rather than maintaining that mapping manually:
+For a Blazor host that passes native `BlazorKey` values through the router, import `Gondwana.Blazor.Input` and register the editing keys once in the host.
+
+```csharp
+protected override void OnKeyboardAdapterInitialized()
+{
+    if (Engine.Input.KeyboardEventPoller is { } keyboard)
+        BlazorTextBoxInput.StartMonitoring(keyboard);
+}
+```
+
+Then configure each text box to interpret those codes.
 
 ```csharp
 BlazorTextBoxInput.Configure(playerName);
 ```
 
-This applies the `BlazorKey` special-key values and printable-character resolver while leaving `TextBoxWidget` itself platform-neutral.
+If your router already translates Blazor codes to Windows virtual keys with `KeyboardCodeMapper`, keep the text box's matching virtual-key settings. See [[Widgets Overview]] for keyboard registration and focus.
 
 Setting `CharacterResolver` to `null` suppresses printable character conversion.
 
@@ -96,6 +108,7 @@ Setting `CharacterResolver` to `null` suppresses printable character conversion.
 | `CaretIndex` | Current insertion position. |
 | `MaxLength` | Optional maximum length. |
 | `IsReadOnly` | Disables user editing. |
+| `InitialKeyRepeatDelaySeconds` | Delay before a held key starts repeating. |
 | `RepeatedKeyIntervalSeconds` | Minimum interval between processed held-key repeats; pressed keys remain immediate. |
 | `TextChanged` | Raised when text changes. |
 | `Submitted` | Raised when the submit key is pressed. |

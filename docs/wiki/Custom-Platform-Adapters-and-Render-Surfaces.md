@@ -62,7 +62,7 @@ Before creating a new rendering class, identify which problem you are solving.
 | Present Gondwana in a new UI framework or native control | Derive from `RenderSurfaceAdapterBase` and reuse a built-in backbuffer. |
 | Wrap the adapter in a reusable platform control/component | Create a small platform control that owns the adapter and `RenderSurfaceHost<TBackbuffer>`. |
 | Port the complete Gondwana application lifecycle to a new platform | Derive from `GameHostBase` and configure platform services/input around your render surface. |
-| Add color grading, a vignette, debug overlay, scanlines, or other final-pass drawing | Use `RenderBackbufferPostScene` or `IEnginePlugin.OnPostRenderCanvas`. |
+| Add a vignette, debug overlay, scanlines, or other final-pass drawing | Use `RenderBackbufferPostScene` or `IEnginePlugin.OnPostRenderCanvas`. |
 | Change how the in-memory render target is allocated, resized, snapshotted, or synchronized | Derive from `BackbufferBase`. |
 | Replace SkiaSharp with a completely different renderer | This is a core renderer change, not merely a render-surface adapter. |
 
@@ -113,9 +113,7 @@ protected void SetDestinationSize(
     int destHeight);
 ```
 
-`SetDestinationSize()` updates the adapter dimensions and raises `Resized` when they actually change.
-
-The render host listens for that event and coordinates the corresponding backbuffer resize and viewport scaling.
+`SetDestinationSize()` updates the presentation transform and raises `Resized` when the dimensions or size availability change. After initial layout, an ordinary control resize preserves the logical backbuffer and viewports.
 
 ---
 
@@ -155,24 +153,28 @@ when the platform can accept raster output, a bitmap, a Skia image, a pixel buff
 
 The existing WinForms, Avalonia, and Blazor bitmap integrations all follow this basic architecture even though their final presentation mechanisms are very different.
 
-![Gondwana bitmap rendering and presentation flow](images/custom-platform-adapters-bitmap-flow.png)
+```mermaid
+flowchart TD
+    Finish["End the bitmap frame"] --> Full{"Full presentation needed?"}
+    Full -->|Yes| All["Snapshot the whole image"]
+    Full -->|No| Dirty{"Dirty pixels in bounds?"}
+    Dirty -->|Yes| Part["Snapshot and select the dirty rectangle"]
+    Dirty -->|No| Next["Clear damage and begin the next frame"]
+    All --> Post["Post Present to the UI dispatcher"]
+    Part --> Post
+    Post --> Next
+    Post --> Paint["Adapter paints and releases the snapshot"]
+```
 
-**Figure 2 — Bitmap rendering occurs in the engine path; presentation is marshaled to the UI adapter.**
+**Figure 2 — The engine can begin another frame while the UI holds the previous snapshot.**
 
 ---
 
 ## How the bitmap path works
 
-At a high level:
+The engine renders changed scene regions into the `BitmapBackbuffer` and ends the frame. When the host has pixels to present, it posts an immutable `SKImage` snapshot to the adapter through the UI dispatcher. The adapter owns that snapshot and disposes it after use.
 
-1. Gondwana renders dirty scene regions into the `BitmapBackbuffer`.
-2. The host finalizes the backbuffer frame.
-3. The backbuffer creates an immutable `SKImage` snapshot.
-4. The host posts `RenderSurfaceAdapter.Present(...)` through the engine UI dispatcher.
-5. The adapter gives that snapshot to the native UI surface.
-6. The native surface paints the image.
-7. The adapter disposes the snapshot when it is no longer needed.
-8. The backbuffer begins the next frame.
+After initial layout, a native resize invalidates presentation. The adapter fits the full image into its new destination. A logical resolution change takes effect at `BeginFrame()` and rescales the viewports.
 
 By default, `RenderSurfaceHost<TBackbuffer>` uses dirty-rectangle presentation:
 
@@ -228,21 +230,14 @@ public sealed class MyBitmapRenderSurfaceAdapter
     private SKImage? _currentImage;
     private readonly Queue<SKImage> _disposeAfterPaint = new();
 
-    private SKRectI _sourceRect;
-    private SKRect _destinationRect;
-
-    private readonly SKPaint _paint = new()
-    {
-        BlendMode = SKBlendMode.Src,
-        FilterQuality = SKFilterQuality.None,
-        IsAntialias = false
-    };
+    private bool _disposed;
 
     public MyBitmapRenderSurfaceAdapter(
         IPlatformBitmapSurface surface)
         : base(
             Math.Max(1, surface.PixelWidth),
-            Math.Max(1, surface.PixelHeight))
+            Math.Max(1, surface.PixelHeight),
+            initialSizeAvailable: surface.PixelWidth > 0 && surface.PixelHeight > 0)
     {
         _surface = surface
             ?? throw new ArgumentNullException(nameof(surface));
@@ -256,10 +251,6 @@ public sealed class MyBitmapRenderSurfaceAdapter
         var width = _surface.PixelWidth;
         var height = _surface.PixelHeight;
 
-        // Do not report transient 0x0 layout/minimize sizes.
-        if (width <= 0 || height <= 0)
-            return;
-
         SetDestinationSize(width, height);
     }
 
@@ -268,7 +259,7 @@ public sealed class MyBitmapRenderSurfaceAdapter
         SKRectI bufferRect,
         SKRect destRect)
     {
-        if (!_surface.IsAvailable)
+        if (_disposed || !_surface.IsAvailable)
         {
             bufferImage.Dispose();
             return;
@@ -277,8 +268,6 @@ public sealed class MyBitmapRenderSurfaceAdapter
         var old = _currentImage;
 
         _currentImage = bufferImage;
-        _sourceRect = bufferRect;
-        _destinationRect = destRect;
 
         if (old is not null &&
             !ReferenceEquals(old, _currentImage))
@@ -296,17 +285,8 @@ public sealed class MyBitmapRenderSurfaceAdapter
         if (image is null)
             return;
 
-        var source = new SKRect(
-            _sourceRect.Left,
-            _sourceRect.Top,
-            _sourceRect.Right,
-            _sourceRect.Bottom);
-
-        canvas.DrawImage(
-            image,
-            source,
-            _destinationRect,
-            _paint);
+        // Present the latest complete image with the current aspect fit.
+        DrawImage(canvas, image, SKColors.Black);
 
         while (_disposeAfterPaint.Count > 0)
             _disposeAfterPaint.Dequeue().Dispose();
@@ -314,6 +294,7 @@ public sealed class MyBitmapRenderSurfaceAdapter
 
     public void Dispose()
     {
+        _disposed = true;
         _surface.SizeChanged -= OnSizeChanged;
         _surface.Paint -= OnPaint;
 
@@ -322,11 +303,11 @@ public sealed class MyBitmapRenderSurfaceAdapter
 
         _currentImage?.Dispose();
         _currentImage = null;
-
-        _paint.Dispose();
     }
 }
 ```
+
+This example assumes serialized UI callbacks. It uses the full snapshot even when `bufferRect` covers only part of the image. The inherited `DrawImage` helper fits the image, clears margins, and honors the configured sampling filter. A retained platform surface can use the supplied rectangles to limit repainting.
 
 The platform-specific work is confined to:
 
@@ -381,59 +362,17 @@ When those dimensions change, call:
 SetDestinationSize(width, height);
 ```
 
-Do **not** manually resize the host or directly mutate backbuffer dimensions.
+Once the first valid layout establishes the logical resolution, a native resize only changes the presentation transform and invalidates presentation. The adapter fits the existing image into the available area, preserving aspect ratio. Use `AdapterPxToScreenPx` for raw pointer events so picking follows that same transform.
 
-The normal chain is:
-
-```text
-native control resized
-        ↓
-adapter.SetDestinationSize(...)
-        ↓
-RenderSurfaceAdapterBase.Resized
-        ↓
-RenderSurfaceHost<TBackbuffer>
-        ↓
-backbuffer resize request
-        ↓
-viewports scaled proportionally
-        ↓
-full scene refresh
-```
-
-For `BitmapBackbuffer`, the resize is requested from the UI side but the actual surface reallocation occurs safely during the next render-frame setup.
+To change logical resolution on purpose, call `host.RequestLogicalResolution(width, height)` for one surface or change `Engine.Instance.Configuration.RenderScale` for all registered surfaces. Existing viewports scale proportionally when the backbuffer size changes. Bitmap backbuffers apply pending size changes at `BeginFrame()`. GPU backbuffers apply them at `EnsureInitialized()` with the context current. See [[Backbuffers]].
 
 ---
 
-## Avoid zero-sized adapter dimensions
+## Delayed layout and zero-sized destinations
 
-Many UI frameworks temporarily report `0x0` while:
+The host constructor requires positive adapter dimensions. If the native layout is pending, wait for layout or call the adapter base constructor with a positive placeholder and `initialSizeAvailable: false`. This lets the first valid `SetDestinationSize` establish the logical resolution, even if the measured size matches the placeholder.
 
-- minimizing a window
-- removing a control from layout
-- creating a handle
-- performing initial measurement
-- switching tabs or docking layouts
-
-Do not pass those transient values through `SetDestinationSize()`.
-
-Prefer:
-
-```csharp
-if (width > 0 && height > 0)
-    SetDestinationSize(width, height);
-```
-
-Also make sure the adapter has positive dimensions **before** constructing the render host.
-
-`RenderSurfaceHost<TBackbuffer>` rejects adapters whose initial width or height is non-positive.
-
-If a platform cannot know its real dimensions until after layout, either:
-
-- delay creation of the host, or
-- initialize the adapter with a harmless positive placeholder such as `1x1`, then report the real size when available
-
-Blazor uses this general delayed-size pattern.
+After construction, a minimized or hidden surface can report a zero size. The presentation transform then has zero scale. Skip presentation until the destination is usable again, and dispose any bitmap snapshot you discard. A window that returns to its previous size must still report the restored layout.
 
 ---
 
@@ -554,34 +493,39 @@ when the platform can provide a Skia-compatible GPU/GL context and a paint callb
 
 A native GPU API by itself is not enough. If the platform cannot expose a compatible Skia GPU context and surface, start with the bitmap path instead.
 
-![Gondwana GPU rendering and presentation flow](images/custom-platform-adapters-gpu-flow.png)
+```mermaid
+flowchart TD
+    Record["Engine records the scene and hooks"] --> Request["AfterFrameRender requests a repaint"]
+    Request --> Paint["Native GL paint callback"]
+    Native["Window needs repainting"] --> Paint
+    Paint --> Prepare["EnsureInitialized with the current context"]
+    Prepare --> Ready{"New recording matches the target size?"}
+    Ready -->|Yes| Replay["Replay the recording"]
+    Ready -->|No| Keep["Keep the current backbuffer"]
+    Replay --> Present["Snapshot, draw and dispose on the GL thread"]
+    Keep --> Present
+```
 
-**Figure 3 — GPU rendering is driven from the native GL paint callback so rendering and presentation remain on the owning GL thread.**
+**Figure 3 — Desktop GL replays the latest engine recording and presents it while the native context is current.**
 
 ---
 
 ## The critical GPU rule
 
-After `GpuBackbuffer.Initialize(...)` has attached the backbuffer to a `GRContext`, all work that touches that GPU surface must remain on the thread where that context is current.
+After `GpuBackbuffer.EnsureInitialized(...)` has attached the backbuffer to a `GRContext`, all work that touches that GPU surface must remain on the thread where that context is current.
 
-That means the GPU adapter drives rendering from the native GL paint callback.
+The desktop adapter drives replay and presentation from its native GL paint callback. The engine records scene commands before that callback.
 
 The engine's normal background bitmap-render path does not render a `GpuBackbuffer`.
 
-Instead, the platform callback uses:
+With a current context, the platform callback prepares the GPU target on every paint before requesting the image.
 
 ```csharp
-using var image =
-    host.GlRenderAndSnapshot();
+gpuBackbuffer.EnsureInitialized(grContext);
+using var image = host.GlRenderAndSnapshot();
 ```
 
-`GlRenderAndSnapshot()`:
-
-1. acquires and replays the newest desktop RenderFrameSnapshot without live Scene traversal
-2. ends the GPU backbuffer frame
-3. snapshots the GPU surface
-4. begins the next backbuffer frame
-5. returns the GPU-backed `SKImage`
+`GlRenderAndSnapshot()` acquires the newest completed desktop recording, replays it if its dimensions still match, and returns a GPU-backed snapshot. If no matching recording is available, it snapshots the existing backbuffer without traversing the scene.
 
 The adapter then draws that image to the native window surface.
 
@@ -607,7 +551,6 @@ public sealed class MyGpuRenderSurfaceAdapter
     private RenderSurfaceHostBase? _host;
     private GpuBackbuffer? _backbuffer;
 
-    private int _resizePending;
     private int _invalidatePending;
 
     public MyGpuRenderSurfaceAdapter(
@@ -615,7 +558,8 @@ public sealed class MyGpuRenderSurfaceAdapter
         int initialHeight)
         : base(
             Math.Max(1, initialWidth),
-            Math.Max(1, initialHeight))
+            Math.Max(1, initialHeight),
+            initialSizeAvailable: initialWidth > 0 && initialHeight > 0)
     {
     }
 
@@ -635,14 +579,10 @@ public sealed class MyGpuRenderSurfaceAdapter
         int width,
         int height)
     {
-        if (width <= 0 || height <= 0)
-            return;
-
         SetDestinationSize(width, height);
 
-        Interlocked.Exchange(
-            ref _resizePending,
-            1);
+        if (width > 0 && height > 0)
+            RequestNativePaint();
     }
 
     private void OnAfterFrameRender()
@@ -662,9 +602,7 @@ public sealed class MyGpuRenderSurfaceAdapter
     // Call this from the platform's GL paint callback.
     public void PaintOnGlThread(
         GRContext grContext,
-        SKCanvas windowCanvas,
-        int framebufferWidth,
-        int framebufferHeight)
+        SKCanvas windowCanvas)
     {
         Interlocked.Exchange(
             ref _invalidatePending,
@@ -677,15 +615,10 @@ public sealed class MyGpuRenderSurfaceAdapter
             return;
         }
 
-        if (Interlocked.Exchange(
-                ref _resizePending,
-                0) == 1)
-        {
-            _backbuffer.Initialize(
-                grContext,
-                Width,
-                Height);
-        }
+        if (Width <= 0 || Height <= 0)
+            return;
+
+        _backbuffer.EnsureInitialized(grContext);
 
         using var image =
             _host.GlRenderAndSnapshot();
@@ -696,15 +629,7 @@ public sealed class MyGpuRenderSurfaceAdapter
             return;
         }
 
-        var destination = SKRect.Create(
-            0,
-            0,
-            framebufferWidth,
-            framebufferHeight);
-
-        windowCanvas.DrawImage(
-            image,
-            destination);
+        DrawImage(windowCanvas, image, SKColors.Black);
 
         grContext.Flush();
 
@@ -760,15 +685,12 @@ adapter.SetHost(host);
 var gpuBackbuffer =
     (GpuBackbuffer)host.Backbuffer;
 
-gpuBackbuffer.Initialize(
-    grContext,
-    adapter.Width,
-    adapter.Height);
+gpuBackbuffer.EnsureInitialized(grContext);
 ```
 
-A production adapter normally performs that initialization automatically the first time its native GL paint callback receives a valid context.
+Call `EnsureInitialized` on each paint. Its return value indicates whether the surface was recreated. A return value of `false` is normal for an unchanged context and size.
 
-`GpuBackbuffer.RequestResize(...)` queues an explicit logical-resolution change; the next GL-thread call to `EnsureInitialized(...)` applies it. Ordinary adapter resize changes presentation only. `EnsureInitialized(...)` also applies MSAA and context changes.
+Request a new resolution through `host.RequestLogicalResolution(width, height)`. The next GL-thread call to `EnsureInitialized` handles the request and any MSAA or context changes. Ordinary adapter resize changes presentation only.
 
 ---
 
@@ -807,7 +729,7 @@ SKGLControl PaintSurface
         ↓
 capture current GRContext
         ↓
-GpuBackbuffer.Initialize(GRContext, width, height)
+GpuBackbuffer.EnsureInitialized(currentContext)
         ↓
 GlRenderAndSnapshot(): acquire newest Engine recording
         ↓
@@ -863,8 +785,7 @@ Examples:
 - editor selection outlines
 - fade-to-black
 - whole-screen tint
-- custom compositing
-- a final Skia filter pass
+- custom compositing with a supplied image
 
 For a single render surface, use:
 
@@ -898,7 +819,7 @@ host.RenderBackbufferPostScene += canvas =>
 };
 ```
 
-This hook runs after the scene has been rendered but before the frame is finalized and presented.
+This hook follows the scene drawing commands. On desktop GL it runs during recording. Draw to the supplied canvas using CPU resources. A recording canvas cannot provide pixel readback or access to the eventual GPU surface.
 
 The canvas is in full-surface screen space at this point.
 
@@ -922,11 +843,11 @@ IEnginePlugin.OnPostRenderCanvas(...)
 
 when the same behavior belongs to an engine-wide plugin.
 
-The threading rule follows the backbuffer:
+The hook runs on the thread that composes the scene.
 
 | Surface | Post-render hook thread |
 |---|---|
-| bitmap/CPU | engine render/background thread |
+| Bitmap/CPU | Engine thread during the foreground pass |
 | Desktop GPU | Engine thread with a recording canvas and CPU resources |
 | WebGL | native browser callback while GRContext is current |
 
@@ -976,6 +897,9 @@ using SkiaSharp;
 
 public sealed class MyBackbuffer : BackbufferBase
 {
+    private sealed record Resolution(int Width, int Height);
+
+    private Resolution? _pendingResolution;
     private SKSurface _surface;
 
     // Important: RenderSurfaceHost<TBackbuffer> can use
@@ -996,6 +920,16 @@ public sealed class MyBackbuffer : BackbufferBase
 
     protected override void BeginFrame()
     {
+        var pending = Interlocked.Exchange(ref _pendingResolution, null);
+
+        if (pending is not null)
+        {
+            var replacement = CreateSurface(pending.Width, pending.Height);
+            _surface.Dispose();
+            _surface = replacement;
+            UpdateSize(pending.Width, pending.Height);
+        }
+
         Canvas.RestoreToCount(1);
         Canvas.Save();
         Canvas.ResetMatrix();
@@ -1047,15 +981,7 @@ public sealed class MyBackbuffer : BackbufferBase
             return;
         }
 
-        _surface.Dispose();
-
-        _surface = CreateSurface(
-            width,
-            height);
-
-        UpdateSize(
-            width,
-            height);
+        Interlocked.Exchange(ref _pendingResolution, new Resolution(width, height));
     }
 
     private static SKSurface CreateSurface(
@@ -1501,25 +1427,11 @@ Long-running rendering makes even a small per-frame leak very large very quickly
 
 ---
 
-## Reporting `0x0` during layout
+## Mistaking native size for logical resolution
 
-Transient zero sizes can break resize assumptions and produce invalid surfaces.
+At startup, a placeholder must be marked as pending layout. On subsequent resizes, report the destination dimensions through `SetDestinationSize` and let the adapter update its presentation transform. Recreating the GPU surface at control dimensions would overwrite the game's chosen logical resolution.
 
-Ignore them until the native target has a real positive size.
-
----
-
-## Resizing GPU resources from the UI resize event
-
-A resize event may occur on the UI thread, but GPU resource recreation must happen on the GL thread where the correct context is current.
-
-Record the resize request, then perform:
-
-```csharp
-GpuBackbuffer.Initialize(...)
-```
-
-from the native GL callback.
+Call `gpuBackbuffer.EnsureInitialized(grContext)` in the native GL callback, where the context is current.
 
 ---
 
@@ -1527,7 +1439,7 @@ from the native GL callback.
 
 Do not.
 
-When using a GPU backbuffer, render and final Skia GPU presentation on the thread where the `GRContext` is current.
+Run GPU drawing and presentation on the thread where the `GRContext` is current. Desktop GL records the scene on the engine thread before replay.
 
 ---
 
@@ -1566,7 +1478,7 @@ Verify:
 - initial dimensions are positive
 - resize events update `Width` and `Height`
 - duplicate sizes do not raise unnecessary resize notifications
-- invalid/transient zero sizes are ignored by your platform wrapper
+- an unavailable destination suspends presentation and a restored size resumes it
 - `Present()` disposes images when the target is unavailable
 - replaced frames are eventually disposed
 - source/destination rectangles are honored
@@ -1580,11 +1492,11 @@ Verify:
 
 - `RenderSurfaceHost<TBackbuffer>` can be constructed
 - a scene can be bound
-- resize requests reach the backbuffer
-- viewports scale as expected
-- full redraw occurs after resize
+- ordinary control resize preserves the backbuffer and logical viewport rectangles
+- explicit logical resolution requests resize the backbuffer and its viewports
+- pointer mapping remains aligned with the displayed image at fractional scale and in the margins
 - bitmap presentation occurs on the UI thread
-- GPU rendering occurs on the GL thread
+- desktop GPU commands are recorded on the engine thread and replayed on the GL thread
 - GPU resize initialization occurs on the GL thread
 - widgets receive input relative to the correct render surface
 - disposing the platform control releases the host and adapter

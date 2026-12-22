@@ -473,7 +473,7 @@ The original screen position and the screen position of the selected grid cell a
 
 When the round trip is wrong, inspect the first conversion that becomes unexpected rather than compensating for the final error with an arbitrary offset.
 
-See [Coordinate Spaces](https://github.com/Isthimius/Gondwana/wiki/Coordinate-Spaces) and [Views and Cameras](https://github.com/Isthimius/Gondwana/wiki/Views-and-Cameras) for the complete coordinate model.
+See [Coordinate Spaces](https://github.com/Isthimius/Gondwana/wiki/Coordinate-Spaces) and [Using Views and Cameras](Using-Views-and-Cameras) for the complete coordinate model.
 
 ---
 
@@ -543,7 +543,7 @@ Instrumentation should make the engine easier to understand without quietly beco
 - [GL Rendering Path](https://github.com/Isthimius/Gondwana/wiki/GL-Rendering-Path)
 - [WebGL Rendering Path](https://github.com/Isthimius/Gondwana/wiki/WebGL-Rendering-Path)
 - [Coordinate Spaces](https://github.com/Isthimius/Gondwana/wiki/Coordinate-Spaces)
-- [Views and Cameras](https://github.com/Isthimius/Gondwana/wiki/Views-and-Cameras)
+- [Using Views and Cameras](Using-Views-and-Cameras)
 - [Engine Configuration](https://github.com/Isthimius/Gondwana/wiki/Engine-Configuration)
 
 Relevant source files:

@@ -29,6 +29,7 @@ using Gondwana.Rendering;
 using Gondwana.Rendering.Views;
 using Gondwana.Widgets.Controls;
 using Gondwana.Widgets.Dialogs;
+using DialogResult = Gondwana.Widgets.Dialogs.DialogResult;
 
 public sealed class ConfirmDialog : DialogBox
 {
@@ -76,13 +77,17 @@ confirm.Activate();
 confirm.Close(DialogResult.Cancel);
 ```
 
-By default, closing a dialog also disposes it. To keep the instance for reuse:
+Closing a dialog normally disposes it. To inspect it after closing, set this option **before** calling `Close()` and dispose the dialog yourself afterward.
 
 ```csharp
 confirm.DisposeOnClose = false;
 ```
 
+`Close()` sets `IsClosed` and subsequent calls return immediately. To temporarily dismiss a dialog and use it again, call `Hide()` and `Show()` instead of closing it.
+
 ## Keyboard behavior
+
+Register the dialog keys with the keyboard poller as shown in [[Widgets Overview]]. The defaults use Windows virtual-key codes.
 
 ```csharp
 confirm.AcceptKey = 13; // Enter

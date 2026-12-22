@@ -26,6 +26,8 @@ var title = new LabelWidget(
     "Options");
 
 panel.AddWidget(title, new Point(20, 16));
+
+panel.Show();
 ```
 
 Child positions passed to `AddWidget()` are local offsets from the panel's upper-left corner.

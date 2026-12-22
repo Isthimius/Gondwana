@@ -11,7 +11,7 @@ Use it for NPC conversations, narration boxes, tutorials, quest dialogue, and si
 
 ```csharp
 using System.Drawing;
-using Gondwana.Widgets.Dialogue;
+using Gondwana.Widgets.Dialogs;
 
 var conversation = new ConversationBox(
     host,
@@ -24,9 +24,11 @@ conversation.AdvanceRequested += () =>
 {
     ShowNextLine();
 };
+
+conversation.Show();
 ```
 
-The player can request the next step by clicking the box, pressing **Enter**, or pressing **Space**.
+Click the box to advance. With keyboard focus, **Enter** and **Space** also advance the conversation. See [[Widgets Overview]] for key registration and mapping.
 
 ## Updating dialogue
 

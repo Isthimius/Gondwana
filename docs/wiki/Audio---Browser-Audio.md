@@ -12,11 +12,14 @@ New browser code can therefore use the same `AudioResourceManager` and `AudioRes
 dotnet add package Gondwana.Audio.Browser
 ```
 
-The package targets `net10.0-browser` and includes `gondwana-audio.js` as NuGet content.
+The package targets `net10.0-browser`. The Razor SDK publishes `gondwana-audio.js` as a static web asset at the application base URL.
 
 Before using browser audio, import that module during browser startup:
 
 ```csharp
+using System.Runtime.InteropServices.JavaScript;
+using Gondwana;
+
 var audioModuleUrl = new Uri(
     new Uri(builder.HostEnvironment.BaseAddress),
     "gondwana-audio.js").AbsoluteUri;
@@ -38,10 +41,10 @@ The generated Gondwana Blazor template imports the browser audio module for you.
 
 ## Loading audio
 
-Browser audio is URI-based:
+Use `LoadFromUri` for a browser-accessible URL.
 
 ```csharp
-var music = Engine.Managers.AudioResources.LoadFromUri(
+var music = Engine.Instance.Managers.AudioResources.LoadFromUri(
     "theme",
     "assets/theme.mp3");
 ```
@@ -52,7 +55,18 @@ Pan uses Web Audio and cross-origin media must allow anonymous CORS requests.
 Duration is zero until browser metadata is available. URI loading, autoplay,
 codec support, and seekability remain browser/platform constraints.
 
-The browser backend supports both URI and byte/stream loading. Byte-backed audio, including entries read from a streamed or file-backed `AssetsFile`, is exposed to `HTMLAudioElement` through a temporary Blob URL and can therefore use the same `AudioResourceManager.LoadFromStream` and packed-asset paths as desktop backends.
+### Streams and packed audio
+
+Load all raw audio entries in an open GAF archive through the common manager. The archive can itself come from a stream.
+
+```csharp
+var audio = Engine.Instance.Managers.AudioResources;
+var clips = audio.LoadFromEngineAssetsFile(assetsFile);
+```
+
+For one readable stream, use `audio.LoadFromStream("theme", stream, ".mp3")`. Both paths call `BrowserAudioBackend.CreateFromBytes`. The JavaScript bridge creates a temporary Blob URL for the media element and revokes it when the track is replaced or unloaded. Use a recognizable file extension for the MIME type. The browser still needs a decoder for that format.
+
+See [[Audio]] for the difference between loading raw media and applying settings from [[GSND Files]].
 
 ---
 
@@ -164,7 +178,7 @@ New code should generally prefer:
 
 ```csharp
 Engine.Instance.UseBrowserAudio();
-var music = Engine.Managers.AudioResources.LoadFromUri("theme", "assets/theme.mp3");
+var music = Engine.Instance.Managers.AudioResources.LoadFromUri("theme", "assets/theme.mp3");
 ```
 
 ---

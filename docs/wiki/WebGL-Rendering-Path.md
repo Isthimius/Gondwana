@@ -161,7 +161,7 @@ This skips Scene rendering entirely and draws the existing GPU Backbuffer into t
 That matters for both performance and semantics:
 
 - animation/simulation still advances through `Engine.Tick()` according to Gondwana's timing rules;
-- a Scene frame is rendered only when the foreground cadence says one is due; and
+- the scene is rendered on a foreground request or when a newly created GPU surface needs its first frame; and
 - the browser remains free to repaint at its own cadence without forcing duplicate Scene composition.
 
 The existing Backbuffer can also be re-presented after destination-size changes using the new presentation transform.
@@ -174,7 +174,7 @@ Whenever WebGL does render a new Scene frame, `RenderSurfaceHost.RenderToBackbuf
 
 The GPU renderer bypasses SceneLayer RefreshQueues and Backbuffer dirty rectangles. It clears and redraws the complete View composition for the logical Backbuffer.
 
-For each View it renders the visible SceneLayers, normal drawables, and View-bound DirectDrawings, then invokes post-scene canvas hooks.
+For each view it renders the visible layers, normal drawables, and view-bound DirectDrawings. It invokes post-scene canvas hooks once after all views.
 
 This is the same core full-scene GPU renderer used by desktop GL.
 
@@ -418,7 +418,7 @@ browser requestAnimationFrame
 | `SKGLView`/browser rAF owns the outer frame loop | Engine foreground cadence requests native GL repaint |
 | `Engine.Tick()` executes inside the WebGL paint callback | Engine normally runs on its separate engine thread |
 | `AfterFrameRender` sets a pending flag | `AfterFrameRender` posts `Invalidate()` / `RequestNextFrameRendering()` |
-| Browser paint may rerender or re-present | Requested native GL callback normally renders a new Scene frame |
+| Browser paint may rerender or re-present | Native GL callback replays the newest completed recording or presents the existing backbuffer |
 | Uses `GlRenderToCanvas()` / `GlDrawCurrentFrameToCanvas()` | Uses `GlRenderAndSnapshot()` + adapter `DrawImage()` |
 | Browser compositor governs final display cadence | Native UI framework/compositor governs final display cadence |
 

@@ -3,7 +3,7 @@ Gondwana separates **scene rendering** from **platform presentation**. A `Render
 That common architecture supports three practical rendering paths:
 
 - **Bitmap** — CPU-backed Skia rendering with dirty-region redraw and platform-specific presentation.
-- **Desktop GL** — GPU-backed rendering for WinForms and Avalonia, performed inside the platform's OpenGL callback.
+- **Desktop GL** — WinForms and Avalonia record drawing commands on the engine thread and replay them in the platform's OpenGL callback.
 - **WebGL** — GPU-backed Blazor rendering driven by the browser animation loop, with scene rendering decoupled from browser presentation cadence.
 
 See [[Bitmap Rendering Path]], [[GL Rendering Path]], and [[WebGL Rendering Path]] for the path-specific details.
@@ -202,7 +202,7 @@ See [[WebGL Rendering Path]].
 
 ## Post-scene drawing hooks
 
-`RenderSurfaceHost.RenderBackbufferPostScene` and `IEnginePlugin.OnPostRenderCanvas` operate on the fully composed Backbuffer canvas.
+`RenderBackbufferPostScene` and `IEnginePlugin.OnPostRenderCanvas` receive a canvas after the scene and overlay drawing commands.
 
 Thread ownership depends on the path:
 
@@ -213,7 +213,7 @@ Thread ownership depends on the path:
 | Desktop GL | Engine thread, recording canvas with CPU resources |
 | WebGL | Browser `SKGLView` WebGL paint callback |
 
-Desktop hooks use the supplied recording canvas and cannot access a GPU surface/context. This changes their previous GL-thread contract; see [[GL Rendering Path]]. WebGL GPU canvas work remains inside its current-context callback.
+Desktop GL hooks use the supplied recording canvas and cannot access a GPU surface/context. This changes their previous GL-thread contract; see [[GL Rendering Path]]. WebGL GPU canvas work remains inside its current-context callback.
 
 For bitmap paths, Gondwana marks the complete Backbuffer dirty when post-scene handlers or plugins are present so arbitrary post-scene drawing is included in presentation.
 
@@ -274,8 +274,6 @@ Relevant source files include:
 `Engine.Instance.Managers.RenderSurfaces` and `RenderSurfaceHostRegistry.Instance` expose the
 same independent singleton. Construction registers hosts and disposal unregisters them. `All`
 is a cached read-only membership snapshot in registration order; reads allocate nothing.
-The existing lock and snapshot publication on membership changes are preserved.
+The registry publishes a new snapshot under its registration lock when a host joins or leaves.
 
-Hosts retain their disposal ownership; Engine shutdown does not bulk-dispose them. GPU snapshot
-production, presentation, synchronization and bitmap dirty regions are unchanged. See
-[[Engine Architecture Overview]] for migration.
+The application owns the render hosts and disposes them independently of engine shutdown. See [[Engine Architecture Overview]] for runtime ownership.

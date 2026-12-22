@@ -59,7 +59,7 @@ void UseTiles() { /* use tile coordinates */ }
 void ShowAbout() { /* show about information */ }
 ```
 
-The normal host creates a `WidgetInputRouter`. Keyboard polling remains explicitly configured by the application: call `Engine.Input.KeyboardEventPoller.StartMonitoringKey(...)` for navigation keys, shortcut keys, and mnemonic keys, as with other widgets. The GPU `Demos/WidgetsTest/WidgetsTestHost.cs` sample includes this setup, a focused text editor, status output, and all the menu variations above.
+The built-in hosts create a `WidgetInputRouter`. Register navigation, shortcut and mnemonic keys with `StartMonitoringKey`. Leave `displayName` unset so the router receives numeric key codes. The [WidgetsTest host](https://github.com/Isthimius/Gondwana/blob/master/Demos/WidgetsTest/WidgetsTestHost.cs) shows this setup with a focused text editor and menus. See [[Widgets Overview]] for key mapping across hosts.
 
 ## Stable keys and references
 

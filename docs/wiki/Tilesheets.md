@@ -86,7 +86,7 @@ The left side describes how Gondwana locates frames inside the source bitmap. Th
 | `Overhang` | Source-image metadata / rendering | Describes the portion of the extracted artwork extending beyond its logical footprint. Fixed scene tiles scale these edges to the layer's cell size. |
 | `CollisionAdjust` | Collision | Moves the named collision edge inward, toward the center. Negative values move it outward. |
 
-`RegionMargin` and `TilePadding` cannot be negative. `Overhang` and `CollisionAdjust` are signed because they intentionally describe outward/inward geometry.
+`TilePadding` and the left and top `RegionMargin` values must be non-negative. Right and bottom margins may cancel the final padding gap, down to `-TilePadding.Right` and `-TilePadding.Bottom` respectively. See [inter-tile spacing and trailing margins](GTS-Files#inter-tile-spacing-and-trailing-margins) for a worked example. `Overhang` and `CollisionAdjust` are signed.
 
 The horizontal and vertical distance between frame origins is:
 
@@ -232,6 +232,8 @@ widePose.ClearCollisionAdjustOverride();
 
 Assigning `Frame.CollisionAdjust` creates an explicit override even when the assigned value happens to equal the current region default. Clearing the override is a separate operation.
 
+`Frame.CollisionType` has its own override. To make a single frame nonblocking in a blocking region, assign `TileCollisionType.None`. Check `HasCollisionTypeOverride` and use `ClearCollisionTypeOverride()` to restore inheritance. This leaves the frame’s collision adjustment alone.
+
 > Since `Frame` is a struct, assign it to a local variable before changing `CollisionAdjust`, as shown above.
 
 ## Loading and managing tilesheets
@@ -297,7 +299,7 @@ See **[[.gts Files|GTS-Files]]** for the file format, serialization examples, im
 | The frame itself is unexpectedly large | Padding was treated as part of `TileSize`; padding changes pitch, not extracted size. |
 | Art is clipped at a tile boundary | The graphic needs `Overhang`; overhang affects rendering, not source slicing. |
 | Collision became smaller with positive values | This is expected: positive `CollisionAdjust` values inset edges toward the center. |
-| A frame stopped following region collision changes | It has an explicit frame collision override; call `ClearCollisionAdjustOverride()`. |
+| A frame stopped following region collision changes | Clear the corresponding override with `ClearCollisionAdjustOverride()` or `ClearCollisionTypeOverride()`. |
 | Existing frames suddenly reference disposed resources | Another tilesheet was loaded with the same registry name, replacing the old one. |
 
 ## In short

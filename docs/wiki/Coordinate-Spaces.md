@@ -4,7 +4,8 @@ They represent different questions:
 
 - **Grid space** — which logical cell?
 - **World space** — where is something in the scene?
-- **Screen space** — where does it appear on the render surface?
+- **Screen space** — where does it appear on the logical backbuffer?
+- **Adapter space** — where does the platform display it in the window or canvas?
 - **Layer-local projection space** — how does a layer's grid map into the world?
 
 Keeping those concepts separate allows the engine to support orthogonal, isometric, hexagonal, oblique, scrolling, zooming, parallax, and multi-view rendering without forcing every subsystem to understand every projection.
@@ -58,7 +59,7 @@ This is where most engine systems operate.
 
 Examples include:
 
-- sprite positions
+- projected sprite bounds
 - collision rectangles
 - camera positions
 - layer origins
@@ -83,7 +84,7 @@ Those are rendering concerns.
 
 This separation is important because gameplay objects should not need to move simply because the camera moved.
 
-A sprite can remain at:
+A sprite stores its movement position in grid units. The layer projects that position into the world. Its projected location can remain at
 
 ```text
 World: (1200, 640)
@@ -97,7 +98,7 @@ For most simulation code, **world space is the source of truth**.
 
 ## Screen space
 
-Screen space represents actual pixel positions on the render surface.
+Screen space uses absolute logical backbuffer pixels (`ScreenPx`). A viewport at X = 400 starts at screen X = 400, even if the adapter scales the whole image to fit the window.
 
 By the time a world position reaches screen space, Gondwana has applied the relevant rendering transformations, including:
 
@@ -128,13 +129,32 @@ Screen position
 Screen space is used for things such as:
 
 - final backbuffer rendering
-- presentation rectangles
+- viewport rectangles
 - pointer hit testing
 - HUD elements
 - view-bound direct drawings
 - widgets and overlays
 
 A UI element attached directly to a `View`, for example, normally lives in screen-oriented space rather than moving through the scene with the camera.
+
+---
+
+## Adapter space
+
+The adapter fits the logical image into the available window or canvas. For example, fitting an 800 × 600 backbuffer into a 1600 × 1000 window leaves side margins. The center of the window is (800, 500) in adapter pixels and (400, 300) in logical screen pixels.
+
+If you receive **raw platform coordinates**, use the adapter's presentation transform before picking a tile. The `Try` method returns `false` for a point outside the displayed image.
+
+```csharp
+if (adapter.Presentation.TryAdapterPxToScreenPx(adapterPx, out var screenPx)
+    && view.Viewport.TargetRectPx.Contains(Point.Truncate(screenPx)))
+{
+    PointF grid = view.ScreenPxToGrid(layer, screenPx);
+    // Use the selected cell.
+}
+```
+
+Gondwana's normal pointer routing already supplies logical screen coordinates. Applying this conversion again would offset the selection. See [[Backbuffers]] and [[Using Views and Cameras]].
 
 ---
 
@@ -160,8 +180,8 @@ Each system answers the same fundamental question:
 For an orthogonal layer, the calculation may be nearly as simple as:
 
 ```text
-worldX = column * tileWidth
-worldY = row    * tileHeight
+worldX = column * tileWidth  - OriginPx.X
+worldY = row    * tileHeight - OriginPx.Y
 ```
 
 For isometric, hexagonal, or oblique layouts, that projection becomes more specialized.
@@ -192,7 +212,7 @@ Screen
 
 Not every object goes through every stage.
 
-A sprite may be positioned directly in world space:
+A world-bound drawing can skip grid projection:
 
 ```text
 World -> Screen
@@ -261,12 +281,12 @@ Grid coordinate
       v
 Layer-local projected pixel
       |
-      + Layer world origin
+      − SceneLayer.OriginPx
       v
 World pixel
 ```
 
-This allows separate layers to use the same logical grid coordinates while occupying different positions in the world.
+For example, on a 32 × 32 orthogonal grid with `OriginPx = new Point(16, 8)`, cell (1, 1) starts at world position (16, 24). The projection subtracts the origin. Use `layer.GridToWorldPx` to apply it once.
 
 It also reinforces why grid coordinates should not be treated as global scene coordinates.
 
@@ -430,7 +450,7 @@ Use **world space** when physical position, movement, or bounds matter.
 
 **Rendering and UI**
 
-Use **screen space** when actual pixels on a particular view or render surface matter.
+Use **screen space** for layout and picking on the logical backbuffer. Use **adapter space** for platform presentation and raw platform input.
 
 **Projection**
 

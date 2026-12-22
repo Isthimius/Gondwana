@@ -318,7 +318,7 @@ The frame supplies:
 sprite.RenderSize = sprite.CurrentFrame.TileSize; // natural size
 ```
 
-For the full source-image model, regions, margins, padding, overhang, provenance, and `.gts` persistence, see [[Tilesheets]] and [[.gts Files]].
+For the full source-image model, regions, margins, padding, overhang, provenance, and `.gts` persistence, see [[Tilesheets]] and [[.gts Files|GTS-Files]].
 
 ---
 
@@ -341,6 +341,7 @@ Bind an `AnimationStateMachine` to a sprite to give it named states. The definit
 ### Creating and playing a repeating animation
 
 ```csharp
+using Gondwana.Drawing;
 using Gondwana.Drawing.Animation;
 
 var walkFrames = new FrameSequence(new List<Frame>
@@ -354,6 +355,8 @@ var walkFrames = new FrameSequence(new List<Frame>
     SequenceCycleType = CycleType.Repeating
 };
 
+walkFrames.SetDurationSeconds(1, 0.15);
+
 var walkCycle = new Cycle(
     sequence: walkFrames,
     throttleTime: 0.10,
@@ -362,7 +365,7 @@ var walkCycle = new Cycle(
 player.TileAnimator.StartAnimation("player.walk");
 ```
 
-`throttleTime` is the number of seconds between frame transitions.
+`throttleTime` sets the default to 0.10 seconds. `walkFrames.SetDurationSeconds(1, 0.15)` holds the second occurrence in the sequence for 0.15 seconds. Other occurrences of the same `Frame` keep their own timing. Pass `null` to clear the override. In a [[GANI file|GANI-Files]], the corresponding property is `AnimationFrameDefinition.DurationSeconds`.
 
 The available sequence patterns are:
 
@@ -473,7 +476,7 @@ The controller evaluates movement modes in this order:
 2. scripted movement
 3. integrated velocity and acceleration
 
-Only one mode owns a given movement update. See [[MovementController]] for the complete API and mode interactions.
+Only one mode owns a given movement update. See [[Movement and Controllers]] for the complete API and mode interactions.
 
 ### Sprite movement events
 
@@ -857,6 +860,7 @@ The main sprite-related events are:
 | `SpriteManager.SpriteCreated` | A sprite is created or cloned |
 | `Sprite.SpriteMoved` | `SetPosition` changes the grid position |
 | `Sprite.Disposing` | Deferred disposal is swept by the manager |
+| `Sprite.StateChanged` | The sprite accepts a different logical state, before transition clips play |
 | `Animator.Started` | Animation playback begins |
 | `Animator.Cycled` | The animator advances a frame |
 | `Animator.Stopped` | Animation playback stops |
@@ -1044,11 +1048,11 @@ If you remember only one distinction, remember this one:
 ## Where to read next
 
 - [[Tilesheets]] — source images, regions, frames, sizing, margins, and overhang
-- [[.gts Files]] — serializing tilesheet layout and provenance
+- [[.gts Files|GTS-Files]] — serializing tilesheet layout and provenance
 - [[Tile Animation]] — the shared `Tile` animation model for sprites and fixed grid tiles
 - [[Coordinate Spaces]] — grid, world, screen, and projection spaces
 - [[Using Views and Cameras]] — cameras, viewports, zoom, and screen projection
-- [[MovementController]] — follow, scripted, and integrated movement
+- [[Movement and Controllers]] — follow, scripted, and integrated movement
 - [[DirectDrawing]] — engine-managed visuals that are not sprites or layer tiles
 - [[Rendering Order and Z-Order]] — layer, drawable, view, and overlay ordering
 - [[Dirty Regions and Refresh Queues]] — bitmap dirty-region invalidation

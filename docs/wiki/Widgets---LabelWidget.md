@@ -65,6 +65,7 @@ var helpText = new LabelWidget(
 
 helpText.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
 helpText.MouseWheelScrollPixels = 48;
+helpText.Show();
 ```
 
 `VerticalScrollBarVisibility` supports `Auto`, `Always`, and `Never`. The default is `Never`. When visible, the scrollbar reserves a narrow gutter so wrapped text does not render underneath it.

@@ -7,7 +7,10 @@ or keyboard input from the control or game content underneath it.
 
 ## Basic use
 
+Pass the pointer position as a `System.Drawing.Point` in logical screen pixels.
+
 ```csharp
+using System.Drawing;
 using Gondwana.Widgets.Overlays;
 
 var tooltip = new TooltipWidget(

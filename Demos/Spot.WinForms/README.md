@@ -117,4 +117,4 @@ Runtime registries are available at `Engine.Instance.Managers` (or `Engine.Manag
 host): `Scenes`, `Animations`, `Assets`, `Timers` and `RenderSurfaces`. Constructors and
 individual disposal retain automatic registration; persistence uses serializers. Independent
 tooling uses manager/serializer `.Instance` without initializing Engine. See the
-[ownership and migration guide](https://github.com/Isthimius/Gondwana/wiki/Engine-Architecture-Overview#runtime-objects-managers-serializers-and-engine).
+[runtime ownership guide](https://github.com/Isthimius/Gondwana/wiki/Engine-Architecture-Overview#runtime-objects-managers-serializers-and-engine) and [2.7.0 API mappings](https://github.com/Isthimius/Gondwana/wiki/Migrating-to-Gondwana-2.7.0#migrating-global-static-apis).

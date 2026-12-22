@@ -96,7 +96,7 @@ flowchart TD
     F --> T["Managers.Timers.RaiseEvents(PostCycle, tick)"]
 ```
 
-GPU hosts are skipped here because their Scene rendering must happen from the owning GL/WebGL callback.
+These bitmap passes skip GPU hosts. Desktop GL replays previously recorded commands in the native paint callback. WebGL composes and presents inside the browser callback.
 
 ---
 
@@ -223,13 +223,13 @@ On desktop bitmap hosts these hooks execute on the engine/render thread. In time
 ```mermaid
 flowchart TD
     A["PresentBackbufferToAdapter()"] --> B["Backbuffer.EndFrame()"]
-    B --> C{"RedrawDirtyRectangleOnly?"}
-    C -- Yes --> D["Present dirty Backbuffer region"]
-    C -- No --> E["Present complete Backbuffer"]
-    D --> F["Snapshot SKImage"]
+    B --> C{"Dirty only and presentation still valid?"}
+    C -->|Yes| D{"Dirty region intersects the backbuffer?"}
+    C -->|No| E["Select entire backbuffer"]
+    D -->|Yes| F["Snapshot image and post region to UI"]
+    D -->|No| H["Clear aggregate DirtyRectangle"]
     E --> F
-    F --> G["Adapter.Present(...)"]
-    G --> H["Clear aggregate DirtyRectangle"]
+    F --> H
     H --> I["Backbuffer.BeginFrame()"]
 ```
 

@@ -31,12 +31,13 @@ Register the keys to monitor
 Handle KeyAction
 ```
 
-In a `GameHostBase`-derived host, wire it up after the platform adapter is ready:
+In a built-in platform host, wire up keyboard input after the adapter is ready.
 
 ```csharp
 protected override void OnKeyboardAdapterInitialized()
 {
     var keyboard = Engine.Input.KeyboardEventPoller;
+
     if (keyboard is null)
         return;
 
@@ -48,7 +49,7 @@ protected override void OnKeyboardAdapterInitialized()
 }
 ```
 
-> The examples on this page use WinForms `Keys`. Avalonia and Blazor use their own key enums, but the Gondwana event pattern is the same.
+> The examples on this page use WinForms `Keys`. Avalonia and Blazor use their own key enums. The named bindings here are for game handlers. For keys shared with [[widgets|Widgets-Overview]], omit `displayName` so the router can parse the numeric key code.
 
 ---
 
@@ -63,6 +64,7 @@ using System.Windows.Forms;
 protected override void OnKeyboardAdapterInitialized()
 {
     var keyboard = Engine.Input.KeyboardEventPoller;
+
     if (keyboard is null)
         return;
 
@@ -128,6 +130,7 @@ Register the keys:
 protected override void OnKeyboardAdapterInitialized()
 {
     var keyboard = Engine.Input.KeyboardEventPoller;
+
     if (keyboard is null)
         return;
 
@@ -252,17 +255,14 @@ private void OnKeyDown(KeyDownEventArgs e)
 }
 ```
 
-Then apply movement in your update logic:
+In an update that controls the player's entire velocity, send zero when the key is released. Otherwise the previous velocity remains in effect.
 
 ```csharp
-if (_moveLeft)
-{
-    player.Movement.SetVelocity(
-        new Vector2(-3f, 0f));
-}
+player.Movement.SetVelocity(
+    _moveLeft ? new Vector2(-3f, 0f) : Vector2.Zero);
 ```
 
-This is usually better than tying physics directly to keyboard-repeat timing.
+This example uses `System.Numerics.Vector2` and integrated movement. `SetVelocity` cancels scripted movement, so only apply it while the player controls the sprite.
 
 ---
 
@@ -326,6 +326,8 @@ keyboard.StartMonitoringKey(
 ## Blazor
 
 ```csharp
+using Gondwana.Blazor.Input.Keyboard;
+
 keyboard.StartMonitoringKey(
     (int)BlazorKey.Space,
     nameof(BlazorKey.Space));
@@ -415,7 +417,7 @@ Check that:
 
 ## `KeyConfig.Key` is a number
 
-Supply a display name:
+That is expected for widget bindings. If only a game handler needs the key, supply a display name.
 
 ```csharp
 keyboard.StartMonitoringKey(

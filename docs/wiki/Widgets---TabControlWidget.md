@@ -82,11 +82,11 @@ Read `DisplayedTabRowCount` and `DisplayedTabColumnCount` when surrounding layou
 Give each tab a distinct `mnemonic` to let users select it with `Alt+<key>`:
 
 ```csharp
-tabs.AddTab("Graphics", mnemonic: 'G');
+tabs.AddTab("Graphics", mnemonic: 'R');
 tabs.AddTab("Controls", mnemonic: 'C');
 ```
 
-The widget input router offers an unhandled keyboard event to tab controls after the focused widget has had a chance to consume it. That keeps a focused text editor or custom control in charge when it explicitly handles a key.
+Register the mnemonic keys without a display name as shown in [[Widgets Overview]]. Each mnemonic must be unique in the tab control. The widget input router offers an unhandled keyboard event to tab controls after the focused widget has had a chance to consume it. That keeps a focused text editor or custom control in charge when it explicitly handles a key.
 
 ## Reordering
 

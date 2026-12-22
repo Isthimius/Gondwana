@@ -1,46 +1,38 @@
-Gondwana reacts to input via polling, not via platform-events
+# Input Handling
 
-Platform adapters feed raw device state into engine pollers, and the engine checks those pollers during its background task phase.
+Platform adapters collect device state. Gondwana polls it during each simulation cycle and raises events that your game can handle before movement and collisions.
 
 ---
 
 ## Input systems
-The engine exposes centralized access to:
-- keyboard
-- mouse
-- gamepad
-- touch
 
-via `EngineInputSystems`.
+Use `Engine.Instance.Input` to reach the configured pollers. In a game host, its `Engine` property already refers to that instance.
+
+| Device | Setup and examples |
+| --- | --- |
+| Keyboard | [[Keyboard Input Quick Start]] covers registering keys, repeat and release. |
+| Mouse | [[Mouse Input Quick Start]] covers clicks, dragging, scrolling and tile picking. |
+| Gamepad | [[Gamepad Input Quick Start]] covers controller discovery, buttons and analog input. |
+| Touch | [[Touch Input Quick Start]] covers contacts, taps, swipes and pinch gestures. |
+
+For games that also use menus or other controls, see [[Widgets Overview]]. The router's `UnhandledPrimaryAction` event lets the game receive clicks and taps that widgets did not claim.
 
 ---
 
 ## Engine cycle placement
+
 Input is polled during `DoBackgroundTasks`, before rendering. That means input changes can affect movement, animation, or scene state before the next frame is drawn.
 
-Gamepads have two cadence-limited manager operations at the start of that phase: connection discovery (`UpdateConnections()`, default `0.2 Hz`) and live controller-state polling (`Poll()`, default `60 Hz`). When due, they run before `SimulationUpdating`, plugin pre-cycle hooks, `BeforeBackgroundTasksExecute`, and `GamepadEventPoller`, so game code and button events consume the newest scheduled controller snapshot. These cadences are independent of render `TargetFPS`.
+At the start of `RunSimulationCycle`, the engine checks whether gamepad connection discovery (`UpdateConnections()`, default 0.2 Hz) or state polling (`Poll()`, default 60 Hz) is due. Both run before `SimulationUpdating` and pre-cycle hooks, independently of `TargetFPS`.
 
----
-
-## Why polling fits Gondwana
-Because the engine wants deterministic update flow:
-- timer events
-- input polling
-- movement
-- collisions
-- camera updates
-- rendering
-
-Polling keeps those steps ordered and predictable.
-
----
-
-## Platform boundary
-The core engine does not want to know about WinForms, Avalonia, SDL2, or browser specifics. Those details stay in adapters. The engine only consumes normalized input state.
+Keyboard, mouse, touch and gamepad **events** follow in `DoBackgroundTasks`, after the pre-cycle timers. A handler can change movement before the engine advances sprites, resolves collisions and updates cameras in that cycle.
 
 ---
 
 ## Where to read next
+
+[[Understanding Gondwana Input]] explains how the adapters, event pollers and game hosts work together. For implementation details, start with these files.
+
 - `Gondwana/EngineInputSystems.cs`
 - `Gondwana/Input/Keyboard/KeyboardEventPoller.cs`
 - `Gondwana/Input/Mouse/MouseEventPoller.cs`

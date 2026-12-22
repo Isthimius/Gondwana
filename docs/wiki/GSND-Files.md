@@ -25,8 +25,9 @@ var resources = AudioDefinitionSerializer.Instance.LoadIntoManager(
 
 Runtime capture still includes required loose, packed, or URI media references and playback
 settings. The application must supply the appropriate audio backend and make required media
-available. Packed media uses an already open archive when possible, or loads the referenced
-archive through the existing audio resource path.
+available. Register each referenced archive before materializing packed audio. The loader
+matches its resolved `AssetsFilePath` against the `SourcePath` of a registered `AssetsFile`,
+then opens the named `AssetTypes.Audio` entry. It does not open missing archives automatically.
 
 ## Definition documents and logical members
 
@@ -340,13 +341,11 @@ Its hostable `AudioEditorControl` contains editor-local dockable panes for:
 - Audio resources
 - Properties
 - Validation
+- [Preview](#audio-preview)
 
-The standalone application's Working directory browser and each complete GSND
-editor remain outer DockPanelSuite windows/documents. This is the same composition
-pattern used by the current GTS, GAF, and GANI tooling and is intended for later
-reuse by Gondwana Studio.
-
-Layout persistence is not currently implemented.
+Gondwana Studio hosts the same `AudioEditorControl`. Each host stores its own
+[dock layout](Standalone-Desktop-Tools#docking-and-layout-preferences), so you can
+arrange the audio panes differently in Studio and the standalone editor.
 
 ---
 

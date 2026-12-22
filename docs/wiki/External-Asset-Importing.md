@@ -8,8 +8,7 @@ Godot, Tiled and Aseprite do not need to be installed.
 
 ## Workflow
 
-Build the External Import plugin, start Studio, and use its **External Asset
-Importer** panel (recover hidden panels through **View**). Choose Auto-detect or
+The Windows release bundle includes the External Import plugin. Open the **External Asset Importer** panel in Studio from **View**. If it is missing, check **Plugins → Manage Plugins…** and restart Studio after enabling the plugin. Choose Auto-detect or
 a format, a source file, and an output directory. The directory defaults to the
 current Studio working directory. **Analyze** lists proposed files, their logical member identities, and diagnostics
 without writing anything. **Import** is enabled only after successful analysis.

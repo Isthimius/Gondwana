@@ -37,7 +37,7 @@ After installation the `gondwana` command is available in any terminal.
 | [`gondwana upgrade`](#-gondwana-upgrade) | Upgrade the Gondwana package family referenced by a project. |
 | [`gondwana add <feature>`](#-gondwana-add) | Add a supported Gondwana feature package at the project's existing version. |
 | [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
-| [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, validate, unpack, and generate keys for asset bundles. |
+| [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, edit, validate and unpack bundles. Check references and generate keys. |
 | [`gondwana import <subcommand>`](#-gondwana-import) | Analyze and convert external assets using shared import providers. |
 | `gondwana animation <info\|validate>` | Inspect GANI documents and direct references. |
 | `gondwana scene <info\|validate>` | Inspect GSCN documents and direct references. |
@@ -100,7 +100,7 @@ Checks performed:
 - SDL2 native binaries for `Gondwana.Input.SDL2`
 - LibVLC for `Gondwana.Video`
 
-A missing `wasm-tools` workload is a failure when the current directory contains a Blazor/WASM project; otherwise it is an optional warning. When the current project directly references `Gondwana.Video`, doctor explains app-local native deployment and asks you to run the application's smoke test. The CLI cannot validate a separate application's published native files. Outside a Video project, it probes system LibVLC and may report **Not checked**. Windows applications should reference `VideoLAN.LibVLC.Windows`; macOS uses a compatible `VideoLAN.LibVLC.Mac` runtime; Linux uses distribution LibVLC and codec plugins. See the [Video guide](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Video/README.md). Development setup does not install global VLC for this optional package.
+A missing `wasm-tools` workload is a failure when the current directory contains a Blazor/WASM project; otherwise it is an optional warning. When the current project directly references `Gondwana.Video` or `Gondwana.Video.Widgets`, doctor explains app-local native deployment and asks you to run the application's smoke test. The CLI cannot validate a separate application's published native files. Outside a Video project, it probes system LibVLC and may report **Not checked**. Windows applications should reference `VideoLAN.LibVLC.Windows`; macOS uses a compatible `VideoLAN.LibVLC.Mac` runtime; Linux uses distribution LibVLC and codec plugins. See the [Video guide](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Video/README.md). Development setup does not install global VLC for this optional package.
 
 Currently auto-fixable:
 
@@ -176,8 +176,8 @@ For safety, ambiguous or nonliteral MSBuild arrangements are refused rather than
 
 ```sh
 gondwana upgrade --dry-run
-gondwana upgrade --version 2.6.0 --dry-run
-gondwana upgrade --version 2.6.0 -p ./src/MyGame/MyGame.csproj
+gondwana upgrade --version 2.7.0 --dry-run
+gondwana upgrade --version 2.7.0 -p ./src/MyGame/MyGame.csproj
 ```
 
 ---
@@ -188,7 +188,7 @@ Adds a supported feature package using the project's existing aligned Gondwana v
 
 | Argument / Option | Short | Default | Description |
 |---|---|---|---|
-| `<feature>` | | | **Required.** `widgets`, `audio`, `midi`, `gamepad`, `video`, or `hosting`. |
+| `<feature>` | | | **Required.** `widgets`, `audio`, `midi`, `gamepad`, `video`, `video-widgets`, or `hosting`. |
 | `--project <path>` | `-p` | *(current directory)* | Path to a `.csproj` or a directory containing exactly one `.csproj`. |
 
 | Feature | Package selected on current `master` |
@@ -198,6 +198,7 @@ Adds a supported feature package using the project's existing aligned Gondwana v
 | `midi` | `Gondwana.Audio.Midi` for Windows-targeted WinForms or other desktop projects; unavailable for Blazor and cross-platform desktop targets |
 | `gamepad` | `Gondwana.Input.SDL2` (desktop; requires native SDL2) |
 | `video` | `Gondwana.Video` (desktop; requires native LibVLC) |
+| `video-widgets` | [`Gondwana.Video.Widgets`](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Video.Widgets/README.md) for interactive desktop video. Requires native LibVLC. |
 | `hosting` | `Gondwana.WinForms.Hosting`, `Gondwana.Avalonia.Hosting`, or `Gondwana.Blazor.Hosting`, based on an unambiguous adapter |
 
 The command makes no changes if the requested feature is already referenced. It also avoids making assumptions when it cannot safely determine which package or version to use.
@@ -239,15 +240,21 @@ When multiple `.csproj` files are present, the command lists them, warns, and us
 | `unpack` | Safely extract bundle entries to a directory. |
 | `extract` | Alias for `assets unpack`. |
 | `generate-keys` | Generate a C# constants class for bundle keys. |
+| [`diagnostics`](#project-wide-and-targeted-content-diagnostics) | Check a project or a selected definition and its dependencies. |
+| [`references`](#individual-asset-edits-and-reference-inspection) | Inspect local and external references. |
+| [`import`](#individual-asset-edits-and-reference-inspection) | Preview or commit an import into an existing archive. |
+| [`replace`](#individual-asset-edits-and-reference-inspection) | Preview or commit replacement of one typed entry. |
+| [`move`](#reference-aware-moves) | Rename or move a file, archive or entry and update references. |
+| [`delete`](#reference-aware-delete) | Check surviving references before deleting content. |
 
 ---
 
 
 ### Semantic packing
 
-`gondwana assets pack` (also `gondwana pack`) automatically recognizes `.gts`, `.gani`, `.gscn`, `.gspr`, and `.gsnd` as their corresponding definition asset types. It reads every member through the Core serializers and writes one canonical document per input file. It does not split members or change their logical identities.
+`gondwana assets pack` (also `gondwana pack`) automatically recognizes `.gts`, `.gani`, `.gscn`, `.gspr`, `.gsnd` and [`.gvid`](Native-Content-Serialization#video-definitions-gvid) as their corresponding definition asset types. It reads every member through the Core serializers and writes one canonical document per input file. It does not split members or change their logical identities.
 
-Before writing, packing resolves image/audio resources and GTS/GANI/GSCN dependencies across the complete inventory. Explicit authoring sources select a physical document and logical member. When source metadata is absent, a unique matching logical member in the final inventory supplies it; ambiguous matches fail. Physical references are transformed through `DefinitionReferenceRelocator`. URI audio resources remain unchanged.
+Before writing, packing resolves image, audio and video resources and dependencies between native definition documents across the complete inventory. Explicit authoring sources select a physical document and logical member. When source metadata is absent, a unique matching logical member in the final inventory supplies it; ambiguous matches fail. Physical references are transformed through `DefinitionReferenceRelocator`. Audio and video URIs remain unchanged.
 
 By default dependencies must be in the planned package. Use `--allow-external` only when deliberately retaining existing loose files or external GAF dependencies. Explicit external targets must exist, and referenced typed entries and logical members are checked. This option does not search for unspecified external dependencies or recursively package external documents. External GAFs use the supplied password. External paths are rebased relative to the final output where possible. Binary media are not decoded during preflight.
 
@@ -288,7 +295,7 @@ Lists each entry's native asset type, stored name/path, and uncompressed byte co
 | Argument / Option | Short | Description |
 |---|---|---|
 | `<file>` | | **Required.** Asset bundle to list. |
-| `--type <name>` | `-t` | Filter by `Image`, `Audio`, `Video`, `Font`, `Svg`, or `Misc`. |
+| `--type <name>` | `-t` | Filter by any [asset type](#asset-type-map-json-format), including `VideoDefinition` for GVID documents or `Video` for media. |
 | `--password <value>` | `-p` | Password required for a protected or encrypted bundle. |
 
 **Examples**
@@ -360,9 +367,9 @@ gondwana assets unpack game.gaf Extracted --overwrite --password secret
 
 `--entry` matches an exact GAF entry name, case-insensitively; it does not match basenames. If the name occurs in several types, supply `--type`. No match is an error. A type filter without matches exports nothing.
 
-When both a definition and its dependency are selected, the dependency becomes a loose reference relative to the exported document. For example, `Tilesheets/terrain.gts` can reference `../Images/terrain.png`. Dependencies not selected remain packed in the original archive, with its path rebased relative to the new document. This includes GTS images whose source archive was previously implicit. References to external loose files or other GAFs retain their original targets and are rebased. URI audio is unchanged; audio format hints are retained, including for extensionless exported files.
+When both a definition and its dependency are selected, the dependency becomes a loose reference relative to the exported document. For example, `Tilesheets/terrain.gts` can reference `../Images/terrain.png`. Dependencies not selected remain packed in the original archive, with its path rebased relative to the new document. This includes GTS images whose source archive was previously implicit. References to external loose files or other GAFs retain their original targets and are rebased. Audio and video URIs remain unchanged. Audio format hints survive export, even for extensionless files.
 
-The archive is validated and the selected documents' immediate dependency targets and logical members are checked before writing. External archives use the supplied password. Export does not download URIs or recursively export/audit external dependency graphs. Core applications must still load required archives and register dependent tilesheets, animation cycles, and scenes in their usual order; exporting does not change runtime initialization requirements.
+The archive is validated and the selected documents' immediate dependency targets and logical members are checked before writing. External archives use the supplied password. Export does not download URIs or recursively export/audit external dependency graphs. At runtime, register required tilesheets, animations and sprite templates before loading the scenes that use them. See [[Native Content Serialization]].
 
 All destinations are checked before staging. Unsafe paths, symlink/junction ancestry, case-insensitive destination collisions, file/directory conflicts, and attempts to overwrite the source GAF are rejected. Existing output requires `--overwrite`. Prepared files are staged, and replaced files are backed up during the multi-file commit. On an ordinary failure or cancellation, completed writes are rolled back and transaction files are cleaned up. If rollback fails, the error identifies retained recovery files.
 
@@ -498,7 +505,7 @@ gondwana audio validate sounds.gsnd
 gondwana animation validate game.gaf --entry cycles.gani --password secret
 ```
 
-All four branches support `info` and `validate`, checking all logical
+The `animation`, `scene`, `sprite` and `audio` commands support `info` and `validate`, checking all logical
 members and direct references without materializing runtime objects. The
 optional `--entry` selects an exact typed archive entry, `--password` unlocks
 the input archive, and `--credentials` supplies a JSON map of absolute
@@ -508,7 +515,9 @@ directory. Loose references require explicit sources; packed implicit
 references are resolved only within the input archive. Remote URIs are not
 fetched. These are structural and direct-reference checks, not recursive
 dependency, media playback, frame bounds or runtime validation. Failures
-return 1; no files are written.
+return 1 and leave files unchanged.
+
+GVID participates in asset packing. The CLI has no top-level `video info` or `video validate` command. Use the [Video editor](Gondwana-Studio#video-editor) or `Engine.Instance.Serializers.Video.ValidateDocument(document)` for GVID metadata.
 
 ---
 
@@ -564,7 +573,7 @@ gondwana pack ./Assets ./game.assets --password secret --encrypt
 
 ### `gondwana new winforms <name>`
 
-If a `.sln` exists in the output directory, the generated project is added to it; otherwise `<name>.sln` is created and the project is added.
+The CLI reuses a single `.sln` or `.slnx` in the output directory. If several exist, it looks for the project name and skips automatic addition when there is no match. With none present, it creates `<name>.sln`.
 
 | Argument / Option | Short | Default | Description |
 |---|---|---|---|
@@ -584,7 +593,7 @@ gondwana new winforms MyGame --backbuffer gpu
 
 ### `gondwana new avalonia <name>`
 
-If a `.sln` exists in the output directory, the generated project is added to it; otherwise `<name>.sln` is created and the project is added.
+The CLI reuses a single `.sln` or `.slnx` in the output directory. If several exist, it looks for the project name and skips automatic addition when there is no match. With none present, it creates `<name>.sln`.
 
 | Argument / Option | Short | Default | Description |
 |---|---|---|---|
@@ -917,7 +926,7 @@ The `--type-map` option is optional. When omitted, `assets pack` and the top-lev
 3. `gondwana-asset-types.json` beside the `gondwana` executable
 4. Built-in defaults
 
-The selected configuration overlays built-in defaults: omitted extensions retain their mappings. Explicit non-native overrides are supported; `--type` applies only to unknown extensions. Native extensions are reserved for `TilesheetDefinition` (`gts`), `AnimationDefinition` (`gani`), `SceneDefinition` (`gscn`), `SpriteDefinition` (`gspr`), and `AudioDefinition` (`gsnd`). Unknown enum names, malformed values, duplicate extensions/type keys, and conflicting native mappings fail clearly.
+The selected configuration overlays built-in defaults: omitted extensions retain their mappings. Explicit non-native overrides are supported; `--type` applies only to unknown extensions. Native extensions are reserved for `TilesheetDefinition` (`gts`), `AnimationDefinition` (`gani`), `SceneDefinition` (`gscn`), `SpriteDefinition` (`gspr`), `AudioDefinition` (`gsnd`) and `VideoDefinition` (`gvid`). Unknown enum names, malformed values, duplicate extensions/type keys, and conflicting native mappings fail clearly.
 
 Example `gondwana-asset-types.json`:
 
@@ -931,7 +940,7 @@ Example `gondwana-asset-types.json`:
 }
 ```
 
-Valid type names match the `AssetTypes` enum: `Image`, `Audio`, `Video`, `Font`, `Svg`, `Misc`, `TilesheetDefinition`, `AnimationDefinition`, `SceneDefinition`, `SpriteDefinition`, and `AudioDefinition`.
+Valid type names match the `AssetTypes` enum: `Image`, `Audio`, `Video`, `Font`, `Svg`, `Misc`, `TilesheetDefinition`, `AnimationDefinition`, `SceneDefinition`, `SpriteDefinition`, `AudioDefinition` and `VideoDefinition`.
 
 ---
 

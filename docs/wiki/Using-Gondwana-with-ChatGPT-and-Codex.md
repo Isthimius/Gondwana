@@ -415,4 +415,4 @@ For additional information, see:
 - [Gondwana Discussions](https://github.com/Isthimius/Gondwana/discussions)
 - [Gondwana Issues](https://github.com/Isthimius/Gondwana/issues)
 
-For general Gondwana development documentation, return to the [Gondwana Wiki](https://github.com/Isthimius/Gondwana/wiki).
+For general game development, start at [[Home]]. To run the read-only service yourself, see the [[MCP service maintenance guide|Gondwana-MCP-Service-—-Setup,-Deployment,-and-Maintenance-Guide]].

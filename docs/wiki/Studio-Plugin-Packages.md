@@ -1,7 +1,10 @@
 # Studio plugin packages
 
 Studio discovers optional tools at startup under `<application directory>/plugins/`.
-The six native editors remain built in and independent of plugin discovery.
+The six built-in editors work independently of plugin discovery. The [Video Editor](Gondwana-Studio#video-editor) is a bundled document plugin.
+
+**Version note.** This page follows `master` after 2.7.0. The 2.7.0 release also discovered loose plugin DLLs and used `Gondwana.Studio.WinForms` for per-user settings. When moving from that release, deploy plugins as manifest packages and recheck activation preferences in the new settings directory.
+
 Use Plugin Manager for reviewed local package changes. Close all Studio instances
 and restart to apply them; there is no hot reload or automatic restart.
 
@@ -275,8 +278,7 @@ yield return new StudioEditorRegistration("story", "Story", OpenStory)
 Omit the category to leave files in **Misc**. For an existing GAF asset type,
 the optional third argument selects matching packed entries and shared artwork.
 The Video Editor supplies `new("Videos (.gvid)", "Video", AssetTypes.VideoDefinition)`.
-Packed editing remains separate. Disabling the plugin moves files back to **Misc**
-and preserves open tabs. These folders never move files on disk.
+The category does not enable packed editing. Disabling the plugin leaves the current session unchanged. After restarting Studio, the files appear under **Misc**. These virtual folders never move files on disk.
 
 An editor that previews external content can share Studio's existing file
 monitor. Pass every physical input to `SetPreviewSources` on the editor thread.

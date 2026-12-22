@@ -72,18 +72,14 @@ It derives from `DirectDrawingMovableBase`, so it participates in the same engin
 - movement
 - disposal
 
-It also owns the particle pool and performs particle simulation every engine update.
+It owns the particle pool and advances particles using elapsed time during the foreground DirectDrawing update.
 
 A typical screen-space particle surface looks like this:
 
 ```csharp
 var view = renderSurfaceHost.ViewManager.Views[0];
 
-var bounds = new Rectangle(
-    0,
-    0,
-    renderSurfaceHost.RenderSurfaceAdapter!.Width,
-    renderSurfaceHost.RenderSurfaceAdapter.Height);
+var bounds = view.Viewport.TargetRectPx;
 
 var particles = new ParticleSurface(
     renderSurfaceHost,
@@ -110,7 +106,7 @@ var particles = new ParticleSurface(
     screenBounds);
 ```
 
-Particle positions are interpreted as **screen pixels**.
+Particle positions use **absolute logical backbuffer pixels**. For a split view, include the viewport origin in emitter positions. The platform adapter handles presentation scaling.
 
 This is useful for:
 
@@ -391,7 +387,7 @@ For example:
 maxParticles: 10_000
 ```
 
-If every slot is occupied, additional emission stops until existing particles die or are culled.
+`maxParticles` sets the requested pool size. The rented array may be larger. Emission stops when the array fills and resumes as particles die or are culled.
 
 That makes the maximum particle count both a capacity setting and a performance safety limit.
 
@@ -1446,7 +1442,7 @@ Use `ParticleSurface` when you have:
 - smoke
 - fire
 
-Use `ImageInstanceLayer` when you have:
+Use [[ImageInstanceLayer]] when you have:
 
 - relatively few objects
 - longer-lived instances

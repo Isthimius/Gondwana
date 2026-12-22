@@ -22,7 +22,9 @@ When the camera moves, Gondwana marks the scene for a full refresh. That is expe
 ---
 
 ## Viewport
-The Viewport defines:
+The viewport uses absolute logical backbuffer pixels. Resizing the window changes presentation scaling. See [[Backbuffers]] for how a logical resolution change affects the viewport.
+
+The viewport defines
 - target screen rectangle
 - zoom level
 - optional screen offset
@@ -45,6 +47,9 @@ Because rendering flows through views, multiple cameras are not a bolt-on featur
 ---
 
 ## Where to read next
+
+- [[Using Views and Cameras]]
+- [[Parallax and Multi-View Rendering]]
 - [`Gondwana/Rendering/Views/View.cs`](https://isthimius.github.io/Gondwana/api/latest/View_8cs_source.html)
 - [`Gondwana/Rendering/Views/Camera.cs`](https://isthimius.github.io/Gondwana/api/latest/Camera_8cs_source.html)
 - [`Gondwana/Rendering/Views/Viewport.cs`](https://isthimius.github.io/Gondwana/api/latest/Viewport_8cs_source.html)

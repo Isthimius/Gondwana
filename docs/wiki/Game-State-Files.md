@@ -1,14 +1,13 @@
 # Game state files
 
 Applications own their gameplay state and save-game semantics. Gondwana provides native
-content serialization for assets, tilesheets, animation definitions, scenes, sprites,
-and audio. It does not automatically snapshot a running game.
+content serialization for assets, tilesheets, animations, scenes, sprite templates,
+audio and video metadata. It does not automatically snapshot a running game.
 
 ## Separate content from progress
 
 Native definitions describe reusable content and current representable object properties.
-Use GTS, GANI, GSCN, GSPR, and GSND for content that should also open in Studio and reload
-through the runtime APIs; use GAF to package typed definitions and media.
+Use GTS, GANI, GSCN, GSPR, GSND and [GVID](Native-Content-Serialization#video-definitions-gvid) for reusable definitions. Use GAF to package typed definitions and media.
 
 A game-owned save model describes progress: player inventory, completed objectives,
 unlocked levels, random seeds, enemy health, and the identity and position of the player.
@@ -54,14 +53,14 @@ var restored = JsonConvert.DeserializeObject<GameSave>(File.ReadAllText("slot1.j
 This example uses Newtonsoft.Json. The game decides where files belong, how to validate
 versions and values, how to handle failed writes, and whether backups or migrations are
 needed. Gondwana does not impose a save-file extension or automatically restore the DTO.
-The ZeldaPrototype demo demonstrates a game-specific save model for player progress,
+The [ZeldaPrototype demo](https://github.com/Isthimius/Gondwana/blob/master/Demos/Gondwana.ZeldaPrototype/SaveGameService.cs) uses a game-specific save model for player progress,
 inventory, pickups, and enemy health.
 
 ## Restore deliberately
 
 1. Read and validate the application's save model.
 2. Load the level's native content and required media through existing native APIs.
-3. Materialize dependencies in order: tilesheets, animations, scenes, then sprites.
+3. Register tilesheets, animation cycles, state machines and sprite templates before loading the scene. The GSCN loader creates the placed sprites.
 4. Resolve the saved game identities and apply the game's progress values.
 5. Reattach gameplay handlers and start the appropriate movement, animation, audio,
    and timers according to the game's rules.

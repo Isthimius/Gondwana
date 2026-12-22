@@ -11,6 +11,7 @@ Use it for messages such as **Game saved**, **Achievement unlocked**, **Controll
 
 ```csharp
 using System.Drawing;
+using Gondwana.Widgets;
 using Gondwana.Widgets.Overlays;
 
 var toast = new ToastWidget(

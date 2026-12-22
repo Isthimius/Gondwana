@@ -14,7 +14,7 @@ Use templates when several actors share the same initial artwork, rendering prop
 | Movement and collision | Initial collision settings | Own movement controller and collider |
 | Rendering and simulation | Does not participate | Participates normally |
 
-Templates are optional. Existing frame-based sprite creation and cloning remain supported. This is a code-first construction mechanism, not an entity-component system.
+Runtime-only sprites can start from a frame. Use a registered template for any sprite that must be [saved with a scene](Sprites#saving-sprites-with-native-definitions).
 
 ```mermaid
 flowchart TD
@@ -86,7 +86,10 @@ The optional `id` argument sets the new sprite's nickname; each sprite receives 
 | `NudgeX`, `NudgeY` | Initial pixel offsets | `0` |
 | `EnableFog` | Initial fog setting | `false` |
 | `AnimationKey` | Optional registered cycle key | `null` |
-| `StartAnimation` | Start the assigned cycle on creation | `false` |
+| `AnimationStateMachineKey` | Registered machine key, mutually exclusive with `AnimationKey` | `null` |
+| `ValidStates` | Ordered local state names for a sprite without a machine | Empty list |
+| `CurrentState` | Starting state, falling back to the machine default or first local name | `null` |
+| `StartAnimation` | Start the assigned cycle or activate the machine on creation | `false` |
 | `CollisionProfileName` | Profile resolved in the destination scene | Manager default |
 | `AdjustCollisionArea` | Explicit collision adjustment | `null` |
 | `AdjustCollisionAreaByFrame` | Follow frame collision adjustments | `false` |
@@ -107,7 +110,7 @@ goblin.AnimationKey = "GoblinWalk";
 goblin.StartAnimation = true;
 ```
 
-Each subsequently created sprite receives a separate cycle instance and its own animator. If `StartAnimation` is false, the cycle is assigned without starting it. Starting an animation requires a nonblank key and a cycle containing frames.
+Each subsequently created sprite receives a separate cycle instance and its own animator. If `StartAnimation` is false, the cycle is assigned without starting it. Starting a standalone cycle requires a nonblank key and a cycle containing frames.
 
 The template's `Frame` supplies the initial artwork; animation playback may subsequently change it. For cycle registration and playback details, see [[Tile Animation]].
 
@@ -117,6 +120,7 @@ A template can supply an optional machine binding and starting state. Each sprit
 
 ```csharp
 var rooster = SpriteManager.Instance.CreateTemplate("rooster");
+rooster.Visible = true;
 rooster.AnimationStateMachineKey = "rooster.movement";
 rooster.CurrentState = "Idle";
 rooster.StartAnimation = true;

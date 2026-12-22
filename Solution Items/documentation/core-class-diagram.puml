@@ -26,6 +26,7 @@ package "Engine orchestration" {
   +Scenes : SceneDefinitionSerializer
   +Sprites : SpriteDefinitionSerializer
   +Audio : AudioDefinitionSerializer
+  +Video : VideoDefinitionSerializer
  }
  class EngineInputSystems
  class EngineConfiguration
@@ -72,6 +73,7 @@ package "Scene and animation" {
  class SceneLayerTile
  class Sprite
  class SpriteTemplate
+ class SpriteStateMachine
  class Animator
  class Cycle
  class Tilesheet
@@ -135,6 +137,7 @@ SceneLayer --> ISceneLayerCoordinates : coordinate delegation
 SceneLayer ..> SceneLayerRenderQuery : stateless selection / ordering
 Tile <|-- SceneLayerTile
 Tile <|-- Sprite
+Sprite *-- "0..1" SpriteStateMachine : playback state
 Tile *-- Animator
 Animator --> Cycle : playback clone
 Tile --> Tilesheet : through CurrentFrame
@@ -163,8 +166,8 @@ note bottom of EngineManagers
  Full resource and lifetime map: runtime-registry-ownership-diagram.
 end note
 note bottom of EngineSerializers
- Five stateless singleton serializers, each independently accessible via .Instance.
- Convert runtime objects to/from native definitions; managers retain resources.
+ Six stateless singleton serializers, each independently accessible via .Instance.
+ Core handles GVID metadata. Desktop playback lives in Gondwana.Video.
  Materialization uses supported registries and logical dependencies.
  Authoring needs no Engine initialization. See native-content-serialization-diagram.
 end note

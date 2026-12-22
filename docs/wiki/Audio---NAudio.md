@@ -20,12 +20,17 @@ The package targets `net10.0-windows` and currently uses:
 Configure it directly with:
 
 ```csharp
+using Gondwana;
+
 Engine.Instance.UseNAudio();
 ```
 
 WinForms hosting configures the backend as part of platform initialization. Existing direct WinForms applications may continue to call:
 
 ```csharp
+using Gondwana;
+using Gondwana.WinForms;
+
 Engine.Instance.InitializeWinFormsAudioFormats();
 ```
 
@@ -118,24 +123,28 @@ For non-looping audio, the NAudio backend forwards completion to `AudioResource.
 
 ## MIDI
 
-`Gondwana.Audio.Midi` is an optional extension of the NAudio pipeline.
+Install the optional `Gondwana.Audio.Midi` package for MIDI playback. It depends on `Gondwana.Audio.NAudio` and embeds the `TimGM6mb.sf2` SoundFont.
 
 It uses MeltySynth to synthesize `.mid` and `.midi` data into an NAudio `WaveStream`, then registers those extensions with `NAudioReaderRegistry`.
 
 ```csharp
+using Gondwana;
+using Gondwana.Audio.Midi;
+
 Engine.Instance.UseNAudio();
 Engine.Instance.InitializeMidiAudioFormats();
+
+var music = Engine.Instance.Managers.AudioResources.LoadFromFile("theme", "assets/theme.mid");
+music.Play();
 ```
 
-`Gondwana.Audio.Midi` therefore depends on `Gondwana.Audio.NAudio`; MIDI implementation details do not belong in the core audio contracts.
+Register the MIDI readers before loading MIDI resources.
 
 ---
 
 ## Platform scope
 
-The current package is intentionally Windows-specific because the NAudio version used by Gondwana 2.6.0 is the existing Windows-oriented implementation.
-
-If Gondwana later adopts a newer cross-platform NAudio stack, that change can remain inside `Gondwana.Audio.NAudio` without changing the core `Gondwana.Audio` API.
+Both `Gondwana.Audio.NAudio` and `Gondwana.Audio.Midi` target `net10.0-windows`. Keep these package references in Windows projects. Shared game code can use `AudioResource` and leave backend selection to each host.
 
 See also:
 

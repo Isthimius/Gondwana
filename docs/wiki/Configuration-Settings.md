@@ -24,9 +24,17 @@ Every setting is optional. When a property is omitted, Gondwana uses the default
 
 | Setting | Type | Default | What it does | When it takes effect |
 | --- | --- | ---: | --- | --- |
+| `RenderScale` | `float` | `1.0` | Multiplies the adapter size to establish the logical backbuffer size. Must be finite and positive. | At initial sizing and when the scale changes. Each surface applies its request on the rendering thread. |
+| `RenderScalingFilter` | `RenderScalingFilter` | `Linear` | Selects bilinear or `NearestNeighbor` filtering for the finished image. | A change invalidates presentation. |
 | `TargetFPS` | `int` | `60` | Sets the maximum foreground render rate. Use `0` for no engine-imposed upper limit. Negative values are clamped to `0`. | Immediately. The value is read by the engine loop and propagated to registered GPU backbuffers. |
-| `VSync` | `bool` | `true` | Synchronizes GPU presentation with the monitor to reduce tearing. It can limit the effective frame rate to the display refresh rate. Bitmap backbuffers ignore it. | On the next GPU paint after the change. |
+| `VSync` | `bool` | `true` | Requests vertical synchronization for WinForms GL. | Applied on the next WinForms GL paint. |
 | `MsaaSampleCount` | `int` | `1` | Requests multisample anti-aliasing for GPU rendering. `1` disables MSAA; common enabled values are `2`, `4`, and `8`. Values below `1` are clamped to `1`. | On the next owning GL/WebGL callback; the GPU render target is recreated automatically. |
+
+### Logical resolution and presentation
+
+On an 800 × 600 surface, a `RenderScale` of `0.5` gives a 400 × 300 backbuffer. Try `NearestNeighbor` for crisp pixel art. The filter affects the final image independently of camera zoom and tile sampling.
+
+Once established, logical dimensions normally survive adapter resizes. To change them explicitly for one surface, use `RequestLogicalResolution(width, height)`. See [[Backbuffers]] and [Blazor startup](Game-Hosts-and-Application-Startup#responsive-blazor-presentation).
 
 ### `TargetFPS`
 
@@ -44,9 +52,7 @@ Setting it to `0` removes Gondwana's frame-rate cap, but GPU presentation may st
 "VSync": true
 ```
 
-Use `true` for the usual tear-free presentation. Use `false` when uncapped GPU presentation or latency testing matters more than possible tearing.
-
-This setting applies only to `GpuBackbuffer`.
+WinForms applies the requested swap interval to its GL control. Avalonia delegates presentation timing to its compositor, and WebGL follows the browser’s animation callbacks. Changing `VSync` cannot uncap either of those hosts. Bitmap backbuffers ignore this setting.
 
 ### `MsaaSampleCount`
 
@@ -59,6 +65,18 @@ Higher sample counts can smooth polygon and line edges, but consume more GPU mem
 Changing the value at runtime schedules the GPU render target for recreation on the next owning GL/WebGL callback; no resize is required.
 
 This setting applies only to `GpuBackbuffer`.
+
+---
+
+## Simulation and startup
+
+| Setting | Type | Default | Behavior |
+| --- | --- | ---: | --- |
+| `TimerDrivenSimulationRate` | `int` | `120` Hz | Fixed simulation updates per second in timer-driven mode. Values below one become one. |
+| `MaxTimerDrivenSimulationSteps` | `int` | `8` | Caps simulation work in a single `Tick()`. Values below one become one. Excess accumulated time is discarded. |
+| `StartInitializationWaitTimeout` | `float` | `30` seconds | How long `Engine.Start` waits if another thread is already initializing the engine. Nonpositive or nonfinite values become `0.001` seconds. A timeout throws `InvalidOperationException`. |
+
+At 120 Hz, a browser callback after about 16.7 ms normally advances two simulation steps. `TargetFPS` separately controls whether a render is due. A single tick produces at most one foreground frame. See [[Gondwana Engine Lifecycle]].
 
 ---
 
@@ -222,10 +240,17 @@ This example shows every top-level setting. Real files should usually omit value
 ```json
 {
   "EngineConfig": {
+    "RenderScale": 1.0,
+    "RenderScalingFilter": "Linear",
+    "TimerDrivenSimulationRate": 120,
+    "MaxTimerDrivenSimulationSteps": 8,
+    "StartInitializationWaitTimeout": 30.0,
     "TargetFPS": 60,
     "VSync": true,
     "MsaaSampleCount": 1,
     "SamplingTimeForCPS": 1.5,
+    "GamepadConnectionUpdateFrequencyHz": 0.2,
+    "GamepadPollFrequencyHz": 60.0,
     "TimeBetweenKeyboardEvents": 0.03,
     "TimeBetweenGamepadEvents": 0.03,
     "TimeBetweenMouseEvents": 0.03,
@@ -250,7 +275,9 @@ Hand-written JSON can use enum names such as `"Asynchronous"`. A file produced b
 
 | Behavior | Settings |
 | --- | --- |
-| Read or propagated while the engine is running | `TargetFPS`, `VSync`; legacy `SamplingTimeForCPS` remains supported for compatibility |
+| Read or propagated while running | `TargetFPS`, `VSync`, `RenderScale`, `RenderScalingFilter`, `GamepadConnectionUpdateFrequencyHz`, `GamepadPollFrequencyHz`, legacy `SamplingTimeForCPS` |
+| Read on timer-driven ticks | `TimerDrivenSimulationRate`, `MaxTimerDrivenSimulationSteps` |
+| Read when startup must wait for initialization | `StartInitializationWaitTimeout` |
 | Automatically recreates the GPU render target on the next GL/WebGL callback | `MsaaSampleCount` |
 | Copied when an input monitor is configured | `TimeBetweenKeyboardEvents`, `TimeBetweenGamepadEvents`, `TimeBetweenMouseEvents`, `TimeBetweenTouchEvents` |
 | Applied to the logger during initialization | `LoggingMode`, `LoggingQueueCapacity` |

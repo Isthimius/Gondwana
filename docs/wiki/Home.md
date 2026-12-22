@@ -2,12 +2,12 @@
 
 > A code-first 2D and 2.5D game engine for C# and .NET 10, targeting Windows, Linux, macOS, and WebAssembly.
 
-Gondwana combines modern .NET with an explicit, predictable rendering model inspired by classic game and graphics programming. It provides first-class scenes, layers, cameras, viewports, sprites, tiles, movement, collisions, input, audio, particles, widgets, and platform hosting; without requiring developers to surrender control to an editor-driven workflow.
+Gondwana combines modern .NET with an explicit, predictable rendering model inspired by classic game and graphics programming. It provides first-class scenes, layers, cameras, viewports, sprites, tiles, movement, collisions, input, audio, particles, widgets, and platform hosting. Games can use these features directly from C#.
 
 **Start here:** [[Make Your First Game in 30 Minutes]]  
 **Architecture:** [[Engine Architecture Overview]]  
 **Architecture diagrams:** [[Architecture Diagrams]]  
-**API reference:** https://isthimius.github.io/Gondwana/  
+**API reference:** [Stable release](https://isthimius.github.io/Gondwana/api/) · [Current master](https://isthimius.github.io/Gondwana/api/latest/)<br>
 **NuGet:** https://www.nuget.org/packages/Gondwana  
 **Source:** https://github.com/Isthimius/Gondwana
 
@@ -18,6 +18,7 @@ Gondwana combines modern .NET with an explicit, predictable rendering model insp
 - [What Is Gondwana?](#what-is-gondwana)
 - [Where Gondwana Fits](#where-gondwana-fits)
 - [Supported Platforms](#supported-platforms)
+- [Key Technologies](#key-technologies)
 - [Core Capabilities](#core-capabilities)
 - [Architecture at a Glance](#architecture-at-a-glance)
 - [Solution Structure](#solution-structure)
@@ -116,9 +117,10 @@ The platform adapter projects handle render-surface creation, presentation, nati
   - `DirectRectangle`
   - `DirectLine`, `DirectPolyline`, `DirectPolygon`, `DirectEllipse`, `DirectPath`
   - `TextBlock`
-  - `DirectParticles`
+  - `ParticleSurface` and `ParticleEmitter` (see [[Particles]])
 - `DirectComposite` support for grouping related drawable elements
-- `ImageInstanceLayer` for efficiently drawing many reusable bitmap instances
+- [[ImageInstanceLayer]] for drawing many instances of shared images
+- [[Direct Lighting and Darkness]] for lights, visibility and darkness overlays
 - Font and SVG resource management
 
 ## Movement and Animation
@@ -128,8 +130,8 @@ The platform adapter projects handle render-surface creation, presentation, nati
 - Scripted movement paths
 - Easing-based tweening
 - Smooth camera and sprite interpolation
-- Frame-based tilesheet animation
-- Visual effects such as jiggle, pulse, and resize loops
+- [[Tile Animation]] and optional sprite [state machines](GANI-Files)
+- [Visual effects](Using-the-Effects-System) such as jiggle, pulse, and resize loops
 
 ## Collisions and Kinematic Physics
 
@@ -172,9 +174,9 @@ Widgets can be placed in a `View` or `SceneLayer` and can participate in the sam
 
 - Desktop audio playback and resource management
 - Stereo panning
-- Browser audio through HTML5 Audio and JavaScript interop
+- [Browser audio](Audio---Browser-Audio) from URIs or in-memory media, including packed audio
 - MIDI playback and SoundFont synthesis through `Gondwana.Audio.Midi`
-- Video playback through `Gondwana.Video`
+- [GVID video definitions](Native-Content-Serialization#video-definitions-gvid) in core, desktop playback through `Gondwana.Video`, and an optional interactive `VideoWidget`
 
 ## Timing, Dispatch, and Extensibility
 
@@ -195,9 +197,9 @@ Game Code
     v
 Platform Game Host
     |
-    +-- WinFormsGameHost
-    +-- AvaloniaGameHost
-    +-- BlazorGameHost
+    +-- WinFormsGpuGameHost / WinFormsGameHost
+    +-- AvaloniaGpuGameHost / AvaloniaBitmapGameHost
+    +-- BlazorGpuGameHost / BlazorGameHost
     |
     v
 Engine
@@ -243,7 +245,7 @@ Major areas include:
 - `Engine`, `EngineManagers`, and `EngineDispatcher`
 - Assets and resource management
 - Audio abstractions
-- Configuration and persistent engine state
+- [[Engine Configuration]] and runtime metadata in `ValueBag`. Games own their [save files](Game-State-Files).
 - Drawing, sprites, tilesheets, text, SVG, and particles
 - Input polling abstractions
 - Movement and easing
@@ -273,7 +275,7 @@ Reusable, engine-rendered UI and gameplay widgets. This package depends on the c
   - Desktop audio integration
 
 - `Gondwana.WinForms.Hosting/`
-  - `WinFormsGameHost`
+  - `WinFormsGpuGameHost` and `WinFormsGameHost`
   - WinForms application lifecycle and engine startup glue
 
 ### Avalonia
@@ -283,7 +285,7 @@ Reusable, engine-rendered UI and gameplay widgets. This package depends on the c
   - Avalonia input and presentation integration
 
 - `Gondwana.Avalonia.Hosting/`
-  - `AvaloniaGameHost`
+  - `AvaloniaGpuGameHost` and `AvaloniaBitmapGameHost`
   - Avalonia application lifecycle and engine startup glue
 
 ### Blazor
@@ -294,7 +296,7 @@ Reusable, engine-rendered UI and gameplay widgets. This package depends on the c
   - JavaScript interop and browser input integration
 
 - `Gondwana.Blazor.Hosting/`
-  - `BlazorGameHost`
+  - `BlazorGpuGameHost` and `BlazorGameHost`
   - Timer-driven lifecycle integration for Blazor WebAssembly
 
 ---
@@ -305,7 +307,7 @@ Reusable, engine-rendered UI and gameplay widgets. This package depends on the c
   - Windows implementation of the core audio contracts, including Vorbis and variable playback speed
 
 - `Gondwana.Audio.Browser/`
-  - Browser audio through HTML5 Audio and JavaScript interop
+  - Browser playback from URIs, streams and byte arrays
 
 - `Gondwana.Audio.Midi/`
   - MIDI file support
@@ -315,7 +317,10 @@ Reusable, engine-rendered UI and gameplay widgets. This package depends on the c
   - Optional SDL2 gamepad provider
 
 - `Gondwana.Video/`
-  - Video playback through LibVLCSharp
+  - [Desktop video playback and native LibVLC deployment](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Video/README.md)
+
+- `Gondwana.Video.Widgets/`
+  - [Interactive video controls](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Video.Widgets/README.md) for desktop games
 
 ---
 
@@ -334,6 +339,7 @@ Reusable, engine-rendered UI and gameplay widgets. This package depends on the c
 - `Tooling/Studio/Gondwana.Tooling.Studio.WinForms/`
   - WinForms-based Gondwana Studio
   - Built-in GAF/GTS/GANI/GSND/GSCN/GSPR authoring editors
+  - [Video editor](Gondwana-Studio#video-editor) and [external asset importing](External-Asset-Importing) through bundled plugins
 
 - `Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics/`
   - Optional dockable diagnostics for authoring files and their explicit references
@@ -350,9 +356,12 @@ Gondwana Studio is supplemental tooling. Gondwana projects remain ordinary .NET 
 
 ### Demos
 
+See the [demo catalog](https://github.com/Isthimius/Gondwana/tree/master/Demos) for the full list. [Maze Chase](https://github.com/Isthimius/Gondwana/blob/master/Demos/MazeChase.Shared/README.md#edit-the-shipped-game-in-studio) shows how to share one Studio-editable `.gaf` across WinForms, Avalonia and Blazor. Here are a few more examples.
+
 - `Demos/Slider.WinForms`
 - `Demos/Slider.Blazor`
 - `Demos/Slider.Shared`
+- `Demos/Spot.Shared`
 - `Demos/Spot.WinForms`
 - `Demos/Spot.Avalonia`
 - `Demos/Spot.Blazor`
@@ -379,14 +388,14 @@ Queued work posted through `EngineDispatcher` is executed on the engine thread b
 Each background cycle performs the engine's simulation-oriented work:
 
 1. Refresh gamepad connections/state when their independent cadences are due.
-2. Raise background/pre-cycle callbacks.
+2. Raise `SimulationUpdating`, run pre-cycle plugin hooks, then raise background callbacks and pre-cycle timers.
 3. Poll keyboard, mouse, touch, and gamepad button events.
 4. Advance animated tiles.
 5. Advance sprite movement.
 6. Resolve collisions after movement.
-7. Update cameras and finish background lifecycle/plugin hooks.
+7. Update cameras and raise `AfterBackgroundTasksExecute`.
 
-The background cycle rate and rendered frame rate are tracked separately.
+The engine tracks simulation and foreground render rates separately. On desktop the post-cycle plugin hook runs after any due foreground work and legacy performance sampling.
 
 ## 3. Render When Due
 
@@ -402,7 +411,7 @@ Desktop GPU presentation runs separately: the platform GL callback replays the n
 
 ## 4. Sample Performance
 
-The engine periodically calculates:
+For new diagnostics use the opt-in [[Runtime Telemetry]] profiler. When enabled, the legacy `CPSCalculated` sampler reports
 
 - Gross engine cycles per second
 - Engine foreground frames per second (production rate, not necessarily GPU presentations)
@@ -429,7 +438,7 @@ CPU-rendered bitmap surfaces use dirty-region rendering:
 3. Only the affected regions are redrawn.
 4. The completed bitmap backbuffer is presented by the platform adapter.
 
-This avoids repainting the entire surface when only a small portion of the scene changed.
+For ordinary local changes this saves a full redraw. A visible wrapping layer or an active view presentation effect can require full composition. See [[Bitmap Rendering Path]].
 
 ## GPU Backbuffers
 
@@ -456,7 +465,8 @@ Gondwana supports several grid and projection models:
 | Isometric Axial | Isometric projection over a diagonally oriented square lattice |
 | Hex Axial Flat Top | Axial coordinates with flat-topped hexagons |
 | Hex Axial Pointed Top | Axial coordinates with pointy-topped hexagons |
-| Oblique | Sheared square lattice with right-receding depth |
+| `ObliqueRight` | Sheared square lattice with right-receding depth |
+| `ObliqueLeft` | Sheared square lattice with left-receding depth |
 
 Coordinate conversion remains centralized so scenes, layers, sprites, tiles, movement, collisions, and views can share the same world-space model.
 
@@ -483,7 +493,8 @@ Install only the packages required by the target application.
 | `Gondwana.Audio.Browser` | Browser backend for the common audio API |
 | `Gondwana.Audio.Midi` | Windows MIDI and SoundFont support layered on NAudio |
 | `Gondwana.Input.SDL2` | SDL2 gamepad provider |
-| `Gondwana.Video` | Video playback |
+| `Gondwana.Video` | Native desktop video playback with LibVLC |
+| `Gondwana.Video.Widgets` | Desktop `VideoWidget` with input and dragging |
 
 ## Developer Tools
 
@@ -578,7 +589,9 @@ Gondwana uses **Nerdbank.GitVersioning**.
 
 - New to Gondwana? [[Make Your First Game in 30 Minutes]]
 - Learn the core mental model [[Engine Architecture Overview]]
-- Browse the API https://isthimius.github.io/Gondwana/
+- Upgrading a game? [[Migrating to Gondwana 2.7.0|Migrating-to-Gondwana-2.7.0]]
+- Working with an assistant? [[Using Gondwana with ChatGPT and Codex]]
+- Browse the [stable API reference](https://isthimius.github.io/Gondwana/api/)
 - Install the core package https://www.nuget.org/packages/Gondwana
 - Review recent changes https://github.com/Isthimius/Gondwana/blob/master/CHANGELOG.md
 - Explore the source https://github.com/Isthimius/Gondwana

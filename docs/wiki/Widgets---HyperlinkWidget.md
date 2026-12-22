@@ -30,6 +30,8 @@ link.LinkOpenFailed += (uri, ex) =>
 {
     Log.Error(ex, $"Could not open {uri}");
 };
+
+link.Show();
 ```
 
 The link can be activated with the primary pointer button, **Enter**, or **Space**.

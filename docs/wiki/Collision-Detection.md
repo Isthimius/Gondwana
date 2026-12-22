@@ -1,6 +1,6 @@
 Gondwana’s collision system is scene-oriented and AABB-based.
 
-Each Scene owns collision groups, and each `SceneLayer` exposes a collider registry and a collision resolver.
+Each scene owns collision groups and profiles. Each `SceneLayer` exposes a public `ColliderRegistry`. The resolver and its overlap events are internal to the engine.
 
 By default, Gondwana resolves collisions after movement on every layer, including invisible layers. Set `layer.CollisionResolutionEnabled = false` when the game handles contacts itself. This runtime switch stops automatic push-out and overlap events for that layer. Colliders stay registered, so explicit queries still work. Set the property back to `true` to resume automatic resolution.
 
@@ -44,6 +44,34 @@ Collision resolution decides whether that position is legal.
 ---
 
 ## Collider inspection
+
+To check whether a player is inside a trigger, query the player's layer on the engine thread. This example assumes the player has an enabled Actor collider and the trigger uses the Sensor profile with a trigger response.
+
+```csharp
+using Gondwana.Physics.Collisions;
+
+var contacts = new List<ICollider>();
+
+if (player.CollisionsEnabled && player.Collider is { } actor)
+{
+    player.SceneLayer.ColliderRegistry.QueryAabb(
+        actor.BoundsWorldPx,
+        actor.CollisionGroup,
+        actor.CollidesWith,
+        contacts,
+        ignore: actor);
+
+    foreach (var contact in contacts)
+    {
+        if (contact.ResponseType == CollisionResponseType.Trigger)
+        {
+            // Inspect contact.Owner to decide which trigger overlaps the player.
+        }
+    }
+}
+```
+
+`QueryAabb` clears the results list, so you can reuse it across updates. It reports current overlaps on each query. To detect entry or exit, compare the returned identities with the previous set. Automatic solid resolution may already have separated touching objects by the time you query.
 
 `ColliderRegistry.StaticColliders` and `DynamicColliders` are cached live read-only views.
 They cannot be cast back to mutable backing sets. Use `Register` and `Unregister`, or the

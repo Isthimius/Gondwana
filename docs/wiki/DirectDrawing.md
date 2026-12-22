@@ -313,7 +313,7 @@ This is intended for effects involving a relatively small number of persistent v
 - embers
 - background debris
 
-It sits conceptually between a single `DirectImage` and a full particle system.
+See [[ImageInstanceLayer]] for a cloud example with per-instance motion and recycling.
 
 ### `ParticleSurface`
 
@@ -333,7 +333,11 @@ Emitters control values such as:
 - blend mode
 - optional particle images
 
-Multiple emitters can be combined in one `ParticleSurface`, allowing effects such as smoke and sparks to share the same drawing surface.
+Multiple emitters can share one `ParticleSurface`. See [[Particles]] for emitter settings and examples.
+
+### Lighting and transitions
+
+See [[Direct Lighting and Darkness]] for torch glows, light groups, and darkness overlays. For view and layer transitions or a whole-view camera shake, see [[Using the Effects System]].
 
 ---
 
@@ -443,18 +447,13 @@ The manager:
 
 - automatically receives newly created direct drawings
 - removes them when they are disposed
-- updates registered drawings each engine update
+- updates registered drawings during the foreground pass
 - filters drawings by `SceneLayer`
 - filters drawings by `View`
 - provides lookup by nickname
 - produces deterministic render ordering
 
-For rendering, drawings are ordered by:
-
-1. `ZOrder`
-2. `Nickname`
-
-Higher Z-order values therefore render later and appear above lower values.
+The manager sorts each query by `ZOrder`, then by `Nickname` using ordinal comparison. This is the final order for view overlays. The layer renderer merges world drawings with tiles and sprites and uses an ID comparison when a draw-order tie involves a direct drawing. Give overlapping drawings distinct Z values when their order matters. See [[Rendering Order and Z-Order]].
 
 Normally, application code does not need to manually register a direct drawing. Construction and disposal take care of manager membership automatically.
 

@@ -3,7 +3,7 @@
 > A reference and tutorial for contributors working in Gondwana's rendering pipeline.
 
 > [!NOTE]
-> This page was verified against the `master` branch on **July 31, 2026**, where the core project targets .NET 8 and references **SkiaSharp 3.119.2**. Names and implementation details may evolve, but the underlying rendering model should remain valid.
+> Gondwana 2.7.0 targets .NET 10 and uses SkiaSharp 3.119.2. The [[GL Rendering Path]] and [[WebGL Rendering Path]] differ in when and where scene commands execute.
 
 ---
 
@@ -352,7 +352,7 @@ Gondwana commonly expresses world coordinates in `PointF`, `RectangleF`, or `Rec
 
 ### Screen space
 
-Screen space is the absolute pixel coordinate system of the render surface or backbuffer.
+Screen space uses absolute pixels on the logical backbuffer.
 
 Examples:
 
@@ -360,9 +360,9 @@ Examples:
 - dirty rectangles passed to the adapter;
 - final destination rectangles passed to `IDrawable.Draw`;
 - view-mode `DirectDrawing` bounds;
-- pointer positions from a host control.
+- pointer positions after the host maps adapter pixels through the inverse presentation transform.
 
-The top-left of the backbuffer is normally `(0, 0)`.
+The top-left of the backbuffer is `(0, 0)`. The adapter's `PresentationTransform` can scale and center the completed image inside the control. See [[Coordinate Spaces]].
 
 ### Device space
 
@@ -432,7 +432,7 @@ The engine configures the canvas matrix and submits world coordinates:
 canvas.Save();
 
 canvas.Translate(viewportOffsetX, viewportOffsetY);
-canvas.Scale(inverseZoom);
+canvas.Scale(zoom);
 canvas.Translate(
     -cameraX * parallax,
     -cameraY * parallax);
@@ -469,7 +469,7 @@ In this model:
 
 This is also a perfectly valid architecture.
 
-### Gondwana currently uses Strategy B
+### The drawable contract uses Strategy B
 
 This point is important enough to state plainly:
 
@@ -489,9 +489,9 @@ The canvas matrix is still important for:
 - defining screen-space clips;
 - local custom drawing transforms;
 - rotation or scaling within a particular drawable;
-- future or specialized render passes.
+- specialized render passes such as desktop fixed-grid recording.
 
-But the engine's normal camera projection is explicit C# arithmetic.
+The desktop `RecordingBackbuffer` can batch eligible grid tiles in world space with a shared projection matrix or snap orthogonal tile edges in screen space. Custom `IDrawable.Draw` implementations still receive projected screen rectangles.
 
 ---
 
@@ -500,7 +500,7 @@ But the engine's normal camera projection is explicit C# arithmetic.
 The core formula in `View.WorldPxToScreenPx` is:
 
 ```text
-screen = offset + (world - camera × parallax) / zoom
+screen = offset + (world - camera × parallax) × zoom
 ```
 
 Where:
@@ -509,12 +509,13 @@ Where:
 offset =
     viewport.TargetRectPx location
     + viewport.ScreenOffsetPx
+    + any active view, layer, or wrapped-instance offset in screen pixels
 ```
 
 The inverse formula is:
 
 ```text
-world = camera × parallax + (screen - offset) × zoom
+world = camera × parallax + (screen - offset) / zoom
 ```
 
 ### World to screen
@@ -525,14 +526,14 @@ For each axis:
 screenX =
     offsetX
     + (worldX - cameraX * parallax)
-    / zoom;
+    * zoom;
 ```
 
 ```csharp
 screenY =
     offsetY
     + (worldY - cameraY * parallax)
-    / zoom;
+    * zoom;
 ```
 
 ### Screen to world
@@ -543,14 +544,14 @@ For each axis:
 worldX =
     cameraX * parallax
     + (screenX - offsetX)
-    * zoom;
+    / zoom;
 ```
 
 ```csharp
 worldY =
     cameraY * parallax
     + (screenY - offsetY)
-    * zoom;
+    / zoom;
 ```
 
 ### A numerical example
@@ -590,21 +591,21 @@ localY = 300 -  50 = 250
 Apply the zoom convention:
 
 ```text
-scaledX = 400 / 2 = 200
-scaledY = 250 / 2 = 125
+scaledX = 400 × 2 = 800
+scaledY = 250 × 2 = 500
 ```
 
 Add viewport placement:
 
 ```text
-screenX = 410 + 200 = 610
-screenY =  55 + 125 = 180
+screenX = 410 + 800 = 1210
+screenY =  55 + 500 = 555
 ```
 
 The world point is drawn at screen position:
 
 ```text
-(610, 180)
+(1210, 555)
 ```
 
 ### Gondwana's zoom convention
@@ -612,7 +613,7 @@ The world point is drawn at screen position:
 In the current formulas:
 
 - larger `Viewport.Zoom` values show a smaller portion of the world;
-- the world-to-screen displacement is divided by zoom;
+- the world-to-screen displacement is multiplied by zoom;
 - `VisibleWorldSizePx` is calculated as viewport size divided by zoom.
 
 When changing zoom behavior, verify all three of these stay consistent:
@@ -654,7 +655,7 @@ flowchart TD
     Save["Canvas.Save"]
     Identity["Canvas.ResetMatrix"]
     ViewClip["Intersect viewport clip"]
-    Blockers["Subtract higher-Z view overlaps"]
+    Blockers["Subtract overlaps with blocking views"]
     Dirty["Determine dirty regions<br/>or full viewport"]
     Layers["Render visible layers<br/>back to front"]
     Overlays["Render view DirectDrawings"]
@@ -1200,7 +1201,7 @@ canvas.ClipRect(
 
 This removes an area from the current clip.
 
-Gondwana uses this when a higher-Z view overlaps a lower-Z view. The lower view is prevented from modifying the region that belongs to the view drawn above it.
+Gondwana uses this when a higher-Z view blocks the view below it. The lower view is prevented from modifying the region that belongs to the view drawn above it.
 
 ### Antialiasing
 
@@ -1402,7 +1403,7 @@ Gondwana has a `Camera`, but that camera ultimately affects rendering because it
 
 ### Camera
 
-At parallax 1:
+At parallax 1 and zoom 1, measured from the effective viewport offset:
 
 ```text
 screen displacement =
@@ -1437,22 +1438,22 @@ A parallax value of zero may be meaningful for a fixed background, but code that
 Gondwana's conversion uses:
 
 ```text
-screen delta = world delta / zoom
+screen delta = world delta × zoom
 ```
 
 With that convention:
 
 | Zoom | Effect |
 |---:|---|
-| `0.5` | World displacement occupies more screen pixels |
+| `0.5` | A 100-world-pixel displacement spans 50 logical screen pixels |
 | `1` | One-to-one scale before other offsets |
-| `2` | World displacement occupies fewer screen pixels |
+| `2` | A 100-world-pixel displacement spans 200 logical screen pixels |
 
-The naming of "zoom in" and "zoom out" should always be checked against the actual equation. The code is the truth; labels are merely optimistic witnesses.
+A higher zoom shows less of the world inside the same viewport. The adapter can still scale that viewport when presenting the frame.
 
 ### Viewport placement
 
-The viewport contributes an absolute screen offset:
+Before any effect or wrapped-instance offsets, the viewport contributes an absolute screen offset:
 
 ```text
 offsetX =
@@ -1545,14 +1546,17 @@ canvas.Restore();
 
 ### Overlapping views
 
-When a higher-Z view overlaps a lower-Z view, Gondwana subtracts that overlap from the lower view's clip:
+A higher view normally blocks the part of the lower view it covers. During a fade, wipe, or translation, the lower view must remain visible through the effect. The renderer checks this before subtracting any overlap. Here is the internal clipping logic in outline.
 
 ```csharp
 foreach (var blocker in ViewManager.GetViewsAbove(view))
 {
+    if (!blocker.BlocksViewsBelow)
+        continue;
+
     Rectangle overlap = Rectangle.Intersect(
         viewportRect,
-        blocker.Viewport.TargetRectPx);
+        blocker.GetRenderViewportTargetRectPx());
 
     if (!overlap.IsEmpty)
     {
@@ -1600,60 +1604,35 @@ Gondwana currently has two materially different rendering paths.
 
 - uses a temporary raster surface before GL initialization;
 - later creates a GPU-backed `SKSurface` from a `GRContext`;
-- renders and presents on the GL thread;
+- executes GPU commands and presents on the GL thread;
 - uses `SKImage` tile resources;
-- redraws the full view every GL frame;
+- uses full-view composition for each new scene frame and can present an existing frame again;
 - does not use adapter dirty rectangles for partial presentation.
 
 ### Why the paths differ
 
 The bitmap path benefits from preserving old backbuffer pixels and redrawing only changed regions.
 
-The GL path is driven by the platform's paint callback and current GPU context. Its rendering and presentation occur as a full-frame GPU operation. The refresh queue's engine-thread posting behavior is not reliable as a same-frame source of partial GL work, so Gondwana bypasses it for GPU frames.
+Both GPU paths bypass the bitmap refresh queues. Desktop GL replays commands recorded on the engine thread. WebGL composes the scene synchronously when a frame is due inside the browser's paint callback.
 
 ### Activity diagram
 
 ```mermaid
 flowchart TD
-    Start["RenderToBackbuffer"]
-    IsGpu{"IsGlThreadRendered?"}
-
-    GpuViews["For each view"]
-    GpuClip["Set viewport and overlap clips"]
-    GpuClear["Clear full viewport"]
-    GpuLayers["Render all visible layers"]
-    GpuOverlay["Render view overlays"]
-    GpuHooks["Invoke post-scene hooks"]
-
-    BitmapDirty{"Full refresh or scene dirty?"}
-    BitmapQueue["Build or consume refresh queues"]
-    BitmapViews["For each view"]
-    BitmapClip["Set viewport and overlap clips"]
-    BitmapClear["Clear dirty screen regions"]
-    BitmapLayers["Render dirty layer regions"]
-    BitmapOverlay["Render view overlays"]
-    BitmapReset["Clear refresh queues"]
-    BitmapHooks["Invoke post-scene hooks"]
-
-    Start --> IsGpu
-
-    IsGpu -- Yes --> GpuViews
-    GpuViews --> GpuClip
-    GpuClip --> GpuClear
-    GpuClear --> GpuLayers
-    GpuLayers --> GpuOverlay
-    GpuOverlay --> GpuHooks
-
-    IsGpu -- No --> BitmapDirty
-    BitmapDirty -- No --> Stop["No-op frame"]
-    BitmapDirty -- Yes --> BitmapQueue
-    BitmapQueue --> BitmapViews
-    BitmapViews --> BitmapClip
-    BitmapClip --> BitmapClear
-    BitmapClear --> BitmapLayers
-    BitmapLayers --> BitmapOverlay
-    BitmapOverlay --> BitmapReset
-    BitmapReset --> BitmapHooks
+    Start{"Rendering path"}
+    Start -->|Bitmap| Dirty{"Scene needs drawing?"}
+    Dirty -->|Yes| Bitmap["Compose dirty regions or full views"]
+    Dirty -->|No| Reuse["Keep existing pixels"]
+    Bitmap --> Present["Present a bitmap snapshot when needed"]
+    Reuse --> Present
+    Start -->|Desktop GPU| Record["Record full views and hooks on the engine thread"]
+    Record --> Acquire["GL callback takes the newest completed recording"]
+    Acquire --> Replay["Replay or reuse the previous frame"]
+    Start -->|Browser WebGL| Due{"New scene frame due?"}
+    Due -->|Yes| Compose["Compose full views and hooks in the paint callback"]
+    Due -->|No| Blit["Present the existing GPU backbuffer"]
+    Compose --> Blit
+    Replay --> Blit
 ```
 
 ### World invalidation versus Backbuffer dirty bounds
@@ -1683,17 +1662,12 @@ At a high level:
 
 ### GPU full-frame sequence
 
-At a high level:
+Both paths clear the target for a new composition, establish each view's clip, draw visible layers and overlays, and invoke post-scene hooks. A platform repaint can reuse the existing GPU backbuffer.
 
-1. Enter the GL paint callback with a current `GRContext`.
-2. For each view, establish its clip.
-3. Clear the full viewport.
-4. Convert the viewport into each layer's visible world rectangle.
-5. Query drawables in that world rectangle.
-6. Project each drawable into screen space and draw it.
-7. Draw view-mode overlays.
-8. Invoke post-scene canvas hooks.
-9. Flush and present through the GPU path.
+- **Desktop GL** runs this composition on the engine thread against a recording canvas. `RenderFrameSnapshot` retains the commands. With the context current, the GL callback calls `EnsureInitialized` and `GlRenderAndSnapshot` to replay the latest available recording and present the image. Dispose that image inside the callback.
+- **Browser WebGL** runs the engine tick in the `SKGLView` paint callback. A due frame uses `GlRenderToCanvas`. Between scene frames, `GlDrawCurrentFrameToCanvas` can present the existing image.
+
+When writing a desktop post-scene hook, use the supplied recording canvas and CPU resources. The hook runs before replay, without a current GL context or a readable canvas surface.
 
 ### Begin-frame baseline
 
@@ -2058,7 +2032,7 @@ This is particularly valuable around plugin hooks and user-extensible direct dra
 When a bug appears on only one backend, compare:
 
 - resource type: `SKBitmap` versus `SKImage`;
-- thread: engine thread versus GL thread;
+- where work runs, including desktop command recording and GL replay;
 - redraw policy: dirty region versus full viewport;
 - surface format: BGRA versus RGBA;
 - filtering and paint;
@@ -2077,7 +2051,7 @@ Example:
 screen =
     viewportOffset
     + (world - camera × parallax)
-    / zoom
+    × zoom
 ```
 
 Then substitute numbers. Rendering code rewards arithmetic and punishes vibes.
@@ -2091,7 +2065,7 @@ The following rules summarize the intended architecture.
 ### Coordinate contracts
 
 1. `Viewport.TargetRectPx` is always absolute screen/backbuffer pixels.
-2. `BackbufferBase.DirtyRectangle` is always adapter/control screen pixels.
+2. `BackbufferBase.DirtyRectangle` uses logical backbuffer pixels. The presentation transform maps those bounds to adapter pixels.
 3. Layer refresh queues contain world-space rectangles.
 4. `IDrawable.GetDrawLocationScreen(View)` returns absolute screen pixels.
 5. `IDrawable.Draw(..., destRectScreen)` receives an already-projected screen rectangle.
@@ -2117,9 +2091,9 @@ The following rules summarize the intended architecture.
 
 1. Views render according to their managed ordering.
 2. Scene layers render back to front.
-3. Higher-Z view overlaps are subtracted from lower-view clips.
+3. Higher views block the overlap in lower-view clips unless a presentation effect requires the lower view to remain visible.
 4. View-mode direct drawings render over scene layers for that view.
-5. Post-scene hooks run after scene content has rendered.
+5. Post-scene hooks follow scene drawing commands. Desktop GPU hooks run during recording, before GL replay.
 6. Clearing a dirty foreground region must cause obscured background content to be reconsidered.
 7. GPU rendering is full-frame; bitmap rendering may be dirty-region-based.
 
@@ -2159,7 +2133,7 @@ The following rules summarize the intended architecture.
 | `Restore` | Pops saved canvas state or composites a saved layer |
 | `Save` | Pushes canvas state without creating a pixel layer |
 | `SaveLayer` | Pushes state and redirects drawing to an offscreen compositing layer |
-| Screen space | Absolute pixel coordinates of the render surface/backbuffer |
+| Screen space | Absolute logical backbuffer pixel coordinates |
 | Surface | Skia render target that owns or refers to raster/GPU storage |
 | View | Gondwana camera plus viewport and related rendering settings |
 | View-local space | Coordinates relative to a viewport origin |
@@ -2191,6 +2165,7 @@ Related wiki topics:
 
 - [[Backbuffers]]
   - [[GL Rendering Path]]
+  - [[WebGL Rendering Path]]
   - [[Bitmap Rendering Path]]
 - [[Dirty Regions and Refresh Queues]]
 - [[Parallax and Multi-View Rendering]]

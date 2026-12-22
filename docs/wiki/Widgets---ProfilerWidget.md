@@ -238,9 +238,9 @@ owned by `ProfilerWidget`.
 
 ## Performance and ownership
 
-The widget does not walk live scenes or renderer object graphs. It calls
-`GetLatestSnapshot()`, which returns detached bounded telemetry, and formats that
-data at the widget refresh cadence.
+The widget calls `GetLatestSnapshot()` and formats detached, bounded telemetry at
+the widget refresh cadence. The optional `ContextInfo` sections read current
+engine, scene and rendering state separately at that cadence.
 
 Each widget owns exactly one collection request while shown. Multiple
 `ProfilerWidget` instances, the saved-scene Scene Viewer's F3 diagnostics overlay, or application code can collect

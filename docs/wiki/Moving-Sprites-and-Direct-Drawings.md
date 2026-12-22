@@ -583,7 +583,7 @@ A sprite using `MoveTo` does not automatically navigate around walls.
 
 A companion using follow movement does not automatically find a route around obstacles.
 
-See [[Movement and Controllers]] and [[Collision Detection and Resolution]] for the separation between movement, collision response, and pathfinding.
+See [[Movement and Controllers]] and [[Collision Detection]] for the separation between movement, collision response, and pathfinding.
 
 ---
 
@@ -930,7 +930,7 @@ For the complete movement API, see [[Movement and Controllers]].
 - [[DirectDrawing]] — direct-drawing types, modes, positioning, and composition
 - [[Using Views and Cameras]] — camera projection and view behavior
 - [[Coordinate Systems]] — how scene-layer coordinates map to world space
-- [[Collision Detection and Resolution]] — collision behavior separate from movement
+- [[Collision Detection]] — collision behavior separate from movement
 - [[Input Handling]] — driving movement from user input
 
 ---

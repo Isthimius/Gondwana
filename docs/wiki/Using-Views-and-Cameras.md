@@ -204,7 +204,7 @@ host.ViewManager.ConfigureVerticalSplit();
 host.ViewManager.ConfigureHorizontalSplit();
 ```
 
-Its `Views` collection is sorted by `ZOrder`, with lower values rendered behind higher values.
+Each call to `AddView` sorts the `Views` collection by `ZOrder`, with lower values rendered behind higher values. Changing a view’s `ZOrder` alone does not re-sort the list. Set the order when creating the layout.
 
 ### `View`
 
@@ -300,7 +300,7 @@ Gondwana users normally work with three primary coordinate spaces.
 |---|---|---|---|
 | **Grid coordinates** | `grid` | Coordinates in a layer's tile or map system | Column/row, axial hex coordinates |
 | **World pixels** | `worldPx` | Pixel coordinates in scene/layer space | Sprite positions, camera position, world bounds |
-| **Screen pixels** | `screenPx` | Absolute pixels on the render surface/backbuffer | Mouse position, viewport rectangle, final drawing destination |
+| **Screen pixels** | `screenPx` | Absolute logical backbuffer pixels | Mouse position, viewport rectangle, final drawing destination |
 
 A fourth space may appear inside a particular object:
 
@@ -338,7 +338,7 @@ Examples include:
 ```csharp
 camera.PositionPx
 
-sprite.WorldBounds
+sprite.DrawLocationWorld
 
 scene.GetWorldBoundsPx()
 ```
@@ -347,9 +347,9 @@ The name "world pixels" means the engine expresses world distances using pixel-l
 
 ### Screen pixels
 
-Screen pixels are absolute pixel coordinates on the render surface.
+Screen pixels are absolute coordinates on the logical backbuffer. The adapter can scale and center that image. See [[Coordinate Spaces]] for a raw pointer conversion example.
 
-The top-left of the complete adapter or backbuffer is:
+The top-left of the backbuffer is
 
 ```text
 (0, 0)
@@ -386,26 +386,16 @@ The engine renders **per view**, but it does not normally hand drawables a viewp
 
 ### The conversion chain
 
-```text
-Grid coordinates
-        ↓  layer coordinate system
-World pixels
-        ↓  camera + parallax + zoom + viewport placement
-Absolute screen pixels
-        ↓
-Backbuffer and adapter
-```
-
 ```mermaid
 flowchart LR
     Grid["Grid coordinates"]
     World["World pixels"]
-    Screen["Absolute screen pixels"]
-    Backbuffer["Backbuffer"]
+    Screen["Logical screen pixels"]
+    Adapter["Adapter pixels"]
 
     Grid -->|"SceneLayer.GridToWorldPx"| World
     World -->|"View.WorldPxToScreenPx"| Screen
-    Screen --> Backbuffer
+    Screen -->|"PresentationTransform"| Adapter
 ```
 
 ---
@@ -734,7 +724,7 @@ This method pans until a world point is centered, then stops.
 
 ```csharp
 camera.PanCenterToOnce(
-    boss.WorldCenterPx,
+    bossCenterWorldPx,
     speed: 7f);
 ```
 
@@ -804,6 +794,8 @@ camera.Follow(
 
 This is the most flexible camera-follow API.
 
+Here `GetPlayerCenterWorldPx` is a game-supplied function. For a `Sprite`, use `camera.FollowCentered(player)` to track the grid cell's center, or compute the artwork center from `player.DrawLocationWorld` as in the look-ahead recipe below.
+
 The target function can return:
 
 - a player's center;
@@ -831,7 +823,7 @@ Use hard follow when:
 
 ### Smooth follow
 
-Smooth follow uses `FollowLerpPerSecond`.
+Smooth follow uses `FollowLerpPerSecond`. Cameras created by `ViewManager.AddView` start at 0, which snaps to the target. Set a positive rate for smoothing.
 
 ```csharp
 camera.FollowLerpPerSecond = 8f;
@@ -1080,7 +1072,7 @@ camera.DeadZonePx = new Rectangle(
 camera.DeadZonePx = Rectangle.Empty;
 ```
 
-An empty dead zone means the follow system targets the normal centered camera position.
+An empty dead zone lets the follow anchor determine framing. The default anchor is the center.
 
 ### Dead zones and zoom
 
@@ -1129,7 +1121,7 @@ host.Bind(
     limitCameraToWorldBoundPx: false);
 ```
 
-or:
+If the scene is already bound, calling `Bind` again with the same scene returns immediately. Clear the bounds on each camera you want to free.
 
 ```csharp
 camera.WorldBoundsPx =
@@ -1206,7 +1198,7 @@ viewport.ZoomToOverDuration(
     durationSeconds: 0.75f);
 ```
 
-Like duration-based camera pans, this uses an exponential model and reaches approximately 99% of the target in the requested time.
+The viewport uses a normalized exponential ease-out and snaps exactly to the target when the requested duration elapses. A nonpositive duration snaps immediately.
 
 ### Zoom limits
 
@@ -1242,7 +1234,7 @@ viewport.SnapZoom(targetZoom);
 - viewport zoom;
 - camera position.
 
-It keeps the same world location under the chosen screen point during the zoom.
+It cancels an explicit pan and adjusts camera position at each zoom step to keep the world point under the cursor. Bounds can limit the adjustment, and a zero-parallax layer does not move with the camera. An existing follow resumes after the anchored zoom.
 
 ```csharp
 view.ZoomAroundScreenPoint(
@@ -1407,7 +1399,7 @@ Use this for:
 
 ### Conversion methods use absolute screen coordinates
 
-The screen point passed to and returned from these methods is relative to the **whole render surface**, not merely the viewport's upper-left.
+The screen point passed to and returned from these methods is relative to the **whole logical backbuffer**, including the viewport origin.
 
 For a viewport located at `(400, 100)`, a mouse click inside that viewport may have coordinates such as `(620, 340)`.
 
@@ -1546,7 +1538,7 @@ host.ViewManager.ConfigureSingleFullView();
 
 host.ViewManager.AddView(
     targetRectPx: new Rectangle(
-        x: host.RenderSurfaceAdapter.Width - 340,
+        x: host.Backbuffer.Width - 340,
         y: 20,
         width: 320,
         height: 180),
@@ -1599,7 +1591,7 @@ public sealed class GameViews
 
 ### View rectangles are absolute screen rectangles
 
-Each `TargetRectPx` is measured against the whole render surface.
+Each `TargetRectPx` is measured against the whole logical backbuffer.
 
 ```csharp
 view.Viewport.TargetRectPx =
@@ -1614,11 +1606,11 @@ The view does not establish a separate origin for normal drawable rendering.
 
 ### Adapter resizing
 
-When the render surface resizes, the host currently rescales each viewport rectangle proportionally.
+After the first valid layout, resizing the native control preserves the logical backbuffer, viewports, and camera. The presentation transform fits the existing image to the new destination.
 
-That preserves the broad layout but may not preserve exact UI design constraints.
+An explicit change to `RenderScale` or a call to `host.RequestLogicalResolution(width, height)` requests a new **logical** resolution. The host rescales viewport rectangles proportionally when that request takes effect. See [[Backbuffers]] for timing.
 
-For a production layout, especially in Studio, you may reapply intentional view rectangles after resize based on:
+For a production layout, especially in Studio, you may recompute view rectangles after a logical resize based on:
 
 - docked panels;
 - aspect ratios;
@@ -1675,12 +1667,21 @@ This keeps vertical framing fixed while allowing horizontal tracking.
 
 ### Camera look-ahead
 
-Use `Follow` and offset the target based on movement direction:
+Use `Follow` and offset the target based on movement direction. The following examples use a local helper to find the center of a sprite's drawing rectangle in world pixels.
 
 ```csharp
+static PointF ArtworkCenter(Sprite sprite)
+{
+    Rectangle bounds = sprite.DrawLocationWorld;
+
+    return new PointF(
+        bounds.Left + bounds.Width * 0.5f,
+        bounds.Top + bounds.Height * 0.5f);
+}
+
 camera.Follow(() =>
 {
-    PointF center = player.GetWorldCenterPx();
+    PointF center = ArtworkCenter(player);
 
     float lookAheadX =
         Math.Sign(playerVelocity.X) * 160f;
@@ -1698,8 +1699,8 @@ For a smoother look-ahead, interpolate the offset separately rather than switchi
 ```csharp
 camera.Follow(() =>
 {
-    PointF a = playerOne.GetWorldCenterPx();
-    PointF b = playerTwo.GetWorldCenterPx();
+    PointF a = ArtworkCenter(playerOne);
+    PointF b = ArtworkCenter(playerTwo);
 
     return new PointF(
         (a.X + b.X) * 0.5f,
@@ -1870,6 +1871,8 @@ flowchart TD
 
 ### Follow movement
 
+In the pixel examples, `target` is a pixel-space mover. Use the tile overloads for a `Sprite`, whose `GetPosition()` returns grid units.
+
 #### Pixel target, soft follow
 
 ```csharp
@@ -1922,7 +1925,7 @@ With easing:
 mover.Movement.MoveTo(
     target: new Vector2(640, 360),
     seconds: 1f,
-    easingKind: EasingKind.EaseInOut);
+    easingKind: EasingKind.EaseInOutQuad);
 ```
 
 #### Move by a relative amount
@@ -2105,8 +2108,10 @@ unless cross-space behavior is intentionally required.
 
 ### Player physics plus camera follow
 
+For a `Sprite`, speed is in grid units per second and acceleration is in grid units per second squared.
+
 ```csharp
-player.Movement.SetMaxSpeed(280f);
+player.Movement.SetMaxSpeed(8f);
 player.Movement.SetLinearDamping(5f);
 
 view.Camera.FollowLerpPerSecond = 8f;
@@ -2117,10 +2122,10 @@ Input updates the player's acceleration:
 
 ```csharp
 player.Movement.SetAcceleration(
-    new Vector2(inputX * 900f, inputY * 900f));
+    new Vector2(inputX * 48f, inputY * 48f));
 ```
 
-The player moves through world or grid space.
+The layer projects the player's grid position into world pixels.
 
 The camera follows the player's updated position.
 
@@ -2259,7 +2264,7 @@ PointF screen =
 
 ### Treating final screen coordinates as viewport-local
 
-Normal final draw coordinates are absolute adapter coordinates.
+Normal draw coordinates are absolute logical backbuffer coordinates.
 
 A point at screen `(620, 340)` inside a viewport at `(400, 100)` should normally remain `(620, 340)` when passed to Gondwana's screen-space drawing APIs.
 
@@ -2318,11 +2323,17 @@ when the space is not otherwise obvious.
 
 Custom `IMovable` implementations may report a top-left position.
 
-When centering a camera, supply an explicit center delegate when needed:
+For a custom world-pixel mover whose position is its upper-left corner, add half its size to center the camera.
 
 ```csharp
-camera.Follow(
-    () => customObject.GetCenterWorldPx());
+camera.Follow(() =>
+{
+    Vector2 position = customObject.GetPosition();
+
+    return new PointF(
+        position.X + widthPx * 0.5f,
+        position.Y + heightPx * 0.5f);
+});
 ```
 
 ---
@@ -2371,7 +2382,7 @@ Prefer built-in center methods.
 
 ### Mouse picking is offset in a secondary view
 
-Check that the mouse position is passed as absolute adapter coordinates.
+Pass absolute logical screen coordinates. Convert raw adapter pixels once using `adapter.Presentation.TryAdapterPxToScreenPx`. Skip this conversion for already normalized Gondwana input.
 
 Do not first make it viewport-local unless the called API requires that.
 
@@ -2662,7 +2673,7 @@ mover.Movement.StopAllMovement();
 | **Follow anchor** | Normalized location inside the visible view where a followed target is composed; `(0, 0)` is upper-left and `(1, 1)` is lower-right |
 | **One-shot pan** | Camera movement that stops after reaching its destination |
 | **Parallax** | Layer multiplier controlling how strongly camera movement affects that layer |
-| **Screen pixels** | Absolute pixels on the complete adapter/backbuffer |
+| **Screen pixels** | Absolute pixels on the complete logical backbuffer |
 | **Soft follow** | Smoothed movement toward a target |
 | **View** | One camera and one viewport observing a scene |
 | **Viewport** | Screen rectangle, zoom, and screen offset for a view |
@@ -2708,7 +2719,7 @@ Remember these distinctions:
 
 > **A viewport chooses where that view appears on the render surface.**
 
-> **Final screen coordinates are absolute adapter pixels, even though rendering is performed per view.**
+> **Final screen coordinates are absolute logical backbuffer pixels. The adapter handles presentation scaling.**
 
 > **Camera methods move the observation. `MovementController` moves objects.**
 

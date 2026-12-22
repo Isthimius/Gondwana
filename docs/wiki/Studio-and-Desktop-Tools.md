@@ -37,7 +37,7 @@ replace content in a running game or Scene Viewer.
 ## Undo and redo
 
 **Edit > Undo** / **Ctrl+Z** and **Edit > Redo** / **Ctrl+Y** operate on the
-active GAF/ZIP, GTS, GSCN, GANI, GSPR, or GSND document in both Studio and the standalone editors.
+active GAF/ZIP, GTS, GSCN, GANI, GSPR, GSND or loose GVID document in Studio and the standalone editors.
 Ctrl+Shift+Z also redoes. Textboxes and property-grid fields with pending text edits retain local
 text undo. Commit the value before using keyboard document history; menu commands
 commit valid pending property edits first. Non-editing grid values, trees, lists,
@@ -96,9 +96,10 @@ meaningful when older source-reference edits are undone.
 All of these are development tools. A game does not need Studio or the standalone applications at runtime.
 
 Standalone editor file dialogs open loose definition documents. Studio also opens
-and saves native definitions directly inside GAF archives using the same controls.
+and saves GTS, GANI, GSCN, GSPR and GSND definitions directly inside GAF archives.
+For packed GVID, use the Assets editor to preview or export, then edit the loose copy.
 Both hosts share packed dependency previews. See [packed definition documents](Gondwana-Studio#packed-definition-documents)
-for identities, Save As, conflicts, reloads, and the separate Scene Viewer limitation.
+for identities, Save As, conflicts, reloads and temporary Scene Viewer snapshots.
 
 ## Authoring formats
 
@@ -111,7 +112,8 @@ Studio and the standalone editors operate on the same native formats consumed by
 | GANI | Animations & State Machines | `Gondwana.Tooling.Studio.Animations.WinForms` | [[Animations & State Machines (.gani)|GANI-Files]] |
 | GSND | Audio definitions | `Gondwana.Tooling.Studio.Audio.WinForms` | [[.gsnd Files|GSND-Files]] |
 | GSCN | Scene definitions | `Gondwana.Tooling.Studio.Scenes.WinForms` | [[.gscn Files|GSCN-Files]] |
-| GSPR | Sprite collections | `Gondwana.Tooling.Studio.Sprites.WinForms` | [[.gspr Files|GSPR-Files]] |
+| GSPR | Reusable sprite templates | `Gondwana.Tooling.Studio.Sprites.WinForms` | [[.gspr Files|GSPR-Files]] |
+| GVID | Video sources and playback defaults | `Gondwana.Tooling.Studio.Plugin.Video` | [Video definitions](Native-Content-Serialization#video-definitions-gvid) |
 
 The format pages remain authoritative for serialization, runtime behavior, provenance, dependency rules, and validation semantics. Tooling documentation explains how those formats are edited.
 
@@ -139,7 +141,7 @@ Each editor owns its own inner DockPanelSuite workspace and panes. The standalon
 
 ## Gondwana Studio
 
-[[Gondwana Studio]] combines all six native content editors in one Windows shell.
+[[Gondwana Studio]] combines six built-in editors in one Windows shell. The bundled Video Editor plugin adds GVID support.
 
 Studio provides:
 
@@ -180,6 +182,7 @@ Studio supports optional plugins without moving core editing functionality out o
 
 Current repository plugins include:
 
+- [Video Editor](Gondwana-Studio#video-editor) — edits loose GVID files and adds the **Videos (.gvid)** group to the Working Directory.
 - **Project Diagnostics** — read-only inspection of native authoring files and their explicit references in the active working directory.
 - **External Asset Importer** — converts Godot 3.x/4.x TileSets and sprite actors, Godot 4 tile scenes, Tiled TSX/TMX content, and Aseprite sprites into native Gondwana definitions and generated PNG assets.
 
@@ -189,7 +192,7 @@ See [[External Asset Importing]] for the supported conversion matrix and format-
 
 ## Import into an open document
 
-Choose **Import definition…** in the **Definition** toolbar and browse to an existing file of the same format. Legacy singleton files import directly. For a multi-definition file, check the members to import; **Select all** and **Select none** adjust the selection. Canceling or importing no members leaves the current document unchanged.
+For GTS, GANI, GSCN, GSPR or GSND, choose **Import definition…** in the **Definition** toolbar and browse to an existing file of the same format. Legacy singleton files import directly. For a multi-definition file, check the members to import; **Select all** and **Select none** adjust the selection. Canceling or importing no members leaves the current document unchanged.
 
 Imported members are independent copies appended to the current document. Existing names are retained when available; conflicts receive `-2`, `-3`, and subsequent suffixes. The first imported member becomes active and the destination becomes dirty. Save and Save As retain both existing and imported members; the source file is never changed.
 

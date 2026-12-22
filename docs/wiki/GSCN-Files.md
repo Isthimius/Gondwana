@@ -1,4 +1,4 @@
-A `.gscn` file is a **Gondwana Scene definition**. It stores the persistent three-level scene graph — `Scene`, `SceneLayer`, and `SceneLayerTile` — without serializing runtime ownership back-references or embedding tilesheet object graphs.
+A `.gscn` file is a **Gondwana Scene definition**. It stores the scene, its layers, tile data and [sprite placements](#visual-sprite-placement). Each placement references a reusable GSPR template. Runtime ownership links and tilesheet objects stay out of the file.
 
 Game code accesses this serializer through `Engine.Instance.Serializers.Scenes`.
 The direct `.Instance` examples below also support independent authoring tools without
@@ -6,7 +6,7 @@ engine initialization. Both paths expose the same stateless serializer.
 
 ## Runtime and authoring boundaries
 
-`TilesheetSources` and `AnimationSources` locate definitions for editors. They are optional authoring metadata,
+`TilesheetSources`, `AnimationSources` and `SpriteSources` locate definitions for editors. They are optional authoring metadata,
 not instructions to load runtime dependencies. The application must register the required
 runtime resources before materialization; logical identities and required runtime properties
 are still validated and resolved normally.
@@ -113,6 +113,8 @@ The format is designed to be usable by both the runtime and scene-editing toolin
 - [Provenance](#provenance)
 - [Validation](#validation)
 - [Standalone GSCN editor](#standalone-gscn-editor)
+- [Visual sprite placement](#visual-sprite-placement)
+- [Runtime Scene Viewer](#runtime-scene-viewer)
 
 ## The serialization model
 
@@ -130,6 +132,7 @@ runtime Scene
     +-- SceneLayer
            |
            +-- SceneLayerTile
+           +-- Sprite (from a registered template)
 ```
 
 The main types live under:
@@ -145,6 +148,7 @@ and include:
 | `SceneDefinition` | Root scene definition |
 | `SceneLayerDefinition` | One tile-grid layer |
 | `SceneLayerTileDefinition` | Persistent state for one grid cell |
+| `SpritePlacementDefinition` | Template key, placement and instance overrides |
 | `SceneFrameDefinition` | Lightweight tilesheet/frame reference |
 | `SceneCollisionProfileDefinition` | Named scene collision profile |
 | `SceneDefinitionSerializer` | JSON, file, stream, runtime conversion, and materialization |
@@ -169,6 +173,7 @@ At the root, `SceneDefinition` stores:
 - collision profiles
 - authoring-time GTS source locations
 - authoring-time GANI source locations
+- authoring-time GSPR template source locations
 - layer definitions
 - source/provenance metadata
 
@@ -185,7 +190,8 @@ Each `SceneLayerDefinition` stores persistent layer configuration including:
 - grid/collision debug-display flags
 - world-space origin
 - default tile collision profile
-- tile entries
+- tile entries and the `TileIdSeed` for grid-derived IDs
+- ordered sprite placements
 
 Each `SceneLayerTileDefinition` can store:
 
@@ -193,7 +199,7 @@ Each `SceneLayerTileDefinition` can store:
 - persistent tile `Id`
 - nickname
 - visibility
-- current frame reference
+- current frame reference and `Transform` orientation
 - animator enablement
 - optional GANI animation key
 - whether that assigned animation starts when the scene is materialized
@@ -226,7 +232,7 @@ When GSCN tiles reference GANI animations, register those cycles before scene
 materialization. Applications explicitly load the required content in dependency order:
 
 ```text
-GAF/media -> Tilesheets/GTS -> Cycles/GANI -> Sprite templates/GSPR -> Scenes/GSCN
+GAF/media -> Tilesheets/GTS -> Cycles and machines/GANI -> Sprite templates/GSPR -> Scenes/GSCN
 ```
 
 ## Animations and GANI
@@ -279,18 +285,19 @@ the scene file.
 ## Authoring dependency sources
 
 Logical runtime references deliberately do not contain filesystem paths. Tooling
-nevertheless needs to reopen the GTS and GANI definitions used to author a scene.
+nevertheless needs to reopen the GTS, GANI and GSPR definitions used to author a scene.
 
-`SceneDefinition` therefore carries two authoring-only collections:
+`SceneDefinition` therefore carries three authoring-only collections:
 
 ```csharp
 List<SceneTilesheetSourceDefinition> TilesheetSources
 List<SceneAnimationSourceDefinition> AnimationSources
+List<SceneSpriteSourceDefinition> SpriteSources
 ```
 
 A tilesheet source maps a logical tilesheet name to either a loose `.gts` path
 or a packed GAF definition entry. An animation source does the same for a logical
-`AnimationKey` and GANI definition.
+`AnimationKey` and GANI definition. A sprite source links a `TemplateKey` to an exact GSPR member.
 
 For example:
 
@@ -311,7 +318,7 @@ For example:
 ]
 ```
 
-`SceneDefinitionSerializer.Instance.FromScene()` records GTS and GANI source locations for
+`SceneDefinitionSerializer.Instance.FromScene()` records GTS, GANI and GSPR source locations for
 referenced runtime dependencies when their definitions match the recorded provenance.
 The serializer records each assigned cycle once per key. Dependencies without
 matching provenance retain their logical references without a physical source path.
@@ -320,7 +327,7 @@ matching provenance retain their logical references without a physical source pa
 
 These values are for **authoring and tooling only**. `ToScene()` still resolves
 frames through the registered tilesheet name and animations through the registered
-cycle key; it performs no filesystem loading from these collections.
+cycle key. Placements use registered sprite templates. These collections never trigger filesystem loads during materialization.
 
 Loose paths are preferably relative to the containing GSCN. The standalone editor
 rebases them on Save As. The shared scene editor previews packed GTS/GANI sources
@@ -493,8 +500,7 @@ This makes the definition model suitable for scene tooling: editors can inspect 
 ## Standalone GSCN editor
 
 `Tooling/Studio/Gondwana.Tooling.Studio.Scenes.WinForms` provides the standalone Windows GSCN
-editor. Its public `SceneEditorControl` is also the reusable surface intended for
-Gondwana Studio.
+editor. Gondwana Studio hosts the same public `SceneEditorControl`.
 
 Each scene editor owns an inner DockPanelSuite workspace with:
 
@@ -502,6 +508,7 @@ Each scene editor owns an inner DockPanelSuite workspace with:
 - Scene preview
 - Tilesheets
 - Animations
+- Sprites
 - Selection preview
 - Paint source preview
 - **Scene properties** shows the active scene definition, including its ID, collision groups, and collision profiles.
@@ -678,21 +685,21 @@ grid membership, not overlapping screen-space image bounds. Copy/paste, Select
 All, line tools and custom patterns are not provided. Cross-editor drag-and-drop
 (#525) and external content monitoring (#465) remain separate work.
 
-When a scene lacks source metadata, add the GTS or GANI source explicitly.
+When a scene lacks source metadata, add the GTS, GANI or GSPR source explicitly.
 Opening the scene does not bind nearby files by logical name.
 
 ## In short
 
 1. GSCN is the portable definition format for Gondwana scenes.
-2. It represents the persistent Scene → SceneLayer → SceneLayerTile hierarchy without ownership back-references.
+2. Each layer owns its grid cells and sprite placements. Placements reference reusable templates by `TemplateKey`.
 3. Frames reference registered tilesheets by logical name, region, and coordinates.
 4. Animations reference registered GANI/cycle definitions by logical `AnimationKey`.
-5. Optional `TilesheetSources` / `AnimationSources` locate authoring definitions without changing runtime resolution.
+5. Optional `TilesheetSources`, `AnimationSources` and `SpriteSources` locate authoring definitions without changing runtime resolution.
 6. Assignment and automatic start are separate; GSCN does not embed animator runtime state.
-7. `CollisionType` is authoritative; `CollisionsEnabled` is derived.
+7. For scene tiles, `CollisionType` determines `CollisionsEnabled`. Sprite templates can set a separate override.
 8. `*ByFrame` flags allow a scene tile to follow GTS frame collision metadata.
-9. Applications explicitly load required tilesheets and animations before materializing scenes.
-10. The same definition model is intended to support runtime loading and scene UI tooling.
+9. Applications register required tilesheets, cycles, machines and sprite templates before materializing scenes.
+10. The runtime, Studio and the standalone editor use the same definition model.
 
 ## Visual sprite placement
 
@@ -778,6 +785,6 @@ WASD or arrows move the camera continuously; Shift accelerates; the mouse wheel 
 
 Scene Viewer reads saved GSPR files. A new or dirty loose GSCN needs a successful save before launch. Studio can launch a packed GSCN from a temporary snapshot. **Scene Preview** remains lightweight, editable, definition-driven, and Engine-free, with representative/static animation frames. It is not replaced by the viewer.
 
-The Viewer content root is the directory containing the opened GSCN. It scans that directory non-recursively for loose GTS/GANI/GSPR files and typed definitions in adjacent GAFs. Logical GTS names and GANI keys resolve with **loose definition > packed definition > explicit source fallback**; GANI → GTS and GSPR → GTS follow the same policy. Fallback paths are relative to the containing definition/archive. Multiple same-precedence matches fail with candidate source diagnostics rather than choosing arbitrarily.
+For a loose scene, the Viewer content root defaults to the directory containing the opened GSCN. For a packed scene, Studio supplies the original content directory alongside the temporary snapshot. It scans that directory non-recursively for loose GTS/GANI/GSPR files and typed definitions in adjacent GAFs. Logical GTS names and GANI keys resolve with **loose definition > packed definition > explicit source fallback**; GANI → GTS and GSPR → GTS follow the same policy. Fallback paths are relative to the containing definition/archive. Multiple same-precedence matches fail with candidate source diagnostics rather than choosing arbitrarily.
 
 Scene Viewer resolves the exact GSPR member for each referenced template key. An explicit source can point outside the scene directory. Without an explicit source, the viewer searches neighboring GSPR files and typed GAF entries and reports ambiguous keys.

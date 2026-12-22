@@ -5,6 +5,7 @@
 ## Contents
 
 - [Platform Support](#platform-support)
+- [Gameplay primary actions](#gameplay-primary-actions-mouse-or-tap)
 - [The Basic Pattern](#the-basic-pattern)
 - [Show a Touch Beginning](#show-a-touch-beginning)
 - [Show a Tap](#show-a-tap)
@@ -59,11 +60,9 @@ provides the logical screen position and view for coordinate conversion.
 The event does not automatically hit-test game sprites.
 
 > **Note:** Subscribing to `UnhandledPrimaryAction` does not start touch polling
-> automatically. While the game host starts mouse monitoring during widget input
-> initialization, touch input requires calling `TouchEventPoller.StartMonitoringTouch()`
-> from `OnTouchAdapterInitialized` **when initializing a custom host**.
-> Avalonia/Blazor game hosts start touch polling automatically. WinForms does so
-> only when `EnableNativeTouch` is set to `true` on the derived host.
+> automatically. A custom host should assign `Engine.Input.TouchAdapter` before creating its router.
+> The setter creates a poller with an active default configuration.
+> `StartMonitoringTouch()` replaces that configuration or restarts a stopped poller.
 
 See [[Widgets Overview|Widgets-Overview]] for the callback/cleanup pattern.
 
@@ -91,6 +90,7 @@ The poller owns the built-in recognizers, so no separate recognizer construction
 protected override void OnTouchAdapterInitialized()
 {
     var touch = Engine.Input.TouchEventPoller;
+
     if (touch is null)
         return;
 
@@ -98,8 +98,6 @@ protected override void OnTouchAdapterInitialized()
     touch.TouchMoved += OnTouchMoved;
     touch.TouchEnded += OnTouchEnded;
     touch.TouchEvent += OnTouchGesture;
-
-    touch.StartMonitoringTouch();
 }
 ```
 
@@ -252,7 +250,7 @@ private void OnTouchGesture(
 }
 ```
 
-Apply it to a view:
+Apply it to a view. The examples below use `RenderSurface.Host` on desktop. Use `RenderSurfaceHost` in a Blazor game host.
 
 ```csharp
 var view =
@@ -365,7 +363,7 @@ No threshold setup is required. Pinch begins when exactly two contacts are activ
 
 # Convert Touch to World Coordinates
 
-Touch positions are render-surface coordinates.
+Built-in touch adapters report logical backbuffer coordinates. Pass those positions directly to the view without applying display scaling again.
 
 ```csharp
 private void HandleTap(
@@ -398,7 +396,7 @@ With multiple views, first determine which viewport contains the touch position.
 
 Avalonia ignores mouse pointers for touch by default. This prevents duplicate mouse and touch actions.
 
-For desktop testing, initialize the Avalonia adapter with mouse emulation:
+For desktop testing with manual input setup, enable emulation when initializing the adapter. Assign it before attaching handlers or starting the widget router, since replacing the adapter replaces its poller.
 
 ```csharp
 Engine.InitializeAvaloniaTouchAdapter(
@@ -443,7 +441,7 @@ Restart:
 touch.StartMonitoringTouch();
 ```
 
-Pausing or stopping clears active contact and gesture state. A contact that began before the pause will not complete a gesture after resume.
+A poll that runs while paused drains pending starts and endings and clears contact and gesture state. `StopMonitoringTouch()` clears the current contact state immediately. Setting and clearing `IsPaused` between polls skips the pause reset.
 
 ---
 
@@ -566,11 +564,11 @@ when every engine-cycle movement sample is required.
 
 ## A gesture survives a modal pause
 
-It should not. Pausing resets contacts and recognizers. Confirm the game is pausing the `TouchEventPoller` configuration rather than only ignoring callbacks.
+Confirm that the engine actually polled while the touch configuration was paused. If your game also suspends simulation, use `StopMonitoringTouch()` to reset the current gesture before suspending it.
 
 ## Tap and swipe thresholds feel wrong at high DPI
 
-Thresholds are expressed in client pixels. Tune them for the target device and UI scale.
+Thresholds use the coordinates supplied by the adapter. With logical resolution scaling, tune them in logical backbuffer pixels.
 
 ## Pinch stops when a third finger lands
 

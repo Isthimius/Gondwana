@@ -819,7 +819,7 @@ A following companion continually pursues its target.
 
 If it must navigate around obstacles, a pathfinding/navigation layer must supply that behavior.
 
-See [[Collision Detection and Resolution]] for collision concepts.
+See [[Collision Detection]] for collision concepts.
 
 ---
 
@@ -1092,7 +1092,7 @@ mover.Movement.ScriptedMovementStopped +=
 - [[DirectDrawing]] — direct-drawing types and positioning models
 - [[Using Views and Cameras]] — views, cameras, following, and presentation
 - [[Coordinate Systems]] — scene-layer coordinate systems
-- [[Collision Detection and Resolution]] — collision concepts separate from movement
+- [[Collision Detection]] — collision concepts separate from movement
 - [[Input Handling]] — driving movement from keyboard, mouse, touch, or gamepad input
 
 ---

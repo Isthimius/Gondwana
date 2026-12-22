@@ -29,6 +29,7 @@ Use `HighResTimer` when code needs to *measure* time. Use `Timer` when code need
 - [Common mistakes](#common-mistakes)
 - [API quick reference](#api-quick-reference)
 - [Source reference](#source-reference)
+- [TimerManager ownership and replacement](#timermanager-ownership-and-replacement)
 
 ## Timing at a glance
 
@@ -195,7 +196,7 @@ Timer intervals must be finite and positive, must convert to at least one high-r
 
 ### Timers start when they are added
 
-There is no separate `Start` method. `Engine.Instance.Managers.Timers.Add` records the current high-resolution timestamp, registers the timer, and begins its interval immediately.
+There is no separate `Start` method. `Engine.Instance.Managers.Timers.Add` registers the timer and starts its interval immediately. `PreCycle` uses the simulation clock and `PostCycle` uses the high-resolution frame clock.
 
 Create timers during initialization when practical, and attach the handler immediately after `Add`. If the engine is already cycling on another thread, an extremely short interval could become due before later setup has finished.
 
@@ -219,17 +220,19 @@ Store the returned reference when the owning component will need to pause or dis
 | `PreCycle` | Near the beginning of every background/update cycle | Gameplay state, AI decisions, spawning, cooldowns, scheduled movement changes | May run more often than rendered frames |
 | `PostCycle` | At the end of a foreground/render cycle | Frame diagnostics, post-render bookkeeping, deferred cleanup | Runs only when the engine performs foreground work |
 
-The relevant order is:
+On desktop, one cycle runs in this order.
 
-1. The engine obtains one current high-resolution timestamp for the cycle.
+1. The engine samples elapsed time, refreshes gamepads when due, raises `SimulationUpdating` and runs pre-cycle hooks.
 2. `PreCycle` timer events are raised.
 3. Input is polled.
 4. Animation and sprite movement advance.
 5. Collisions are resolved.
 6. Cameras update.
 7. If the foreground frame is due, effects and direct drawings update.
-8. The engine renders and presents eligible backbuffers.
-9. `PostCycle` timer events are raised.
+8. For a due frame the engine records desktop GPU snapshots, draws and presents bitmap surfaces, and raises `AfterFrameRender`.
+9. `PostCycle` timers run at the end of that foreground pass. The platform can present the desktop GPU snapshot later.
+
+With `StartTimerDriven`, one `Tick()` may run several fixed simulation steps, each with a `PreCycle` pass. A due foreground frame uses the driver timestamp and has one `PostCycle` pass, even if no simulation step was due. A repeating timer can fire several times in one pass. See [simulation settings](Configuration-Settings#simulation-and-startup).
 
 A `PreCycle` handler can therefore change game state in time for movement, collision handling, camera updates, and rendering in the same cycle. It is the normal choice for authoritative game behavior.
 
@@ -290,13 +293,13 @@ _enemySpawnTimer.Paused = true;
 _enemySpawnTimer.Paused = false;
 ```
 
-Pause the entire timer registry through the static `PausedAll` property:
+Pause the entire timer registry through the timer manager’s `PausedAll` property:
 
 ```csharp
 Engine.Instance.Managers.Timers.PausedAll = true;
 ```
 
-While a timer is paused, Gondwana advances its internal baseline without raising `Tick`. Missed intervals are not replayed when the timer resumes. In the current implementation, resuming effectively begins a fresh full interval; partial progress accumulated before the pause is not retained.
+Each timer pass that observes a pause resets the timer’s baseline without raising `Tick`. The next interval counts from the last such pass. A pause toggled on and off between passes has no effect.
 
 `PausedAll` affects Gondwana `Timer` callbacks only. It does not stop the engine, stop rendering, freeze `HighResTimer`, or pause movement and animation automatically. A complete game-pause system must coordinate whichever subsystems the game considers pauseable.
 
@@ -348,7 +351,7 @@ Explicitly unsubscribing is not required before `Dispose`, because disposal clea
 
 A `Once` timer is automatically removed from the active registry after it becomes due. If application code retains a reference and wants deterministic event cleanup, it may still dispose that reference after the callback. An automatically removed timer cannot be restarted or re-added; create a new timer instead.
 
-`Engine.Stop()` stops timer processing but does not clear the registry. `Engine.Dispose()` calls `Engine.Instance.Managers.Timers.Clear()`. If an application stops and later restarts the same engine session while retaining repeating timers, real time continues to advance and the timers can be overdue when processing resumes. Clear, dispose, or deliberately pause such timers as part of the application's stop/restart policy.
+`Engine.Stop()` stops timer processing but does not clear the registry. `Engine.Dispose()` calls `Engine.Instance.Managers.Timers.Clear()`. If an application stops and later restarts the same engine session while retaining repeating timers, real time continues to advance and the timers can be overdue when processing resumes. If catch-up is unwanted, remove and recreate those timers or keep them paused through the first resumed timer pass.
 
 ## Callback execution and thread safety
 

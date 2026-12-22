@@ -1,12 +1,6 @@
-A recommended reading order for getting up to speed on the Gondwana engine codebase quickly.
+A Gondwana game has three main parts. A **host** sets up the platform and game content. The **engine** advances the simulation and schedules frames. A **render surface** presents one or more views of a scene.
 
-For audio, start with [[Audio]] and `Gondwana/Audio`: the core owns
-`AudioResourceManager`, `AudioResource`, and backend-neutral playback contracts.
-`Gondwana.Audio.NAudio` supplies Windows playback and reader registration;
-`Gondwana.Audio.Browser` supplies browser URI playback through the same model.
-`Gondwana.Audio.Midi` extends the Windows NAudio backend. Core has no NAudio dependency.
-
----
+For example, when a player moves, the input handler can start a movement path. The engine advances the sprite, resolves collisions and updates the camera that follows the player. Each view then maps the resulting world position to its own viewport.
 
 ## Engine diagrams
 
@@ -14,133 +8,46 @@ For audio, start with [[Audio]] and `Gondwana/Audio`: the core owns
 
 ![Gondwana component dependencies](diagrams/component-diagram.svg)
 
-The engine orchestrates work through manager and serializer facades. Their subsystem singletons remain independently accessible; the facades do not own registry state. See [[Architecture Diagrams]] for the core class, serialization, and rendering views.
+See [[Architecture Diagrams]] for the class relationships, content flow and rendering paths.
 
----
+## Startup and the game loop
 
-## ⚡ Optional: Automated Dev Setup (Windows / PowerShell)
+A platform host derives from `GameHostBase`. WinForms, Avalonia and Blazor supply platform-specific input and rendering adapters. The game supplies its assets, scenes and behavior through host hooks.
 
-If you're on Windows and want to get everything installed in one shot, run the [setup script](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/Setup-Gondwana-Dev.ps1) from anywhere inside the cloned repository:
+1. `GameHostBase.Initialize()` configures logging, the platform and input.
+2. `LoadContent()` calls `LoadAssets()`, `LoadTilesheets()` and `LoadAnimationCycles()` in order. Register any sprite templates a saved scene needs before loading the scene.
+3. `CreateSceneGraph()` creates the initial scene and views, then calls `OnSceneGraphCreated()`. The host binds the scene to the surface and runs `OnSceneBound()`.
+4. `InitializeSceneObjects()` calls `CreateSprites()` and `CreateDirectDrawings()`. The host then initializes and starts the engine.
 
-```powershell
-# Gondwana 2.7.0 setup verifies/installs the required .NET 10 SDK,
-# restores/builds the solution, installs CLI/templates, and checks optional
-# WASM tooling and native dependencies (SDL2, LibVLC).
-.\Tooling\scripts\Setup-Gondwana-Dev.ps1
+Desktop hosts use `Engine.Start(syncContext)` to run the loop on a background task. Blazor uses `Engine.StartTimerDriven(syncContext)` and calls `Tick()` from browser callbacks.
 
-# Core-only — skips the WASM workload, SDL2, and LibVLC checks
-.\Tooling\scripts\Setup-Gondwana-Dev.ps1 -SkipOptional
-```
+During a simulation step the engine refreshes gamepad state when due, raises `SimulationUpdating` and runs the pre-cycle hooks. Background work processes timers and input, advances animations and movement, resolves collisions and updates cameras. Foreground work runs when a frame is due. It advances effects and direct drawings and prepares the frame for each surface.
 
-The script is idempotent — safe to re-run at any time. It ends with `gondwana doctor` to confirm your environment is healthy.
+See [[Game Hosts and Application Startup]] for host examples and [[Gondwana Engine Lifecycle]] for event order, threading and shutdown.
 
-For optional contributor-side C# formatting, run `./Tooling/scripts/Format-Code.ps1 -All` or select individual files with `-Files`. This uses JetBrains CleanupCode and installs it on demand rather than as part of developer setup. See [Tooling Scripts](Tooling-Scripts#format-codeps1).
+## Scenes, views and rendering
 
-> **This step is entirely optional.** Everything the script does can also be done manually with `dotnet restore`, `dotnet build`, and `dotnet tool install`. See [`scripts README.md`](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/README.md) for a full description of all available scripts.
+A [[Scene|Scenes and SceneLayers]] contains layers. Each layer supplies its tile grid, coordinate system, parallax and collision registry. Sprites move in layer space. [[DirectDrawing]] objects can belong to the world or to a view, which lets a HUD stay fixed while the camera follows a sprite.
 
----
+A render surface's `ViewManager` coordinates its views. Each `View` pairs a camera with a viewport. Two views of the same scene can follow different players at different zoom levels. Use the view's coordinate conversions for picking and drawing. See [[Using Views and Cameras]] and [[Coordinate Spaces]].
 
-# 🗺️ Reading Order
+| Rendering path | How a frame reaches the screen |
+| --- | --- |
+| [[Bitmap Rendering Path]] | The engine uses each layer's `RefreshQueue` to identify dirty regions, maps them through each view and posts an image snapshot to the adapter for presentation. |
+| [[GL Rendering Path]] | The engine records a `RenderFrameSnapshot` during foreground work. The desktop GL paint callback replays the latest completed recording with the graphics context current. |
+| [[WebGL Rendering Path]] | The browser's `SKGLView` paint callback draws a due scene frame directly with the WebGL context current. |
 
-## Runtime membership and ownership
+## Runtime objects, managers, serializers, and Engine
+
+`Engine.Instance` coordinates clocks, update order and shutdown. Runtime objects hold their own state and behavior. Managers track live objects and resources. Serializers read and write content definitions.
+
+### Runtime membership and ownership
 
 [![Runtime registry ownership](diagrams/runtime-registry-ownership-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/runtime-registry-ownership-diagram.svg)
 
 [View full-size SVG](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/runtime-registry-ownership-diagram.svg) · [PlantUML source](https://github.com/Isthimius/Gondwana/blob/master/Solution%20Items/documentation/runtime-registry-ownership-diagram.puml)
 
-Global scene membership is separate from each scene's layers and collision registries. AnimationManager also keeps canonical cycles separate from active tile playback; registration does not imply exclusive lifetime ownership of every tracked object.
-
-## 1. Get the Big Picture First
-
-**`README.md`** — Read the whole thing (~5 min). It explains the engine's philosophy (dirty-region rendering, world-space first, code-first design), the runtime flow, and lists all namespaces with their responsibilities. This is the best single document in the repo.
-
-## 2. Understand the Host/Lifecycle Contract
-
-**`Gondwana.Hosting/GameHostBase.cs`** — The platform-neutral host lifecycle base class, showing the order in which game and platform setup occurs:
-
-```
-Initialize()
-  → OnInitializing → ConfigureLogging → ConfigurePlatform → ConfigureInput
-  → InitializeGameContent
-       → LoadContent → CreateSceneGraph → BindScene → OnSceneBound
-       → InitializeSceneObjects
-  → InitializeEngine → StartEngine → OnInitialized
-```
-
-A thorough explanation of the engine lifecycle is available at [[Gondwana Engine Lifecycle]]. This tells you *every extension point* a game author can use as part of their particular implementation.
-
-## 3. Read a Real Demo End-to-End
-
-**`Demos/Spot.WinForms/Hosts/SpotGameHost.cs`** + **`Demos/Spot.WinForms/GameWindow.cs`** — This is the most complete working game in the repo. Read the `SpotGameHost` partials to see how a real game wires up assets, scene layers, tilesheets, sprites, audio, input, widgets, and particle systems. The host subclasses `WinFormsGpuGameHost`, so you also see the Windows GPU adapter in practice.
-
-## 4. Understand the Core Engine Loop
-
-**`Gondwana/Engine.cs`** — The singleton engine. Read the event declarations to understand the hooks (`SimulationUpdating`, `BeforeBackgroundTasksExecute`, `BeforeFrameRender`, `AfterFrameRender`, etc.), then skim `DoBackgroundTasks` and `DoForegroundTasks` to see what happens every cycle.
-
-> **Concurrency note:** `Engine.Start` runs the main loop (`Cycle` / `DoForegroundTasks`) on a background `Task`, not the UI thread.
-
-## 5. Understand the Rendering Model (3 files, in order)
-
-1. **`Gondwana/Rendering/RefreshQueue.cs`** — The bitmap rendering path's dirty-region tracking. Scene changes can enqueue world-pixel rectangles here; GPU backbuffers instead redraw the full view.
-
-2. **`Gondwana/Rendering/Views/View.cs`** — `View` = Camera + Viewport. Read the coordinate-conversion methods (`ScreenPxToWorldPx`, `WorldPxToScreenPx`, `WorldRectToScreenRect`, etc.) — this is the math that connects world-space to screen-space. Understanding this file means understanding the rendering model.
-
-3. **`Gondwana/Rendering/Views/Camera.cs`** + **`Viewport.cs`** — Skim after `View.cs` to understand camera position/clamping and viewport zoom/offset.
-
-## 6. Understand the Scene Graph
-
-**`Gondwana/Scenes/SceneLayer.cs`** — The primary data structure for game content. A `SceneLayer` is a grid of tiles with its own coordinate system, parallax factor, and `RefreshQueue`. Understanding this explains how sprites, tiles, and parallax backgrounds coexist.
-
-## 7. Drawing Primitives (pick what you need)
-
-| File/Namespace | What it covers |
-|---|---|
-| `Gondwana/Drawing/Direct/DirectDrawingManager.cs` | Thread-safe manager for overlay drawables (HUD, particles, text) |
-| `Gondwana/Drawing/Sprites/` | How sprites attach to scene layers and are positioned in world-space |
-| `Gondwana/Drawing/Tilesheets/` | How image atlases are defined and how sprites reference frame regions |
-
-## 8. Platform Adapter (WinForms)
-
-**`Gondwana.WinForms/Rendering/`** — Only read if you're working on the host layer. Shows how a WinForms control wraps the SkiaSharp backbuffer and wires up paint/resize events.
-
----
-
-# Quick-Reference Mental Model
-
-```
-GameHostBase
-  └─ Engine (singleton, loop)
-       ├─ Scene
-       │    └─ SceneLayer (grid + parallax + RefreshQueue)
-       │         └─ SceneLayerTile → Sprite → Tilesheet frame
-       ├─ ViewManager
-       │    └─ View (Camera + Viewport)  ← world↔screen math lives here
-       ├─ DirectDrawingManager           ← HUD/overlays (not in scene grid)
-       ├─ Input (Keyboard / Mouse / Gamepad)
-       └─ Timers / Collisions / Animations
-```
-
-**Rendering distinction:** bitmap surfaces use `RefreshQueue` dirty regions, transformed by each `View`, to redraw affected screen areas. Desktop GPU surfaces instead record a `RenderFrameSnapshot` during the engine's foreground phase and replay the newest snapshot in the platform GL callback. Browser WebGL renders a due Scene frame synchronously in its `SKGLView` paint callback. GPU rendering does not use bitmap dirty-region presentation.
-
----
-
-## Where to read next
-- [[Gondwana Engine Lifecycle]]
-
-### Native serialization access
-
-`Engine.Instance.Serializers` exposes the five stateless native definition serializer
-singletons. Managers own live resources; serializers convert and persist definitions.
-Independent authoring tools use each serializer's `.Instance` without initializing Engine.
-See [[Native Content Serialization]] for runtime and authoring examples.
-
-## Runtime objects, managers, serializers, and Engine
-
-Use `Engine.Instance.Managers` as the game-facing entry point to independent subsystem
-singletons. This facade owns no registry state and performs no lifecycle work. Studio,
-CLI, importers, serializers and constructors use direct singleton access without creating
-or initializing Engine. Existing audio, sprite, direct drawing, tilesheet, font and SVG
-managers retain their identities. Managers remain process-wide, not per-Engine runtimes.
+Game code reaches the process-wide managers through `Engine.Instance.Managers`. Each property points to the same singleton that independent tools access directly. For example, `Engine.Instance.Managers.Scenes` and `SceneManager.Instance` share one registry.
 
 | Runtime membership | Facade property | Independent owner |
 | --- | --- | --- |
@@ -149,44 +56,34 @@ managers retain their identities. Managers remain process-wide, not per-Engine r
 | Registered archives | `Managers.Assets` | `AssetManager.Instance` |
 | Timers and global pause | `Managers.Timers` | `TimerManager.Instance` |
 | Render hosts | `Managers.RenderSurfaces` | `RenderSurfaceHostRegistry.Instance` |
+| Audio resources | `Managers.AudioResources` | `AudioResourceManager.Instance` |
+| Direct drawings | `Managers.DirectDrawings` | `DirectDrawingManager.Instance` |
+| Fonts | `Managers.Fonts` | `FontManager.Instance` |
+| Sprite templates and instances | `Managers.Sprites` | `SpriteManager.Instance` |
+| Tilesheets | `Managers.Tilesheets` | `TilesheetRegistry.Instance` |
+| SVG resources | `Managers.SvgResources` | `SvgResourceManager.Instance` |
 
-Runtime objects retain individual state, behavior and disposal. Scene-local layers and
-collision registries stay scene-owned. Serializers own definition conversion, persistence,
-provenance and materialization; Engine owns subsystem ordering, clocks and shutdown.
-This change adds no dependency injection, separate runtimes or automatic dependency loading.
+Registration and disposal are separate responsibilities. A scene owns its layer collection, and each layer maintains its collision registry. Disposing a scene detaches the layers. The owner of a retained layer must dispose it to release its tiles. Render hosts and detached archives have their own disposal lifetimes.
 
-### Migrating global static APIs
+The scene and archive lists and `Animations.AnimatingTiles` are read-only views that reflect membership changes. Lists of cycle keys, scene IDs and timer IDs are snapshots. `RenderSurfaces.All` supplies a read-only snapshot in registration order. `AnimationManager.Instance.GetCycles()` returns a separate list of canonical definitions. Calling `GetCycle(key)` on that manager returns a playback clone or `null`. See [[Tile Animation]].
 
-The former global management APIs on runtime object types have been removed. Here,
-`managers` means `Engine.Instance.Managers`; tools use the independent manager directly.
+### Native serialization access
 
-| Previous API | Replacement |
+`Engine.Instance.Serializers` exposes six definition serializers through `Tilesheets`, `Animations`, `Scenes`, `Sprites`, `Audio` and `Video`. Authoring tools can use each serializer's `.Instance` without initializing the engine. Games register the dependencies a definition needs before creating its runtime objects. See [[Native Content Serialization]].
+
+Core supplies audio resource management and playback contracts. [[Audio]] describes backend selection, including NAudio on Windows and browser playback from URLs or packed media. Core also reads and writes GVID clip metadata. Desktop video playback uses the optional `Gondwana.Video` package.
+
+### Sprite ownership
+
+`SpriteManager` registers reusable [[SpriteTemplate]] objects and live [[Sprites]]. A [[GSPR file|GSPR-Files]] defines templates. A [[GSCN file|GSCN-Files]] places sprites on layers by template key and can override instance properties. Each live sprite has its own rendering, movement, collision and animation state.
+
+## Reading the source
+
+| Question | Where to start |
 | --- | --- |
-| `Scene.GetSceneByID(id)` | `managers.Scenes.Get(id)` |
-| `Scene.GetAllSceneIDs()` / `Scene.GetAllScenes()` | `managers.Scenes.GetIDs()` / `managers.Scenes.GetAll()` |
-| `Scene.ClearAllScenes()` | `managers.Scenes.Clear()` |
-| `Cycle.Count` / `Cycle.GetAnimationCycleKeys()` | `managers.Animations.CycleCount` / `managers.Animations.GetCycleKeys()` |
-| `Cycle.GetAnimationCycles()` | `managers.Animations.GetCycles()` (canonical references) |
-| `Cycle.GetAnimationCycle(key)` | `managers.Animations.GetCycle(key)` (playback clone, or null) |
-| `Cycle.ClearAnimationCycle(key)` / `Cycle.ClearAllAnimationCycles()` | `managers.Animations.RemoveCycle(key)` / `managers.Animations.ClearCycles()` |
-| `Tile.TilesAnimating` / `Tile.ActiveAnimationCount` | `managers.Animations.AnimatingTiles` / `managers.Animations.ActiveAnimationCount` |
-| `AssetsFile.AllAssetsFiles` / `AssetsFile.ClearAll()` | `managers.Assets.GetAll()` / `managers.Assets.Clear()` |
-| `Timer.Add`, `Get`, `Remove`, `Count`, `TimerIDs`, `PausedAll` | Same members on `managers.Timers` |
-| `Timer.ClearAll()` | `managers.Timers.Clear()` |
-| `RenderSurfaceHostRegistry.All` | `managers.RenderSurfaces.All` |
+| How does a game start? | [GameHostBase.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Hosting/GameHostBase.cs) and the [Spot WinForms host](https://github.com/Isthimius/Gondwana/blob/master/Demos/Spot.WinForms/Hosts/SpotGameHost.cs) with its [shared game code](https://github.com/Isthimius/Gondwana/tree/master/Demos/Spot.Shared) |
+| What runs each cycle? | `RunSimulationCycle`, `DoBackgroundTasks` and `DoForegroundTasks` in [Engine.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Engine.cs) |
+| How do layers and cameras interact? | [SceneLayer.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Scenes/SceneLayer.cs), [View.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Rendering/Views/View.cs) and [RefreshQueue.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Rendering/RefreshQueue.cs) |
+| How does each host present a frame? | [WinForms](https://github.com/Isthimius/Gondwana/tree/master/Gondwana.WinForms/Rendering), [Avalonia](https://github.com/Isthimius/Gondwana/tree/master/Gondwana.Avalonia/Rendering) and [Blazor](https://github.com/Isthimius/Gondwana/tree/master/Gondwana.Blazor/Rendering) rendering adapters |
 
-`new Scene()`, `Scene.Empty`, `new Cycle(...)`, `Cycle.Clone()`, animator playback APIs,
-individual disposal, and `AssetsFile.LoadOrCreate`, `Load` and `Validate` remain.
-`managers.Assets.LoadOrCreate(...)` is a registered-archive convenience. The retained
-factories with `register: false` serve independently owned authoring archives.
-
-Scene/archive enumeration and `Animations.AnimatingTiles` are cached live read-only views.
-Cycle lists/keys, scene IDs and timer IDs are detached snapshots. Canonical cycle objects
-remain editable; playback clones have independent state. Render-host `All` is a cached
-read-only membership snapshot republished only when membership changes. Engine-thread
-collections gain no locks; timers retain ConcurrentDictionary synchronization and render
-hosts retain their registration lock. Application callbacks never run under those locks.
-
-## Sprite ownership
-
-SpriteManager registers reusable SpriteTemplate objects and independent live sprites. GSPR loads template definitions. GSCN layers own placements and resolve their logical template keys through the manager at creation. A live sprite may retain the exact originating template as an identity reference. Rendering, movement, collision and animation use the sprite's own state.
+For a local build, see [developer setup](Tooling-Scripts#setup-gondwana-devps1). For the full frame sequence, see [[Rendering Pipeline]].

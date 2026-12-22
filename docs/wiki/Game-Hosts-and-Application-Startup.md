@@ -225,9 +225,9 @@ _worldSheet = Engine.Managers.Tilesheets.LoadFromImageFile(
 
 ### `LoadAnimationCycles()`
 
-Create reusable `FrameSequence` and `Cycle` definitions here. Tilesheets are already loaded.
+Create reusable `FrameSequence` and `Cycle` definitions or load [GANI cycles and state machines](GANI-Files) here. Tilesheets are already loaded. If your initial scene places sprites, register the required [GSPR templates](GSPR-Files) before materializing the [GSCN scene](GSCN-Files).
 
-See [[Tile Animation]].
+See [[Tile Animation]] and [[Native Content Serialization]].
 
 ### `CreateInitialScene()`
 
@@ -307,11 +307,21 @@ A WinForms host, for example, initializes the keyboard adapter before calling yo
 ```csharp
 protected override void OnKeyboardAdapterInitialized()
 {
-    Engine.Input.KeyboardEventPoller!.KeyDown += OnKeyDown;
+    if (Engine.Input.KeyboardEventPoller is not { } keyboard)
+        return;
+
+    keyboard.KeyDown += OnKeyDown;
+    keyboard.StartMonitoringKey((int)System.Windows.Forms.Keys.Space);
+}
+
+protected override void UnhookEvents()
+{
+    if (Engine.Input.KeyboardEventPoller is { } keyboard)
+        keyboard.KeyDown -= OnKeyDown;
 }
 ```
 
-That lets game code subscribe to an already-configured adapter instead of rebuilding platform setup.
+The poller raises events for monitored keys. Provide an `OnKeyDown(KeyDownEventArgs args)` handler and check `args.KeyAction` for the transition you want. See [[Keyboard Input Quick Start]].
 
 See [[Input Handling]].
 
@@ -361,11 +371,12 @@ _host?.Dispose();
 
 The base host coordinates engine stop/wait behavior before cleanup hooks release game-owned resources.
 
-Useful shutdown hooks include:
+After the engine stops, the host runs these steps in order.
 
-- `UnhookEvents()` — unsubscribe handlers installed during startup
-- `OnDisposing()` — release game-owned resources before final host disposal
-- `OnDisposed()` — final notification after disposal completes
+1. `OnDisposing()` releases game-owned resources.
+2. The host disposes its widget input router, if present.
+3. `UnhookEvents()` removes handlers installed during startup.
+4. The host disposes the initialized engine and calls `OnDisposed()`.
 
 Do not release render/native resources from an arbitrary engine callback while rendering may still be active.
 

@@ -6,14 +6,14 @@ left to right direction
 rectangle "Game code / runtime-generated\nand runtime-modified content" as Game
 rectangle "Authoring tools\nStudio / editors / CLI / importers" as Tools
 rectangle "EngineSerializers\nfacade; no lifecycle ownership" as Facade
-rectangle "Independent stateless singletons (.Instance)\nTilesheetDefinitionSerializer (Tilesheets)\nAnimationDefinitionSerializer (Animations)\nSceneDefinitionSerializer (Scenes)\nSpriteDefinitionSerializer (Sprites)\nAudioDefinitionSerializer (Audio)" as Serializers
-rectangle "Native definition documents\nGTS: TilesheetDefinition / document\nGANI: AnimationDefinition / document\nGSCN: SceneDefinition / document\nGSPR: SpriteDefinition / document\nGSND: AudioDefinition" as Definitions
+rectangle "Independent stateless singletons (.Instance)\nTilesheetDefinitionSerializer (Tilesheets)\nAnimationDefinitionSerializer (Animations)\nSceneDefinitionSerializer (Scenes)\nSpriteDefinitionSerializer (Sprites)\nAudioDefinitionSerializer (Audio)\nVideoDefinitionSerializer (Video)" as Serializers
+rectangle "Native definition documents\nGTS: TilesheetDefinition / document\nGANI: cycles and state machines\nGSCN: SceneDefinition / document\nGSPR: SpriteDefinition / document\nGSND: AudioDefinition / document\nGVID: VideoDefinition / document" as Definitions
 rectangle "Runtime objects\nTilesheet / Cycle / Scene / SpriteTemplate / Sprite\nAudioResource (via AudioResourceManager)" as Runtime
 rectangle "Independent runtime registries\nTilesheetRegistry / AnimationManager\nSceneManager / SpriteManager\nAudioResourceManager" as Registries
-rectangle "Loose definition files\n.gts / .gani / .gscn / .gspr / .gsnd" as Loose
+rectangle "Loose definition files\n.gts / .gani / .gscn / .gspr / .gsnd / .gvid" as Loose
 rectangle "GAF: AssetsFile\ntyped archive container\ndefinition entries and media" as Archive
 rectangle "AssetManager\nregistered runtime archives" as Assets
-rectangle "Physical image / audio media\nfile, packed entry; audio may use URI" as Media
+rectangle "Physical image / audio / video media\nfile, packed entry, or URI for audio and video" as Media
 Game --> Facade : Engine.Instance.Serializers
 Facade --> Serializers : references same instances
 Tools --> Serializers : independent access; no Engine initialization
@@ -23,7 +23,9 @@ Runtime --> Serializers : capture representable current state
 Serializers --> Runtime : materialize / runtime validation
 Runtime --> Registries : supported registration and rollback
 Definitions --> Registries : logical identities must resolve
-Definitions --> Media : required physical dependencies
+Definitions --> Media : media references
+rectangle "Optional desktop playback\nVideoSource.FromResource / DirectVideo" as Player
+Definitions ..> Player : selected GVID clip
 Definitions --> Loose : persist / read
 Definitions --> Archive : typed entry streams
 Archive --> Media : media entries
@@ -33,7 +35,8 @@ note bottom of Serializers
  GANI FromCycle / ToCycle; GSCN FromScene / ToScene;
  GSPR FromTemplate / ToTemplate; GSND FromManager / LoadIntoManager.
  The same definitions serve runtime and authoring workflows.
- GAF is a container, not a sixth definition serializer.
+ GVID describes clips. Desktop playback uses Gondwana.Video.
+ GAF packages definitions and media.
 end note
 rectangle "GSPR member\nReusable template defaults" as TemplateMember
 rectangle "GSCN layer\nOrdered sprite placements" as Placements
@@ -44,7 +47,7 @@ Placements --> Runtime : scene-owned sprite instance
 TemplateMember --> Runtime : registered SpriteTemplate
 note bottom of Definitions
  Runtime properties: geometry, frames, collisions, playback settings.
- Logical dependencies: tilesheet names / cycle keys / template keys.
+ Logical dependencies: tilesheets / cycles / state machines / templates.
  Optional authoring references: GANI/GSCN/GSPR source palettes;
  materialization does not automatically load these sources.
  Runtime validation and comprehensive authoring validation differ.

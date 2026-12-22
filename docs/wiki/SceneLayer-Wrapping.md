@@ -54,7 +54,7 @@ Following chooses the equivalent target position nearest the current follow anch
 
 ## Collisions at seams
 
-Static tiles and dynamic colliders are queried as a canonical collider plus translated bounds. This handles horizontal, vertical, and corner seams, negative positions, and objects straddling a seam. Tile/frame collision regions and collision adjustments are applied before the translation. Solid resolution uses the translated bounds; trigger and solid events identify the original owners.
+Static tiles and dynamic colliders are queried as a canonical collider plus translated bounds. This handles horizontal, vertical, and corner seams, negative positions, and objects straddling a seam. Tile/frame collision regions and collision adjustments are applied before the translation. Solid resolution uses the translated bounds. The resolver's internal trigger and solid events identify the original owners.
 
 For custom collision queries, use `ColliderRegistry.QueryInstances` and each `ColliderInstance.BoundsWorldPx`. The older `QueryAabb` returns unique canonical collider identities; inspecting their ordinary bounds does not describe a seam instance. Ignoring a collider excludes all its images, so an object does not collide with its own repeated copies.
 

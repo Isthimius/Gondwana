@@ -29,9 +29,9 @@ Gondwana currently provides two common gamepad backends.
 | XInput | Xbox-compatible controllers on Windows | `Engine.InitializeXInputGamepadManager()` |
 | SDL2 | Cross-platform controller support | `Engine.InitializeSdlGamepadManager()` |
 
-A WinForms game host initializes XInput by default.
+WinForms hosts initialize XInput before `OnGamepadManagerInitialized()`. An Avalonia GPU host exposes that same hook but leaves manager selection to the game. Avalonia bitmap and Blazor hosts call `OnConfigureGamepads()` instead. XInput and SDL2 are desktop options. A browser game needs a browser-compatible manager.
 
-Avalonia and Blazor hosts leave gamepad backend selection to the game.
+The examples use the host's `Engine` property. Outside a host use `Engine.Instance`. The XInput and SDL2 extension methods live in `Gondwana.WinForms` and `Gondwana.Input.SDL2`, respectively.
 
 ---
 
@@ -199,15 +199,15 @@ private void ReadLeftStick(
 }
 ```
 
-Apply it to movement:
+For integrated movement, set velocity on each update, including when the stick returns to center.
 
 ```csharp
-var direction = new Vector2(
-    value.X,
-    -value.Y);
+var stick = gamepad.LeftStick?.WithDeadzone(0.20f);
+var direction = stick is { } value
+    ? new Vector2(value.X, -value.Y)
+    : Vector2.Zero;
 
-player.Movement.SetVelocity(
-    direction * moveSpeed);
+player.Movement.SetVelocity(direction * moveSpeed);
 ```
 
 The Y sign may need to be inverted because many game worlds use positive Y downward while controller APIs commonly describe up as positive.
@@ -272,28 +272,23 @@ poller.StartMonitoringButton(
 
 This is useful for menu navigation.
 
-For a one-time action, track your own down state:
+For one jump per press, compare successive controller samples. This example uses `System.Linq` for `Contains`. Call this method once per simulation update for the selected XInput player, passing `null` on disconnect. Keep separate previous-state flags for additional players.
 
 ```csharp
-private readonly HashSet<string>
-    _activeButtons = new();
-```
+private bool _jumpWasDown;
 
-```csharp
-private void OnGamepadButtonDown(
-    GamepadButtonDownEventArgs e)
+private void UpdateJump(IGamepadAdapter? gamepad)
 {
-    string key =
-        $"{e.Adapter.GamepadId}:{e.Config.Button}";
+    bool down = gamepad?.PressedButtons.Contains("A") == true;
 
-    if (!_activeButtons.Add(key))
-        return;
+    if (down && !_jumpWasDown)
+        Jump();
 
-    Jump();
+    _jumpWasDown = down;
 }
 ```
 
-To implement true press/release edge semantics for gamepad buttons, compare `PressedButtons` snapshots in a game-specific controller layer. The core `GamepadEventPoller` currently exposes held-compatible button-down events rather than a released event.
+`ButtonDown` has no matching release event. Checking the adapter on every update lets a release reset the flag. This approach reads device state directly, so apply your game's pause and input rules here too.
 
 ---
 
@@ -334,7 +329,7 @@ Call this from an appropriate game update or periodic timer. A newly attached co
 
 Do not put `UpdateConnections()` or `Poll()` in an unbounded loop. The engine schedules them independently through `GamepadConnectionUpdateFrequencyHz` and `GamepadPollFrequencyHz`.
 
-The legacy combined `Update()` method remains for compatibility with older custom managers, but new code should use the split operations.
+The engine calls the split operations. Custom managers must also implement the obsolete `Update()` member of `IGamepadManager<T>` for compatibility.
 
 ---
 
@@ -387,7 +382,7 @@ protected override void UnhookEvents()
 }
 ```
 
-The engine also removes registered button configurations during disposal.
+The engine also clears registrations for currently connected controllers during disposal.
 
 ---
 
@@ -457,12 +452,7 @@ Engine.Configuration.GamepadPollFrequencyHz = 60;              // live state
 
 Assigning a gamepad manager performs one initial connection discovery and state poll, so controllers already present during initialization should appear immediately.
 
-If a controller is attached afterward, wait for the next connection-discovery pass or deliberately request one:
-
-```csharp
-manager.UpdateConnections();
-manager.Poll();
-```
+For later connections, allow the next scheduled discovery pass to run. It also refreshes the event poller's adapter list, preserving existing bindings. Calling `manager.UpdateConnections()` directly updates only the manager's collection.
 
 Ongoing automatic discovery defaults to `0.2 Hz` and state polling defaults to `60 Hz`.
 
@@ -484,16 +474,17 @@ SDL_CONTROLLER_BUTTON_A
 
 ## One press triggers several actions
 
-`ButtonDown` can repeat while held. Increase `timeBetweenEvents` or implement game-level edge tracking.
+`ButtonDown` can repeat while held. Increase `timeBetweenEvents` to slow repetition. For one action per press, compare successive button samples as shown above.
 
 ## The stick drifts while untouched
 
 Apply a deadzone:
 
 ```csharp
-gamepad.LeftStick?
-    .WithDeadzone(0.20f);
+var filtered = gamepad.LeftStick?.WithDeadzone(0.20f);
 ```
+
+Use the returned value. The adapter still exposes its original reading.
 
 ## A newly connected controller has no bindings
 

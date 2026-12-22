@@ -87,8 +87,7 @@ and cleanup order; EngineManagers is a property-only facade.
 Consumer audit covers Core/provenance, configuration, host base, widgets, Scene Viewer/Studio,
 Spot, tests and current wiki snippets. Other demos, adapters, CLI, MCP and importers either use
 those shared paths or retained object factories/serializers and require no invocation changes.
-No old global API facade remains. Public migration mappings and preserved factories are in
-[Engine Architecture Overview](../wiki/Engine-Architecture-Overview.md#migrating-global-static-apis).
+No old global API facade remains. See [Migrating to Gondwana 2.7.0](../wiki/Migrating-to-Gondwana-2.7.0.md#migrating-global-static-apis) for the API mappings and supported factories.
 
 Timer characterization first reproduced three failures: old-instance disposal removed a newer
 registration, one-shot expiration removed a callback replacement, and a replaced repeating
