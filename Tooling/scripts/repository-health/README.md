@@ -113,10 +113,13 @@ the Actions job log. A report notice contains only allowlisted suite IDs and
 counts, never raw messages or artifacts.
 
 The collector reads check annotations using Checks read permission for trusted
-completed non-PR runs. It validates structured notices against the exact run,
-attempt, job and executed steps. Counts of ordinary warning annotations may be
-limited by GitHub's annotation caps; do not treat them as exhaustive compiler or
-log counts. Missing or malformed reports and unavailable API access remain
+completed non-PR runs. Only the CI, release and API documentation jobs listed
+in `REPORT_JOBS` in `diagnostics.py` produce structured reports. GitHub Pages'
+`build` job still contributes ordinary warning and failure annotations without
+requiring CI test or MSBuild reports. The collector validates structured notices
+against the exact run, attempt, job and executed steps. GitHub caps the number
+of annotations, so warning counts may omit compiler or log messages.
+Missing or malformed reports and unavailable API access remain
 explicitly unknown. Expected MSBuild and Doxygen reports are distinguished from
 non-applicable or skipped checks; recent missing reports are retried during the
 settling window. The reported test totals cover the instrumented .NET and

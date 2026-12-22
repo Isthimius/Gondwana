@@ -185,6 +185,60 @@ class ReportsTests(unittest.TestCase):
         self.assertEqual(aggregate['unavailable_warning_reports'], 1)
         self.assertEqual(aggregate['unavailable_suites'], 0)
 
+    def test_pages_build_keeps_annotations_without_ci_reports(self):
+        class Api:
+            def annotations(self, check):
+                return [{'annotation_level': 'warning', 'message': 'warning CS0168: detail'},
+                        {'annotation_level': 'failure'},
+                        {'annotation_level': 'notice',
+                         'message': notice(msbuild={'count': 1, 'codes': {'CS0168': 1}})}], True
+
+        def snapshot():
+            return {'collected_at': '2026-12-08T13:00:00Z', 'streams': [
+                {'key': 'pages', 'group': 'Documentation and publishing',
+                 'latest': {'id': 20, 'attempt': 2, 'updated_at': '2026-12-08T10:00:00Z',
+                            'trusted_diagnostics': True, 'jobs_complete': True,
+                            'jobs': [job(steps=[{'name': 'Build', 'status': 'passed'}])]}}]}
+
+        # A settled snapshot from the name-only collector must be corrected too.
+        class OldApi:
+            def annotations(self, check):
+                return [{'annotation_level': 'warning'}], True
+
+        previous = snapshot()
+        old = previous['streams'][0]['latest']
+        old['diagnostics'] = summarize_run(OldApi(), old)
+        self.assertEqual(old['diagnostics']['unavailable_suites'], 2)
+        self.assertEqual(old['diagnostics']['unavailable_warning_reports'], 1)
+        for prior in (None, previous):
+            current = snapshot()
+            enrich(Api(), current, prior)
+            details = current['streams'][0]['latest']['diagnostics']
+            self.assertTrue(details['annotations_complete'])
+            self.assertEqual(details['warning_annotations'], 1)
+            self.assertEqual(details['failure_annotations'], 1)
+            self.assertEqual(details['jobs'][0]['warning_codes'], {'CS0168': 1})
+            self.assertEqual(details['unavailable_suites'], 0)
+            self.assertEqual(details['unavailable_warning_reports'], 0)
+            self.assertEqual(details['jobs'][0]['tests'], [])
+            self.assertEqual(details['jobs'][0]['msbuild_state'], 'not-applicable')
+            self.assertIsNone(details['jobs'][0]['msbuild'])
+
+    def test_ci_and_reusable_release_builds_still_expect_reports(self):
+        class Api:
+            def annotations(self, check):
+                return [], True
+
+        for key in ('nightly-ci', 'master-ci', 'manual-ci', 'release'):
+            with self.subTest(stream=key):
+                name = 'validation / build' if key == 'release' else 'build'
+                run = {'id': 20, 'attempt': 2, 'trusted_diagnostics': True,
+                       'jobs_complete': True, 'jobs': [job(name, steps=[])]}
+                stream = {'key': key, 'group': 'Build and release', 'latest': run}
+                enrich(Api(), {'streams': [stream]}, None)
+                self.assertEqual(run['diagnostics']['unavailable_suites'], 2)
+                self.assertEqual(run['diagnostics']['unavailable_warning_reports'], 1)
+
     def test_enrich_retries_missing_warning_notices_until_settled(self):
         class Api:
             def __init__(self, rows):
@@ -205,7 +259,7 @@ class ReportsTests(unittest.TestCase):
             with self.subTest(job=name):
                 def snapshot(collected):
                     return {'collected_at': collected, 'streams': [
-                        {'key': name, 'group': 'Build and release',
+                        {'key': 'master-ci' if name == 'build' else 'docs', 'group': 'Build and release',
                          'latest': {'id': 20, 'attempt': 2,
                                     'updated_at': '2026-12-08T10:00:00Z',
                                     'trusted_diagnostics': True, 'jobs_complete': True,
