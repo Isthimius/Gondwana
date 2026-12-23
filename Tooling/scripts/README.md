@@ -199,7 +199,7 @@ Both generators add an `As of: YYYY-MM-DD HH:mm:ss UTC.` timestamp below the fil
 
 **What it does:**
 1. Loads `Changelog-ProjectGroups.ps1` and selects entries with `GenerateChangelog = $true` (optionally narrowed by `-Projects`).
-2. Filters each project's history with `git-cliff --include-path "Project/**/*"`.
+2. Passes one `--include-path` filter to `git-cliff` for the current project directory and one for each configured previous directory.
 3. If a project has no `CHANGELOG.md`, bootstraps history from stable Git tags, ignoring prerelease tags as permanent boundaries.
 4. For an existing changelog, replaces temporary `[Unreleased]` and prerelease sections using commits since the preceding reachable stable tag. Without `-Tag`, only projects with new entries get an `[Unreleased]` section and link. With `-Tag`, the new section uses the requested version even if the project has no entries. Earlier stable history remains authoritative.
 5. Refreshes the collapsed **Release ToC** header navigation for every generated project changelog, including bootstrap and preview output. Releases expand to their H2 change categories.
@@ -328,7 +328,9 @@ The single authoritative `$ChangelogProjects` array controls both generators and
 }
 ```
 
-`Path` is the repository-relative project folder and determines both the project output location and the derived `Path/**/*` Git history filter. `RootName` is the root section heading. Set the two Boolean properties independently:
+`Path` is the current repository-relative directory used for project selection, output and Git history. A moved project can list earlier directories in `PreviousPaths` for its individual changelog. For example, Spot!'s shared project also reads commits from `Demos/Spot.Shared` and `Games/Spot.Shared` while writing only to `Games/Spot/Shared/CHANGELOG.md`.
+
+`RootName` is the root section heading. The two Boolean properties are independent.
 
 | GenerateChangelog | IncludeInRootChangelog | Result |
 |---|---|---|

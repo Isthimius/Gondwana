@@ -377,7 +377,7 @@ GenerateChangelog = $true
 
 The optional `-Projects` parameter is a **selection of configured project paths**. It is no longer an escape hatch for arbitrary unregistered folders. Unknown paths are rejected and disabled project-changelog entries are not generated.
 
-When a project’s `CHANGELOG.md` is missing, the script builds it from Git tags and the current untagged range using only the project’s **current directory** (`Path`). Commits that touched only former directories are excluded. To recover published entries from before a move or rename, restore the file from Git and refresh it.
+When a project’s `CHANGELOG.md` is missing, the script builds it from Git tags and the current untagged range. It searches the current directory (`Path`) and any directories listed in `PreviousPaths`. For Spot!, Slider, and Maze Chase this includes both earlier layouts, so release notes can span both moves. Use the current path for `-Projects`. The generator writes only to that directory.
 
 For an existing changelog, **stable release history** is authoritative. The generator replaces temporary `[Unreleased]`, `-alpha`, `-beta`, and `-rc` sections, including stale duplicates. It regenerates the range since the previous stable tag even when intermediate prerelease tags exist.
 

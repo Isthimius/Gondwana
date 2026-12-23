@@ -504,7 +504,51 @@ try {
     & $projects
     Assert ((Get-Content CHANGELOG.md -Raw) -match '\[Unreleased\]') 'Unreleased refresh omitted version'
     Assert ((Get-Content CHANGELOG.md -Raw) -notmatch 'v4.0.0-rc.1') 'Unreleased refresh retained temporary prerelease section'
-    Write-Host 'PASS: configurations, timestamps, previews, bootstrap, collapsed navigation, selection, history, retries, duplicate repair, release extraction, PR links, breaking-change warnings and markers, excluded-only no-op, beta/RC/stable lifecycle.'
+
+    # Exercise the real game registration across both moves and a notes-only tag.
+    Copy-Item "$PSScriptRoot/Changelog-ProjectGroups.ps1" Tooling/scripts
+    New-Item Demos/Spot.Shared -ItemType Directory -Force | Out-Null
+    Set-Content Demos/Spot.Shared/code.txt 'original'
+    Invoke-TestGit add Demos
+    Invoke-TestGit commit -qm 'feat: original game'
+    Set-Content Demos/Spot.Shared/CHANGELOG.md 'old notes'
+    Invoke-TestGit add Demos
+    Invoke-TestGit commit -qm 'docs: old notes only'
+    Invoke-TestGit tag v4.0.0
+
+    $changes = [ordered]@{
+        'Demos/Spot.Shared' = 'demo feature'
+        'Games/Spot.Shared' = 'flat feature'
+        'Games/Spot/Shared' = 'nested feature'
+        'Games/Spot/Tests' = 'unrelated tests'
+        'Games/Slider/Shared' = 'unrelated game'
+    }
+    foreach ($path in $changes.Keys) {
+        New-Item $path -ItemType Directory -Force | Out-Null
+        Set-Content "$path/code.txt" $changes[$path]
+        Invoke-TestGit add $path
+        Invoke-TestGit commit -qm "feat: $($changes[$path])"
+    }
+
+    foreach ($mode in @('bootstrap', 'refresh', 'retry')) {
+        if ($mode -eq 'retry') {
+            Invoke-TestGit tag v4.1.0
+            & $projects -Projects Games/Spot/Shared -Tag v4.1.0
+        }
+        else {
+            & $projects -Projects Games/Spot/Shared
+        }
+        $game = Get-Content Games/Spot/Shared/CHANGELOG.md -Raw
+        $heading = if ($mode -eq 'retry') { '# v4.1.0' } else { '# [Unreleased]' }
+        Assert ($game.Contains($heading) -and $game.Contains('# v4.0.0')) "Game $mode lost a release boundary"
+        foreach ($entry in @('Original game', 'Demo feature', 'Flat feature', 'Nested feature')) {
+            Assert ([regex]::Matches($game, $entry).Count -eq 1) "Game $mode lost or duplicated '$entry'"
+        }
+        Assert ($game -notmatch 'Old notes only|Unrelated') "Game $mode included unrelated history"
+        Assert ((Get-Content Demos/Spot.Shared/CHANGELOG.md) -ceq 'old notes') "Game $mode overwrote former output"
+        Assert (-not (Test-Path Games/Spot.Shared/CHANGELOG.md)) "Game $mode created output under the former path"
+    }
+    Write-Host 'PASS: configurations, timestamps, previews, bootstrap, collapsed navigation, selection, history, retries, duplicate repair, release extraction, PR links, breaking-change warnings and markers, excluded-only no-op, beta/RC/stable lifecycle, game moves.'
 }
 finally {
     if ((Get-Location).Path -eq $fixture) { Pop-Location }
