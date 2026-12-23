@@ -356,21 +356,21 @@ $(function(){initNavTree('WinFormGpuRenderSurfaceAdapter_8cs_source.html','','')
 <div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span> </div>
 <div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>            <span class="keywordflow">if</span> (telemetryGeneration != 0)</div>
 <div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>            {</div>
-<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>                var source = _host!.Telemetry!;</div>
-<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>                source.Record(telemetryGeneration, <span class="stringliteral">&quot;presentation.count&quot;</span>, 1);</div>
+<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>                var <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a> = _host!.Telemetry!;</div>
+<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Record(telemetryGeneration, <span class="stringliteral">&quot;presentation.count&quot;</span>, 1);</div>
 <div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span> </div>
-<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>                source.Record(</div>
+<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Record(</div>
 <div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span>                    telemetryGeneration,</div>
 <div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span>                    <span class="stringliteral">&quot;presentation.cpu.ms&quot;</span>,</div>
 <div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>                    HighResTimer.GetDuration(callbackStartTick, callbackEndTick) * 1000d);</div>
 <div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span> </div>
-<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>                source.Record(</div>
+<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Record(</div>
 <div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span>                    telemetryGeneration,</div>
 <div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span>                    <span class="stringliteral">&quot;render.snapshot.cpu.ms&quot;</span>,</div>
 <div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span>                    HighResTimer.GetDuration(0, renderAndSnapshotTicks) * 1000d);</div>
 <div class="line"><a id="l00324" name="l00324"></a><span class="lineno">  324</span> </div>
-<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span>                source.Record(telemetryGeneration, <span class="stringliteral">&quot;blit.cpu.ms&quot;</span>, HighResTimer.GetDuration(0, blitTicks) * 1000d);</div>
-<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span>                source.Record(telemetryGeneration, <span class="stringliteral">&quot;flush.cpu.ms&quot;</span>, HighResTimer.GetDuration(0, flushTicks) * 1000d);</div>
+<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Record(telemetryGeneration, <span class="stringliteral">&quot;blit.cpu.ms&quot;</span>, HighResTimer.GetDuration(0, blitTicks) * 1000d);</div>
+<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Record(telemetryGeneration, <span class="stringliteral">&quot;flush.cpu.ms&quot;</span>, HighResTimer.GetDuration(0, flushTicks) * 1000d);</div>
 <div class="line"><a id="l00327" name="l00327"></a><span class="lineno">  327</span>            }</div>
 <div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span> </div>
 <div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>            <a class="code hl_event" href="classGondwana_1_1WinForms_1_1Rendering_1_1WinFormGpuRenderSurfaceAdapter.html#a02943aaf7f0e76ddbb2b1a1aa6472836">FrameDiagnosticsCalculated</a>?.Invoke(</div>
@@ -426,6 +426,7 @@ $(function(){initNavTree('WinFormGpuRenderSurfaceAdapter_8cs_source.html','','')
 <div class="ttc" id="anamespaceGondwana_1_1Timers_html"><div class="ttname"><a href="namespaceGondwana_1_1Timers.html">Gondwana.Timers</a></div><div class="ttdef"><b>Definition</b> <a href="EngineSimulationClock_8cs_source.html#l00001">EngineSimulationClock.cs:1</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1WinForms_1_1Rendering_html"><div class="ttname"><a href="namespaceGondwana_1_1WinForms_1_1Rendering.html">Gondwana.WinForms.Rendering</a></div><div class="ttdef"><b>Definition</b> <a href="WinFormBitmapRenderSurfaceAdapter_8cs_source.html#l00006">WinFormBitmapRenderSurfaceAdapter.cs:6</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1WinForms_1_1Rendering_html_a97789550ea63cb57620cc569092384cf"><div class="ttname"><a href="namespaceGondwana_1_1WinForms_1_1Rendering.html#a97789550ea63cb57620cc569092384cf">Gondwana.WinForms.Rendering.WinFormGpuFrameDiagnostics</a></div><div class="ttdeci">record WinFormGpuFrameDiagnostics(double TotalCallbackMilliseconds, double RenderAndSnapshotMilliseconds, double BlitMilliseconds, double FlushMilliseconds)</div><div class="ttdoc">Captures measured work performed by one WinForms GPU paint callback.</div></div>
+<div class="ttc" id="anamespacerecord__filter_html_a7836951d48912698db07617c14302c88"><div class="ttname"><a href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">record_filter.source</a></div><div class="ttdeci">source</div><div class="ttdef"><b>Definition</b> <a href="record__filter_8py_source.html#l00023">record_filter.py:23</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

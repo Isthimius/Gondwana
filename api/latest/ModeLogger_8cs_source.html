@@ -117,7 +117,7 @@ $(function(){initNavTree('ModeLogger_8cs_source.html','',''); });
 <div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>            _logger = GetOrCreateLoggerFactory().CreateLogger(CategoryName);</div>
 <div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>        }</div>
 <div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span></div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>        <span class="keyword">public</span> IDisposable BeginScope&lt;TState&gt;(TState state) where TState : notnull</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>        <span class="keyword">public</span> IDisposable? BeginScope&lt;TState&gt;(TState state) where TState : notnull</div>
 <div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>        {</div>
 <div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>            <span class="comment">// NOTE: Scopes don&#39;t reliably &quot;flow&quot; across async boundary.</span></div>
 <div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>            <span class="comment">// They will work normally in sync mode; in async mode, scope context may be lost.</span></div>

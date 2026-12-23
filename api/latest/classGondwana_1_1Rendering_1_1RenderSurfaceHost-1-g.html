@@ -263,7 +263,7 @@ Events</h2></td></tr>
 <p>Binding a scene unregisters event handlers from the previous scene (if any), registers handlers with the new scene, and triggers a full refresh on the next frame. The <a class="el" href="#af8bbb7657b2a182575fabb206ea4d974" title="Occurs when a scene is bound to or unbound from this render surface host.">BindToScene</a> event fires after the binding operation completes. </p>
 <p>If the specified scene is already bound, this method returns immediately without performing any operations. </p>
 
-<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00235">235</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00238">238</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
 
 </div>
 </div>
@@ -300,7 +300,7 @@ This method always unregisters the instance from the registry. Derived classes s
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Rendering_1_1RenderSurfaceHostBase.html#a32a3f463b8575f0e76057f9312c43125">Gondwana.Rendering.RenderSurfaceHostBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00312">312</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00315">315</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
 
 </div>
 </div>
@@ -334,7 +334,7 @@ This method always unregisters the instance from the registry. Derived classes s
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00113">113</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00108">108</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
 
 </div>
 </div>
@@ -596,7 +596,7 @@ This method always unregisters the instance from the registry. Derived classes s
 <p>The <a class="el" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html" title="Represents a base class for managing a graphical backbuffer, and is the in-memory surface where rende...">BackbufferBase</a> instance managing the render target canvas and dirty-rectangle tracking. </p>
 <p>The backbuffer holds the rendered frame content and tracks which regions have changed since the last presentation. All rendering operations are performed on the backbuffer's canvas before being copied to the UI adapter during presentation. </p>
 
-<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00172">172</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00175">175</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
 
 </div>
 </div>
@@ -652,7 +652,7 @@ This method always unregisters the instance from the registry. Derived classes s
 <p>The <a class="el" href="classGondwana_1_1Rendering_1_1RenderSurfaceAdapterBase.html" title="Represents the abstract base class for render surface adapters that present backbuffer output to a de...">RenderSurfaceAdapterBase</a> instance representing the UI control or window where rendered content is displayed. </p>
 <p>The adapter handles platform-specific presentation details and provides size/resize notifications. The Backbuffer retains its logical dimensions across adapter resizes. </p>
 
-<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00197">197</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00200">200</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
 
 </div>
 </div>
@@ -680,7 +680,7 @@ This method always unregisters the instance from the registry. Derived classes s
 <p>The <a class="el" href="#a5443506468c1f60d06d90d65d49ebee7" title="Gets the scene currently bound to this render surface host.">Scene</a> instance being rendered, or <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html#a98e66a9feac69e867a1a0b0ba172642f" title="Gets the singleton empty scene instance.">Scene.Empty</a> if no scene is bound. </p>
 <p>The scene contains all layers, sprites, and direct drawings that are rendered each frame. Use <a class="el" href="#ad2eee4bd5139d89c515b2d79463f2f03" title="Binds a scene to this render surface host, replacing any previously bound scene.">Bind</a> to change the active scene. </p>
 
-<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00184">184</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00187">187</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
 
 </div>
 </div>
@@ -708,7 +708,7 @@ This method always unregisters the instance from the registry. Derived classes s
 <p>The <a class="el" href="#a476c1ed70c6bd1d0683feac077a4fa73" title="Gets the view manager that controls camera positions, viewports, and multi-view rendering.">ViewManager</a> instance managing all views associated with this render surface host. </p>
 <p>Use the view manager to create, configure, and remove views. Each view defines a viewport rectangle on the backbuffer, a camera position in the scene, and zoom/parallax settings. <a class="el" href="namespaceGondwana_1_1Rendering_1_1Views.html">Views</a> enable split-screen, picture-in-picture, and minimap rendering. </p>
 
-<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00210">210</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="RenderSurfaceHost_8cs_source.html#l00213">213</a> of file <a class="el" href="RenderSurfaceHost_8cs_source.html">RenderSurfaceHost.cs</a>.</p>
 
 </div>
 </div>

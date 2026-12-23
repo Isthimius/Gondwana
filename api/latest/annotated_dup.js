@@ -97,7 +97,10 @@ var annotated_dup =
       ] ],
       [ "Diagnostics", "namespaceGondwana_1_1Diagnostics.html", [
         [ "RuntimeProfiler", "classGondwana_1_1Diagnostics_1_1RuntimeProfiler.html", "classGondwana_1_1Diagnostics_1_1RuntimeProfiler" ],
-        [ "TelemetrySource", "classGondwana_1_1Diagnostics_1_1TelemetrySource.html", "classGondwana_1_1Diagnostics_1_1TelemetrySource" ]
+        [ "TelemetryOptions", "classGondwana_1_1Diagnostics_1_1TelemetryOptions.html", "classGondwana_1_1Diagnostics_1_1TelemetryOptions" ],
+        [ "TelemetrySnapshot", "classGondwana_1_1Diagnostics_1_1TelemetrySnapshot.html", "classGondwana_1_1Diagnostics_1_1TelemetrySnapshot" ],
+        [ "TelemetrySource", "classGondwana_1_1Diagnostics_1_1TelemetrySource.html", "classGondwana_1_1Diagnostics_1_1TelemetrySource" ],
+        [ "TelemetrySummary", "classGondwana_1_1Diagnostics_1_1TelemetrySummary.html", "classGondwana_1_1Diagnostics_1_1TelemetrySummary" ]
       ] ],
       [ "Drawing", "namespaceGondwana_1_1Drawing.html", [
         [ "Animation", "namespaceGondwana_1_1Drawing_1_1Animation.html", [
@@ -169,6 +172,7 @@ var annotated_dup =
             [ "SpriteDefinitionDocument", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionDocument.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionDocument" ],
             [ "SpriteDefinitionSerializer", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSerializer.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSerializer" ],
             [ "SpriteDefinitionSource", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource" ],
+            [ "SpriteFrameDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition" ],
             [ "SpriteTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition" ]
           ] ],
           [ "CompositeSprite", "classGondwana_1_1Drawing_1_1Sprites_1_1CompositeSprite.html", "classGondwana_1_1Drawing_1_1Sprites_1_1CompositeSprite" ],
@@ -308,6 +312,7 @@ var annotated_dup =
           [ "ViewportResizedEventArgs", "classGondwana_1_1Rendering_1_1Views_1_1ViewportResizedEventArgs.html", "classGondwana_1_1Rendering_1_1Views_1_1ViewportResizedEventArgs" ],
           [ "ViewportZoomChangedEventArgs", "classGondwana_1_1Rendering_1_1Views_1_1ViewportZoomChangedEventArgs.html", "classGondwana_1_1Rendering_1_1Views_1_1ViewportZoomChangedEventArgs" ]
         ] ],
+        [ "PresentationTransform", "structGondwana_1_1Rendering_1_1PresentationTransform.html", "structGondwana_1_1Rendering_1_1PresentationTransform" ],
         [ "RenderSurfaceAdapterBase", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterBase.html", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterBase" ],
         [ "RenderSurfaceAdapterResizedEventArgs", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterResizedEventArgs.html", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterResizedEventArgs" ],
         [ "RenderSurfaceHost< TBackbuffer >", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g" ],
@@ -391,6 +396,7 @@ var annotated_dup =
         [ "Menus", "namespaceGondwana_1_1Widgets_1_1Menus.html", [
           [ "KeyGesture", "structGondwana_1_1Widgets_1_1Menus_1_1KeyGesture.html", "structGondwana_1_1Widgets_1_1Menus_1_1KeyGesture" ],
           [ "MenuBarMenu", "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarMenu.html", "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarMenu" ],
+          [ "MenuBarTheme", "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarTheme.html", "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarTheme" ],
           [ "MenuBarWidget", "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarWidget.html", "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarWidget" ],
           [ "MenuDropDownWidget", "classGondwana_1_1Widgets_1_1Menus_1_1MenuDropDownWidget.html", "classGondwana_1_1Widgets_1_1Menus_1_1MenuDropDownWidget" ],
           [ "MenuHeaderWidget", "classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget.html", "classGondwana_1_1Widgets_1_1Menus_1_1MenuHeaderWidget" ],

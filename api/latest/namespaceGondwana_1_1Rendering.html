@@ -108,6 +108,8 @@ Namespaces</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:DirtyRectangleExtensions" id="r_DirtyRectangleExtensions"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><b>DirtyRectangleExtensions</b></td></tr>
+<tr class="memitem:PresentationTransform" id="r_PresentationTransform"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGondwana_1_1Rendering_1_1PresentationTransform.html">PresentationTransform</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Aspect-preserving mapping between logical Backbuffer ScreenPx and adapter pixels.  <a href="structGondwana_1_1Rendering_1_1PresentationTransform.html#details">More...</a><br /></td></tr>
 <tr class="memitem:RefreshQueue" id="r_RefreshQueue"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><b>RefreshQueue</b></td></tr>
 <tr class="memitem:RenderContext" id="r_RenderContext"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><b>RenderContext</b></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ambient per-render-pass context (per thread). Set once per <a class="el" href="classGondwana_1_1Rendering_1_1Views_1_1View.html" title="Represents a rendered view of a scene, combining a camera position with a viewport configuration to c...">View</a> render pass in RenderSurfaceHost. SceneLayer-mode drawables can query this when they don't hold a <a class="el" href="classGondwana_1_1Rendering_1_1Views_1_1View.html" title="Represents a rendered view of a scene, combining a camera position with a viewport configuration to c...">View</a> reference. <br /></td></tr>
@@ -145,8 +147,6 @@ Functions</h2></td></tr>
 <tr class="memdesc:ad12dec9881fd25abac1fc0dee54ddfd7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Captures measured scene-render work for one full-frame GPU render.  <br /></td></tr>
 <tr class="memitem:a399e1f9257dd0c3ffd1092e800ddaa50" id="r_a399e1f9257dd0c3ffd1092e800ddaa50"><td class="memItemLeft" align="right" valign="top">record&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a399e1f9257dd0c3ffd1092e800ddaa50">GpuRenderSynchronizationDiagnostics</a> (double LockWaitMilliseconds, double LockHeldMilliseconds)</td></tr>
 <tr class="memdesc:a399e1f9257dd0c3ffd1092e800ddaa50"><td class="mdescLeft">&#160;</td><td class="mdescRight">Captures time spent waiting for and holding the shared live render-state synchronization gate.  <br /></td></tr>
-<tr class="memitem:a8e514e72a9b64a75895ab92f36ccb2ec" id="r_a8e514e72a9b64a75895ab92f36ccb2ec"><td class="memItemLeft" align="right" valign="top">readonly record struct&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8e514e72a9b64a75895ab92f36ccb2ec">PresentationTransform</a> (float Scale, SKRect DestinationRect)</td></tr>
-<tr class="memdesc:a8e514e72a9b64a75895ab92f36ccb2ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Aspect-preserving mapping between logical Backbuffer ScreenPx and adapter pixels.  <br /></td></tr>
 </table>
 <a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Enumeration Type Documentation</h2>
 <a id="aa8e97c3e51f1384d7e310365b82ee785" name="aa8e97c3e51f1384d7e310365b82ee785"></a>
@@ -380,63 +380,6 @@ Functions</h2></td></tr>
 <p>Approximate number of native Skia operations in the acquired recording.</p>
 
 <p class="definition">Definition at line <a class="el" href="GpuRenderFrameDiagnostics_8cs_source.html#l00065">65</a> of file <a class="el" href="GpuRenderFrameDiagnostics_8cs_source.html">GpuRenderFrameDiagnostics.cs</a>.</p>
-
-</div>
-</div>
-<a id="a8e514e72a9b64a75895ab92f36ccb2ec" name="a8e514e72a9b64a75895ab92f36ccb2ec"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8e514e72a9b64a75895ab92f36ccb2ec">&#9670;&#160;</a></span>PresentationTransform()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">readonly record struct Gondwana.Rendering.PresentationTransform </td>
-          <td>(</td>
-          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>Scale</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">SKRect</td>          <td class="paramname"><span class="paramname"><em>DestinationRect</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Aspect-preserving mapping between logical Backbuffer ScreenPx and adapter pixels. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">Scale</td><td>The scale from logical backbuffer pixels to adapter pixels.</td></tr>
-    <tr><td class="paramname">DestinationRect</td><td>The centered presentation rectangle in adapter pixels.</td></tr>
-  </table>
-  </dd>
-</dl>
-<p>Fits the entire logical image inside the adapter, centered on both axes. </p><dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">bufferWidth</td><td>The logical backbuffer width in pixels.</td></tr>
-    <tr><td class="paramname">bufferHeight</td><td>The logical backbuffer height in pixels.</td></tr>
-    <tr><td class="paramname">adapterWidth</td><td>The adapter width in pixels.</td></tr>
-    <tr><td class="paramname">adapterHeight</td><td>The adapter height in pixels.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The aspect-preserving scale and centered destination rectangle.</dd></dl>
-<p>Maps input without clamping margins. False means outside the presented game area. </p><dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">adapterPx</td><td>The adapter px.</td></tr>
-    <tr><td class="paramname">screenPx</td><td>The point in logical backbuffer screen pixels.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd><code>true</code> if the operation succeeded; otherwise, <code>false</code>.</dd></dl>
-<p>Maps logical dirty edges outwards to avoid gaps at fractional presentation scales. </p><dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">screenRect</td><td>The rectangle in logical backbuffer screen pixels.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The enclosing adapter-pixel rectangle, rounded outward to cover fractional edges.</dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="PresentationTransform_8cs_source.html#l00009">9</a> of file <a class="el" href="PresentationTransform_8cs_source.html">PresentationTransform.cs</a>.</p>
 
 </div>
 </div>

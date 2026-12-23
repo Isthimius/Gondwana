@@ -319,7 +319,7 @@ $(function(){initNavTree('SceneDefinitionValidator_8cs_source.html','',''); });
 <div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span> </div>
 <div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; tilesheetSources.Count; i++)</div>
 <div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>        {</div>
-<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>            var source = tilesheetSources[i];</div>
+<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>            var <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a> = tilesheetSources[i];</div>
 <div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>            var label = $<span class="stringliteral">&quot;Tilesheet source {i}&quot;</span>;</div>
 <div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span> </div>
 <div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>            <span class="keywordflow">if</span> (source is <span class="keyword">null</span>)</div>
@@ -328,16 +328,16 @@ $(function(){initNavTree('SceneDefinitionValidator_8cs_source.html','',''); });
 <div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span>                <span class="keywordflow">continue</span>;</div>
 <div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>            }</div>
 <div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span> </div>
-<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>            <span class="keywordflow">if</span> (<span class="keywordtype">string</span>.IsNullOrWhiteSpace(source.Tilesheet))</div>
+<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>            <span class="keywordflow">if</span> (<span class="keywordtype">string</span>.IsNullOrWhiteSpace(<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Tilesheet))</div>
 <div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>                errors.Add($<span class="stringliteral">&quot;{label}: tilesheet name is empty.&quot;</span>);</div>
-<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (!names.Add(source.Tilesheet))</div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (!names.Add(<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Tilesheet))</div>
 <div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>                errors.Add($<span class="stringliteral">&quot;{label}: duplicate source for tilesheet &#39;{source.Tilesheet}&#39;.&quot;</span>);</div>
 <div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span> </div>
 <div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>            errors.AddRange(AuthoringSourceValidation.LocationErrors(</div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>                (<span class="keywordtype">int</span>)source.Kind,</div>
-<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>                source.GtsPath,</div>
-<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>                source.AssetsFilePath,</div>
-<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>                source.AssetEntryName,</div>
+<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>                (<span class="keywordtype">int</span>)<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Kind,</div>
+<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.GtsPath,</div>
+<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.AssetsFilePath,</div>
+<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.AssetEntryName,</div>
 <div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span>                label,</div>
 <div class="line"><a id="l00256" name="l00256"></a><span class="lineno">  256</span>                <span class="stringliteral">&quot;GTS&quot;</span>));</div>
 <div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span>        }</div>
@@ -353,7 +353,7 @@ $(function(){initNavTree('SceneDefinitionValidator_8cs_source.html','',''); });
 <div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span> </div>
 <div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; animationSources.Count; i++)</div>
 <div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>        {</div>
-<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>            var source = animationSources[i];</div>
+<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>            var <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a> = animationSources[i];</div>
 <div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span>            var label = $<span class="stringliteral">&quot;Animation source {i}&quot;</span>;</div>
 <div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span> </div>
 <div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span>            <span class="keywordflow">if</span> (source is <span class="keyword">null</span>)</div>
@@ -362,16 +362,16 @@ $(function(){initNavTree('SceneDefinitionValidator_8cs_source.html','',''); });
 <div class="line"><a id="l00276" name="l00276"></a><span class="lineno">  276</span>                <span class="keywordflow">continue</span>;</div>
 <div class="line"><a id="l00277" name="l00277"></a><span class="lineno">  277</span>            }</div>
 <div class="line"><a id="l00278" name="l00278"></a><span class="lineno">  278</span> </div>
-<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>            <span class="keywordflow">if</span> (<span class="keywordtype">string</span>.IsNullOrWhiteSpace(source.AnimationKey))</div>
+<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>            <span class="keywordflow">if</span> (<span class="keywordtype">string</span>.IsNullOrWhiteSpace(<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.AnimationKey))</div>
 <div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span>                errors.Add($<span class="stringliteral">&quot;{label}: animation key is empty.&quot;</span>);</div>
-<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (!(source.IsStateMachine ? machines : keys).Add(source.AnimationKey))</div>
+<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (!(<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.IsStateMachine ? machines : keys).Add(<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.AnimationKey))</div>
 <div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span>                errors.Add($<span class="stringliteral">&quot;{label}: duplicate source for animation &#39;{source.AnimationKey}&#39;.&quot;</span>);</div>
 <div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span> </div>
 <div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span>            errors.AddRange(AuthoringSourceValidation.LocationErrors(</div>
-<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>                (<span class="keywordtype">int</span>)source.Kind,</div>
-<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span>                source.GaniPath,</div>
-<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span>                source.AssetsFilePath,</div>
-<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>                source.AssetEntryName,</div>
+<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>                (<span class="keywordtype">int</span>)<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Kind,</div>
+<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.GaniPath,</div>
+<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.AssetsFilePath,</div>
+<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.AssetEntryName,</div>
 <div class="line"><a id="l00289" name="l00289"></a><span class="lineno">  289</span>                label,</div>
 <div class="line"><a id="l00290" name="l00290"></a><span class="lineno">  290</span>                <span class="stringliteral">&quot;GANI&quot;</span>));</div>
 <div class="line"><a id="l00291" name="l00291"></a><span class="lineno">  291</span>        }</div>
@@ -386,7 +386,7 @@ $(function(){initNavTree('SceneDefinitionValidator_8cs_source.html','',''); });
 <div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span> </div>
 <div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; spriteSources.Count; i++)</div>
 <div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>        {</div>
-<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>            var source = spriteSources[i];</div>
+<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>            var <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a> = spriteSources[i];</div>
 <div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>            var label = $<span class="stringliteral">&quot;Sprite source {i}&quot;</span>;</div>
 <div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span> </div>
 <div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>            <span class="keywordflow">if</span> (source is <span class="keyword">null</span>)</div>
@@ -395,16 +395,16 @@ $(function(){initNavTree('SceneDefinitionValidator_8cs_source.html','',''); });
 <div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>                <span class="keywordflow">continue</span>;</div>
 <div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>            }</div>
 <div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span> </div>
-<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>            <span class="keywordflow">if</span> (<span class="keywordtype">string</span>.IsNullOrWhiteSpace(source.TemplateKey))</div>
+<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>            <span class="keywordflow">if</span> (<span class="keywordtype">string</span>.IsNullOrWhiteSpace(<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.TemplateKey))</div>
 <div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>                errors.Add($<span class="stringliteral">&quot;{label}: sprite key is empty.&quot;</span>);</div>
-<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (!keys.Add(source.TemplateKey))</div>
+<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span>            <span class="keywordflow">else</span> <span class="keywordflow">if</span> (!keys.Add(<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.TemplateKey))</div>
 <div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>                errors.Add($<span class="stringliteral">&quot;{label}: duplicate source for sprite &#39;{source.TemplateKey}&#39;.&quot;</span>);</div>
 <div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span> </div>
 <div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span>            errors.AddRange(AuthoringSourceValidation.LocationErrors(</div>
-<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>                (<span class="keywordtype">int</span>)source.Kind,</div>
-<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>                source.GsprPath,</div>
-<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>                source.AssetsFilePath,</div>
-<div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span>                source.AssetEntryName,</div>
+<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>                (<span class="keywordtype">int</span>)<a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.Kind,</div>
+<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.GsprPath,</div>
+<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.AssetsFilePath,</div>
+<div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span>                <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.AssetEntryName,</div>
 <div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span>                label,</div>
 <div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span>                <span class="stringliteral">&quot;GSPR&quot;</span>));</div>
 <div class="line"><a id="l00324" name="l00324"></a><span class="lineno">  324</span>        }</div>
@@ -414,6 +414,7 @@ $(function(){initNavTree('SceneDefinitionValidator_8cs_source.html','',''); });
 <div class="ttc" id="anamespaceGondwana_1_1Physics_1_1Collisions_html"><div class="ttname"><a href="namespaceGondwana_1_1Physics_1_1Collisions.html">Gondwana.Physics.Collisions</a></div><div class="ttdef"><b>Definition</b> <a href="Aabb_8cs_source.html#l00003">Aabb.cs:3</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1Scenes_1_1GSCN_html"><div class="ttname"><a href="namespaceGondwana_1_1Scenes_1_1GSCN.html">Gondwana.Scenes.GSCN</a></div><div class="ttdef"><b>Definition</b> <a href="SceneAnimationSourceDefinition_8cs_source.html#l00005">SceneAnimationSourceDefinition.cs:5</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1Serialization_html"><div class="ttname"><a href="namespaceGondwana_1_1Serialization.html">Gondwana.Serialization</a></div><div class="ttdef"><b>Definition</b> <a href="AuthoringSourceValidation_8cs_source.html#l00001">AuthoringSourceValidation.cs:1</a></div></div>
+<div class="ttc" id="anamespacerecord__filter_html_a7836951d48912698db07617c14302c88"><div class="ttname"><a href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">record_filter.source</a></div><div class="ttdeci">source</div><div class="ttdef"><b>Definition</b> <a href="record__filter_8py_source.html#l00023">record_filter.py:23</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

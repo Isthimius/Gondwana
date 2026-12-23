@@ -6,6 +6,7 @@ var namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR =
     [ "SpriteDefinitionDocument", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionDocument.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionDocument" ],
     [ "SpriteDefinitionSerializer", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSerializer.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSerializer" ],
     [ "SpriteDefinitionSource", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteDefinitionSource" ],
+    [ "SpriteFrameDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteFrameDefinition" ],
     [ "SpriteTilesheetSourceDefinition", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition.html", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteTilesheetSourceDefinition" ],
     [ "SpriteAnimationSourceKind", "namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#afeeff649dd057a0e84f3b5ed37c6a893", [
       [ "LooseDefinitionFile", "namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#afeeff649dd057a0e84f3b5ed37c6a893a1b6a597f499a174695074341ea7a2cf6", null ],

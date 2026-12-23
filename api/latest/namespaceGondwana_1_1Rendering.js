@@ -3,6 +3,7 @@ var namespaceGondwana_1_1Rendering =
     [ "Backbuffers", "namespaceGondwana_1_1Rendering_1_1Backbuffers.html", "namespaceGondwana_1_1Rendering_1_1Backbuffers" ],
     [ "Text", "namespaceGondwana_1_1Rendering_1_1Text.html", "namespaceGondwana_1_1Rendering_1_1Text" ],
     [ "Views", "namespaceGondwana_1_1Rendering_1_1Views.html", "namespaceGondwana_1_1Rendering_1_1Views" ],
+    [ "PresentationTransform", "structGondwana_1_1Rendering_1_1PresentationTransform.html", "structGondwana_1_1Rendering_1_1PresentationTransform" ],
     [ "RenderSurfaceAdapterBase", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterBase.html", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterBase" ],
     [ "RenderSurfaceAdapterResizedEventArgs", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterResizedEventArgs.html", "classGondwana_1_1Rendering_1_1RenderSurfaceAdapterResizedEventArgs" ],
     [ "RenderSurfaceHost< TBackbuffer >", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html", "classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g" ],
@@ -15,6 +16,5 @@ var namespaceGondwana_1_1Rendering =
     ] ],
     [ "GpuLayerRenderDiagnostics", "namespaceGondwana_1_1Rendering.html#a824244c578dc502790602911ac8f66a7", null ],
     [ "GpuRenderFrameDiagnostics", "namespaceGondwana_1_1Rendering.html#ad12dec9881fd25abac1fc0dee54ddfd7", null ],
-    [ "GpuRenderSynchronizationDiagnostics", "namespaceGondwana_1_1Rendering.html#a399e1f9257dd0c3ffd1092e800ddaa50", null ],
-    [ "PresentationTransform", "namespaceGondwana_1_1Rendering.html#a8e514e72a9b64a75895ab92f36ccb2ec", null ]
+    [ "GpuRenderSynchronizationDiagnostics", "namespaceGondwana_1_1Rendering.html#a399e1f9257dd0c3ffd1092e800ddaa50", null ]
 ];

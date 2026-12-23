@@ -112,15 +112,15 @@ Inheritance diagram for Gondwana.Diagnostics.RuntimeProfiler:</div>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:adb3f31a968ad9c5b09e65efdff0d70d5" id="r_adb3f31a968ad9c5b09e65efdff0d70d5"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adb3f31a968ad9c5b09e65efdff0d70d5">RuntimeProfiler</a> ()</td></tr>
 <tr class="memdesc:adb3f31a968ad9c5b09e65efdff0d70d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates an independent collector using the monotonic Stopwatch clock.  <br /></td></tr>
-<tr class="memitem:a61a46f253c111bcded6a390f71e53991" id="r_a61a46f253c111bcded6a390f71e53991"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a61a46f253c111bcded6a390f71e53991">Configure</a> (<a class="el" href="namespaceGondwana_1_1Diagnostics.html#a880f8ec79034d8728041fcabfc694115">TelemetryOptions</a> options)</td></tr>
+<tr class="memitem:a61a46f253c111bcded6a390f71e53991" id="r_a61a46f253c111bcded6a390f71e53991"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a61a46f253c111bcded6a390f71e53991">Configure</a> (<a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetryOptions.html">TelemetryOptions</a> options)</td></tr>
 <tr class="memdesc:a61a46f253c111bcded6a390f71e53991"><td class="mdescLeft">&#160;</td><td class="mdescRight">Changes shared settings while inactive, clearing previous measurements.  <br /></td></tr>
 <tr class="memitem:a96c03dc273e30bb7af3fb73e3f247f21" id="r_a96c03dc273e30bb7af3fb73e3f247f21"><td class="memItemLeft" align="right" valign="top">IDisposable&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a96c03dc273e30bb7af3fb73e3f247f21">Start</a> ()</td></tr>
 <tr class="memdesc:a96c03dc273e30bb7af3fb73e3f247f21"><td class="mdescLeft">&#160;</td><td class="mdescRight">Starts or joins collection. Disposing the last request stops collection.  <br /></td></tr>
 <tr class="memitem:a4908744be719287321e023cabb1fde07" id="r_a4908744be719287321e023cabb1fde07"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySource.html">TelemetrySource</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4908744be719287321e023cabb1fde07">RegisterSource</a> (string name, string backend)</td></tr>
 <tr class="memdesc:a4908744be719287321e023cabb1fde07"><td class="mdescLeft">&#160;</td><td class="mdescRight">Registers an explicitly named source without retaining any runtime object.  <br /></td></tr>
-<tr class="memitem:a1d68c59ac5cf5faa28e532cda468d437" id="r_a1d68c59ac5cf5faa28e532cda468d437"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceGondwana_1_1Diagnostics.html#ad2ae015d6fb3d3499d3b597af3a4a96d">TelemetrySnapshot</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1d68c59ac5cf5faa28e532cda468d437">GetLatestSnapshot</a> ()</td></tr>
+<tr class="memitem:a1d68c59ac5cf5faa28e532cda468d437" id="r_a1d68c59ac5cf5faa28e532cda468d437"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySnapshot.html">TelemetrySnapshot</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1d68c59ac5cf5faa28e532cda468d437">GetLatestSnapshot</a> ()</td></tr>
 <tr class="memdesc:a1d68c59ac5cf5faa28e532cda468d437"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the latest completed bucket, or null before one completes.  <br /></td></tr>
-<tr class="memitem:a48490d880f9dbdf4197a7aeddbeabbac" id="r_a48490d880f9dbdf4197a7aeddbeabbac"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="namespaceGondwana_1_1Diagnostics.html#ad2ae015d6fb3d3499d3b597af3a4a96d">TelemetrySnapshot</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a48490d880f9dbdf4197a7aeddbeabbac">GetHistory</a> ()</td></tr>
+<tr class="memitem:a48490d880f9dbdf4197a7aeddbeabbac" id="r_a48490d880f9dbdf4197a7aeddbeabbac"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySnapshot.html">TelemetrySnapshot</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a48490d880f9dbdf4197a7aeddbeabbac">GetHistory</a> ()</td></tr>
 <tr class="memdesc:a48490d880f9dbdf4197a7aeddbeabbac"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns bounded completed buckets in chronological order without consuming them.  <br /></td></tr>
 <tr class="memitem:a437da3b700a346275a2fe1dac2ad1745" id="r_a437da3b700a346275a2fe1dac2ad1745"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a437da3b700a346275a2fe1dac2ad1745">Reset</a> ()</td></tr>
 <tr class="memdesc:a437da3b700a346275a2fe1dac2ad1745"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clears telemetry history and rebases observations without changing renderer counters or leases.  <br /></td></tr>
@@ -131,7 +131,7 @@ Public Member Functions</h2></td></tr>
 Properties</h2></td></tr>
 <tr class="memitem:a222e42145fe66fad5cd5165b02846cf2" id="r_a222e42145fe66fad5cd5165b02846cf2"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a222e42145fe66fad5cd5165b02846cf2">IsCollecting</a><code> [get]</code></td></tr>
 <tr class="memdesc:a222e42145fe66fad5cd5165b02846cf2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether any collection request is active; safe on producer threads.  <br /></td></tr>
-<tr class="memitem:a8eb9a92a109003e037a7a59a77561610" id="r_a8eb9a92a109003e037a7a59a77561610"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceGondwana_1_1Diagnostics.html#a880f8ec79034d8728041fcabfc694115">TelemetryOptions</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8eb9a92a109003e037a7a59a77561610">Options</a><code> [get]</code></td></tr>
+<tr class="memitem:a8eb9a92a109003e037a7a59a77561610" id="r_a8eb9a92a109003e037a7a59a77561610"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetryOptions.html">TelemetryOptions</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8eb9a92a109003e037a7a59a77561610">Options</a><code> [get]</code></td></tr>
 <tr class="memdesc:a8eb9a92a109003e037a7a59a77561610"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current immutable settings.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
@@ -171,7 +171,7 @@ Properties</h2></td></tr>
         <tr>
           <td class="memname">void Gondwana.Diagnostics.RuntimeProfiler.Configure </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="namespaceGondwana_1_1Diagnostics.html#a880f8ec79034d8728041fcabfc694115">TelemetryOptions</a></td>          <td class="paramname"><span class="paramname"><em>options</em></span></td><td>)</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetryOptions.html">TelemetryOptions</a></td>          <td class="paramname"><span class="paramname"><em>options</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -217,7 +217,7 @@ Properties</h2></td></tr>
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">IReadOnlyList&lt; <a class="el" href="namespaceGondwana_1_1Diagnostics.html#ad2ae015d6fb3d3499d3b597af3a4a96d">TelemetrySnapshot</a> &gt; Gondwana.Diagnostics.RuntimeProfiler.GetHistory </td>
+          <td class="memname">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySnapshot.html">TelemetrySnapshot</a> &gt; Gondwana.Diagnostics.RuntimeProfiler.GetHistory </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
@@ -239,7 +239,7 @@ Properties</h2></td></tr>
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="namespaceGondwana_1_1Diagnostics.html#ad2ae015d6fb3d3499d3b597af3a4a96d">TelemetrySnapshot</a>? Gondwana.Diagnostics.RuntimeProfiler.GetLatestSnapshot </td>
+          <td class="memname"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySnapshot.html">TelemetrySnapshot</a>? Gondwana.Diagnostics.RuntimeProfiler.GetLatestSnapshot </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
@@ -367,7 +367,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="namespaceGondwana_1_1Diagnostics.html#a880f8ec79034d8728041fcabfc694115">TelemetryOptions</a> Gondwana.Diagnostics.RuntimeProfiler.Options</td>
+          <td class="memname"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetryOptions.html">TelemetryOptions</a> Gondwana.Diagnostics.RuntimeProfiler.Options</td>
         </tr>
       </table>
   </td>

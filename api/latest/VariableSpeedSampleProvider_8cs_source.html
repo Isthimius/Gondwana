@@ -118,8 +118,8 @@ $(function(){initNavTree('VariableSpeedSampleProvider_8cs_source.html','',''); }
 <div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span></div>
 <div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    <span class="keyword">public</span> VariableSpeedSampleProvider(ISampleProvider source)</div>
 <div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    {</div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>        _source = source ?? <span class="keywordflow">throw</span> <span class="keyword">new</span> ArgumentNullException(nameof(source));</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>        _channels = source.WaveFormat.Channels;</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>        _source = <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a> ?? <span class="keywordflow">throw</span> <span class="keyword">new</span> ArgumentNullException(nameof(source));</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>        _channels = <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>.WaveFormat.Channels;</div>
 <div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span> </div>
 <div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>        <span class="keywordflow">if</span> (_channels &lt;= 0)</div>
 <div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>            <span class="keywordflow">throw</span> <span class="keyword">new</span> ArgumentException(<span class="stringliteral">&quot;Source must expose at least one audio channel.&quot;</span>, nameof(source));</div>
@@ -232,6 +232,7 @@ $(function(){initNavTree('VariableSpeedSampleProvider_8cs_source.html','',''); }
 <div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>    }</div>
 <div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>}</div>
 <div class="ttc" id="anamespaceGondwana_1_1Audio_1_1NAudio_html"><div class="ttname"><a href="namespaceGondwana_1_1Audio_1_1NAudio.html">Gondwana.Audio.NAudio</a></div><div class="ttdef"><b>Definition</b> <a href="NAudioAudioBackend_8cs_source.html#l00001">NAudioAudioBackend.cs:1</a></div></div>
+<div class="ttc" id="anamespacerecord__filter_html_a7836951d48912698db07617c14302c88"><div class="ttname"><a href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">record_filter.source</a></div><div class="ttdeci">source</div><div class="ttdef"><b>Definition</b> <a href="record__filter_8py_source.html#l00023">record_filter.py:23</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

@@ -145,7 +145,7 @@ $(function(){initNavTree('NAudioPlaybackHandle_8cs_source.html','',''); });
 <div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>            AudioResource.MinimumPlaybackSpeed,</div>
 <div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>            AudioResource.MaximumPlaybackSpeed);</div>
 <div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span> </div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>        var source = _waveStream.ToSampleProvider();</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>        var <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a> = _waveStream.ToSampleProvider();</div>
 <div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span> </div>
 <div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        _speedProvider = <span class="keyword">new</span> VariableSpeedSampleProvider(source)</div>
 <div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        {</div>
@@ -342,7 +342,7 @@ $(function(){initNavTree('NAudioPlaybackHandle_8cs_source.html','',''); });
 <div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span> </div>
 <div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>    <span class="keyword">private</span> ISampleProvider BuildAudioGraph(ISampleProvider source)</div>
 <div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>    {</div>
-<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>        ISampleProvider current = source;</div>
+<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>        ISampleProvider current = <a class="code hl_variable" href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">source</a>;</div>
 <div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>        var channels = current.WaveFormat.Channels;</div>
 <div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span> </div>
 <div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>        <span class="keywordflow">switch</span> (channels)</div>
@@ -482,6 +482,7 @@ $(function(){initNavTree('NAudioPlaybackHandle_8cs_source.html','',''); });
 <div class="ttc" id="ainterfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle_html_afd78664e414d8a2c2725e8f0b6d7729b"><div class="ttname"><a href="interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#afd78664e414d8a2c2725e8f0b6d7729b">Gondwana.Audio.IAudioPlaybackHandle.Stop</a></div><div class="ttdeci">void Stop()</div><div class="ttdoc">Stop playback and reset the current position to the start.</div></div>
 <div class="ttc" id="anamespaceGondwana_1_1Audio_1_1NAudio_html"><div class="ttname"><a href="namespaceGondwana_1_1Audio_1_1NAudio.html">Gondwana.Audio.NAudio</a></div><div class="ttdef"><b>Definition</b> <a href="NAudioAudioBackend_8cs_source.html#l00001">NAudioAudioBackend.cs:1</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1Audio_html_a973077d5a560e4e7b680cb56380053b9"><div class="ttname"><a href="namespaceGondwana_1_1Audio.html#a973077d5a560e4e7b680cb56380053b9">Gondwana.Audio.AudioPlaybackState</a></div><div class="ttdeci">AudioPlaybackState</div><div class="ttdoc">Describes the current playback state of an audio resource without exposing backend-specific playback ...</div><div class="ttdef"><b>Definition</b> <a href="AudioPlaybackState_8cs_source.html#l00007">AudioPlaybackState.cs:8</a></div></div>
+<div class="ttc" id="anamespacerecord__filter_html_a7836951d48912698db07617c14302c88"><div class="ttname"><a href="namespacerecord__filter.html#a7836951d48912698db07617c14302c88">record_filter.source</a></div><div class="ttdeci">source</div><div class="ttdef"><b>Definition</b> <a href="record__filter_8py_source.html#l00023">record_filter.py:23</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

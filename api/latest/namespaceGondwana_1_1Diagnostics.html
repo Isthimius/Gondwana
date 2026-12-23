@@ -105,8 +105,14 @@ Classes</h2></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Neutral fixed render measurement definitions shared by runtime and platform adapters. <br /></td></tr>
 <tr class="memitem:RuntimeProfiler" id="r_RuntimeProfiler"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Diagnostics_1_1RuntimeProfiler.html">RuntimeProfiler</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opt-in, bounded runtime measurements independent of legacy CPS notifications.  <a href="classGondwana_1_1Diagnostics_1_1RuntimeProfiler.html#details">More...</a><br /></td></tr>
+<tr class="memitem:TelemetryOptions" id="r_TelemetryOptions"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetryOptions.html">TelemetryOptions</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Validated shared settings; configure only when collection is inactive.  <a href="classGondwana_1_1Diagnostics_1_1TelemetryOptions.html#details">More...</a><br /></td></tr>
+<tr class="memitem:TelemetrySnapshot" id="r_TelemetrySnapshot"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySnapshot.html">TelemetrySnapshot</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Detached completed window. Sources can be observed asynchronously within its interval.  <a href="classGondwana_1_1Diagnostics_1_1TelemetrySnapshot.html#details">More...</a><br /></td></tr>
 <tr class="memitem:TelemetrySource" id="r_TelemetrySource"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySource.html">TelemetrySource</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bounded extension source. Define measurements once, capture a generation before work, then record it.  <a href="classGondwana_1_1Diagnostics_1_1TelemetrySource.html#details">More...</a><br /></td></tr>
+<tr class="memitem:TelemetrySummary" id="r_TelemetrySummary"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySummary.html">TelemetrySummary</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Detached statistics for observations in one window; durations use milliseconds.  <a href="classGondwana_1_1Diagnostics_1_1TelemetrySummary.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
@@ -124,11 +130,7 @@ Enumerations</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:a0277e2ad965814b598c9ff1915767fb0" id="r_a0277e2ad965814b598c9ff1915767fb0"><td class="memItemLeft" align="right" valign="top">record&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0277e2ad965814b598c9ff1915767fb0">TelemetrySummary</a> (<a class="el" href="#a70f842f6f4201fc8955dc4f57fefe91a">TelemetryAvailability</a> Availability, long Count, double Sum, double? Minimum, double? Maximum, double? Last)</td></tr>
-<tr class="memdesc:a0277e2ad965814b598c9ff1915767fb0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Detached statistics for observations in one window; durations use milliseconds.  <br /></td></tr>
-<tr class="memitem:ad2ae015d6fb3d3499d3b597af3a4a96d" id="r_ad2ae015d6fb3d3499d3b597af3a4a96d"><td class="memItemLeft" align="right" valign="top">record&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad2ae015d6fb3d3499d3b597af3a4a96d">TelemetrySnapshot</a> (long Generation, double StartedSeconds, double EndedSeconds, IReadOnlyList&lt; <a class="el" href="#a08382dbcc1a1f573c74b3b2bbe3eceba">TelemetrySourceSnapshot</a> &gt; Sources, bool Truncated)</td></tr>
-<tr class="memdesc:ad2ae015d6fb3d3499d3b597af3a4a96d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Detached completed window. Sources can be observed asynchronously within its interval.  <br /></td></tr>
-<tr class="memitem:a08382dbcc1a1f573c74b3b2bbe3eceba" id="r_a08382dbcc1a1f573c74b3b2bbe3eceba"><td class="memItemLeft" align="right" valign="top">record&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a08382dbcc1a1f573c74b3b2bbe3eceba">TelemetrySourceSnapshot</a> (long Id, string Name, string Backend, IReadOnlyDictionary&lt; string, <a class="el" href="#a0277e2ad965814b598c9ff1915767fb0">TelemetrySummary</a> &gt; Metrics)</td></tr>
+<tr class="memitem:a08382dbcc1a1f573c74b3b2bbe3eceba" id="r_a08382dbcc1a1f573c74b3b2bbe3eceba"><td class="memItemLeft" align="right" valign="top">record&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a08382dbcc1a1f573c74b3b2bbe3eceba">TelemetrySourceSnapshot</a> (long Id, string Name, string Backend, IReadOnlyDictionary&lt; string, <a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySummary.html">TelemetrySummary</a> &gt; Metrics)</td></tr>
 <tr class="memdesc:a08382dbcc1a1f573c74b3b2bbe3eceba"><td class="mdescLeft">&#160;</td><td class="mdescRight">Detached source identity, backend label, and measurements. No runtime objects are retained.  <br /></td></tr>
 </table>
 <a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Enumeration Type Documentation</h2>
@@ -187,65 +189,6 @@ Functions</h2></td></tr>
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
-<a id="ad2ae015d6fb3d3499d3b597af3a4a96d" name="ad2ae015d6fb3d3499d3b597af3a4a96d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad2ae015d6fb3d3499d3b597af3a4a96d">&#9670;&#160;</a></span>TelemetrySnapshot()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">record Gondwana.Diagnostics.TelemetrySnapshot </td>
-          <td>(</td>
-          <td class="paramtype">long</td>          <td class="paramname"><span class="paramname"><em>Generation</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>StartedSeconds</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>EndedSeconds</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">IReadOnlyList&lt; <a class="el" href="#a08382dbcc1a1f573c74b3b2bbe3eceba">TelemetrySourceSnapshot</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>Sources</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>Truncated</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel sealed">sealed</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Detached completed window. Sources can be observed asynchronously within its interval. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">Generation</td><td>Reset/start generation; samples from earlier generations are rejected.</td></tr>
-    <tr><td class="paramname">StartedSeconds</td><td>Monotonic start time in seconds on the collector clock.</td></tr>
-    <tr><td class="paramname">EndedSeconds</td><td>Monotonic end time in seconds on the collector clock.</td></tr>
-    <tr><td class="paramname">Sources</td><td>Read-only detached source measurements.</td></tr>
-    <tr><td class="paramname">Truncated</td><td>Some source or metric detail exceeded configured limits.</td></tr>
-  </table>
-  </dd>
-</dl>
-<p>Actual observed wall-clock duration, excluding stopped gaps.</p>
-
-<p class="definition">Definition at line <a class="el" href="TelemetrySummary_8cs_source.html#l00180">180</a> of file <a class="el" href="TelemetrySummary_8cs_source.html">TelemetrySummary.cs</a>.</p>
-
-</div>
-</div>
 <a id="a08382dbcc1a1f573c74b3b2bbe3eceba" name="a08382dbcc1a1f573c74b3b2bbe3eceba"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a08382dbcc1a1f573c74b3b2bbe3eceba">&#9670;&#160;</a></span>TelemetrySourceSnapshot()</h2>
 
@@ -273,7 +216,7 @@ Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">IReadOnlyDictionary&lt; string, <a class="el" href="#a0277e2ad965814b598c9ff1915767fb0">TelemetrySummary</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>Metrics</em></span>&#160;)</td>
+          <td class="paramtype">IReadOnlyDictionary&lt; string, <a class="el" href="classGondwana_1_1Diagnostics_1_1TelemetrySummary.html">TelemetrySummary</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>Metrics</em></span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -293,81 +236,6 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-
-</div>
-</div>
-<a id="a0277e2ad965814b598c9ff1915767fb0" name="a0277e2ad965814b598c9ff1915767fb0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0277e2ad965814b598c9ff1915767fb0">&#9670;&#160;</a></span>TelemetrySummary()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">record Gondwana.Diagnostics.TelemetrySummary </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="#a70f842f6f4201fc8955dc4f57fefe91a">TelemetryAvailability</a></td>          <td class="paramname"><span class="paramname"><em>Availability</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">long</td>          <td class="paramname"><span class="paramname"><em>Count</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>Sum</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double?</td>          <td class="paramname"><span class="paramname"><em>Minimum</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double?</td>          <td class="paramname"><span class="paramname"><em>Maximum</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double?</td>          <td class="paramname"><span class="paramname"><em>Last</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel sealed">sealed</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Detached statistics for observations in one window; durations use milliseconds. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">Availability</td><td>Support and sampling state.</td></tr>
-    <tr><td class="paramname">Count</td><td>Number of observations, not engine cycles unless measuring cycles.</td></tr>
-    <tr><td class="paramname">Sum</td><td>Sum in the measurement's units.</td></tr>
-    <tr><td class="paramname">Minimum</td><td>Smallest observation, or null without samples.</td></tr>
-    <tr><td class="paramname">Maximum</td><td>Largest observation, or null without samples.</td></tr>
-    <tr><td class="paramname">Last</td><td>Most recent observation, or null without samples.</td></tr>
-  </table>
-  </dd>
-</dl>
-<p>Whether the observations are work samples, gauges, or cumulative counters.</p>
-<p>Change since the previous window's final observation; null before a baseline is established.</p>
-<p>Monotonic observation timestamp in seconds, or null without observations.</p>
-<p>Sample-weighted arithmetic mean, or null without samples.</p>
-<p>Combines compatible summaries using actual sample counts. </p><dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">summaries</td><td>Summaries for the same measurement, in chronological order.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>A detached aggregate; the last observation follows input order.</dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="TelemetrySummary_8cs_source.html#l00039">39</a> of file <a class="el" href="TelemetrySummary_8cs_source.html">TelemetrySummary.cs</a>.</p>
 
 </div>
 </div>
