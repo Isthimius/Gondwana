@@ -53,6 +53,65 @@ class ReportsTests(unittest.TestCase):
             doxy.write_text('warning: first\n continuation\nwarning: second\n')
             self.assertEqual(doxygen_warnings(doxy), 2)
 
+    def test_warning_breakdown_matches_build_summary_and_dashboard(self):
+        # Reproduce the 435-line summary in #710 with the ordinary codes grouped.
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'warnings.log'
+            log.write_text('a.cs(1): warning CS8602: private detail\n' * 425 +
+                           'CSC : warning EnableGenerateDocumentationFile: enable IDE0005\n' * 2 +
+                           'b.cs(2): warning xUnit1031: private detail\n' * 4 +
+                           'c.cs(3): warning GOND0001: private detail\n' * 4,
+                           encoding='utf-8-sig')
+            report = msbuild_warnings(log)
+        expected = {'CS8602': 425, 'EnableGenerateDocumentationFile': 2,
+                    'xUnit1031': 4, 'GOND0001': 4}
+        self.assertEqual(report, {'count': 435, 'codes': expected})
+
+        class Api:
+            def annotations(self, check):
+                rows = [{'annotation_level': 'notice', 'message': notice(msbuild=report)}]
+                rows.extend({'annotation_level': 'warning', 'message': f'warning {code}: private detail'}
+                            for code in expected)
+                return rows, True
+
+        details = summarize_job(Api(), {'id': 20, 'attempt': 2}, job())
+        self.assertEqual(details['msbuild'], report)
+        self.assertEqual(details['warning_codes'], dict.fromkeys(expected, 1))
+        self.assertNotIn('private', json.dumps(details))
+
+    def test_annotation_codes_are_taken_from_the_diagnostic_not_the_message(self):
+        class Api:
+            def annotations(self, check):
+                messages = [
+                    'warning PRIVATE0001: This diagnostic is related to CS8602.',
+                    'warning: see CS8602: example',
+                    'warning : CS8602: example',
+                    'PRIVATE0001: see CS8602',
+                    'PRIVATE0001: see warning CS8602: explanation',
+                    r'C:\src\tool.cs(8): warning CS0168: see CS8602',
+                    'See CS8602 for details',
+                    'path.cs(3,2): warning xUnit1031: see CS8602',
+                    'GOND0001: see CS8602',
+                    'CSC : warning EnableGenerateDocumentationFile: enable IDE0005',
+                ]
+                return [{'annotation_level': 'warning', 'message': message} for message in messages], True
+
+        details = summarize_job(Api(), {'id': 20, 'attempt': 2}, job())
+        self.assertEqual(details['warning_annotations'], 10)
+        self.assertEqual(details['warning_codes'], {
+            'xUnit1031': 1, 'GOND0001': 1, 'EnableGenerateDocumentationFile': 1, 'CS0168': 1})
+
+    def test_unapproved_diagnostics_contribute_only_to_total(self):
+        unknown = ['EnableGenerateDocumentationFileSecret', 'xUnit10310', 'GOND0002', 'PRIVATE']
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'warnings.log'
+            log.write_text(''.join(f'warning {code}: private detail\n' for code in unknown))
+            self.assertEqual(msbuild_warnings(log), {'count': len(unknown), 'codes': {}})
+        for code in unknown:
+            with self.subTest(code=code):
+                message = notice(msbuild={'count': 1, 'codes': {code: 1}})
+                self.assertIsNone(parse_report(message, {'id': 20, 'attempt': 2}, job()))
+
     def test_trx_skips_with_incorrect_vstest_summary_counters(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

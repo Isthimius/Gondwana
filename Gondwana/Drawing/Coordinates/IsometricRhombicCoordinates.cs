@@ -146,7 +146,7 @@ internal sealed class IsometricRhombicCoordinates : ISceneLayerCoordinates
     /// <param name="gp">The source scene layer tile.</param>
     /// <param name="dir">The cardinal direction to get the adjacent tile.</param>
     /// <returns>The adjacent <see cref="SceneLayerTile"/>, or null if no tile exists in that direction.</returns>
-    public SceneLayerTile GetAdjacentSceneLayerTile(SceneLayerTile gp, CardinalDirections dir)
+    public SceneLayerTile? GetAdjacentSceneLayerTile(SceneLayerTile gp, CardinalDirections dir)
     {
         var m = gp.SceneLayer;
         int x = gp.GridCoordinatesAbs.X;

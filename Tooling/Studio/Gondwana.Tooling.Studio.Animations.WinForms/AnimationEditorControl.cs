@@ -1315,7 +1315,7 @@ public sealed partial class AnimationEditorControl : UserControl, IEditorStatusS
         if (!_syncingSourceTreeSelection)
             ClearAnimationFrameSelection();
 
-        ShowSourceRegion(e.Node.Tag as RegionTag);
+        ShowSourceRegion(e.Node?.Tag as RegionTag);
     }
 
     private FramePreview? ResolveFramePreview(AnimationFrameDefinition frame) =>

@@ -26,10 +26,10 @@ public class Game : IDisposable
     /// </summary>
     public WinFormGpuRenderSurfaceControl RenderSurface { get; private set; }
 
-    /// <summary>
-    /// Gets the scene.
-    /// </summary>
-    public Scene Scene { get; private set; }
+    private Scene? _scene;
+
+    /// <summary>Gets the initialized game scene.</summary>
+    public Scene Scene => _scene ?? throw new InvalidOperationException("Initialize the game before accessing its scene.");
 
     /// <summary>
     /// Initializes a new instance of the <c>Game</c> class.
@@ -37,7 +37,7 @@ public class Game : IDisposable
     /// <param name="renderSurface">The render surface.</param>
     public Game(WinFormGpuRenderSurfaceControl renderSurface)
     {
-        RenderSurface = renderSurface;
+        RenderSurface = renderSurface ?? throw new ArgumentNullException(nameof(renderSurface));
     }
 
     /// <summary>
@@ -59,10 +59,11 @@ public class Game : IDisposable
         LoadAnimationCycles();
 
         // create initial scene here and bind to render surface
-        Scene = CreateInitialScene();
+        _scene = CreateInitialScene();
+        var layer = Scene[0] ?? throw new InvalidOperationException("The initial scene requires a primary layer.");
         RenderSurface.Host.Bind(Scene, false);
 
-        RenderSurface.Host.Backbuffer!.FogPaint.Color = new SKColor(
+        RenderSurface.Host.Backbuffer.FogPaint.Color = new SKColor(
             220,
             230,
             255,
@@ -81,13 +82,13 @@ public class Game : IDisposable
         RenderSurface.Host.ViewManager.Views[1].Camera.SnapTo(new PointF(100, 100));
         RenderSurface.Host.RedrawDirtyRectangleOnly = true;
 
-        RenderSurface.Host.Scene[0].OriginPx = new Point(-100, -100);
+        layer.OriginPx = new Point(-100, -100);
 
-        InitSprites();
-        InitDirectDrawings();
+        var rooster = InitSprites(layer);
+        InitDirectDrawings(layer, rooster);
 
         RenderSurface.Host.ViewManager.Views[0].Camera
-            .FollowCentered(SpriteManager.Instance.GetSpriteByID("rooster_1")!);
+            .FollowCentered(rooster);
 
         // configure input handling here
         ConfigureKeyboardInput();
@@ -95,7 +96,8 @@ public class Game : IDisposable
         ConfigureGamepadInput();
 
         // start the engine main loop
-        Engine.Instance.Start(SynchronizationContext.Current!);
+        Engine.Instance.Start(SynchronizationContext.Current
+            ?? throw new InvalidOperationException("Start CoordinateTest on the WinForms UI thread."));
     }
 
     #region load and init game content
@@ -136,16 +138,16 @@ public class Game : IDisposable
         // Implementation for loading animation cycles goes here
     }
 
-    private void InitSprites()
+    private static Sprite InitSprites(SceneLayer layer)
     {
         // Implementation for creating sprites goes here
-        var tilesheet = TilesheetRegistry.Instance.GetAll()["rooster"];
+        var tilesheet = TilesheetRegistry.Instance["rooster"];
 
-        var sprite1 = SpriteManager.Instance.CreateSprite(Scene[0], tilesheet[0, 0], "rooster_1");
+        var sprite1 = SpriteManager.Instance.CreateSprite(layer, tilesheet[0, 0], "rooster_1");
         sprite1.Visible = true;
         sprite1.CollisionsEnabled = true;
 
-        var sprite2 = SpriteManager.Instance.CreateSprite(Scene[0], tilesheet[0, 0], "rooster_2");
+        var sprite2 = SpriteManager.Instance.CreateSprite(layer, tilesheet[0, 0], "rooster_2");
         sprite2.Visible = true;
         sprite2.SetPosition(new Vector2(5, 0));
         sprite2.CollisionsEnabled = true;
@@ -159,7 +161,8 @@ public class Game : IDisposable
         sprite1.TileAnimator.CurrentCycle = new Cycle(frameSequence, 0.05f, "ani");
         sprite1.TileAnimator.StartAnimation();
 
-        sprite1.SceneLayer.ShowCollisionBoxes = true;
+        layer.ShowCollisionBoxes = true;
+        return sprite1;
     }
 
     private DirectRectangle? _directRectangle;
@@ -172,7 +175,7 @@ public class Game : IDisposable
 
     private TextBlock? _spriteNameTag;
 
-    private void InitDirectDrawings()
+    private void InitDirectDrawings(SceneLayer layer, Sprite rooster)
     {
         //Implementation for creating direct drawings goes here
 
@@ -222,7 +225,7 @@ public class Game : IDisposable
 
         _spriteNameTag = new TextBlock(
             RenderSurface.Host,
-            Scene[0],
+            layer,
             null,
             new Rectangle(
                 0,
@@ -233,7 +236,7 @@ public class Game : IDisposable
         _spriteNameTag.SetColors(Color.Blue, Color.White).SetText("Mister Rooster").ZOrder = 20;
 
         _spriteNameTag.Movement.FollowTileSoft(
-            SpriteManager.Instance.GetSpriteByID("rooster_1")!,
+            rooster,
             0.75f,
             0.1f,
             new Vector2(0, 0.75f));
@@ -278,12 +281,13 @@ public class Game : IDisposable
 
     private void InitializeParticles()
     {
-        // Cover the whole adapter in pixels
+        var adapter = RenderSurface.Host.RenderSurfaceAdapter
+            ?? throw new InvalidOperationException("The render surface needs an adapter before particle setup.");
         var bounds = new Rectangle(
             0,
             0,
-            RenderSurface.Host.RenderSurfaceAdapter!.Width,
-            RenderSurface.Host.RenderSurfaceAdapter!.Height);
+            adapter.Width,
+            adapter.Height);
 
         // Particle system registered like any other DirectDrawing
         _particleSurface = new ParticleSurface(
@@ -350,7 +354,7 @@ public class Game : IDisposable
 
     #endregion load and init game content
 
-    private Scene? CreateInitialScene()
+    private static Scene CreateInitialScene()
     {
         var scene = new Scene();
 
@@ -379,38 +383,24 @@ public class Game : IDisposable
         //sceneLayer2.WrapHorizontally = true;
         sceneLayer2.ShowGridLines = true;
 
-        var sourceTilesheet = TilesheetRegistry.Instance.GetAll()["tiles"];
-        sceneLayer1[0, 0].CurrentFrame = sourceTilesheet[4, 4];
-        sceneLayer1[1, 0].CurrentFrame = sourceTilesheet[4, 4];
-        sceneLayer1[2, 0].CurrentFrame = sourceTilesheet[4, 4];
-        sceneLayer1[0, 1].CurrentFrame = sourceTilesheet[4, 4];
-        sceneLayer1[1, 1].CurrentFrame = sourceTilesheet[4, 4];
-        sceneLayer1[2, 1].CurrentFrame = sourceTilesheet[4, 4];
-        sceneLayer1[0, 2].CurrentFrame = sourceTilesheet[4, 4];
-        sceneLayer1[1, 2].CurrentFrame = sourceTilesheet[4, 4];
-        sceneLayer1[2, 2].CurrentFrame = sourceTilesheet[4, 4];
+        var sourceTilesheet = TilesheetRegistry.Instance["tiles"];
 
-        sceneLayer2[0, 0].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[1, 0].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[2, 0].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[0, 1].CurrentFrame = sourceTilesheet[4, 3];
-        sceneLayer2[1, 1].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[2, 1].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[0, 2].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[1, 2].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[2, 2].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[10, 0].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[11, 0].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[12, 0].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[10, 1].CurrentFrame = sourceTilesheet[4, 3];
-        sceneLayer2[11, 1].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[12, 1].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[10, 2].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[11, 2].CurrentFrame = sourceTilesheet[3, 3];
-        sceneLayer2[12, 2].CurrentFrame = sourceTilesheet[3, 3];
+        for (int y = 0; y < 3; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                var frame = sourceTilesheet[x == 0 && y == 1 ? 4 : 3, 3];
+                RequiredTile(sceneLayer1, x, y).CurrentFrame = sourceTilesheet[4, 4];
+                RequiredTile(sceneLayer2, x, y).CurrentFrame = frame;
+                RequiredTile(sceneLayer2, x + 10, y).CurrentFrame = frame;
+            }
+        }
 
         return scene;
     }
+
+    private static SceneLayerTile RequiredTile(SceneLayer layer, int x, int y)
+        => layer[x, y] ?? throw new InvalidOperationException($"Missing initial tile at ({x}, {y}).");
 
     #region input configuration
 
@@ -434,7 +424,6 @@ public class Game : IDisposable
     {
         var camera = RenderSurface.Host.ViewManager.Views[0].Camera;
         var curPos = camera.PositionPx;
-        var sprite = SpriteManager.Instance.GetSpriteByID("rooster_1");
 
         // Parse the received key string into the Keys enum (case-insensitive)
         if (!Enum.TryParse<Keys>(args.KeyConfig.Key, ignoreCase: true, out var key))
@@ -447,16 +436,25 @@ public class Game : IDisposable
         {
             case Keys.W:
                 camera.PanToOverDuration(new PointF(curPos.X, curPos.Y - 100), 1.5f);
-                break;
+                return;
             case Keys.A:
                 camera.PanToOverDuration(new PointF(curPos.X - 100, curPos.Y), 1.5f);
-                break;
+                return;
             case Keys.S:
                 camera.PanToOverDuration(new PointF(curPos.X, curPos.Y + 100), 1.5f);
-                break;
+                return;
             case Keys.D:
                 camera.PanToOverDuration(new PointF(curPos.X + 100, curPos.Y), 1.5f);
-                break;
+                return;
+        }
+
+        var sprite = SpriteManager.Instance.GetSpriteByID("rooster_1");
+
+        if (sprite is null)
+            return;
+
+        switch (key)
+        {
             case Keys.Right:
                 if (args.KeyAction == Input.Keyboard.KeyAction.Released)
                     sprite.Movement.SetAcceleration(new Vector2(0, 0));
@@ -555,7 +553,8 @@ public class Game : IDisposable
 
         ScrollWheelZoom(args, view, layer);
 
-        if (args.ButtonStates[Input.Mouse.MouseButton.Left].JustPressed)
+        if (args.ButtonStates[Input.Mouse.MouseButton.Left].JustPressed &&
+            _clickEmitter is not null && _particleSurface is not null)
         {
             var pos = args.CurrentPosition;
             _clickEmitter.Position = new PointF(pos.X, pos.Y);

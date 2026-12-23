@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Gondwana.Drawing.Animation;
 
@@ -45,7 +46,7 @@ public sealed class AnimationManager
 
     // Canonical definitions are required by serializers and provenance. Playback callers use
     // GetCycle, which deliberately returns a clone instead.
-    internal bool TryGetRegisteredCycle(string key, out Cycle cycle) =>
+    internal bool TryGetRegisteredCycle(string key, [NotNullWhen(true)] out Cycle? cycle) =>
         _cycles.TryGetValue(key, out cycle);
 
     internal Dictionary<string, Cycle> GetRegisteredCyclesSnapshot() =>
@@ -97,7 +98,7 @@ public sealed class AnimationManager
     /// </summary>
     /// <param name="cycleKey">The unique identifier of the cycle to retrieve</param>
     /// <returns>A cloned <see cref="Cycle"/> instance if found; otherwise, null</returns>
-    public Cycle GetCycle(string cycleKey)
+    public Cycle? GetCycle(string cycleKey)
     {
         if (_cycles.TryGetValue(cycleKey, out var cycle))
             return (Cycle)cycle.Clone();

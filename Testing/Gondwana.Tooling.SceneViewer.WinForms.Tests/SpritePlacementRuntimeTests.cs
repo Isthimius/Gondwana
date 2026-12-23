@@ -59,8 +59,10 @@ public sealed partial class ViewerTests
         var actors = SpriteManager.Instance.AllSprites.ToDictionary(sprite => sprite.Nickname!);
         Assert.Equal("Idle", actors["inherited"].CurrentState);
         Assert.Equal("Moving", actors["placed"].CurrentState);
-        Assert.Equal("walk", actors["placed"].TileAnimator.CurrentCycle.CycleKey);
-        Assert.Equal(2, actors["placed"].TileAnimator.CurrentCycle.Sequence.FrameCount);
+        var cycle = actors["placed"].TileAnimator.CurrentCycle;
+        Assert.NotNull(cycle);
+        Assert.Equal("walk", cycle.CycleKey);
+        Assert.Equal(2, cycle.Sequence.FrameCount);
     }
 
     [Theory]
@@ -267,7 +269,7 @@ public sealed partial class ViewerTests
         using var scene = new ViewerSceneLoader().Load(ScenePath);
         var animator = Assert.Single(SpriteManager.Instance.AllSprites).TileAnimator;
         Assert.True(animator.IsCycling);
-        Assert.Equal("return", animator.CurrentCycle.CycleKey);
+        Assert.Equal("return", animator.CurrentCycle?.CycleKey);
         Assert.Contains(AnimationManager.Instance.GetCycles(), cycle => cycle.CycleKey == "walk");
     }
 }

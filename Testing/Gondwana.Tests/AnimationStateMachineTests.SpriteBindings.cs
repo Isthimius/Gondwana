@@ -103,7 +103,7 @@ public sealed partial class AnimationStateMachineTests
             var restored = manager.AllSprites.Where(sprite => sprite.SceneLayer.Scene == reopened).ToDictionary(sprite => sprite.Nickname!);
             Assert.Same(machine, restored["first"].StateMachine!.Definition);
             Assert.False(restored["first"].StateMachine!.IsTransitioning);
-            Assert.Equal("walk", restored["first"].TileAnimator.CurrentCycle.CycleKey);
+            Assert.Equal("walk", restored["first"].TileAnimator.CurrentCycle?.CycleKey);
             Assert.False(restored["second"].TileAnimator.IsCycling);
             Assert.Null(restored["local"].StateMachine);
             Assert.Equal("Down", restored["local"].CurrentState);

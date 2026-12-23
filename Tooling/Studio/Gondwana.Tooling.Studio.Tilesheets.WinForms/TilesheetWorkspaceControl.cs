@@ -114,7 +114,7 @@ public sealed class TilesheetWorkspaceControl : UserControl
 
         _tree.NodeMouseDoubleClick += (_, e) =>
         {
-            switch (e.Node.Tag)
+            switch (e.Node?.Tag)
             {
                 case string path when IsImage(path):
                     CreateFromLooseImageRequested?.Invoke(path);

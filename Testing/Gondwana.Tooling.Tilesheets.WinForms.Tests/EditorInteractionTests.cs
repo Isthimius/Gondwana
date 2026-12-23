@@ -466,11 +466,11 @@ public sealed partial class EditorInteractionTests
         var frame = Field<PropertyGrid>(editor.Editor, "_frameProperties");
 
         GridItem Category(PropertyGrid grid, string label) => Items(grid)
-            .Single(item => item.GridItemType == GridItemType.Category && item.Label.TrimStart() == label);
+            .Single(item => item.GridItemType == GridItemType.Category && Assert.IsType<string>(item.Label).TrimStart() == label);
 
         string[] Categories(PropertyGrid grid) => Items(grid)
             .Where(item => item.GridItemType == GridItemType.Category)
-            .Select(item => item.Label.TrimStart()).ToArray();
+            .Select(item => Assert.IsType<string>(item.Label).TrimStart()).ToArray();
 
         string[] Children(GridItem item) => item.GridItems.Cast<GridItem>()
             .Select(child => child.PropertyDescriptor?.Name).Where(name => name is not null).Select(name => name!)

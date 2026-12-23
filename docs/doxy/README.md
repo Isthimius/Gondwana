@@ -7,6 +7,7 @@ It is not the generated HTML documentation.
 | File | Purpose |
 | --- | --- |
 | `Gondwana_doxy` | Doxygen configuration template for the engine API |
+| `record_filter.py` | Doxygen input filter for C# records with member bodies |
 | `Gondwana.png` | Logo displayed in generated API documentation |
 | `api-versions.js` | Version selector and links between stable, historical, and development API pages |
 | `api-versions.css` | Styling for the version selector |
@@ -18,6 +19,13 @@ reads `Gondwana_doxy`, substitutes its `@PROJECT_VERSION@` placeholder,
 and supplies the input and output directories. It generates a Doxygen header
 with version navigation and copies the branding and selector assets into
 the resulting HTML documentation.
+
+Doxygen 1.14.0 can attach method parameters to a positional record or
+misread a record as a namespace property. For the four files listed in
+`FILTER_PATTERNS`, the filter presents these records as classes or structs
+with explicit constructors where applicable. Source listings still show
+the original C# and line numbers. When upgrading Doxygen, run the API
+documentation tests without the filter to check whether it is still needed.
 
 The [Docs workflow](../../.github/workflows/docs.yml) builds the development
 reference at `/api/latest/`. Release publishing creates versioned snapshots

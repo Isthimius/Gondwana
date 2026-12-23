@@ -34,7 +34,7 @@ public sealed class DirectShapeTests
             "ellipse" => new DirectEllipse(Color.Red, host, view, bounds).SetFillColor(Color.Red),
             "path" => new DirectPath(Color.Red, host, view, bounds,
                 "M 0 0 L 10 0 L 10 10 L 0 10 Z").SetFillColor(Color.Red),
-            _ => throw new ArgumentException(nameof(shape))
+            _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "Unknown shape.")
         };
 
         for (int i = 0; i < 2; i++)

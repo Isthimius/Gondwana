@@ -213,7 +213,7 @@ internal sealed class HexAxialFlatTopCoordinates : ISceneLayerCoordinates
     /// <param name="gp">The source tile.</param>
     /// <param name="dir">The cardinal direction to search.</param>
     /// <returns>The adjacent tile in the specified direction, or null if none exists or direction is invalid.</returns>
-    public SceneLayerTile GetAdjacentSceneLayerTile(SceneLayerTile gp, CardinalDirections dir)
+    public SceneLayerTile? GetAdjacentSceneLayerTile(SceneLayerTile gp, CardinalDirections dir)
     {
         int x = gp.GridCoordinatesAbs.X;
         int y = gp.GridCoordinatesAbs.Y;

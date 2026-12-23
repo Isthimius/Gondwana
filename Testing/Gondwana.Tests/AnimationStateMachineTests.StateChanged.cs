@@ -42,7 +42,7 @@ public sealed partial class AnimationStateMachineTests
             Assert.True(sprite.StateMachine!.IsTransitioning);
             events.Add($"{e.PreviousState} to {e.CurrentState}");
         };
-        sprite.TileAnimator.Started += e => events.Add(e.Animator.CurrentCycle.CycleKey);
+        sprite.TileAnimator.Started += e => events.Add(ActiveCycleKey(e));
 
         Assert.True(sprite.SetState("Walk"));
         Assert.False(sprite.SetState("WALK"));
@@ -101,7 +101,7 @@ public sealed partial class AnimationStateMachineTests
         sprite.BindStateMachine(LoadMachine());
         var started = new List<string>();
         var changes = new List<(string?, string?)>();
-        sprite.TileAnimator.Started += e => started.Add(e.Animator.CurrentCycle.CycleKey);
+        sprite.TileAnimator.Started += e => started.Add(ActiveCycleKey(e));
         sprite.StateChanged += e =>
         {
             changes.Add((e.PreviousState, e.CurrentState));
@@ -114,7 +114,7 @@ public sealed partial class AnimationStateMachineTests
         Assert.Equal([("Idle", "Walk"), ("Walk", "Hurt")], changes);
         Assert.Equal(["step"], started);
         Assert.Equal("Hurt", sprite.CurrentState);
-        Assert.Equal("step", sprite.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("step", sprite.TileAnimator.CurrentCycle?.CycleKey);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed partial class AnimationStateMachineTests
 
         Assert.Throws<InvalidOperationException>(() => sprite.SetState("Walk"));
         Assert.Equal("Walk", sprite.CurrentState);
-        Assert.Equal("rise", sprite.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("rise", sprite.TileAnimator.CurrentCycle?.CycleKey);
     }
 
     [Theory]
@@ -139,7 +139,7 @@ public sealed partial class AnimationStateMachineTests
         sprite.BindStateMachine(machine, "Walk");
         var changes = new List<(string?, string?)>();
         var started = new List<string>();
-        sprite.TileAnimator.Started += e => started.Add(e.Animator.CurrentCycle.CycleKey);
+        sprite.TileAnimator.Started += e => started.Add(ActiveCycleKey(e));
         sprite.StateChanged += e =>
         {
             changes.Add((e.PreviousState, e.CurrentState));
@@ -159,7 +159,7 @@ public sealed partial class AnimationStateMachineTests
         Assert.Equal([("Walk", null), (null, "Walk")], changes);
         Assert.Equal(["walk"], started);
         Assert.Equal("Walk", sprite.CurrentState);
-        Assert.Equal("walk", sprite.TileAnimator.CurrentCycle.CycleKey);
-        Assert.Equal(1, sprite.TileAnimator.CurrentCycle.Sequence.CurrentFrameIdx);
+        Assert.Equal("walk", sprite.TileAnimator.CurrentCycle?.CycleKey);
+        Assert.Equal(1, sprite.TileAnimator.CurrentCycle?.Sequence.CurrentFrameIdx);
     }
 }

@@ -57,6 +57,45 @@ class BuildTests(unittest.TestCase):
             self.assertIn('\u03bb', html)
             self.assertNotIn('\ufffd', html)
 
+    @unittest.skipUnless(shutil.which('doxygen'), 'Requires installed Doxygen')
+    def test_real_doxygen_keeps_record_and_method_parameters_separate(self):
+        with tempfile.TemporaryDirectory(prefix='api records ') as temp:
+            source = Path(temp) / 'source'
+            source.mkdir()
+            for path in ('Gondwana/Rendering/PresentationTransform.cs',
+                         'Gondwana/Diagnostics/TelemetrySummary.cs',
+                         'Gondwana.Widgets/Menus/MenuBarTheme.cs',
+                         'Gondwana/Drawing/Sprites/GSPR/SpriteFrameDefinition.cs'):
+                shutil.copy(ROOT / path, source)
+            output = Path(temp) / 'output'
+            build('Version 2.7.0', output, source)
+            self.assertEqual((output / 'health-warnings.log').read_text(encoding='utf-8'), '')
+            pages = output / 'html'
+
+            def check_parameters(page, title, *names):
+                heading = title + '</h2>'
+                self.assertIn(heading, page)
+                section = page.partition(heading)[2].partition('<h2')[0]
+                for name in names:
+                    self.assertIn(f'<td class="paramname">{name}</td>', section)
+
+            transform = read_html(pages / 'structGondwana_1_1Rendering_1_1PresentationTransform.html')
+            check_parameters(transform, 'Detailed Description', 'Scale', 'DestinationRect')
+            check_parameters(transform, 'Fit()', 'bufferWidth', 'bufferHeight', 'adapterWidth', 'adapterHeight')
+            check_parameters(transform, 'TryAdapterPxToScreenPx()', 'adapterPx', 'screenPx')
+            check_parameters(transform, 'ScreenRectToAdapterRect()', 'screenRect')
+            summary = read_html(pages / 'classGondwana_1_1Diagnostics_1_1TelemetrySummary.html')
+            check_parameters(summary, 'Detailed Description', 'Availability', 'Count', 'Sum', 'Minimum', 'Maximum', 'Last')
+            check_parameters(summary, 'Combine()', 'summaries')
+            self.assertIn('readonly record', read_html(pages / 'PresentationTransform_8cs_source.html'))
+
+            # These records previously appeared as namespace properties.
+            for name, member in (('MenuBarTheme', 'BarBackgroundColor'),
+                                 ('TelemetryOptions', 'HistoryCapacity'),
+                                 ('SpriteFrameDefinition', 'Tilesheet')):
+                page = read_html(next(pages.glob(f'class*_1_1{name}.html')))
+                self.assertIn(member + '</h2>', page)
+
     def test_invalid_html_reports_filename_and_offset_without_replacing_bytes(self):
         with tempfile.TemporaryDirectory() as temp:
             page = Path(temp) / 'v2.1.0' / 'classScene.html'

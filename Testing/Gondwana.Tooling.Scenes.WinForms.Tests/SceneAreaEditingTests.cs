@@ -794,11 +794,11 @@ public sealed partial class SceneEditorTests
                     Assert.StartsWith("Bulk Update", dialog.Text);
                     var grid = Descendants(dialog).OfType<PropertyGrid>().Single();
                     var choices = Descendants(dialog).OfType<CheckedListBox>().Single();
-                    TypeDescriptor.GetProperties(grid.SelectedObject)["Visible"]!.SetValue(grid.SelectedObject, true);
-
-                    TypeDescriptor.GetProperties(grid.SelectedObject)["Transform"]!.SetValue(
-                        grid.SelectedObject,
-                        TileTransform.Rotate90);
+                    var selected = grid.SelectedObject;
+                    Assert.NotNull(selected);
+                    var properties = TypeDescriptor.GetProperties(selected);
+                    properties["Visible"]!.SetValue(selected, true);
+                    properties["Transform"]!.SetValue(selected, TileTransform.Rotate90);
 
                     if (action != "Unchanged")
                         choices.SetItemChecked(choices.Items.IndexOf("Visible"), true);

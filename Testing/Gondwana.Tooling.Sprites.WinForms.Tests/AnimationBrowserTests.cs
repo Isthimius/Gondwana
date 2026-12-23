@@ -55,7 +55,7 @@ public sealed partial class InteractionTests
         Assert.Equal(DragDropEffects.Copy, args.Effect);
         Assert.Equal(0, choices);
 
-        if (external)
+        if (transfer is not null)
             args = SpriteDragAt(tree, new DataObject(ResourceDragData.AnimationTransferFormat, transfer), new Point(10, 10));
 
         RaiseSpriteDrag(tree, "Drop", args);

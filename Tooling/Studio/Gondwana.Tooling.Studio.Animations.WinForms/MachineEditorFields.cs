@@ -59,7 +59,13 @@ internal static class MachineEditorFields
                 column.Items.Add(value);
         }
 
-        grid.Rows.Add(values.Cast<object?>().ToArray());
+        var row = new DataGridViewRow();
+        row.CreateCells(grid);
+
+        for (int i = 0; i < values.Length; i++)
+            row.Cells[i].Value = values[i];
+
+        grid.Rows.Add(row);
     }
 
     // Keep unresolved keys visible so an existing row can still be inspected and repaired.

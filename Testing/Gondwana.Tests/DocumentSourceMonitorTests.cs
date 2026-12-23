@@ -126,6 +126,22 @@ public sealed class DocumentSourceMonitorTests : IDisposable
     private static void Write(AssetLocation location, string text) => File.WriteAllText(location.Path, text);
     private static DocumentSourceMonitor Manual() => new(TimeSpan.FromHours(1), enableWatchers: false);
 
+    [Fact]
+    public void FailedRegistrationDoesNotLeaveAWatcherForTheNextAttempt()
+    {
+        using var monitor = Manual();
+        var location = Loose(Path.Combine("missing", "sheet.gts"));
+        var version = DocumentSourceVersion.Read(location);
+
+        Assert.ThrowsAny<ArgumentException>(() =>
+            monitor.Register(location, version, DocumentSourceRole.Primary, _ => { }));
+
+        Assert.Equal(0, monitor.DirectoryCount);
+        Directory.CreateDirectory(Path.Combine(_root, "missing"));
+        using var retry = monitor.Register(location, version, DocumentSourceRole.Primary, _ => { });
+        Assert.Equal(1, monitor.DirectoryCount);
+    }
+
     [Theory]
     [InlineData("gts")]
     [InlineData("gani")]

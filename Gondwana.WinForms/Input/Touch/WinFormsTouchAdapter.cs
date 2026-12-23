@@ -105,13 +105,17 @@ public sealed class WinFormsTouchAdapter : ITouchAdapter, IDisposable
 
     private void OnControlAdded(object? sender, ControlEventArgs e)
     {
-        Watch(e.Control);
+        if (e.Control is not null)
+            Watch(e.Control);
+
         RefreshNativeChildren();
     }
 
     private void OnControlRemoved(object? sender, ControlEventArgs e)
     {
-        Unwatch(e.Control);
+        if (e.Control is not null)
+            Unwatch(e.Control);
+
         RefreshNativeChildren();
         _state.CancelAll();
     }

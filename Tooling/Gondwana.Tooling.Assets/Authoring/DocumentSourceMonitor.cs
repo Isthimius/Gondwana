@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Gondwana.Assets;
 
 namespace Gondwana.Tooling.Assets;
@@ -67,29 +68,31 @@ public sealed class DocumentSourceMonitor : IDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             var directory = Path.GetDirectoryName(location.Path)!;
 
-            if (!_watchers.ContainsKey(directory))
+            // Reserve the slot under the gate so shared directories never create a second watcher.
+            ref var watcher = ref CollectionsMarshal.GetValueRefOrAddDefault(_watchers, directory, out bool exists);
+
+            if (!exists)
             {
-                var watcher = new FileSystemWatcher(directory)
-                {
-                    IncludeSubdirectories = false,
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size |
-                                   NotifyFilters.CreationTime
-                };
-
-                watcher.Changed += OnChanged;
-                watcher.Created += OnChanged;
-                watcher.Deleted += OnChanged;
-                watcher.Renamed += OnRenamed;
-                watcher.Error += OnError;
-
                 try
                 {
+                    watcher = new FileSystemWatcher(directory)
+                    {
+                        IncludeSubdirectories = false,
+                        NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size |
+                                       NotifyFilters.CreationTime
+                    };
+
+                    watcher.Changed += OnChanged;
+                    watcher.Created += OnChanged;
+                    watcher.Deleted += OnChanged;
+                    watcher.Renamed += OnRenamed;
+                    watcher.Error += OnError;
                     watcher.EnableRaisingEvents = _enableWatchers;
-                    _watchers.Add(directory, watcher);
                 }
                 catch
                 {
-                    watcher.Dispose();
+                    _watchers.Remove(directory, out var failed);
+                    failed?.Dispose();
                     throw;
                 }
             }

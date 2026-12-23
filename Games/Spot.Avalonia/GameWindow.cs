@@ -14,8 +14,10 @@ namespace Gondwana.Games.Spot;
 /// <summary>
 /// Thin Avalonia desktop shell for the shared Spot game.
 /// </summary>
-internal sealed class GameWindow : Window
+internal sealed class GameWindow : Window, IDisposable
 {
+    private bool _disposed;
+
     private readonly AvaloniaGpuRenderSurfaceControl _gpuRenderSurface = new();
 
     private SpotGameHost? _gameHost;
@@ -81,6 +83,18 @@ internal sealed class GameWindow : Window
     /// <inheritdoc/>
     protected override void OnClosed(EventArgs e)
     {
+        Dispose();
+        base.OnClosed(e);
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
         _howToPlayDialog?.Dispose();
         _howToPlayDialog = null;
 
@@ -99,10 +113,13 @@ internal sealed class GameWindow : Window
         _menuBar?.Dispose();
         _menuBar = null;
 
-        _gameHost?.Dispose();
-        _gameHost = null;
+        // The GPU host owns the surface once constructed.
+        if (_gameHost is null)
+            _gpuRenderSurface.Dispose();
+        else
+            _gameHost.Dispose();
 
-        base.OnClosed(e);
+        _gameHost = null;
     }
 
     private void ShowStartupSplashAndInitialize()

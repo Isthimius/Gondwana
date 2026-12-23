@@ -5,7 +5,7 @@ import json
 import re
 
 from classify import timestamp
-from report import CODE, COUNTS, MARKER, SUITES, valid_count, valid_counts
+from report import CODE, COUNTS, MARKER, MSBUILD_WARNING, SUITES, approved_code, valid_count, valid_counts
 
 
 # A job name alone does not imply instrumentation. GitHub Pages also runs "build".
@@ -79,6 +79,17 @@ def warning_report_state(field, kind, steps, job_status):
     return 'unavailable'
 
 
+# GitHub may strip the MSBuild prefix or keep an origin such as
+# "CSC :" or "C:\src\file.cs(3,2):". Only parse the diagnostic header.
+ANNOTATION_ORIGIN = re.compile(r'^(?:[A-Za-z]:[\\/])?[^:\r\n]+(?:[)\s]|\.\w+):\s*(?=warning\b)', re.IGNORECASE)
+
+
+def annotation_code(text):
+    header = ANNOTATION_ORIGIN.sub('', text.strip(), count=1)
+    match = MSBUILD_WARNING.match(header)
+    return approved_code(match.group(1) if match else header.partition(':')[0].strip())
+
+
 def summarize_job(api, run, job, *, report_jobs=REPORT_KINDS):
     result = {'annotations_complete': False, 'warning_annotations': None,
               'failure_annotations': None, 'warning_codes': {},
@@ -107,10 +118,9 @@ def summarize_job(api, run, job, *, report_jobs=REPORT_KINDS):
         if level == 'warning':
             warnings += 1
             text = str(annotation.get('message') or '')[:2000]
-            # Extract codes only; neither warning messages nor file names are published.
-            match = re.search(r'\b(?:warning\s+)?([A-Z]{2,8}\d{3,5})\b', text)
-            if match and CODE.fullmatch(match.group(1)):
-                codes[match.group(1)] += 1
+            code = annotation_code(text)
+            if code:
+                codes[code] += 1
         elif level == 'failure':
             failures += 1
         elif level == 'notice' and kind is not None:

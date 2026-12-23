@@ -6,7 +6,7 @@ namespace Gondwana.Games.Spot;
 internal class ColorItem
 {
     [JsonConstructor]
-    private ColorItem() { }
+    private ColorItem() : this(string.Empty, default, default) { }
 
     internal string Name { get; }
     internal SKColor Color { get; }

@@ -51,12 +51,12 @@ internal static class NativeSmoke
         Wait(() => Volatile.Read(ref frames) > 2 && player.IsMetadataReady, "URI decode and metadata");
 
         if (!player.CanControlAudio || player.Volume != .35f || !player.IsMuted)
-            throw new Exception("Video volume/mute settings were not retained through playback startup.");
+            throw new InvalidOperationException("Video volume/mute settings were not retained through playback startup.");
 
         player.IsMuted = false;
 
         if (player.Volume != .35f)
-            throw new Exception("Unmuting changed the selected volume.");
+            throw new InvalidOperationException("Unmuting changed the selected volume.");
 
         Console.WriteLine($"NaturalSize={player.NaturalSize}, audio={player.HasAudio}, duration={player.Duration}");
         player.Pause();
@@ -92,7 +92,7 @@ internal static class NativeSmoke
             Wait(() => Volatile.Read(ref ends) > priorEnds, "stop from Ended handler");
 
             if (player.IsPlaying)
-                throw new Exception("Loop restarted despite an explicit Stop in Ended.");
+                throw new InvalidOperationException("Loop restarted despite an explicit Stop in Ended.");
         }
 
         player.Stop();
@@ -124,7 +124,7 @@ internal static class NativeSmoke
             player.Open(uri);
 
             if (assetStream.CanRead)
-                throw new Exception("Owned GAF stream was not closed on replacement.");
+                throw new InvalidOperationException("Owned GAF stream was not closed on replacement.");
         }
         finally
         {
@@ -174,10 +174,10 @@ internal static class NativeSmoke
                 player.Stop();
 
                 if (player.NaturalSize != size)
-                    throw new Exception($"Wrong source dimensions: {player.NaturalSize}, expected {size}");
+                    throw new InvalidDataException($"Wrong source dimensions: {player.NaturalSize}, expected {size}");
 
                 if (colorError is not null)
-                    throw new Exception(colorError);
+                    throw new InvalidDataException(colorError);
 
                 Volatile.Write(ref checkColors, 0);
                 Console.WriteLine($"Verified native red/blue pixels and {size.Item1}x{size.Item2} dimensions.");
@@ -192,7 +192,7 @@ internal static class NativeSmoke
         player.Dispose();
 
         if (!stream.CanRead)
-            throw new Exception("Borrowed stream was closed.");
+            throw new InvalidOperationException("Borrowed stream was closed.");
 
         if (player.LastError is { } error)
             throw error;

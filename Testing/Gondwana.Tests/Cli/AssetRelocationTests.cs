@@ -29,6 +29,7 @@ public sealed partial class SemanticAssetPackTests
                 false,
                 register: false);
 
+            Assert.NotNull(archive.SourcePath);
             Assert.False(Path.IsPathFullyQualified(archive.SourcePath));
 
             using var bytes = new MemoryStream(

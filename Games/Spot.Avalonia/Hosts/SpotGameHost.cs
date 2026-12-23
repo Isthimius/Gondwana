@@ -80,7 +80,7 @@ internal sealed partial class SpotGameHost : AvaloniaGpuGameHost
     protected override void OnKeyboardAdapterInitialized() => _runtime.OnKeyboardAdapterInitialized();
 
     /// <inheritdoc/>
-    protected override void UnhookEvents() => _runtime.UnhookEvents();
+    protected override void UnhookEvents() => _runtime.Dispose();
 
     /// <inheritdoc/>
     protected override void CreateDirectDrawings()

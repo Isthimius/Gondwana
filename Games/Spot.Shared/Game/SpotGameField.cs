@@ -53,7 +53,7 @@ internal partial class SpotGameField : SceneLayer
             for (int y = 0; y < rows; y++)
             {
                 var cell = new Cell { X = x, Y = y, OccupiedBy = null };
-                field[x, y].ValueBag.Set(SpotFieldKeys.Cell, cell);
+                field.RequiredTile(x, y).ValueBag.Set(SpotFieldKeys.Cell, cell);
             }
         }
 
@@ -112,7 +112,16 @@ internal partial class SpotGameField : SceneLayer
         return (field, backgroundField);
     }
 
-    internal Cell GetCell(int x, int y) => this[x, y].ValueBag.Get(SpotFieldKeys.Cell);
+    private SceneLayerTile RequiredTile(int x, int y)
+        => this[x, y] ?? throw new InvalidOperationException($"Missing board tile at ({x}, {y}).");
+
+    internal Cell GetCell(int x, int y)
+    {
+        if (RequiredTile(x, y).ValueBag.TryGet(SpotFieldKeys.Cell, out var cell) && cell is not null)
+            return cell;
+
+        throw new InvalidOperationException($"Missing board cell at ({x}, {y}).");
+    }
 
     #region game logic
 

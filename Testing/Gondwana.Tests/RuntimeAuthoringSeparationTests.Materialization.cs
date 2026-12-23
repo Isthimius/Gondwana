@@ -135,7 +135,7 @@ public sealed partial class RuntimeAuthoringSeparationTests
                 var tile = scene.SceneLayers.Single()[0, 0]!;
                 Assert.Equal("separation-terrain", tile.CurrentFrame.Tilesheet.Name);
                 Assert.Equal(1, tile.CurrentFrame.XTile);
-                Assert.Equal("separation-idle", tile.TileAnimator.CurrentCycle.CycleKey);
+                Assert.Equal("separation-idle", tile.TileAnimator.CurrentCycle?.CycleKey);
                 break;
             case SpriteTemplate sprite:
                 Assert.Equal("separation-terrain", sprite.Frame.Tilesheet.Name);

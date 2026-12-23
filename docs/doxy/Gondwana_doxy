@@ -1191,7 +1191,10 @@ INPUT_FILTER           =
 # need to set EXTENSION_MAPPING for the extension otherwise the files are not
 # properly processed by Doxygen.
 
-FILTER_PATTERNS        =
+FILTER_PATTERNS        = "*/MenuBarTheme.cs=python3 record_filter.py" \
+                         "*/PresentationTransform.cs=python3 record_filter.py" \
+                         "*/SpriteFrameDefinition.cs=python3 record_filter.py" \
+                         "*/TelemetrySummary.cs=python3 record_filter.py"
 
 # If the FILTER_SOURCE_FILES tag is set to YES, the input filter (if set using
 # INPUT_FILTER) will also be used to filter the input files that are used for

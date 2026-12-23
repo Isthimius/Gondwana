@@ -95,7 +95,8 @@ public sealed partial class AssetEditorControl
             Blend(palette.Background.B, palette.Surface.B));
         int height = ToolbarSizing.Pixels(24, _grid.DeviceDpi);
         _grid.RowTemplate.Height = height;
-        _grid.Columns["Icon"].Width = ToolbarSizing.Pixels(30, _grid.DeviceDpi);
+        var iconColumn = _grid.Columns["Icon"] ?? throw new InvalidOperationException("Missing asset icon column.");
+        iconColumn.Width = ToolbarSizing.Pixels(30, _grid.DeviceDpi);
 
         foreach (DataGridViewRow row in _grid.Rows)
             row.Height = height;

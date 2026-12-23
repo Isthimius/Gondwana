@@ -133,10 +133,11 @@ public sealed partial class BlazorGpuRenderSurfaceComponent : BlazorRenderSurfac
 
     private void HandlePaintSurface(SKPaintGLSurfaceEventArgs e)
     {
-        long telemetryGeneration = Host?.Telemetry?.BeginSample() ?? 0;
-
-        if (_disposed)
+        if (_disposed || Host is null)
             return;
+
+        var telemetry = Host.Telemetry;
+        long telemetryGeneration = telemetry?.BeginSample() ?? 0;
 
         var width = e.Info.Width;
         var height = e.Info.Height;
@@ -187,7 +188,7 @@ public sealed partial class BlazorGpuRenderSurfaceComponent : BlazorRenderSurfac
         backbuffer.RecordFrame();
 
         if (telemetryGeneration != 0)
-            Host!.Telemetry!.Record(telemetryGeneration, "presentation.count", 1);
+            telemetry?.Record(telemetryGeneration, "presentation.count", 1);
 
         FramePresented?.Invoke(renderScene);
     }

@@ -34,7 +34,11 @@ SUITES = {
     },
 }
 COUNTS = ('total', 'passed', 'failed', 'skipped', 'other')
-CODE = re.compile(r'(?:CS|IDE|CA|NU|MSB|NETSDK|IL|SYSLIB|ASP|BL|RCS|SA|VSTHRD|AD|XAMLC)\d{3,5}\Z')
+# Keep public code names canonical and explicitly allowlist named diagnostics.
+SPECIAL_CODES = {name.upper(): name for name in ('EnableGenerateDocumentationFile', 'xUnit1031', 'GOND0001')}
+CODE = re.compile(r'\b(?:(?:CS|IDE|CA|NU|MSB|NETSDK|IL|SYSLIB|ASP|BL|RCS|SA|VSTHRD|AD|XAMLC)[0-9]{3,5}|'
+                  + '|'.join(SPECIAL_CODES.values()) + r')\b')
+MSBUILD_WARNING = re.compile(r'\bwarning(?:\s+([a-z][a-z0-9_]*))?\s*:', re.ASCII | re.IGNORECASE)
 MAX_COUNT = 10_000_000
 
 
@@ -123,20 +127,25 @@ def test_reports(directory, job, windows_plan=None):
     return rows
 
 
+def approved_code(identifier):
+    key = (identifier or '').upper()
+    code = SPECIAL_CODES.get(key, key)
+    return code if CODE.fullmatch(code) else None
+
+
 def msbuild_warnings(path):
     if not path or not path.is_file():
         return None
     codes = Counter()
     total = 0
     for line in path.read_text(encoding='utf-8-sig', errors='replace').splitlines():
-        match = re.search(r'\bwarning\s+([A-Za-z]+\d+)\s*:', line, re.IGNORECASE)
-        if match:
-            total += 1
-            code = match.group(1).upper()
-            if CODE.fullmatch(code):
-                codes[code] += 1
-        elif re.search(r'\bwarning\s*:', line, re.IGNORECASE):
-            total += 1
+        match = MSBUILD_WARNING.search(line)
+        if not match:
+            continue
+        total += 1
+        code = approved_code(match.group(1))
+        if code:
+            codes[code] += 1
     # Only count warning lines from this build's warnings-only file logger.
     return {'count': total, 'codes': dict(sorted(codes.items()))}
 

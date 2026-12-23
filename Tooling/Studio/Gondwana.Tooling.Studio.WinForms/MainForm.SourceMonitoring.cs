@@ -157,7 +157,7 @@ public sealed partial class MainForm
     {
         var inventory = SourceInventory.Read(() => captured.Owner, () => captured.Roots, captured.ArchiveOwner,
             path => captured.Credentials.GetValueOrDefault(path), captured.Previous,
-            captured.RefreshedPreviews, captured.Complete, token, captured.PreviewSources);
+            captured.RefreshedPreviews, captured.Complete, captured.PreviewSources, token);
         var watchable = new HashSet<AssetLocation>(DocumentLocationComparer.Instance);
 
         foreach (var dependency in inventory.Versions.Keys)

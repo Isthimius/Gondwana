@@ -84,7 +84,7 @@ public sealed partial class PluginPackageTests
         var instances = host.Plugins.ToArray();
         manager.EnabledChoice.Checked = false;
         Assert.Contains("Restart required", manager.StatusLabel.Text);
-        Assert.Contains("restart required", manager.Grid.Rows[0].Cells[3].Value.ToString());
+        Assert.Contains("restart required", manager.Grid.Rows[0].Cells[3].Value?.ToString());
         Assert.Equal(instances, host.Plugins);
         Assert.False(new PluginPreferences(preferences.FilePath, _ => { }).IsEnabled("sample.one"));
         manager.EnabledChoice.Checked = true;

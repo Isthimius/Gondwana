@@ -208,6 +208,7 @@ public sealed class AnimationGaniTests : IDisposable
             tile.EnableAnimator = true;
             var animator = tile.TileAnimator;
             animator.StartAnimation("animator.mixed");
+            Assert.NotNull(animator.CurrentCycle);
             long Tick(double seconds) => (long)(seconds * Gondwana.Timers.HighResTimer.TicksPerSecond);
             animator.CycleAnimation(Tick(0.09));
             Assert.Equal(0, animator.CurrentCycle.Sequence.CurrentFrameIdx);

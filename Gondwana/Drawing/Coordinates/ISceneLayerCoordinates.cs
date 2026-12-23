@@ -105,8 +105,8 @@ internal interface ISceneLayerCoordinates
     /// </summary>
     /// <param name="layerPoint">The position in scene-layer grid coordinates.</param>
     /// <param name="direction">The direction.</param>
-    /// <returns>The neighboring tile in the requested direction.</returns>
-    SceneLayerTile GetAdjacentSceneLayerTile(SceneLayerTile layerPoint, CardinalDirections direction);
+    /// <returns>The neighboring tile, or <see langword="null"/> when there is no neighbor in that direction.</returns>
+    SceneLayerTile? GetAdjacentSceneLayerTile(SceneLayerTile layerPoint, CardinalDirections direction);
 
     /// <summary>
     /// Returns the polygon vertex positions (in pixel space) defining the

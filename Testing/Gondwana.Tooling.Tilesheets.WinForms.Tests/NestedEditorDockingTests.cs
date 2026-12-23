@@ -346,7 +346,7 @@ public sealed class NestedEditorDockingTests
             Assert.Equal(new[] { "Icon", "Type", "Size", "Name" }, grid.Columns.Cast<DataGridViewColumn>().Select(column => column.Name));
 
             string[] Names() => grid.Rows.Cast<DataGridViewRow>()
-                .Select(row => (string)row.Cells["Name"].Value).ToArray();
+                .Select(row => Assert.IsType<string>(row.Cells["Name"].Value)).ToArray();
 
             void ClickHeader(string name)
             {
@@ -354,7 +354,7 @@ public sealed class NestedEditorDockingTests
                     "OnColumnHeaderMouseClick",
                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
                 method.Invoke(grid, [new DataGridViewCellMouseEventArgs(
-                    grid.Columns[name].Index, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0))]);
+                    Assert.IsAssignableFrom<DataGridViewColumn>(grid.Columns[name]).Index, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0))]);
             }
 
             Assert.Equal(new[] { "tile-2.txt", "tile-3.png", "tile-10.txt" }, Names());

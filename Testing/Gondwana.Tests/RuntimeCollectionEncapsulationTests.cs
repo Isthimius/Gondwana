@@ -296,6 +296,7 @@ public sealed class RuntimeCollectionEncapsulationTests : IDisposable
     {
         var original = CreateCycle("canonical");
         var clone = AnimationManager.Instance.GetCycle(original.CycleKey.ToUpperInvariant());
+        Assert.NotNull(clone);
         Assert.NotSame(original, clone);
         clone.Sequence.AdvanceFrame();
         Assert.Equal(0, original.Sequence.CurrentFrameIdx);

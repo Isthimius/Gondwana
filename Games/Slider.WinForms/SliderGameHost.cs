@@ -124,7 +124,7 @@ internal sealed class SliderGameHost : WinFormsGpuGameHost
     {
         RenderSurface.SizeChanged -= OnSurfaceSizeChanged;
         RenderSurface.Adapter.FrameDiagnosticsCalculated -= OnFramePresented;
-        _runtime.UnhookEvents();
+        _runtime.Dispose();
     }
 }
 

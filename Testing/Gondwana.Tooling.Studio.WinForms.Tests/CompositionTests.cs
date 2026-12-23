@@ -45,6 +45,7 @@ public sealed partial class CompositionTests
                 .SelectMany(bar => bar.Items.Cast<ToolStripItem>()), item => item.Text == stateCommand);
         }
         Assert.True(studio.Workspace.ShowDocumentIcon);
+        Assert.NotNull(document.Icon);
         Assert.Equal(new Size(16, 16), document.Icon.Size);
         Assert.NotNull(StudioFileTypeIcons.ResourceFileFor(format));
         Assert.True(model.Dirty());
@@ -160,12 +161,14 @@ public sealed partial class CompositionTests
     {
         using var studio = Host(directory);
         var scene = studio.NewDocument("gscn");
+        Assert.NotNull(scene.Icon);
         Assert.Equal(new Size(16, 16), scene.Icon.Size);
         studio.Browser.ApplyIconSize(NavigationIconSize.Large);
         Assert.Equal(new Size(16, 16), scene.Icon.Size);
 
         // ZIP packages continue to use the asset icon at the document-tab size.
         var archive = studio.NewDocument("gaf", Path.Combine(directory, "package.zip"));
+        Assert.NotNull(archive.Icon);
         Assert.Equal(new Size(16, 16), archive.Icon.Size);
         Assert.Equal("icons8-unpack-luggage.png", StudioFileTypeIcons.ResourceFileFor("gaf"));
     });

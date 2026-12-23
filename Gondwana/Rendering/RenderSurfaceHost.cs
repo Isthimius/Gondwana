@@ -99,23 +99,16 @@ public sealed partial class RenderSurfaceHost<TBackbuffer> : RenderSurfaceHostBa
     /// </remarks>
     public event Action<SKCanvas>? RenderBackbufferPostScene;
 
-    private RenderSurfaceHost() : base()
-    {
-        _viewManager = new ViewManager(this);
-    }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="RenderSurfaceHost{TBackbuffer}"/> class with the specified render surface adapter.
     /// </summary>
     /// <param name="renderSurfaceAdapter">The platform-specific adapter that provides the underlying rendering surface.</param>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="renderSurfaceAdapter"/> is <c>null</c>.</exception>
     /// <exception cref="InvalidOperationException">Thrown if the adapter has non-positive dimensions.</exception>
-    public RenderSurfaceHost(RenderSurfaceAdapterBase renderSurfaceAdapter) : this()
+    public RenderSurfaceHost(RenderSurfaceAdapterBase renderSurfaceAdapter)
     {
         _renderSurfaceAdapter = renderSurfaceAdapter ?? throw new ArgumentNullException(nameof(renderSurfaceAdapter));
-
-        // Host layout changes presentation; only the initial valid layout establishes resolution.
-        RenderSurfaceAdapter.Resized += OnRenderSurfaceAdapterResized;
+        _viewManager = new ViewManager(this);
 
         var w = RenderSurfaceAdapter.Width;
         var h = RenderSurfaceAdapter.Height;
@@ -123,6 +116,7 @@ public sealed partial class RenderSurfaceHost<TBackbuffer> : RenderSurfaceHostBa
         if (w <= 0 || h <= 0)
             throw new InvalidOperationException("RenderSurfaceAdapter has non-positive dimensions.");
 
+        // Host layout changes presentation; only the initial valid layout establishes resolution.
         _resolutionEstablished = RenderSurfaceAdapter.InitialSizeAvailable;
         var scale = Engine.Instance.Configuration.RenderScale;
         _logicalWidth = _resolutionEstablished ? PresentationTransform.ScaleDimension(w, scale) : 1;
@@ -132,29 +126,38 @@ public sealed partial class RenderSurfaceHost<TBackbuffer> : RenderSurfaceHostBa
         RenderSurfaceAdapter.SetBackbufferSize(_logicalWidth, _logicalHeight);
         Backbuffer.BeginFrame();
 
+        RenderSurfaceAdapter.Resized += OnRenderSurfaceAdapterResized;
         Backbuffer.SizeChanged += OnBackbufferSizeChanged;
     }
 
     private static TBackbuffer CreateBackbuffer(int width, int height)
     {
-        var typeName = typeof(TBackbuffer).FullName;
-        Console.WriteLine($"CreateBackbuffer called for type: {typeName}, dimensions: {width}x{height}");
+        var logger = Engine.Logger;
+
+        if (logger.IsEnabled(LogLevel.Debug))
+            logger.LogDebug("Creating {TypeName} backbuffer with dimensions {Width}x{Height}", typeof(TBackbuffer).FullName, width, height);
 
         // Use explicit type checking instead of reflection to avoid trimming issues in browser/WASM
         if (typeof(TBackbuffer) == typeof(Backbuffers.BitmapBackbuffer))
         {
-            Engine.Logger.LogInformation("Using explicit BitmapBackbuffer constructor for type {TypeName}", typeName);
+            if (logger.IsEnabled(LogLevel.Information))
+                logger.LogInformation("Using explicit BitmapBackbuffer constructor for type {TypeName}", typeof(TBackbuffer).FullName);
+
             return (TBackbuffer)(object)new Backbuffers.BitmapBackbuffer(width, height);
         }
 
         if (typeof(TBackbuffer) == typeof(Backbuffers.GpuBackbuffer))
         {
-            Engine.Logger.LogInformation("Using explicit GpuBackbuffer constructor for type {TypeName}", typeName);
+            if (logger.IsEnabled(LogLevel.Information))
+                logger.LogInformation("Using explicit GpuBackbuffer constructor for type {TypeName}", typeof(TBackbuffer).FullName);
+
             return (TBackbuffer)(object)new Backbuffers.GpuBackbuffer(width, height);
         }
 
         // Fallback to Activator for any other backbuffer types
-        Engine.Logger.LogInformation("Falling back to Activator.CreateInstance for type {TypeName}", typeName);
+        if (logger.IsEnabled(LogLevel.Information))
+            logger.LogInformation("Falling back to Activator.CreateInstance for type {TypeName}", typeof(TBackbuffer).FullName);
+
         return (TBackbuffer)Activator.CreateInstance(typeof(TBackbuffer), width, height)!;
     }
 

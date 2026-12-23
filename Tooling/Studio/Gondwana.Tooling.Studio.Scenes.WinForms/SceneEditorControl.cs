@@ -1556,7 +1556,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
     private void StructureLayerCheckChanged(object? sender, TreeViewEventArgs e)
     {
-        if (_syncingStructureChecks)
+        if (_syncingStructureChecks || e.Node is null)
             return;
 
         if (e.Node.Tag is SceneLayerDefinition layer)
@@ -1695,8 +1695,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             var expandedLayers = _structure.Nodes.Count == 0
                 ? new HashSet<SceneLayerDefinition>()
                 : _structure.Nodes[0].Nodes.Cast<TreeNode>()
-                    .Where(node => node.IsExpanded && node.Tag is SceneLayerDefinition)
-                    .Select(node => (SceneLayerDefinition)node.Tag).ToHashSet();
+                    .Where(node => node.IsExpanded)
+                    .Select(node => node.Tag).OfType<SceneLayerDefinition>().ToHashSet();
 
             // Discard viewer-only state for deleted layers and removed scene members.
             var currentLayers = Document.Definitions.SelectMany(definition => definition.Layers).ToHashSet();

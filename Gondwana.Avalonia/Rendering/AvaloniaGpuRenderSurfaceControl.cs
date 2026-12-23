@@ -126,7 +126,8 @@ public class AvaloniaGpuRenderSurfaceControl : OpenGlControlBase, IDisposable
     /// <inheritdoc/>
     protected override void OnOpenGlRender(GlInterface gl, int fb)
     {
-        long telemetryGeneration = Host?.Telemetry?.BeginSample() ?? 0;
+        var telemetry = Host.Telemetry;
+        long telemetryGeneration = telemetry?.BeginSample() ?? 0;
 
         if (Volatile.Read(ref _disposeRequested) != 0 || _gpuBackbuffer == null)
             return;
@@ -207,7 +208,7 @@ public class AvaloniaGpuRenderSurfaceControl : OpenGlControlBase, IDisposable
         _gpuBackbuffer.RecordFrame();
 
         if (telemetryGeneration != 0)
-            Host!.Telemetry!.Record(telemetryGeneration, "presentation.count", 1);
+            telemetry?.Record(telemetryGeneration, "presentation.count", 1);
     }
 
     /// <inheritdoc/>

@@ -53,12 +53,12 @@ public sealed partial class InteractionTests
                     transfer = json;
                 }
 
-                var args = AtTemplatePreview(target, external ? new DataObject(format, transfer) : data);
+                var args = AtTemplatePreview(target, transfer is not null ? new DataObject(format, transfer) : data);
                 RaiseSpriteDrag(target, "Enter", args);
                 Assert.Equal(DragDropEffects.Copy, args.Effect);
                 RaiseSpriteDrag(target, "Over", args);
 
-                if (external)
+                if (transfer is not null)
                     args = AtTemplatePreview(target, new DataObject(format, transfer));
 
                 RaiseSpriteDrag(target, "Drop", args);

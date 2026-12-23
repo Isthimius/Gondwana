@@ -13,18 +13,18 @@ public class Animator : IDisposable
     /// <summary>
     /// Occurs when an animation starts playing.
     /// </summary>
-    public event Action<AnimatorEventArgs> Started;
+    public event Action<AnimatorEventArgs>? Started;
 
     /// <summary>
     /// Occurs when a cycle finishes, is stopped, or is interrupted by state-driven playback.
     /// The stopped cycle is still current during the callback. A replacement started by the callback takes precedence.
     /// </summary>
-    public event Action<AnimatorEventArgs> Stopped;
+    public event Action<AnimatorEventArgs>? Stopped;
 
     /// <summary>
     /// Occurs each time the animation advances to the next frame in the cycle.
     /// </summary>
-    public event Action<AnimatorEventArgs> Cycled;
+    public event Action<AnimatorEventArgs>? Cycled;
 
     #endregion events
 
@@ -35,7 +35,7 @@ public class Animator : IDisposable
     private bool _disposed;
     private bool _firstFramePending;
     private int _playbackVersion;
-    private Cycle _currentCycle;
+    private Cycle? _currentCycle;
     private long LastTick = EngineSimulationClock.GetCurrentTick();
 
     private bool IsParentDisposalRequested => parent.IsDisposed || parent is Sprite { _pendingDispose: true };
@@ -74,9 +74,9 @@ public class Animator : IDisposable
     }
 
     /// <summary>
-    /// Gets or sets the current animation cycle being played.
+    /// Gets or sets the selected cycle, or <see langword="null"/> when no cycle is selected.
     /// </summary>
-    public Cycle CurrentCycle
+    public Cycle? CurrentCycle
     {
         get => _currentCycle;
         set
@@ -115,8 +115,8 @@ public class Animator : IDisposable
     /// Sets the current animation cycle using the specified cycle key.
     /// </summary>
     /// <param name="cycleKey">The key identifying the animation cycle to set as current.</param>
-    /// <returns>The cycle that was set as the current cycle.</returns>
-    public Cycle SetCurrentCycle(string cycleKey)
+    /// <returns>The selected cycle, or <see langword="null"/> if the key is unregistered.</returns>
+    public Cycle? SetCurrentCycle(string cycleKey)
     {
         CurrentCycle = AnimationManager.Instance.GetCycle(cycleKey);
         return CurrentCycle;
@@ -178,7 +178,7 @@ public class Animator : IDisposable
         if (start)
             StartCurrentCycle(EngineSimulationClock.GetCurrentTick());
         else if (cycling && cycle.Sequence.FrameCount != 0)
-            RewindCurrentCycle(EngineSimulationClock.GetCurrentTick());
+            RewindCurrentCycle(cycle, EngineSimulationClock.GetCurrentTick());
     }
 
     private bool CanContinuePlayback(int version) => _playbackVersion == version && !IsParentDisposalRequested;
@@ -191,7 +191,7 @@ public class Animator : IDisposable
         cycling = true;
         int version = ++_playbackVersion;
         AnimationManager.Instance.RegisterAnimation(parent);
-        RewindCurrentCycle(tick);
+        RewindCurrentCycle(_currentCycle, tick);
 
         if (CanContinuePlayback(version))
             Started?.Invoke(new AnimatorEventArgs(parent, this));
@@ -199,14 +199,14 @@ public class Animator : IDisposable
         return CanContinuePlayback(version);
     }
 
-    private void RewindCurrentCycle(long tick)
+    private void RewindCurrentCycle(Cycle cycle, long tick)
     {
         LastTick = tick;
-        _currentCycle.Sequence.Reset();
+        cycle.Sequence.Reset();
         _firstFramePending = parent.PauseAnimation;
 
         if (!_firstFramePending)
-            parent.CurrentFrame = _currentCycle.Sequence.CurrentFrame;
+            parent.CurrentFrame = cycle.Sequence.CurrentFrame;
     }
 
     internal bool PlayStateChange(Sprite sprite, string? previousState, Cycle? cycle, long tick)

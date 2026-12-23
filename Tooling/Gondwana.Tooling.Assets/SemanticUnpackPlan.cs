@@ -203,8 +203,9 @@ internal sealed class SemanticUnpackPlan
 
     /// <summary>Stages every file, then installs files with backups and best-effort rollback on failure or cancellation.</summary>
     /// <remarks>Multi-file export is not globally atomic. Recovery backups are retained if rollback itself fails.</remarks>
+    /// <param name="afterInstall">Optional observer invoked after each target is installed and journaled.</param>
     /// <returns>The number of exported physical entries.</returns>
-    internal int Commit()
+    internal int Commit(Action<string>? afterInstall = null)
     {
         _cancellation.ThrowIfCancellationRequested();
 
@@ -218,9 +219,6 @@ internal sealed class SemanticUnpackPlan
         var journal = new List<(string Name, string Target, string? Backup, bool Installed)>();
         var stagingName = ".gondwana-unpack-" + Guid.NewGuid().ToString("N");
         var staging = SafeFilePath.Resolve(_output, stagingName);
-        bool retainRecovery = false;
-        bool committed = false;
-        Exception? originalFailure = null;
 
         try
         {
@@ -260,14 +258,13 @@ internal sealed class SemanticUnpackPlan
                 journal.Add((file.Name, target, backup, false));
                 File.Move(SafeFilePath.Resolve(_output, stagingName + "/" + i + ".new"), target);
                 journal[^1] = (file.Name, target, backup, true);
+                afterInstall?.Invoke(target);
             }
 
             _cancellation.ThrowIfCancellationRequested();
-            committed = true;
         }
         catch (Exception failure)
         {
-            originalFailure = failure;
             var errors = new List<Exception> { failure };
 
             foreach (var item in journal.AsEnumerable().Reverse())
@@ -290,49 +287,47 @@ internal sealed class SemanticUnpackPlan
 
             if (errors.Count > 1)
             {
-                retainRecovery = true;
-
                 throw new AggregateException(
                     $"Export failed and rollback was incomplete. Recovery files remain at {staging}.",
                     errors);
             }
 
+            Cleanup(failure);
             throw;
         }
-        finally
+
+        Cleanup(null);
+        return _files.Count;
+
+        void Cleanup(Exception? originalFailure)
         {
-            if (!retainRecovery)
+            try
             {
-                try
+                if (Directory.Exists(staging))
                 {
-                    if (Directory.Exists(staging))
-                    {
-                        // Delete only known transaction files; do not recursively follow unexpected content.
-                        for (int i = 0; i < _files.Count; i++)
-                            foreach (var suffix in new[] { ".new", ".old" })
-                                File.Delete(SafeFilePath.Resolve(_output, stagingName + "/" + i + suffix));
+                    // Delete only known transaction files; do not recursively follow unexpected content.
+                    for (int i = 0; i < _files.Count; i++)
+                        foreach (var suffix in new[] { ".new", ".old" })
+                            File.Delete(SafeFilePath.Resolve(_output, stagingName + "/" + i + suffix));
 
-                        Directory.Delete(staging);
-                    }
-
-                    foreach (var directory in createdDirectories.AsEnumerable().Reverse())
-                    {
-                        SafeFilePath.Resolve(directory, ".path-check");
-
-                        if (Directory.Exists(directory) && !Directory.EnumerateFileSystemEntries(directory).Any())
-                            Directory.Delete(directory);
-                    }
+                    Directory.Delete(staging);
                 }
-                catch (Exception cleanup)
+
+                foreach (var directory in createdDirectories.AsEnumerable().Reverse())
                 {
-                    throw new IOException(
-                        $"Export {(committed ? "committed" : "failed and was rolled back")}, but transaction cleanup was incomplete at {staging}.",
-                        originalFailure is null ? cleanup : new AggregateException(originalFailure, cleanup));
+                    SafeFilePath.Resolve(directory, ".path-check");
+
+                    if (Directory.Exists(directory) && !Directory.EnumerateFileSystemEntries(directory).Any())
+                        Directory.Delete(directory);
                 }
             }
+            catch (Exception cleanup)
+            {
+                throw new IOException(
+                    $"Export {(originalFailure is null ? "committed" : "failed and was rolled back")}, but transaction cleanup was incomplete at {staging}.",
+                    originalFailure is null ? cleanup : new AggregateException(originalFailure, cleanup));
+            }
         }
-
-        return _files.Count;
     }
 
     private static void CreateDirectories(string directory, List<string> created)
