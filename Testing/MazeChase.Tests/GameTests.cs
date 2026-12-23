@@ -1,5 +1,3 @@
-using Gondwana.Games.MazeChase;
-
 namespace Gondwana.Games.MazeChase.Tests;
 
 public sealed class GameTests

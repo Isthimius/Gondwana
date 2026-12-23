@@ -1,8 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Gondwana;
 using Gondwana.Assets;
-using Gondwana.Games.MazeChase;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Physics.Collisions;
