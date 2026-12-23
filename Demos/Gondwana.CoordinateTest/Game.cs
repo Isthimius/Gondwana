@@ -424,10 +424,6 @@ public class Game : IDisposable
     {
         var camera = RenderSurface.Host.ViewManager.Views[0].Camera;
         var curPos = camera.PositionPx;
-        var sprite = SpriteManager.Instance.GetSpriteByID("rooster_1");
-
-        if (sprite is null)
-            return;
 
         // Parse the received key string into the Keys enum (case-insensitive)
         if (!Enum.TryParse<Keys>(args.KeyConfig.Key, ignoreCase: true, out var key))
@@ -440,16 +436,25 @@ public class Game : IDisposable
         {
             case Keys.W:
                 camera.PanToOverDuration(new PointF(curPos.X, curPos.Y - 100), 1.5f);
-                break;
+                return;
             case Keys.A:
                 camera.PanToOverDuration(new PointF(curPos.X - 100, curPos.Y), 1.5f);
-                break;
+                return;
             case Keys.S:
                 camera.PanToOverDuration(new PointF(curPos.X, curPos.Y + 100), 1.5f);
-                break;
+                return;
             case Keys.D:
                 camera.PanToOverDuration(new PointF(curPos.X + 100, curPos.Y), 1.5f);
-                break;
+                return;
+        }
+
+        var sprite = SpriteManager.Instance.GetSpriteByID("rooster_1");
+
+        if (sprite is null)
+            return;
+
+        switch (key)
+        {
             case Keys.Right:
                 if (args.KeyAction == Input.Keyboard.KeyAction.Released)
                     sprite.Movement.SetAcceleration(new Vector2(0, 0));

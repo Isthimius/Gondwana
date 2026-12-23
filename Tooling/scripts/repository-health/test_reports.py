@@ -79,6 +79,28 @@ class ReportsTests(unittest.TestCase):
         self.assertEqual(details['warning_codes'], dict.fromkeys(expected, 1))
         self.assertNotIn('private', json.dumps(details))
 
+    def test_annotation_codes_are_taken_from_the_diagnostic_not_the_message(self):
+        class Api:
+            def annotations(self, check):
+                messages = [
+                    'warning PRIVATE0001: This diagnostic is related to CS8602.',
+                    'warning: see CS8602: example',
+                    'warning : CS8602: example',
+                    'PRIVATE0001: see CS8602',
+                    'PRIVATE0001: see warning CS8602: explanation',
+                    r'C:\src\tool.cs(8): warning CS0168: see CS8602',
+                    'See CS8602 for details',
+                    'path.cs(3,2): warning xUnit1031: see CS8602',
+                    'GOND0001: see CS8602',
+                    'CSC : warning EnableGenerateDocumentationFile: enable IDE0005',
+                ]
+                return [{'annotation_level': 'warning', 'message': message} for message in messages], True
+
+        details = summarize_job(Api(), {'id': 20, 'attempt': 2}, job())
+        self.assertEqual(details['warning_annotations'], 10)
+        self.assertEqual(details['warning_codes'], {
+            'xUnit1031': 1, 'GOND0001': 1, 'EnableGenerateDocumentationFile': 1, 'CS0168': 1})
+
     def test_unapproved_diagnostics_contribute_only_to_total(self):
         unknown = ['EnableGenerateDocumentationFileSecret', 'xUnit10310', 'GOND0002', 'PRIVATE']
         with tempfile.TemporaryDirectory() as directory:

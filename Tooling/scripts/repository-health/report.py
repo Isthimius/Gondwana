@@ -127,6 +127,12 @@ def test_reports(directory, job, windows_plan=None):
     return rows
 
 
+def approved_code(identifier):
+    key = (identifier or '').upper()
+    code = SPECIAL_CODES.get(key, key)
+    return code if CODE.fullmatch(code) else None
+
+
 def msbuild_warnings(path):
     if not path or not path.is_file():
         return None
@@ -137,9 +143,8 @@ def msbuild_warnings(path):
         if not match:
             continue
         total += 1
-        key = (match.group(1) or '').upper()
-        code = SPECIAL_CODES.get(key, key)
-        if CODE.fullmatch(code):
+        code = approved_code(match.group(1))
+        if code:
             codes[code] += 1
     # Only count warning lines from this build's warnings-only file logger.
     return {'count': total, 'codes': dict(sorted(codes.items()))}

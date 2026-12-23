@@ -585,7 +585,7 @@ public sealed class AssetsFile : IDisposable
         }
 
         if (Engine.Logger.IsEnabled(LogLevel.Information))
-            Engine.Logger.LogInformation("Assets file saved (Encrypted: {Encrypted}).", UseEncryption);
+            Engine.Logger.LogInformation("Assets file saved.");
 
         // Keep the in-memory copy as the source of truth.
         _isLoaded = true;
