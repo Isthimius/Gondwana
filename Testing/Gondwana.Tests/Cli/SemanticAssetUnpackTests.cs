@@ -455,6 +455,74 @@ public sealed partial class SemanticAssetPackTests
         Assert.Equal(before, File.ReadAllBytes(Output));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnpackCleanupFailurePreservesCommitOutcomeAndOriginalFailure(bool failInstall)
+    {
+        Archive((AssetTypes.Misc, "a.txt", [1]));
+        Directory.CreateDirectory(Export);
+        var target = Path.Combine(Export, "a.txt");
+        File.WriteAllText(target, "original");
+        var plan = SemanticUnpackPlan.Create(Output, Export, null, null, null, true, default);
+        var failure = new InvalidOperationException("Install failed.");
+
+        var error = Assert.Throws<IOException>(() => plan.Commit(_ =>
+        {
+            var staging = Assert.Single(Directory.GetDirectories(Export, ".gondwana-unpack-*"));
+            File.WriteAllText(Path.Combine(staging, "unexpected.txt"), "keep");
+
+            if (failInstall)
+                throw failure;
+        }));
+
+        var retained = Assert.Single(Directory.GetDirectories(Export, ".gondwana-unpack-*"));
+        Assert.Contains(retained, error.Message);
+        Assert.Equal("keep", File.ReadAllText(Path.Combine(retained, "unexpected.txt")));
+
+        if (failInstall)
+        {
+            Assert.Contains("rolled back", error.Message);
+            Assert.Equal("original", File.ReadAllText(target));
+            var failures = Assert.IsType<AggregateException>(error.InnerException);
+
+            Assert.Collection(failures.InnerExceptions,
+                original => Assert.Same(failure, original),
+                cleanup => Assert.IsAssignableFrom<IOException>(cleanup));
+        }
+        else
+        {
+            Assert.Contains("committed", error.Message);
+            Assert.Equal(new byte[] { 1 }, File.ReadAllBytes(target));
+            Assert.IsAssignableFrom<IOException>(error.InnerException);
+        }
+    }
+
+    [Fact]
+    public void UnpackRollbackFailurePreservesOriginalBackupForRecovery()
+    {
+        Archive((AssetTypes.Misc, "a.txt", [1]));
+        Directory.CreateDirectory(Export);
+        File.WriteAllText(Path.Combine(Export, "a.txt"), "original");
+        var plan = SemanticUnpackPlan.Create(Output, Export, null, null, null, true, default);
+        var failure = new InvalidOperationException("Install failed.");
+
+        var error = Assert.Throws<AggregateException>(() => plan.Commit(target =>
+        {
+            File.Delete(target);
+            Directory.CreateDirectory(target);
+            throw failure;
+        }));
+
+        Assert.Collection(error.InnerExceptions,
+            original => Assert.Same(failure, original),
+            rollback => Assert.True(rollback is IOException or UnauthorizedAccessException));
+
+        var recovery = Assert.Single(Directory.GetDirectories(Export, ".gondwana-unpack-*"));
+        Assert.Contains(recovery, error.Message);
+        Assert.Equal("original", File.ReadAllText(Assert.Single(Directory.GetFiles(recovery, "*.old"))));
+    }
+
     /// <summary>A late commit failure restores earlier overwritten files and removes transaction artifacts.</summary>
     [Fact]
     public void UnpackRollbackRestoresEarlierFiles()

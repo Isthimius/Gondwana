@@ -231,7 +231,7 @@ internal sealed partial class MainForm : Form
 
         _tree.NodeMouseDoubleClick += (_, e) =>
         {
-            if (e.Node.Tag is not string path)
+            if (e.Node?.Tag is not string path)
                 return;
 
             if (Path.GetExtension(path).Equals(".gsnd", StringComparison.OrdinalIgnoreCase))

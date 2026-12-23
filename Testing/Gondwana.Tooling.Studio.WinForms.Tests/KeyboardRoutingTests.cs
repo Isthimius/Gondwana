@@ -365,6 +365,7 @@ public sealed partial class CompositionTests
     private static IEnumerable<GridItem> GridItems(PropertyGrid grid)
     {
         var root = grid.SelectedGridItem;
+        Assert.NotNull(root);
 
         while (root.Parent is not null)
             root = root.Parent;

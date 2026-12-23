@@ -44,7 +44,7 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
         bool followAnimation = true,
         bool requireArtwork = true)
     {
-        var root = location is null ? null : Path.GetDirectoryName(location.Path)!;
+        var root = Path.GetDirectoryName(location?.Path);
 
         var initial = sprite.Frame is { } still
             ? ResolveSpriteFrame(Frame(still.Tilesheet, still.RegionName, still.XTile, still.YTile))
@@ -123,7 +123,7 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
                     Address(
                         AssetTypes.TilesheetDefinition,
                         frame.Tilesheet,
-                        root!,
+                        root,
                         source.Kind == SpriteTilesheetSourceKind.PackedDefinitionFile,
                         source.GtsPath,
                         source.AssetsFilePath,
@@ -184,7 +184,7 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
     private static ResourceAddress Address(
         AssetTypes type,
         string member,
-        string root,
+        string? root,
         bool packed,
         string? loose,
         string? archive,
@@ -192,7 +192,7 @@ internal sealed class SceneSpriteArtworkCache : IDisposable
     {
         string? path = packed ? archive : loose;
 
-        if (string.IsNullOrWhiteSpace(path) || packed && string.IsNullOrWhiteSpace(entry))
+        if (string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(path) || packed && string.IsNullOrWhiteSpace(entry))
             throw new InvalidDataException($"'{member}' has an incomplete source.");
 
         return new(

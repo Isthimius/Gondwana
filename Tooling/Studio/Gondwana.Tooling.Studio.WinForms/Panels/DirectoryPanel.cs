@@ -220,7 +220,7 @@ public sealed partial class DirectoryPanel : UserControl
 
         Tree.NodeMouseClick += (_, e) =>
         {
-            if (e.Button != MouseButtons.Right)
+            if (e.Button != MouseButtons.Right || e.Node is null)
                 return;
 
             if (PrepareCategoryMenu(e.Node))
@@ -262,7 +262,7 @@ public sealed partial class DirectoryPanel : UserControl
 
         Tree.NodeMouseDoubleClick += (_, e) =>
         {
-            if (e.Button == MouseButtons.Left)
+            if (e.Button == MouseButtons.Left && e.Node is not null)
                 ActivateNode(e.Node);
         };
     }
@@ -705,10 +705,10 @@ public sealed partial class DirectoryPanel : UserControl
 
     internal void ApplyIconSize(NavigationIconSize size) => _sizing.Apply(size);
 
-    private static void SetFolderIcon(TreeNode node, bool expanded)
+    private static void SetFolderIcon(TreeNode? node, bool expanded)
     {
         // Only folder/category artwork switches. The root is branded and Misc has its own icon.
-        if (node.ImageKey is not ("directory" or "directory-open"))
+        if (node?.ImageKey is not ("directory" or "directory-open"))
             return;
 
         string key = expanded ? "directory-open" : "directory";

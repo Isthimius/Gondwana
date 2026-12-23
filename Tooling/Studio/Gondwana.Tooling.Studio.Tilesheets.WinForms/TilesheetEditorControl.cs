@@ -686,7 +686,7 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
 
         while (item.Parent is not null)
         {
-            segments.Push(item.PropertyDescriptor?.Name ?? item.Label);
+            segments.Push(item.PropertyDescriptor?.Name ?? item.Label ?? string.Empty);
             item = item.Parent;
         }
 

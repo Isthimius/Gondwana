@@ -164,7 +164,7 @@ public sealed partial class PluginPackageTests
         form.Controls.Add(panel);
         form.Show();
         Assert.Equal(PluginPackageOperationState.Failed, panel.PendingGrid.Rows[0].Cells[2].Value);
-        Assert.Contains("changed or disappeared", panel.PendingGrid.Rows[0].Cells[3].Value.ToString());
+        Assert.Contains("changed or disappeared", panel.PendingGrid.Rows[0].Cells[3].Value?.ToString());
         Assert.Contains("operation failed", panel.StatusLabel.Text);
         Assert.True(panel.CancelButton.Enabled);
     });

@@ -24,7 +24,7 @@ internal sealed class AssetTypePickerForm : Form
     public IReadOnlyList<AssetImportSource> Sources => _files.Rows.Cast<DataGridViewRow>().Select(row =>
         new AssetImportSource(
             (string)row.Tag!,
-            (AssetTypes)row.Cells[1].Value,
+            row.Cells[1].Value is AssetTypes type ? type : throw new InvalidDataException("Select an asset type."),
             Convert.ToString(row.Cells[2].Value) ?? string.Empty)).ToArray();
 
     /// <summary>Creates a mixed-type file review dialog.</summary>

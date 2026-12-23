@@ -97,6 +97,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     internal Func<StudioDocument, string?> SavePath { get; set; }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Func<string, string?> NewArchivePath { get; set; }
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Func<(bool Encrypt, string? Password)> NewArchiveProtection { get; set; }
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<IReadOnlyList<string>, bool> AllowInvalidSave { get; set; }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -174,7 +180,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             TryOpenPacked(new AssetLocation(packed.AssetType, packed.ArchivePath, packed.EntryName));
 
         Browser.ChooseDirectoryRequested += ChooseDirectory;
-        Browser.NewFileRequested += (format, directory) => TryNew(format, directory);
+        Browser.NewFileRequested += async (format, directory) => await TryNew(format, directory);
 
         Workspace.ActiveDocumentChanged += (_, _) =>
         {
@@ -222,6 +228,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             MessageBoxIcon.Question);
 
         SavePath = ChooseSavePath;
+        NewArchivePath = ChooseNewArchivePath;
+        NewArchiveProtection = ChooseNewArchiveProtection;
 
         AllowInvalidSave = _ => ThemedMessageBox.Show(
             this,
@@ -850,6 +858,37 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             tab => tab.Activate());
     }
 
+    private string? ChooseNewArchivePath(string directory)
+    {
+        using var dialog = new SaveFileDialog
+        {
+            Filter = "Asset files|*.gaf;*.zip",
+            DefaultExt = "gaf",
+            InitialDirectory = directory
+        };
+
+        return dialog.ShowDialog(this) == DialogResult.OK ? dialog.FileName : null;
+    }
+
+    private (bool Encrypt, string? Password) ChooseNewArchiveProtection()
+    {
+        bool encrypt = ThemedMessageBox.Show(
+            this,
+            "Enable password protection?",
+            "New asset file",
+            MessageBoxButtons.YesNo) == DialogResult.Yes;
+
+        string? password = encrypt
+            ? InputDialog.Show(
+                "Password:",
+                "New asset file",
+                owner: this,
+                password: true)
+            : null;
+
+        return (encrypt, password);
+    }
+
     private async Task TryNew(string format, string? directory = null)
     {
         try
@@ -860,45 +899,28 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 return;
             }
 
-            using var dialog = new SaveFileDialog
-            {
-                Filter = "Asset files|*.gaf;*.zip",
-                DefaultExt = "gaf",
-                InitialDirectory = directory ?? Browser.WorkingDirectory
-            };
+            var path = NewArchivePath(directory ?? Browser.WorkingDirectory);
 
-            if (dialog.ShowDialog(this) != DialogResult.OK)
+            if (string.IsNullOrEmpty(path))
                 return;
 
-            if (File.Exists(dialog.FileName))
+            if (File.Exists(path))
             {
-                TryOpen(dialog.FileName);
+                TryOpen(path);
                 return;
             }
 
-            bool encrypt = ThemedMessageBox.Show(
-                this,
-                "Enable password protection?",
-                "New asset file",
-                MessageBoxButtons.YesNo) == DialogResult.Yes;
-
-            string? password = encrypt
-                ? InputDialog.Show(
-                    "Password:",
-                    "New asset file",
-                    owner: this,
-                    password: true)
-                : null;
+            var (encrypt, password) = NewArchiveProtection();
 
             if (encrypt && string.IsNullOrWhiteSpace(password))
                 return;
 
             var document = NewDocument(
                 format,
-                dialog.FileName,
+                path,
                 password,
                 encrypt,
-                directory: Path.GetDirectoryName(dialog.FileName));
+                directory: Path.GetDirectoryName(path));
 
             await SaveDocument(document);
         }
@@ -1600,7 +1622,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 menu.DropDownItems[0].Dispose();
 
             foreach (var (format, label) in _editors.Menu)
-                menu.DropDownItems.Add(label, null, (_, _) => TryNew(format));
+                menu.DropDownItems.Add(label, null, async (_, _) => await TryNew(format));
         }
     }
 

@@ -242,7 +242,7 @@ public sealed class DefinitionReferenceDiscovery
         string scope,
         Func<string, string?>? credentials = null,
         CancellationToken cancellation = default) =>
-        InspectCore(scope, credentials, cancellation, null);
+        InspectCore(scope, credentials, null, cancellation: cancellation);
 
     /// <summary>Whether an explicit archive query inside the scope needs an additional full-scope inspection.</summary>
     public bool RequiresExplicitArchiveInspection(AssetLocation target) =>
@@ -257,15 +257,15 @@ public sealed class DefinitionReferenceDiscovery
         string archivePath,
         Func<string, string?>? credentials = null,
         CancellationToken cancellation = default) =>
-        InspectCore(scope, credentials, cancellation, null, explicitArchivePath: Path.GetFullPath(archivePath));
+        InspectCore(scope, credentials, null, explicitArchivePath: Path.GetFullPath(archivePath), cancellation: cancellation);
 
     internal static DefinitionReferenceDiscovery InspectCore(
         string scope,
         Func<string, string?>? credentials,
-        CancellationToken cancellation,
         ProjectContentDiagnostics? project,
         AssetLocation? target = null,
-        string? explicitArchivePath = null)
+        string? explicitArchivePath = null,
+        CancellationToken cancellation = default)
     {
         var result = new DefinitionReferenceDiscovery(
             scope,

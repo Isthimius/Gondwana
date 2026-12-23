@@ -96,7 +96,7 @@ internal sealed class AnimationPropertyAdapter
 /// <summary>Restricts throttle input to non-negative decimal seconds; clearing it sets zero.</summary>
 internal sealed class NonNegativeSecondsConverter : DoubleConverter
 {
-    public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
+    public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
     {
         if (value is null || value is string { Length: 0 })
             return 0d;

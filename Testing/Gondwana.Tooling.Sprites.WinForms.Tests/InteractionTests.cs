@@ -158,7 +158,9 @@ public sealed partial class InteractionTests
         void AssertEdges(PropertyDescriptor descriptor, bool readOnly)
         {
             var edgeContext = new PropertyContext(properties, descriptor);
-            var children = descriptor.Converter.GetProperties(edgeContext, descriptor.GetValue(properties), null)!;
+            var value = descriptor.GetValue(properties);
+            Assert.NotNull(value);
+            var children = descriptor.Converter.GetProperties(edgeContext, value, null)!;
             Assert.Equal(new[] { "Top", "Right", "Bottom", "Left" },
                 children.Cast<PropertyDescriptor>().Select(child => child.Name));
             Assert.All(children.Cast<PropertyDescriptor>(), child =>
@@ -239,7 +241,7 @@ public sealed partial class InteractionTests
         var toolbar = Descendants(editor).OfType<ToolStrip>().Single(bar => bar.Name == "GsprGtsSourcesToolbar");
         Assert.Equal(
             ["Add GTS…", "Add from GAF…", "Remove"],
-            toolbar.Items.OfType<ToolStripButton>().Select(button => button.Text).ToArray());
+            toolbar.Items.OfType<ToolStripButton>().Select(button => Assert.IsType<string>(button.Text)).ToArray());
 
         Assert.True(browser.SelectFrame(1, 0));
         Assert.Null(entry.Frame);
@@ -603,7 +605,7 @@ public sealed partial class InteractionTests
         Assert.Empty(bar.Items.OfType<ToolStripTextBox>());
         Assert.Equal(
             ["RenameDefinition", "AddDefinition", "ImportDefinition", "DuplicateDefinition", "RemoveDefinition"],
-            bar.Items.OfType<ToolStripButton>().Select(button => button.Name).ToArray());
+            bar.Items.OfType<ToolStripButton>().Select(button => Assert.IsType<string>(button.Name)).ToArray());
         Assert.False(document.IsDirty);
     });
 

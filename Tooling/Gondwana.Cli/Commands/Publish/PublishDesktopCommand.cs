@@ -68,32 +68,32 @@ internal sealed class PublishDesktopCommand : Command<PublishDesktopCommand.Sett
     {
         if (!ProjectHelper.TryResolveProject(settings.Project, out var csprojPath, out var error))
         {
-            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error!)}[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
 
-            if (error!.Contains("No .csproj found", StringComparison.Ordinal))
+            if (error.Contains("No .csproj found", StringComparison.Ordinal))
                 AnsiConsole.MarkupLine("[dim]Pass -p|--project <path-to.csproj> to specify the project.[/]");
 
             return 1;
         }
 
         if (!ProjectHelper.TryResolveDesktopFramework(
-                csprojPath!,
+                csprojPath,
                 settings.Framework,
                 out var framework,
                 out error))
         {
-            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error!)}[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
             return 1;
         }
 
         AnsiConsole.MarkupLine(
-            $"Publishing [bold]{Markup.Escape(Path.GetFileNameWithoutExtension(csprojPath))}[/] for [bold]{Markup.Escape(framework!)}[/]...");
+            $"Publishing [bold]{Markup.Escape(Path.GetFileNameWithoutExtension(csprojPath))}[/] for [bold]{Markup.Escape(framework)}[/]...");
 
         var publishArgs = new List<string>
         {
-            "publish", csprojPath!,
+            "publish", csprojPath,
             "-c", settings.Configuration,
-            "-f", framework!
+            "-f", framework
         };
 
         if (!string.IsNullOrWhiteSpace(settings.Runtime))
@@ -125,9 +125,9 @@ internal sealed class PublishDesktopCommand : Command<PublishDesktopCommand.Sett
         var publishDirectory = !string.IsNullOrWhiteSpace(settings.Output)
             ? Path.GetFullPath(settings.Output)
             : ProjectHelper.TryLocatePublishDirectory(
-                csprojPath!,
+                csprojPath,
                 settings.Configuration,
-                framework!,
+                framework,
                 settings.Runtime);
 
         AnsiConsole.MarkupLine("[green]Publish succeeded![/]");

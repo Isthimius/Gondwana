@@ -130,8 +130,15 @@ public sealed partial class CompositionTests
         Assert.Equal(3, stillOpen!.ReadByte());
         Assert.Equal(saved, File.ReadAllBytes(path));
         using var missing = PreviewSession(archive, AssetTypes.Video, "clip");
-        Assert.Throws<InvalidDataException>(() => missing.Load(missing.Resource).Video!.OpenStream());
+        Assert.Throws<InvalidDataException>(() => OpenVideoStream(missing.Load(missing.Resource).Video));
     });
+
+    private static Stream OpenVideoStream(VideoPreviewSource? source)
+    {
+        Assert.NotNull(source);
+        Assert.NotNull(source.OpenStream);
+        return source.OpenStream();
+    }
 
     [Fact]
     public void VideoPreviewSharesLocalExternalAndProtectedResolution() => RunSta(root =>
@@ -154,7 +161,7 @@ public sealed partial class CompositionTests
         {
             using var packages = new AssetPackageCatalog { PasswordProvider = _ => "secret" };
             using var session = new AssetPreviewSession(address, packages, CancellationToken.None);
-            using var stream = session.Load(address).Video!.OpenStream();
+            using var stream = OpenVideoStream(session.Load(address).Video);
             Assert.Equal(5, stream.ReadByte());
         }
     });
@@ -281,7 +288,7 @@ public sealed partial class CompositionTests
         using var packages = new AssetPackageCatalog { OpenAssetOverride = (_, _, _) => large };
         var resource = new AuthoringResource(Path.Combine(root, "fake.gaf"), AssetTypes.Video, "large");
         using var session = new AssetPreviewSession(resource, packages, CancellationToken.None);
-        Assert.Throws<InvalidDataException>(() => session.Load(resource).Video!.OpenStream());
+        Assert.Throws<InvalidDataException>(() => OpenVideoStream(session.Load(resource).Video));
         Assert.False(large.CanRead);
     });
 

@@ -70,7 +70,7 @@ public sealed partial class AnimationEditorControl
         };
         _animationSourceTree.NodeMouseDoubleClick += (_, e) =>
         {
-            if (e.Button == MouseButtons.Left && e.Node.Tag is AnimationDefinition && !e.Node.IsEditing && e.Node.Bounds.Contains(e.Location))
+            if (e.Button == MouseButtons.Left && e.Node?.Tag is AnimationDefinition && !e.Node.IsEditing && e.Node.Bounds.Contains(e.Location))
                 e.Node.BeginEdit();
         };
         _animationSourceTree.KeyDown += (_, e) =>

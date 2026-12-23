@@ -46,7 +46,7 @@ public sealed partial class AnimationEditorTests
             var author = Assert.Single(Descendants<MachineDefinitionEditor>(editor));
             var edge = Assert.Single(Descendants<MachineTransitionEditor>(author));
             var conditions = Field<DataGridView>(edge, "_conditions");
-            int row = conditions.Rows.Add("Health", "LessOrEqual", null);
+            int row = conditions.Rows.Add("Health", "LessOrEqual");
             Assert.DoesNotContain("Health", inputs.Items.Cast<string>());
             var apply = Field<Button>(author, "_apply");
             apply.PerformClick();

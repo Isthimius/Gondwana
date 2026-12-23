@@ -241,7 +241,7 @@ internal sealed partial class MainForm : Form
 
         _tree.NodeMouseDoubleClick += (_, e) =>
         {
-            if (e.Node.Tag is not string path)
+            if (e.Node?.Tag is not string path)
                 return;
 
             switch (Path.GetExtension(path).ToLowerInvariant())

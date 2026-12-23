@@ -178,7 +178,7 @@ public sealed partial class AudioEditorTests
         Assert.Empty(bar.Items.OfType<ToolStripTextBox>());
         Assert.Equal(
             ["RenameDefinition", "AddDefinition", "ImportDefinition", "DuplicateDefinition", "RemoveDefinition"],
-            bar.Items.OfType<ToolStripButton>().Select(button => button.Name).ToArray());
+            bar.Items.OfType<ToolStripButton>().Select(button => Assert.IsType<string>(button.Name)).ToArray());
         Assert.False(document.IsDirty);
     });
 

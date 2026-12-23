@@ -70,7 +70,7 @@ public sealed class ProjectContentDiagnostics
         CancellationToken cancellation)
     {
         var project = new ProjectContentDiagnostics();
-        var scan = DefinitionReferenceDiscovery.InspectCore(scope, credentials, cancellation, project, target);
+        var scan = DefinitionReferenceDiscovery.InspectCore(scope, credentials, project, target, cancellation: cancellation);
         var problems = scan.Problems.Concat(project._problems)
             .Distinct()
             .OrderBy(p => p.Source, StringComparer.Ordinal)

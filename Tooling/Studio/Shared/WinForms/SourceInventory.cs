@@ -23,8 +23,8 @@ internal sealed record SourceInventory(bool Complete, Dictionary<AssetLocation, 
         IReadOnlyDictionary<AssetLocation, DocumentSourceVersion> previous,
         IReadOnlyDictionary<AssetLocation, DocumentSourceVersion>? refreshed = null,
         bool complete = true,
-        CancellationToken token = default,
-        IReadOnlyList<AssetLocation>? previewSources = null)
+        IReadOnlyList<AssetLocation>? previewSources = null,
+        CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
         var comparer = DocumentSourceDependencies.Comparer;

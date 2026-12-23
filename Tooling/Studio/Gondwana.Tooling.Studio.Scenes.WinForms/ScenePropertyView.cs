@@ -175,7 +175,7 @@ internal sealed class ScenePropertyView(SceneDocument document, object model, Sc
             : provider.GetService(serviceType);
 
         public void CloseDropDown() => Inner.CloseDropDown();
-        public void DropDownControl(Control? control) => Inner.DropDownControl(control);
+        public void DropDownControl(Control control) => Inner.DropDownControl(control);
 
         public DialogResult ShowDialog(Form dialog)
         {

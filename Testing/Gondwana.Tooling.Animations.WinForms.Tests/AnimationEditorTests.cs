@@ -293,7 +293,7 @@ public sealed partial class AnimationEditorTests
                     ["Add GTS…", "Add from GAF…", "Remove"],
                     sourceToolbar.Items
                         .Cast<ToolStripItem>()
-                        .Select(item => item.Text)
+                        .Select(item => Assert.IsType<string>(item.Text))
                         .ToArray());
 
                 var sequenceToolbar = Descendants<ToolStrip>(editor)
@@ -305,7 +305,7 @@ public sealed partial class AnimationEditorTests
                     ["Add", "Remove", "Up", "Down"],
                     sequenceToolbar.Items
                         .Cast<ToolStripItem>()
-                        .Select(item => item.Text)
+                        .Select(item => Assert.IsType<string>(item.Text))
                         .ToArray());
 
                 var errors = editor.UpdateValidation();

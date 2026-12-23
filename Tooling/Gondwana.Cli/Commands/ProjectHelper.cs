@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -14,7 +15,10 @@ internal static class ProjectHelper
     /// <param name="csprojPath">When this method returns, contains the csproj path.</param>
     /// <param name="error">When this method returns, contains the error.</param>
     /// <returns><see langword="true"/> if the operation succeeded; otherwise, <see langword="false"/>.</returns>
-    public static bool TryResolveProject(string? projectOption, out string? csprojPath, out string? error)
+    public static bool TryResolveProject(
+        string? projectOption,
+        [NotNullWhen(true)] out string? csprojPath,
+        [NotNullWhen(false)] out string? error)
     {
         var projectPath = projectOption ?? Directory.GetCurrentDirectory();
 
@@ -210,8 +214,8 @@ internal static class ProjectHelper
     public static bool TryResolveDesktopFramework(
         string csprojPath,
         string? requestedFramework,
-        out string? framework,
-        out string? error)
+        [NotNullWhen(true)] out string? framework,
+        [NotNullWhen(false)] out string? error)
     {
         if (!string.IsNullOrWhiteSpace(requestedFramework))
         {

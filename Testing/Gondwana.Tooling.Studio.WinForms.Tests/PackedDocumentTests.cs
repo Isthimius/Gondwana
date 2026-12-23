@@ -604,7 +604,7 @@ public sealed partial class CompositionTests
             "OnCellDoubleClick",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         grid.CurrentCell = row.Cells["Name"];
-        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
+        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(row.Cells["Name"].ColumnIndex, row.Index)]);
         var child = Assert.Single(studio.Documents, document => document != parent);
         Assert.True(DocumentLocationComparer.Instance.Equals(location, child.Document.PackedLocation()));
         Assert.Equal(format, child.Document.Extension);
@@ -612,7 +612,7 @@ public sealed partial class CompositionTests
         Assert.False(parent.Document.Dirty());
         Assert.False(child.Document.Dirty());
         parent.Activate();
-        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
+        doubleClick.Invoke(grid, [new DataGridViewCellEventArgs(row.Cells["Name"].ColumnIndex, row.Index)]);
         Assert.Equal(2, studio.Documents.Count);
         Assert.Same(child, studio.ActiveDocument);
         Assert.Same(child, studio.OpenDocument(location));
@@ -634,7 +634,7 @@ public sealed partial class CompositionTests
         grid.CurrentCell = row.Cells["Name"];
         typeof(DataGridView).GetMethod("OnCellDoubleClick",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(grid, [new DataGridViewCellEventArgs(grid.Columns["Name"].Index, row.Index)]);
+            .Invoke(grid, [new DataGridViewCellEventArgs(row.Cells["Name"].ColumnIndex, row.Index)]);
         Assert.Single(studio.Documents);
         Assert.True(editor.IsDirty);
         var bar = Assert.Single(studio.Controls.OfType<Gondwana.Tooling.Studio.Shared.WinForms.ApplicationStatusBar>());
@@ -649,7 +649,7 @@ public sealed partial class CompositionTests
         using var studio = Host(root);
         var bar = Assert.Single(studio.Controls.OfType<Gondwana.Tooling.Studio.Shared.WinForms.ApplicationStatusBar>());
         Assert.Equal("Ready", bar.Items[0].Text);
-        Assert.Empty(bar.Items[1].Text);
+        Assert.Equal(string.Empty, bar.Items[1].Text);
         var parent = studio.OpenDocument(path);
         bar.RefreshStatus();
         Assert.Contains("6 asset(s)", bar.Items[1].Text);
@@ -668,7 +668,7 @@ public sealed partial class CompositionTests
         Application.DoEvents();
         bar.RefreshStatus();
         Assert.Equal("Ready", bar.Items[0].Text);
-        Assert.Empty(bar.Items[1].Text);
+        Assert.Equal(string.Empty, bar.Items[1].Text);
     });
 
     [Fact]

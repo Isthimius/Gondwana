@@ -386,7 +386,7 @@ public sealed partial class CompositionTests
             typeof(Control).GetMethod("OnDragOver", Private)!.Invoke(target, [args]);
             Assert.Equal(before, selections);
 
-            if (external)
+            if (transfer is not null)
                 args = new DragEventArgs(new DataObject(format, transfer), 0, point.X, point.Y,
                     DragDropEffects.Copy, DragDropEffects.None);
 
