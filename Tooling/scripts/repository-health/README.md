@@ -109,8 +109,11 @@ alongside the console reporter. On non-PR CI runs, a best-effort final step emit
 a single bounded numeric notice per job, including the run ID and attempt.
 MSBuild warnings-only file loggers cover the core and editor builds. Doxygen
 uses a warning file outside generated HTML and still writes warning messages to
-the Actions job log. A report notice contains only allowlisted suite IDs and
-counts, never raw messages or artifacts.
+the Actions job log. The MSBuild total includes uncoded and unrecognized
+warnings. Only approved codes appear in the breakdown, including the exact
+IDs `EnableGenerateDocumentationFile`, `xUnit1031` and `GOND0001`. Compare
+the total with the build summary for the same job and run attempt. Notices
+contain only job identities, approved suite and diagnostic IDs, and counts.
 
 The collector reads check annotations using Checks read permission for trusted
 completed non-PR runs. Only the CI, release and API documentation jobs listed

@@ -2,7 +2,6 @@
 from collections import Counter
 from datetime import timedelta
 import json
-import re
 
 from classify import timestamp
 from report import CODE, COUNTS, MARKER, SUITES, valid_count, valid_counts
@@ -108,9 +107,9 @@ def summarize_job(api, run, job, *, report_jobs=REPORT_KINDS):
             warnings += 1
             text = str(annotation.get('message') or '')[:2000]
             # Extract codes only; neither warning messages nor file names are published.
-            match = re.search(r'\b(?:warning\s+)?([A-Z]{2,8}\d{3,5})\b', text)
-            if match and CODE.fullmatch(match.group(1)):
-                codes[match.group(1)] += 1
+            match = CODE.search(text)
+            if match:
+                codes[match.group()] += 1
         elif level == 'failure':
             failures += 1
         elif level == 'notice' and kind is not None:
