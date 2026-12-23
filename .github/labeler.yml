@@ -192,6 +192,12 @@ demo:
     - all-globs-to-any-file:
       - 'Demos/**'
       - '!**/CHANGELOG.md'
+    - all-globs-to-any-file:
+      - 'Games/**'
+      - '!**/CHANGELOG.md'
+    - all-globs-to-any-file:
+      - 'Gondwana.Games.sln'
+      - '!**/CHANGELOG.md'
 
 documentation:
   - changed-files:

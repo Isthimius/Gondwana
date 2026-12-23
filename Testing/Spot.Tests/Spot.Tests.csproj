@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../Games/GondwanaPackages.props" />
   <PropertyGroup>
+    <RootNamespace>Gondwana.Games.Spot.Tests</RootNamespace>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -13,10 +15,10 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.2" PrivateAssets="all" />
-    <ProjectReference Include="../../Demos/Spot.Shared/Spot.Shared.csproj" />
-    <ProjectReference Include="../../Gondwana.Hosting/Gondwana.Hosting.csproj" />
+    <ProjectReference Include="../../Games/Spot.Shared/Spot.Shared.csproj" />
+    <PackageReference Include="Gondwana.Hosting" Version="$(GondwanaGamePackageVersion)" />
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <Import Project="../../Demos/Spot.Shared/Spot.Assets.targets" />
+  <Import Project="../../Games/Spot.Shared/Spot.Assets.targets" />
 </Project>

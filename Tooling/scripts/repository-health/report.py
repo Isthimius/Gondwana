@@ -30,6 +30,7 @@ SUITES = {
         'slider': 'Slider demo unit tests',
         'asteroids': 'Asteroids demo unit tests',
         'adventure': 'Adventure demo unit tests',
+        'mazechase': 'Maze Chase demo unit tests',
     },
 }
 COUNTS = ('total', 'passed', 'failed', 'skipped', 'other')

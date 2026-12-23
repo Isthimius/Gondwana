@@ -1,0 +1,6 @@
+<Project>
+    <PropertyGroup>
+        <!-- Keep the games on a published engine release independently of the repository version. -->
+        <GondwanaGamePackageVersion>[2.7.0]</GondwanaGamePackageVersion>
+    </PropertyGroup>
+</Project>

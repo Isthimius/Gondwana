@@ -232,7 +232,7 @@ The core engine does not depend on the application framework. Platform-specific 
 
 # Solution Structure
 
-The main solution is divided into focused runtime, adapter, tooling, demo, and testing projects.
+Open [Gondwana.sln](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.sln) for the full repository, including the runtime, adapters, tools, demos, games and tests. Open [Gondwana.Games.sln](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Games.sln) to work on just Spot!, Slider, Maze Chase and their tests. With two solutions at the repository root, specify the solution name in commands such as `dotnet build Gondwana.Games.sln -p:EnableWindowsTargeting=true`.
 
 ## Core Runtime
 
@@ -352,24 +352,28 @@ Gondwana Studio is supplemental tooling. Gondwana projects remain ordinary .NET 
 
 ---
 
-## Demos and Tests
+<a id="demos-and-tests"></a>
+## Games, Demos and Tests
+
+### Games
+
+The [games](https://github.com/Isthimius/Gondwana/tree/master/Games) use published Gondwana NuGet packages in both solutions. [GondwanaPackages.props](https://github.com/Isthimius/Gondwana/blob/master/Games/GondwanaPackages.props) pins the package version for all three games. Each game keeps its rules in a shared project and provides a host for each supported platform.
+
+| Game | Root namespace | Hosts |
+| --- | --- | --- |
+| [Spot!](https://github.com/Isthimius/Gondwana/tree/master/Games/Spot.Shared) | `Gondwana.Games.Spot` | WinForms, Avalonia, Blazor |
+| [Slider](https://github.com/Isthimius/Gondwana/tree/master/Games/Slider.Shared) | `Gondwana.Games.Slider` | WinForms, Blazor |
+| [Maze Chase](https://github.com/Isthimius/Gondwana/tree/master/Games/MazeChase.Shared) | `Gondwana.Games.MazeChase` | WinForms, Avalonia, Blazor |
+
+For an example of a single Studio-editable archive shared across all three hosts, see [Edit the shipped game in Studio](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase.Shared/README.md#edit-the-shipped-game-in-studio).
 
 ### Demos
 
-See the [demo catalog](https://github.com/Isthimius/Gondwana/tree/master/Demos) for the full list. [Maze Chase](https://github.com/Isthimius/Gondwana/blob/master/Demos/MazeChase.Shared/README.md#edit-the-shipped-game-in-studio) shows how to share one Studio-editable `.gaf` across WinForms, Avalonia and Blazor. Here are a few more examples.
-
-- `Demos/Slider.WinForms`
-- `Demos/Slider.Blazor`
-- `Demos/Slider.Shared`
-- `Demos/Spot.Shared`
-- `Demos/Spot.WinForms`
-- `Demos/Spot.Avalonia`
-- `Demos/Spot.Blazor`
-- `Demos/Gondwana.CoordinateTest`
-- `Demos/Gondwana.ParticleTest`
+The [demo catalog](https://github.com/Isthimius/Gondwana/tree/master/Demos) includes Adventure, CoordinateTest and ParticleTest. Open these projects in `Gondwana.sln`.
 
 ### Tests
 
+- `Testing/Spot.Tests`, `Testing/Slider.Tests` and `Testing/MazeChase.Tests` cover the three games.
 - `Testing/Gondwana.Tests`
   - Unit and integration coverage for the core engine, rendering behavior, widgets, collisions, serialization, and related systems
 

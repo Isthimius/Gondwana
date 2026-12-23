@@ -81,7 +81,7 @@ Core supplies audio resource management and playback contracts. [[Audio]] descri
 
 | Question | Where to start |
 | --- | --- |
-| How does a game start? | [GameHostBase.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Hosting/GameHostBase.cs) and the [Spot WinForms host](https://github.com/Isthimius/Gondwana/blob/master/Demos/Spot.WinForms/Hosts/SpotGameHost.cs) with its [shared game code](https://github.com/Isthimius/Gondwana/tree/master/Demos/Spot.Shared) |
+| How does a game start? | [GameHostBase.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana.Hosting/GameHostBase.cs) and the [Spot WinForms host](https://github.com/Isthimius/Gondwana/blob/master/Games/Spot.WinForms/Hosts/SpotGameHost.cs) with its [shared game code](https://github.com/Isthimius/Gondwana/tree/master/Games/Spot.Shared) |
 | What runs each cycle? | `RunSimulationCycle`, `DoBackgroundTasks` and `DoForegroundTasks` in [Engine.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Engine.cs) |
 | How do layers and cameras interact? | [SceneLayer.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Scenes/SceneLayer.cs), [View.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Rendering/Views/View.cs) and [RefreshQueue.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Rendering/RefreshQueue.cs) |
 | How does each host present a frame? | [WinForms](https://github.com/Isthimius/Gondwana/tree/master/Gondwana.WinForms/Rendering), [Avalonia](https://github.com/Isthimius/Gondwana/tree/master/Gondwana.Avalonia/Rendering) and [Blazor](https://github.com/Isthimius/Gondwana/tree/master/Gondwana.Blazor/Rendering) rendering adapters |

@@ -98,15 +98,17 @@ Do not move platform-specific behavior into the core merely because more than on
 
 Inspect package boundaries before introducing dependencies from core runtime code into an optional package.
 
-## Demos
+## Games and demos
 
-`Demos/` contains current executable examples and game experiments.
+`Gondwana.Games.sln` contains Spot!, Slider and Maze Chase, their hosts and their tests under `Testing/`. The [games](../../Games/) use published NuGet packages and the `Gondwana.Games` namespace prefix. The full `Gondwana.sln` also includes these projects.
+
+`Demos/` contains current executable examples and game experiments, including Adventure.
 
 Notable examples include:
 
-- `Demos/Spot.WinForms/` — primary Windows showcase and substantial game example.
-- `Demos/Spot.Avalonia/` — Avalonia variant.
-- `Demos/Spot.Blazor/` — browser/WebAssembly variant.
+- `Games/Spot.WinForms/` — primary Windows showcase and substantial game example.
+- `Games/Spot.Avalonia/` — Avalonia variant.
+- `Games/Spot.Blazor/` — browser/WebAssembly variant.
 - `Demos/Gondwana.Platformer/` — platformer-oriented movement/collision example.
 - `Demos/Gondwana.SpaceDuel/` — movement, rotation, combat, HUD, and space-game mechanics.
 - `Demos/Gondwana.ParticleTest/` — particle behavior.

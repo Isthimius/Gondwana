@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="../GondwanaPackages.props" />
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <OutputType>WinExe</OutputType>
+        <RootNamespace>Gondwana.Games.Spot</RootNamespace>
+        <IsPackable>false</IsPackable>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Desktop" Version="11.3.14" />
+        <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.14" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Spot.Shared\Spot.Shared.csproj" />
+        <PackageReference Include="Gondwana.Hosting" Version="$(GondwanaGamePackageVersion)" />
+        <PackageReference Include="Gondwana.Avalonia" Version="$(GondwanaGamePackageVersion)" />
+        <PackageReference Include="Gondwana.Avalonia.Hosting" Version="$(GondwanaGamePackageVersion)" />
+        <PackageReference Include="Gondwana.Widgets" Version="$(GondwanaGamePackageVersion)" />
+        <PackageReference Include="Gondwana" Version="$(GondwanaGamePackageVersion)" />
+    </ItemGroup>
+    <Import Project="..\Spot.Shared\Spot.Assets.targets" />
+</Project>

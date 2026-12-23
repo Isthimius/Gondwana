@@ -103,6 +103,7 @@ class PortalTests(unittest.TestCase):
             self.assertTrue({
                 'api/', 'api/latest/',
                 'https://github.com/Isthimius/Gondwana/wiki',
+                'https://github.com/Isthimius/Gondwana/tree/master/Games',
                 'https://github.com/Isthimius/Gondwana/tree/master/Demos',
                 'https://github.com/Isthimius/Gondwana/releases',
                 'https://www.nuget.org/packages/Gondwana',

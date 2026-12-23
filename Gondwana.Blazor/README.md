@@ -151,7 +151,7 @@ continues when they return. Await downloads beforehand; do not make these hooks
 Use the loaded tilesheet when creating your scene's sprites.
 
 A packed `.gaf` is optional. For multiple assets, the
-[Spot Blazor component](../Demos/Spot.Blazor/Pages/Index.razor) demonstrates downloading
+[Spot Blazor component](../Games/Spot.Blazor/Pages/Index.razor) demonstrates downloading
 a package, loading it with `AssetsFile.Load(stream)`, and passing the resulting
 `AssetsFile` to the host. The host then reads entries from the package during
 content loading. Applications should also display download/initialization errors;

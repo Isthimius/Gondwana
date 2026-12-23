@@ -13,7 +13,7 @@ changelog:
 
 blazor:
   # Actual projects packed by Testing/BlazorConsumer/Run.ps1 (plus CLI assets).
-  # Demo-only changes use demo-tests; do not rerun NuGet consumer integration.
+  # Game and demo changes use demo-tests; do not rerun NuGet consumer integration.
   - 'Gondwana/**'
   - 'Gondwana.Widgets/**'
   - 'Gondwana.Hosting/**'
@@ -40,7 +40,7 @@ blazor:
 # Job-level gate: Studio tooling changes only on PRs/master. Unrelated
 # engine/runtime/build changes are covered by the full nightly/manual/release run.
 winforms:
-  - 'Demos/MazeChase.Shared/assets/mazechase.gaf'
+  - 'Games/MazeChase.Shared/assets/mazechase.gaf'
   - '.github/scripts/winforms*.py'
   - 'Tooling/Studio/**'
   - 'Tooling/Gondwana.Cli/**'
@@ -96,7 +96,7 @@ winforms_scene_viewer:
 
 # Studio references all standalone editors plus the plugin/asset/importer layers.
 winforms_studio:
-  - 'Demos/MazeChase.Shared/assets/mazechase.gaf'
+  - 'Games/MazeChase.Shared/assets/mazechase.gaf'
   - 'Tooling/Studio/**'
   - 'Tooling/Gondwana.Cli/**'
   - 'Tooling/scripts/Publish-WindowsTooling.ps1'
@@ -125,31 +125,34 @@ winforms_importers:
   - 'Tooling/Gondwana.Tooling.Importers/**'
   - 'Testing/Gondwana.Tooling.Importers.Tests/**'
 
-# Demo-only test runs: select the owning demo when its sources/assets or
-# its dedicated tests change. Engine/global changes are covered nightly.
-# Add a new filter and demo-tests step for future demo suites.
+# Select the affected game or demo and its dedicated tests. A shared
+# package or games solution change selects all three game suites.
 demo:
-  - 'Demos/MazeChase.*/**'
+  - 'Gondwana.Games.sln'
+  - 'Games/GondwanaPackages.props'
+  - 'Games/MazeChase.*/**'
   - 'Testing/MazeChase.Tests/**'
   - 'Demos/Gondwana.Adventure.*/**'
   - 'Testing/Adventure.Tests/**'
   - 'Demos/Gondwana.Asteroids.*/**'
   - 'Testing/Asteroids.Tests/**'
-  - 'Demos/Spot.*/**'
+  - 'Games/Spot.*/**'
   - 'Testing/Spot.Tests/**'
   - 'Demos/Gondwana.Platformer/**'
   - 'Testing/Platformer.Tests/**'
-  - 'Demos/Slider.WinForms/**'
-  - 'Demos/Slider.Blazor/**'
-  - 'Demos/Slider.Shared/**'
+  - 'Games/Slider.*/**'
   - 'Testing/Slider.Tests/**'
 
 demo_mazechase:
-  - 'Demos/MazeChase.*/**'
+  - 'Gondwana.Games.sln'
+  - 'Games/GondwanaPackages.props'
+  - 'Games/MazeChase.*/**'
   - 'Testing/MazeChase.Tests/**'
 
 demo_spot:
-  - 'Demos/Spot.*/**'
+  - 'Gondwana.Games.sln'
+  - 'Games/GondwanaPackages.props'
+  - 'Games/Spot.*/**'
   - 'Testing/Spot.Tests/**'
 
 demo_platformer:
@@ -158,9 +161,9 @@ demo_platformer:
 
 
 demo_slider:
-  - 'Demos/Slider.WinForms/**'
-  - 'Demos/Slider.Blazor/**'
-  - 'Demos/Slider.Shared/**'
+  - 'Gondwana.Games.sln'
+  - 'Games/GondwanaPackages.props'
+  - 'Games/Slider.*/**'
   - 'Testing/Slider.Tests/**'
 
 demo_asteroids:

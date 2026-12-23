@@ -18,7 +18,7 @@ Use the resource that owns the kind of truth you need:
 | Public engine identity and supported packages | `README.md` |
 | Architectural explanation and usage documentation | [Gondwana wiki](https://github.com/Isthimius/Gondwana/wiki) |
 | Current API signatures | Source code, then the [development API reference](https://isthimius.github.io/Gondwana/api/latest/) |
-| Working examples of public APIs | `Demos/` and `Tooling/Gondwana.Templates/` |
+| Working examples of public APIs | `Demos/` and `Tooling/Gondwana.Templates/` for current APIs, `Games/` for published NuGet packages |
 | Tooling implementation | `Tooling/` |
 | Released-history context | `CHANGELOG.md` |
 | Planned or exploratory work | `ROADMAP.md`, issues, and discussions |

@@ -7,7 +7,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="../../Demos/MazeChase.Shared/assets/mazechase.gaf" Link="Fixtures/mazechase.gaf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Games/MazeChase.Shared/assets/mazechase.gaf" Link="Fixtures/mazechase.gaf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Gondwana.Tooling.Importers.Tests/Fixtures/Godot4/*" Link="Fixtures/Godot4/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Tooling/scripts/Test-WindowsToolingBundle.ps1" Link="Test-WindowsToolingBundle.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../Shared/DockPreferenceIsolation.cs" Link="DockPreferenceIsolation.cs" />

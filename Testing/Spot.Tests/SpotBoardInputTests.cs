@@ -1,5 +1,5 @@
 using System.Drawing;
-using Gondwana.Demos.Spot.Game;
+using Gondwana.Games.Spot.Game;
 using Gondwana.Drawing.Direct;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Input.Keyboard;
@@ -12,7 +12,7 @@ using Gondwana.Widgets;
 using Gondwana.Widgets.Controls;
 using SkiaSharp;
 
-namespace Gondwana.Demos.Spot.Tests;
+namespace Gondwana.Games.Spot.Tests;
 
 /// <summary>Exercises Spot's actual board input through the mouse and touch pollers.</summary>
 [Collection("Global engine state")]

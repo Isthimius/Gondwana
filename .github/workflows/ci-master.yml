@@ -217,7 +217,7 @@ jobs:
         run: test "${{ needs.changes.result }}" = success && test "${{ needs.windows-suite.result }}" = success
 
   demo-tests:
-    # Run affected demo unit tests on PRs/master; run all demo tests and
+    # Run affected game and demo unit tests on PRs/master, with all suites and
     # browser publish/asset checks nightly, manually, and on tagged releases.
     needs: changes
     if: >-
@@ -281,10 +281,10 @@ jobs:
           needs.changes.outputs.demo_mazechase == 'true'
         run: dotnet test Testing/MazeChase.Tests/MazeChase.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/mazechase"
 
-      # Demo-specific browser publish/asset checks belong with the demo suites,
+      # Game and demo publish/asset checks belong with their own suites,
       # not the general Blazor NuGet consumer validation. Keep expensive WASM
       # publishes nightly/manual/release-only; path-selected PRs run unit tests.
-      - name: Install .NET 10 WebAssembly workload for demo publishing
+      - name: Install .NET 10 WebAssembly workload for game and demo publishing
         if: >-
           github.event_name == 'schedule' ||
           github.event_name == 'workflow_dispatch' ||
@@ -299,10 +299,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive=Demos/MazeChase.Shared/assets/mazechase.gaf
+          archive=Games/MazeChase.Shared/assets/mazechase.gaf
           cp "$archive" "$RUNNER_TEMP/original.gaf"
           for host in WinForms Avalonia Blazor; do
-            project="Demos/MazeChase.$host/MazeChase.$host.csproj"
+            project="Games/MazeChase.$host/MazeChase.$host.csproj"
             output="$RUNNER_TEMP/maze-$host"
             dotnet clean "$project" -c Release --nologo
             dotnet build "$project" -c Release --nologo
@@ -312,12 +312,12 @@ jobs:
             cmp "$archive" "$output/assets/mazechase.gaf"
           done
 
-      - name: Publish Slider.Blazor WebAssembly demo
+      - name: Publish Slider.Blazor WebAssembly game
         if: >-
           github.event_name == 'schedule' ||
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag'
-        run: dotnet publish Demos/Slider.Blazor/Slider.Blazor.csproj --configuration Release --nologo -o ${{ runner.temp }}/slider-blazor-publish
+        run: dotnet publish Games/Slider.Blazor/Slider.Blazor.csproj --configuration Release --nologo -o ${{ runner.temp }}/slider-blazor-publish
 
       - name: Publish Asteroids.Blazor WebAssembly demo
         if: >-
@@ -341,10 +341,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          dotnet publish Demos/Spot.Blazor/Spot.Blazor.csproj --configuration Release --nologo -o "${{ runner.temp }}/spot-blazor-publish"
+          dotnet publish Games/Spot.Blazor/Spot.Blazor.csproj --configuration Release --nologo -o "${{ runner.temp }}/spot-blazor-publish"
           icon="${{ runner.temp }}/spot-blazor-publish/wwwroot/assets/spot_ico.png"
           test -s "$icon" || { echo "::error::Spot.Blazor startup icon missing from publish/wwwroot/assets"; exit 1; }
-          cmp Demos/Spot.Shared/assets/spot_ico.png "$icon" || { echo "::error::Published Spot.Blazor icon differs from the shared source"; exit 1; }
+          cmp Games/Spot.Shared/assets/spot_ico.png "$icon" || { echo "::error::Published Spot.Blazor icon differs from the shared source"; exit 1; }
 
       - name: Report repository health test counts
         if: ${{ !cancelled() && github.event_name != 'pull_request' }}
@@ -368,13 +368,17 @@ jobs:
       - name: Install .NET 10 WebAssembly workload
         run: dotnet workload install wasm-tools
 
+      # The full solution below already builds every game project.
+      - name: Check the games solution
+        run: dotnet sln Gondwana.Games.sln list
+
       - name: Restore workloads
         run: dotnet workload restore Gondwana.sln /p:EnableWindowsTargeting=true
       - name: Restore
         # /p:Configuration=Release is required so NuGet resolves RID-specific assets
         # required by projects whose Release configuration sets a RuntimeIdentifier,
         # preventing NETSDK1047 errors in the subsequent --no-restore build.
-        run: dotnet restore --nologo /p:Configuration=Release /p:EnableWindowsTargeting=true
+        run: dotnet restore Gondwana.sln --nologo /p:Configuration=Release /p:EnableWindowsTargeting=true
 
       - name: Verify formatting
         run: dotnet format whitespace Gondwana.sln --verify-no-changes --no-restore --verbosity minimal
@@ -383,7 +387,7 @@ jobs:
         run: dotnet format style Gondwana.sln --verify-no-changes --no-restore --severity warn --diagnostics IDE0005 IDE0059 IDE0051 --verbosity minimal
 
       - name: Build
-        run: dotnet build --configuration Release --no-restore --nologo /p:EnableWindowsTargeting=true "-flp:logfile=${{ runner.temp }}/gondwana-health-msbuild.log;warningsonly;encoding=UTF-8"
+        run: dotnet build Gondwana.sln --configuration Release --no-restore --nologo /p:EnableWindowsTargeting=true "-flp:logfile=${{ runner.temp }}/gondwana-health-msbuild.log;warningsonly;encoding=UTF-8"
 
       - name: Gondwana.Tests unit tests
         run: dotnet test --configuration Release --no-build --no-restore --nologo /p:EnableWindowsTargeting=true Testing/Gondwana.Tests/Gondwana.Tests.csproj --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/core"

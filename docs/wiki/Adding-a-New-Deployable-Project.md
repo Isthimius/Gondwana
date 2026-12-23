@@ -27,13 +27,13 @@ Add the project to `Gondwana.sln`:
 dotnet sln Gondwana.sln add <ProjectPath>/<ProjectName>.csproj
 ```
 
-The repository CI and release workflows build and pack the solution. Keeping deployable projects in the solution ensures they participate in ordinary restore, build, pack, and dependency validation.
+The repository CI and release workflows use `Gondwana.sln` for full builds and packaging. `Gondwana.Games.sln` contains only the games and their tests. Keeping deployable projects in the solution ensures they participate in ordinary restore, build, pack, and dependency validation.
 
 After adding the project, verify a normal solution build with Windows targeting enabled when the solution contains Windows projects:
 
 ```sh
-dotnet restore /p:Configuration=Release /p:EnableWindowsTargeting=true
-dotnet build -c Release --no-restore /p:EnableWindowsTargeting=true
+dotnet restore Gondwana.sln /p:Configuration=Release /p:EnableWindowsTargeting=true
+dotnet build Gondwana.sln -c Release --no-restore /p:EnableWindowsTargeting=true
 ```
 
 ---
@@ -122,7 +122,7 @@ For ordinary deployable packages:
 
 CI checks C# project folders in `Gondwana.sln` against this registry. Projects under `Testing/` are excluded and shared Studio libraries have a root-only group. For other projects, register an explicit entry even when both flags are disabled.
 
-A project may intentionally choose different values. Demos, for example, normally generate their own changelogs but are excluded from the root changelog.
+A project may intentionally choose different values. Games and demos, for example, normally generate their own changelogs but are excluded from the root changelog.
 
 After editing the project groups, validate the configuration:
 
@@ -158,7 +158,7 @@ The CI workflow no longer stages the full Windows binary ZIP. The **reusable pac
 If a new deployable project must appear in `Gondwana-binaries.zip`:
 
 - **Windows tooling** — Add the application to `Tooling/scripts/Publish-WindowsTooling.ps1` and its required files to `Tooling/scripts/Test-WindowsToolingBundle.ps1`. The publisher writes directly to `release-assets/Tooling`, so no separate copy step is needed.
-- **Libraries and demos** — Add the publish destination and `dotnet publish` command to **Publish projects** in `package-binaries.yml`. Add the matching DLL or application folder to **Stage release assets**.
+- **Libraries, games and demos** — Add the publish destination and `dotnet publish` command to **Publish projects** in `package-binaries.yml`. Add the matching DLL or application folder to **Stage release assets**.
 
 Typical library example in the packaging workflow:
 
@@ -262,9 +262,9 @@ Usually no edit is required. The purpose of this step is to avoid adding package
 Before considering the project deployable, verify at least:
 
 ```sh
-dotnet restore /p:Configuration=Release /p:EnableWindowsTargeting=true
-dotnet build -c Release --no-restore /p:EnableWindowsTargeting=true
-dotnet pack -c Release --no-build /p:EnableWindowsTargeting=true
+dotnet restore Gondwana.sln /p:Configuration=Release /p:EnableWindowsTargeting=true
+dotnet build Gondwana.sln -c Release --no-restore /p:EnableWindowsTargeting=true
+dotnet pack Gondwana.sln -c Release --no-build /p:EnableWindowsTargeting=true
 ```
 
 and run the repository test suite plus:

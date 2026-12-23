@@ -1,4 +1,4 @@
-namespace Gondwana.Demos.Slider.Tests;
+namespace Gondwana.Games.Slider.Tests;
 
 public sealed class SlidingPuzzleTests
 {
