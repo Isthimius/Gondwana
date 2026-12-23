@@ -2,7 +2,7 @@
 
 This directory contains playable games, prototypes, and interactive engine demonstrations built with the [Gondwana Game Engine](../README.md). They illustrate how ordinary C# projects can use Gondwana for rendering, scene composition, movement, collision detection, input, audio, game UI, and more.
 
-The demos range from small, focused examples to complete playable games. Several share the same game implementation across WinForms, Avalonia, and Blazor hosts.
+For Spot!, Slider and Maze Chase, see the [games catalog](../Games/) and [Gondwana.Games.sln](../Gondwana.Games.sln). Adventure and the other demos below are in [Gondwana.sln](../Gondwana.sln).
 
 ## Cross-Platform Games
 
@@ -11,9 +11,6 @@ The demos range from small, focused examples to complete playable games. Several
 | [Adventure](Gondwana.Adventure.Shared/) | An Atari 2600-inspired adventure with interconnected rooms, castles, dragons, inventory, and synthesized sound. | [WinForms](Gondwana.Adventure.WinForms/) · [Avalonia](Gondwana.Adventure.Avalonia/) · [Blazor](Gondwana.Adventure.Blazor/) |
 | [Asteroids](Gondwana.Asteroids.Shared/) | Vector-style arcade space combat with inertial movement, world wrapping, splitting asteroids, enemy saucers, and particle explosions. | [WinForms](Gondwana.Asteroids.WinForms/) · [Avalonia](Gondwana.Asteroids.Avalonia/) · [Blazor](Gondwana.Asteroids.Blazor/) |
 | [Breakout](Gondwana.Breakout.Shared/) | A classic brick-breaker with paddle-controlled rebounds, collision substeps, scoring, and procedurally generated artwork. | [WinForms](Gondwana.Breakout.WinForms/) · [Avalonia](Gondwana.Breakout.Avalonia/) · [Blazor](Gondwana.Breakout.Blazor/) |
-| [Slider](Slider.Shared/) | A sliding-picture puzzle with custom images, game widgets, high scores, and portable save files. | [WinForms](Slider.WinForms/) · [Blazor](Slider.Blazor/) |
-| [Maze Chase](MazeChase.Shared/) | Eat dots, dodge four ghosts and chase wandering fruit solo or in alternating turns. Edit the packed maze, animation and sound in Studio. | [WinForms](MazeChase.WinForms/) · [Avalonia](MazeChase.Avalonia/) · [Blazor](MazeChase.Blazor/) · [Shared code](MazeChase.Shared/) |
-| [Spot!](Spot.WinForms/) | A turn-based territory game for two to four human or computer-controlled players, featuring in-engine menus, dialogs, effects, and audio. [Play online](https://isthimius.itch.io/spot). | [WinForms](Spot.WinForms/) · [Avalonia](Spot.Avalonia/) · [Blazor](Spot.Blazor/) · [Shared code](Spot.Shared/) |
 
 The `.Shared` projects contain reusable game logic and presentation code. The platform-specific hosts provide the executable entry points and platform integrations rather than maintaining independent copies of each game.
 

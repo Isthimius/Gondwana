@@ -107,7 +107,7 @@ materialization and do not establish new source-fidelity evidence.
 
 Applications remain responsible for loading dependencies: archives/media and tilesheets first,
 then animation cycles, sprite state machines, sprite templates, and scenes. Multi-definition
-materializers retain their existing rollback rules. The [Maze Chase content loader](https://github.com/Isthimius/Gondwana/blob/master/Demos/MazeChase.Shared/Content/MazeContent.cs) shows this order with a single Studio-editable GAF.
+materializers retain their existing rollback rules. The [Maze Chase content loader](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase.Shared/Content/MazeContent.cs) shows this order with a single Studio-editable GAF.
 
 ## Materialization and collection ownership
 

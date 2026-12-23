@@ -1,8 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Gondwana;
 using Gondwana.Assets;
-using Gondwana.Demos.MazeChase;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Physics.Collisions;
@@ -10,7 +8,7 @@ using Gondwana.Rendering;
 using Gondwana.Rendering.Backbuffers;
 using SkiaSharp;
 
-namespace MazeChase.Tests;
+namespace Gondwana.Games.MazeChase.Tests;
 
 public sealed class ArchiveTests
 {

@@ -125,7 +125,7 @@ This allows Windows-targeted assemblies to be built from Linux. The workflows in
 
 ## Restore and build
 
-The workflow restores workloads and NuGet dependencies, then performs a full Release build.
+The workflow restores workloads and NuGet dependencies for `Gondwana.sln`, then performs a full Release build. This includes the projects in `Gondwana.Games.sln`. Spot!, Slider and Maze Chase consume published Gondwana NuGet packages even in the full solution. The same CI workflow covers both solutions.
 
 The normal restore includes:
 
@@ -138,7 +138,7 @@ because some runtime-specific dependencies are resolved differently by configura
 The build uses the already-restored dependency graph:
 
 ```bash
-dotnet build \
+dotnet build Gondwana.sln \
     --configuration Release \
     --no-restore \
     /p:EnableWindowsTargeting=true
@@ -152,19 +152,19 @@ For optional local formatting beyond Roslyn's built-in formatter, contributors c
 
 CI always checks whitespace and selected style diagnostics, builds the solution in Release configuration, and runs:
 
-- `Testing/Gondwana.Tests/Gondwana.Tests.csproj` core unit tests (excluding demo-specific test suites)
+- `Testing/Gondwana.Tests/Gondwana.Tests.csproj` core unit tests (excluding game and demo test suites)
 - fast Node.js browser-side tests in `Testing/BlazorPresentationTests.mjs` and `Testing/browser-audio.test.mjs`
 
 The **integration jobs are change-aware** for PRs and pushes to `master`:
 
-- `blazor-consumer` checks stable and prerelease template packages, packs the engine and browser dependencies, installs the CLI and templates in isolation, then builds, publishes, and smoke-tests the generated Blazor project in Chromium. The generated package references are checked and used as shipped. It runs when a relevant engine, Blazor, browser-audio, CLI, template, CLI asset dependency, or build/test input changes. **Demo-only changes do not trigger this consumer job.**
+- `blazor-consumer` checks stable and prerelease template packages, packs the engine and browser dependencies, installs the CLI and templates in isolation, then builds, publishes, and smoke-tests the generated Blazor project in Chromium. The generated package references are checked and used as shipped. It runs when a relevant engine, Blazor, browser-audio, CLI, template, CLI asset dependency, or build/test input changes. **Changes confined to game or demo source files do not trigger this consumer job.**
 - `windows-suite` uses the Windows planner on PRs and pushes to `master`. Inputs include Studio, assets and importers, the CLI, Windows bundle scripts, the Maze Chase archive, the planner and relevant tests and fixtures. It selects affected suites from Tilesheets, Animations, Audio, Scenes, Sprites, Scene Viewer, Studio, and Importers. The Windows matrix groups the standalone editors, Scenes with Scene Viewer and Importers, Studio composition tests, and all remaining Studio classes on separate runners. Each generates its own `Testing/SelectedWinFormsEditorTests.slnf`. CLI bundle validation runs independently when selected. Changes to the Windows planner or its tests exercise all five jobs. The `winforms-editor-tests` aggregate check verifies the TRX files and combines both Studio partitions for Repository Health.
-- `demo-tests` selects the affected projects under `Testing/` for Spot, Platformer, Slider, Asteroids, Adventure and Maze Chase. Each has its own test project outside the core suite.
+- `demo-tests` selects the affected projects under `Testing/` for games in `Games/` (Spot!, Slider and Maze Chase) and demos in `Demos/` (Platformer, Asteroids and Adventure). A change to `Gondwana.Games.sln` or `Games/GondwanaPackages.props` selects all three game suites.
 - `changelog-tests` runs for changes affecting changelog scripts, release preparation, and related CI/release configuration.
 
 The `changes` job evaluates `.github/ci-paths.yml` using `dorny/paths-filter`. Shared Studio changes can select all eight suites. When adding a suite, update the filters and the Windows test planner in `.github/scripts/winforms.py` together.
 
-**Full runs** include all six demo test projects, all eight Windows suites, Studio CLI validation, the Blazor consumer, and changelog integration tests. They also publish the Slider, Asteroids, Adventure, and Spot Blazor demos and compare the published Spot startup icon with its shared source. Full runs also clean, build and publish Maze Chase for WinForms, Avalonia and Blazor. They compare the source and published `assets/mazechase.gaf` against the original archive, checking under `wwwroot` for Blazor. These demo publish checks run only on nightly, manual and tagged-release paths.
+**Full runs** include all six game and demo test projects, all eight Windows suites, Studio CLI validation, the Blazor consumer, and changelog integration tests. They publish the Blazor hosts for Slider, Asteroids, Adventure and Spot! The Spot! check compares the published startup icon with its shared source. Full runs also clean, build and publish Maze Chase for WinForms, Avalonia and Blazor. They compare the source and published `assets/mazechase.gaf` against the original archive, checking under `wwwroot` for Blazor. These publish checks run only on nightly, manual and tagged-release paths.
 
 The Linux build job runs separately from the Windows matrix and follows this sequence.
 
@@ -219,10 +219,10 @@ The job:
 
 1. checks out the source with full history and sets up the SDK pinned by `global.json` (.NET 10)
 2. restores workloads and dependencies
-3. builds the solution in Release configuration
-4. runs `dotnet pack --no-build` into `nupkgs/` and verifies all three packaged project templates against the template manifest version
-5. publishes the engine libraries and demos, and runs `Publish-WindowsTooling.ps1 -OutputRoot release-assets/Tooling`
-6. stages the selected engine DLLs and demo folders alongside the tooling
+3. builds `Gondwana.sln` in Release configuration
+4. runs `dotnet pack Gondwana.sln --no-build` into `nupkgs/` and verifies all three packaged project templates against the template manifest version
+5. publishes the engine libraries and the WinForms hosts for Slider and Spot!, then runs `Publish-WindowsTooling.ps1 -OutputRoot release-assets/Tooling`
+6. stages the selected engine DLLs alongside the tooling and keeps the two WinForms games under `Demos/` in the ZIP for compatibility
 7. runs `Test-WindowsToolingBundle.ps1 -ToolingRoot release-assets/Tooling`
 8. zips the contents of `release-assets/` as `Gondwana-binaries.zip`
 
@@ -393,7 +393,7 @@ That allows all four logical combinations.
 For example:
 
 - engine projects can have both a project changelog and root entry
-- demos can have project changelogs without appearing in the root changelog
+- games and demos can have project changelogs without appearing in the root changelog
 - repository/build areas can appear only in the root changelog
 - registered projects with both flags disabled appear in neither changelog
 
@@ -746,7 +746,7 @@ The path filter includes relevant:
 - Doxygen configuration
 - API-doc tooling
 
-while excluding areas such as demos, tests, and unrelated tooling.
+while excluding areas such as games, demos, tests, and unrelated tooling.
 
 This is intentionally different from ordinary Wiki prose: editing `docs/wiki` does not require rebuilding Doxygen output.
 
@@ -902,7 +902,7 @@ Path rules cover areas including:
 - Tilesheets, Animations, Audio, Scenes, Sprites, and Scene Viewer standalone tools
 - shared WinForms tooling
 - tooling (the umbrella label)
-- demos
+- games and demos (the `demo` label)
 - documentation
 - repository chores
 
@@ -1236,7 +1236,7 @@ Current categories include:
 - Testing
 - Templates
 - Tooling
-- Demos
+- Games and demos
 - Other Changes
 
 Templates are deliberately categorized before Tooling because template PRs may also receive the broader tooling label.

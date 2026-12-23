@@ -42,13 +42,13 @@ jobs:
         run: dotnet workload restore Gondwana.sln /p:EnableWindowsTargeting=true
 
       - name: Restore
-        run: dotnet restore --nologo /p:Configuration=Release /p:EnableWindowsTargeting=true
+        run: dotnet restore Gondwana.sln --nologo /p:Configuration=Release /p:EnableWindowsTargeting=true
 
       - name: Build
-        run: dotnet build -c Release --no-restore --nologo /p:EnableWindowsTargeting=true
+        run: dotnet build Gondwana.sln -c Release --no-restore --nologo /p:EnableWindowsTargeting=true
 
       - name: Pack
-        run: dotnet pack -c Release --no-build -o ./nupkgs --nologo /p:EnableWindowsTargeting=true
+        run: dotnet pack Gondwana.sln -c Release --no-build -o ./nupkgs --nologo /p:EnableWindowsTargeting=true
 
       - name: Verify packed template dependencies
         shell: pwsh
@@ -71,8 +71,8 @@ jobs:
           mkdir -p publish/Gondwana.Widgets
           mkdir -p publish/Gondwana.WinForms
           mkdir -p publish/Gondwana.WinForms.Hosting
-          mkdir -p publish/Demos/Slider.WinForms
-          mkdir -p publish/Demos/Spot.WinForms
+          mkdir -p publish/Games/Slider.WinForms
+          mkdir -p publish/Games/Spot.WinForms
 
           dotnet publish Gondwana/Gondwana.csproj -c Release -o publish/Gondwana --nologo /p:EnableWindowsTargeting=true
           dotnet publish Gondwana.Audio.Midi/Gondwana.Audio.Midi.csproj -c Release -o publish/Gondwana.Audio.Midi --nologo /p:EnableWindowsTargeting=true
@@ -89,8 +89,8 @@ jobs:
 
           # Publish the complete tooling bundle directly into the layout validated and zipped below.
           pwsh -NoProfile -File Tooling/scripts/Publish-WindowsTooling.ps1 -OutputRoot release-assets/Tooling
-          dotnet publish Demos/Slider.WinForms/Slider.WinForms.csproj -c Release -o publish/Demos/Slider.WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
-          dotnet publish Demos/Spot.WinForms/Spot.WinForms.csproj -c Release -o publish/Demos/Spot.WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
+          dotnet publish Games/Slider.WinForms/Slider.WinForms.csproj -c Release -o publish/Games/Slider.WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
+          dotnet publish Games/Spot.WinForms/Spot.WinForms.csproj -c Release -o publish/Games/Spot.WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
 
       # ---------------------------
       # Stage release artifacts
@@ -114,9 +114,9 @@ jobs:
           cp publish/Gondwana.WinForms/Gondwana.WinForms.dll release-assets/
           cp publish/Gondwana.WinForms.Hosting/Gondwana.WinForms.Hosting.dll release-assets/
 
-          # Demos
-          cp -r publish/Demos/Slider.WinForms release-assets/Demos/
-          cp -r publish/Demos/Spot.WinForms release-assets/Demos/
+          # Keep the existing Windows ZIP layout for consumers.
+          cp -r publish/Games/Slider.WinForms release-assets/Demos/
+          cp -r publish/Games/Spot.WinForms release-assets/Demos/
 
       - name: Validate packaged Windows tooling
         shell: pwsh

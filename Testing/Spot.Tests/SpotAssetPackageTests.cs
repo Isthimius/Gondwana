@@ -3,7 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Drawing.Tilesheets.GTS;
 
-namespace Gondwana.Demos.Spot.Tests;
+namespace Gondwana.Games.Spot.Tests;
 
 /// <summary>
 /// Contains regression tests for spot asset package.
@@ -11,6 +11,21 @@ namespace Gondwana.Demos.Spot.Tests;
 public sealed class SpotAssetPackageTests
 {
     private static string PackagePath => Path.Combine(AppContext.BaseDirectory, "assets", "spot.gaf");
+
+    [Fact]
+    public void BlazorHostDoesNotShadowThePackagedAudioModule()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Gondwana.Games.sln")))
+            root = root.Parent;
+
+        Assert.NotNull(root);
+        var webRoot = Path.Combine(root.FullName, "Games", "Spot.Blazor", "wwwroot");
+        Assert.True(File.Exists(Path.Combine(webRoot, "index.html")), "Spot.Blazor web root not found.");
+        Assert.False(File.Exists(Path.Combine(webRoot, "gondwana-audio.js")),
+            "Spot.Blazor should use the module supplied by Gondwana.Audio.Browser.");
+    }
 
     /// <summary>
     /// Verifies packaged definitions preserve every gameplay frame.

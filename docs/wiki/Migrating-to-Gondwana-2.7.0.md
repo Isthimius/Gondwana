@@ -38,7 +38,7 @@ Work on a branch. Use a feed that contains **all** the matching packages. The ex
 
 ### Existing Avalonia GPU games on Windows
 
-If your game uses `AvaloniaGpuRenderSurfaceControl`, check `BuildAvaloniaApp()` in `Program.cs`. Older templates used Avalonia's default Windows renderer, which can leave the game window blank and log `could not create a GRGlInterface`. Match the [Spot host](https://github.com/Isthimius/Gondwana/blob/master/Demos/Spot.Avalonia/Program.cs) by adding the following options after `.UsePlatformDetect()` and before `.LogToTrace()`. Bitmap games can keep the defaults.
+If your game uses `AvaloniaGpuRenderSurfaceControl`, check `BuildAvaloniaApp()` in `Program.cs`. Older templates used Avalonia's default Windows renderer, which can leave the game window blank and log `could not create a GRGlInterface`. Match the [Spot host](https://github.com/Isthimius/Gondwana/blob/master/Games/Spot.Avalonia/Program.cs) by adding the following options after `.UsePlatformDetect()` and before `.LogToTrace()`. Bitmap games can keep the defaults.
 
 ```csharp
 .With(

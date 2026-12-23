@@ -17,7 +17,7 @@ Use when a developer asks to create a game, demo, sample, mechanic, or project u
 
 The workflow verifies current public APIs, uses the applicable current template as the project baseline, and then consults the closest demos for gameplay and subsystem patterns. It prefers game-facing Gondwana abstractions over internal shortcuts.
 
-New games and playable demos default to one Studio-editable `assets/<GameName>.gaf` containing the game's native definitions and media. Gameplay stays in C#. All hosts use the same source archive. Open that file in Studio to edit content, then rebuild to see the changes. See the [Maze Chase editing walkthrough](https://github.com/Isthimius/Gondwana/blob/master/Demos/MazeChase.Shared/README.md#edit-the-shipped-game-in-studio).
+New games and playable demos default to one Studio-editable `assets/<GameName>.gaf` containing the game's native definitions and media. Gameplay stays in C#. All hosts use the same source archive. Open that file in Studio to edit content, then rebuild to see the changes. See the [Maze Chase editing walkthrough](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase.Shared/README.md#edit-the-shipped-game-in-studio).
 
 You can ask for a different layout. Existing games keep their current layout unless you request a migration. Small instructional snippets and purely procedural examples with no authored content can omit the archive.
 

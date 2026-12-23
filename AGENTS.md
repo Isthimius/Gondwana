@@ -70,7 +70,7 @@ For a new game or playable demo, deliver **one Studio-editable `assets/<GameName
 - Keep gameplay rules and procedural behavior in C#. Use Gondwana's public serializers and `AssetsFile` to pack the applicable native definitions for tilesheets (`.gts`), animations and state machines (`.gani`), sprite templates (`.gspr`), scenes and placements (`.gscn`), sounds (`.gsnd`) and supported video (`.gvid`). Include the media and preserve the authoring references so Studio can resolve dependencies within the archive.
 - Load those definitions at runtime so an edit in Studio changes the game without editing C#. Keep Studio optional and store saves and scores separately.
 - Keep one authoritative archive in the game project, using the shared project for multiple hosts. Copy it to desktop output under `assets/` and stage it in Blazor `wwwroot/assets/` as needed. Build, clean, publish and game startup must never regenerate, overwrite or delete the source archive.
-- Preserve manual edits on follow-up requests. Change only the requested entries or members. Verify that a representative edit to a copy survives save, reopen and rebuild and reaches the running game. See [Maze Chase](Demos/MazeChase.Shared/README.md#edit-the-shipped-game-in-studio) for the content workflow.
+- Preserve manual edits on follow-up requests. Change only the requested entries or members. Verify that a representative edit to a copy survives save, reopen and rebuild and reaches the running game. See [Maze Chase](Games/MazeChase.Shared/README.md#edit-the-shipped-game-in-studio) for the content workflow.
 
 Honor explicit user preferences and preserve existing projects' asset layouts unless asked to migrate. Small instructional snippets and purely procedural examples with no authored assets need no archive.
 
@@ -173,7 +173,7 @@ For optional local formatting cleanup, use [`Tooling/scripts/Format-Code.ps1`](T
 
 When creating or changing sample game code:
 
-- Treat `Demos/` and `Tooling/Gondwana.Templates/` as the primary examples of current public usage.
+- Treat `Demos/` and `Tooling/Gondwana.Templates/` as the primary examples of current public usage. The games in `Games/` use published Gondwana NuGet packages. Keep their engine dependencies package-based.
 - Use public Gondwana APIs instead of reaching into engine internals just to make a sample work.
 - Choose the closest demo for the requested mechanic rather than combining patterns indiscriminately.
 - For Windows-focused examples, inspect the current WinForms hosting path and Windows demos.
@@ -187,8 +187,8 @@ The `master` CI workflow uses Release builds with Windows targeting enabled. Mir
 
 ```console
 dotnet workload restore Gondwana.sln /p:EnableWindowsTargeting=true
-dotnet restore --nologo /p:Configuration=Release /p:EnableWindowsTargeting=true
-dotnet build --configuration Release --no-restore --nologo /p:EnableWindowsTargeting=true
+dotnet restore Gondwana.sln --nologo /p:Configuration=Release /p:EnableWindowsTargeting=true
+dotnet build Gondwana.sln --configuration Release --no-restore --nologo /p:EnableWindowsTargeting=true
 dotnet test --configuration Release --no-build --no-restore --nologo /p:EnableWindowsTargeting=true Testing/Gondwana.Tests/Gondwana.Tests.csproj
 ```
 

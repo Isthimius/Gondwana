@@ -7,7 +7,7 @@ This guide walks you through building a small desktop game using the Gondwana en
 
 This version uses the **Gondwana CLI** and the **WinForms GPU backbuffer path**.
 
-The completed example mirrors the structure of the **Spot** demo included in this repository (`Demos/Spot.WinForms/`). Spot is a good next read once you finish this guide.
+The completed example mirrors the structure of **Spot!** in `Gondwana.Games.sln` (`Games/Spot.WinForms/`). Spot is a good next read once you finish this guide.
 
 ---
 
@@ -22,7 +22,7 @@ The completed example mirrors the structure of the **Spot** demo included in thi
 - [Step 5 — Understand the host lifecycle](#step-5--understand-the-host-lifecycle)
 - [Step 6 — Fill in `WandererHost.cs`](#step-6--fill-in-wandererhostcs)
 - [Step 7 — Run it](#step-7--run-it)
-- [What the Spot Demo adds](#what-the-spot-demo-adds)
+- [What Spot! adds](#what-spot-adds)
 - [Key mental model](#key-mental-model)
 - [Further reading](#further-reading)
 
@@ -481,9 +481,10 @@ You should see an 8×8 grid with a bubble in the top-left corner. Arrow keys gli
 
 ---
 
-## What the Spot Demo adds
+<a id="what-the-spot-demo-adds"></a>
+## What Spot! adds
 
-Spot (`Demos/Spot.WinForms/`) is a direct extension of everything you just built:
+Spot (`Games/Spot.WinForms/`) is a direct extension of everything you just built:
 
 | Spot feature | The extra pieces it uses |
 |---|---|
@@ -496,7 +497,7 @@ Spot (`Demos/Spot.WinForms/`) is a direct extension of everything you just built
 | Background music | Assets loaded from the packed `.gaf` via `Engine.Managers.AudioResources.LoadFromStream()` and played after the splash |
 | Sprite animations | `sprite.StartJiggle()`, `sprite.PulseBy()`, `sprite.ResizeTo()` |
 
-Read `Demos/Spot.WinForms/Hosts/SpotGameHost.cs` and `SpotGameHost.Content.cs` for the WinForms host and assets. Gameplay and presentation live in `Demos/Spot.Shared/Host/` (`SpotGameHost.Input.cs`, `SpotGameHost.Gameplay.cs`, `SpotGameHost.Presentation.cs`, `SpotGameHost.Particles.cs`, and `SpotGameHost.Hud.cs`).
+Read `Games/Spot.WinForms/Hosts/SpotGameHost.cs` and `SpotGameHost.Content.cs` for the WinForms host and assets. Gameplay and presentation live in `Games/Spot.Shared/Host/` (`SpotGameHost.Input.cs`, `SpotGameHost.Gameplay.cs`, `SpotGameHost.Presentation.cs`, `SpotGameHost.Particles.cs`, and `SpotGameHost.Hud.cs`).
 
 ---
 
@@ -544,7 +545,7 @@ This guide walks you through building a small browser game using the Gondwana en
 
 This version uses the **Gondwana CLI** and the **Blazor WebAssembly GPU render path (WebGL)**.
 
-The completed example mirrors the basic gameplay structure of the **Spot** demo included in this repository (`Demos/Spot.Blazor/`). Spot is a good next read once you finish this guide.
+The completed example mirrors the basic gameplay structure of **Spot!** in `Gondwana.Games.sln` (`Games/Spot.Blazor/`). Spot is a good next read once you finish this guide.
 
 ---
 
@@ -560,7 +561,7 @@ The completed example mirrors the basic gameplay structure of the **Spot** demo 
 - [Step 5 — Understand the host lifecycle](#blazor-step-5)
 - [Step 6 — Fill in `WandererHost.cs`](#blazor-step-6)
 - [Step 7 — Run it](#blazor-step-7)
-- [What the Spot Demo adds](#blazor-spot-demo)
+- [What Spot! adds](#blazor-spot-demo)
 - [Key mental model](#blazor-key-mental-model)
 - [Further reading](#blazor-further-reading)
 
@@ -1097,9 +1098,9 @@ If startup fails, check your browser's network panel for missing asset URLs and 
 ---
 
 <a id="blazor-spot-demo"></a>
-## What the Spot Demo adds
+## What Spot! adds
 
-Spot (`Demos/Spot.Blazor/`) is a direct extension of everything you just built:
+Spot (`Games/Spot.Blazor/`) is a direct extension of everything you just built:
 
 | Spot feature | The extra pieces it uses |
 |---|---|
@@ -1113,7 +1114,7 @@ Spot (`Demos/Spot.Blazor/`) is a direct extension of everything you just built:
 | Sprite animations | `sprite.StartJiggle()`, `sprite.PulseBy()`, `sprite.ResizeTo()` |
 | Browser host | `BlazorGpuGameHost`, WebGL render surface, and asynchronous asset loading |
 
-Read `Demos/Spot.Blazor/SpotGameHost.cs` and `SpotGameHost.Content.cs` for the browser host and content. The browser startup is in `Demos/Spot.Blazor/Pages/Index.razor`; the shared gameplay logic lives under `Demos/Spot.Shared/Host/`.
+Read `Games/Spot.Blazor/SpotGameHost.cs` and `SpotGameHost.Content.cs` for the browser host and content. The browser startup is in `Games/Spot.Blazor/Pages/Index.razor`; the shared gameplay logic lives under `Games/Spot.Shared/Host/`.
 
 ---
 

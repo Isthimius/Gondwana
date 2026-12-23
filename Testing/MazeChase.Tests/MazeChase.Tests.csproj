@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <RootNamespace>Gondwana.Games.MazeChase.Tests</RootNamespace>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -13,11 +14,11 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.2" PrivateAssets="all" />
-    <ProjectReference Include="../../Demos/MazeChase.Shared/MazeChase.Shared.csproj" />
+    <ProjectReference Include="../../Games/MazeChase.Shared/MazeChase.Shared.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="../../Demos/MazeChase.Shared/assets/mazechase.gaf" Link="assets/mazechase.gaf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Games/MazeChase.Shared/assets/mazechase.gaf" Link="assets/mazechase.gaf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
