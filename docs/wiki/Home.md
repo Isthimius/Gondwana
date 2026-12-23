@@ -357,15 +357,15 @@ Gondwana Studio is supplemental tooling. Gondwana projects remain ordinary .NET 
 
 ### Games
 
-The [games](https://github.com/Isthimius/Gondwana/tree/master/Games) use published Gondwana NuGet packages in both solutions. [GondwanaPackages.props](https://github.com/Isthimius/Gondwana/blob/master/Games/GondwanaPackages.props) pins the package version for all three games. Each game keeps its rules in a shared project and provides a host for each supported platform.
+The [games](https://github.com/Isthimius/Gondwana/tree/master/Games) use published Gondwana NuGet packages in both solutions. [GondwanaPackages.props](https://github.com/Isthimius/Gondwana/blob/master/Games/GondwanaPackages.props) pins the package version for all three games. Each game has its own folder under `Games/`. It contains `Shared/` for the game rules, `Tests/` for game-specific tests and one folder per supported host.
 
 | Game | Root namespace | Hosts |
 | --- | --- | --- |
-| [Spot!](https://github.com/Isthimius/Gondwana/tree/master/Games/Spot.Shared) | `Gondwana.Games.Spot` | WinForms, Avalonia, Blazor |
-| [Slider](https://github.com/Isthimius/Gondwana/tree/master/Games/Slider.Shared) | `Gondwana.Games.Slider` | WinForms, Blazor |
-| [Maze Chase](https://github.com/Isthimius/Gondwana/tree/master/Games/MazeChase.Shared) | `Gondwana.Games.MazeChase` | WinForms, Avalonia, Blazor |
+| [Spot!](https://github.com/Isthimius/Gondwana/tree/master/Games/Spot) | `Gondwana.Games.Spot` | WinForms, Avalonia, Blazor |
+| [Slider](https://github.com/Isthimius/Gondwana/tree/master/Games/Slider) | `Gondwana.Games.Slider` | WinForms, Blazor |
+| [Maze Chase](https://github.com/Isthimius/Gondwana/tree/master/Games/MazeChase) | `Gondwana.Games.MazeChase` | WinForms, Avalonia, Blazor |
 
-For an example of a single Studio-editable archive shared across all three hosts, see [Edit the shipped game in Studio](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase.Shared/README.md#edit-the-shipped-game-in-studio).
+For an example of a single Studio-editable archive shared across all three hosts, see [Edit the shipped game in Studio](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase/Shared/README.md#edit-the-shipped-game-in-studio).
 
 ### Demos
 
@@ -373,7 +373,7 @@ The [demo catalog](https://github.com/Isthimius/Gondwana/tree/master/Demos) incl
 
 ### Tests
 
-- `Testing/Spot.Tests`, `Testing/Slider.Tests` and `Testing/MazeChase.Tests` cover the three games.
+- `Games/Spot/Tests`, `Games/Slider/Tests` and `Games/MazeChase/Tests` cover the three games.
 - `Testing/Gondwana.Tests`
   - Unit and integration coverage for the core engine, rendering behavior, widgets, collisions, serialization, and related systems
 

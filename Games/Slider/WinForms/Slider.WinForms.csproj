@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../GondwanaPackages.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Gondwana.Games.Slider</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <ApplicationIcon>assets/gondwana_icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../../Spot/Shared/assets/gondwana-logo-text.png" Link="assets/gondwana-logo-text.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="assets/177120__rdholder__2dogsound-tadaa1-3s-2013jan31-cc-by-30-us.wav" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="assets/75143__willc2-45220__slide-cup-16b-44k-0-747s.wav" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Shared/Slider.Shared.csproj" />
+    <PackageReference Include="Gondwana" Version="$(GondwanaGamePackageVersion)" />
+    <PackageReference Include="Gondwana.WinForms" Version="$(GondwanaGamePackageVersion)" />
+    <PackageReference Include="Gondwana.WinForms.Hosting" Version="$(GondwanaGamePackageVersion)" />
+    <PackageReference Include="Gondwana.Widgets" Version="$(GondwanaGamePackageVersion)" />
+  </ItemGroup>
+</Project>

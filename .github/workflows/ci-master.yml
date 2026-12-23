@@ -239,7 +239,7 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag' ||
           needs.changes.outputs.demo_spot == 'true'
-        run: dotnet test Testing/Spot.Tests/Spot.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/spot"
+        run: dotnet test Games/Spot/Tests/Spot.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/spot"
 
       - name: Platformer demo unit tests
         if: >-
@@ -255,7 +255,7 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag' ||
           needs.changes.outputs.demo_slider == 'true'
-        run: dotnet test Testing/Slider.Tests/Slider.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/slider"
+        run: dotnet test Games/Slider/Tests/Slider.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/slider"
 
       - name: Asteroids demo unit tests
         if: >-
@@ -279,7 +279,7 @@ jobs:
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag' ||
           needs.changes.outputs.demo_mazechase == 'true'
-        run: dotnet test Testing/MazeChase.Tests/MazeChase.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/mazechase"
+        run: dotnet test Games/MazeChase/Tests/MazeChase.Tests.csproj --configuration Release --nologo --logger "trx;LogFilePrefix=health" --results-directory "${{ runner.temp }}/gondwana-health-tests/mazechase"
 
       # Game and demo publish/asset checks belong with their own suites,
       # not the general Blazor NuGet consumer validation. Keep expensive WASM
@@ -299,10 +299,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive=Games/MazeChase.Shared/assets/mazechase.gaf
+          archive=Games/MazeChase/Shared/assets/mazechase.gaf
           cp "$archive" "$RUNNER_TEMP/original.gaf"
           for host in WinForms Avalonia Blazor; do
-            project="Games/MazeChase.$host/MazeChase.$host.csproj"
+            project="Games/MazeChase/$host/MazeChase.$host.csproj"
             output="$RUNNER_TEMP/maze-$host"
             dotnet clean "$project" -c Release --nologo
             dotnet build "$project" -c Release --nologo
@@ -317,7 +317,7 @@ jobs:
           github.event_name == 'schedule' ||
           github.event_name == 'workflow_dispatch' ||
           github.ref_type == 'tag'
-        run: dotnet publish Games/Slider.Blazor/Slider.Blazor.csproj --configuration Release --nologo -o ${{ runner.temp }}/slider-blazor-publish
+        run: dotnet publish Games/Slider/Blazor/Slider.Blazor.csproj --configuration Release --nologo -o ${{ runner.temp }}/slider-blazor-publish
 
       - name: Publish Asteroids.Blazor WebAssembly demo
         if: >-
@@ -341,10 +341,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          dotnet publish Games/Spot.Blazor/Spot.Blazor.csproj --configuration Release --nologo -o "${{ runner.temp }}/spot-blazor-publish"
+          dotnet publish Games/Spot/Blazor/Spot.Blazor.csproj --configuration Release --nologo -o "${{ runner.temp }}/spot-blazor-publish"
           icon="${{ runner.temp }}/spot-blazor-publish/wwwroot/assets/spot_ico.png"
           test -s "$icon" || { echo "::error::Spot.Blazor startup icon missing from publish/wwwroot/assets"; exit 1; }
-          cmp Games/Spot.Shared/assets/spot_ico.png "$icon" || { echo "::error::Published Spot.Blazor icon differs from the shared source"; exit 1; }
+          cmp Games/Spot/Shared/assets/spot_ico.png "$icon" || { echo "::error::Published Spot.Blazor icon differs from the shared source"; exit 1; }
 
       - name: Report repository health test counts
         if: ${{ !cancelled() && github.event_name != 'pull_request' }}

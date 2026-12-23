@@ -48,7 +48,7 @@ For every new game or playable demo, deliver **one `assets/<GameName>.gaf`** by 
 2. Use the public Gondwana serializers and `AssetsFile` to create the archive once. Pack the definitions and media together. Keep stable keys and authoring references to entries in that same archive so Studio can open and save them without loose source files.
 3. Have the game load the packed definitions and their dependencies at runtime. Let edits to authored values take effect without C# changes. Keep saves and scores separate. The game must run without Studio.
 4. Keep the authoritative archive in the game project. For multiple hosts, put it alongside the gameplay code in the shared project. Copy it to desktop output under `assets/` and stage a copy under Blazor `wwwroot/assets/` for download as needed. Never regenerate, overwrite or delete the source archive on build, clean, publish or startup.
-5. On follow-up changes, read the existing archive first and edit only the requested members. Preserve unrelated Studio edits. See `Games/MazeChase.Shared/Content/MazeContent.cs` and the Maze Chase host projects for loading and staging examples.
+5. On follow-up changes, read the existing archive first and edit only the requested members. Preserve unrelated Studio edits. See `Games/MazeChase/Shared/Content/MazeContent.cs` and the Maze Chase host projects for loading and staging examples.
 
 ## Choose the closest demo path
 

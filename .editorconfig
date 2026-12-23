@@ -147,6 +147,10 @@ dotnet_diagnostic.CA2012.severity = suggestion
 dotnet_diagnostic.CA1816.severity = suggestion
 dotnet_diagnostic.CA2201.severity = suggestion
 
+[Games/*/Tests/**.cs]
+dotnet_diagnostic.CA1816.severity = suggestion
+dotnet_diagnostic.CA2201.severity = suggestion
+
 # Framework-owned demo/plugin lifecycles dispose their resources through
 # close/detach/project-close callbacks rather than IDisposable.
 [Demos/**/*.cs]

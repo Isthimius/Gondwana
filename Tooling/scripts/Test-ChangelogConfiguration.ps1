@@ -19,7 +19,7 @@ function Test-SolutionChangelogRegistration {
     })
     $missing = foreach ($match in $projects) {
         $path = $match.Groups[1].Value.Replace('\', '/')
-        if ($path -clike 'Testing/*') {
+        if ($path -clike 'Testing/*' -or $path -clike 'Games/*/Tests/*.Tests.csproj') {
             continue
         }
 

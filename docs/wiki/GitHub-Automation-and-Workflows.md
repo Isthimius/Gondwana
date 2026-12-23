@@ -159,7 +159,7 @@ The **integration jobs are change-aware** for PRs and pushes to `master`:
 
 - `blazor-consumer` checks stable and prerelease template packages, packs the engine and browser dependencies, installs the CLI and templates in isolation, then builds, publishes, and smoke-tests the generated Blazor project in Chromium. The generated package references are checked and used as shipped. It runs when a relevant engine, Blazor, browser-audio, CLI, template, CLI asset dependency, or build/test input changes. **Changes confined to game or demo source files do not trigger this consumer job.**
 - `windows-suite` uses the Windows planner on PRs and pushes to `master`. Inputs include Studio, assets and importers, the CLI, Windows bundle scripts, the Maze Chase archive, the planner and relevant tests and fixtures. It selects affected suites from Tilesheets, Animations, Audio, Scenes, Sprites, Scene Viewer, Studio, and Importers. The Windows matrix groups the standalone editors, Scenes with Scene Viewer and Importers, Studio composition tests, and all remaining Studio classes on separate runners. Each generates its own `Testing/SelectedWinFormsEditorTests.slnf`. CLI bundle validation runs independently when selected. Changes to the Windows planner or its tests exercise all five jobs. The `winforms-editor-tests` aggregate check verifies the TRX files and combines both Studio partitions for Repository Health.
-- `demo-tests` selects the affected projects under `Testing/` for games in `Games/` (Spot!, Slider and Maze Chase) and demos in `Demos/` (Platformer, Asteroids and Adventure). A change to `Gondwana.Games.sln` or `Games/GondwanaPackages.props` selects all three game suites.
+- `demo-tests` selects the affected suites for Spot!, Slider and Maze Chase under `Games/<game>/Tests/`. The Platformer, Asteroids and Adventure suites remain under `Testing/`. A change to `Gondwana.Games.sln` or `Games/GondwanaPackages.props` selects all three game suites. Changes to `Games/Spot/Shared/Spot.Assets.targets` or `Games/Spot/Shared/assets/gondwana-logo-text.png` select both Spot! and Slider because the two games share those files.
 - `changelog-tests` runs for changes affecting changelog scripts, release preparation, and related CI/release configuration.
 
 The `changes` job evaluates `.github/ci-paths.yml` using `dorny/paths-filter`. Shared Studio changes can select all eight suites. When adding a suite, update the filters and the Windows test planner in `.github/scripts/winforms.py` together.
@@ -397,7 +397,7 @@ For example:
 - repository/build areas can appear only in the root changelog
 - registered projects with both flags disabled appear in neither changelog
 
-Register new solution projects even when both flags are off. `Test-ChangelogConfiguration.ps1` checks coverage, skips `Testing/` and accepts the shared Studio libraries as a single root-only group.
+Register new solution projects even when both flags are off. `Test-ChangelogConfiguration.ps1` checks coverage, skips `Testing/` and `Games/*/Tests/`, and accepts the shared Studio libraries as a single root-only group.
 
 ---
 
@@ -923,7 +923,7 @@ testing
 
 Audio matching is designed to cover current and future `Gondwana.Audio*` projects.
 
-Testing matching covers the current `Testing/**` tree and future `Gondwana.Testing*` projects.
+The `testing` label covers `Testing/**`, `Games/*/Tests/**` and future `Gondwana.Testing*` projects.
 
 Generated changelogs are explicitly excluded from the path rules:
 

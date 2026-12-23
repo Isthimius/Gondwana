@@ -99,13 +99,13 @@ are imported.
 - Font: Architects Daughter (`ArchitectsDaughter-Regular.ttf`).
 - Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com).
 - License: SIL Open Font License 1.1.
-- Original license and copyright notice: [OFL.txt](Games/Spot.Shared/assets/OFL.txt).
+- Original license and copyright notice: [OFL.txt](Games/Spot/Shared/assets/OFL.txt).
 - License information: [SIL Open Font License](https://openfontlicense.org/).
 
 ### Spot! — music and sound effects
 
 Shared by the Windows, Avalonia and Blazor hosts. The original source links are
-recorded in [sources.txt](Games/Spot.Shared/assets/sources.txt); the asset
+recorded in [sources.txt](Games/Spot/Shared/assets/sources.txt); the asset
 filenames identify the following contributors or uploader accounts.
 
 | Use | Contributor/account indicated by filename | Recorded source |
@@ -128,7 +128,7 @@ verified authorship claims.
 
 ### Slider — sound effects
 
-The [Slider.WinForms assets directory](Games/Slider.WinForms/assets/) contains
+The [Slider.WinForms assets directory](Games/Slider/WinForms/assets/) contains
 two WAV files with attribution-like identifiers in their filenames:
 
 - `177120__rdholder__2dogsound-tadaa1-3s-2013jan31-cc-by-30-us.wav`:

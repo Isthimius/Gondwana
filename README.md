@@ -27,9 +27,9 @@ The engine carries forward the predictability of classic rendering systems - exp
 
 Open [Gondwana.Games.sln](Gondwana.Games.sln) to work on [Spot!, Slider and Maze Chase](Games/) with published Gondwana NuGet packages. [Gondwana.sln](Gondwana.sln) includes the same games alongside the engine, tools and [demos](Demos/).
 
-### [Spot!](Games/Spot.WinForms)
+### [Spot!](Games/Spot/WinForms)
 
-[▶ Play Spot! in your browser](https://isthimius.itch.io/spot) · [View source](Games/Spot.Shared)
+[▶ Play Spot! in your browser](https://isthimius.itch.io/spot) · [View source](Games/Spot/Shared)
 
 <p>
   <img width="49%" alt="Spot gameplay showing the game board and HUD" src="https://github.com/user-attachments/assets/c29ddd87-fb82-46dc-ad5e-6388c11ba50d" />

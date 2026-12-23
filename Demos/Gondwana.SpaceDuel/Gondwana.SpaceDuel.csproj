@@ -22,7 +22,7 @@
 
         <!-- Reuse the exact Gondwana splash art used by Spot!
              without duplicating the binary in source control. -->
-        <Content Include="..\..\Games\Spot.Shared\assets\gondwana-logo-text.png">
+        <Content Include="..\..\Games\Spot\Shared\assets\gondwana-logo-text.png">
             <Link>assets\gondwana-logo-text.png</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>

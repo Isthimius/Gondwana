@@ -71,8 +71,8 @@ jobs:
           mkdir -p publish/Gondwana.Widgets
           mkdir -p publish/Gondwana.WinForms
           mkdir -p publish/Gondwana.WinForms.Hosting
-          mkdir -p publish/Games/Slider.WinForms
-          mkdir -p publish/Games/Spot.WinForms
+          mkdir -p publish/Games/Slider/WinForms
+          mkdir -p publish/Games/Spot/WinForms
 
           dotnet publish Gondwana/Gondwana.csproj -c Release -o publish/Gondwana --nologo /p:EnableWindowsTargeting=true
           dotnet publish Gondwana.Audio.Midi/Gondwana.Audio.Midi.csproj -c Release -o publish/Gondwana.Audio.Midi --nologo /p:EnableWindowsTargeting=true
@@ -89,8 +89,8 @@ jobs:
 
           # Publish the complete tooling bundle directly into the layout validated and zipped below.
           pwsh -NoProfile -File Tooling/scripts/Publish-WindowsTooling.ps1 -OutputRoot release-assets/Tooling
-          dotnet publish Games/Slider.WinForms/Slider.WinForms.csproj -c Release -o publish/Games/Slider.WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
-          dotnet publish Games/Spot.WinForms/Spot.WinForms.csproj -c Release -o publish/Games/Spot.WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
+          dotnet publish Games/Slider/WinForms/Slider.WinForms.csproj -c Release -o publish/Games/Slider/WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
+          dotnet publish Games/Spot/WinForms/Spot.WinForms.csproj -c Release -o publish/Games/Spot/WinForms -r win-x64 --self-contained true --nologo /p:EnableWindowsTargeting=true
 
       # ---------------------------
       # Stage release artifacts
@@ -115,8 +115,8 @@ jobs:
           cp publish/Gondwana.WinForms.Hosting/Gondwana.WinForms.Hosting.dll release-assets/
 
           # Keep the existing Windows ZIP layout for consumers.
-          cp -r publish/Games/Slider.WinForms release-assets/Demos/
-          cp -r publish/Games/Spot.WinForms release-assets/Demos/
+          cp -r publish/Games/Slider/WinForms release-assets/Demos/Slider.WinForms
+          cp -r publish/Games/Spot/WinForms release-assets/Demos/Spot.WinForms
 
       - name: Validate packaged Windows tooling
         shell: pwsh
