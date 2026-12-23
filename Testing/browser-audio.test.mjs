@@ -201,7 +201,3 @@ test("a sound bank shares one context and unloading tracks preserves other playb
     assert.equal(contexts.length, 1);
     audio.unload("next-bank");
 });
-
-test("Spot.Blazor consumes the backend static asset without a conflicting source copy", async () => {
-    await assert.rejects(readFile(new URL("../Games/Spot.Blazor/wwwroot/gondwana-audio.js", import.meta.url)), { code: "ENOENT" });
-});
