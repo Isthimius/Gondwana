@@ -176,7 +176,7 @@ public sealed partial class ViewerTests : IDisposable
         Assert.True(scene[0]![1, 0]!.EnableAnimator);
         Assert.True(scene[0]![0, 0]!.TileAnimator.IsCycling);
         Assert.True(scene[0]![1, 0]!.TileAnimator.IsCycling);
-        Assert.Equal("walk", scene[0]![0, 0]!.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("walk", scene[0]![0, 0]!.TileAnimator.CurrentCycle?.CycleKey);
         Assert.Equal(TileTransform.FlipHorizontal, scene[0]![1, 0]!.Transform);
     }
 
@@ -201,7 +201,7 @@ public sealed partial class ViewerTests : IDisposable
         SceneDefinitionSerializer.Instance.SaveAll(ScenePath, [unusedScene, definition]);
         using var scene = new ViewerSceneLoader().Load(ScenePath, "viewer-test");
         Assert.Equal("viewer-test", scene.ID);
-        Assert.Equal("walk", scene[0]![0, 0]!.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("walk", scene[0]![0, 0]!.TileAnimator.CurrentCycle?.CycleKey);
         Assert.False(TilesheetRegistry.Instance.TryGet("unused", out _));
     }
 

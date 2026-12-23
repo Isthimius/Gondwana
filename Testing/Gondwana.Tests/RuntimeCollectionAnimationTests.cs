@@ -31,6 +31,38 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
     }
 
     [Fact]
+    public void MissingCycleClearsSelectionAndStopsPlaybackUntilAnotherCycleIsSelected()
+    {
+        var tile = Start(0);
+        var animator = tile.TileAnimator;
+
+        Assert.Null(animator.SetCurrentCycle("collection-animation-missing"));
+        animator.StartAnimation();
+
+        Assert.Null(animator.CurrentCycle);
+        Assert.False(animator.IsCycling);
+        Assert.DoesNotContain(AnimationManager.Instance.AnimatingTiles, candidate => ReferenceEquals(candidate, tile));
+
+        animator.StartAnimation(_cycle.CycleKey);
+        Assert.True(animator.IsCycling);
+        Assert.Equal(_cycle.CycleKey, animator.CurrentCycle?.CycleKey);
+    }
+
+    [Fact]
+    public void DefaultSequenceIsEmptyBeforeFirstMutation()
+    {
+        FrameSequence sequence = default;
+        Assert.Empty(sequence);
+        Assert.False(sequence.GetEnumerator().MoveNext());
+        Assert.Throws<ArgumentOutOfRangeException>(() => sequence[0]);
+
+        var first = _sheet.GetFrame(0, 0);
+        sequence.AddFrame(first);
+        Assert.Equal(first, Assert.Single(sequence));
+        Assert.Equal(first, sequence[0]);
+    }
+
+    [Fact]
     public void RepeatedStartRegistersOnceAndDisposalUnregisters()
     {
         var tile = Start(0);
@@ -112,6 +144,7 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
     {
         var tile = Start(0);
         var replacement = AnimationManager.Instance.GetCycle(_cycle.CycleKey);
+        Assert.NotNull(replacement);
         tile.TileAnimator.Stopped += _ =>
         {
             tile.TileAnimator.CurrentCycle = replacement;
@@ -180,11 +213,12 @@ public sealed class RuntimeCollectionAnimationTests : IDisposable
     {
         var tile = Start(0);
         var replacement = AnimationManager.Instance.GetCycle(_cycle.CycleKey);
+        Assert.NotNull(replacement);
         int frames = 0;
         tile.TileAnimator.Cycled += _ =>
         {
             frames++;
-            tile.TileAnimator.CurrentCycle = clear ? null! : replacement;
+            tile.TileAnimator.CurrentCycle = clear ? null : replacement;
         };
 
         Advance(0.35);

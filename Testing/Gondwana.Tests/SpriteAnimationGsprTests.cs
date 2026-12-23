@@ -95,6 +95,8 @@ public sealed class SpriteAnimationGsprTests
             var second = restored[1].TileAnimator;
             Assert.True(first.IsCycling);
             Assert.False(second.IsCycling);
+            Assert.NotNull(first.CurrentCycle);
+            Assert.NotNull(second.CurrentCycle);
             Assert.Equal(key, first.CurrentCycle.CycleKey);
             Assert.NotSame(first.CurrentCycle, second.CurrentCycle);
             Assert.NotSame(registered, first.CurrentCycle);

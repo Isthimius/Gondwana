@@ -75,8 +75,8 @@ public sealed class SceneLayerCoordinateSystemTests
             height: 32,
             coordinateSystem: CoordinateSystemTypes.IsometricAxial);
 
-        Point[] first = layer[0, 0].OutlinePointsWorld;
-        Point[] nextRow = layer[0, 1].OutlinePointsWorld;
+        Point[] first = Assert.IsType<SceneLayerTile>(layer[0, 0]).OutlinePointsWorld;
+        Point[] nextRow = Assert.IsType<SceneLayerTile>(layer[0, 1]).OutlinePointsWorld;
 
         Assert.Equal(first[1], nextRow[0]);
         Assert.Equal(first[2], nextRow[3]);
@@ -163,7 +163,7 @@ public sealed class SceneLayerCoordinateSystemTests
                 new Point(80, 48),
                 new Point(40, 48)
             },
-            right[0, 0].OutlinePointsWorld);
+            Assert.IsType<SceneLayerTile>(right[0, 0]).OutlinePointsWorld);
 
         Assert.Equal(
             new[]
@@ -173,7 +173,7 @@ public sealed class SceneLayerCoordinateSystemTests
                 new Point(40, 48),
                 new Point(0, 48)
             },
-            left[0, 0].OutlinePointsWorld);
+            Assert.IsType<SceneLayerTile>(left[0, 0]).OutlinePointsWorld);
     }
 
     /// <summary>

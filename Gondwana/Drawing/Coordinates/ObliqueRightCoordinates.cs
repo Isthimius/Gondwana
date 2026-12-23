@@ -207,7 +207,7 @@ internal sealed class ObliqueRightCoordinates : ISceneLayerCoordinates
     /// <param name="layerPoint">The source tile.</param>
     /// <param name="direction">The direction of the adjacent tile.</param>
     /// <returns>The adjacent tile, or <see langword="null"/> when none exists.</returns>
-    public SceneLayerTile GetAdjacentSceneLayerTile(
+    public SceneLayerTile? GetAdjacentSceneLayerTile(
         SceneLayerTile layerPoint,
         CardinalDirections direction)
     {

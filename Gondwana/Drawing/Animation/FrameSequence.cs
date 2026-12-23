@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using Gondwana.Drawing.Tilesheets;
 
 namespace Gondwana.Drawing.Animation;
@@ -326,6 +327,7 @@ public struct FrameSequence : IEnumerable<Frame>
 
     #region private methods
 
+    [MemberNotNull(nameof(frameList))]
     private void SetDefaults()
     {
         frameList = new List<Frame>();
@@ -346,7 +348,7 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <returns>The <see cref="Frame"/> at the specified index</returns>
     public Frame this[int frameIdx]
     {
-        get { return frameList[frameIdx]; }
+        get => FrameList[frameIdx];
     }
 
     #endregion indexers
@@ -359,8 +361,7 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <returns>An <see cref="IEnumerator"/> for the frame sequence</returns>
     public IEnumerator GetEnumerator()
     {
-        for (int i = 0; i < frameList.Count; i++)
-            yield return frameList[i];
+        return FrameList.GetEnumerator();
     }
 
     /// <summary>
@@ -369,7 +370,7 @@ public struct FrameSequence : IEnumerable<Frame>
     /// <returns>An <see cref="IEnumerator{Frame}"/> for the frame sequence</returns>
     IEnumerator<Frame> IEnumerable<Frame>.GetEnumerator()
     {
-        return frameList.GetEnumerator();
+        return FrameList.GetEnumerator();
     }
 
     #endregion IEnumerable Members

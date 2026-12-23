@@ -46,7 +46,7 @@ public static partial class EngineLogger
         /// <typeparam name="TState">The type of the state object that defines the scope.</typeparam>
         /// <param name="state">The state object that identifies the scope. Must not be null.</param>
         /// <returns>
-        /// An <see cref="IDisposable"/> that ends the logical operation scope when disposed.
+        /// An <see cref="IDisposable"/> that ends the scope, or <see langword="null"/> if the logger does not create a scope.
         /// </returns>
         /// <remarks>
         /// <para>
@@ -58,7 +58,7 @@ public static partial class EngineLogger
         /// are queued and processed on the background thread.</description></item>
         /// </list>
         /// </remarks>
-        public IDisposable BeginScope<TState>(TState state) where TState : notnull
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
         {
             // NOTE: Scopes don't reliably "flow" across async boundary.
             // They will work normally in sync mode; in async mode, scope context may be lost.

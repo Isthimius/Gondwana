@@ -25,8 +25,6 @@ public sealed class ViewManager
     /// </summary>
     public event Action<View>? ViewRemoved;
 
-    private ViewManager() { }
-
     internal ViewManager(RenderSurfaceHostBase renderSurfaceHost)
     {
         _renderSurfaceHost = renderSurfaceHost;

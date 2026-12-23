@@ -59,7 +59,9 @@ public sealed class AudioResourceManager : IDisposable
             }
 
             _backend = backend;
-            Engine.Logger.LogInformation("Configured Gondwana audio backend: {AudioBackend}", backend.Name);
+
+            if (Engine.Logger.IsEnabled(LogLevel.Information))
+                Engine.Logger.LogInformation("Configured Gondwana audio backend: {AudioBackend}", backend.Name);
         }
     }
 
@@ -291,7 +293,9 @@ public sealed class AudioResourceManager : IDisposable
             {
                 if (_soundResources.ContainsKey(entry.AssetName))
                 {
-                    Engine.Logger.LogDebug("AudioResource '{Key}' already loaded. Skipping.", entry.AssetName);
+                    if (Engine.Logger.IsEnabled(LogLevel.Debug))
+                        Engine.Logger.LogDebug("AudioResource '{Key}' already loaded. Skipping.", entry.AssetName);
+
                     continue;
                 }
 
@@ -324,7 +328,8 @@ public sealed class AudioResourceManager : IDisposable
                         loadedSounds.Add(sound);
                     }
 
-                    Engine.Logger.LogInformation("Loaded sound: {Key}", entry.AssetName);
+                    if (Engine.Logger.IsEnabled(LogLevel.Information))
+                        Engine.Logger.LogInformation("Loaded sound: {Key}", entry.AssetName);
                 }
                 catch (Exception ex)
                 {

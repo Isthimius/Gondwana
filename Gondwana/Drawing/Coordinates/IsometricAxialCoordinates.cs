@@ -198,7 +198,7 @@ internal sealed class IsometricAxialCoordinates : ISceneLayerCoordinates
     /// <param name="gp">The reference tile.</param>
     /// <param name="dir">The cardinal direction to look for an adjacent tile.</param>
     /// <returns>The adjacent tile in the specified direction, or null if no tile exists there.</returns>
-    public SceneLayerTile GetAdjacentSceneLayerTile(SceneLayerTile gp, CardinalDirections dir)
+    public SceneLayerTile? GetAdjacentSceneLayerTile(SceneLayerTile gp, CardinalDirections dir)
     {
         var m = gp.SceneLayer;
         int x = gp.GridCoordinatesAbs.X;

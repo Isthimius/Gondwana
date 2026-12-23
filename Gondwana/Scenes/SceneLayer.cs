@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Coordinates;
@@ -300,7 +301,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// <see cref="Scene.AddLayer(SceneLayer)"/> and cleared when the layer is removed. The scene reference
     /// provides access to scene-level resources such as the collision world.
     /// </remarks>
-    public Scene Scene { get; internal set; }
+    public Scene? Scene { get; internal set; }
 
     internal RefreshQueue RefreshQueue { get; set; }
 
@@ -663,7 +664,9 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
     /// handling of collision logic. The registry is initialized automatically and provides methods for adding,
     /// removing, and querying collision groups as needed. This is a shim that points to the same
     /// property on the parent Scene.</remarks>
-    public CollisionGroupRegistry CollisionGroups => Scene.CollisionGroups;
+    /// <exception cref="InvalidOperationException">This layer is not attached to a scene.</exception>
+    public CollisionGroupRegistry CollisionGroups => Scene?.CollisionGroups
+        ?? throw new InvalidOperationException("A layer must be attached to a scene to access collision groups.");
 
     /// <summary>
     /// Gets or sets the scene collision profile applied to fixed tiles on this layer.
@@ -854,10 +857,10 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         // Corner tiles
         var corners = new[]
         {
-            this[0, 0],
-            this[maxCol, 0],
-            this[0, maxRow],
-            this[maxCol, maxRow]
+            _sceneLayerTileArray[0, 0],
+            _sceneLayerTileArray[maxCol, 0],
+            _sceneLayerTileArray[0, maxRow],
+            _sceneLayerTileArray[maxCol, maxRow]
         };
 
         RectangleF result = RectangleF.Empty;
@@ -895,6 +898,7 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
 
     #region private methods
 
+    [MemberNotNull(nameof(_sceneLayerTileArray), nameof(RefreshQueue))]
     private void InitValues(
         SceneLayerTile[,] tileArray,
         int width,

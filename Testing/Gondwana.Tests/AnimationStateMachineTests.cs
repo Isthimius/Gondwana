@@ -32,6 +32,12 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         _layer = _scene.AddLayer(4, 1, 16, 16);
     }
 
+    private static string ActiveCycleKey(AnimatorEventArgs args)
+    {
+        Assert.NotNull(args.Animator.CurrentCycle);
+        return args.Animator.CurrentCycle.CycleKey;
+    }
+
     private static AnimationDefinition Cycle(string key, CycleType type, params int[] frames) => new()
     {
         Key = key,
@@ -125,8 +131,8 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         Assert.True(sprite.StateMachine!.IsTransitioning);
         At(.11);
         Assert.False(sprite.StateMachine.IsTransitioning);
-        Assert.Equal(walk.CycleKey, sprite.TileAnimator.CurrentCycle.CycleKey);
-        Assert.Equal(rise.CycleKey, tile.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal(walk.CycleKey, sprite.TileAnimator.CurrentCycle?.CycleKey);
+        Assert.Equal(rise.CycleKey, tile.TileAnimator.CurrentCycle?.CycleKey);
         Assert.False(tile.TileAnimator.IsCycling);
         At(.21);
         Assert.Equal(_sheet.GetFrame(2, 0), sprite.CurrentFrame);
@@ -270,16 +276,16 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         At(.11);
         Assert.Equal(_sheet.GetFrame(1, 0), sprite.CurrentFrame);
         At(.39);
-        Assert.Equal("rise", sprite.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("rise", sprite.TileAnimator.CurrentCycle?.CycleKey);
         At(.41);
-        Assert.Equal("step", sprite.TileAnimator.CurrentCycle.CycleKey);
-        Assert.Equal("rise", ordinary.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("step", sprite.TileAnimator.CurrentCycle?.CycleKey);
+        Assert.Equal("rise", ordinary.TileAnimator.CurrentCycle?.CycleKey);
         Assert.False(ordinary.TileAnimator.IsCycling);
         Assert.Equal(_sheet.GetFrame(1, 0), ordinary.CurrentFrame);
         At(.51);
         Assert.False(sprite.StateMachine.IsTransitioning);
-        Assert.Equal("walk", sprite.TileAnimator.CurrentCycle.CycleKey);
-        Assert.Equal(0, sprite.TileAnimator.CurrentCycle.Sequence.CurrentFrameIdx);
+        Assert.Equal("walk", sprite.TileAnimator.CurrentCycle?.CycleKey);
+        Assert.Equal(0, sprite.TileAnimator.CurrentCycle?.Sequence.CurrentFrameIdx);
     }
 
     [Fact]
@@ -295,14 +301,14 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         second.SetState("Walk");
         Assert.NotSame(first.StateMachine, second.StateMachine);
         Assert.NotSame(first.TileAnimator.CurrentCycle, second.TileAnimator.CurrentCycle);
-        Assert.Equal(0, second.TileAnimator.CurrentCycle.Sequence.CurrentFrameIdx);
-        Assert.Equal(1, first.TileAnimator.CurrentCycle.Sequence.CurrentFrameIdx);
+        Assert.Equal(0, second.TileAnimator.CurrentCycle?.Sequence.CurrentFrameIdx);
+        Assert.Equal(1, first.TileAnimator.CurrentCycle?.Sequence.CurrentFrameIdx);
 
         Assert.Throws<ArgumentException>(() => first.SetState("missing"));
         Assert.Throws<ArgumentException>(() => first.BindStateMachine(machine, "missing"));
         Assert.Equal("Walk", first.CurrentState);
         first.SetState("Hurt");
-        Assert.Equal("step", first.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("step", first.TileAnimator.CurrentCycle?.CycleKey);
         At(.22);
         Assert.Equal("Hurt", first.CurrentState);
         Assert.False(first.StateMachine!.IsTransitioning);
@@ -311,7 +317,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         Assert.Equal("Walk", second.CurrentState);
 
         first.SetState("Walk");
-        Assert.Equal("walk", first.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("walk", first.TileAnimator.CurrentCycle?.CycleKey);
         var clone = SpriteManager.Instance.CloneSprite(first);
         _sprites.Add(clone);
         Assert.Equal("Walk", clone.CurrentState);
@@ -360,7 +366,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
 
         Assert.Equal("Walk", sprite.CurrentState);
         Assert.True(sprite.StateMachine!.IsTransitioning);
-        Assert.Equal("rise", sprite.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("rise", sprite.TileAnimator.CurrentCycle?.CycleKey);
         At(.11);
         Assert.Equal(_sheet.GetFrame(1, 0), sprite.CurrentFrame);
     }
@@ -382,7 +388,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         At(110.11);
         Assert.Equal(_sheet.GetFrame(1, 0), sprite.CurrentFrame);
         At(111);
-        Assert.Equal("walk", sprite.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("walk", sprite.TileAnimator.CurrentCycle?.CycleKey);
     }
 
     [Fact]
@@ -391,7 +397,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         var sprite = NewSprite();
         sprite.BindStateMachine(LoadMachine());
         var events = new List<(string, AnimationStopReason?)>();
-        sprite.TileAnimator.Stopped += args => events.Add((args.Animator.CurrentCycle.CycleKey, args.StopReason));
+        sprite.TileAnimator.Stopped += args => events.Add((ActiveCycleKey(args), args.StopReason));
         sprite.SetState("Walk");
         sprite.SetState("Hurt");
         At(.11);
@@ -416,7 +422,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
 
         At(.41);
         Assert.Equal("Hurt", sprite.CurrentState);
-        Assert.Equal("step", sprite.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("step", sprite.TileAnimator.CurrentCycle?.CycleKey);
         At(.52);
         Assert.False(sprite.TileAnimator.IsCycling);
     }
@@ -472,7 +478,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         sprite.StateMachine!.SetBoolean("moving", true);
         At(1);
         Assert.Equal("Walk", sprite.CurrentState);
-        Assert.Equal("rise", sprite.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal("rise", sprite.TileAnimator.CurrentCycle?.CycleKey);
     }
 
     [Fact]
@@ -527,7 +533,7 @@ public sealed partial class AnimationStateMachineTests : IDisposable
         var sprite = NewSprite();
         sprite.BindStateMachine(LoadMachine(), "Walk");
         At(.11);
-        Assert.Equal(1, sprite.TileAnimator.CurrentCycle.Sequence.CurrentFrameIdx);
+        Assert.Equal(1, sprite.TileAnimator.CurrentCycle?.Sequence.CurrentFrameIdx);
         sprite.TileAnimator.StartAnimation();
         Assert.Equal(_sheet.GetFrame(2, 0), sprite.CurrentFrame);
         At(.15);

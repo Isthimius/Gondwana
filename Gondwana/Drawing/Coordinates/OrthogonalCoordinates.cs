@@ -149,7 +149,7 @@ internal sealed class OrthogonalCoordinates : ISceneLayerCoordinates
     /// <param name="layerPoint">The source scene layer tile.</param>
     /// <param name="direction">The cardinal direction to get the adjacent tile.</param>
     /// <returns>The adjacent <see cref="SceneLayerTile"/>, or null if no tile exists in that direction.</returns>
-    public SceneLayerTile GetAdjacentSceneLayerTile(SceneLayerTile layerPoint, CardinalDirections direction)
+    public SceneLayerTile? GetAdjacentSceneLayerTile(SceneLayerTile layerPoint, CardinalDirections direction)
     {
         SceneLayer sceneLayer = layerPoint.SceneLayer;
 

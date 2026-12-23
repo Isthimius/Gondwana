@@ -90,11 +90,13 @@ public sealed partial class AudioDefinitionSerializer
 
             foreach (var resource in anonymousAudio)
             {
-                var runtime = manager.Get(resource.Key)!;
+                var runtime = manager.Get(resource.Key)
+                    ?? throw new InvalidOperationException($"Audio resource '{resource.Key}' is no longer loaded.");
                 var extension = Path.GetExtension(runtime.SourceExtension ?? ".wav");
                 var mediaPath = Path.Combine(directory, $"{Guid.NewGuid():N}{extension}");
 
-                using (var source = runtime.AssetIdentifier!.Data)
+                using (var source = runtime.AssetIdentifier?.Data
+                    ?? throw new InvalidDataException($"Packed audio data for '{resource.Key}' is unavailable."))
                 using (var output = new FileStream(mediaPath, FileMode.CreateNew, FileAccess.Write))
                     source.CopyTo(output);
 

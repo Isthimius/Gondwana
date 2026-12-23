@@ -208,7 +208,7 @@ public sealed class SpriteTemplateTests : IDisposable
             Assert.Equal(new Size(20, 30), sprite.RenderSize);
             Assert.Equal(new Vector2(2, 3), sprite.GetPosition());
             Assert.True(sprite.TileAnimator.IsCycling);
-            Assert.Equal(cycle.CycleKey, sprite.TileAnimator.CurrentCycle.CycleKey);
+            Assert.Equal(cycle.CycleKey, sprite.TileAnimator.CurrentCycle?.CycleKey);
             observed.Add(sprite);
         }
 
@@ -219,6 +219,8 @@ public sealed class SpriteTemplateTests : IDisposable
             var first = Track(_manager.CreateSprite(template, _layer, new Vector2(2, 3)));
             var second = Track(_manager.CreateSprite(template, _layer, new Vector2(2, 3)));
             Assert.Equal(new[] { first, second }, observed);
+            Assert.NotNull(first.TileAnimator.CurrentCycle);
+            Assert.NotNull(second.TileAnimator.CurrentCycle);
             Assert.NotSame(cycle, first.TileAnimator.CurrentCycle);
             Assert.NotSame(first.TileAnimator.CurrentCycle, second.TileAnimator.CurrentCycle);
             first.TileAnimator.CurrentCycle.Sequence.AdvanceFrame();
@@ -233,7 +235,7 @@ public sealed class SpriteTemplateTests : IDisposable
 
         template.StartAnimation = false;
         var stopped = Track(_manager.CreateSprite(template, _layer, Vector2.Zero));
-        Assert.Equal(cycle.CycleKey, stopped.TileAnimator.CurrentCycle.CycleKey);
+        Assert.Equal(cycle.CycleKey, stopped.TileAnimator.CurrentCycle?.CycleKey);
         Assert.False(stopped.TileAnimator.IsCycling);
     }
 

@@ -584,9 +584,8 @@ public sealed class AssetsFile : IDisposable
             zipStream.Finish();
         }
 
-        Engine.Logger.LogInformation(
-            "Assets file saved (Encrypted: {Encrypted}).",
-            UseEncryption);
+        if (Engine.Logger.IsEnabled(LogLevel.Information))
+            Engine.Logger.LogInformation("Assets file saved (Encrypted: {Encrypted}).", UseEncryption);
 
         // Keep the in-memory copy as the source of truth.
         _isLoaded = true;

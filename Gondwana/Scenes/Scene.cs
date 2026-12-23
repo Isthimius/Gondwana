@@ -34,6 +34,8 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     internal DefinitionProvenance? DefinitionProvenance { get; set; }
 
     private readonly List<SceneLayer> _sceneLayers = [];
+    private readonly Action<SceneLayer> _layerDisposing;
+    private readonly Action<SceneLayer> _layerChanged;
 
     private readonly object _renderSurfaceHostSync = new();
 
@@ -85,8 +87,14 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// </remarks>
     public Scene()
     {
-        _sceneLayers = new List<SceneLayer>();
-        Init();
+        _layerDisposing = RemoveLayer;
+        _layerChanged = _ => FullRefreshNeeded = true;
+
+        // During static initialization the Empty property has not yet been assigned
+        // while the EmptyScene base constructor is running, so ReferenceEquals(this, Empty)
+        // is not a reliable discriminator here. Use the runtime type instead.
+        if (this is not EmptyScene)
+            SceneManager.Instance.Register(this);
     }
 
     /// <summary>
@@ -101,17 +109,6 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     ~Scene()
     {
         Dispose();
-    }
-
-    private void Init()
-    {
-        SetSceneLayerEventDelegates();
-
-        // During static initialization the Empty property has not yet been assigned
-        // while the EmptyScene base constructor is running, so ReferenceEquals(this, Empty)
-        // is not a reliable discriminator here. Use the runtime type instead.
-        if (this is not EmptyScene)
-            SceneManager.Instance.Register(this);
     }
 
     #endregion constructors / finalizer
@@ -496,7 +493,9 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// </remarks>
     public void RemoveLayer(SceneLayer sceneLayer)
     {
-        _sceneLayers.Remove(sceneLayer);
+        if (!_sceneLayers.Remove(sceneLayer))
+            return;
+
         OnSceneLayerRemoved(sceneLayer);
 
         FullRefreshNeeded = true;
@@ -596,13 +595,13 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
         sceneLayer.ApplyDefaultTileCollisionProfile();
         SpriteManager.Instance.RefreshCollisionProfiles(sceneLayer);
 
-        sceneLayer.Disposing += sceneLayerDisposing;
-        sceneLayer.SceneLayerTileSizeChanged += sceneLayerTileSizeDel;
-        sceneLayer.WrappingChanged += wrappingDel;
-        sceneLayer.ShowGridLinesChanged += gridLinesShowChanged;
-        sceneLayer.ShowCollisionBoxesChanged += showCollisionBoxesChanged;
-        sceneLayer.ParallaxChanged += parallaxChangedDel;
-        sceneLayer.OriginPxChanged += originPxChangedDel;
+        sceneLayer.Disposing += _layerDisposing;
+        sceneLayer.SceneLayerTileSizeChanged += _layerChanged;
+        sceneLayer.WrappingChanged += _layerChanged;
+        sceneLayer.ShowGridLinesChanged += _layerChanged;
+        sceneLayer.ShowCollisionBoxesChanged += _layerChanged;
+        sceneLayer.ParallaxChanged += _layerChanged;
+        sceneLayer.OriginPxChanged += _layerChanged;
 
         _visibleSortedDirty = true;
         SceneLayerAdded?.Invoke(sceneLayer);
@@ -631,17 +630,18 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     protected virtual void OnSceneLayerRemoved(SceneLayer sceneLayer)
     {
         if (ReferenceEquals(sceneLayer.Scene, this))
+        {
             SpriteManager.Instance.RemoveScenePlacements(sceneLayer);
+            sceneLayer.Scene = null;
+        }
 
-        sceneLayer.Scene = null;
-
-        sceneLayer.Disposing -= sceneLayerDisposing;
-        sceneLayer.SceneLayerTileSizeChanged -= sceneLayerTileSizeDel;
-        sceneLayer.WrappingChanged -= wrappingDel;
-        sceneLayer.ShowGridLinesChanged -= gridLinesShowChanged;
-        sceneLayer.ShowCollisionBoxesChanged -= showCollisionBoxesChanged;
-        sceneLayer.ParallaxChanged -= parallaxChangedDel;
-        sceneLayer.OriginPxChanged -= originPxChangedDel;
+        sceneLayer.Disposing -= _layerDisposing;
+        sceneLayer.SceneLayerTileSizeChanged -= _layerChanged;
+        sceneLayer.WrappingChanged -= _layerChanged;
+        sceneLayer.ShowGridLinesChanged -= _layerChanged;
+        sceneLayer.ShowCollisionBoxesChanged -= _layerChanged;
+        sceneLayer.ParallaxChanged -= _layerChanged;
+        sceneLayer.OriginPxChanged -= _layerChanged;
 
         _visibleSortedDirty = true;
         SceneLayerRemoved?.Invoke(sceneLayer);
@@ -661,42 +661,11 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
 
     #region handle SceneLayer events
 
-    private Action<SceneLayer> sceneLayerDisposing;
-    private Action<SceneLayer> sceneLayerTileSizeDel;
-    private Action<SceneLayer> wrappingDel;
-    private Action<SceneLayer> gridLinesShowChanged;
-    private Action<SceneLayer> showCollisionBoxesChanged;
-    private Action<SceneLayer> parallaxChangedDel;
-    private Action<SceneLayer> originPxChangedDel;
-
-    private void SetSceneLayerEventDelegates()
-    {
-        sceneLayerDisposing = (sceneLayer) => RemoveLayer(sceneLayer);
-        sceneLayerTileSizeDel = (sceneLayer) => _SceneLayerTileSizeChanged();
-        wrappingDel = (sceneLayer) => _SceneLayerWrappingChanged();
-        gridLinesShowChanged = (sceneLayer) => _SceneLayerGridLinesShowChanged();
-        showCollisionBoxesChanged = (sceneLayer) => _SceneLayerShowCollisionBoxChanged();
-        parallaxChangedDel = (sceneLayer) => _SceneLayerParallaxChanged();
-        originPxChangedDel = (sceneLayer) => _SceneLayerZeroPixelChanged();
-    }
-
     internal void InvalidateVisibleLayers()
     {
         _visibleSortedDirty = true;
         FullRefreshNeeded = true;
     }
-
-    private void _SceneLayerTileSizeChanged() => FullRefreshNeeded = true;
-
-    private void _SceneLayerWrappingChanged() => FullRefreshNeeded = true;
-
-    private void _SceneLayerGridLinesShowChanged() => FullRefreshNeeded = true;
-
-    private void _SceneLayerShowCollisionBoxChanged() => FullRefreshNeeded = true;
-
-    private void _SceneLayerParallaxChanged() => FullRefreshNeeded = true;
-
-    private void _SceneLayerZeroPixelChanged() => FullRefreshNeeded = true;
 
     #endregion handle SceneLayer events
 

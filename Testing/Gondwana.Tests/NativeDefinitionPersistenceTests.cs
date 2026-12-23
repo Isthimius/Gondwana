@@ -260,26 +260,43 @@ public sealed class NativeDefinitionPersistenceTests : IDisposable
         Assert.True(File.Exists(sound.SourceFilePath));
     }
 
+    private AssetsFile LoadAnonymousSound(string name, byte[] bytes)
+    {
+        var path = Path.Combine(_root, "assets", name + ".gaf");
+
+        using (var archive = AssetsFile.LoadOrCreate(path))
+        {
+            using var data = new MemoryStream(bytes);
+            archive.Add(AssetTypes.Audio, name, data);
+            archive.Save();
+        }
+
+        using var source = File.OpenRead(path);
+        var anonymous = AssetsFile.Load(source);
+        AudioResourceManager.Instance.LoadFromEngineAssetsFile(anonymous);
+        return anonymous;
+    }
+
+    /// <summary>Missing audio data is reported before writing the loose media or a definition.</summary>
+    [Fact]
+    public void AnonymousStreamAudioExportReportsMissingAsset()
+    {
+        var archive = LoadAnonymousSound("gone.wav", [1, 2, 3, 4]);
+        archive.Remove(AssetTypes.Audio, "gone.wav");
+        var destination = Path.Combine(_root, "saves", "audio.gsnd");
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            AudioDefinitionSerializer.Instance.Save(destination, AudioResourceManager.Instance));
+
+        Assert.Contains("gone.wav", error.Message);
+        Assert.False(File.Exists(destination));
+        Assert.Empty(Directory.EnumerateFiles(Path.Combine(_root, "saves"), "*", SearchOption.AllDirectories));
+    }
+
     /// <summary>Repeated exports preserve media still referenced by previously loaded loose resources.</summary>
     [Fact]
     public void AnonymousStreamAudioResavePreservesExistingLooseMedia()
     {
-        void LoadAnonymousSound(string name, byte[] bytes)
-        {
-            var path = Path.Combine(_root, "assets", name + ".gaf");
-
-            using (var archive = AssetsFile.LoadOrCreate(path))
-            {
-                using var data = new MemoryStream(bytes);
-                archive.Add(AssetTypes.Audio, name, data);
-                archive.Save();
-            }
-
-            using var source = File.OpenRead(path);
-            var anonymous = AssetsFile.Load(source);
-            AudioResourceManager.Instance.LoadFromEngineAssetsFile(anonymous);
-        }
-
         byte[] originalBytes = [1, 2, 3, 4];
         byte[] addedBytes = [5, 6, 7, 8];
         var destination = Path.Combine(_root, "saves", "audio.gsnd");
