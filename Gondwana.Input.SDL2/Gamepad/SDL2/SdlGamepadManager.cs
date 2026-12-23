@@ -27,7 +27,8 @@ public sealed class SdlGamepadManager : IGamepadManager<SdlGamepadAdapter>
 
         _ = SDL_GameControllerEventState(SDL_DISABLE); // Polling only
 
-        Engine.Logger.LogInformation("SdlGamepadManager initialized. Polling enabled.");
+        if (Engine.Logger.IsEnabled(LogLevel.Information))
+            Engine.Logger.LogInformation("SdlGamepadManager initialized. Polling enabled.");
     }
 
     /// <summary>
@@ -49,7 +50,8 @@ public sealed class SdlGamepadManager : IGamepadManager<SdlGamepadAdapter>
     {
         if (Instance != null)
         {
-            Engine.Logger.LogInformation("SdlGamepadManager stopped. Disposing gamepad adapters...");
+            if (Engine.Logger.IsEnabled(LogLevel.Information))
+                Engine.Logger.LogInformation("SdlGamepadManager stopped. Disposing gamepad adapters...");
 
             foreach (var adapter in Instance._connected.Values)
                 adapter.Dispose();
@@ -76,13 +78,17 @@ public sealed class SdlGamepadManager : IGamepadManager<SdlGamepadAdapter>
             if (!_connected.ContainsKey(i))
             {
                 _connected[i] = new SdlGamepadAdapter(i);
-                Engine.Logger.LogInformation("Gamepad connected: SDL_CONTROLLER_{ControllerIndex}", i);
+
+                if (Engine.Logger.IsEnabled(LogLevel.Information))
+                    Engine.Logger.LogInformation("Gamepad connected: SDL_CONTROLLER_{ControllerIndex}", i);
             }
         }
 
         foreach (var index in _connected.Keys.Except(stillConnected).ToList())
         {
-            Engine.Logger.LogInformation("Gamepad disconnected: SDL_CONTROLLER_{ControllerIndex}", index);
+            if (Engine.Logger.IsEnabled(LogLevel.Information))
+                Engine.Logger.LogInformation("Gamepad disconnected: SDL_CONTROLLER_{ControllerIndex}", index);
+
             _connected[index].Dispose();
             _connected.Remove(index);
         }

@@ -16,6 +16,7 @@ internal sealed partial class SpotGameRuntime
         if (_startupPresentationShown)
             return;
 
+        var layer = ActiveScene[0] ?? throw new InvalidOperationException("The startup scene requires a layer.");
         _startupPresentationShown = true;
 
         if (TilesheetRegistry.Instance.TryGet("splash", out Tilesheet? tilesheet) &&
@@ -24,7 +25,7 @@ internal sealed partial class SpotGameRuntime
             var directImage = new DirectImage(
                 tilesheet.SkBitmap,
                 SurfaceHost,
-                ActiveScene[0],
+                layer,
                 new Rectangle(
                     0,
                     0,
@@ -37,7 +38,7 @@ internal sealed partial class SpotGameRuntime
 
         var particleSurface = new ParticleSurface(
             SurfaceHost,
-            ActiveScene[0],
+            layer,
             new Rectangle(
                 0,
                 0,
@@ -70,6 +71,11 @@ internal sealed partial class SpotGameRuntime
         foreach (var drawing in sceneDrawings)
             drawing.Dispose();
 
+        DisposeHud();
+    }
+
+    private void DisposeHud()
+    {
         _player1Text?.Dispose();
         _player1Text = null;
         _player1Rectangle?.Dispose();

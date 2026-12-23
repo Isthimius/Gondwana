@@ -171,7 +171,7 @@ internal sealed class SliderBlazorGameHost : BlazorGpuGameHost
     protected override void UnhookEvents()
     {
         RenderSurface.FramePresented -= OnFramePresented;
-        _runtime.UnhookEvents();
+        _runtime.Dispose();
     }
 
     protected override void OnBlazorDisposed() => _assets.Dispose();

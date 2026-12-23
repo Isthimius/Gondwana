@@ -52,7 +52,7 @@ public abstract class BlazorGameHostBase : GameHostBase
             throw new InvalidOperationException("Logical resolution is already configured for this host.");
 
         _logicalResolution = new BlazorLogicalResolutionBinding(
-            RenderSurfaceHost.RenderSurfaceAdapter,
+            RenderSurfaceHost.RenderSurfaceAdapter ?? throw new InvalidOperationException("Logical resolution requires a render surface adapter."),
             logicalWidth,
             logicalHeight,
             scale => Engine.Configuration.RenderScale = scale);

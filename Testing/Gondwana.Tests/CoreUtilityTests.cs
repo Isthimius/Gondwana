@@ -81,19 +81,20 @@ public sealed class CoreUtilityTests
     [Fact]
     public void LegacyCpsPublicSurface_IsMarkedObsolete()
     {
-        var members = new MemberInfo[]
+        var members = new MemberInfo?[]
         {
-            typeof(Engine).GetProperty(nameof(Engine.CyclesPerSecond))!,
-            typeof(Engine).GetProperty(nameof(Engine.FramesPerSecond))!,
-            typeof(Engine).GetEvent(nameof(Engine.CPSCalculated))!,
+            typeof(Engine).GetProperty("CyclesPerSecond"),
+            typeof(Engine).GetProperty("FramesPerSecond"),
+            typeof(Engine).GetEvent("CPSCalculated"),
             typeof(Configuration.EngineConfiguration).GetProperty(
-                nameof(Configuration.EngineConfiguration.SamplingTimeForCPS))!,
+                "SamplingTimeForCPS"),
             typeof(Configuration.EngineConfiguration).GetProperty(
-                nameof(Configuration.EngineConfiguration.SamplingTimeForCPSTicks))!
+                "SamplingTimeForCPSTicks")
         };
 
-        foreach (MemberInfo member in members)
+        foreach (var member in members)
         {
+            Assert.NotNull(member);
             var obsolete = member.GetCustomAttribute<ObsoleteAttribute>();
 
             Assert.NotNull(obsolete);

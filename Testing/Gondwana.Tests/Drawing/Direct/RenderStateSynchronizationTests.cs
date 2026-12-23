@@ -10,11 +10,20 @@ namespace Gondwana.Tests.Drawing.Direct;
 /// </summary>
 public sealed class RenderStateSynchronizationTests
 {
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+
+    // Monitor ownership is thread-affine. Keep blocking participants off the test runner's thread pool.
+    private static Task RunWorker(Action action)
+        => Task.Factory.StartNew(action, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+    private static TaskCompletionSource Signal()
+        => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>
     /// Verifies direct drawing dispose waits for active render state reader.
     /// </summary>
     [Fact]
-    public void DirectDrawingDispose_WaitsForActiveRenderStateReader()
+    public async Task DirectDrawingDispose_WaitsForActiveRenderStateReader()
     {
         using var host = new TestRenderSurfaceHost();
 
@@ -37,95 +46,112 @@ public sealed class RenderStateSynchronizationTests
                 32,
                 32));
 
-        using var gateEntered = new ManualResetEventSlim();
+        var gateEntered = Signal();
+        var disposeStarted = Signal();
         using var releaseGate = new ManualResetEventSlim();
-        using var disposeStarted = new ManualResetEventSlim();
 
-        Task holder = Task.Run(() =>
+        Task holder = RunWorker(() =>
         {
             lock (RenderStateSynchronization.SyncRoot)
             {
-                gateEntered.Set();
-                releaseGate.Wait();
+                gateEntered.SetResult();
+                Assert.True(releaseGate.Wait(Timeout + Timeout));
             }
         });
 
-        Assert.True(gateEntered.Wait(TimeSpan.FromSeconds(5)));
+        Task disposer = Task.CompletedTask;
 
-        Task disposer = Task.Run(() =>
+        try
         {
-            disposeStarted.Set();
-            rectangle.Dispose();
-        });
+            await gateEntered.Task.WaitAsync(Timeout);
 
-        Assert.True(disposeStarted.Wait(TimeSpan.FromSeconds(5)));
-        Assert.False(disposer.Wait(TimeSpan.FromMilliseconds(100)));
+            disposer = RunWorker(() =>
+            {
+                disposeStarted.SetResult();
+                rectangle.Dispose();
+            });
 
-        releaseGate.Set();
-
-        Assert.True(disposer.Wait(TimeSpan.FromSeconds(5)));
-        Assert.True(holder.Wait(TimeSpan.FromSeconds(5)));
+            await disposeStarted.Task.WaitAsync(Timeout);
+            await Assert.ThrowsAsync<TimeoutException>(() => disposer.WaitAsync(TimeSpan.FromMilliseconds(100)));
+        }
+        finally
+        {
+            releaseGate.Set();
+            await Task.WhenAll(holder, disposer).WaitAsync(Timeout);
+        }
     }
 
     /// <summary>
     /// Verifies waiting gpu renderer gets admission before next engine style acquisition.
     /// </summary>
     [Fact]
-    public void WaitingGpuRenderer_GetsAdmissionBeforeNextEngineStyleAcquisition()
+    public async Task WaitingGpuRenderer_GetsAdmissionBeforeNextEngineStyleAcquisition()
     {
-        using var initialHolderEntered = new ManualResetEventSlim();
+        var initialHolderEntered = Signal();
+        var gpuAcquired = Signal();
+        var engineStarted = Signal();
+        var engineAcquired = Signal();
         using var releaseInitialHolder = new ManualResetEventSlim();
-        using var gpuAcquired = new ManualResetEventSlim();
         using var releaseGpu = new ManualResetEventSlim();
-        using var engineAcquired = new ManualResetEventSlim();
 
-        Task initialHolder = Task.Run(() =>
+        Task initialHolder = RunWorker(() =>
         {
             lock (RenderStateSynchronization.SyncRoot)
             {
-                initialHolderEntered.Set();
-                releaseInitialHolder.Wait();
+                initialHolderEntered.SetResult();
+                Assert.True(releaseInitialHolder.Wait(Timeout + Timeout));
             }
         });
 
-        Assert.True(initialHolderEntered.Wait(TimeSpan.FromSeconds(5)));
+        Task gpu = Task.CompletedTask;
+        Task engine = Task.CompletedTask;
 
-        Task gpu = Task.Run(() =>
+        try
         {
-            RenderStateSynchronization.EnterGpuRender();
+            await initialHolderEntered.Task.WaitAsync(Timeout);
 
-            try
+            gpu = RunWorker(() =>
             {
-                gpuAcquired.Set();
-                releaseGpu.Wait();
-            }
-            finally
+                RenderStateSynchronization.EnterGpuRender();
+
+                try
+                {
+                    gpuAcquired.SetResult();
+                    Assert.True(releaseGpu.Wait(Timeout + Timeout));
+                }
+                finally
+                {
+                    RenderStateSynchronization.ExitGpuRender();
+                }
+            });
+
+            using var pendingTimeout = new CancellationTokenSource(Timeout);
+
+            while (!RenderStateSynchronization.HasPendingGpuRenderers)
+                await Task.Delay(1, pendingTimeout.Token);
+
+            engine = RunWorker(() =>
             {
-                RenderStateSynchronization.ExitGpuRender();
-            }
-        });
+                engineStarted.SetResult();
+                RenderStateSynchronization.WaitForPendingGpuRenderers();
 
-        Assert.True(
-            SpinWait.SpinUntil(
-                () => RenderStateSynchronization.HasPendingGpuRenderers,
-                TimeSpan.FromSeconds(5)));
+                lock (RenderStateSynchronization.SyncRoot)
+                    engineAcquired.SetResult();
+            });
 
-        Task engine = Task.Run(() =>
+            await engineStarted.Task.WaitAsync(Timeout);
+            releaseInitialHolder.Set();
+            await gpuAcquired.Task.WaitAsync(Timeout);
+            Assert.False(engineAcquired.Task.IsCompleted);
+
+            releaseGpu.Set();
+            await engineAcquired.Task.WaitAsync(Timeout);
+        }
+        finally
         {
-            RenderStateSynchronization.WaitForPendingGpuRenderers();
-
-            lock (RenderStateSynchronization.SyncRoot)
-                engineAcquired.Set();
-        });
-
-        releaseInitialHolder.Set();
-
-        Assert.True(gpuAcquired.Wait(TimeSpan.FromSeconds(5)));
-        Assert.False(engineAcquired.IsSet);
-
-        releaseGpu.Set();
-
-        Assert.True(engineAcquired.Wait(TimeSpan.FromSeconds(5)));
-        Assert.True(Task.WaitAll([initialHolder, gpu, engine], TimeSpan.FromSeconds(5)));
+            releaseInitialHolder.Set();
+            releaseGpu.Set();
+            await Task.WhenAll(initialHolder, gpu, engine).WaitAsync(Timeout);
+        }
     }
 }

@@ -72,6 +72,9 @@ internal sealed partial class SpotGameHost : WinFormsGpuGameHost
 
     private void LogRuntimeProfilerSample()
     {
+        if (!Engine.Logger.IsEnabled(LogLevel.Information))
+            return;
+
         var snapshot = Engine.Profiler.GetLatestSnapshot();
 
         if (snapshot is null ||
@@ -140,7 +143,7 @@ internal sealed partial class SpotGameHost : WinFormsGpuGameHost
         Engine.AfterBackgroundTasksExecute -= LogRuntimeProfilerSample;
         _profilerRequest?.Dispose();
         _profilerRequest = null;
-        _runtime.UnhookEvents();
+        _runtime.Dispose();
     }
 
     /// <inheritdoc/>

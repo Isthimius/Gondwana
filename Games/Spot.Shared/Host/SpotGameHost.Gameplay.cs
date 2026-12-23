@@ -83,13 +83,17 @@ internal sealed partial class SpotGameRuntime
         }
     }
 
-    internal void StartNewGame(NewGameOptions options)
+    private void CancelComputerMove()
     {
         _pendingComputerSelectTimer?.Dispose();
         _pendingComputerSelectTimer = null;
         _pendingComputerMoveTimer?.Dispose();
         _pendingComputerMoveTimer = null;
+    }
 
+    internal void StartNewGame(NewGameOptions options)
+    {
+        CancelComputerMove();
         ClearGamePresentation();
         Engine.Managers.Sprites.Clear();
         ActiveScene.RemoveAllLayers();
@@ -155,7 +159,8 @@ internal sealed partial class SpotGameRuntime
 
     private void OnGameStarted(SpotGame game)
     {
-        Engine.Logger.LogDebug("Game started with players: {0}", string.Join(", ", game.Players.Select(p => p.Name)));
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+            Engine.Logger.LogDebug("Game started with players: {0}", string.Join(", ", game.Players.Select(p => p.Name)));
 
         if (MusicEnabled && _music is not null && !_music.IsPlaying)
             _music.Play();
@@ -166,7 +171,9 @@ internal sealed partial class SpotGameRuntime
 
     private void OnPlayerTurnStarted(Player player)
     {
-        Engine.Logger.LogDebug("Player {0}'s turn started", player.Name);
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+            Engine.Logger.LogDebug("Player {0}'s turn started", player.Name);
+
         StartPlayerJiggle(player);
 
         if (player.Type == PlayerType.Human)
@@ -207,24 +214,31 @@ internal sealed partial class SpotGameRuntime
 
     private void OnPlayerTurnEnded(Player player)
     {
-        Engine.Logger.LogDebug("Player {0}'s turn ended", player.Name);
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+            Engine.Logger.LogDebug("Player {0}'s turn ended", player.Name);
+
         StopPlayerJiggle(player);
     }
 
     private void OnSpotSelected(SpotGameField.Cell cell)
     {
-        Engine.Logger.LogDebug(
-            "Cell at ({0}, {1}) selected by player {2}",
-            cell.X,
-            cell.Y,
-            cell.OccupiedBy!.Name);
+        var player = cell.OccupiedBy ?? throw new InvalidOperationException("A selected cell requires a player.");
+
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+        {
+            Engine.Logger.LogDebug(
+                "Cell at ({0}, {1}) selected by player {2}",
+                cell.X,
+                cell.Y,
+                player.Name);
+        }
 
         if (SoundEffectsEnabled && SpotGame.CurrentPlayer.Type == PlayerType.Human)
             _spotSelected?.Play();
 
         var sprite = cell.Sprite!;
         sprite.StopJiggle();
-        sprite.CurrentFrame = cell.OccupiedBy.ActiveFrame;
+        sprite.CurrentFrame = player.ActiveFrame;
 
         sprite.PulseBy(
             1.1f,
@@ -235,7 +249,8 @@ internal sealed partial class SpotGameRuntime
 
     private void OnSpotDeselected(SpotGameField.Cell cell)
     {
-        Engine.Logger.LogDebug("Cell at ({0}, {1}) deselected", cell.X, cell.Y);
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+            Engine.Logger.LogDebug("Cell at ({0}, {1}) deselected", cell.X, cell.Y);
 
         if (SoundEffectsEnabled)
             _spotDeselected?.Play();
@@ -248,7 +263,8 @@ internal sealed partial class SpotGameRuntime
 
     private void OnInvalidSelectionAttempted(SpotGameField.Cell cell)
     {
-        Engine.Logger.LogDebug("Invalid selection attempted at cell ({0}, {1})", cell.X, cell.Y);
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+            Engine.Logger.LogDebug("Invalid selection attempted at cell ({0}, {1})", cell.X, cell.Y);
 
         if (SoundEffectsEnabled)
             _bump?.Play();
@@ -256,7 +272,8 @@ internal sealed partial class SpotGameRuntime
 
     private void OnInvalidMoveAttempted(SpotGameField.Cell cell)
     {
-        Engine.Logger.LogDebug("Invalid move attempted to cell ({0}, {1})", cell.X, cell.Y);
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+            Engine.Logger.LogDebug("Invalid move attempted to cell ({0}, {1})", cell.X, cell.Y);
 
         if (SoundEffectsEnabled)
             _knock?.Play();
@@ -270,14 +287,17 @@ internal sealed partial class SpotGameRuntime
 
     private void OnPlayerMoveStopped(PlayerMovement movement)
     {
-        Engine.Logger.LogDebug(
-            "Player {0} performed a {1} move from ({2}, {3}) to ({4}, {5})",
-            movement.Player.Name,
-            movement.MovementType,
-            movement.FromX,
-            movement.FromY,
-            movement.DestX,
-            movement.DestY);
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+        {
+            Engine.Logger.LogDebug(
+                "Player {0} performed a {1} move from ({2}, {3}) to ({4}, {5})",
+                movement.Player.Name,
+                movement.MovementType,
+                movement.FromX,
+                movement.FromY,
+                movement.DestX,
+                movement.DestY);
+        }
 
         if (SoundEffectsEnabled)
             _drop?.Play();
@@ -290,7 +310,8 @@ internal sealed partial class SpotGameRuntime
 
     private void OnCellsCaptured(List<SpotGameField.Cell> cellsCaptured)
     {
-        Engine.Logger.LogDebug("{0} cells captured", cellsCaptured.Count);
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+            Engine.Logger.LogDebug("{0} cells captured", cellsCaptured.Count);
 
         foreach (var cell in cellsCaptured)
         {
@@ -315,14 +336,16 @@ internal sealed partial class SpotGameRuntime
 
     private void OnNoValidMovesAvailable(Player player)
     {
-        Engine.Logger.LogDebug("No valid moves available for player {0}", player.Name);
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+            Engine.Logger.LogDebug("No valid moves available for player {0}", player.Name);
 
         SpotGame.NextPlayer();
     }
 
     private void OnGameOver()
     {
-        Engine.Logger.LogDebug("Game over");
+        if (Engine.Logger.IsEnabled(LogLevel.Debug))
+            Engine.Logger.LogDebug("Game over");
 
         _handleHumanInput = false;
 

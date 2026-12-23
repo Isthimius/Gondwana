@@ -26,7 +26,8 @@ public sealed class BrowserConsoleLoggerProviderTests
             using var provider = new BrowserConsoleLoggerProvider();
             var logger = provider.CreateLogger("Gondwana.Tests.Browser");
 
-            logger.LogInformation("MSAA actual {Actual}", 4);
+            if (logger.IsEnabled(LogLevel.Information))
+                logger.LogInformation("MSAA actual {Actual}", 4);
 
             Assert.Contains(
                 "[info] Gondwana.Tests.Browser: MSAA actual 4",
@@ -87,7 +88,10 @@ public sealed class BrowserConsoleLoggerProviderTests
             EngineLogger.Mode = EngineLoggingMode.Asynchronous;
 
             var logger = EngineLogger.GetLogger<BrowserConsoleLoggerProviderTests>();
-            logger.LogInformation("Queued browser log {Value}", 7);
+
+            if (logger.IsEnabled(LogLevel.Information))
+                logger.LogInformation("Queued browser log {Value}", 7);
+
             EngineLogger.SwitchToSyncAndFlush(TimeSpan.FromSeconds(1));
 
             const string expectedLine =

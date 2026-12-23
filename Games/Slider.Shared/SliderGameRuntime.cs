@@ -14,8 +14,10 @@ using View = Gondwana.Rendering.Views.View;
 namespace Gondwana.Games.Slider;
 
 /// <summary>Owns Gondwana startup, input, graphics, audio, and engine-thread puzzle state.</summary>
-internal sealed partial class SliderGameRuntime
+internal sealed partial class SliderGameRuntime : IDisposable
 {
+    private bool _disposed;
+
     private static global::Gondwana.Engine Engine => global::Gondwana.Engine.Instance;
     private readonly RenderSurfaceHostBase _surface;
     private readonly Func<WidgetInputRouter?> _routerAccessor;
@@ -570,8 +572,14 @@ internal sealed partial class SliderGameRuntime
             "Time: " + SliderPersistence.FormatElapsed(_elapsedBeforeResume + _timer.Elapsed));
     }
 
-    internal void UnhookEvents()
+    /// <inheritdoc/>
+    public void Dispose()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
         if (WidgetInputRouter is not null)
             WidgetInputRouter.UnhandledPrimaryAction -= OnPrimaryPointerAction;
 

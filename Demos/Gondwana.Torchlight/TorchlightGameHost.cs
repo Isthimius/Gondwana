@@ -439,7 +439,7 @@ internal sealed class TorchlightGameHost : WinFormsGpuGameHost
         var renderSource = snapshot.Sources.FirstOrDefault(source => source.Id == sourceId);
 
         if (renderSource?.Metrics.TryGetValue("presentation.count", out var metric) != true ||
-            metric.Availability != TelemetryAvailability.Available)
+            metric?.Availability != TelemetryAvailability.Available)
             return;
 
         _gpuFps = metric.Count / snapshot.ElapsedSeconds;

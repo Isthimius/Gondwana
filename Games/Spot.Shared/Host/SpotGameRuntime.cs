@@ -8,8 +8,10 @@ using SkiaSharp;
 
 namespace Gondwana.Games.Spot;
 
-internal sealed partial class SpotGameRuntime
+internal sealed partial class SpotGameRuntime : IDisposable
 {
+    private bool _disposed;
+
     private const int PersistentMenuHeight = 32;
 
     private readonly int _scoreToggleKey;
@@ -63,6 +65,20 @@ internal sealed partial class SpotGameRuntime
 
         _configurePlatformKeyboardInput = configurePlatformKeyboardInput;
         _configureNewGameDialogForPlatform = configureNewGameDialogForPlatform;
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        UnhookEvents();
+        CancelComputerMove();
+        DisposeParticleSurface();
+        DisposeHud();
+        SpotGame?.Dispose();
     }
 
     internal bool AudioAvailable => _music is not null;

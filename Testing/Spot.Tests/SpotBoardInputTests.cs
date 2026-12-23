@@ -260,10 +260,38 @@ public sealed class SpotBoardInputTests : IDisposable
         Assert.Null(_runtime.SpotGame.SelectedCell);
     }
 
+    /// <summary>Verifies that shutdown is safe to repeat and removes the board input handler.</summary>
+    [Fact]
+    public void DisposeStopsBoardTouchHandling()
+    {
+        var position = CellPosition(0, 0);
+        _runtime.Dispose();
+        _runtime.Dispose();
+
+        Tap(position);
+
+        Assert.Null(_runtime.SpotGame.SelectedCell);
+    }
+
+    /// <summary>Distinguishes a missing tile from a tile that lost its game data.</summary>
+    [Fact]
+    public void GetCellRejectsMissingTileAndMissingBoardData()
+    {
+        var field = _runtime.SpotGame.SpotGameField;
+        var tile = Assert.IsAssignableFrom<SceneLayerTile>(field[0, 0]);
+        Assert.True(tile.ValueBag.Remove(SpotGameField.SpotFieldKeys.Cell));
+
+        var missingTile = Assert.Throws<InvalidOperationException>(() => field.GetCell(-1, 0));
+        var missingCell = Assert.Throws<InvalidOperationException>(() => field.GetCell(0, 0));
+
+        Assert.Contains("board tile", missingTile.Message);
+        Assert.Contains("board cell", missingCell.Message);
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
-        _runtime.UnhookEvents();
+        _runtime.Dispose();
         _router.Dispose();
         TouchEventPoller.Reset();
         MouseEventPoller.Reset();
@@ -284,7 +312,7 @@ public sealed class SpotBoardInputTests : IDisposable
     private Point CellPosition(int x, int y)
     {
         var position = _host.ViewManager.Views[0].WorldPxToScreenPx(
-            _scene[0],
+            Assert.IsAssignableFrom<SceneLayer>(_scene[0]),
             new PointF(x * 64 + 32, y * 64 + 32));
 
         return Point.Round(position);

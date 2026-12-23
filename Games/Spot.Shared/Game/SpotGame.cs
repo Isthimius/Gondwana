@@ -161,7 +161,8 @@ internal class SpotGame : IDisposable
         if (playerMovement.MovementType == MovementType.Illegal)
             return;
 
-        var sprite = playerMovement.FromCell.Sprite;
+        var sprite = playerMovement.FromCell.Sprite
+            ?? throw new InvalidOperationException("A legal move requires a sprite on the source cell.");
         var fromCell = playerMovement.FromCell;
 
         var toCell = SpotGameField.GetCell(
@@ -267,6 +268,7 @@ internal class SpotGame : IDisposable
         SpotDeselected = null;
         InvalidSelectionAttempted = null;
         InvalidMoveAttempted = null;
+        PlayerMoveStarted = null;
         PlayerMoveStopped = null;
         CellsCaptured = null;
         NoValidMovesAvailable = null;

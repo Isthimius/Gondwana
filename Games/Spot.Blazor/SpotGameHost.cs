@@ -84,11 +84,14 @@ internal sealed partial class SpotGameHost : BlazorGpuGameHost
 
         _msaaLogged = true;
 
-        Engine.Logger.LogInformation(
-            "Spot.Blazor MSAA requested {MsaaSampleCount} | actual {ActualMsaaSampleCount} | max {MaxSupportedMsaaSampleCount}",
-            gpuBackbuffer.MsaaSampleCount,
-            gpuBackbuffer.ActualMsaaSampleCount,
-            gpuBackbuffer.MaxSupportedMsaaSampleCount);
+        if (Engine.Logger.IsEnabled(LogLevel.Information))
+        {
+            Engine.Logger.LogInformation(
+                "Spot.Blazor MSAA requested {MsaaSampleCount} | actual {ActualMsaaSampleCount} | max {MaxSupportedMsaaSampleCount}",
+                gpuBackbuffer.MsaaSampleCount,
+                gpuBackbuffer.ActualMsaaSampleCount,
+                gpuBackbuffer.MaxSupportedMsaaSampleCount);
+        }
 
         Engine.AfterBackgroundTasksExecute -= LogMsaaAfterFirstPresentation;
         _profilerRequest?.Dispose();
@@ -125,7 +128,7 @@ internal sealed partial class SpotGameHost : BlazorGpuGameHost
         Engine.AfterBackgroundTasksExecute -= LogMsaaAfterFirstPresentation;
         _profilerRequest?.Dispose();
         _profilerRequest = null;
-        _runtime.UnhookEvents();
+        _runtime.Dispose();
     }
 
     /// <inheritdoc/>

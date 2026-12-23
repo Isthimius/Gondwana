@@ -4,8 +4,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Gondwana.Games.MazeChase;
 
-internal sealed class GameWindow : Window
+internal sealed class GameWindow : Window, IDisposable
 {
+    private bool _disposed;
+
     // OpenGL-accelerated render surface provided by Gondwana.Avalonia.
     private readonly AvaloniaGpuRenderSurfaceControl _renderSurface = new();
     private MazeHost? _host;
@@ -40,8 +42,24 @@ internal sealed class GameWindow : Window
     /// <inheritdoc/>
     protected override void OnClosed(EventArgs e)
     {
-        _host?.Dispose();
-        _host = null;
+        Dispose();
         base.OnClosed(e);
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
+        // The GPU host owns the surface once constructed.
+        if (_host is null)
+            _renderSurface.Dispose();
+        else
+            _host.Dispose();
+
+        _host = null;
     }
 }
