@@ -20,7 +20,7 @@ internal enum OverlayKind
     /// <summary>Padding between frame cells.</summary>
     Padding,
 
-    /// <summary>Visual overhang beyond tile bounds.</summary>
+    /// <summary>Logical tile footprint inside the frame, excluding overhanging artwork.</summary>
     Overhang,
 
     /// <summary>Effective collision-area outlines.</summary>

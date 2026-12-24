@@ -19,6 +19,69 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed partial class CompositionTests
 {
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(0, 1)]
+    public void PackedSceneDrawsLowerTowerOverUpperTowerRegardlessOfTileOrder(int firstRow, int secondRow) => RunSta(root =>
+    {
+        using var archive = AssetsFile.LoadOrCreate(Path.Combine(root, "towers.gaf"), null, false, register: false);
+        using var image = new Bitmap(128, 256);
+
+        using (var graphics = Graphics.FromImage(image))
+        {
+            graphics.FillRectangle(Brushes.Gold, 0, 32, 128, 72);
+            graphics.FillRectangle(Brushes.Blue, 0, 104, 128, 128);
+        }
+
+        using var png = new MemoryStream();
+        image.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+        png.Position = 0;
+        archive.Add(AssetTypes.Image, "images/atlas.png", png);
+        var sheet = PreviewSheet("tower", "towers.gaf");
+        var region = sheet.Regions[0];
+        region.Area = new(Point.Empty, image.Size);
+        region.TileSize = new(128, 200);
+        region.RegionMargin = new(0, 32, 0, 24);
+        region.Overhang = new(0, 72, 0, 0);
+        TilesheetDefinitionSerializer.Instance.Save(Path.Combine(root, "tower.gts"), sheet);
+
+        var path = Path.Combine(root, "main.gscn");
+        SceneDefinitionSerializer.Instance.Save(path, new SceneDefinition
+        {
+            ID = "main",
+            TilesheetSources = [SceneTilesheetSourceDefinition.Loose("tower", "tower.gts")],
+            Layers =
+            [
+                new()
+                {
+                    ID = "ground",
+                    Columns = 1,
+                    Rows = 2,
+                    TileWidth = 128,
+                    TileHeight = 128,
+                    Tiles =
+                    [
+                        new() { Y = firstRow, Frame = new() { Tilesheet = "tower" } },
+                        new() { Y = secondRow, Frame = new() { Tilesheet = "tower" } }
+                    ]
+                }
+            ]
+        });
+        archive.Add(AssetTypes.SceneDefinition, path);
+        using var session = PreviewSession(archive, AssetTypes.SceneDefinition, "main.gscn");
+        var content = session.Load(Assert.Single(session.LoadDefinitions()).Member);
+        using var result = new Bitmap(128, 256);
+
+        using (var graphics = Graphics.FromImage(result))
+            content.SceneRenderer!.DrawLayer(graphics, Assert.Single(content.Scene!.Layers), bounds => bounds);
+
+        // The lower cap covers y = 56..127 of the upper tower's blue base.
+        Assert.Equal(Color.Blue.ToArgb(), result.GetPixel(64, 52).ToArgb());
+        Assert.Equal(Color.Gold.ToArgb(), result.GetPixel(64, 60).ToArgb());
+        Assert.Equal(Color.Gold.ToArgb(), result.GetPixel(64, 124).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), result.GetPixel(64, 132).ToArgb());
+    });
+
     [Fact]
     public void PackedSceneResolvesImplicitTemplatesAndPreservesOtherContentWhenOneIsMissing() => RunSta(root =>
     {

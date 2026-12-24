@@ -52,6 +52,49 @@ public sealed partial class EditorInteractionTests
         Assert.Empty(region.Frames);
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Overhang_OutlinesTowerFootprintInsideFullFrame(bool selectedFrameOnly) => RunSta(() =>
+    {
+        using var image = new Bitmap(128, 256);
+        var region = new TilesheetRegionDefinition
+        {
+            Area = new Rectangle(Point.Empty, image.Size),
+            TileSize = new Size(128, 200),
+            RegionMargin = new Spacing(0, 32, 0, 24),
+            Overhang = new Spacing(0, 72, 0, 0)
+        };
+
+        using var preview = new ImageViewport(selectedFrameOnly)
+        {
+            Image = image,
+            Definition = new TilesheetDefinition { Regions = [region] },
+            SelectedRegion = region,
+            SelectedFrame = Point.Empty,
+            Size = new Size(256, 320)
+        };
+
+        var frame = new Rectangle(0, 32, 128, 200);
+        Assert.Equal(frame, preview.SelectedFrameBounds);
+        var geometry = FrameOverlayGeometry.Create(region, frame, null);
+        Assert.Equal(new RectangleF(0, 104, 128, 128), geometry.Overhang);
+        Assert.Equal((RectangleF)frame, geometry.VisibleBounds(_ => true));
+
+        preview.SetZoom(1);
+        using var rendered = RenderPreview(preview);
+        int frameTop = selectedFrameOnly ? (preview.ClientSize.Height - frame.Height) / 2 : frame.Top;
+        var footprintEdge = new Rectangle(0, frameTop + 72 - 1, rendered.Width, 3);
+        using var strip = rendered.Clone(footprintEdge, rendered.PixelFormat);
+        Assert.True(CountPixels(strip, preview.Colors[OverlayKind.Overhang]) > 0);
+
+        preview.Fit();
+        float zoom = preview.Zoom;
+        preview.Overlays.Remove("Overhang");
+        preview.Fit();
+        Assert.Equal(zoom, preview.Zoom);
+    });
+
     [Fact]
     public void FramePreview_FitsOutwardOverlaysAndUsesFrameCollisionOverrides() => RunSta(() =>
     {
