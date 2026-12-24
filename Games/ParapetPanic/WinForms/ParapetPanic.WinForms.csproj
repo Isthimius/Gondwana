@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\ParapetPanic.Shared.csproj" />
+    <!-- Keep Gondwana packages aligned. Use gondwana upgrade to change versions together. -->
+    <PackageReference Include="Gondwana" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana.Hosting" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana.WinForms" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana.WinForms.Hosting" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana.Widgets" Version="[2.7.1-g7196d25f]" />
+  </ItemGroup>
+  <!--
+        Add your asset files here so they are copied to the output directory.
+        Example:
+        <ItemGroup>
+            <Content Include="assets\my-sprite.png">
+                <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+            </Content>
+        </ItemGroup>
+    -->
+  <!-- Link the editable archive. Additional platform-only files can still go in assets/. -->
+  <ItemGroup>
+    <Content Include="../Shared/assets/ParapetPanic.gaf" Link="assets/ParapetPanic.gaf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

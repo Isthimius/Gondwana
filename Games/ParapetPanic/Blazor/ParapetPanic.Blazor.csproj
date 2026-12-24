@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Link SkiaSharp into the WASM runtime for dotnet run as well as publish. -->
+    <WasmBuildNative>true</WasmBuildNative>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\ParapetPanic.Shared.csproj" />
+    <!-- Keep Gondwana packages aligned. Use gondwana upgrade to change versions together. -->
+    <PackageReference Include="Gondwana" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana.Hosting" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana.Blazor" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana.Blazor.Hosting" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana.Audio.Browser" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana.Widgets" Version="[2.7.1-g7196d25f]" />
+    <!-- Blazor WebAssembly -->
+    <!-- Keep the Blazor runtime and development server on the same published patch.
+		     A floating 10.* range can select partially published Microsoft releases and break restore. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
+  </ItemGroup>
+  <!--
+        Static web content.
+        gondwana-audio.js is the audio JS module used by Gondwana.Audio.Browser.
+        All wwwroot/ files are served by the Blazor WebAssembly host.
+
+        Gondwana.Audio.Browser registers gondwana-audio.js as a static web asset
+        at the app-relative gondwana-audio.js URL. NuGet and project references
+        both work without copying the file into the project's source wwwroot.
+    -->
+  <!--
+        Put browser assets in wwwroot/assets (PNG, GAF, fonts, audio, etc.).
+        The Blazor SDK includes wwwroot files as static web assets automatically.
+        CopyToOutputDirectory on a desktop assets folder does not expose a web URL.
+        See GameRenderSurface.razor for HTTP downloads before host initialization.
+    -->
+  <!-- Both the development server and publish need the file under the physical web root. -->
+  <ItemGroup>
+    <Content Remove="wwwroot/assets/ParapetPanic.gaf" />
+    <Content Include="wwwroot/assets/ParapetPanic.gaf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="StageGameArchive" BeforeTargets="PrepareForBuild">
+    <Copy SourceFiles="../Shared/assets/ParapetPanic.gaf" DestinationFiles="wwwroot/assets/ParapetPanic.gaf" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <FileWrites Include="$(MSBuildProjectDirectory)/wwwroot/assets/ParapetPanic.gaf" />
+    </ItemGroup>
+  </Target>
+</Project>
