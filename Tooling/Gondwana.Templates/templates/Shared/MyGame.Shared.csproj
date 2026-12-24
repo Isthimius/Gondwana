@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Keep Gondwana packages aligned. Use gondwana upgrade to change versions together. -->
+        <PackageReference Include="Gondwana" Version="[2.7.0]" />
+        <PackageReference Include="Gondwana.Widgets" Version="[2.7.0]" />
+    </ItemGroup>
+
+</Project>

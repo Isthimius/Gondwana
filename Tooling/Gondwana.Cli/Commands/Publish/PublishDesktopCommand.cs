@@ -16,7 +16,7 @@ internal sealed class PublishDesktopCommand : Command<PublishDesktopCommand.Sett
         /// </summary>
         [CommandOption("-p|--project")]
         [Description(
-            "Path to the .csproj file or directory containing a single .csproj. Defaults to the current directory.")]
+            "Game root, host directory or .csproj file. Defaults to the current directory.")]
         public string? Project { get; init; }
 
         /// <summary>
@@ -66,7 +66,7 @@ internal sealed class PublishDesktopCommand : Command<PublishDesktopCommand.Sett
     /// <inheritdoc/>
     public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
-        if (!ProjectHelper.TryResolveProject(settings.Project, out var csprojPath, out var error))
+        if (!ProjectHelper.TryResolveProject(settings.Project, out var csprojPath, out var error, ProjectTarget.Desktop))
         {
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
 

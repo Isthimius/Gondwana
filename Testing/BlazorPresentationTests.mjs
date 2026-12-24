@@ -49,7 +49,7 @@ test('touch origin is read again when the canvas moves or the page scrolls', () 
 });
 
 test('generated Blazor template shares pre-WASM styles and keeps a viewport-fit surface', () => {
-    const dir = new URL('../Tooling/Gondwana.Templates/templates/gondwana-blazor/', import.meta.url);
+    const dir = new URL('../Tooling/Gondwana.Templates/templates/gondwana-blazor/Blazor/', import.meta.url);
     const html = readFileSync(new URL('wwwroot/index.html', dir), 'utf8');
     const css = readFileSync(new URL('wwwroot/css/startup.css', dir), 'utf8');
     const surface = readFileSync(new URL('GameRenderSurface.razor', dir), 'utf8');

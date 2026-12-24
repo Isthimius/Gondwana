@@ -12,13 +12,15 @@ internal static class ProjectHelper
     /// Attempts to locate the project file from the command-line option or working directory.
     /// </summary>
     /// <param name="projectOption">The project option.</param>
+    /// <param name="target">Which generated hosts the command supports.</param>
     /// <param name="csprojPath">When this method returns, contains the csproj path.</param>
     /// <param name="error">When this method returns, contains the error.</param>
     /// <returns><see langword="true"/> if the operation succeeded; otherwise, <see langword="false"/>.</returns>
     public static bool TryResolveProject(
         string? projectOption,
         [NotNullWhen(true)] out string? csprojPath,
-        [NotNullWhen(false)] out string? error)
+        [NotNullWhen(false)] out string? error,
+        ProjectTarget target = ProjectTarget.Any)
     {
         var projectPath = projectOption ?? Directory.GetCurrentDirectory();
 
@@ -32,6 +34,28 @@ internal static class ProjectHelper
         if (Directory.Exists(projectPath))
         {
             var found = Directory.GetFiles(projectPath, "*.csproj");
+
+            if (found.Length == 0 && GameSolution.Find(projectPath) is { } game)
+            {
+                var browser = game.ProjectPath("Blazor");
+                found = game.Hosts.Where(path => target switch
+                {
+                    ProjectTarget.Browser => path == browser,
+                    ProjectTarget.Desktop => path != browser,
+                    _ => true
+                }).ToArray();
+
+                if (found.Length != 1)
+                {
+                    csprojPath = null;
+                    error = found.Length > 1
+                        ? $"Multiple game hosts. Pass --project with one of: {string.Join(", ", found.Select(path => Path.GetRelativePath(game.Root, path)))}."
+                        : target == ProjectTarget.Browser
+                            ? "No Blazor host. Run 'gondwana add blazor' from the game root."
+                            : "No desktop host. Use the blazor subcommand or add a desktop host.";
+                    return false;
+                }
+            }
 
             if (found.Length == 0)
             {
@@ -131,8 +155,8 @@ internal static class ProjectHelper
     {
         try
         {
-            var projects = Directory.GetFiles(Directory.GetCurrentDirectory(), "*.csproj");
-            return projects.Length == 1 && IsBlazorWebAssemblyProject(projects[0]);
+            return TryResolveProject(null, out var project, out _, ProjectTarget.Browser)
+                && IsBlazorWebAssemblyProject(project);
         }
         catch
         {

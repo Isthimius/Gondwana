@@ -608,7 +608,7 @@ For a short operational checklist, see [[How to Release Gondwana]].
 The release workflow relies on two additional helpers:
 
 - `Extract-ReleaseNotes.ps1` requires exactly one leading changelog section for the requested `-Tag` and rejects empty release notes. This validates the notes before branch mutation or package publication. Managed changelog header navigation is excluded from extracted notes.
-- `Test-TemplatePackageReferences.ps1` checks all three projects in the template archive. It verifies exact Gondwana pins against the package manifest and checks that third-party versions match the source. CI exercises stable and prerelease packs. The packaging workflow checks its actual output.
+- `Test-TemplatePackageReferences.ps1` checks both the Shared and host projects in each of the three templates. It verifies exact Gondwana pins against the package manifest and checks that third-party versions match the source. CI exercises stable and prerelease packs. The packaging workflow checks its actual output.
 
 From the repository root, preview the first ten lines of the release notes using the tagged changelog. This works even when the working copy starts with `[Unreleased]`. If the tag is missing locally, run `git fetch origin tag v2.6.2` first.
 

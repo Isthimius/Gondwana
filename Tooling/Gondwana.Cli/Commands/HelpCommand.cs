@@ -31,6 +31,10 @@ internal sealed class HelpCommand : Command
             "[cyan]gondwana add <feature>[/]",
             "Add widgets, audio, midi, gamepad, video, video-widgets, or hosting.");
 
+        table.AddRow(
+            "[cyan]gondwana add winforms|avalonia|blazor[/]",
+            "Add a platform host to the existing game solution, reusing Shared and its GAF.");
+
         table.AddRow("[cyan]gondwana serve[/]", "Serve a published browser build with WASM isolation headers.");
 
         table.AddRow(

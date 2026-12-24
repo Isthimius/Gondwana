@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "__GameName__.Avalonia", "Avalonia\__GameName__.Avalonia.csproj", "{4C8C2B53-2166-4219-95FB-FC67825471CC}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "__GameName__.Shared", "Shared\__GameName__.Shared.csproj", "{9F97CF69-6261-4870-B4F8-7A152959269A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4C8C2B53-2166-4219-95FB-FC67825471CC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4C8C2B53-2166-4219-95FB-FC67825471CC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4C8C2B53-2166-4219-95FB-FC67825471CC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4C8C2B53-2166-4219-95FB-FC67825471CC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9F97CF69-6261-4870-B4F8-7A152959269A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9F97CF69-6261-4870-B4F8-7A152959269A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9F97CF69-6261-4870-B4F8-7A152959269A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9F97CF69-6261-4870-B4F8-7A152959269A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

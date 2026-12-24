@@ -9,7 +9,19 @@ internal sealed class InfoCommand : Command
     /// <inheritdoc/>
     public override int Execute(CommandContext context, CancellationToken cancellationToken)
     {
-        var csproj = FindCsproj(Directory.GetCurrentDirectory());
+        var directory = Directory.GetCurrentDirectory();
+
+        if (GameSolution.Find(directory) is { } game)
+        {
+            var result = 0;
+
+            foreach (var project in game.Projects)
+                result |= ShowProject(project);
+
+            return result;
+        }
+
+        var csproj = FindCsproj(directory);
 
         if (csproj is null)
         {
@@ -17,6 +29,11 @@ internal sealed class InfoCommand : Command
             return 1;
         }
 
+        return ShowProject(csproj);
+    }
+
+    private static int ShowProject(string csproj)
+    {
         XDocument doc;
 
         try
@@ -32,8 +49,8 @@ internal sealed class InfoCommand : Command
         var projectName = Path.GetFileNameWithoutExtension(csproj);
         var framework = GetProperty(doc, "TargetFramework") ?? GetProperty(doc, "TargetFrameworks") ?? "unknown";
         var gondwanaVer = GetGondwanaVersion(doc);
-        var adapters = GetGondwanaAdapters(doc);
-        var assetFiles = FindAssetFiles(Path.GetDirectoryName(csproj)!);
+        var adapters = GetGondwanaAdapters(doc, csproj);
+        var assetFiles = FindAssetFiles(Path.GetDirectoryName(csproj)!, doc);
         var host = DetectHost(adapters);
 
         AnsiConsole.MarkupLine($"[bold]Project:[/]    {Markup.Escape(projectName)}");
@@ -119,13 +136,14 @@ internal sealed class InfoCommand : Command
         return hasProjectReference ? "project reference" : null;
     }
 
-    private static List<string> GetGondwanaAdapters(XDocument doc)
+    private static List<string> GetGondwanaAdapters(XDocument doc, string csproj)
     {
         var packageAdapters = doc.Descendants("PackageReference")
             .Select(e => e.Attribute("Include")?.Value ?? string.Empty)
             .Where(name => !string.IsNullOrWhiteSpace(name));
 
         var projectAdapters = doc.Descendants("ProjectReference")
+            .Where(e => !GameSolution.IsSharedReference(csproj, ProjectPackages.Name(e)))
             .Select(e => GetProjectReferenceName(e.Attribute("Include")?.Value))
             .Where(name => !string.IsNullOrWhiteSpace(name));
 
@@ -137,12 +155,13 @@ internal sealed class InfoCommand : Command
             .ToList();
     }
 
-    private static List<string> FindAssetFiles(string directory)
+    private static List<string> FindAssetFiles(string directory, XDocument project)
     {
         try
         {
-            return Directory.GetFiles(directory, "*.gaf", SearchOption.AllDirectories)
-                .Concat(Directory.GetFiles(directory, "*.assets", SearchOption.AllDirectories))
+            return ProjectHealth.AuthoredFiles(directory, ProjectHealth.ArchiveCopy(project), (_, _) => { })
+                .Where(path => path.EndsWith(".gaf", StringComparison.OrdinalIgnoreCase) ||
+                               path.EndsWith(".assets", StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
         catch
@@ -159,6 +178,9 @@ internal sealed class InfoCommand : Command
 
         if (adapters.Any(a => a.StartsWith("Gondwana.Avalonia", StringComparison.OrdinalIgnoreCase)))
             return "Avalonia";
+
+        if (adapters.Any(a => a.Equals("Gondwana.Blazor", StringComparison.OrdinalIgnoreCase)))
+            return "Blazor";
 
         return null;
     }

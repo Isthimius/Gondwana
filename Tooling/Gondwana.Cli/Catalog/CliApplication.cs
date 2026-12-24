@@ -50,7 +50,10 @@ internal static class CliApplication
             .WithEffect("conditional", studioAllowed: false, "--dry-run", false)
             .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
-        root.AddCommand<AddCommand>("add").WithDescription("Add a Gondwana feature at the project's existing version.")
+        root.AddCommand<AddCommand>("add")
+            .WithDescription("Add a game host or feature at the project's existing Gondwana version.")
+            .WithExample("add", "avalonia", "--backbuffer", "gpu")
+            .WithExample("add", "blazor")
             .WithEffect("mutating", studioAllowed: false)
             .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
@@ -268,7 +271,7 @@ internal static class CliApplication
             "new",
             branch =>
             {
-                branch.SetDescription("Scaffold a new Gondwana project.");
+                branch.SetDescription("Scaffold a game solution with a shared project and a platform host.");
 
                 branch.AddCommand<NewWinFormsCommand>("winforms")
                     .WithDescription("Create a new WinForms Gondwana project (Windows only).")

@@ -15,12 +15,15 @@ the checkout to retain logs at a known location. No generated projects, package
 feeds, browser downloads or npm installations belong in source control. The
 temporary directory is deliberately retained for diagnosis; remove it after use.
 
-The test packs the six required runtime packages, CLI and distributed templates
+The test packs the browser and desktop runtime packages, CLI and distributed templates
 with the repository's pinned SDK 10, then selects SDK 10 with an independent `global.json`.
 It verifies `wasm-tools` is installed for that SDK, installs the local CLI and
-templates, generates `net10.0-browser` via `gondwana new blazor`,
-and verifies every generated Gondwana reference already pins the packed NBGV version.
-It restores the generated project unchanged. An isolated
+templates, generates a two-project game via `gondwana new blazor`, and adds Avalonia
+and WinForms to the same solution with `gondwana add`. It checks every project’s
+Gondwana references against the packed NBGV version and restores the solution unchanged.
+It publishes each desktop host and builds a separate GPU solution for each desktop
+template using `dotnet new`. The shared starter GAF must match all three published
+copies and the Blazor development copy byte for byte. An isolated
 NuGet cache and package source mapping prevent published Gondwana packages from
 satisfying the restore. Third-party dependencies come from NuGet.org.
 
@@ -28,7 +31,7 @@ Assertions cover package/nuspec metadata, resolved package assets, actual MSBuil
 Compile items, Debug build, Release build/publish, and absence of a manually copied audio
 module. Playwright/Chromium uses ANGLE SwiftShader and tests both the published
 output (under `/game/`) and the development server. Startup must remove the
-template loader, create a sized Gondwana canvas, load WASM and import audio,
+template loader, create a sized Gondwana canvas, fetch the starter GAF, load WASM, import audio,
 and continuously submit native Skia WebGL draws and allocate GPU textures. Page errors,
 console errors and failed asset requests fail the test. HTTP 200 or a canvas
 alone cannot pass. Browser traces, screenshots, console/network logs and MSBuild

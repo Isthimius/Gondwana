@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Check the three distributed game projects against their template NuGet package version.
+    Check the shared and platform projects distributed in all three game templates.
 .DESCRIPTION
     Pass -PackageDirectory to check release output. With no arguments, exercise both a
     stable pack and a prerelease pack in isolation, including the no-build release path.
@@ -11,7 +11,7 @@ param([string]$PackageDirectory)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = (Resolve-Path "$PSScriptRoot/../Gondwana.Templates").Path
-$hostsToCheck = 'winforms', 'avalonia', 'blazor'
+$hostsToCheck = 'WinForms', 'Avalonia', 'Blazor'
 
 function Read-PackageXml($archive, $name) {
     $entry = $archive.GetEntry($name)
@@ -25,6 +25,42 @@ function Read-PackageXml($archive, $name) {
     }
     finally {
         $reader.Dispose()
+    }
+}
+
+function Test-TemplateProject($archive, $path, $sourcePath, $version) {
+    [xml]$source = Get-Content -LiteralPath "$root/$sourcePath" -Raw
+    $project = Read-PackageXml $archive "content/$path"
+    $references = $project.SelectNodes('/Project/ItemGroup/PackageReference')
+    if (!$project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='Gondwana']") -or
+        $references.Count -ne $source.SelectNodes('/Project/ItemGroup/PackageReference').Count) {
+        throw "Incomplete package references in $path."
+    }
+
+    if ($path -clike '*/Blazor/MyGame.Blazor.csproj') {
+        $web = 'Microsoft.AspNetCore.Components.WebAssembly'
+        $runtime = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$web']")
+        $server = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$web.DevServer']")
+        if (!$runtime.Version -or $runtime.Version -cne $server.Version) {
+            throw "Blazor WebAssembly and DevServer must use the same patch in $path."
+        }
+    }
+
+    foreach ($original in $source.SelectNodes('/Project/ItemGroup/PackageReference')) {
+        $id = $original.Include
+        $reference = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$id']")
+        if (!$original.Version -or $original.Version.Contains('*')) {
+            throw "Missing or floating $id in source $path."
+        }
+
+        $expected = $original.Version
+        if ($id -eq 'Gondwana' -or $id -like 'Gondwana.*') {
+            $expected = "[$version]"
+        }
+
+        if ($reference.Version -cne $expected) {
+            throw "$path has $id $($reference.Version), expected $expected."
+        }
     }
 }
 
@@ -43,39 +79,24 @@ function Test-TemplatePackage([string]$directory, [string]$expectedVersion) {
         }
 
         foreach ($platform in $hostsToCheck) {
-            $path = "templates/gondwana-$platform/MyGame.csproj"
-            [xml]$source = Get-Content -LiteralPath "$root/$path" -Raw
-            $project = Read-PackageXml $archive "content/$path"
-            $references = $project.SelectNodes('/Project/ItemGroup/PackageReference')
-            if (!$project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='Gondwana']") -or
-                $references.Count -ne $source.SelectNodes('/Project/ItemGroup/PackageReference').Count) {
-                throw "Incomplete package references in $path."
+            $folder = "templates/gondwana-$($platform.ToLowerInvariant())"
+            $hostPath = "$folder/$platform/MyGame.$platform.csproj"
+            Test-TemplateProject $archive $hostPath $hostPath $version
+            Test-TemplateProject $archive "$folder/Shared/MyGame.Shared.csproj" 'templates/Shared/MyGame.Shared.csproj' $version
+
+            $starter = $archive.GetEntry("content/$folder/Shared/assets/MyGame.gaf")
+            if (!$archive.GetEntry("content/$folder/MyGame.sln") -or !$starter) {
+                throw "Missing solution or starter archive in $folder."
             }
 
-            if ($platform -eq 'blazor') {
-                $web = 'Microsoft.AspNetCore.Components.WebAssembly'
-                $runtime = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$web']")
-                $server = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$web.DevServer']")
-                if (!$runtime.Version -or $runtime.Version -cne $server.Version) {
-                    throw "Blazor WebAssembly and DevServer must use the same patch in $path."
+            $game = [IO.Compression.ZipArchive]::new($starter.Open())
+            try {
+                if (!($game.Entries | Where-Object { $_.Name -eq 'SceneDefinition_Main.gscn' -and $_.Length -gt 0 })) {
+                    throw "Starter scene missing in $folder."
                 }
             }
-
-            foreach ($original in $source.SelectNodes('/Project/ItemGroup/PackageReference')) {
-                $id = $original.Include
-                $reference = $project.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$id']")
-                if (!$original.Version -or $original.Version.Contains('*')) {
-                    throw "Missing or floating $id in source $path."
-                }
-
-                $expected = $original.Version
-                if ($id -eq 'Gondwana' -or $id -like 'Gondwana.*') {
-                    $expected = "[$version]"
-                }
-
-                if ($reference.Version -cne $expected) {
-                    throw "$path has $id $($reference.Version), expected $expected."
-                }
+            finally {
+                $game.Dispose()
             }
         }
 
@@ -98,11 +119,7 @@ try {
     New-Item -ItemType Directory -Path $project -Force | Out-Null
     Copy-Item "$root/../../gondwana-logo.png" $temp
     Copy-Item "$root/Gondwana.Templates.csproj", "$root/README.md", "$root/CHANGELOG.md" $project
-    foreach ($platform in $hostsToCheck) {
-        $path = "templates/gondwana-$platform"
-        New-Item -ItemType Directory -Path "$project/$path" -Force | Out-Null
-        Copy-Item "$root/$path/MyGame.csproj" "$project/$path"
-    }
+    Copy-Item "$root/templates" $project -Recurse -Force
 
     $options = @()
     foreach ($version in '2.7.1', '2.7.2-rc.1') {

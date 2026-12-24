@@ -8,6 +8,32 @@ Developer CLI for the [Gondwana Game Engine](https://github.com/Isthimius/Gondwa
 dotnet tool install --global Gondwana.Cli
 ```
 
+## Create a game and add a platform
+
+Install the .NET 10 SDK, the CLI and the matching two-project templates. In this example, close the desktop game before running the browser version.
+
+```bash
+gondwana templates install
+gondwana new avalonia MyGame --backbuffer gpu
+cd MyGame
+gondwana run
+gondwana add blazor
+gondwana run blazor
+```
+
+`MyGame.sln` initially contains `Shared/MyGame.Shared.csproj` and `Avalonia/MyGame.Avalonia.csproj`. Adding Blazor creates `Blazor/MyGame.Blazor.csproj` in the same solution. Both hosts use your existing `Shared/` code and `Shared/assets/MyGame.gaf`. Open that archive in Studio to edit the starter scene, `Main.gscn`. Save and rebuild to see edits in either host.
+
+### Select a project
+
+| From the generated solution directory | Target |
+|---|---|
+| `gondwana info`, `gondwana check`, `gondwana upgrade --dry-run` | Shared and the game hosts |
+| `gondwana run`, `gondwana publish` | The single desktop host. With both installed, choose `-p WinForms` or `-p Avalonia`. |
+| `gondwana run blazor`, `gondwana publish blazor`, `gondwana publish itch`, `gondwana serve`, `gondwana deploy` | The Blazor host |
+| `gondwana add widgets -p Shared` | The Shared project only |
+
+Commands that accept `-p` or `--project` also accept a specific project file or its directory. Use `dotnet run --project Avalonia` or `dotnet run --project Blazor` with the .NET SDK directly. Existing single-project games still work. Updating templates leaves their layout unchanged.
+
 ## Commands
 
 ### Command catalog
@@ -46,19 +72,17 @@ schema versions.
 
 ### Project health and package management
 
-`doctor` checks the machine and toolchain. `check` checks an existing project.
-All three project commands below accept `-p|--project <csproj-or-directory>`;
-without it, the current directory must contain exactly one `.csproj`.
+`doctor` checks the machine and toolchain. From a generated solution root, `check` and `upgrade` cover Shared and the hosts. Use `--project` to limit the operation to a specific project.
 
 ```bash
 gondwana check
 gondwana check --project ./src/MyGame
 gondwana check --fix
 gondwana upgrade --dry-run
-gondwana upgrade --version 2.6.0 --dry-run
-gondwana upgrade --version 2.6.0 -p ./src/MyGame/MyGame.csproj
-gondwana add widgets
-gondwana add hosting --project ./src/MyGame
+gondwana upgrade --version 2.7.0 --dry-run
+gondwana check -p Shared/MyGame.Shared.csproj
+gondwana add widgets -p Shared
+gondwana add hosting --project Avalonia
 ```
 
 `check` reports project name, locally declared frameworks, detected platform,
@@ -100,6 +124,24 @@ mixed source/package references, and properties also used by unrelated content.
 This is literal project inspection, not full MSBuild evaluation. Source-reference-only
 projects can be checked but must manage package versions in their source repository.
 
+### Add a platform host
+
+Run the following commands from a generated game's root, choosing a platform the game does not already have.
+
+```bash
+gondwana add winforms --backbuffer gpu
+gondwana add avalonia
+gondwana add blazor
+```
+
+From outside the game, pass `-p <game-directory>` to select the directory containing `<name>.sln` and `Shared/<name>.Shared.csproj`. The CLI adds the host to that solution, references the existing Shared project and retains the game’s Gondwana version. It leaves your shared files and archive in place and refuses to overwrite an existing host. If the projects use different Gondwana versions, run `gondwana upgrade --dry-run` and align the versions before adding a host.
+
+In a game using NuGet Central Package Management, a new host uses local `VersionOverride` pins so adding a platform leaves `Directory.Packages.props` unchanged. If the repository disables overrides or makes them conditional, the CLI stops before installing the host.
+
+Desktop additions accept `-b` or `--backbuffer` with `bitmap` (default) or `gpu`. Blazor uses WebGL and requires the .NET 10 `wasm-tools` workload. Use `--skip-workload` to skip the workload check if you handle installation separately.
+
+### Add a feature package
+
 | Feature | Package selected on current master |
 | --- | --- |
 | `widgets` | `Gondwana.Widgets` |
@@ -110,7 +152,7 @@ projects can be checked but must manage package versions in their source reposit
 | `video-widgets` | `Gondwana.Video.Widgets` (optional desktop Widget bridge; requires native LibVLC) |
 | `hosting` | `Gondwana.WinForms.Hosting`, `Gondwana.Avalonia.Hosting`, or `Gondwana.Blazor.Hosting`, based on an unambiguous adapter |
 
-`add` uses the existing aligned Gondwana version and makes no change if the
+For a feature package, `add` uses the existing aligned Gondwana version and makes no change if the
 feature is already referenced. It refuses to guess a version for non-Gondwana
 projects. It adds references only; application setup remains in your code.
 
@@ -404,7 +446,7 @@ gondwana new winforms MyGame
 ```
 
 Equivalent to `dotnet new gondwana-winforms -n MyGame` but with cleaner output.
-If a `.sln` already exists in the output directory, adds the generated project to it; otherwise creates `MyGame.sln` and adds the project.
+The template creates `MyGame.sln` with the Shared library and the selected host. For another host in an existing game, use [add a platform host](#add-a-platform-host).
 
 ---
 
@@ -417,7 +459,6 @@ gondwana new avalonia MyGame
 ```
 
 Equivalent to `dotnet new gondwana-avalonia -n MyGame` but with cleaner output.
-If a `.sln` already exists in the output directory, adds the generated project to it; otherwise creates `MyGame.sln` and adds the project.
 
 An optional `--output` / `-o` flag can be used to specify the output directory:
 
@@ -449,7 +490,6 @@ gondwana new blazor MyGame
 ```
 
 Uses `dotnet new gondwana-blazor -n MyGame` for scaffolding, with a CLI-only SDK/workload preflight.
-If a `.sln` already exists in the output directory, adds the generated project to it; otherwise creates `MyGame.sln` and adds the project.
 
 An optional `--output` / `-o` flag can be used to specify the output directory:
 
@@ -457,16 +497,16 @@ An optional `--output` / `-o` flag can be used to specify the output directory:
 gondwana new blazor MyGame -o ./projects/MyGame
 ```
 
-The scaffolded project contains:
+The generated `Blazor/` directory contains the browser host.
 
-- `MyGame.csproj` — `Microsoft.NET.Sdk.BlazorWebAssembly` targeting `net10.0-browser`, with `Gondwana.Blazor`, `Gondwana.Blazor.Hosting`, `Gondwana.Audio.Browser`, and `Microsoft.AspNetCore.Components.WebAssembly` package references
+- `MyGame.Blazor.csproj` — `Microsoft.NET.Sdk.BlazorWebAssembly` targeting `net10.0-browser`, with `Gondwana.Blazor`, `Gondwana.Blazor.Hosting`, `Gondwana.Audio.Browser`, and `Microsoft.AspNetCore.Components.WebAssembly` package references
 - `Program.cs` — Blazor WebAssembly entry point that imports the Gondwana browser audio module (`/gondwana-audio.js`)
 - `App.razor` — root Blazor app component
 - `Pages/Index.razor` — the default page hosting the game canvas
 - `GameRenderSurface.razor` — responsive GPU canvas with logical-resolution configuration and loading/error overlays
-- `MyGameHost.cs` — `BlazorGpuGameHost` subclass with `// TODO` stubs for assets, scene setup, and input
+- `GameHost.cs` — `BlazorGpuGameHost` subclass that calls into the shared game
 - `wwwroot/index.html` — pre-WASM loading page styled by `wwwroot/css/startup.css`
-- `assets/README.txt` — instructions for adding sprites and other assets
+- `wwwroot/assets/` — the build stages a copy of `Shared/assets/MyGame.gaf` here for the development server and publication
 
 The generated Blazor project uses WebGL as the normal rendering path. Gondwana retains its CPU bitmap Blazor renderer as a compatibility/diagnostic path, but the CLI does not expose it as a normal project option.
 
@@ -523,7 +563,7 @@ gondwana run --framework net10.0
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(cwd)* | Path to the `.csproj` or its parent directory. |
+| `--project <path>` | `-p` | *(cwd)* | Game root, host directory or host `.csproj`. |
 | `--configuration <name>` | `-c` | `Debug` | Build configuration. |
 | `--framework <tfm>` | `-f` | *(auto)* | Target framework to run. Required for multi-target projects. |
 
@@ -544,7 +584,7 @@ gondwana run blazor --skip-workload
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(cwd)* | Path to the `.csproj` or its parent directory. |
+| `--project <path>` | `-p` | *(cwd)* | Game root, host directory or host `.csproj`. |
 | `--configuration <name>` | `-c` | `Debug` | Build configuration. |
 | `--framework <tfm>` | `-f` | *(auto)* | Browser target framework. Required only when auto-detection is ambiguous. |
 | `--skip-workload` | | `false` | Skip checking/installing `wasm-tools`. |
@@ -569,13 +609,13 @@ gondwana publish blazor --configuration Debug
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(cwd)* | Path to the `.csproj` or its parent directory. |
+| `--project <path>` | `-p` | *(cwd)* | Game root, host directory or host `.csproj`. |
 | `--configuration <name>` | `-c` | `Release` | Build configuration. |
 | `--framework <tfm>` | `-f` | *(auto)* | Browser target framework. Required only when auto-detection is ambiguous. |
 | `--base-href <href>` | | *(unchanged)* | Rewrite the published `index.html` `<base href>` for subdirectory/static hosting. Values such as `/games/mygame/` and `./` are supported. |
 | `--skip-workload` | | `false` | Skip checking/installing `wasm-tools`. |
 
-The published output is placed at `bin/<Configuration>/<BrowserTargetFramework>/publish/wwwroot/`.
+The output is under the browser project, typically `Blazor/bin/Release/net10.0-browser/publish/wwwroot/` from the game root.
 On success, the command prints the wwwroot path as a plain line (machine-friendly).
 If publish succeeds but the wwwroot output cannot be located, a warning is printed.
 
@@ -600,7 +640,7 @@ gondwana publish --runtime win-x64 --self-contained --publish-single-file
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(cwd)* | Path to the `.csproj` or its parent directory. |
+| `--project <path>` | `-p` | *(cwd)* | Game root, host directory or host `.csproj`. |
 | `--configuration <name>` | `-c` | `Release` | Build configuration. |
 | `--framework <tfm>` | `-f` | *(auto)* | Desktop target framework to publish. Required only when multiple non-browser target frameworks exist. |
 | `--runtime <rid>` | `-r` | *(none)* | Runtime identifier such as `win-x64`, `linux-x64`, or `osx-arm64`. |
@@ -629,7 +669,7 @@ gondwana publish itch --output ./artifacts/MyGame-itch.zip
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(cwd)* | Path to the `.csproj` or its parent directory. |
+| `--project <path>` | `-p` | *(cwd)* | Game root, host directory or host `.csproj`. |
 | `--configuration <name>` | `-c` | `Release` | Build configuration. |
 | `--framework <tfm>` | `-f` | *(auto)* | Browser target framework. |
 | `--output <path>` | `-o` | beside the browser publish output | Output zip path. |
@@ -654,7 +694,7 @@ gondwana deploy --skip-build --web-root ./dist/MyGame --base-href ./
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(cwd)* | Path to the `.csproj` or its parent directory. |
+| `--project <path>` | `-p` | *(cwd)* | Game root, host directory or host `.csproj`. |
 | `--configuration <name>` | `-c` | `Release` | Build configuration. |
 | `--framework <tfm>` | `-f` | *(auto)* | Browser target framework. |
 | `--base-href <href>` | | *(unchanged)* | Rewrite the deployed `index.html` `<base href>` to match the public URL path. |
@@ -695,7 +735,7 @@ gondwana deploy itch --itch-game user/mygame --base-href ./
 
 | Option | Short | Default | Description |
 |---|---|---|---|
-| `--project <path>` | `-p` | *(cwd)* | Path to the `.csproj` or its parent directory. |
+| `--project <path>` | `-p` | *(cwd)* | Game root, host directory or host `.csproj`. |
 | `--itch-game <user/game>` | | *(required)* | The itch.io game slug. |
 | `--itch-channel <name>` | | `html5` | The itch.io release channel name. |
 | `--configuration <name>` | `-c` | `Release` | Build configuration. |
@@ -918,19 +958,7 @@ customize extension mappings without affecting other projects.
 
 ### `gondwana info`
 
-Displays information about the Gondwana project in the current directory.
-
-```
-Project: MyGame
-Framework: net10.0
-Host: WinForms
-Gondwana: 2.2.0
-Adapters:
-  - Gondwana.WinForms
-  - Gondwana.Audio.Midi
-Assets:
-  - Assets/game.assets
-```
+Shows the project name, target framework, host, Gondwana version, adapters and discovered asset archives. Run it in a generated game directory to inspect Shared and the hosts, or in a project directory to inspect that project.
 
 ---
 

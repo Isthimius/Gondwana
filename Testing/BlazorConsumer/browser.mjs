@@ -13,7 +13,7 @@ const watchdog = setTimeout(() => {
     process.exit(1);
 }, 360_000);
 watchdog.unref();
-const assets = JSON.parse(await readFile(join(root, 'app/obj/project.assets.json'), 'utf8'));
+const assets = JSON.parse(await readFile(join(root, 'app/Blazor/obj/project.assets.json'), 'utf8'));
 for (const [name, metadata] of Object.entries(assets.libraries)) {
     if (name.startsWith('Gondwana')) {
         assert.equal(name.split('/')[1], version, `Non-local dependency: ${name}`);
@@ -87,6 +87,8 @@ async function verify(url, label) {
                 !document.querySelector('.startup-loader') && window.__gpu.draws >= 3 && window.__gpu.textures > 0;
         }, null, { timeout: 120_000 });
         // Program awaits the JSHost audio import before rendering App. Also verify the asset URL itself.
+        const archiveUrl = new URL('assets/Consumer.gaf', url).href;
+        assert(responses.some(r => r.url === archiveUrl && r.status === 200), 'Shared starter archive was not downloaded');
         assert(responses.some(r => r.url.endsWith('/gondwana-audio.js') && r.status === 200), 'Startup audio import missing');
         assert(responses.some(r => /\.wasm(?:\?|$)/.test(r.url) && r.status === 200), 'WASM never loaded');
         const first = await page.evaluate(() => window.__gpu.draws);
@@ -132,7 +134,7 @@ try {
     const port = reservation.address().port;
     await new Promise(resolve => reservation.close(resolve));
     const url = `http://127.0.0.1:${port}/`;
-    dev = spawn('dotnet', ['run', '--project', 'app/Consumer.csproj', '-c', 'Debug', '--no-build', '--no-launch-profile', '--urls', url],
+    dev = spawn('dotnet', ['run', '--project', 'app/Blazor/Consumer.Blazor.csproj', '-c', 'Debug', '--no-build', '--no-launch-profile', '--urls', url],
         { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     let devLog = '';
     dev.stdout.on('data', data => { devLog += data; });

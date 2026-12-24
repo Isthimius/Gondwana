@@ -17,6 +17,19 @@ function Run([string] $Command, [string[]] $Arguments) {
     & $Command @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Command failed ($LASTEXITCODE)" }
 }
+function Test-GameSolution([string] $Solution, [string[]] $Roles) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($Solution)
+    $projects = @(dotnet sln $Solution list | Where-Object { $_ -like '*.csproj' } | ForEach-Object { $_.Replace('\', '/') })
+    $expected = @($Roles | ForEach-Object { "$_/$name.$_.csproj" })
+    if ($LASTEXITCODE -or !$projects.Count -or (Compare-Object $expected $projects -CaseSensitive)) {
+        throw "Expected $expected in $Solution, got $projects."
+    }
+}
+function Test-StagedArchive([string] $Path) {
+    if ((Get-FileHash -LiteralPath $Path).Hash -ne $starterHash) {
+        throw "Archive at $Path differs from the generated shared source."
+    }
+}
 $previousPackages = $env:NUGET_PACKAGES
 $previousCliHome = $env:DOTNET_CLI_HOME
 $previousIntegrityCheck = $env:DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK
@@ -27,7 +40,13 @@ try {
     Push-Location $repo
     try {
         # Pack the runtime libraries under the repository's pinned .NET 10 SDK.
-        foreach ($project in @('Gondwana', 'Gondwana.Widgets', 'Gondwana.Hosting', 'Gondwana.Blazor', 'Gondwana.Blazor.Hosting', 'Gondwana.Audio.Browser', 'Tooling/Gondwana.Templates', 'Tooling/Gondwana.Cli')) {
+        foreach ($project in @(
+            'Gondwana', 'Gondwana.Widgets', 'Gondwana.Hosting',
+            'Gondwana.Blazor', 'Gondwana.Blazor.Hosting', 'Gondwana.Audio.Browser',
+            'Gondwana.Avalonia', 'Gondwana.Avalonia.Hosting',
+            'Gondwana.WinForms', 'Gondwana.WinForms.Hosting', 'Gondwana.Audio.NAudio',
+            'Tooling/Gondwana.Templates', 'Tooling/Gondwana.Cli'
+        )) {
             $name = Split-Path $project -Leaf
             $packArgs = @('pack', "$project/$name.csproj", '-c', 'Release', '-o', $feed.FullName, '--nologo')
             if ($name -eq 'Gondwana.Cli') {
@@ -47,7 +66,7 @@ try {
         $reader = [IO.StreamReader]::new(($zip.Entries | Where-Object FullName -like '*.nuspec').Open())
         try { [xml] $nuspec = $reader.ReadToEnd() } finally { $reader.Dispose() }
         $version = $nuspec.package.metadata.version
-        $template = $zip.GetEntry('content/templates/gondwana-blazor/MyGame.csproj')
+        $template = $zip.GetEntry('content/templates/gondwana-blazor/Blazor/MyGame.Blazor.csproj')
         if (!$template) { throw 'Distributed template project missing' }
     } finally { $zip.Dispose() }
     $zip = [IO.Compression.ZipFile]::OpenRead("$feed/Gondwana.Cli.$version.nupkg")
@@ -99,33 +118,65 @@ try {
         Run dotnet @('tool', 'install', 'Gondwana.Cli', '--version', $version, '--tool-path', "$WorkRoot/tools", '--configfile', 'NuGet.Config')
         $cli = Join-Path "$WorkRoot/tools" $(if ($IsWindows) { 'gondwana.exe' } else { 'gondwana' })
         Run $cli @('new', 'blazor', 'Consumer', '-o', 'app')
-        [xml] $projectXml = Get-Content app/Consumer.csproj
+        Test-GameSolution 'app/Consumer.sln' @('Shared', 'Blazor')
+        $starterHash = (Get-FileHash app/Shared/assets/Consumer.gaf).Hash
+        $blazor = 'app/Blazor/Consumer.Blazor.csproj'
+        [xml] $projectXml = Get-Content $blazor -Raw
         if ($projectXml.Project.PropertyGroup.TargetFramework -ne 'net10.0-browser') { throw 'Wrong generated target framework' }
-        # Test the distributed project as generated. Editing it here would hide a missing pin.
-        $references = @($projectXml.SelectNodes("/Project/ItemGroup/PackageReference[@Include='Gondwana' or starts-with(@Include,'Gondwana.')]"))
-        if (!$references.Count) { throw 'Generated project has no Gondwana references' }
-        foreach ($reference in $references) {
-            if ($reference.Version -cne "[$version]") {
-                throw "$($reference.Include) should use [$version], got $($reference.Version)"
+        if (Test-Path app/Blazor/wwwroot/gondwana-audio.js) { throw 'Audio must come from the package, not template source' }
+
+        # The game name differs from the output folder. Add both desktop hosts to the same game.
+        Add-Content -LiteralPath app/Shared/Game.cs -Value '// Keep this user edit when adding a host.'
+        $sourceHash = (Get-FileHash app/Shared/Game.cs).Hash
+        Push-Location app
+        try {
+            Run $cli @('add', 'avalonia')
+            Run $cli @('add', 'winforms')
+        } finally { Pop-Location }
+        Test-GameSolution 'app/Consumer.sln' @('Shared', 'Blazor', 'Avalonia', 'WinForms')
+        Test-StagedArchive 'app/Shared/assets/Consumer.gaf'
+        if ((Get-FileHash app/Shared/Game.cs).Hash -ne $sourceHash) { throw 'Adding a host replaced shared game code.' }
+
+        # Test the distributed projects as generated. Editing them here would hide missing pins.
+        foreach ($role in 'Shared', 'Blazor', 'Avalonia', 'WinForms') {
+            [xml] $xml = Get-Content "app/$role/Consumer.$role.csproj" -Raw
+            $references = $xml.SelectNodes("/Project/ItemGroup/PackageReference[@Include='Gondwana' or starts-with(@Include,'Gondwana.')]")
+            if (!$references.Count) { throw "$role project has no Gondwana references" }
+            foreach ($reference in $references) {
+                if ($reference.Version -cne "[$version]") {
+                    throw "$role $($reference.Include) should use [$version], got $($reference.Version)"
+                }
             }
         }
-        if (Test-Path app/wwwroot/gondwana-audio.js) { throw 'Audio must come from the package, not template source' }
-        Run dotnet @('restore', 'app/Consumer.csproj', '--configfile', 'NuGet.Config', '-p:Configuration=Release')
-        $nativeItems = & dotnet msbuild app/Consumer.csproj -getItem:NativeFileReference -getProperty:WasmBuildNative
+        Run dotnet @('restore', 'app/Consumer.sln', '--configfile', 'NuGet.Config', '-p:Configuration=Release', '-p:EnableWindowsTargeting=true')
+        foreach ($platform in 'Avalonia', 'WinForms') {
+            Run dotnet @('publish', "app/$platform/Consumer.$platform.csproj", '-c', 'Release', '--no-restore',
+                '-p:EnableWindowsTargeting=true', '-o', "published-$platform")
+            Test-StagedArchive "published-$platform/assets/Consumer.gaf"
+
+            # Also exercise desktop templates directly and compile the other backbuffer choice.
+            $templateName = "gondwana-$($platform.ToLowerInvariant())"
+            Run dotnet @('new', $templateName, '-n', 'Desktop-Game', '-o', "gpu-$platform", '--Backbuffer', 'gpu')
+            Test-GameSolution "gpu-$platform/Desktop-Game.sln" @('Shared', $platform)
+            Run dotnet @('build', "gpu-$platform/Desktop-Game.sln", '-c', 'Release', '-p:EnableWindowsTargeting=true')
+        }
+        $nativeItems = & dotnet msbuild $blazor -getItem:NativeFileReference -getProperty:WasmBuildNative
         if ($LASTEXITCODE -ne 0 -or ($nativeItems -join "`n") -notmatch 'libSkiaSharp\.a') {
             throw 'SkiaSharp native WASM link inputs missing for the selected SDK/target'
         }
         $nativeItems | Set-Content native-items.json
-        Run dotnet @('build', 'app/Consumer.csproj', '-c', 'Release', '--no-restore', '-bl:build.binlog')
-        Run dotnet @('publish', 'app/Consumer.csproj', '-c', 'Release', '--no-restore', '-o', 'published', '-bl:publish.binlog')
+        Run dotnet @('build', $blazor, '-c', 'Release', '--no-restore', '-bl:build.binlog')
+        Run dotnet @('publish', $blazor, '-c', 'Release', '--no-restore', '-o', 'published', '-bl:publish.binlog')
         # Match a new user's default dotnet run configuration as well as Release publishing.
-        Run dotnet @('build', 'app/Consumer.csproj', '-c', 'Debug', '--no-restore', '-bl:debug-build.binlog')
-        $compileItems = & dotnet msbuild app/Consumer.csproj -t:ResolveReferences -getItem:Compile -p:Configuration=Release
+        Run dotnet @('build', $blazor, '-c', 'Debug', '--no-restore', '-bl:debug-build.binlog')
+        $compileItems = & dotnet msbuild $blazor -t:ResolveReferences -getItem:Compile -p:Configuration=Release
         if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect compilation items' }
         $compileItems | Set-Content compile-items.json
         if (($compileItems -join "`n") -match 'gondwana-audio\.js') { throw 'JavaScript included as C# compilation input' }
+        Test-StagedArchive 'app/Blazor/wwwroot/assets/Consumer.gaf'
+        Test-StagedArchive 'published/wwwroot/assets/Consumer.gaf'
         if (!(Test-Path published/wwwroot/gondwana-audio.js)) { throw 'Published audio module missing' }
-        if (Test-Path app/wwwroot/gondwana-audio.js) { throw 'Build unexpectedly copied audio into source wwwroot' }
+        if (Test-Path app/Blazor/wwwroot/gondwana-audio.js) { throw 'Build unexpectedly copied audio into source wwwroot' }
         Copy-Item "$PSScriptRoot/package.json", "$PSScriptRoot/package-lock.json", "$PSScriptRoot/browser.mjs" $WorkRoot
         Run npm @('ci', '--no-audit', '--no-fund')
         Run npx @('playwright', 'install', 'chromium')

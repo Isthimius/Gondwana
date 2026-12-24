@@ -82,7 +82,7 @@ jobs:
             ${{ runner.temp }}/blazor-consumer/compile-items.json
             ${{ runner.temp }}/blazor-consumer/native-items.json
             ${{ runner.temp }}/blazor-consumer/audio.nuspec
-            ${{ runner.temp }}/blazor-consumer/app/obj/project.assets.json
+            ${{ runner.temp }}/blazor-consumer/app/*/obj/project.assets.json
             ${{ runner.temp }}/blazor-consumer/browser-results/
 
   # Keep changelog integration tests off unrelated PRs and master pushes.

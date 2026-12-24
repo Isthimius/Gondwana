@@ -209,15 +209,15 @@ For a clean Windows consumer using a release that contains these APIs:
 
 ```console
 dotnet new install Gondwana.Templates
-dotnet new gondwana-winforms -n VideoConsumer
-cd VideoConsumer
+dotnet new gondwana-winforms -n VideoConsumer --Backbuffer gpu
+cd VideoConsumer/WinForms
 dotnet add package Gondwana.Video
 dotnet add package VideoLAN.LibVLC.Windows --version 3.0.24
 ```
 
-Keep the template's default GPU host. Configure a full view in `CreateInitialViews`
-with `RenderSurface.Host.ViewManager.ConfigureSingleFullView()`. In
-`CreateDirectDrawings`, use the URI example with
+In `GameHost.cs`, keep the generated calls to the shared game.
+Use the full view after the scene is bound. In the host's
+`CreateDirectDrawings` override, use the URI example with
 `renderSurfaceHost = RenderSurface.Host` and `view = renderSurfaceHost.ViewManager.Views[0]`.
 Supply your own absolute media path. Run `dotnet run -c Release`; then
 `dotnet publish -c Release -r win-x64 --self-contained false` and run the published

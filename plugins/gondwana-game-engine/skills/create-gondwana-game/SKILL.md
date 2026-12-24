@@ -30,11 +30,14 @@ If live Gondwana repository access is unavailable, say that exact API verificati
 
 For a new game or project, choose and use the existing template that matches the requested host:
 
+- Shared game code and starter archive for all platforms: `Tooling/Gondwana.Templates/templates/Shared/`.
 - Windows/WinForms: `Tooling/Gondwana.Templates/templates/gondwana-winforms/`.
 - Cross-platform Avalonia desktop: `Tooling/Gondwana.Templates/templates/gondwana-avalonia/`.
 - Blazor/WebAssembly: `Tooling/Gondwana.Templates/templates/gondwana-blazor/`.
 
 Scaffold from the applicable template when the environment permits. Otherwise, reproduce that template's current files and conventions as the starting point. Preserve its project layout, package references, host/window composition, lifecycle hooks, and backbuffer setup unless the user's request requires a deliberate change.
+
+The template creates one solution with a shared game library and one executable host. Keep game rules, input responses, scene setup and content in `Shared/`. Add any other requested hosts from the game root with `gondwana add winforms`, `gondwana add avalonia` or `gondwana add blazor`. Choose `--backbuffer gpu` for desktop hosts by default. Use `dotnet run --project <host-folder>` to start a specific host.
 
 After the template establishes the project shell, use demos as references for the requested mechanics and subsystems. Adapt those patterns into the template-derived structure; do not use a demo's older or specialized startup structure in place of the current template baseline.
 
@@ -42,12 +45,12 @@ If the user is extending an existing game, preserve its chosen host and structur
 
 ## Default to one Studio-editable archive
 
-For every new game or playable demo, deliver **one `assets/<GameName>.gaf`** by default. Apply this even when the user says nothing about packaging or the host template illustrates loose files. Honor explicit alternatives. Preserve an existing project's content layout unless the user requests a migration. Skip the archive for small instructional snippets or purely procedural examples with no authored content.
+For every new game or playable demo, deliver **one `Shared/assets/<GameName>.gaf`** by default. Begin with the generated archive and its `Main.gscn` scene. Honor explicit alternatives. Preserve an existing project's content layout unless the user requests a migration. Skip the archive for small instructional snippets or purely procedural examples with no authored content.
 
 1. Keep rules, input responses and procedural behavior in C#. Put editable content in native Studio definitions where applicable. Use `.gts` for tilesheets, `.gani` for animations and state machines, `.gspr` for sprite templates, `.gscn` for scenes and placements, `.gsnd` for sounds and `.gvid` for supported video.
-2. Use the public Gondwana serializers and `AssetsFile` to create the archive once. Pack the definitions and media together. Keep stable keys and authoring references to entries in that same archive so Studio can open and save them without loose source files.
+2. Use the public Gondwana serializers and `AssetsFile` to populate the shared archive. Pack the definitions and media together. Keep stable keys and authoring references to entries in that same archive so Studio can open and save them without loose source files.
 3. Have the game load the packed definitions and their dependencies at runtime. Let edits to authored values take effect without C# changes. Keep saves and scores separate. The game must run without Studio.
-4. Keep the authoritative archive in the game project. For multiple hosts, put it alongside the gameplay code in the shared project. Copy it to desktop output under `assets/` and stage a copy under Blazor `wwwroot/assets/` for download as needed. Never regenerate, overwrite or delete the source archive on build, clean, publish or startup.
+4. Keep the authoritative archive alongside gameplay code in the shared project for every host. Copy it to desktop output under `assets/` and stage a copy under Blazor `wwwroot/assets/` for download as needed. Never regenerate, overwrite or delete the source archive on build, clean, publish or startup.
 5. On follow-up changes, read the existing archive first and edit only the requested members. Preserve unrelated Studio edits. See `Games/MazeChase/Shared/Content/MazeContent.cs` and the Maze Chase host projects for loading and staging examples.
 
 ## Choose the closest demo path

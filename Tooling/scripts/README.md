@@ -12,7 +12,7 @@ Commands written `.\Script.ps1` assume you are inside `Tooling/scripts/`; from t
 - [Local CLI](#reinstall-gondwana-clips1) and [template iteration](#reinstall-gondwana-templatesps1)
 - [Project](#generate-project-changelogsps1) and [root changelogs](#generate-root-changelogps1)
 - [Changelog configuration](#changelog-projectgroupsps1-support-file), [navigation helpers](#changelog-tableofcontentsps1-support-file), and [release notes](#extract-releasenotesps1)
-- [Local release orchestration](#releaseps1) and [prerelease template references](#prepare-prereleasetemplatesps1)
+- [Local release orchestration](#releaseps1) and [template package checks](#test-templatepackagereferencesps1)
 - [Windows tooling packaging](#windows-tooling-packaging)
 - [API documentation publishing](#api-documentation-publishing)
 - [Project portal](#project-portal-publishing) and [repository health](#repository-health)
@@ -427,7 +427,7 @@ Creates a new versioned release of Gondwana: updates the changelog, commits it, 
 
 Run `./Tooling/scripts/Test-TemplatePackageReferences.ps1` with the .NET 10 SDK to pack isolated stable and prerelease examples. Add `-PackageDirectory ./nupkgs` to check a directory containing one actual `Gondwana.Templates` package instead.
 
-The template project sets exact Gondwana versions on intermediate copies during `dotnet pack`, including `--no-build`. The test reads each shipped project from the archive, checks its pins against the manifest version, and checks third-party versions against the source templates.
+The template project sets exact Gondwana versions on intermediate copies during `dotnet pack`, including `--no-build`. The test reads both the Shared and host projects from every packaged template, checks its pins against the manifest version, and checks third-party versions against the source templates.
 
 **How-to:** See [How to Release Gondwana](../../docs/wiki/How-to-Release-Gondwana.md).
 

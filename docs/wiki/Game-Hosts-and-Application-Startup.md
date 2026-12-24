@@ -123,7 +123,25 @@ the in-engine `SplashScreen`.
 
 ---
 
+## Where to put game code
+
+Each current [project template](https://github.com/Isthimius/Gondwana/blob/master/Tooling/Gondwana.Templates/README.md) creates a solution with a `Shared/` class library and one executable host. The selected platform’s `GameHost.cs` still overrides the lifecycle hooks below. It passes most of the work to a `Game` instance. Start with these shared files.
+
+| Lifecycle work | Generated file |
+|---|---|
+| Initialize, update and shut down the game | `Shared/Game.cs` |
+| Handle input and release event handlers | `Shared/GameInput.cs` |
+| Read the GAF and load reusable assets | `Shared/GameContent.cs` |
+| Create and bind the initial scene | `Shared/GameScene.cs` |
+| Create sprites and direct drawings | `Shared/GameObjects.cs` |
+
+For a game named `MyGame`, the first scene comes from `Main.gscn` in `Shared/assets/MyGame.gaf`. Desktop hosts read the archive from the build output. Blazor downloads a staged copy before initialization. All three share the same scene and game code. Keep platform-specific controls, key codes and browser interop in the host.
+
+From the generated game directory, `gondwana add avalonia`, `gondwana add winforms` or `gondwana add blazor` adds another host to the solution. See the [[Gondwana CLI Cheatsheet]] for project selection.
+
 ## A typical WinForms host
+
+This compact example shows the hooks together. In a generated project, follow the calls into `Shared/` to customize the corresponding behavior.
 
 ```csharp
 internal sealed class MyGameHost : WinFormsGameHost

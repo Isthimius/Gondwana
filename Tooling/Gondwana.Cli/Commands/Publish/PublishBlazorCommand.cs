@@ -16,7 +16,7 @@ internal sealed class PublishBlazorCommand : Command<PublishBlazorCommand.Settin
         /// </summary>
         [CommandOption("-p|--project")]
         [Description(
-            "Path to the .csproj file or directory containing a single .csproj. Defaults to the current directory.")]
+            "Game root, host directory or .csproj file. Defaults to the current directory.")]
         public string? Project { get; init; }
 
         /// <summary>
@@ -53,7 +53,7 @@ internal sealed class PublishBlazorCommand : Command<PublishBlazorCommand.Settin
     /// <inheritdoc/>
     public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
-        if (!ProjectHelper.TryResolveProject(settings.Project, out var csprojPath, out var error))
+        if (!ProjectHelper.TryResolveProject(settings.Project, out var csprojPath, out var error, ProjectTarget.Browser))
         {
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(error!)}[/]");
 

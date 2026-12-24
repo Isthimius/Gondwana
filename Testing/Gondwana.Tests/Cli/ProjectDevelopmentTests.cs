@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml.Linq;
 using Gondwana.Cli.Commands;
+using Gondwana.Cli.Commands.New;
 using Spectre.Console.Cli;
 
 namespace Gondwana.Tests.Cli;
@@ -153,6 +154,285 @@ public sealed class ProjectDevelopmentTests : IDisposable
         Assert.False(ProjectHelper.TryResolveProject(root, out _, out var error));
         Assert.Contains("Multiple", error);
         Assert.False(ProjectHelper.TryResolveProject(Path.Combine(root, "missing"), out _, out _));
+    }
+
+    private GameSolution CreateGame(params string[] hosts)
+    {
+        var game = new GameSolution(root, "My.Game");
+        File.WriteAllText(game.SolutionPath, "Existing solution");
+
+        foreach (var role in hosts.Prepend("Shared"))
+        {
+            Directory.CreateDirectory(Path.Combine(root, role));
+            var adapter = role == "Shared" ? "" : $"<PackageReference Include=\"Gondwana.{role}\" Version=\"[2.7.0]\" />";
+            File.WriteAllText(game.ProjectPath(role), $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="Gondwana" Version="[2.7.0]" />
+                    {adapter}
+                  </ItemGroup>
+                </Project>
+                """);
+        }
+
+        return game;
+    }
+
+    /// <summary>Bracket syntax affects pinning, not the numeric version used by a new host.</summary>
+    [Fact]
+    public void GameRoot_AddHostAcceptsEquivalentVersionSpecifications()
+    {
+        var game = CreateGame("WinForms");
+        var shared = game.SharedProject;
+        File.WriteAllText(shared, File.ReadAllText(shared).Replace("[2.7.0]", "2.7.0"));
+
+        Assert.Equal("2.7.0", AddGameHost.GetGameVersion(game));
+        File.WriteAllText(shared, File.ReadAllText(shared).Replace("2.7.0", "2.8.0"));
+        Assert.Throws<InvalidOperationException>(() => AddGameHost.GetGameVersion(game));
+    }
+
+    /// <summary>Adding a platform never changes a parent repository's central package catalog.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GameRoot_AddHostHonorsCentralOverridePolicy(bool allow)
+    {
+        var props = Path.Combine(root, "Directory.Packages.props");
+        File.WriteAllText(props, $"""
+            <Project>
+              <PropertyGroup>
+                <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+                <CentralPackageVersionOverrideEnabled>{allow}</CentralPackageVersionOverrideEnabled>
+              </PropertyGroup>
+              <ItemGroup><PackageVersion Include="Gondwana" Version="2.6.0" /></ItemGroup>
+            </Project>
+            """);
+        var central = File.ReadAllBytes(props);
+        var path = Project("""
+            <PackageReference Include="Gondwana" Version="[2.7.0]" />
+            <PackageReference Include="Avalonia.Desktop" Version="11.3.14" />
+            """);
+        var host = new ProjectPackages(path);
+
+        if (allow)
+        {
+            AddGameHost.ConfigurePackages(host, "2.7.1");
+            var references = XDocument.Load(path).Descendants("PackageReference").ToArray();
+            Assert.All(references, reference => Assert.Null(reference.Attribute("Version")));
+            Assert.Equal("[2.7.1]", references[0].Attribute("VersionOverride")?.Value);
+            Assert.Equal("11.3.14", references[1].Attribute("VersionOverride")?.Value);
+        }
+        else
+        {
+            var original = File.ReadAllBytes(path);
+            Assert.Throws<InvalidOperationException>(() => AddGameHost.ConfigurePackages(host, "2.7.1"));
+            Assert.Equal(original, File.ReadAllBytes(path));
+        }
+
+        Assert.Equal(central, File.ReadAllBytes(props));
+    }
+
+    /// <summary>Root discovery ignores the shared library and excludes unrelated subprojects.</summary>
+    [Fact]
+    public void GameRoot_ResolvesHostsByCommandAndRequiresAnExplicitDesktopChoice()
+    {
+        var game = CreateGame("Avalonia", "Blazor");
+        Directory.CreateDirectory(Path.Combine(root, "Tests"));
+        File.WriteAllText(Path.Combine(root, "Tests", "My.Game.Tests.csproj"), "<Project />");
+
+        Assert.True(ProjectHelper.TryResolveProject(root, out var desktop, out _, ProjectTarget.Desktop));
+        Assert.Equal(game.ProjectPath("Avalonia"), desktop);
+        Assert.True(ProjectHelper.TryResolveProject(root, out var browser, out _, ProjectTarget.Browser));
+        Assert.Equal(game.ProjectPath("Blazor"), browser);
+        Assert.False(ProjectHelper.TryResolveProject(root, out _, out _));
+        Assert.Equal(3, ProjectCommand.LoadAll(root).Length);
+
+        Directory.CreateDirectory(Path.Combine(root, "WinForms"));
+        File.Copy(desktop, game.ProjectPath("WinForms"));
+        Assert.False(ProjectHelper.TryResolveProject(root, out _, out var error, ProjectTarget.Desktop));
+        Assert.Contains("--project", error);
+        Assert.True(ProjectHelper.TryResolveProject(Path.Combine(root, "WinForms"), out var explicitHost, out _));
+        Assert.Equal(game.ProjectPath("WinForms"), explicitHost);
+
+        File.Delete(browser);
+        Assert.False(ProjectHelper.TryResolveProject(root, out _, out error, ProjectTarget.Browser));
+        Assert.Contains("add blazor", error);
+    }
+
+    /// <summary>Adding a platform refuses existing output and incompatible options before scaffolding.</summary>
+    [Theory]
+    [InlineData("winforms")]
+    [InlineData("avalonia", "--backbuffer", "unknown")]
+    [InlineData("avalonia", "--skip-workload")]
+    [InlineData("blazor", "--backbuffer", "gpu")]
+    public void GameRoot_AddHostRejectsCollisionsAndInvalidOptions(params string[] arguments)
+    {
+        var game = CreateGame("WinForms");
+        var before = File.ReadAllBytes(game.ProjectPath("WinForms"));
+        Assert.Equal(1, Run(["add", .. arguments, "-p", root]));
+        Assert.Equal(before, File.ReadAllBytes(game.ProjectPath("WinForms")));
+        Assert.Equal("Existing solution", File.ReadAllText(game.SolutionPath));
+        Assert.Equal(2, Directory.GetDirectories(root).Length);
+    }
+
+    /// <summary>Solution operations validate and update all package pins together, preserving explicit project scope.</summary>
+    [Fact]
+    public void GameRoot_CheckAndUpgradeCoverSharedAndEveryHost()
+    {
+        var game = CreateGame("WinForms", "Avalonia");
+        Assert.Equal(0, Run("upgrade", "-p", game.SharedProject, "--version", "2.8.0"));
+        Assert.Equal(1, Run("check", "-p", root));
+        Assert.Equal(0, Run("upgrade", "-p", root, "--version", "2.8.0", "--dry-run"));
+        Assert.All(game.Hosts, path => Assert.Equal("[2.7.0]", new ProjectPackages(path).AlignedVersion()));
+
+        Assert.Equal(0, Run("upgrade", "-p", root, "--version", "2.8.0"));
+        Assert.All(game.Projects, path => Assert.Equal("[2.8.0]", new ProjectPackages(path).AlignedVersion()));
+        Assert.Equal(0, Run("check", "-p", root));
+
+        File.WriteAllText(game.ProjectPath("Avalonia"), "<Project />");
+        Assert.Equal(1, Run("upgrade", "-p", root, "--version", "2.9.0"));
+        Assert.Equal("[2.8.0]", new ProjectPackages(game.SharedProject).AlignedVersion());
+    }
+
+    /// <summary>Solution checks compare only versions that are known without evaluating MSBuild conditions.</summary>
+    [Fact]
+    public void GameRoot_CheckIgnoresInactiveConditionalVersions()
+    {
+        var game = CreateGame("Avalonia");
+        File.WriteAllText(game.SharedProject, """
+            <Project>
+              <ItemGroup>
+                <PackageReference Include="Gondwana" Version="[2.7.0]" />
+                <PackageReference Include="Gondwana.Widgets" Version="[2.5.0]" Condition="false" />
+              </ItemGroup>
+              <ItemGroup Condition="false">
+                <PackageReference Include="Gondwana.Video" Version="[2.6.0]" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        Assert.Equal(0, Run("check", "-p", root));
+    }
+
+    /// <summary>The same central file can own different package subsets for Shared and its host.</summary>
+    [Fact]
+    public void GameRoot_CentralVersionsAreUpdatedTogetherWithoutTouchingOtherEntries()
+    {
+        var game = CreateGame("WinForms");
+        var central = Path.Combine(root, "Directory.Packages.props");
+        File.WriteAllText(central, """
+            <Project>
+              <PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>
+              <ItemGroup>
+                <PackageVersion Include="Gondwana" Version="[2.7.0]" />
+                <PackageVersion Include="Gondwana.Widgets" Version="[2.6.0]" />
+                <PackageVersion Include="Gondwana.WinForms" Version="[2.6.0]" />
+                <PackageVersion Include="Gondwana.Video" Version="[2.5.0]" />
+              </ItemGroup>
+            </Project>
+            """);
+        File.WriteAllText(game.SharedProject, """
+            <Project><ItemGroup>
+              <PackageReference Include="Gondwana" />
+              <PackageReference Include="Gondwana.Widgets" />
+            </ItemGroup></Project>
+            """);
+        File.WriteAllText(game.ProjectPath("WinForms"), """
+            <Project><ItemGroup>
+              <PackageReference Include="Gondwana" />
+              <PackageReference Include="Gondwana.WinForms" />
+            </ItemGroup></Project>
+            """);
+        var before = File.ReadAllBytes(central);
+        var originals = game.Projects.ToDictionary(path => path, File.ReadAllBytes);
+
+        Assert.Equal(0, Run("upgrade", "-p", root, "--version", "2.8.0", "--dry-run"));
+        Assert.Equal(before, File.ReadAllBytes(central));
+        Assert.Equal(0, Run("check", "-p", root, "--fix"));
+        Assert.All(game.Projects, path => Assert.Equal("[2.7.0]", new ProjectPackages(path).AlignedVersion()));
+        Assert.Equal(0, Run("upgrade", "-p", root, "--version", "2.8.0"));
+        Assert.All(game.Projects, path => Assert.Equal("[2.8.0]", new ProjectPackages(path).AlignedVersion()));
+        Assert.Contains("Include=\"Gondwana.Video\" Version=\"[2.5.0]\"", File.ReadAllText(central));
+        Assert.All(originals, entry => Assert.Equal(entry.Value, File.ReadAllBytes(entry.Key)));
+    }
+
+    /// <summary>Different core versions cannot silently claim conflicting targets for one central pin.</summary>
+    [Fact]
+    public void GameRoot_CheckFixRejectsConflictingCentralVersionTargets()
+    {
+        var game = CreateGame("WinForms");
+        var central = Path.Combine(root, "Directory.Packages.props");
+        File.WriteAllText(central, """
+            <Project>
+              <PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>
+              <ItemGroup><PackageVersion Include="Gondwana.Widgets" Version="[2.6.0]" /></ItemGroup>
+            </Project>
+            """);
+
+        foreach (var project in game.Projects)
+        {
+            var core = project == game.SharedProject ? "2.7.0" : "2.8.0";
+            File.WriteAllText(project, $"""
+                <Project><ItemGroup>
+                  <PackageReference Include="Gondwana" VersionOverride="[{core}]" />
+                  <PackageReference Include="Gondwana.Widgets" />
+                </ItemGroup></Project>
+                """);
+        }
+
+        var original = File.ReadAllBytes(central);
+        Assert.Equal(1, Run("check", "-p", root, "--fix"));
+        Assert.Equal(original, File.ReadAllBytes(central));
+    }
+
+    /// <summary>A game name can start with Gondwana without turning its Shared library into an engine dependency.</summary>
+    [Fact]
+    public void GameRoot_SharedReferenceDoesNotBlockHostPackageEdits()
+    {
+        var path = Path.Combine(root, "Gondwana.Example.Avalonia.csproj");
+        File.WriteAllText(path, """
+            <Project>
+              <ItemGroup>
+                <ProjectReference Include="..\Shared\Gondwana.Example.Shared.csproj" />
+                <PackageReference Include="Gondwana" Version="[2.7.0]" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        Assert.Equal("[2.7.0]", new ProjectPackages(path).AlignedVersion());
+    }
+
+    /// <summary>A missing build copy is normal, but a missing authoring archive must be reported.</summary>
+    [Fact]
+    public void GameRoot_CheckInspectsBlazorArchiveSourceBeforeAndAfterBuild()
+    {
+        var game = CreateGame("Blazor");
+        var project = game.ProjectPath("Blazor");
+        var assets = Path.Combine(root, "Shared", "assets");
+        Directory.CreateDirectory(assets);
+        var archive = Path.Combine(assets, "My.Game.gaf");
+        File.WriteAllBytes(archive, []);
+        File.WriteAllText(project, """
+            <Project>
+              <ItemGroup>
+                <Content Include="wwwroot/assets/My.Game.gaf" />
+              </ItemGroup>
+              <Target Name="StageGameArchive" BeforeTargets="PrepareForBuild">
+                <Copy SourceFiles="../Shared/assets/My.Game.gaf" DestinationFiles="wwwroot/assets/My.Game.gaf" />
+              </Target>
+            </Project>
+            """);
+
+        Assert.DoesNotContain(ProjectHealth.Inspect(new ProjectPackages(project)), result => result.Label == "Referenced file");
+        var staged = Path.Combine(root, "Blazor", "wwwroot", "assets");
+        Directory.CreateDirectory(staged);
+        File.Move(archive, Path.Combine(staged, "My.Game.gaf"));
+        var diagnostics = ProjectHealth.Inspect(new ProjectPackages(project));
+        Assert.Contains(diagnostics,
+            result => result.Label == "Referenced file" && result.Detail.Contains("../Shared/assets/My.Game.gaf"));
+        Assert.Contains(diagnostics,
+            result => result.Label == "Asset scan" && result.Detail.Contains("Inspected 0 bundle(s)"));
     }
 
     /// <summary>
