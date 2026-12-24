@@ -41,6 +41,8 @@ gondwana run blazor
 
 `MyGame.sln` initially contains `Shared/MyGame.Shared.csproj` and `Avalonia/MyGame.Avalonia.csproj`. Adding Blazor creates `Blazor/MyGame.Blazor.csproj` in the same solution. Both hosts use your existing `Shared/` code and `Shared/assets/MyGame.gaf`. Open that archive in Studio to edit the starter scene, `Main.gscn`. Save and rebuild to see edits in either host.
 
+If you already know which platforms you need, [create the hosts together](#create-multiple-hosts-at-once) with `gondwana new avalonia,blazor MyGame --backbuffer gpu` or use `all` to include WinForms too.
+
 ### Select a project
 
 | From the generated solution directory | Target |
@@ -73,7 +75,7 @@ Commands that accept `-p` or `--project` also accept a specific project file or 
 | `gondwana audio <info\|validate>` | Inspect GSND documents and direct references. |
 | [`gondwana tilesheet <subcommand>`](#-gondwana-tilesheet) | Inspect and validate Gondwana `.gts` tilesheet definitions. |
 | [`gondwana pack <source> <output>`](#-gondwana-pack) | Pack a directory into an asset bundle (shorthand for `gondwana assets pack`). |
-| [`gondwana new <winforms\|avalonia\|blazor> <name>`](#-gondwana-new) | Create a Shared library and a WinForms, Avalonia or Blazor host in one solution. |
+| [`gondwana new <platforms> <name>`](#-gondwana-new) | Create one solution with a Shared library and one or more hosts. |
 | [`gondwana run [<subcommand>]`](#-gondwana-run) | Run the desktop project by default, or run the Blazor/WebGL target. |
 | [`gondwana publish [<subcommand>]`](#-gondwana-publish) | Publish the desktop project by default, or publish Blazor/WebGL or an itch.io package. |
 | [`gondwana deploy [<subcommand>]`](#-gondwana-deploy) | Deploy Blazor/WebGL output by default, or deploy to itch.io. |
@@ -609,13 +611,33 @@ gondwana pack ./Assets ./game.assets --password secret --encrypt
 
 ## 📜 `gondwana new`
 
-Each command creates `<name>.sln`, `Shared/<name>.Shared.csproj`, `Shared/assets/<name>.gaf` and one host project in the chosen platform directory. To extend an existing generated game, use [add a platform host](#add-a-platform-host).
+Each command creates `<name>.sln`, `Shared/<name>.Shared.csproj`, `Shared/assets/<name>.gaf` and one host project per selected platform. To extend an existing generated game, use [add a platform host](#add-a-platform-host).
 
 | Subcommand | Description |
 |---|---|
 | `winforms` | Create a WinForms Gondwana project. |
 | `avalonia` | Create an Avalonia Gondwana project for Windows, macOS, and Linux. |
 | `blazor` | Create a Blazor WebAssembly project using Gondwana's GPU-backed WebGL renderer. |
+| `all` | Create WinForms, Avalonia and Blazor hosts. |
+| `winforms,blazor` (example) | List the platforms in any order, using each name once with no spaces around commas. |
+
+### Create multiple hosts at once
+
+Choose one command. All hosts share the same game code and asset archive.
+
+```sh
+gondwana new all MyGame --backbuffer gpu
+gondwana new winforms,blazor MyGame --backbuffer gpu
+gondwana new avalonia,winforms MyGame -o ./projects/MyGame
+```
+
+| Option | Applies to |
+|---|---|
+| `-o`, `--output <dir>` | The entire solution. Defaults to `./<name>`. |
+| `-b`, `--backbuffer <type>` | All selected desktop hosts. Choose `bitmap` (default) or `gpu`. Blazor uses WebGL. |
+| `--skip-workload` | Selections that include Blazor. Skips the `wasm-tools` check and installation. The .NET 10 SDK is still required. |
+
+With both desktop hosts, run `gondwana run -p WinForms` or `gondwana run -p Avalonia` from the game directory. Use `gondwana run blazor` for the browser.
 
 ### `gondwana new winforms <name>`
 
@@ -663,7 +685,7 @@ Scaffolds a `net10.0-browser` Blazor WebAssembly project using Gondwana's GPU-ba
 | `--output <dir>` | `-o` | `./<name>` | Output directory. |
 | `--skip-workload` | | `false` | Skip checking/installing `wasm-tools` (still requires .NET SDK 10). |
 
-Before scaffolding, the CLI requires a stable SDK 10.0.100 or later in the 10.0 line and checks for a compatible .NET 10 `wasm-tools` workload. SDK/workload detection and installation run in the output project's `global.json` scope, including when `-o` points to a different directory. If missing or incompatible, an interactive prompt offers to install it; declining generates the project with a readiness warning. In non-interactive shells, preinstall the workload or pass `--skip-workload`. The CLI runs this preflight for `gondwana new blazor` and `gondwana add blazor`. For direct `dotnet new gondwana-blazor` use, install the workload yourself.
+When `gondwana new` includes Blazor or you run `gondwana add blazor`, the CLI requires a stable SDK 10.0.100 or later in the 10.0 line and checks for a compatible .NET 10 `wasm-tools` workload. SDK/workload detection and installation run in the output project's `global.json` scope, including when `-o` points to a different directory. If the workload is missing or incompatible, an interactive prompt offers to install it. Declining generates the project with a readiness warning. In non-interactive shells, preinstall the workload or pass `--skip-workload`. For direct `dotnet new gondwana-blazor` use, install the workload yourself.
 
 The `Blazor/` directory includes `Program.cs`, `App.razor`, `Pages/Index.razor`, `GameRenderSurface.razor` wrapping `BlazorGpuRenderSurfaceComponent`, a `BlazorGpuGameHost` subclass, `wwwroot/index.html`, and references to `Gondwana.Blazor`, `Gondwana.Blazor.Hosting`, and `Gondwana.Audio.Browser`.
 

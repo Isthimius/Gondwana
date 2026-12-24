@@ -21,6 +21,8 @@ It verifies `wasm-tools` is installed for that SDK, installs the local CLI and
 templates, generates a two-project game via `gondwana new blazor`, and adds Avalonia
 and WinForms to the same solution with `gondwana add`. It checks every project’s
 Gondwana references against the packed NBGV version and restores the solution unchanged.
+Separate scaffolding checks cover `gondwana new all` and `gondwana new blazor,winforms`,
+including exact solution membership, the shared starter GAF and GPU selection for each desktop host.
 It publishes each desktop host and builds a separate GPU solution for each desktop
 template using `dotnet new`. The shared starter GAF must match all three published
 copies and the Blazor development copy byte for byte. An isolated

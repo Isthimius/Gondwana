@@ -27,8 +27,16 @@ internal sealed class CatalogBranch(
         catalog.AddGroup(path, description);
     }
 
-    internal CatalogRegistration AddCommand<T>(string name) where T : class, ICommand, ICommandLimiter<CommandSettings> =>
-        new(configurator.AddCommand<T>(name), catalog.Add(typeof(T), $"{path} {name}"));
+    internal CatalogRegistration AddCommand<T>(string name, params string[] alternateSpellings)
+        where T : class, ICommand, ICommandLimiter<CommandSettings>
+    {
+        var command = configurator.AddCommand<T>(name);
+
+        foreach (var spelling in alternateSpellings)
+            command.WithAlias(spelling);
+
+        return new(command, catalog.Add(typeof(T), $"{path} {name}"));
+    }
 
     internal CatalogRegistration SetDefaultCommand<T>() where T : class, ICommand, ICommandLimiter<CommandSettings>
     {

@@ -51,10 +51,12 @@ Run **one** command from this table. The desktop examples select the GPU backbuf
 | WinForms | `gondwana new winforms Wanderer --backbuffer gpu` |
 | Avalonia | `gondwana new avalonia Wanderer --backbuffer gpu` |
 | Blazor | `gondwana new blazor Wanderer` |
+| WinForms and Blazor | `gondwana new winforms,blazor Wanderer --backbuffer gpu` |
+| All three | `gondwana new all Wanderer --backbuffer gpu` |
 
 Blazor uses WebGL. Accept the CLI's offer to install the workload if needed. For a noninteractive setup, run `dotnet workload install wasm-tools` using the same .NET 10 SDK before creating the game.
 
-Change to the game directory and run the host you chose.
+Change to the game directory and run one of the hosts you created.
 
 ```bash
 cd Wanderer
@@ -66,7 +68,7 @@ cd Wanderer
 | Avalonia | `gondwana run -p Avalonia` | `dotnet run --project Avalonia` |
 | Blazor | `gondwana run blazor` | `dotnet run --project Blazor` |
 
-You should already see a grid. Close the game or stop the development server before continuing. Open `Wanderer.sln`. It contains `Shared/Wanderer.Shared.csproj` and one host, for example `Avalonia/Wanderer.Avalonia.csproj`.
+You should already see a grid. Close the game or stop the development server before continuing. Open `Wanderer.sln`. It contains `Shared/Wanderer.Shared.csproj` and one host project per selected platform, for example `Avalonia/Wanderer.Avalonia.csproj`.
 
 <a id="blazor-step-3"></a>
 ## Step 3 — Add your sprite
@@ -285,7 +287,7 @@ private void OnArrowKey(KeyDownEventArgs args)
 }
 ```
 
-Choose the example for your platform. In `GameHost.cs`, the desktop templates use an expression-bodied override (a method with `=>`). Replace that whole method with the block below. Leave the optional key registration examples commented out.
+Apply the matching example to each host you created. In `GameHost.cs`, the desktop templates use an expression-bodied override (a method with `=>`). Replace that whole method with the block below. Leave the optional key registration examples commented out.
 
 **WinForms** uses `System.Windows.Forms.Keys`, available through the project's implicit imports.
 
@@ -345,7 +347,7 @@ Repeat the run command from Step 2. You should see the first blue bubble in the 
 
 ### Add another platform
 
-Stop the game and choose a platform that you don't already have. Run one of these commands beside `Wanderer.sln`.
+If you already created all three hosts, you can run any of them using the table in Step 2. Otherwise, stop the game and run a command for a missing platform beside `Wanderer.sln`.
 
 ```bash
 gondwana add winforms --backbuffer gpu

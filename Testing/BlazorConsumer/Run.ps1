@@ -137,6 +137,32 @@ try {
         Test-StagedArchive 'app/Shared/assets/Consumer.gaf'
         if ((Get-FileHash app/Shared/Game.cs).Hash -ne $sourceHash) { throw 'Adding a host replaced shared game code.' }
 
+        # Exercise both multi-host selectors without repeating the full build and publish below.
+        Run $cli @('new', 'all', 'AllHosts', '--backbuffer', 'gpu')
+        Test-GameSolution 'AllHosts/AllHosts.sln' @('Shared', 'WinForms', 'Avalonia', 'Blazor')
+        Test-StagedArchive 'AllHosts/Shared/assets/AllHosts.gaf'
+
+        # With Blazor first, the desktop option still belongs to WinForms.
+        New-Item -ItemType Directory 'pair' | Out-Null
+        '<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup></Project>' |
+            Set-Content 'pair/Directory.Packages.props'
+        $centralHash = (Get-FileHash 'pair/Directory.Packages.props').Hash
+        Run $cli @('new', 'blazor,winforms', 'TwoHosts', '-o', 'pair', '-b', 'gpu', '--skip-workload')
+        Test-GameSolution 'pair/TwoHosts.sln' @('Shared', 'Blazor', 'WinForms')
+        Test-StagedArchive 'pair/Shared/assets/TwoHosts.gaf'
+        if ((Get-FileHash 'pair/Directory.Packages.props').Hash -ne $centralHash) { throw 'Changed central package catalog.' }
+        foreach ($role in 'Shared', 'Blazor', 'WinForms') {
+            [xml] $xml = Get-Content "pair/$role/TwoHosts.$role.csproj" -Raw
+            if ($xml.SelectNodes('//PackageReference[not(@VersionOverride) or @Version]').Count) {
+                throw "Expected local version overrides in $role."
+            }
+        }
+        foreach ($desktop in 'AllHosts/WinForms', 'AllHosts/Avalonia', 'pair/WinForms') {
+            if (!(Select-String -LiteralPath "$desktop/GameHost.cs" -SimpleMatch 'GpuGameHost' -Quiet)) {
+                throw "The GPU backbuffer was not applied to $desktop."
+            }
+        }
+
         # Test the distributed projects as generated. Editing them here would hide missing pins.
         foreach ($role in 'Shared', 'Blazor', 'Avalonia', 'WinForms') {
             [xml] $xml = Get-Content "app/$role/Consumer.$role.csproj" -Raw

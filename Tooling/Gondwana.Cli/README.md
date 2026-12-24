@@ -23,6 +23,8 @@ gondwana run blazor
 
 `MyGame.sln` initially contains `Shared/MyGame.Shared.csproj` and `Avalonia/MyGame.Avalonia.csproj`. Adding Blazor creates `Blazor/MyGame.Blazor.csproj` in the same solution. Both hosts use your existing `Shared/` code and `Shared/assets/MyGame.gaf`. Open that archive in Studio to edit the starter scene, `Main.gscn`. Save and rebuild to see edits in either host.
 
+If you already know which platforms you need, [create the hosts together](#create-a-game-for-multiple-platforms) with `gondwana new avalonia,blazor MyGame --backbuffer gpu` or use `all` to include WinForms too.
+
 ### Select a project
 
 | From the generated solution directory | Target |
@@ -46,6 +48,8 @@ gondwana commands --json
 `commands` lists the executable command paths. `--json` writes one versioned JSON
 catalog to stdout for completion engines, tooling and automation; engine logs go
 to stderr. The schema version is `1`, independent of the CLI version.
+For multi-platform games, the catalog lists each combination once. Reordering
+the same platforms selects the same command.
 
 The catalog contains `cliVersion`, `groups` (name and description), and `commands`.
 Each command includes its full path (`name`), description, default-branch marker,
@@ -434,6 +438,24 @@ Currently auto-fixable:
 - **butler** not installed → downloads the latest binary from the [itch.io broth CDN](https://itch.io/docs/butler/installing.html), trying `broth.itch.ovh` first and `broth.itch.zone` as fallback, then installs it to `%LOCALAPPDATA%\itch\butler` (Windows) or `~/.itch/butler` (Linux/macOS). On Windows, `doctor --fix` also adds Butler's install directory to the persistent user `PATH`; open a new terminal before invoking `butler` directly. Run `butler login` after installation to authenticate with itch.io.
 
 After applying fixes, the checks are re-run and the updated results are displayed.
+
+---
+
+### Create a game for multiple platforms
+
+Use `all` for WinForms, Avalonia and Blazor, or list the platforms you want in any order. Use each name once and omit spaces around commas. Choose one of these commands.
+
+```bash
+gondwana new all MyGame --backbuffer gpu
+gondwana new winforms,blazor MyGame --backbuffer gpu
+gondwana new avalonia,winforms MyGame -o ./projects/MyGame
+```
+
+The CLI creates one solution with a host project per platform. All hosts use the same `Shared/MyGame.Shared.csproj` and `Shared/assets/MyGame.gaf`. Use `-o` or `--output` to set the directory for the whole game. To extend an existing game, [add a platform host](#add-a-platform-host).
+
+- `-b` or `--backbuffer` selects `bitmap` (default) or `gpu` for every desktop host. Blazor always uses WebGL.
+- Use `--skip-workload` only when the selection includes Blazor. It skips the `wasm-tools` check but still requires the .NET 10 SDK.
+- With both desktop hosts, run `gondwana run -p WinForms` or `gondwana run -p Avalonia` from the game directory. Use `gondwana run blazor` for the browser.
 
 ---
 
