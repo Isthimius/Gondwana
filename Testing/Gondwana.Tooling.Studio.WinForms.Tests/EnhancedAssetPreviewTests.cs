@@ -54,7 +54,11 @@ public sealed partial class CompositionTests
             [
                 new()
                 {
-                    ID = "ground", Columns = 1, Rows = 2, TileWidth = 128, TileHeight = 128,
+                    ID = "ground",
+                    Columns = 1,
+                    Rows = 2,
+                    TileWidth = 128,
+                    TileHeight = 128,
                     Tiles =
                     [
                         new() { Y = firstRow, Frame = new() { Tilesheet = "tower" } },

@@ -271,7 +271,11 @@ public sealed partial class SceneEditorTests
                 new AuthoringResource(Path.Combine(root.FullName, "terrain.gts"), AssetTypes.TilesheetDefinition), sheet);
             var layer = new SceneLayerDefinition
             {
-                Columns = 3, Rows = 2, TileWidth = 64, TileHeight = 64, CoordinateSystemType = projection,
+                Columns = 3,
+                Rows = 2,
+                TileWidth = 64,
+                TileHeight = 64,
+                CoordinateSystemType = projection,
                 Tiles =
                 [
                     new() { X = frontX, Y = frontY, Frame = source.CreateFrame(sheet.Regions[1], 0, 0) },
