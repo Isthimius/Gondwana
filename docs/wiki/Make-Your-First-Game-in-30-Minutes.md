@@ -100,7 +100,7 @@ Keep the generated constructor and lifecycle methods. For this tutorial, the onl
 <a id="blazor-step-5"></a>
 ## Step 5 — Understand the host lifecycle
 
-The engine calls your host's overrides in lifecycle order. Follow the calls into `_game` to see which shared class owns each step.
+The window or browser component calls `Initialize()` on your game host. Follow the calls into `_game` to see which shared class owns each step.
 
 1. The platform sets up input adapters. `OnKeyboardAdapterInitialized` is the point to register keys.
 2. The host supplies the archive to `GameContent.LoadAssets`. Desktop builds copy it beside the executable in `assets/`. Blazor stages a copy under `wwwroot/assets/` and downloads it before initialization. The game can then decode assets synchronously in `LoadTilesheets`.
@@ -108,7 +108,36 @@ The engine calls your host's overrides in lifecycle order. Follow the calls into
 4. `OnEngineInitialized` runs before the simulation starts. We'll connect the input and movement handlers here.
 5. The host calls `UnhookEvents` during disposal. This is where we'll remove our subscriptions.
 
-The generated startup and disposal paths already handle the desktop window or Blazor component. Keep them intact. For the full callback order, see [[Game Hosts and Application Startup]].
+### Which methods can I override?
+
+Read down the chart in call order. **Fixed** methods are non-virtual. **Sealed** means the platform host overrides the method and prevents `GameHost` from overriding it again.
+
+The right column shows the hooks your template already overrides. The generated `GameHost` class is itself sealed, so edit those methods directly in `GameHost.cs`. Follow their calls into `Shared/` for game logic.
+
+| Host step | Step status | Overridable hooks in `GameHost.cs`, in order |
+|---|---|---|
+| `Initialize()` begins | Fixed | `OnInitializing()` |
+| `ConfigureLogging()` | Fixed | — |
+| `ConfigurePlatform()` | Sealed except on Avalonia GPU | `OnConfigurePlatform()` |
+| `ConfigureInput()` | Fixed | — |
+| ↳ `ConfigureKeyboard()` | Sealed except on Avalonia GPU | `OnKeyboardAdapterInitialized()` |
+| ↳ `ConfigureMouse()` | Sealed except on Avalonia GPU | `OnMouseAdapterInitialized()` |
+| ↳ `ConfigureGamepads()` | Sealed on Blazor and Avalonia bitmap | `OnConfigureGamepads()` on those two hosts, `OnGamepadManagerInitialized()` elsewhere |
+| ↳ `ConfigureTouch()` | Sealed on Blazor and Avalonia bitmap | `OnTouchAdapterInitialized()` |
+| ↳ `OnInputConfigured()` | Sealed on all hosts | — |
+| `InitializeGameContent()` | Fixed | — |
+| ↳ `LoadContent()` | Fixed | `LoadAssets()`, `LoadTilesheets()`, `LoadAnimationCycles()` |
+| ↳ `CreateSceneGraph()` | Fixed | `CreateInitialScene()`, `CreateInitialViews()`, `OnSceneGraphCreated()` |
+| ↳ `BindScene()` | Sealed except on Avalonia GPU | `OnSceneBound()` runs after binding |
+| ↳ `InitializeSceneObjects()` | Fixed | `CreateSprites()`, `CreateDirectDrawings()` |
+| `InitializeEngine()` | Fixed | `OnEngineInitialized()` |
+| `StartEngine()` | Fixed | `OnEngineStarted()` |
+| `Initialize()` finishes | Fixed | `OnInitialized()` |
+| `Dispose()` at shutdown | Fixed | `OnDisposing()`, `UnhookEvents()`, then `OnDisposed()` on desktop or `OnBlazorDisposed()` on Blazor |
+
+For example, in Step 6d you'll register the arrow keys in `OnKeyboardAdapterInitialized()`. At that point the platform has already connected its keyboard adapter. Follow `_game.Input` into `Shared/GameInput.cs` to see how Wanderer handles those keys.
+
+For more on each hook, see [[Game Hosts and Application Startup]].
 
 <a id="step-6--fill-in-wandererhostcs"></a>
 <a id="blazor-step-6"></a>
